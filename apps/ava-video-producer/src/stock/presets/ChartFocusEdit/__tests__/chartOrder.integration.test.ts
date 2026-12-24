@@ -38,24 +38,6 @@ function _getLanding(themeName: string): { landed: number; cue: number } {
 }
 
 themeNames.forEach((themeName) => {
-  test(`all five rows are complete from f12 on under ${themeName}`, () => {
-    const input = INPUTS["long-rows"];
-    const drawAt = (frame: number): string => {
-      return draw({ frame, input, themeName });
-    };
-    const opening = readFrame({ frame: 12, input, themeName });
-    const texts = [...opening.names, ...opening.numbers];
-    assert.equal(opening.bars.size, 5);
-    assert.equal(texts.length, 10);
-    texts.forEach(({ id, text }) => {
-      assert.equal(text.lines[0].opacity, 1, id);
-    });
-    assert.equal(opening.markup, drawAt(45));
-    assert.doesNotMatch(drawAt(11.75), /data-chart-bar/);
-  });
-});
-
-themeNames.forEach((themeName) => {
   test(`the next step waits for the landing under ${themeName}`, () => {
     const { landed, cue } = _getLanding(themeName);
     assert.ok(cue > landed, `Landed at ${landed}, next step at ${cue}`);
@@ -89,8 +71,7 @@ themeNames.forEach((themeName) => {
       assert.doesNotMatch(drawn.markup, /NaN|Infinity/, `f${frame}`);
       return {
         frame,
-        // There are no bars before the opening.
-        soft: getBarOpacities(drawn)[0] ?? 1,
+        soft: getBarOpacities(drawn)[0],
         pointer: getPointerOpacity(drawn),
       };
     });

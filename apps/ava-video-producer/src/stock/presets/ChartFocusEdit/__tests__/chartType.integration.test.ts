@@ -44,8 +44,15 @@ function _readTypes({
   };
 }
 
+/** The different type sizes of some texts, without the noise of rounding. */
 function _getSizes(texts: readonly DrawnText[]): number[] {
-  return [...new Set(texts.map(prop("fontSize")))];
+  return [
+    ...new Set(
+      texts.map(({ fontSize }) => {
+        return Number(fontSize.toFixed(6));
+      }),
+    ),
+  ];
 }
 
 test("the themes that ship set type as large as it always was", () => {
@@ -62,15 +69,33 @@ test("the themes that ship set type as large as it always was", () => {
   });
 });
 
-test("labels have the very size of the data type where it fits", () => {
-  const { names, title, heading, unit, pointedSize } = _readTypes({
-    themeName: "larger-names",
-    inputName: "long-rows",
+const ASKED_SIZES = {
+  "larger-names": 18,
+  "data-13": 13,
+  "data-10": 10,
+  "data-10-studio": 10,
+};
+
+Object.entries(ASKED_SIZES).forEach(([themeName, size]) => {
+  test(`labels have the very size a theme asks for under ${themeName}`, () => {
+    const { fontSize } = getTheme(themeName).semantic.text.graphic.data;
+    assert.equal(fontSize, size);
+    (["default", "long-rows"] as const).forEach((inputName) => {
+      const read = _readTypes({ themeName, inputName });
+      const { names, title, heading, unit, pointedSize } = read;
+      assert.deepEqual(_getSizes([...names, heading, unit]), [size]);
+      assert.ok(Math.abs(pointedSize! - size) < 1e-6);
+      // The title keeps its lead, 24 to 14.
+      const lead = title.fontSize / size;
+      assert.ok(Math.abs(lead - 24 / 14) < 1e-6, `The title is ${lead} times`);
+    });
   });
-  assert.deepEqual(_getSizes([...names, heading, unit]), [18]);
-  assert.equal(pointedSize, 18);
-  // The title keeps its lead.
-  assert.equal(title.fontSize, 28);
+});
+
+test("a title past the largest fixed size takes that size", () => {
+  const { names, title } = _readTypes({ themeName: "data-20" });
+  assert.deepEqual(_getSizes(names), [20]);
+  assert.equal(title.fontSize, 32);
 });
 
 ["font-step-3xs-at-36", "large-studio-names"].forEach((themeName) => {

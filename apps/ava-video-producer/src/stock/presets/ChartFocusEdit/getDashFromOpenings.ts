@@ -9,19 +9,34 @@ const REST = 2000;
  * Read by `ChartRule`. The line itself stays the same path, so a hand-drawn
  * one does not change its shape when a label passes. Undefined for a line
  * without openings.
+ *
+ * A label may reach past an end of the line. Its opening stops there, because
+ * a browser ignores a pattern with a length below zero.
  */
 export function getDashFromOpenings({
   top,
+  bottom,
   openings,
 }: Readonly<{
-  /** Where the line starts. */
+  /** Where the line starts and ends. */
   top: number;
+  bottom: number;
   openings: readonly RuleOpening[];
 }>): string | undefined {
-  if (openings.length === 0) {
+  const clipped = openings
+    .map((opening) => {
+      return {
+        top: Math.max(top, opening.top),
+        bottom: Math.min(bottom, opening.bottom),
+      };
+    })
+    .filter((opening) => {
+      return opening.bottom > opening.top;
+    });
+  if (clipped.length === 0) {
     return undefined;
   }
-  const merged = [...openings]
+  const merged = clipped
     .sort((first, second) => {
       return first.top - second.top;
     })

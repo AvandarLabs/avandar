@@ -7,12 +7,12 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 import type { Input } from "./ChartFocusEdit.schema";
 
 /**
- * What the chart shows on one frame. Texts are either there or not, because
- * one that fades in cannot be read on its cue. Shares go from 0 to 1.
+ * What the chart shows on one frame. The whole chart is there from the start
+ * and comes in with the loop fade of the shared renderer. A later text is
+ * either there or not, because one that fades in cannot be read on its cue.
+ * Shares go from 0 to 1.
  */
 export type ChartScene = {
-  /** Whether the bars, names and numbers are there. */
-  isOpen: boolean;
   /** How far names and numbers are on their way to the bars. */
   move: number;
   /** How far the bars without focus have softened. */
@@ -61,7 +61,6 @@ export function getChartSceneFromFrame({
   const focus = _getStepProgress({ frame, step: schedule.focus, motion });
   const firstChange = isMoving ? schedule.move : schedule.focus;
   return {
-    isOpen: frame >= schedule.openingCue,
     move: isMoving ? move : 0,
     soften: input.treatment === "direct-labels" ? 0 : focus,
     recede: isMoving ? move : focus,

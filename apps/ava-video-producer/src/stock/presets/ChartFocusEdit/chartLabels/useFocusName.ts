@@ -1,7 +1,7 @@
 import { BAR_HEIGHT, type ChartLayout } from "../getChartLayoutFromInput";
 import { useChartLabels } from "./useChartLabels";
-import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ChartFocusEdit.schema";
+import type { ChartLabelFit } from "./chartLabels.types";
 
 /** The focused category's name over its bar, right of the pointer. */
 const NAME = { inset: 20, width: 520 };
@@ -18,9 +18,7 @@ const TAIL = 3 / 14;
 export function useFocusName({
   input,
   layout,
-}: Readonly<{ input: Input; layout: ChartLayout }>):
-  | StockTextLayout
-  | undefined {
+}: Readonly<{ input: Input; layout: ChartLayout }>): ChartLabelFit | undefined {
   const { categories, focusId, treatment } = input;
   const index = categories.findIndex(({ id }) => {
     return treatment !== "direct-labels" && id === focusId;
@@ -28,7 +26,7 @@ export function useFocusName({
   const text = categories[index]?.label.trim() ?? "";
   const barTop = (layout.rows[index]?.centerY ?? 0) - BAR_HEIGHT / 2;
   const foot = barTop - LIFT;
-  const [fitted] = useChartLabels({
+  const [label] = useChartLabels({
     getRooms:
       text === ""
         ? []
@@ -50,5 +48,5 @@ export function useFocusName({
             },
           ],
   });
-  return fitted;
+  return label;
 }

@@ -1,8 +1,4 @@
 import { prop } from "@avandar/utils";
-import {
-  getDrawnStockPaintFromMarkup,
-  type DrawnText,
-} from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getPaintedInkFromMarkup,
@@ -18,6 +14,8 @@ import { ChartFocusEdit } from "../ChartFocusEdit";
 import { DEFAULT_INPUT, fixtures } from "../ChartFocusEdit.fixtures";
 import { inputSchema, type Input } from "../ChartFocusEdit.schema";
 import { CHART_THEMES } from "./chartThemes";
+import { getDrawnTextsAtPaintedSize } from "./getDrawnTextsAtPaintedSize";
+import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 
 const [, { input: MINIMUM }, { input: DENSE }, { input: CHANGED }] = fixtures;
 
@@ -92,6 +90,16 @@ export const INPUTS = {
     }),
     focusId: "row-1",
   },
+  // A focused name as wide as the plot, in the row next to the plot's top.
+  "wide-focus": {
+    ...DEFAULT_INPUT,
+    categories: _makeCategories([
+      ["W".repeat(18), 4],
+      ["Ink", 7],
+      ["Labels", 5],
+    ]),
+    focusId: "row-0",
+  },
   // Two words that each fill a line, the first with a tail at its end.
   "wrapped-wide": {
     ...DEFAULT_INPUT,
@@ -147,11 +155,20 @@ export type ChartFrame = {
   numbers: RowText[];
 };
 
-/** Cuts an upright line into the pieces its dashes leave of it. */
+/**
+ * Cuts an upright line into the pieces its dashes leave of it. A browser
+ * ignores a whole pattern with a length below zero and paints the full line.
+ */
 function _getPiecesFromLine({
   line,
   dashes,
 }: Readonly<{ line: Ink; dashes: readonly number[] }>): Ink[] {
+  const isValid = dashes.every((length) => {
+    return length >= 0;
+  });
+  if (!isValid) {
+    return [line];
+  }
   return dashes.reduce<{ pieces: Ink[]; y: number }>(
     ({ pieces, y }, length, index) => {
       const bottom = Math.min(line.bottom, y + length);
@@ -253,7 +270,7 @@ export function readFrame(options: Readonly<StageOptions<Input>>): ChartFrame {
   const allInk = getPaintedInkFromMarkup(
     markup.replace(/="[\d.]+e-\d+"/g, '="0"'),
   );
-  const { texts } = getDrawnStockPaintFromMarkup(markup);
+  const texts = getDrawnTextsAtPaintedSize(markup);
   const isRule = ({ data }: Ink): boolean => {
     return "data-rule" in data;
   };

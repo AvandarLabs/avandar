@@ -4,7 +4,7 @@ import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTe
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { ChartLabelRoom } from "./chartLabels.types";
 
-/** The slot of one of the chart's labels at a type size. */
+/** The slot of one of the chart's labels at a fixed type size. */
 export function getChartLabelSlot({
   room: { top: _top, ...room },
   item = "chart-focus-edit",

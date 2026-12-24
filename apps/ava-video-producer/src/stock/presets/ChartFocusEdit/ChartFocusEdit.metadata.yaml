@@ -16,7 +16,8 @@ useWhen:
 creativeDirection:
   id: motionAtlas.chart-focus-edit.creativeDirection
   message:
-    Frames 12-45 show the whole chart under the first heading, with names in an outer
+    The whole chart comes in with the standard entrance and is complete on frame 12.
+    Frames 12-45 show it under the first heading, with names in an outer
     lane and values in a rail on the right. In frames 46-72, unless the treatment is
     focus, names move sideways to the zero line and values to the ends of their bars,
     while the minor grid lines step back. From frame 73 the second heading takes the

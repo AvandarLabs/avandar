@@ -11,26 +11,6 @@ import type { Input } from "../ChartFocusEdit.schema";
 
 const { before: BEFORE, after: AFTER } = INPUTS.default.headings;
 
-test("every row of the chart is complete on its cue", () => {
-  const input = INPUTS["long-rows"];
-  const readOpacities = (frame: number): number[] => {
-    const { names, numbers, bars } = readFrame({ frame, input });
-    assert.equal(bars.size, names.length, `f${frame}`);
-    return [...names, ...numbers].map(({ text }) => {
-      return text.lines[0].opacity;
-    });
-  };
-  const complete = Array.from({ length: 10 }, () => {
-    return 1;
-  });
-  getFrames({ from: 12, to: 46 }).forEach((frame) => {
-    assert.deepEqual(readOpacities(frame), complete, `f${frame}`);
-  });
-  assert.deepEqual(readOpacities(11.75), []);
-  const settled = draw({ frame: 45, input });
-  assert.equal(draw({ frame: 12, input }), settled);
-});
-
 test("names and numbers leave at f46 and land at f72", () => {
   const places = [45, 45.75, 46, 71, 72, 150].map((frame) => {
     const { names, numbers } = readFrame({ frame, input: INPUTS.default });

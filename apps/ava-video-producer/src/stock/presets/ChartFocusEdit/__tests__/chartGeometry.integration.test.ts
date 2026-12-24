@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
+import { getDashFromOpenings } from "../getDashFromOpenings";
 import { assertTextsStandAtBars, getRule } from "./chartClearance";
 import {
   BUILT_IN_THEMES,
@@ -138,6 +139,51 @@ test("a rule is open only in the rows whose numbers reach it", () => {
   };
   assert.deepEqual(getOpenRows(45), []);
   assert.deepEqual(getOpenRows(150), ["97"]);
+});
+
+test("a rule is only ever open between its own ends", () => {
+  (["wide-focus", "endpoints", "long-numbers"] as const).forEach(
+    (inputName) => {
+      themeNames.forEach((themeName) => {
+        const input: Input = INPUTS[inputName];
+        const { markup } = readFrame({ frame: 150, input, themeName });
+        const rules = markup.matchAll(
+          /<g data-rule="([^"]*)"[^>]*>[\s\S]*?<\/g>/g,
+        );
+        [...rules].forEach(([rule, name]) => {
+          const pattern = rule.match(/stroke-dasharray="([^"]*)"/)?.[1] ?? "";
+          const lengths = pattern.split(" ").map(Number);
+          assert.ok(
+            lengths.every((length) => {
+              return length >= 0;
+            }),
+            `${themeName} ${inputName}: ${name} has the dashes ${pattern}`,
+          );
+        });
+      });
+    },
+  );
+});
+
+test("an opening past an end of a rule stops there", () => {
+  const getDash = (spans: ReadonlyArray<readonly [number, number]>) => {
+    const openings = spans.map(([top, bottom]) => {
+      return { top, bottom };
+    });
+    return getDashFromOpenings({ top: 100, bottom: 200, openings });
+  };
+  assert.equal(getDash([[90, 120]]), "0 20 2000 0");
+  assert.equal(getDash([[190, 230]]), "90 10 2000 0");
+  assert.equal(
+    getDash([
+      [150, 160],
+      [80, 110],
+    ]),
+    "0 10 40 10 2000 0",
+  );
+  // A label that only stands next to an end leaves the rule whole.
+  assert.equal(getDash([[60, 90]]), undefined);
+  assert.equal(getDash([[210, 230]]), undefined);
 });
 
 test("focus alone leaves every name and number in its place", () => {

@@ -1,15 +1,15 @@
-import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PaintedChartLabel } from "./chartLabels/PaintedChartLabel";
 import { BAR_HEIGHT, type ChartLayout } from "./getChartLayoutFromInput";
-import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./ChartFocusEdit.schema";
+import type { ChartLabelFit } from "./chartLabels/chartLabels.types";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
   layout: ChartLayout;
   /** The focused name, measured in its place, or undefined without one. */
-  fittedName: StockTextLayout | undefined;
+  name: ChartLabelFit | undefined;
 };
 
 /** The pointer, from the bar's corner and up. Its tip is lifted off the bar. */
@@ -23,7 +23,7 @@ const POINTER = { inset: 3, width: 11, height: 9, lift: 6 };
 export function FocusPointer({
   input,
   layout,
-  fittedName,
+  name,
 }: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const focused = input.categories.findIndex(({ id }) => {
@@ -42,7 +42,7 @@ export function FocusPointer({
         d={`M${left} ${topY}H${left + POINTER.width}L${left + POINTER.width / 2} ${tipY}Z`}
         fill={color.text}
       />
-      <PaintedFitText fitted={fittedName} color={color.text} />
+      <PaintedChartLabel label={name} color={color.text} />
     </g>
   );
 }

@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
 import { getLetterReachFromLayout } from "../../primitives/LabelInRoom/getLetterReachFromLayout";
 import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
-import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { ChartLabelFit } from "./chartLabels/chartLabels.types";
 import type { LabelBox } from "./ChartRule";
 import type { ChartLayout } from "./getChartLayoutFromInput";
 
@@ -31,15 +31,16 @@ export function getNumberBoxesFromLayout({
 }
 
 /** The box of a measured single line, for the rules it stands on. */
-export function getNameBoxFromLayout(
-  fitted: Readonly<StockTextLayout>,
-): LabelBox {
+export function getNameBoxFromLabel({
+  fitted,
+  scale,
+}: Readonly<ChartLabelFit>): LabelBox {
   const { x, y } = fitted.slot;
   const { above, below } = getLetterReachFromLayout(fitted);
   return {
     left: x,
-    right: x + getPaintedWidthFromLayout(fitted),
-    top: y - above,
-    bottom: y + below,
+    right: x + getPaintedWidthFromLayout(fitted) * scale,
+    top: y - above * scale,
+    bottom: y + below * scale,
   };
 }

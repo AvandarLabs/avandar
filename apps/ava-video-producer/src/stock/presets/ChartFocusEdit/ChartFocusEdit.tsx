@@ -5,7 +5,7 @@ import { ChartRows } from "./ChartRow/ChartRows";
 import { ChartScale } from "./ChartScale/ChartScale";
 import { FocusPointer } from "./FocusPointer";
 import {
-  getNameBoxFromLayout,
+  getNameBoxFromLabel,
   getNumberBoxesFromLayout,
   getNumberLeftsFromLayout,
 } from "./getChartLabelBoxes";
@@ -14,9 +14,9 @@ import {
   getChartLayoutFromInput,
 } from "./getChartLayoutFromInput";
 import { getChartSceneFromFrame } from "./getChartSceneFromFrame";
-import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ChartFocusEdit.schema";
+import type { ChartLabelFit } from "./chartLabels/chartLabels.types";
 import type { LabelBox } from "./ChartRule";
 import type { ReactNode } from "react";
 
@@ -32,11 +32,11 @@ function _getRuleLabels({
   layout: ChartLayout;
   /** The left edges of all numbers, or none when they are hidden. */
   lefts: readonly number[];
-  focusName: StockTextLayout | undefined;
+  focusName: ChartLabelFit | undefined;
 }>): LabelBox[] {
   return [
     ...(lefts.length > 0 ? getNumberBoxesFromLayout({ layout, lefts }) : []),
-    ...(focusName ? [getNameBoxFromLayout(focusName)] : []),
+    ...(focusName ? [getNameBoxFromLabel(focusName)] : []),
   ];
 }
 
@@ -72,17 +72,15 @@ export function ChartFocusEdit({
           focusName: hasPointer ? focusName : undefined,
         })}
       />
-      {scene.isOpen ? (
-        <ChartRows
-          input={input}
-          layout={layout}
-          numberLefts={lefts}
-          scene={scene}
-          accent={accent}
-        />
-      ) : undefined}
+      <ChartRows
+        input={input}
+        layout={layout}
+        numberLefts={lefts}
+        scene={scene}
+        accent={accent}
+      />
       {hasPointer ? (
-        <FocusPointer input={input} layout={layout} fittedName={focusName} />
+        <FocusPointer input={input} layout={layout} name={focusName} />
       ) : undefined}
     </g>
   );

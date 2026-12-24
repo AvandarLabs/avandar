@@ -4,8 +4,8 @@ import {
   type ChartLayout,
 } from "../getChartLayoutFromInput";
 import { useChartLabels } from "./useChartLabels";
-import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ChartFocusEdit.schema";
+import type { ChartLabelFit } from "./chartLabels.types";
 
 /** The room for a name, in the outer lane and next to the bar. */
 export const NAME_WIDTH = 176;
@@ -24,7 +24,7 @@ export function useCategoryNames({
 }: Readonly<{
   categories: Input["categories"];
   layout: ChartLayout;
-}>): Array<StockTextLayout | undefined> {
+}>): Array<ChartLabelFit | undefined> {
   return useChartLabels({
     getRooms: categories.map(({ label }, index) => {
       const { centerY } = layout.rows[index];

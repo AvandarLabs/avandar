@@ -34,7 +34,7 @@ export function ChartRows({
             index={index}
             input={input}
             row={layout.rows[index]}
-            fittedName={names[index]}
+            name={names[index]}
             zeroX={layout.plot.left}
             numberX={numberLefts[index]}
             numberSize={layout.numberSize}

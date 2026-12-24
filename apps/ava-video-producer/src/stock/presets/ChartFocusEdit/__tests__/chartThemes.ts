@@ -40,12 +40,16 @@ const TRACKED_THEMES = [
   },
 ];
 
-/** Data type that every label has room for. */
-const LARGER_NAMES = {
-  name: "larger-names",
-  themeId: "classic",
-  patches: [{ fontSizes: { "3xs": "18px" } }],
-};
+/** Data type that every label has room for, and smaller than it was. */
+const OTHER_SIZES = [
+  { name: "larger-names", themeId: "classic", size: "18px" },
+  { name: "data-20", themeId: "classic", size: "20px" },
+  { name: "data-13", themeId: "classic", size: "13px" },
+  { name: "data-10", themeId: "classic", size: "10px" },
+  { name: "data-10-studio", themeId: "figtree-studio", size: "10px" },
+].map(({ name, themeId, size }) => {
+  return { name, themeId, patches: [{ fontSizes: { "3xs": size } }] };
+});
 
 const STUDIO_THEMES = [
   // Type steps in fonts with measured letters.
@@ -78,7 +82,7 @@ export const CHART_THEMES: StockThemeExtreme[] = [
     fontSizeSteps: ["3xs", "xs"],
     textRoles: ["value"],
   }),
-  LARGER_NAMES,
+  ...OTHER_SIZES,
   ...STUDIO_THEMES,
   ...TRACKED_THEMES,
   makeClassicTheme({

@@ -60,7 +60,7 @@ export function ChartRule({
         profile={sketch.shape}
         stroke={stroke}
         strokeWidth={strokeWidth}
-        strokeDasharray={getDashFromOpenings({ top, openings })}
+        strokeDasharray={getDashFromOpenings({ top, bottom, openings })}
       />
     </g>
   );
