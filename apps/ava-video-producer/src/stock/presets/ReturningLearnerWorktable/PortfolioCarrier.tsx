@@ -33,6 +33,7 @@ export function PortfolioCarrier({
       </g>
       <SceneText
         text={input.people.learner}
+        fieldPath={["people", "learner"]}
         anchor="middle"
         slot={[170 + portfolioOffset, 193, 170, 14, 3]}
       />

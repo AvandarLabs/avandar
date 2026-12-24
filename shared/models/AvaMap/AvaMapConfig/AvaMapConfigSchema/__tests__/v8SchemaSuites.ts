@@ -8,7 +8,7 @@ describe("AvaMapConfigSchema v8 feature list", () => {
   it("migrates a version 7 config to version 8 with no feature list", () => {
     const parsed = AvaMapConfigSchema.fromJson(createEmptyVersion7Json());
 
-    expect(parsed.version).toBe(8);
+    expect(parsed.version).toBe(9);
     expect(parsed.exportLayout.featureList).toBeUndefined();
   });
 
@@ -32,7 +32,7 @@ describe("AvaMapConfigSchema v8 feature list", () => {
 
     expect(AvaMapConfigSchema.fromJson(version7Json)).toEqual({
       ...version7Json,
-      version: 8,
+      version: 9,
       exportLayout: { ...version7Json.exportLayout, featureList: undefined },
     });
   });

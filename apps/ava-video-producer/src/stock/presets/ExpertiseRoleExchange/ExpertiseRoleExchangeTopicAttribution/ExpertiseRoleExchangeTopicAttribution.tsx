@@ -14,13 +14,28 @@ export function ExpertiseRoleExchangeTopicAttribution({
   return (
     <>
       {input.topics.map((item, index) => {
+        const expertIndex = input.people.findIndex(propEq("id", item.expertId));
         return (
           <g key={item.id} data-topic-attribution={item.id}>
             <LabelSlots
+              fits={[
+                {
+                  slotId: `topics.${index}.attribution`,
+                  fieldPath: ["topics", index, "label"],
+                },
+                {
+                  slotId: `topics.${index}.expert`,
+                  fieldPath: ["people", expertIndex, "label"],
+                },
+                {
+                  slotId: `topics.${index}.demonstrates`,
+                  fieldPath: ["labels", "demonstrates"],
+                },
+              ]}
               labels={[
                 [item.label, 60, 445 + index * 65, 270, 14, 3],
                 [
-                  input.people.find(propEq("id", item.expertId))!.label,
+                  input.people[expertIndex].label,
                   390,
                   445 + index * 65,
                   210,

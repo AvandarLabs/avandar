@@ -153,6 +153,12 @@ describe("classifyFrontendTestFiles", () => {
     });
     _writeRepoFile({
       rootDir: root,
+      relativePath:
+        "agent-skills/public-skills/skills/video-capture/scripts/tests/markup.test.mjs",
+      content: 'import { describe, it } from "node:test";',
+    });
+    _writeRepoFile({
+      rootDir: root,
       relativePath: "tests/e2e/login.spec.ts",
       content: "export {};",
     });

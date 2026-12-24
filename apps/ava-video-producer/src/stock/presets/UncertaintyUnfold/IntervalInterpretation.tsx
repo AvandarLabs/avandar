@@ -20,6 +20,7 @@ export function IntervalInterpretation(options: Readonly<Props>): ReactNode {
     <g opacity={options.motion.reveal(options.frame, 108)}>
       <FitText
         text={options.input.interpretation}
+        fit={{ slotId: "interpretation", fieldPath: ["interpretation"] }}
         x={100}
         y={540}
         width={760}

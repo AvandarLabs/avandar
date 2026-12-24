@@ -205,4 +205,81 @@ describe("makeLayerSpecFromMapLayer circle paint", () => {
     });
     expect(spec.layers[0]?.layout).toEqual({ visibility: "none" });
   });
+
+  it("maps categorical classes to indices, Other to categories.length, and missing index to noData color", () => {
+    const layer = {
+      ...MapLayer.makeEmpty("Facilities"),
+      symbology: {
+        type: "circle" as const,
+        radius: 6,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical" as const,
+          value: { type: "queryColumn" as const, column: valueColumnId },
+          categories: [
+            { value: "Clinic", label: "", color: "#0072b2" },
+            { value: "Hospital", label: "", color: "#e69f00" },
+          ],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+    const spec = makeLayerSpecFromMapLayer({
+      layer,
+      featureCollection,
+      stats: { valueDomain: undefined },
+    });
+
+    expect(spec.layers[0]?.paint["circle-color"]).toEqual([
+      "case",
+      ["==", ["get", "__avandar_state"], "suppressed"],
+      "#868e96",
+      ["==", ["get", "__avandar_state"], "noData"],
+      "#ced4da",
+      [
+        "match",
+        ["get", "__avandar_class_index"],
+        0,
+        "#0072b2",
+        1,
+        "#e69f00",
+        2,
+        "#969696",
+        "#ced4da",
+      ],
+    ]);
+  });
+
+  it("emits a valid 5-element match expression when categorical categories is empty", () => {
+    const layer = {
+      ...MapLayer.makeEmpty("Facilities"),
+      symbology: {
+        type: "circle" as const,
+        radius: 6,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical" as const,
+          value: { type: "queryColumn" as const, column: valueColumnId },
+          categories: [],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+    const spec = makeLayerSpecFromMapLayer({
+      layer,
+      featureCollection,
+      stats: { valueDomain: undefined },
+    });
+
+    const colorExpr = spec.layers[0]?.paint["circle-color"] as unknown[];
+    expect(colorExpr.at(-1)).toEqual([
+      "match",
+      ["get", "__avandar_class_index"],
+      0,
+      "#969696",
+      "#ced4da",
+    ]);
+  });
 });

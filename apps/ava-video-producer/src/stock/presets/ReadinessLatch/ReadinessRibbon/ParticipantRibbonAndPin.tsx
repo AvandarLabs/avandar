@@ -25,6 +25,8 @@ type Props = {
   ribbon: ReturnType<typeof getReadinessRibbonGeometry>["ribbon"];
   pin: ReturnType<typeof getReadinessRibbonGeometry>["pin"];
   labels: {
+    index: number;
+    isReadyState: boolean;
     participant: Readonly<ParentProps>["participant"];
     input: Readonly<ParentProps>["input"];
     state:

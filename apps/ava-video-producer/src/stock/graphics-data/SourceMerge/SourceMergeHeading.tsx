@@ -12,7 +12,12 @@ type Props = SourceMergeHeadingData;
 export function SourceMergeHeading(options: Readonly<Props>): ReactNode {
   return (
     <>
-      <Eyebrow>
+      <Eyebrow
+        fit={{
+          slotId: "displayCopy.unifyTheInputs",
+          fieldPath: ["displayCopy", "unifyTheInputs"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["source-merge"].unifyTheInputs,
         })}

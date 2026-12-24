@@ -21,19 +21,32 @@ type Props = {
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   y: number;
+  index: number;
 };
+
+function _getHumanPanel(options: Readonly<Props>) {
+  return {
+    left: 610,
+    top: options.y + 5,
+    width: 290,
+    height: 88,
+    radius: options.scales.corner(options.tokens.corner.chip),
+    stroke: 0.5,
+  };
+}
 
 /** Renders the human owned record fields in authored paint order. */
 export function HumanOwnedRecordFields(options: Readonly<Props>): ReactNode {
+  const container = _getHumanPanel(options);
   return (
     <>
       <StockRect
         data-human-pin={options.record.id}
-        x={610}
-        y={options.y + 5}
-        width={290}
-        height={88}
-        rx={options.scales.corner(options.tokens.corner.chip)}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
         fill={options.tokens.color.elevated}
         stroke={options.accent}
         strokeOpacity={options.motion.ramp(
@@ -43,6 +56,13 @@ export function HumanOwnedRecordFields(options: Readonly<Props>): ReactNode {
         )}
       />
       <LabelSlots
+        fits={["status", "assignee"].map((field) => {
+          return {
+            slotId: `records.${options.index}.${field}`,
+            fieldPath: ["records", options.index, field],
+            container,
+          };
+        })}
         labels={[
           [options.record.status, 625, options.y + 19, 125, 12, 5],
           [options.record.assignee, 765, options.y + 19, 125, 12, 5],

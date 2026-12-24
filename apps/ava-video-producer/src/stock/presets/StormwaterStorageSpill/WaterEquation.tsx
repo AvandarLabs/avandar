@@ -21,6 +21,7 @@ export function WaterEquation({ input, frame }: Readonly<Props>): ReactNode {
         {input.showBalance ? (
           <SceneLabel
             text={`${incomingM3} = ${infiltratedM3} + ${dischargedM3} + ${detained} + ${overflow} ${input.copy.unit}`}
+            fit={{ slotId: "balance", fieldPath: ["event", "incomingM3"] }}
             x={55}
             y={551}
             width={850}

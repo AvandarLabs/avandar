@@ -14,17 +14,18 @@ type Props = {
   gapEmphasis: Input["gapEmphasis"];
   covered: boolean;
 };
+function _getHouseholdLabelFit(index: number) {
+  return {
+    slotId: `households.${index}.label`,
+    fieldPath: ["households", index, "label"],
+  };
+}
+
 /**
  * One fixed anchor and one clear keyed glyph belong to each supplied household.
  */
-export function HouseholdRecord({
-  household,
-  index,
-  progress,
-  accent,
-  gapEmphasis,
-  covered,
-}: Readonly<Props>): ReactNode {
+export function HouseholdRecord(props: Readonly<Props>): ReactNode {
+  const { household, index, progress, accent, gapEmphasis, covered } = props;
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const x = 70 + household.x * 4.8;
@@ -57,7 +58,10 @@ export function HouseholdRecord({
         progress={progress}
         gapEmphasis={gapEmphasis}
       />
-      <LabelSlots labels={[[household.label, 660, railY + 4, 282, 12, 1]]} />
+      <LabelSlots
+        fits={[_getHouseholdLabelFit(index)]}
+        labels={[[household.label, 660, railY + 4, 282, 12, 1]]}
+      />
     </g>
   );
 }

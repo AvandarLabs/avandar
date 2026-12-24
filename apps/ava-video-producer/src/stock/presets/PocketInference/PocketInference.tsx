@@ -4,13 +4,12 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { DeviceCopy } from "./DeviceCopy";
 import { InternalWriting } from "./InternalWriting";
 import { ModelCartridge } from "./ModelCartridge/ModelCartridge";
+import { usePocketDeviceContainer } from "./usePocketEnclosures";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PocketInference.schema";
 import type { ReactNode } from "react";
 /** Complete contained computation illustration input. */
 export type Props = GraphicProps & { input: Input };
-/** The phone casing's corner, before the theme's corner style. */
-const PHONE_CORNER = 38;
 /**
  * The complete illustrated computation stays inside one stable device
  * silhouette.
@@ -23,21 +22,21 @@ export function PocketInference({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const phone = input.deviceShape === "phone";
-  const laptop = input.deviceShape === "laptop";
+  const device = usePocketDeviceContainer(input.deviceShape);
   return (
     <g>
       <StockRect
         data-device-boundary={input.deviceShape}
-        x={phone ? 174 : 142}
-        y={90}
-        width={phone ? 612 : 676}
-        height={414}
-        rx={scales.corner(phone ? PHONE_CORNER : tokens.corner.panel)}
+        x={device.left}
+        y={device.top}
+        width={device.width}
+        height={device.height}
+        rx={device.radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={device.stroke * 2}
       />
-      {laptop ? (
+      {input.deviceShape === "laptop" ? (
         <SketchedShape
           shape={{ kind: "path", d: "M142 504 h676 l30 8 h-736 z" }}
           profile={tokens.sketch.shape}

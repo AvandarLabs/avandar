@@ -28,6 +28,7 @@ export function ShadeSummary({ input, frame }: Readonly<Props>): ReactNode {
         {input.showAreaBalance ? (
           <SceneLabel
             text={`${input.copy.shaded}: ${shaded} + ${input.copy.unshaded}: ${total - shaded} = ${total} ${input.copy.unit}`}
+            fit={{ slotId: "summary", fieldPath: ["copy", "shaded"] }}
             x={45}
             y={552}
             width={865}
@@ -37,6 +38,7 @@ export function ShadeSummary({ input, frame }: Readonly<Props>): ReactNode {
       </g>
       <SceneLabel
         text={input.copy.disclaimer}
+        fit={{ slotId: "copy.disclaimer", fieldPath: ["copy", "disclaimer"] }}
         x={45}
         y={590}
         width={865}

@@ -1,11 +1,19 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { JournalFitText } from "./JournalFitText";
 import { LABELS_CUE } from "./journalTiming";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
 
-type Props = { entry: Input["entries"][number]; input: Input; frame: number };
+type Props = {
+  entry: Input["entries"][number];
+  input: Input;
+  frame: number;
+  index: number;
+  canvasOffset: { x: number; y: number };
+  width: number;
+  height: number;
+};
 function _createLabelsFromEntry({
   entry,
   input,
@@ -18,6 +26,7 @@ function _createLabelsFromEntry({
   const horizontal = input.foldDirection === "horizontal";
   return [
     {
+      field: "label",
       text: entry.label,
       x: 10,
       y: horizontal ? 26 : 20,
@@ -29,6 +38,7 @@ function _createLabelsFromEntry({
     ...(input.showIdentifiers
       ? [
           {
+            field: "id",
             text: entry.id,
             x: horizontal ? 10 : 240,
             y: horizontal ? 116 : 20,
@@ -46,11 +56,15 @@ export function JournalEntryText({
   entry,
   input,
   frame,
+  index,
+  canvasOffset,
+  width,
+  height,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const horizontal = input.foldDirection === "horizontal";
   if (!input.showLabels || frame < LABELS_CUE) {
+    const horizontal = input.foldDirection === "horizontal";
     return (
       <SketchedShape
         shape={{
@@ -63,16 +77,19 @@ export function JournalEntryText({
       />
     );
   }
+  const container = { left: 0, top: 0, width, height, radius: 0, stroke: 0.5 };
   const labels = _createLabelsFromEntry({ entry, input, color: tokens.color });
   return (
     <g>
-      {labels.map((label) => {
+      {labels.map(({ field, ...label }) => {
         return (
-          <FitText
+          <JournalFitText
             key={label.x + label.y}
             {...label}
-            normalizeWhitespace
-            breakLongWords
+            canvasOffset={canvasOffset}
+            slotId={`entries.${index}.${field}`}
+            fieldPath={["entries", index, field]}
+            container={container}
           />
         );
       })}

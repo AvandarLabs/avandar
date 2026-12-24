@@ -52,6 +52,7 @@ export function EvidenceSourceCell({
       tokens={tokens}
       value={value}
       isLate={isLate}
+      index={index}
       arrival={arrival}
       y={y}
     />

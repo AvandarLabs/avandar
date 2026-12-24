@@ -23,6 +23,18 @@ test("legacy semantic exports specify each runtime text budget with exact positi
   });
 });
 
+test("NetworkGraph rules distinguish effective-theme fit from frozen classic reference numbers", () => {
+  stockContracts["network-graph"].semanticRules
+    .filter((rule) => {
+      return rule.id.startsWith("fixed-text-slot-");
+    })
+    .forEach((rule) => {
+      assert.match(rule.description, /effective.*theme/);
+      assert.match(rule.description, /actual.*role.*size/);
+      assert.match(rule.description, /classic reference/i);
+    });
+});
+
 test("revision export names the compared saved content paths", () => {
   assert.ok(
     stockContracts["revision-restore"].semanticRules

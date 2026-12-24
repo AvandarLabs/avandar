@@ -136,6 +136,74 @@ describe("usePublishDashboardMutation", () => {
     consoleErrorSpy.mockRestore();
   });
 
+  it("names the map and layers to recolor when a map is colored by a private column", () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {
+        return undefined;
+      });
+    renderHook(
+      () => {
+        return usePublishDashboardMutation({
+          currentDashboard: makeDashboard("draft"),
+          onPublished: vi.fn(),
+          onShareableLimitReached: vi.fn(),
+        });
+      },
+      { wrapper: TestWrapper },
+    );
+
+    publishOnError?.(
+      new MapSnapshotPublishError({
+        reason: "colorsByPrivateColumn",
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+        mapName: "Coverage risk",
+        layerNames: ["Cases", "Clinics"],
+      }),
+    );
+
+    expect(notifyError).toHaveBeenCalledWith({
+      title: "Could not publish dashboard",
+      message:
+        'The map "Coverage risk" is colored by a column that is never published, such as an exact location or a place\'s ID. Before publishing, open the map and choose another color column for: Cases, Clinics.',
+    });
+    consoleErrorSpy.mockRestore();
+  });
+
+  it("names the map and layers to change when a hidden column sets both size and color", () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {
+        return undefined;
+      });
+    renderHook(
+      () => {
+        return usePublishDashboardMutation({
+          currentDashboard: makeDashboard("draft"),
+          onPublished: vi.fn(),
+          onShareableLimitReached: vi.fn(),
+        });
+      },
+      { wrapper: TestWrapper },
+    );
+
+    publishOnError?.(
+      new MapSnapshotPublishError({
+        reason: "sizesAndColorsByHiddenColumn",
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+        mapName: "Coverage risk",
+        layerNames: ["Cases", "Clinics"],
+      }),
+    );
+
+    expect(notifyError).toHaveBeenCalledWith({
+      title: "Could not publish dashboard",
+      message:
+        'The map "Coverage risk" uses the same column for symbol size and color, but the popup leaves that column out, so publishing would reveal its values. Before publishing, open the map and use different columns for size and color, or include the column in the popup if its values can be public. Layers to change: Cases, Clinics.',
+    });
+    consoleErrorSpy.mockRestore();
+  });
+
   it("announces dashboard.published on the first publish from draft", () => {
     const listener = vi.fn();
     const unsubscribe = NuxEvents.subscribe(listener);

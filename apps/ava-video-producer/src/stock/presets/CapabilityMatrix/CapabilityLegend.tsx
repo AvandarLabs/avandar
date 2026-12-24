@@ -1,4 +1,5 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CapabilityGlyph } from "./CapabilityGlyph";
 import type { Input } from "./CapabilityMatrix.schema";
@@ -26,6 +27,11 @@ export function CapabilityLegend({ frame, input }: Readonly<Props>): ReactNode {
             <CapabilityGlyph state={state} x={76 + index * 218} y={553} />
             <FitText
               {...label}
+              fit={{
+                slotId: `stateLabels.${state}`,
+                fieldPath: ["stateLabels", state],
+                bounds: STOCK_TEXT_CANVAS,
+              }}
               breakLongWords
               normalizeWhitespace
               color={tokens.color.textMuted}

@@ -21,7 +21,6 @@ type LeaseToken = {
 type LeaseTokenState = {
   holder: ReturnType<typeof getSocketPointFromIndex>;
   token: LeaseToken;
-  socketProps: Pick<Props, "input" | "frame" | "accent">;
 };
 
 type Props = GraphicProps & {
@@ -62,8 +61,7 @@ function _getLeaseTokenState({
     fill: accent,
     opacity: motion.reveal(frame, 18),
   };
-  const socketProps = { input, frame, accent };
-  return { holder, token, socketProps };
+  return { holder, token };
 }
 
 /** One token expires into neutral custody without inferring a successor. */
@@ -76,7 +74,7 @@ export function ExpiringLease({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { holder, token, socketProps } = _getLeaseTokenState({
+  const { holder, token } = _getLeaseTokenState({
     frame,
     accent,
     input,
@@ -100,7 +98,7 @@ export function ExpiringLease({
             key={participant.id}
             participant={participant}
             index={index}
-            {...socketProps}
+            {...{ input, frame, accent }}
           />
         );
       })}

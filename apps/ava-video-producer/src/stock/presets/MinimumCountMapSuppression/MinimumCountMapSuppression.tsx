@@ -18,6 +18,16 @@ export function MinimumCountMapSuppression({
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.before", fieldPath: ["copy", "before"] },
+          { slotId: "copy.after", fieldPath: ["copy", "after"] },
+          { slotId: "labels.local", fieldPath: ["labels", "local"] },
+          { slotId: "labels.public", fieldPath: ["labels", "public"] },
+          { slotId: "labels.suppressed", fieldPath: ["labels", "suppressed"] },
+          { slotId: "labels.zero", fieldPath: ["labels", "zero"] },
+          { slotId: "labels.missing", fieldPath: ["labels", "missing"] },
+        ]}
         labels={[
           [input.copy.context, 40, 34, 880, 16, 2],
           [input.copy.before, 40, 78, 400, 14, 3],
@@ -29,7 +39,12 @@ export function MinimumCountMapSuppression({
           [input.labels.missing, 660, 520, 260, 14, 3],
         ]}
       />
-      <Text x={480} y={300} anchor="middle">
+      <Text
+        fit={{ slotId: "minimum", fieldPath: ["minimum"] }}
+        x={480}
+        y={300}
+        anchor="middle"
+      >
         ≥{input.minimum}
       </Text>
       <LocalCountSheet input={input} frame={frame} />

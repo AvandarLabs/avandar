@@ -32,7 +32,10 @@ export function BoundaryWorker({
         stroke={accent}
         strokeWidth={scales.stroke(tokens.stroke.emphasis)}
       />
-      <LabelSlots labels={[[input.workerLabel, 130, 40, 250, 12, 3]]} />
+      <LabelSlots
+        fits={[{ slotId: "workerLabel", fieldPath: ["workerLabel"] }]}
+        labels={[[input.workerLabel, 130, 40, 250, 12, 3]]}
+      />
       <g opacity={motion.ramp(frame, 39, motion.scale(7))}>
         <SketchedShape
           shape={{

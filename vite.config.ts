@@ -308,6 +308,7 @@ function _buildTestConfig(mode: string): NonNullable<ViteUserConfig["test"]> {
       "tests/e2e/**/*.spec.ts",
       ".agents/**",
       ".claude/**",
+      "agent-skills/**",
       "apps/**",
       "packages/**",
       "**/*.executed.test.ts",

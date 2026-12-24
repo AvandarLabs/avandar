@@ -1,3 +1,4 @@
+import { MarketAmount } from "../MarketAmount";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -14,16 +15,21 @@ export function MarketCheckoutTotal({
   tokens,
 }: Readonly<Props>): ReactNode {
   return (
-    <text
-      data-total={total}
-      x={550}
-      y={521}
-      fill={accent}
-      fontFamily={tokens.text.graphic.secondary.fontFamily}
-      fontWeight={tokens.text.graphic.secondary.fontWeight}
-      fontSize={tokens.text.graphic.secondary.fontSize}
+    <MarketAmount
+      role="secondary"
+      fit={{ slotId: "checkout.total", fieldPath: ["products"] }}
     >
-      {total}
-    </text>
+      <text
+        data-total={total}
+        x={550}
+        y={521}
+        fill={accent}
+        fontFamily={tokens.text.graphic.secondary.fontFamily}
+        fontWeight={tokens.text.graphic.secondary.fontWeight}
+        fontSize={tokens.text.graphic.secondary.fontSize}
+      >
+        {total}
+      </text>
+    </MarketAmount>
   );
 }

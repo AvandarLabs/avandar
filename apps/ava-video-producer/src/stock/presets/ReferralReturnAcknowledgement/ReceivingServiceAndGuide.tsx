@@ -19,6 +19,11 @@ export function ReceivingServiceAndGuide(options: Readonly<Props>): ReactNode {
     <>
       <FitText
         text={options.input.services.receiving}
+        fit={{
+          slotId: "services.receiving",
+          fieldPath: ["services", "receiving"],
+          bounds: { x: 570.5, y: 74.5, width: 319, height: 63.5 },
+        }}
         x={600}
         y={95}
         width={275}

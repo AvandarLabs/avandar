@@ -1,6 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MarketCaptionSlots } from "./MarketCaptionSlots/MarketCaptionSlots";
+import { MarketProductLabel } from "./MarketProductLabel";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Input } from "./HouseholdMarketChoice.schema";
 import type { ReactNode } from "react";
@@ -8,7 +7,6 @@ import type { ReactNode } from "react";
 type Props = { input: Input };
 /** Shelf and role labels leave a clear physical selection corridor. */
 export function MarketLabels({ input }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const labels: Array<[string, number, number, number, FitTextSize]> = [
     [input.scenarioCaption, 40, 36, 880, 16],
     [input.labels.shopper, 40, 340, 230, 14],
@@ -16,32 +14,21 @@ export function MarketLabels({ input }: Readonly<Props>): ReactNode {
   ];
   return (
     <g>
-      <MarketCaptionSlots labels={labels} />
+      <MarketCaptionSlots
+        labels={labels}
+        fits={[
+          { slotId: "scenarioCaption", fieldPath: ["scenarioCaption"] },
+          { slotId: "labels.shopper", fieldPath: ["labels", "shopper"] },
+          { slotId: "labels.retailer", fieldPath: ["labels", "retailer"] },
+        ]}
+      />
       {input.products.map((product, index) => {
         return (
-          <g key={product.id}>
-            <FitText
-              text={product.label}
-              x={42 + index * 176}
-              y={128}
-              width={156}
-              fontSize={14}
-              maxLines={4}
-              normalizeWhitespace
-              breakLongWords
-            />
-            <text
-              x={120 + index * 176}
-              y={216}
-              textAnchor="middle"
-              fill={tokens.color.textMuted}
-              fontFamily={tokens.text.graphic.secondary.fontFamily}
-              fontWeight={tokens.text.graphic.secondary.fontWeight}
-              fontSize={tokens.text.graphic.secondary.fontSize}
-            >
-              {product.price}
-            </text>
-          </g>
+          <MarketProductLabel
+            key={product.id}
+            product={product}
+            index={index}
+          />
         );
       })}
     </g>

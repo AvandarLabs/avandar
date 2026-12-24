@@ -1,4 +1,5 @@
 import { IconAlertCircle } from "@tabler/icons-react";
+import { formatCapabilityDiagnostic } from "../../FontFitStatus/capabilityIssues/capabilityIssueGuidance";
 import { TokenRows } from "../../TokenRows/TokenRows";
 import css from "./TokenRowIssue.module.css";
 import type {
@@ -24,9 +25,14 @@ function _issueToSentence({
       ? "This colour is missing. Pick another."
       : "This value is missing. Pick another.";
   }
-  return description.kind === "loop"
-    ? "This value points back at itself. Pick another."
-    : "This value cannot be used.";
+  if (description.kind === "loop") {
+    return "This value points back at itself. Pick another.";
+  }
+  if (kind === "fontFamily" || kind === "typeStyle") {
+    const diagnostic = formatCapabilityDiagnostic(issue);
+    return `${diagnostic.headline}. ${diagnostic.howToFix}`;
+  }
+  return "This value cannot be used.";
 }
 /**
  * A problem in plain words, with the resolver's own message as secondary

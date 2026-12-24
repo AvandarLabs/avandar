@@ -302,6 +302,29 @@ class ThreadsOption(unittest.TestCase):
         self.assertIn("DEFAULT_EDIT", completed.stdout)
         self.assertNotIn("mergeEdit", completed.stdout)
 
+    def test_pending_explainers_count_for_acceptance_without_changing_live_coverage(self):
+        live = self.root / "threads.json"
+        original = json.dumps({"version": 1, "threads": [explainer("src/merge.ts", "RIGHT", 4)]})
+        live.write_text(original, encoding="utf-8")
+        batch = self.root / "pending.json"
+        item = dict(explainer("src/merge.ts", "RIGHT", 7), author="codex", authorRole="agent", body="A default.")
+        batch.write_text(json.dumps([item]), encoding="utf-8")
+        preview = self.run_script("develop", "--threads", str(live), "--pending-threads", str(batch))
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertIn("0 of 2 units", preview.stdout)
+        self.assertEqual(live.read_text(encoding="utf-8"), original)
+        self.assertIn("DEFAULT_EDIT", self.run_script("develop", "--threads", str(live)).stdout)
+
+    def test_invalid_or_missing_pending_batches_cannot_pass_coverage(self):
+        batch = self.root / "pending.json"
+        for payload in (None, {}, [explainer("src/merge.ts", "RIGHT", 4)]):
+            with self.subTest(payload=payload):
+                if payload is not None:
+                    batch.write_text(json.dumps(payload), encoding="utf-8")
+                result = self.run_script("develop", "--threads", str(self.root / "missing.json"), "--pending-threads", str(batch))
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("cannot read threads", result.stderr)
+
     def test_an_invalid_threads_document_exits_2_on_stderr(self):
         threads_path = self.root / "threads.json"
         for payload in ([], {"threads": None}, {"threads": [None]}):

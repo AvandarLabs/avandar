@@ -1,10 +1,8 @@
 import { Motion } from "../../../../motion";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ReviewTiming } from "../ReviewTiming";
-import { DistanceValue } from "./DistanceValue";
+import { CandidateRailLabels } from "./CandidateRailLabels";
 import type { Input } from "../PdfNearestLabelReview.schema";
 import type { ReactNode } from "react";
 
@@ -24,6 +22,14 @@ export function ReviewLabelRail({
   const label = input.labels[index];
   const y = 185 + index * 95;
   const color = index === 0 ? tokens.color.accentAlt : tokens.color.highlight;
+  const container = {
+    left: 540,
+    top: y,
+    width: 360,
+    height: 92,
+    radius: scales.corner(tokens.corner.chip),
+    stroke: 0.5,
+  };
   return (
     <g
       opacity={ReviewTiming.getCandidateFromFrame({ frame, index, motion })}
@@ -38,20 +44,9 @@ export function ReviewLabelRail({
         fill={tokens.color.elevated}
         stroke={color}
       />
-      <LabelSlots
-        labels={[
-          [String(index + 1), 550, y + 24, 22, 14, 1],
-          [label.text, 582, y + 24, 306, 16, 2],
-        ]}
+      <CandidateRailLabels
+        {...{ input, index, frame, distance, y, container }}
       />
-      {input.showDistanceValues ? (
-        <DistanceValue
-          labelId={label.id}
-          distance={distance}
-          y={y}
-          frame={frame}
-        />
-      ) : undefined}
     </g>
   );
 }

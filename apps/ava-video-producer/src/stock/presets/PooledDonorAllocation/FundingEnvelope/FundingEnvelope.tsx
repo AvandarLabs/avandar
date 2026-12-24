@@ -1,6 +1,7 @@
 import { FitText } from "../../../primitives/FitText/FitText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { AllocationCreditTotal } from "./AllocationCreditTotal";
+import { FundingRequestOrdinal } from "./FundingRequestOrdinal";
 import { useFundingEnvelopePresentation } from "./useFundingEnvelopePresentation";
 import type { Input } from "../PooledDonorAllocation.schema.ts";
 import type { ReactNode } from "react";
@@ -11,6 +12,7 @@ type Props = {
   frame: number;
   accent: string;
   allocatedCredits: number;
+  totalAssigned: number;
 };
 /** Funding-request envelope stays below every contributed identity mark. */
 export function FundingEnvelope(props: Readonly<Props>): ReactNode {
@@ -22,25 +24,20 @@ export function FundingEnvelope(props: Readonly<Props>): ReactNode {
         <SketchedShape
           shape={{
             kind: "path",
-            d: `M${presentation.x} ${presentation.top + 12 * (1 - presentation.motion.ramp(props.frame, 118, presentation.motion.scale(14), presentation.motion.exit.easing))} H${presentation.x + presentation.width - 18} V${presentation.top + 42} H${presentation.x} Z M${presentation.x} ${presentation.top} L${presentation.x + presentation.width / 2 - 9} ${presentation.top + 28} L${presentation.x + presentation.width - 18} ${presentation.top}`,
+            d: `M${presentation.x} ${presentation.top + presentation.lift} H${presentation.x + presentation.width - 18} V${presentation.top + 42} H${presentation.x} Z M${presentation.x} ${presentation.top} L${presentation.x + presentation.width / 2 - 9} ${presentation.top + 28} L${presentation.x + presentation.width - 18} ${presentation.top}`,
           }}
           profile={presentation.tokens.sketch.shape}
           fill={presentation.tokens.color.surface}
           stroke={props.accent}
         />
       </g>
-      <text
-        x={presentation.x + 12}
-        y={presentation.top + 27}
-        fill={presentation.tokens.color.highlight}
-        fontSize={presentation.tokens.text.graphic.value.fontSize}
-        fontFamily={presentation.tokens.text.graphic.value.fontFamily}
-        fontWeight={presentation.tokens.text.graphic.value.fontWeight}
-      >
-        {props.index + 1}
-      </text>
+      <FundingRequestOrdinal {...presentation} />
       <FitText
         text={presentation.request.label}
+        fit={{
+          slotId: `requests.${props.index}.label`,
+          fieldPath: ["requests", props.index, "label"],
+        }}
         x={presentation.x + 12}
         y={497}
         width={presentation.width - 42}

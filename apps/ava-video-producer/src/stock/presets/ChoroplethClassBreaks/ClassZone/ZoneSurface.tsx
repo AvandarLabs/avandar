@@ -1,4 +1,5 @@
 import { StockRect } from "../../../primitives/StockRect";
+import { ZONE_SIZE } from "./ClassZone.constants";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -18,8 +19,7 @@ export function ZoneSurface(options: Readonly<Props>): ReactNode {
     <StockRect
       x={options.x}
       y={options.y}
-      width={136}
-      height={140}
+      {...ZONE_SIZE}
       fill={options.color}
       fillOpacity={
         options.category === "high"

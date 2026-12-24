@@ -13,14 +13,22 @@ export function BatchHeadings({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      <BatchHeading text={input.intakeLabel} x={40} width={400} maxLines={2} />
       <BatchHeading
+        field="intakeLabel"
+        text={input.intakeLabel}
+        x={40}
+        width={400}
+        maxLines={2}
+      />
+      <BatchHeading
+        field={"destinationLabel"}
         text={input.destinationLabel}
         x={550}
         width={370}
         maxLines={3}
       />
       <FitText
+        fit={{ slotId: "boundaryLabel", fieldPath: ["boundaryLabel"] }}
         text={input.boundaryLabel}
         x={424}
         y={142}

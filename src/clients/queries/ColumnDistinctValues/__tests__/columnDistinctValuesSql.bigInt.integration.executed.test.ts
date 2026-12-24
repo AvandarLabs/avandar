@@ -1,0 +1,352 @@
+import { Model } from "@avandar/models";
+import { DuckDBTypeId } from "@duckdb/node-api";
+import * as arrow from "apache-arrow";
+import { match } from "ts-pattern";
+import { describe, expect, it } from "vitest";
+import { uuid } from "$/lib/uuid";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { arrowTableToJS } from "@/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults";
+import { compileLatLngLayerSourceSql } from "@/clients/maps/MapLayerSpatialQuery/compileLatLngLayerSourceSql/compileLatLngLayerSourceSql";
+import { withEmptyOverlay } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/__tests__/compileMapLayerSpatialQuery.fixtures";
+import { compileMapLayerSpatialQuery } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery";
+import {
+  MapLayerSpatialFeatureProperties,
+  MapLayerSpatialQueryColumns,
+} from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
+import { buildColumnDistinctValuesSql } from "@/clients/queries/ColumnDistinctValues/buildColumnDistinctValuesSql/buildColumnDistinctValuesSql";
+import { parseColumnDistinctValuesRows } from "@/clients/queries/ColumnDistinctValues/parseColumnDistinctValuesRows/parseColumnDistinctValuesRows";
+import { classifyLayerGeometry } from "@/views/GisApp/layers/useAvaMapRender/classifyLayerGeometry/classifyLayerGeometry";
+import { withDuckDb } from "../../../../../tests/integration/queries/executedDuckDb";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ResolvedMapLayerMetadata } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.types";
+import type { DuckDBConnection, DuckDBResultReader } from "@duckdb/node-api";
+
+/**
+ * Table behind the point layers: an external id, a coordinate pair, and the
+ * point as WKT.
+ */
+const POINTS_TABLE_NAME = "bigint_points";
+
+/**
+ * Two adjacent BIGINT ids that collapse to one double, and a third far away.
+ */
+const POINTS_TABLE_SQL = `
+  CREATE TABLE ${POINTS_TABLE_NAME} AS SELECT * FROM (VALUES
+    (9007199254740992::BIGINT, 10.0::DOUBLE, 10.0::DOUBLE, 'POINT (10 10)'),
+    (9007199254740992::BIGINT, 10.0001::DOUBLE, 10.0001::DOUBLE, 'POINT (10.0001 10.0001)'),
+    (9007199254740993::BIGINT, -70.0::DOUBLE, 40.0::DOUBLE, 'POINT (-70 40)')
+  ) AS t(external_id, latitude, longitude, shape);
+`;
+
+type PointFeature = Parameters<
+  typeof classifyLayerGeometry
+>[0]["geometry"]["featureCollection"]["features"][number];
+
+function _toArrowType(typeId: DuckDBTypeId): arrow.DataType {
+  return match(typeId)
+    .with(DuckDBTypeId.BIGINT, () => {
+      return new arrow.Int64();
+    })
+    .with(DuckDBTypeId.DOUBLE, () => {
+      return new arrow.Float64();
+    })
+    .otherwise(() => {
+      return new arrow.Utf8();
+    });
+}
+
+/**
+ * Builds the Arrow table the browser's DuckDB returns for a query, typing each
+ * column from its DuckDB type. BIGINT arrives as Int64, so `arrowTableToJS`
+ * converts it to a number the same way the app does.
+ */
+function _readArrowTable(
+  reader: DuckDBResultReader,
+): arrow.Table<Record<string, arrow.DataType>> {
+  const columns = reader.getColumnsJS();
+  const vectorEntries = reader.columnNames().map((columnName, index) => {
+    const vector = arrow.vectorFromArray(
+      columns[index] ?? [],
+      _toArrowType(reader.columnTypeId(index)),
+    );
+    return [columnName, vector] as const;
+  });
+  return new arrow.Table(Object.fromEntries(vectorEntries));
+}
+
+/**
+ * A dataset whose id is its table name, as `structuredQueryToSql` names a
+ * dataset's table.
+ */
+function _makePointsDataset(): Dataset.T {
+  return Model.make("Dataset", {
+    id: POINTS_TABLE_NAME,
+    name: POINTS_TABLE_NAME,
+  }) as Dataset.T;
+}
+
+function _makePointsColumn(
+  options: Readonly<{
+    dataset: Dataset.T;
+    name: string;
+    dataType: AvaDataType.T;
+  }>,
+): QueryColumn.T {
+  const { dataset, name, dataType } = options;
+  const now = new Date().toISOString();
+  const baseColumn = Model.make("DatasetColumn", {
+    id: uuid<DatasetColumn.Id>(),
+    datasetId: dataset.id,
+    workspaceId: uuid<Workspace.Id>(),
+    createdAt: now,
+    updatedAt: now,
+    name,
+    originalName: name,
+    originalDataType: AvaDataType.toDuckDbTypeSql(dataType),
+    dataType,
+    detectedDataType: AvaDataType.toDuckDbTypeSql(dataType),
+    description: undefined,
+    columnIdx: 0,
+  });
+  return QueryColumn.makeFromDatasetColumn(baseColumn);
+}
+
+/**
+ * A point layer whose circles are colored by the BIGINT column
+ * `categoryColumn`.
+ */
+function _makeCategoricalPointLayer(
+  options: Readonly<{
+    dataset: Dataset.T;
+    queryColumns: readonly QueryColumn.T[];
+    geoBinding: MapLayer.GeoBinding;
+    categoryColumn: QueryColumn.T;
+  }>,
+): MapLayer.T {
+  const { dataset, queryColumns, geoBinding, categoryColumn } = options;
+  const base = MapLayer.makeEmpty("BigInt Layer");
+  return {
+    ...base,
+    source: {
+      ...base.source,
+      dataSource: dataset,
+      queryColumns: [...queryColumns],
+    },
+    geoBinding,
+    symbology: {
+      type: "circle",
+      radius: MapLayer.defaultSymbolRadius,
+      stroke: { width: 1, color: "#ffffff" },
+      color: {
+        type: "categorical",
+        value: { type: "queryColumn", column: categoryColumn.id },
+        categories: [
+          { value: "9007199254740992", label: "", color: "#0072b2" },
+          { value: "9007199254740993", label: "", color: "#e69f00" },
+        ],
+        other: { color: "#969696", label: "" },
+        noData: { color: "#ced4da", label: "" },
+      },
+    },
+  };
+}
+
+/**
+ * Classifies the features by the layer's category property, then expects the
+ * two adjacent BIGINT ids in separate classes, labeled with their exact text.
+ */
+function _expectSeparateCategoryClasses(
+  options: Readonly<{
+    layer: MapLayer.T;
+    features: PointFeature[];
+    categoryValueName: string | undefined;
+  }>,
+): void {
+  const { layer, features, categoryValueName } = options;
+  const classified = classifyLayerGeometry({
+    layer,
+    categoryValueName,
+    hasQueryData: true,
+    geometry: {
+      drops: [],
+      error: undefined,
+      featureCollection: { type: "FeatureCollection", features },
+    },
+  });
+
+  expect(
+    classified.geometry.featureCollection.features.map((feature) => {
+      return feature.properties?.[MapLayerSpatialFeatureProperties.classIndex];
+    }),
+  ).toEqual([0, 0, 1]);
+  expect(classified.legendUpdate?.entries).toEqual([
+    { type: "value", color: "#0072b2", label: "9007199254740992", count: 2 },
+    { type: "value", color: "#e69f00", label: "9007199254740993", count: 1 },
+  ]);
+}
+
+describe("ColumnDistinctValues BIGINT executed", () => {
+  it("keeps adjacent unsafe BIGINT values as separate distinct values after Arrow conversion", async () => {
+    const distinctSql = buildColumnDistinctValuesSql({
+      relation: {
+        type: "table",
+        tableName: "bigint_rows",
+        columnName: "external_id",
+      },
+      dataType: "bigint",
+      limit: 10,
+    });
+
+    const distinctRows = await withDuckDb(
+      async (connection: DuckDBConnection) => {
+        await connection.run(`
+          CREATE TABLE bigint_rows AS SELECT * FROM (VALUES
+            (9007199254740992::BIGINT),
+            (9007199254740992::BIGINT),
+            (9007199254740993::BIGINT)
+          ) AS t(external_id);
+        `);
+        const distinctResult = await connection.runAndReadAll(distinctSql);
+        return arrowTableToJS(_readArrowTable(distinctResult)).data;
+      },
+    );
+
+    const parsed = parseColumnDistinctValuesRows(distinctRows);
+    expect(parsed.values).toEqual([
+      { value: "9007199254740992", count: 2 },
+      { value: "9007199254740993", count: 1 },
+    ]);
+  });
+
+  it("keeps adjacent unsafe BIGINT values in separate classes through the lat/lng projection", async () => {
+    const dataset = _makePointsDataset();
+    const externalId = _makePointsColumn({
+      dataset,
+      name: "external_id",
+      dataType: "bigint",
+    });
+    const latitude = _makePointsColumn({
+      dataset,
+      name: "latitude",
+      dataType: "double",
+    });
+    const longitude = _makePointsColumn({
+      dataset,
+      name: "longitude",
+      dataType: "double",
+    });
+    const layer = _makeCategoricalPointLayer({
+      dataset,
+      queryColumns: [externalId, latitude, longitude],
+      geoBinding: {
+        type: "latLngColumns",
+        latitude: latitude.id,
+        longitude: longitude.id,
+      },
+      categoryColumn: externalId,
+    });
+    const source = compileLatLngLayerSourceSql({
+      layer,
+      overlay: { aoi: undefined, timeRange: undefined },
+      spatialFilterEnvelopeSql: undefined,
+    });
+    if (source?.type !== "rows") {
+      throw new Error("The lat/lng layer compiled no row source");
+    }
+    const categoryName = source.categoryValueName!;
+
+    const rows = await withDuckDb(async (connection: DuckDBConnection) => {
+      await connection.run(POINTS_TABLE_SQL);
+      const result = await connection.runAndReadAll(source.sql);
+      return arrowTableToJS(_readArrowTable(result)).data;
+    });
+    const features = rows.map((row, index): PointFeature => {
+      return {
+        type: "Feature",
+        id: index,
+        geometry: {
+          type: "Point",
+          coordinates: [
+            Number(row[source.longitudeColumnName]),
+            Number(row[source.latitudeColumnName]),
+          ],
+        },
+        properties: { [categoryName]: row[categoryName] },
+      };
+    });
+
+    _expectSeparateCategoryClasses({
+      layer,
+      features,
+      categoryValueName: categoryName,
+    });
+  });
+
+  it("keeps adjacent unsafe BIGINT values in separate classes through the geometry JSON projection", async () => {
+    const dataset = _makePointsDataset();
+    const externalId = _makePointsColumn({
+      dataset,
+      name: "external_id",
+      dataType: "bigint",
+    });
+    const shape = _makePointsColumn({
+      dataset,
+      name: "shape",
+      dataType: "varchar",
+    });
+    const layer = _makeCategoricalPointLayer({
+      dataset,
+      queryColumns: [shape, externalId],
+      geoBinding: {
+        type: "geometryColumn",
+        column: shape.id,
+        encoding: "wkt",
+        family: "point",
+        simplification: undefined,
+        sourceCrs: undefined,
+      },
+      categoryColumn: externalId,
+    });
+    const metadata: ResolvedMapLayerMetadata = {
+      type: "resolved",
+      sourceColumnNames: new Map([
+        [shape.id, "shape"],
+        [externalId.id, "external_id"],
+      ]),
+      boundary: undefined,
+      aggregationMeasureColumnName: undefined,
+      normalizationDenominator: undefined,
+      disputedStatusColumn: undefined,
+    };
+    const plan = compileMapLayerSpatialQuery(
+      withEmptyOverlay({
+        layer,
+        metadata,
+        zoomBand: 7,
+        simplificationReferenceLatitude: 38.9,
+      }),
+    );
+
+    const envelopeRows = await withDuckDb(
+      async (connection: DuckDBConnection) => {
+        await connection.run("INSTALL spatial; LOAD spatial;");
+        await connection.run(POINTS_TABLE_SQL);
+        const result = await connection.runAndReadAll(plan.rawSql);
+        return arrowTableToJS(_readArrowTable(result)).data;
+      },
+    );
+    const featureCollection = JSON.parse(
+      String(envelopeRows[0]?.[MapLayerSpatialQueryColumns.featureCollection]),
+    );
+
+    _expectSeparateCategoryClasses({
+      layer,
+      features: featureCollection.features,
+      categoryValueName: plan.categoryValueName,
+    });
+  });
+});

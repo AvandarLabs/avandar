@@ -21,6 +21,7 @@ export function JoinTitleAndLeftRows(options: Readonly<Props>): ReactNode {
   return (
     <>
       <FitText
+        fit={{ slotId: "labels.title", fieldPath: ["labels", "title"] }}
         text={options.input.labels.title}
         x={44}
         y={52}

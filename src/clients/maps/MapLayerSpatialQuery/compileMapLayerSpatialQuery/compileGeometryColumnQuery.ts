@@ -1,9 +1,12 @@
 import { isDefined, prop } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import {
   makeOutputAoiPredicateSql,
   makeSourceAoiPredicateSql,
 } from "../AoiPredicateSqlHelpers/AoiPredicateSqlHelpers";
+import { CategoryValueProperty } from "../CategoryValueProperty";
+import { getBigIntCategoryColumnFromLayer } from "../getBigIntCategoryColumnFromLayer";
 import { makeGeometryExpressionFromValueExpression } from "../makeGeometryExpressionFromValueExpression/makeGeometryExpressionFromValueExpression";
 import { makeSourceCrsTransformFromGeometrySql } from "../makeSourceCrsTransformFromGeometrySql/makeSourceCrsTransformFromGeometrySql";
 import {
@@ -21,7 +24,6 @@ import {
   makeSpatialQueryPlan,
 } from "./compileMapLayerSpatialQueryHelpers";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
-import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { MapLayerSpatialQueryPlan } from "../MapLayerSpatialQuery.types";
 import type { CompileSourceOptions } from "./compileMapLayerSpatialQuery.types";
 
@@ -56,10 +58,36 @@ function _getPropertyColumnNames(options: {
     metadata.disputedStatusColumn?.type === "queryColumn"
       ? metadata.disputedStatusColumn.columnName
       : undefined;
-  return disputedStatusColumnName &&
-    !columnNames.includes(disputedStatusColumnName)
-    ? [...columnNames, disputedStatusColumnName]
-    : columnNames;
+  const classifiedColorColumnId = MapLayer.getClassifiedColorColumnId(layer);
+  const classifiedColorColumnName = classifiedColorColumnId
+    ? metadata.sourceColumnNames.get(classifiedColorColumnId)
+    : undefined;
+  const extraColumnNames = [
+    disputedStatusColumnName,
+    classifiedColorColumnName,
+  ].filter(isDefined);
+  return extraColumnNames.reduce<string[]>((propertyNames, columnName) => {
+    return propertyNames.includes(columnName)
+      ? propertyNames
+      : [...propertyNames, columnName];
+  }, columnNames);
+}
+
+/** A BIGINT color column and the property that carries its exact text. */
+type BigIntCategory = { columnName: string; propertyName: string };
+
+function _getBigIntCategory(options: {
+  layer: MapLayer.T;
+  metadata: CompileSourceOptions["metadata"];
+}): BigIntCategory | undefined {
+  const { layer, metadata } = options;
+  const column = getBigIntCategoryColumnFromLayer(layer);
+  if (!column) {
+    return undefined;
+  }
+  const columnName = metadata.sourceColumnNames.get(column.id);
+  const propertyName = CategoryValueProperty.getNameFromLayer(layer);
+  return columnName && propertyName ? { columnName, propertyName } : undefined;
 }
 
 /** Builds a DuckDB JSON object expression for selected source properties. */
@@ -67,13 +95,19 @@ function _buildPropertiesExpression(options: {
   columnNames: readonly string[];
   denominatorColumnName?: string;
   disputedStatusColumnName?: string;
+  bigIntCategory?: BigIntCategory;
 }): string {
-  const { columnNames, denominatorColumnName, disputedStatusColumnName } =
-    options;
+  const {
+    columnNames,
+    denominatorColumnName,
+    disputedStatusColumnName,
+    bigIntCategory,
+  } = options;
   if (
     columnNames.length === 0 &&
     !denominatorColumnName &&
-    !disputedStatusColumnName
+    !disputedStatusColumnName &&
+    !bigIntCategory
   ) {
     return "json_object()";
   }
@@ -92,7 +126,13 @@ function _buildPropertiesExpression(options: {
         quoteSqlIdentifier(disputedStatusColumnName),
       ]
     : [];
-  return `json_object(${[...columnEntries, ...denominatorEntries, ...disputedStatusEntries].join(", ")})`;
+  const bigIntCategoryEntries = bigIntCategory
+    ? [
+        quoteSqlLiteral(bigIntCategory.propertyName),
+        `CAST(${quoteSqlIdentifier(bigIntCategory.columnName)} AS VARCHAR)`,
+      ]
+    : [];
+  return `json_object(${[...columnEntries, ...denominatorEntries, ...disputedStatusEntries, ...bigIntCategoryEntries].join(", ")})`;
 }
 
 /** Builds diagnostic counts and observed-family metadata. */
@@ -189,6 +229,7 @@ type BuildGeometryColumnSqlOptions = {
   properties: readonly string[];
   denominatorColumnName: string | undefined;
   disputedStatusColumnName: string | undefined;
+  bigIntCategory: BigIntCategory | undefined;
   aoi: AvaMapConfig.AoiPolygon | undefined;
 };
 
@@ -201,6 +242,7 @@ function _buildGeometryColumnSql(
     columnNames: options.properties,
     denominatorColumnName: options.denominatorColumnName,
     disputedStatusColumnName: options.disputedStatusColumnName,
+    bigIntCategory: options.bigIntCategory,
   });
   const sourceAoiWhere = options.aoi
     ? `\n    AND ${makeSourceAoiPredicateSql(geometry, options.aoi)}`
@@ -248,6 +290,10 @@ export function compileGeometryColumnQuery(
     options.metadata.disputedStatusColumn?.type === "queryColumn"
       ? options.metadata.disputedStatusColumn.columnName
       : undefined;
+  const bigIntCategory = _getBigIntCategory({
+    layer: options.layer,
+    metadata: options.metadata,
+  });
   return makeSpatialQueryPlan({
     compile: options,
     rawSql: _buildGeometryColumnSql({
@@ -261,9 +307,11 @@ export function compileGeometryColumnQuery(
       properties,
       denominatorColumnName,
       disputedStatusColumnName,
+      bigIntCategory,
       aoi: getAppliedAoiFromCompileOptions(options),
     }),
     family: binding.family,
     sourcePropertyColumnNames: properties,
+    categoryValueName: bigIntCategory?.propertyName,
   });
 }

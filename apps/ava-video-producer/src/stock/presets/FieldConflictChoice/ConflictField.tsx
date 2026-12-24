@@ -36,7 +36,7 @@ export function ConflictField({
   const lane = { field, input, y, progress };
   return (
     <g>
-      <ConflictFieldHeading {...lane} />
+      <ConflictFieldHeading {...lane} fieldIndex={index} />
       <ConflictChoiceMark {...lane} accent={accent} />
       {input.sources.map((source, sourceIndex) => {
         return (
@@ -44,6 +44,7 @@ export function ConflictField({
             key={source.id}
             {...lane}
             source={source}
+            fieldIndex={index}
             sourceIndex={sourceIndex}
             accent={accent}
           />

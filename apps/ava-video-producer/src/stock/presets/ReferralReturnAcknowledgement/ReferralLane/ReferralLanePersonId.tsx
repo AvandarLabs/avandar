@@ -14,6 +14,7 @@ type ParentProps = {
 };
 
 type Props = {
+  index: number;
   referral: Readonly<ParentProps>["referral"];
   input: Readonly<ParentProps>["input"];
   accent: Readonly<ParentProps>["accent"];
@@ -47,6 +48,10 @@ export function ReferralLanePersonId(options: Readonly<Props>): ReactNode {
       />
       <FitText
         text={options.referral.personLabel}
+        fit={{
+          slotId: `referrals.${options.index}.personLabel`,
+          fieldPath: ["referrals", options.index, "personLabel"],
+        }}
         x={options.x + 22}
         y={options.y - 5}
         width={145}

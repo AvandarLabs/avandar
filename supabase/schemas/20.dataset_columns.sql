@@ -43,7 +43,10 @@ create table public.dataset_columns (
   -- binding that owns it. The copy goes when the binding stops keeping it.
   -- The foreign key is added in `30.dataset_columns__dictionary_bindings.sql`,
   -- once that table exists.
-  dictionary_binding_id uuid
+  dictionary_binding_id uuid,
+  -- The target of composite `(column_id, dataset_id)` foreign keys, keeping
+  -- referenced columns in the same dataset.
+  constraint dataset_columns__id_dataset_id_key unique (id, dataset_id)
 );
 
 -- Enable row level security

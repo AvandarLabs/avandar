@@ -1,0 +1,5 @@
+.categoricalCaption {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  margin: 0;
+}

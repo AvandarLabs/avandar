@@ -22,6 +22,10 @@ export function OpenRequestCaption({
       <OpenPlaceKey index={index} x={x} accent={accent} />
       <FitText
         text={label}
+        fit={{
+          slotId: "planLabels.unassigned",
+          fieldPath: ["planLabels", "unassigned"],
+        }}
         x={x + 20}
         y={86}
         width={405}

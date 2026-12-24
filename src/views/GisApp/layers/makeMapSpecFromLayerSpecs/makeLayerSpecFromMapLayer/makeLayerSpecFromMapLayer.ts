@@ -1,5 +1,6 @@
 import { matchLiteral } from "@avandar/utils";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { CategoricalPalettes } from "@/views/GisApp/layers/CategoricalPalettes/CategoricalPalettes";
 import { makeClusterLayerSpecsFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeClusterLayerSpecsFromMapLayer";
 import { makeColorExpressionFromColor } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeColorExpressionFromColor";
 import { makeDisputedCasingLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeDisputedCasingLayerSpecFromMapLayer";
@@ -123,6 +124,10 @@ function _getAutoClusterPaint(
 ) {
   return {
     color: makeColorExpressionFromColor(symbology.color),
+    clusterColor:
+      symbology.color.type === "single"
+        ? symbology.color.color
+        : CategoricalPalettes.defaultAutoClusterColor,
     stroke: symbology.stroke,
     radius: symbology.radius,
   };

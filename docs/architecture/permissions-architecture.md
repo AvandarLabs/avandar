@@ -311,6 +311,20 @@ wrong, and the review that prompted this paragraph reached the same wrong
 conclusion from the code alone; the rationale lives only in the dataset
 function's docstring, which is why it is repeated here.
 
+Dataset-scoped geocoding tables (`datasets__geocoding_bindings` and
+`datasets__geocoded_addresses`) also use `util__auth_user_may_select_dataset`
+for SELECT RLS, and `datasets__geocoding_bindings__authorize_editor` requires
+both `util__auth_user_may_select_dataset` and
+`util__auth_user_can_access_resource('dataset', ..., 'editor')` so unshared
+workspace-wide editors cannot read or edit another owner's unrestricted dataset
+through location settings or found locations (see
+`docs/architecture/geocoding-architecture.md`).
+`tr__dataset_columns__guard_location_columns` also protects the three bound
+location columns in `dataset_columns` against updates or direct deletions by
+unshared workspace-wide editors or hidden `data_sources` admins (and blocks
+moving a bound column to another dataset or workspace) while preserving
+dataset-level deletion cascades.
+
 ```mermaid
 flowchart LR
   User --> WM[workspace_memberships]

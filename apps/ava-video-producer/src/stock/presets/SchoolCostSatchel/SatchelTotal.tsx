@@ -26,10 +26,15 @@ export function SatchelTotal({
           />
         </g>
         <SceneText
+          fit={{
+            slotId: "sceneLabels.total",
+            fieldPath: ["sceneLabels", "total"],
+          }}
           text={input.sceneLabels.total}
           slot={[95, 505, 230, 16, 3]}
         />
         <SceneText
+          fit={{ slotId: "total.amount", fieldPath: ["expenses"] }}
           text={String(total)}
           anchor="middle"
           slot={[624, 538, 240, 28, 1]}

@@ -37,6 +37,7 @@ export function AreaReferenceComparison(props: Readonly<Props>): ReactNode {
             3,
           ],
         ]}
+        fits={[{ slotId: "legend.ratio", fieldPath: ["sites"] }]}
       />
     </g>
   );

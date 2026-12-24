@@ -7,12 +7,29 @@ import type { ReactNode } from "react";
 export function CardsFooter(): ReactNode {
   return (
     <>
-      <Text role="pill" x={64} y={554}>
+      <Text
+        role="pill"
+        x={64}
+        y={554}
+        fit={{
+          slotId: "displayCopy.conceptualCards",
+          fieldPath: ["displayCopy", "conceptualCards"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["stagger-cards"].conceptualCards,
         })}
       </Text>
-      <Text role="pill" x={896} y={554} anchor="end">
+      <Text
+        role="pill"
+        x={896}
+        y={554}
+        anchor="end"
+        fit={{
+          slotId: "displayCopy.siblingsArriveInSequence",
+          fieldPath: ["displayCopy", "siblingsArriveInSequence"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor:
             LEGACY_DISPLAY_COPY["stagger-cards"].siblingsArriveInSequence,

@@ -1,7 +1,8 @@
 import { propEq } from "@avandar/utils";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LocalQuerySum } from "./LocalQuerySum";
+import { LocalResultCategory } from "./LocalResultCategory";
+import { useLocalDeviceFrame } from "./useLocalDeviceFrame";
 import type { Input } from "./SchemaPlanLocalExecution.schema";
 import type { ReactNode } from "react";
 
@@ -14,7 +15,15 @@ export function LocalQueryResult({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const box = useLocalDeviceFrame();
+  const container = {
+    left: box.x,
+    top: box.y,
+    width: box.width,
+    height: box.height,
+    radius: box.rx,
+    stroke: box.strokeWidth / 2,
+  };
   const result = input.rows
     .filter(propEq("category", input.request.selectedCategory))
     .reduce((sum, { value }) => {
@@ -23,31 +32,21 @@ export function LocalQueryResult({
   return (
     <g>
       <LabelSlots
+        fits={[
+          {
+            slotId: "boundaryLabels.result",
+            fieldPath: ["boundaryLabels", "result"],
+            container,
+          },
+        ]}
         labels={[[input.boundaryLabels.result, 360, 120, 190, 14, 4]]}
       />
-      <text
-        data-local-result={result}
-        x={360}
-        y={216}
-        fill={accent}
-        fontFamily={tokens.text.graphic.data.fontFamily}
-        fontWeight={tokens.text.graphic.data.fontWeight}
-        fontSize={tokens.text.graphic.data.fontSize}
-        aria-label={String(result)}
-      >
-        {String(result)}
-      </text>
-      <text
-        x={345}
-        y={248}
-        fill={accent}
-        fontFamily={tokens.text.graphic.smallCaption.fontFamily}
-        fontWeight={tokens.text.graphic.smallCaption.fontWeight}
-        fontSize={tokens.text.graphic.smallCaption.fontSize}
-      >
-        {"="}
-      </text>
-      <LiteralDataText value={input.request.selectedCategory} x={360} y={248} />
+      <LocalQuerySum {...{ result, accent, container }} />
+      <LocalResultCategory
+        category={input.request.selectedCategory}
+        container={container}
+        accent={accent}
+      />
     </g>
   );
 }

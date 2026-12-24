@@ -44,6 +44,7 @@ export function SharedReadingCircles(props: Readonly<Props>): ReactNode {
       })}
       <SceneText
         text={props.input.caption}
+        fieldPath={["caption"]}
         anchor="middle"
         slot={[480, 580, 850, 14, 1]}
       />

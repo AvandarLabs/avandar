@@ -8,6 +8,15 @@ import type { ReactNode } from "react";
 
 type Props = ScanHandleData;
 
+const INSPECT_FIT = {
+  slotId: "displayCopy.inspect",
+  fieldPath: ["displayCopy", "inspect"],
+} as const;
+const VERIFY_FIT = {
+  slotId: "displayCopy.verify",
+  fieldPath: ["displayCopy", "verify"],
+} as const;
+
 /** Renders the scan handle layer for ScanLines. */
 export function ScanHandle(options: Readonly<Props>): ReactNode {
   return (
@@ -26,12 +35,12 @@ export function ScanHandle(options: Readonly<Props>): ReactNode {
         rx={options.shapes.corner(HANDLE_CORNER)}
         fill={options.accent}
       />
-      <Text role="meta" x={153} y={535}>
+      <Text role="meta" x={153} y={535} fit={INSPECT_FIT}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["scan-lines"].inspect,
         })}
       </Text>
-      <Text role="meta" x={844} y={535} anchor="end">
+      <Text role="meta" x={844} y={535} anchor="end" fit={VERIFY_FIT}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["scan-lines"].verify,
         })}

@@ -15,6 +15,7 @@ type DeskResult = {
 type Desk = Input["learners"][number] & DeskResult;
 
 type Props = {
+  learnerIndex: number;
   desk: Desk;
   transition: number;
   accent: string;
@@ -57,6 +58,7 @@ function _getClassroomDeskOccupiedAndUnknown({
  */
 export function ClassroomDesk({
   desk,
+  learnerIndex,
   transition,
   accent,
   input,
@@ -72,6 +74,7 @@ export function ClassroomDesk({
   return (
     <ClassroomDeskContent
       desk={desk}
+      learnerIndex={learnerIndex}
       accent={accent}
       input={input}
       activeIndex={activeIndex}

@@ -1,6 +1,6 @@
 import { Motion } from "../../../../motion";
-import { FitText } from "../../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CorridorDecisionLabels } from "./CorridorDecisionLabels";
 import { CorridorPlanControl } from "./CorridorPlanControl";
 import type { Input } from "../HabitatCorridorReconnection.schema";
 import type { ReactNode } from "react";
@@ -27,26 +27,7 @@ export function CorridorDecision({ frame, input }: Readonly<Props>): ReactNode {
     });
   return (
     <g>
-      <FitText
-        text={input.decision.actorLabel}
-        x={32}
-        y={90}
-        width={360}
-        fontSize={12}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
-      />
-      <FitText
-        text={input.decision.actionLabel}
-        x={550}
-        y={90}
-        width={378}
-        fontSize={12}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
-      />
+      <CorridorDecisionLabels input={input} />
       <CorridorPlanControl tokens={tokens} scales={scales} handX={handX} />
       <circle
         data-plan-hand="true"

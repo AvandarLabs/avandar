@@ -1,39 +1,35 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { LocationCountsShared } from "./LocationCountsShared/LocationCountsShared";
-import type { ReactNode } from "react";
+import { LOCATION_BADGE_RADIUS } from "../MapClusterUnfold.constants";
+import { LocationBadgeValue } from "./LocationBadgeValue";
+import type { ComponentProps, ReactNode } from "react";
 
-type Props = {
-  location: ReturnType<typeof LocationCountsShared.getLocations>[number];
+type Props = Omit<ComponentProps<typeof LocationBadgeValue>, "shouldPaint"> & {
   accent: string;
 };
 
-/** A location's member count in a ring at its shared position. */
+/** Draws a visible count ring and its value for `LocationCounts`. */
 export function LocationBadge({
-  location,
   accent,
+  ...valueProps
 }: Readonly<Props>): ReactNode {
-  const { color, stroke, sketch, text } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const { location, strokeWidth, text } = valueProps;
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   return (
-    <g data-location-count={location.numMembers}>
+    <g data-location-count={text}>
       <SketchedShape
-        shape={{ kind: "circle", cx: location.x, cy: location.y, r: 14 }}
+        shape={{
+          kind: "circle",
+          cx: location.x,
+          cy: location.y,
+          r: LOCATION_BADGE_RADIUS,
+        }}
         profile={sketch.shape}
         fill={color.elevated}
         stroke={accent}
-        strokeWidth={shapes.stroke(stroke.hairline)}
+        strokeWidth={strokeWidth}
       />
-      <text
-        x={location.x}
-        y={location.y + 4}
-        textAnchor="middle"
-        fontSize={text.graphic.data.fontSize}
-        fontWeight={text.graphic.data.fontWeight}
-        fill={text.graphic.data.color}
-      >
-        {location.numMembers}
-      </text>
+      <LocationBadgeValue {...valueProps} />
     </g>
   );
 }

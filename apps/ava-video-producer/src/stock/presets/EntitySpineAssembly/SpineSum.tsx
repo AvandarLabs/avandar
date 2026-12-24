@@ -77,7 +77,15 @@ export function SpineSum({
         easing: motion.reveal.easing,
       })}
     >
-      <LabelSlots labels={[[String(sum), x, y, 216, 12, 1]]} />
+      <LabelSlots
+        fits={[
+          {
+            slotId: `entities.${entityIndex}.sum`,
+            fieldPath: ["observations"],
+          },
+        ]}
+        labels={[[String(sum), x, y, 216, 12, 1]]}
+      />
     </g>
   );
 }

@@ -63,6 +63,9 @@ export function getClusterTableColumns(
     if (columnNames.length > 0) {
       return { source: "properties", keys: columnNames };
     }
+    if (layer.popup.columnIds !== "all") {
+      return { source: "id", keys: ["id"] };
+    }
   }
   return _withoutHiddenKeys({
     columns: getClusterTableColumnsFromLeaves(leaves),

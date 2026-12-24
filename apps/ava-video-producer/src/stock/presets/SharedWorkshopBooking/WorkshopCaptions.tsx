@@ -10,13 +10,25 @@ type Props = { input: Input };
 export function WorkshopCaptions({ input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const hasUnresolved = input.requests.some(propEq("agreedSlotId", null));
   const unresolved: Array<[string, number, number, number, 14, number]> =
-    input.requests.some(propEq("agreedSlotId", null))
-      ? [[input.labels.unresolved, 390, 360, 540, 14, 2]]
-      : [];
+    hasUnresolved ? [[input.labels.unresolved, 390, 360, 540, 14, 2]] : [];
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "labels.example", fieldPath: ["labels", "example"] },
+          { slotId: "labels.requested", fieldPath: ["labels", "requested"] },
+          { slotId: "labels.agreed", fieldPath: ["labels", "agreed"] },
+          ...(hasUnresolved
+            ? [
+                {
+                  slotId: "labels.unresolved",
+                  fieldPath: ["labels", "unresolved"],
+                },
+              ]
+            : []),
+        ]}
         labels={[
           [input.labels.example, 48, 40, 864, 16, 2],
           [input.labels.requested, 390, 96, 540, 14, 2],

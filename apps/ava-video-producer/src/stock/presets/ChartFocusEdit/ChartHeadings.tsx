@@ -24,6 +24,7 @@ export function ChartHeadings({
   const slots: HeadingSlot[] = [
     {
       text: input.headings.title,
+      fit: { slotId: "headings.title", fieldPath: ["headings", "title"] },
       y: 50,
       fontSize: TITLE_FONT_SIZE,
       maxLines: 2,
@@ -31,6 +32,7 @@ export function ChartHeadings({
     },
     {
       text: input.headings.before,
+      fit: { slotId: "headings.before", fieldPath: ["headings", "before"] },
       y: 119,
       fontSize: CAPTION_FONT_SIZE,
       maxLines: 1,
@@ -39,6 +41,7 @@ export function ChartHeadings({
     },
     {
       text: input.treatment === "direct-labels" ? input.headings.after : "",
+      fit: { slotId: "headings.after", fieldPath: ["headings", "after"] },
       y: 119,
       fontSize: CAPTION_FONT_SIZE,
       maxLines: 1,

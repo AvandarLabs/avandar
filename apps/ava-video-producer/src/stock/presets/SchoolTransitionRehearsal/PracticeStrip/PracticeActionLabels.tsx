@@ -4,12 +4,27 @@ import type { ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof usePracticeStripPresentation>,
-  "input" | "learnerX"
+  "input" | "learnerX" | "strip"
 >;
-/** Render the practice action labels. */
+/** Fits practice actions inside the rectangle painted by PracticeStrip. */
 export function PracticeActionLabels(props: Readonly<Props>): ReactNode {
+  const { x, y, width, height, rx } = props.strip;
   return (
     <LabelSlots
+      fits={props.input.stops.map((_stop, index) => {
+        return {
+          slotId: `stops.${index}.actionLabel`,
+          fieldPath: ["stops", index, "actionLabel"],
+          container: {
+            left: x,
+            top: y,
+            width,
+            height,
+            radius: rx,
+            stroke: 0.5,
+          },
+        };
+      })}
       labels={props.input.stops.map((stop, index) => {
         return [
           stop.actionLabel,

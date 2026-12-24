@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FeedbackNoteFeedbackRound } from "./FeedbackNoteFeedbackRound/FeedbackNoteFeedbackRound";
+import { FeedbackNoteLabel } from "./FeedbackNoteLabel";
 import { FeedbackNoteTether } from "./FeedbackNoteTether/FeedbackNoteTether";
 import type { Input } from "./FeedbackRefinement.schema";
 import type { ReactNode } from "react";
@@ -75,14 +75,12 @@ function _getFeedbackNoteTravel({
   return { detach, draftX, x, y, opacity };
 }
 
-/** A returned feedback tab detaches into its own reserved trail slot. */
-export function FeedbackNote({
+function useFeedbackNotePresentation({
   frame,
-  round,
   index,
   numRounds,
   showReviewTrail,
-}: Readonly<Props>): ReactNode {
+}: Readonly<Omit<Props, "round">>) {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -94,32 +92,35 @@ export function FeedbackNote({
     showReviewTrail,
     motion,
   });
+  const card = {
+    left: x,
+    top: y,
+    width: Motion.mix({ t: detach, from: 320, to: 390 }),
+    height: 78,
+    radius: scales.corner(NOTE_CORNER),
+    stroke: 0.5,
+  };
+  return { atomic, tokens, detach, draftX, x, y, opacity, card };
+}
+
+/** A returned feedback tab detaches into its own reserved trail slot. */
+export function FeedbackNote({
+  frame,
+  round,
+  index,
+  numRounds,
+  showReviewTrail,
+}: Readonly<Props>): ReactNode {
+  const { atomic, tokens, detach, draftX, x, y, opacity, card } =
+    useFeedbackNotePresentation({ frame, index, numRounds, showReviewTrail });
   return (
     <g opacity={opacity}>
       <FeedbackNoteTether {...{ index, tokens, detach, draftX, x, y }} />
-      <FeedbackNoteFeedbackRound
-        {...{ index, x, y, detach, scales }}
-        noteCorner={NOTE_CORNER}
-        tokens={tokens}
-        atomic={atomic}
-      />
-      <FitText
-        text={round.feedback}
-        x={x + 16}
-        y={y + 27}
-        width={288}
-        fontSize={16}
-        maxLines={3}
-        breakLongWords
-        normalizeWhitespace
-        color={tokens.color.highlight}
-      />
+      <FeedbackNoteFeedbackRound {...{ index, detach, card, tokens, atomic }} />
+      <FeedbackNoteLabel index={index} text={round.feedback} card={card} />
     </g>
   );
 }
-
-/** The type of `NOTE_CORNER` used by FeedbackNote. */
-export type FeedbackNoteNoteCornerValue = typeof NOTE_CORNER;
 
 /** Result of the authored FeedbackNote calculation. */
 export type FeedbackNoteGetFeedbackNoteTravelValue = ReturnType<

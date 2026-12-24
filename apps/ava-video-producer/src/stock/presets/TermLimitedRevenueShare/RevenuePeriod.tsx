@@ -1,6 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PeriodLabel } from "./PeriodLabel";
 import { RevenuePortions } from "./RevenuePortions";
 import type { Input } from "./TermLimitedRevenueShare.schema";
 import type { ReactNode } from "react";
@@ -30,13 +30,8 @@ function _getPeriodAmounts({
 }
 
 /** Equal-width receipt strips partition exact integer minor-unit flows. */
-export function RevenuePeriod({
-  period,
-  index,
-  frame,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function RevenuePeriod(props: Readonly<Props>): ReactNode {
+  const { period, index, frame, input, accent } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const periodAmounts = _getPeriodAmounts({ period, input });
@@ -57,7 +52,7 @@ export function RevenuePeriod({
       data-reveal={reveal}
       transform={`translate(${x} ${y})`}
     >
-      <LabelSlots labels={[[period.label, 0, 0, 340, 14, 3]]} />
+      <PeriodLabel text={period.label} offset={{ x, y }} index={index} />
       <StockRect
         y={45}
         width={340}
@@ -67,6 +62,8 @@ export function RevenuePeriod({
       />
       <RevenuePortions
         amounts={amounts}
+        index={index}
+        canvasOffset={{ x, y }}
         receipts={period.receiptsMinor}
         reveal={reveal}
         input={input}

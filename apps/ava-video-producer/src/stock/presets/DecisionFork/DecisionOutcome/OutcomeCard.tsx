@@ -8,6 +8,16 @@ type Props = {
   stroke: string;
   strokeOpacity?: number;
 };
+/** The card's authored dimensions shared with its text budget. */
+export const OUTCOME_CARD = {
+  /** Top edge of each outcome card in canvas pixels. */
+  y: 424,
+  /** Card width in canvas pixels. */
+  width: 208,
+  /** Card height in canvas pixels. */
+  height: 94,
+} as const;
+
 /** The outcome card's outline, drawn once plain and once in the accent. */
 export function OutcomeCard({
   x,
@@ -22,10 +32,8 @@ export function OutcomeCard({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <StockRect
-      x={x - 104}
-      y={424}
-      width={208}
-      height={94}
+      x={x - OUTCOME_CARD.width / 2}
+      {...OUTCOME_CARD}
       rx={scales.corner(style.outcomeRadius)}
       fill={fill}
       stroke={stroke}

@@ -1,11 +1,10 @@
 import { Motion } from "../../../motion";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { AssociationRatio } from "./AssociationRatio";
 import { getAssociationFromInput } from "./getAssociationFromInput";
 import {
   ambiguityMessage,
-  ratioMessage,
   unresolvedMessage,
 } from "./PdfNearestLabelReview.controls";
 import { ReviewTiming } from "./ReviewTiming";
@@ -36,22 +35,19 @@ export function AssociationStatus({
     >
       {" "}
       {input.showDistanceValues ? (
-        <g data-ratio-value="true">
-          <LabelSlots labels={[[ratioMessage.message, 60, 510, 400, 14, 2]]} />
-          <LiteralDataText
-            value={`≈ ${association.ratio.toPrecision(3)}`}
-            x={60}
-            y={552}
-          />
-        </g>
+        <AssociationRatio ratio={association.ratio} />
       ) : undefined}
       {association.isAmbiguous ? (
         <LabelSlots
+          fits={[{ slotId: "status.ambiguity", fieldPath: ["labels"] }]}
           labels={[[ambiguityMessage.message, 60, 585, 420, 14, 1]]}
         />
       ) : undefined}
       {input.reviewedLabelId === null ? (
         <LabelSlots
+          fits={[
+            { slotId: "status.unresolved", fieldPath: ["reviewedLabelId"] },
+          ]}
           labels={[[unresolvedMessage.message, 540, 580, 360, 14, 1]]}
         />
       ) : undefined}
