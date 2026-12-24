@@ -1,3 +1,5 @@
+import { Model } from "@avandar/models";
+import { sleep } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
@@ -15,30 +17,32 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 /** The error the RPC client throws for a given PostgREST error payload. */
-function makeRpcError(payload: { code?: string; message: string }): Error {
+function _makeRpcError(payload: { code?: string; message: string }): Error {
   return new Error(`serverApi.rpc failed: ${payload.message}`, {
     cause: payload,
   });
 }
 
 // The server refused the insert, so nothing was written.
-const SERVER_REJECTION = makeRpcError({
+const SERVER_REJECTION = _makeRpcError({
   code: "42501",
   message: "permission denied",
 });
 
 // The request may have committed: no database answer ever arrived.
-const LOST_RESPONSE = makeRpcError({
+const LOST_RESPONSE = _makeRpcError({
   code: "",
   message: "TypeError: Failed to fetch",
 });
 
-const DUPLICATE_ID = makeRpcError({
+const DUPLICATE_ID = _makeRpcError({
   code: "23505",
   message: "duplicate key value violates unique constraint",
 });
 
-async function renderWorkbookForm() {
+async function _renderWorkbookForm(): Promise<
+  ReturnType<typeof renderWithProviders> & { button: HTMLElement }
+> {
   vi.mocked(useCurrentUser).mockReturnValue({
     id: "00000000-0000-4000-8000-000000000001",
   } as User.T);
@@ -62,7 +66,9 @@ async function renderWorkbookForm() {
 }
 
 /** Submits the form and returns the insert, which stays pending. */
-async function submitSave(button: HTMLElement) {
+async function _submitSave(
+  button: HTMLElement,
+): Promise<{ insert: PromiseWithResolvers<Dataset.T>; datasetId: Dataset.Id }> {
   const insert = Promise.withResolvers<Dataset.T>();
   const insertMock = vi.mocked(DatasetClient.insertXlsxFileDataset);
   const numCalls = insertMock.mock.calls.length;
@@ -78,12 +84,10 @@ async function submitSave(button: HTMLElement) {
 }
 
 /** Lets the save's rejection handlers and any queued cleanup run. */
-async function settle(callback: () => void): Promise<void> {
+async function _settle(callback: () => void): Promise<void> {
   await act(async () => {
     callback();
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
+    await sleep(0);
   });
 }
 
@@ -95,16 +99,21 @@ describe("workbook pending save", () => {
   ])(
     "drops a workbook whose save ends after unmount only if rejected: $name",
     async ({ error, isDropped }) => {
-      const { button, unmount } = await renderWorkbookForm();
-      const { insert, datasetId } = await submitSave(button);
-      await settle(unmount);
+      const { button, unmount } = await _renderWorkbookForm();
+      const { insert, datasetId } = await _submitSave(button);
+      await _settle(unmount);
       expect(dropLocalDatasetMock).not.toHaveBeenCalled();
 
-      await settle(() => {
+      await _settle(() => {
         if (error) {
           insert.reject(error);
         } else {
-          insert.resolve({ id: datasetId, name: "cases" } as Dataset.T);
+          insert.resolve(
+            Model.make("Dataset", {
+              id: datasetId,
+              name: "cases",
+            }) as Dataset.T,
+          );
         }
       });
 
@@ -135,19 +144,19 @@ describe("workbook pending save", () => {
   ])(
     "cleans up on leaving only if the server cannot hold it after $name",
     async ({ errors, isDropped }) => {
-      const { button, unmount } = await renderWorkbookForm();
+      const { button, unmount } = await _renderWorkbookForm();
       const datasetIds: Dataset.Id[] = [];
       for (const error of errors) {
-        const { insert, datasetId } = await submitSave(button);
+        const { insert, datasetId } = await _submitSave(button);
         datasetIds.push(datasetId);
-        await settle(() => {
+        await _settle(() => {
           insert.reject(error);
         });
       }
       // Every retry targets the same local dataset.
       expect(new Set(datasetIds).size).toBe(1);
 
-      await settle(unmount);
+      await _settle(unmount);
 
       expect(dropLocalDatasetMock.mock.calls).toEqual(
         isDropped ? [[{ datasetId: datasetIds[0] }]] : [],
@@ -156,21 +165,23 @@ describe("workbook pending save", () => {
   );
 
   it("keeps the rows when a retry succeeds after a lost response", async () => {
-    const { button, unmount } = await renderWorkbookForm();
-    const first = await submitSave(button);
-    await settle(() => {
+    const { button, unmount } = await _renderWorkbookForm();
+    const first = await _submitSave(button);
+    await _settle(() => {
       first.insert.reject(LOST_RESPONSE);
     });
-    const retry = await submitSave(button);
+    const retry = await _submitSave(button);
     expect(retry.datasetId).toBe(first.datasetId);
-    await settle(() => {
-      retry.insert.resolve({
-        id: retry.datasetId,
-        name: "cases",
-      } as Dataset.T);
+    await _settle(() => {
+      retry.insert.resolve(
+        Model.make("Dataset", {
+          id: retry.datasetId,
+          name: "cases",
+        }) as Dataset.T,
+      );
     });
 
-    await settle(unmount);
+    await _settle(unmount);
 
     expect(dropLocalDatasetMock).not.toHaveBeenCalled();
   });

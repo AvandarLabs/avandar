@@ -13,7 +13,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 describe("useLoadManualUploadFile save protection", () => {
   it.each(["saved", "rejected", "unknown"] as const)(
-    "settles a pending save after unmount (outcome=%s)",
+    "drops a workbook after unmount only once its pending save is rejected (outcome=%s)",
     async (outcome) => {
       startXlsxImportMock.mockResolvedValueOnce({
         sheets: ["North"],
