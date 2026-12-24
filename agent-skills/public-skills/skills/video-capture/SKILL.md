@@ -64,8 +64,8 @@ changes the persona and the story too, not only the styling: read
 - **Gate every claim about state.** Before a caption says something was saved,
   cleared, or broken, `shot.gate()` must read the real state (database, API,
   or DOM). A failed gate fails the run and builds no video. A timing bug may
-  need several runs. Never caption a state you did not check. In `pr`, what the old
-  version did is a claim too.
+  need several runs. Never caption a state you did not check. In `pr`, what the
+  old version did is a claim too.
 - **Box the thing the caption names.** If a caption says "the count is
   wrong", a box or zoom must be on the count while it shows.
 - **Keep secrets and private data out of frame**, and out of any public
