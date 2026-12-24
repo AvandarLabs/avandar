@@ -54,13 +54,16 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
   };
 });
 
-vi.mock("@/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetsBlock", () => {
-  return {
-    ResyncDatasetsBlock: () => {
-      return null;
-    },
-  };
-});
+vi.mock(
+  "@/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetsBlock",
+  () => {
+    return {
+      ResyncDatasetsBlock: () => {
+        return null;
+      },
+    };
+  },
+);
 
 function _makeLocalDatasets(
   ids: readonly string[],
