@@ -1,42 +1,51 @@
 import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
+/** The largest number that stays in its parcel and off the symbol there. */
+const LARGEST = 25.5;
+
 type Props = {
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  parcelIndex: number;
+  /** Which parcel it is, from 0. */
+  index: number;
   container: TextFitContainer;
+  /** Where the parcel is. */
   offset: { x: number; y: number };
 };
 
-/** Renders the value label with authored geometry. */
+/**
+ * The number on a parcel. In a font with measured letters, a size that does
+ * not fit the parcel is refused. Classic has no such measure, so there the
+ * number stops growing where the parcel is full.
+ */
 export function CargoParcelOrdinal({
-  tokens,
-  parcelIndex,
+  index,
   container,
   offset,
 }: Readonly<Props>): ReactNode {
+  const { text, color } = GraphicThemeHooks.useGraphicTokens();
+  const { fontFamily, fontWeight, fontSize, fontId } = text.graphic.value;
   return (
     <MeasuredSvgText
       role="value"
       offset={offset}
       fit={{
-        slotId: `parcels.${parcelIndex}.ordinal`,
-        fieldPath: ["parcels", parcelIndex],
+        slotId: `parcels.${index}.ordinal`,
+        fieldPath: ["parcels", index],
         container,
       }}
     >
       <text
         x={6}
         y={10}
-        fontFamily={tokens.text.graphic.value.fontFamily}
-        fontWeight={tokens.text.graphic.value.fontWeight}
-        fontSize={tokens.text.graphic.value.fontSize}
-        fill={tokens.color.text}
+        fontFamily={fontFamily}
+        fontWeight={fontWeight}
+        fontSize={fontId === "arial" ? Math.min(fontSize, LARGEST) : fontSize}
+        fill={color.text}
         textAnchor="middle"
       >
-        {parcelIndex + 1}
+        {index + 1}
       </text>
     </MeasuredSvgText>
   );
