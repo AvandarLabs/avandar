@@ -1,56 +1,67 @@
-import { propEq } from "@avandar/utils";
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { AccessParticipant } from "./AccessParticipant";
+import { AccessParticipant } from "./AccessParticipant/AccessParticipant";
 import { DEFAULT_INPUT } from "./ChosenServiceAccess.fixtures";
-import { ChosenServiceAccessAccessRoute } from "./ChosenServiceAccessAccessRoute/ChosenServiceAccessAccessRoute";
-import { ChosenServiceAccessParticipantLabel } from "./ChosenServiceAccessParticipantLabel/ChosenServiceAccessParticipantLabel";
-import { ChosenServiceAccessServicesLayer } from "./ChosenServiceAccessServicesLayer/ChosenServiceAccessServicesLayer";
-import { ChosenServiceAccessStaffLabel } from "./ChosenServiceAccessStaffLabel/ChosenServiceAccessStaffLabel";
-import { ServiceAccessCaption } from "./ServiceAccessCaption/ServiceAccessCaption";
-import { ServiceStaff } from "./ServiceStaff";
+import { getServiceAccessLayout } from "./getServiceAccessLayout/getServiceAccessLayout";
+import { getServiceAccessMoment } from "./getServiceAccessMoment/getServiceAccessMoment";
+import { getServiceBarrierPose } from "./getServiceBarrierPose";
+import { ServiceEntrance } from "./ServiceEntrance/ServiceEntrance";
+import { ServiceForecourt } from "./ServiceEntrance/ServiceForecourt";
+import { ServiceChoiceLabel } from "./ServiceLabels/ServiceChoiceLabel";
+import { ServiceNames } from "./ServiceLabels/ServiceNames";
+import { ServiceSceneLabels } from "./ServiceLabels/ServiceSceneLabels";
+import { ServiceStaff } from "./ServiceStaff/ServiceStaff";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ChosenServiceAccess.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
 /**
- * Choice precedes a targeted physical access change and self-directed entry.
+ * A person chooses a service, the team clears that one entrance, and then the
+ * person goes in on their own.
  */
 export function ChosenServiceAccess({
   input = DEFAULT_INPUT,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const chosenIndex = input.services.findIndex(
-    propEq("id", input.chosenServiceId),
-  );
-  const doorX = 160 + ((chosenIndex + 0.5) * 640) / input.services.length;
-  const threshold = input.accessChange === "clear-entrance" ? 356 : 326;
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { services, accessChange, participantMobility } = input;
+  const layout = getServiceAccessLayout(input);
+  const moment = getServiceAccessMoment({ frame, motion });
+  const { chosen, entrances, floor } = layout;
+  const { handle } = getServiceBarrierPose({
+    accessChange,
+    entrance: chosen,
+    progress: moment.clearing,
+  });
   return (
     <g>
-      <SketchedShape
-        shape={{ kind: "path", d: "M50 356 H860" }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-      />
-      <ChosenServiceAccessServicesLayer {...{ input, frame, accent }} />
-      <ChosenServiceAccessAccessRoute
-        {...{ doorX, threshold, tokens, scales }}
-      />
+      <ServiceForecourt y={floor[0].y} />
+      {services.map((service, index) => {
+        return (
+          <ServiceEntrance
+            key={service.id}
+            entrance={entrances[index]}
+            moment={service.id === chosen.id ? moment : undefined}
+            {...{ service, accessChange, accent }}
+          />
+        );
+      })}
+      <ServiceNames {...{ input, layout }} />
+      {input.showChoiceLabel && moment.isChosen ? (
+        <ServiceChoiceLabel input={input} x={chosen.x} />
+      ) : undefined}
       <ServiceStaff
-        input={input}
-        frame={frame}
-        accent={tokens.color.highlight}
+        handle={handle}
+        gripping={moment.gripping}
+        groundY={floor[0].y}
       />
-      <AccessParticipant {...{ input, frame, accent }} />
-      <ChosenServiceAccessParticipantLabel input={input} />
-      <ChosenServiceAccessStaffLabel input={input} />
-      <ServiceAccessCaption input={input} />
+      <AccessParticipant
+        mobility={participantMobility}
+        {...{ layout, moment, frame, accent }}
+      />
+      <ServiceSceneLabels input={input} />
     </g>
   );
 }

@@ -1,17 +1,16 @@
-import type { Input } from "./ChosenServiceAccess.schema";
-/** The foreground corridor joins only the chosen ramp or level entrance. */
+import type { ServicePlace } from "./getServiceAccessLayout/getServiceAccessLayout";
+
+/** The height of a floor that is drawn from left to right, at one place. */
 export function getServiceFloorYFromX({
   x,
-  doorX,
-  accessChange,
-}: Readonly<{
-  x: number;
-  doorX: number;
-  accessChange: Input["accessChange"];
-}>): number {
-  const connection = Math.max(0, Math.min(1, (x - (doorX - 170)) / 70));
-  const ramp = Math.max(0, Math.min(1, (x - (doorX - 100)) / 58));
-  return (
-    440 - 84 * connection - (accessChange === "unfold-ramp" ? 30 * ramp : 0)
-  );
+  floor,
+}: Readonly<{ x: number; floor: readonly ServicePlace[] }>): number {
+  const nextIndex = floor.findIndex((corner) => {
+    return corner.x >= x;
+  });
+  if (nextIndex <= 0) {
+    return floor.at(nextIndex)!.y;
+  }
+  const [from, to] = [floor[nextIndex - 1], floor[nextIndex]];
+  return from.y + ((x - from.x) * (to.y - from.y)) / (to.x - from.x);
 }
