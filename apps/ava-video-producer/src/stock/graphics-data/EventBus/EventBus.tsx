@@ -1,45 +1,61 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BusPackets } from "./BusPackets";
-import { BusProducer } from "./BusProducer";
-import { BusSubscriber } from "./BusSubscriber";
+import { getIngressFromFrame } from "./busSchedule";
+import { BusStem } from "./BusStem";
 import { BusTrack } from "./BusTrack";
-import type { Props } from "./EventBus.types";
+import { EndpointCard } from "./EndpointCard";
+import { getEndpointPlaces } from "./getEndpointPlaces";
+import { IngressMark } from "./IngressMark";
+import { useTapEmphasis } from "./useTapEmphasis";
+import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
+import type { EventBusInput } from "../../presets/EventBus/EventBus.schema";
 import type { ReactNode } from "react";
 
-/** Renders EventBus within the authored stock graphics. */
+type Props = GraphicProps & { input: EventBusInput };
+
+/** Both rows, producers first, so a producer's index finds its place. */
+const SIDES = ["producers", "subscribers"] as const;
+
+/**
+ * Producers and subscribers around one shared bus. Events only ever travel from
+ * a producer to the bus, and the subscribers' marks answer at another time, so
+ * the picture never suggests who receives what. The input's `showPackets` turns
+ * both off and leaves the rest as it is.
+ */
 export function EventBus({ input, frame, accent }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const { color, stroke, alpha, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const producers = input.producers;
-  const subscribers = input.subscribers;
+  const places = SIDES.flatMap((side) => {
+    return getEndpointPlaces({ side, count: input[side].length });
+  });
+  const tapEmphasis = useTapEmphasis(frame);
+  const ingress = input.showPackets
+    ? getIngressFromFrame({ frame, numProducers: input.producers.length })
+    : undefined;
   return (
     <g>
-      <BusTrack {...{ input, accent, atomic, stroke, shapes }} />
-      <BusPackets
-        {...{
-          input,
-          frame,
-          accent,
-          stroke,
-          alpha,
-          sketch,
-          shapes,
-        }}
-      />
-      {producers.map((name, i) => {
+      <BusTrack frame={frame} heading={input.heading} accent={accent} />
+      {places.map((place) => {
+        const isTap = place.side === "subscribers";
         return (
-          <BusProducer
-            key={name}
-            {...{ input, frame, color, alpha, name, i }}
+          <BusStem
+            key={`${place.side}-${place.centerX}`}
+            frame={frame}
+            place={place}
+            emphasis={isTap && input.showPackets ? tapEmphasis : 0}
           />
         );
       })}
-      {subscribers.map((name, i) => {
+      {ingress ? (
+        <IngressMark
+          frame={frame}
+          ingress={ingress}
+          centerX={places[ingress.producerIndex].centerX}
+        />
+      ) : null}
+      {places.map((place) => {
         return (
-          <BusSubscriber
-            key={name}
-            {...{ input, frame, atomic, color, name, i }}
+          <EndpointCard
+            key={`${place.side}-${place.centerX}`}
+            frame={frame}
+            place={place}
+            name={input[place.side][place.index]}
           />
         );
       })}

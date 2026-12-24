@@ -1,0 +1,47 @@
+import { Motion } from "../../../motion";
+import { Halo } from "../../graphics-common/Halo";
+import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useBusLines } from "./useBusLines";
+import type { BusIngress } from "./busSchedule";
+import type { ReactNode } from "react";
+
+type Props = Readonly<{ frame: number; ingress: BusIngress; centerX: number }>;
+
+/** How much larger an event is than the theme's smaller packets. */
+const RADIUS_SCALE = 1.5;
+/** The largest an event may be on its stem. */
+const LARGEST_RADIUS = 12;
+
+/**
+ * One event on its producer's stem. It leaves the card, comes to rest against
+ * the bus on its last frame and is gone on the next.
+ */
+export function IngressMark({ frame, ingress, centerX }: Props): ReactNode {
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const packet = GraphicThemeHooks.useGraphicProps({
+    name: "Packet",
+    props: {},
+  });
+  const { top, bottom } = useBusLines().stems.producers;
+  const radius = Math.min(LARGEST_RADIUS, packet.radius * RADIUS_SCALE);
+  const progress = getSteadyProgress({
+    frame,
+    from: ingress.from,
+    to: ingress.to,
+    easing: getLandingEasingFromCurve(motion.travel.easing),
+  });
+  const y = Motion.mix({
+    t: progress,
+    from: top + radius,
+    to: bottom - radius,
+  });
+  return (
+    <g data-bus-ingress={ingress.producerIndex}>
+      <Halo cx={centerX} cy={y} r={radius} color={color.accentAlt} />
+      <circle cx={centerX} cy={y} r={radius} fill={color.accentAlt} />
+    </g>
+  );
+}
