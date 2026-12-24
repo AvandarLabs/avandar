@@ -6,6 +6,7 @@ import {
   getCapabilityColumnFocusBox,
 } from "./getCapabilityColumnFocusBox";
 import { getFocusStrokeWidth } from "./getFocusStrokeWidth";
+import { useGridStrokeWidth } from "./useGridStrokeWidth";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
@@ -55,6 +56,7 @@ export function CapabilityColumn({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const gridStrokeWidth = useGridStrokeWidth();
   const x = 302 + columnWidth * index;
   const container = isFocused
     ? _getFocusContainer({ x, columnWidth, height, scales, tokens })
@@ -82,6 +84,7 @@ export function CapabilityColumn({
         shape={{ kind: "line", x1: x, x2: x, y1: 176, y2: 176 + height }}
         profile={tokens.sketch.shape}
         stroke={tokens.color.line}
+        strokeWidth={gridStrokeWidth}
       />
     </g>
   );

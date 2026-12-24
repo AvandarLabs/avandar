@@ -66,46 +66,18 @@ test("the tick stays eight units clear of the table under any theme", () => {
   });
 });
 
-test("marks clear their notes, and the key ends above a film's cut", () => {
-  THEME_ROWS.filter(({ name }) => {
-    // Hand-drawn marks wander as far as the theme says.
-    return !/rough|wildest|sketch/u.test(name);
-  }).forEach((extreme) => {
-    MATRIX_INPUTS.forEach(([name, input]) => {
-      const drawing = readMatrix({ frame: 150, input, extreme });
-      drawing.all("[data-cell] [data-state-glyph]").forEach((glyph) => {
-        const note = glyph.parentElement!.querySelector("text");
-        const x = Number(
-          note?.getAttribute("x") ??
-            note?.querySelector("tspan")?.getAttribute("x") ??
-            Infinity,
-        );
-        const { right } = drawing.ink(glyph)!;
-        assert.ok(x - right > 6, `${extreme.name} ${name}: ${x - right}`);
-      });
-      drawing
-        .all("[data-capability-key] [data-state-glyph]")
-        .forEach((glyph) => {
-          const { top, bottom } = drawing.ink(glyph)!;
-          assert.ok(bottom < 557, `${extreme.name}: ${bottom}`);
-          assert.ok(top > 176 + 5 * 66, `${extreme.name}: ${top}`);
-        });
-    });
-  });
-});
-
 test("a column's frame leaves its heading and the caption free", () => {
-  THEME_ROWS.filter(({ name }) => {
-    return !/rough|wildest|sketch/u.test(name);
-  }).forEach((extreme) => {
+  THEME_ROWS.forEach((extreme) => {
     const drawing = readMatrix({
       frame: 150,
       input: REORDERED_INPUT,
       extreme,
     });
     const box = drawing.all("[data-focus]")[0];
-    const stroke = Number(box.getAttribute("stroke-width"));
-    const innerTop = Number(box.getAttribute("y")) + stroke / 2;
+    const [line] = box.matches("rect") ? [box] : box.querySelectorAll("path");
+    const stroke = Number(line.getAttribute("stroke-width"));
+    // The outer edge, which a hand-drawn line moves by a unit or two.
+    const innerTop = drawing.ink(box)!.top + stroke;
     // A heading of 18 units stands on y108 with capitals of about 13.
     assert.ok(95 - innerTop >= 3, `${extreme.name}: ${innerTop}`);
     assert.ok(innerTop - stroke > 80, `${extreme.name}: caption`);

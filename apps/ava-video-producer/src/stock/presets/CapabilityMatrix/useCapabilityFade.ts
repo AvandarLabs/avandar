@@ -1,6 +1,9 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 
+/** What shows on the cue itself, so that its frame is never empty. */
+const FIRST_OPACITY = 0.4;
+
 type Options = Readonly<{
   frame: number;
   /** First frame the part is seen on. */
@@ -13,7 +16,8 @@ type Options = Readonly<{
 
 /**
  * Opacity of a part of `CapabilityMatrix` that appears in place. It is bare
- * before its cue and settled by its end, however slow the theme is.
+ * before its cue, plainly seen on it and settled by its end, whatever the
+ * theme's length and curve.
  */
 export function useCapabilityFade({
   frame,
@@ -26,11 +30,11 @@ export function useCapabilityFade({
   if (frame < cue) {
     return 0;
   }
-  // Progress is 0 on its first frame, so it sets out a frame before the cue.
-  return getSteadyProgress({
+  const progress = getSteadyProgress({
     frame,
-    from: cue - 1,
-    to: Math.min(end, cue - 1 + duration),
+    from: cue,
+    to: Math.min(end, cue + duration),
     easing: motion.reveal.easing,
   });
+  return FIRST_OPACITY + (1 - FIRST_OPACITY) * progress;
 }

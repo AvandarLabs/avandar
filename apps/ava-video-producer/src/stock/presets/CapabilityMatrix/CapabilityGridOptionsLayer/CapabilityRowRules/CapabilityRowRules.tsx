@@ -1,4 +1,5 @@
 import { SteadyShape } from "../../../../primitives/SteadyShape/SteadyShape";
+import { useGridStrokeWidth } from "../../useGridStrokeWidth";
 import type { GraphicThemeHooks } from "../../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../../CapabilityMatrix.schema";
 import type { ReactNode } from "react";
@@ -12,6 +13,7 @@ export function CapabilityRowRules({
   tokens,
   input,
 }: Readonly<Props>): ReactNode {
+  const strokeWidth = useGridStrokeWidth();
   return (
     <>
       {input.capabilities.map((row, index) => {
@@ -27,6 +29,7 @@ export function CapabilityRowRules({
             }}
             profile={tokens.sketch.shape}
             stroke={tokens.color.line}
+            strokeWidth={strokeWidth}
           />
         );
       })}

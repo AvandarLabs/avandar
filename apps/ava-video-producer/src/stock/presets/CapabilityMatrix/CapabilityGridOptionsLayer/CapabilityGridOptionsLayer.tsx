@@ -2,6 +2,7 @@ import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { CapabilityColumn } from "../CapabilityColumn";
 import { SETUP_END, TABLE_CUE } from "../capabilitySchedule";
 import { useCapabilityFade } from "../useCapabilityFade";
+import { useGridStrokeWidth } from "../useGridStrokeWidth";
 import { CapabilityRowRules } from "./CapabilityRowRules/CapabilityRowRules";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../CapabilityMatrix.schema";
@@ -33,6 +34,7 @@ export function CapabilityGridOptionsLayer({
   input,
   height,
 }: Readonly<Props>): ReactNode {
+  const gridStrokeWidth = useGridStrokeWidth();
   const opacity = useCapabilityFade({
     frame,
     cue: TABLE_CUE,
@@ -45,6 +47,7 @@ export function CapabilityGridOptionsLayer({
         {...panel}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
+        strokeWidth={gridStrokeWidth}
       />
       {input.options.map((option, index) => {
         return (
