@@ -14,6 +14,7 @@ import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { getMessageFromError } from "../getMessageFromError/getMessageFromError";
+import { getSaveOutcomeFromError } from "../getSaveOutcomeFromError/getSaveOutcomeFromError";
 import { makeDatasetImportedPayloadFromSaveResult } from "./makeDatasetImportedPayloadFromSaveResult/makeDatasetImportedPayloadFromSaveResult";
 import { saveCsvDataset } from "./saveCsvDataset";
 import { saveGoogleSheetsDataset } from "./saveGoogleSheetsDataset";
@@ -21,6 +22,7 @@ import { savePdfDataset } from "./savePdfDataset";
 import { savePostgresTableDataset } from "./savePostgresTableDataset/savePostgresTableDataset";
 import { saveXlsxDataset } from "./saveXlsxDataset";
 import { startOriginalFileUploadIfNeeded } from "./startOriginalFileUploadIfNeeded/startOriginalFileUploadIfNeeded";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   CreateSaveDatasetMutationOptions,
@@ -225,14 +227,24 @@ function _runSaveDatasetSideEffects(input: {
   _navigateAfterDatasetSave({ ...options, savedDataset });
 }
 
+function _getDatasetListQueryKeys(): QueryKey[] {
+  return [
+    DatasetClient.QueryKeys.getAll(),
+    DatasetColumnClient.QueryKeys.getAll(),
+  ];
+}
+
+function _refreshDatasetLists(queryClient: QueryClient): void {
+  _getDatasetListQueryKeys().forEach((queryKey) => {
+    void queryClient.invalidateQueries({ queryKey });
+  });
+}
+
 function _createSaveDatasetMutationOptions(
   options: Readonly<CreateSaveDatasetMutationOptions>,
 ): SaveDatasetMutationOptions {
   return {
-    queriesToInvalidate: [
-      DatasetClient.QueryKeys.getAll(),
-      DatasetColumnClient.QueryKeys.getAll(),
-    ],
+    queriesToInvalidate: _getDatasetListQueryKeys(),
     onMutate: () => {
       return {
         isFirstInWorkspace:
@@ -255,11 +267,16 @@ function _createSaveDatasetMutationOptions(
         mutationContext,
       });
     },
-    onError: (error, variables) => {
+    onError: (error, variables, _mutationContext, { client }) => {
       Logger.error(error, {
         devMsg: "Saving dataset failed",
         sourceType: variables.sourceType,
       });
+      if (getSaveOutcomeFromError(error) === "unknown") {
+        // The server may hold the dataset. A cached list without it would let
+        // `useSyncLocalDatasets` delete its local rows as leftovers.
+        _refreshDatasetLists(client);
+      }
       _notifyDatasetSaveError({
         copy: options.notificationCopy,
         detail: getMessageFromError(error),

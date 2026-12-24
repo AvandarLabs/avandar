@@ -1,13 +1,21 @@
 import type { DatasetSaveOutcome } from "../DatasetImportForm.types";
 
 // SQLSTATE classes and PostgREST groups that answer only a request which wrote
-// nothing: data, constraint, permission or `raise` errors, and requests refused
-// before they ran.
+// nothing, apart from `UNCERTAIN_CODES`: data, constraint, permission or
+// `raise` errors, and requests refused before they ran.
 const REFUSED_CODE_PATTERN = /^(?:(?:22|23|42|P0)[0-9A-Z]{3}|PGRST[123]\d\d)$/;
 
-// The row id is chosen on this device, so a duplicate means the server may
-// already hold this dataset.
-const UNIQUE_VIOLATION_CODE = "23505";
+// Codes in those groups that can still follow a write:
+// - 23505: the row id is chosen on this device, so a duplicate means the server
+//   may already hold this dataset.
+// - PGRST103, PGRST111, PGRST112: PostgREST can raise these while it builds the
+//   response, after the transaction has committed.
+const UNCERTAIN_CODES: ReadonlySet<string> = new Set([
+  "23505",
+  "PGRST103",
+  "PGRST111",
+  "PGRST112",
+]);
 
 function _getDatabaseCode(error: unknown): string | undefined {
   const cause = error instanceof Error ? error.cause : undefined;
@@ -28,7 +36,7 @@ export function getSaveOutcomeFromError(
   const code = _getDatabaseCode(error);
   const isRefused =
     code !== undefined &&
-    code !== UNIQUE_VIOLATION_CODE &&
+    !UNCERTAIN_CODES.has(code) &&
     REFUSED_CODE_PATTERN.test(code);
   return isRefused ? "rejected" : "unknown";
 }

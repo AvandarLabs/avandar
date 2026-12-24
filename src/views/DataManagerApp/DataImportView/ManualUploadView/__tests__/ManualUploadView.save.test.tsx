@@ -1,4 +1,6 @@
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
@@ -151,6 +153,37 @@ describe("workbook pending save", () => {
 
       expect(dropLocalDatasetMock.mock.calls).toEqual(
         isDropped ? [[{ datasetId: datasetIds[0] }]] : [],
+      );
+    },
+  );
+
+  it.each([
+    { name: "a lost response", error: LOST_RESPONSE, isRefreshed: true },
+    { name: "a duplicate id", error: DUPLICATE_ID, isRefreshed: true },
+    { name: "a rejected save", error: SERVER_REJECTION, isRefreshed: false },
+  ])(
+    "refreshes the dataset list only if the server may hold it after $name",
+    async ({ error, isRefreshed }) => {
+      const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+      const { button } = await renderWorkbookForm();
+      const { insert } = await submitSave(button);
+      invalidate.mockClear();
+
+      await settle(() => {
+        insert.reject(error);
+      });
+
+      const refreshedKeys = invalidate.mock.calls.map(([filters]) => {
+        return filters?.queryKey;
+      });
+      invalidate.mockRestore();
+      expect(refreshedKeys).toEqual(
+        isRefreshed
+          ? [
+              DatasetClient.QueryKeys.getAll(),
+              DatasetColumnClient.QueryKeys.getAll(),
+            ]
+          : [],
       );
     },
   );
