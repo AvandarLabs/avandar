@@ -1,48 +1,69 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import type {
-  GroupedValuePicker,
-  GroupedValuePickerGetSelectLabelCallable,
-} from "../GroupedValuePicker";
+import { getPickerSelectLabel } from "../getPickerSelectLabel";
+import { PICKER_CUES } from "../pickerCues.constants";
+import { PickerFadeIn } from "../PickerFadeIn";
+import { PickerLabel } from "../PickerLabel";
+import { usePickerType } from "../usePickerType";
+import type { TextFitHint } from "../../../textFit/textFit.types";
+import type { PickerRoom, PickerType } from "../getPickerLabelLayout";
+import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Parameters<typeof GroupedValuePicker>[0]["input"];
-  _getSelectLabel: GroupedValuePickerGetSelectLabelCallable;
+  input: Input;
+  frame: number;
 };
 
-/** Renders the labels with authored geometry. */
+const FULL_WIDTH = 864;
+/** What the records are about, each on a line of its own. */
+const ENTITY = { x: 48, y: 35, bottom: 60, width: FULL_WIDTH, maxLines: 1 };
+const FIELD = { x: 48, y: 80, bottom: 102, width: FULL_WIDTH, maxLines: 1 };
+/** The rule and what it does with missing values, side by side. */
+const RULE = { x: 48, y: 120, bottom: 150, width: 390, maxLines: 2 };
+const POLICY = { x: 490, y: 120, bottom: 150, width: 422, maxLines: 2 };
+
+type HeaderLabel = {
+  room: PickerRoom & { x: number };
+  type: PickerType;
+  fit: TextFitHint;
+};
+
+/** Sets each line of the header as large as the theme and its room allow. */
+function useHeaderLabels(input: Readonly<Input>): HeaderLabel[] {
+  const entity = { ...ENTITY, text: input.labels.entity };
+  const field = { ...FIELD, text: input.labels.field };
+  const rule = { ...RULE, text: getPickerSelectLabel({ input, path: "rule" }) };
+  const policy = {
+    ...POLICY,
+    text: getPickerSelectLabel({ input, path: "nullPolicy" }),
+  };
+  const entityType = usePickerType({ step: "xl", rooms: [entity] });
+  const fieldType = usePickerType({ step: "md", rooms: [field] });
+  const ruleType = usePickerType({ step: "xs", rooms: [rule, policy] });
+  return [
+    { room: entity, type: entityType, fieldPath: ["labels", "entity"] },
+    { room: field, type: fieldType, fieldPath: ["labels", "field"] },
+    { room: rule, type: ruleType, fieldPath: ["rule"] },
+    { room: policy, type: ruleType, fieldPath: ["nullPolicy"] },
+  ].map(({ fieldPath, ...label }) => {
+    return { ...label, fit: { slotId: fieldPath.join("."), fieldPath } };
+  });
+}
+
+/** Names the records, their field and the rule that is applied to them. */
 export function GroupedValuePickerLabels({
   input,
-  _getSelectLabel,
+  frame,
 }: Readonly<Props>): ReactNode {
   return (
-    <LabelSlots
-      fits={[
-        { slotId: "labels.entity", fieldPath: ["labels", "entity"] },
-        { slotId: "labels.field", fieldPath: ["labels", "field"] },
-        { slotId: "rule", fieldPath: ["rule"] },
-        { slotId: "nullPolicy", fieldPath: ["nullPolicy"] },
-      ]}
-      labels={[
-        [input.labels.entity, 48, 35, 864, 18, 1],
-        [input.labels.field, 48, 80, 864, 16, 1],
-        [
-          _getSelectLabel({ path: "rule", value: input.rule }),
-          48,
-          120,
-          390,
-          14,
-          2,
-        ],
-        [
-          _getSelectLabel({ path: "nullPolicy", value: input.nullPolicy }),
-          490,
-          120,
-          422,
-          14,
-          2,
-        ],
-      ]}
-    />
+    <PickerFadeIn
+      frame={frame}
+      cue={PICKER_CUES.opening}
+      last={PICKER_CUES.openingEnd}
+      step="reveal"
+    >
+      {useHeaderLabels(input).map(({ room, type, fit }) => {
+        return <PickerLabel key={fit.slotId} {...room} {...{ type, fit }} />;
+      })}
+    </PickerFadeIn>
   );
 }

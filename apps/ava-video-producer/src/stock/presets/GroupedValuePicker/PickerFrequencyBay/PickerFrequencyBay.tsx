@@ -1,64 +1,81 @@
-import { Motion } from "../../../../motion";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PICKER_BAY } from "../getPickerGroupsFromInput";
+import { PICKER_CUES } from "../pickerCues.constants";
 import { PickerModeGroupsLabels } from "../PickerModeGroupsLabels/PickerModeGroupsLabels";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { usePickerStroke } from "../usePickerStroke";
+import { PickerBayMarks } from "./PickerBayMarks";
+import type { PickerBoard } from "../getPickerBoardFromInput";
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";
 import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
-const MARK_FRAMES = 2;
 type Props = {
   input: Input;
   frame: number;
   accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  group: (readonly PickerValueGroup[])[number];
+  board: PickerBoard;
+  group: PickerValueGroup;
+  /** The frames its copies land on, the first one first. */
+  contacts: readonly number[];
+  isWinner: boolean;
+  /** Whether it shares the highest count with another group. */
+  isTied: boolean;
 };
-/** Keeps frequency marks inside their keyed counting bay. */
+
+/** Whether the bay is framed: every leading one first, then the winner. */
+function _isFramed({
+  frame,
+  isWinner,
+  isTied,
+}: Readonly<Pick<Props, "frame" | "isWinner" | "isTied">>): boolean {
+  return frame >= PICKER_CUES.winner
+    ? isWinner
+    : isTied && frame >= PICKER_CUES.tie;
+}
+
+/** Keeps the copies of one value, a mark for each and the words for them. */
 export function PickerFrequencyBay(props: Readonly<Props>): ReactNode {
-  const { input, frame, accent, tokens, scales, motion, group } = props;
-  const radius = scales.corner(tokens.corner.chip);
-  const opacity = Motion.ramp({
-    frame,
-    at: 90,
-    dur: motion.scale(MARK_FRAMES),
-    easing: motion.reveal.easing,
-  });
+  const { frame, accent, group, contacts } = props;
+  const { color, corner } = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const edge = usePickerStroke("hairline");
+  const emphasis = usePickerStroke("emphasis");
+  const radius = scales.corner(corner.chip);
+  const { x, y, height } = group;
+  const { width } = PICKER_BAY;
   return (
-    <g key={String(group.value)} data-mode-group={String(group.value)}>
-      <StockRect
+    <g data-mode-group={String(group.value)}>
+      <SteadyRect
         data-mode-bay={String(group.value)}
-        x={group.x}
-        y={group.y}
-        width={174}
-        height={group.height}
+        {...{ x, y, width, height }}
         rx={radius}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
+        fill={color.surface}
+        stroke={color.line}
+        strokeWidth={edge}
       />
+      {_isFramed(props) ? (
+        // The frame stays inside the edge of its bay, off the next one.
+        <SteadyRect
+          data-framed-group={String(group.value)}
+          x={x + emphasis / 2}
+          y={y + emphasis / 2}
+          width={width - emphasis}
+          height={height - emphasis}
+          rx={radius}
+          fill="none"
+          stroke={accent}
+          strokeWidth={emphasis}
+        />
+      ) : null}
+      <PickerBayMarks {...{ frame, accent, group, contacts }} />
       <PickerModeGroupsLabels
-        {...{ frame, motion, group, input }}
-        radius={radius}
+        input={props.input}
+        board={props.board}
+        isWinner={props.isWinner}
+        lastContact={contacts[contacts.length - 1]}
+        {...{ frame, group, radius }}
       />
-      {Array.from({ length: group.count }, (_, index) => {
-        return (
-          // prettier-ignore
-          // Generated frequency marks occupy fixed count slots within one
-          // keyed value group. They have no independent data identity.
-          // react-doctor-disable-next-line no-array-index-as-key
-          <StockRect
-              key={index}
-              data-frequency-token={String(group.value)}
-              x={group.x + 154}
-              y={group.y + (group.value === null ? 90 : 50) +
-                index * (group.value === null ? 20 : 36)}
-              width={12} height={8} fill={accent}
-              opacity={opacity}
-            />
-        );
-      })}
     </g>
   );
 }

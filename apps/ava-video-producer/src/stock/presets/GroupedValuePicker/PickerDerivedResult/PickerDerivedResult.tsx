@@ -1,13 +1,16 @@
 import { Motion } from "../../../../motion";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { usePickerStroke } from "../usePickerStroke";
+import {
+  PICKER_RESULT_BOX,
+  RESULT_CORNER,
+} from "./PickerDerivedResult.constants";
 import { PickerResultLabels } from "./PickerResultLabels";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { GroupedValuePickerGetPickerResultCopyValue } from "../GroupedValuePicker";
 import type { Input } from "../GroupedValuePicker.schema";
 import type { PickerResultLabelData } from "./PickerResultLabel";
 import type { ReactNode } from "react";
-
-const RESULT_CORNER = 6;
 
 type Props = {
   input: Input;
@@ -25,10 +28,8 @@ function _createResultContainer({
   radius,
 }: Readonly<{ offset: number; radius: number }>) {
   return {
-    left: 645 + offset,
-    top: 340,
-    width: 267,
-    height: 195,
+    ...PICKER_RESULT_BOX,
+    left: PICKER_RESULT_BOX.left + offset,
     radius,
     stroke: 0.5,
   };
@@ -72,6 +73,7 @@ function _getUnitLabel({
 /** Displays the exact aggregate, missing value, and unit. */
 export function PickerDerivedResult(props: Readonly<Props>): ReactNode {
   const { input, accent, tokens, scales, value, attachment, unit } = props;
+  const strokeWidth = usePickerStroke("hairline");
   const offset = Motion.mix({ t: attachment, from: 25, to: 0 });
   const container = _createResultContainer({
     offset,
@@ -85,12 +87,13 @@ export function PickerDerivedResult(props: Readonly<Props>): ReactNode {
         opacity={attachment}
         transform={`translate(${offset} 0)`}
       >
-        <StockRect
+        <SteadyRect
           data-derived-result="true"
-          x={645}
-          y={340}
-          width={267}
-          height={195}
+          x={PICKER_RESULT_BOX.left}
+          y={PICKER_RESULT_BOX.top}
+          width={PICKER_RESULT_BOX.width}
+          height={PICKER_RESULT_BOX.height}
+          strokeWidth={strokeWidth}
           rx={scales.corner(RESULT_CORNER)}
           fill={tokens.color.elevated}
           stroke={accent}

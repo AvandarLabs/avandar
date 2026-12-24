@@ -1,4 +1,4 @@
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";
@@ -9,7 +9,7 @@ type Props = {
   selected: boolean;
   accent: string;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
+  strokeWidth: number;
 };
 
 /** The source tile retains its original selected outline and dimensions. */
@@ -19,10 +19,10 @@ export function PickerObservationTile({
   selected,
   accent,
   tokens,
-  scales,
+  strokeWidth,
 }: Readonly<Props>): ReactNode {
   return (
-    <StockRect
+    <SteadyRect
       data-observation-tile={observation.id}
       x={x}
       y={160}
@@ -30,9 +30,7 @@ export function PickerObservationTile({
       height={132}
       fill={tokens.color.surface}
       stroke={selected ? accent : tokens.color.line}
-      strokeWidth={scales.stroke(
-        selected ? tokens.stroke.emphasis : tokens.stroke.hairline,
-      )}
+      strokeWidth={strokeWidth}
     />
   );
 }
