@@ -10,6 +10,7 @@ import { mountInDom } from "../../DecisionFork/__tests__/mountInDom";
 import {
   getDistance,
   getUnion,
+  type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -19,22 +20,16 @@ import {
   INPUT_NAMES,
   INPUTS,
   makeElement,
+  PAIRS,
   readFrame,
+  STACKS,
   themeNames,
   type Card,
-  type InputName,
 } from "./duplicateStage";
 
-const STACKS: readonly InputName[] = ["default", "dense", "stacks of three"];
-const PAIRS: readonly InputName[] = [
-  "changed",
-  "pairs of three",
-  "pairs with an open group",
-];
-
-/** Some markup without the names tests and readers find things by. */
+/** Some markup without what paints nothing: names to find by, empty groups. */
 function _getPaint(markup: string): string {
-  return markup.replace(/ data-[\w-]+="[^"]*"/g, "");
+  return markup.replace(/ data-[\w-]+="[^"]*"/g, "").replaceAll("<g></g>", "");
 }
 
 /** Where the exact value of a card is written, from the card's corner. */
@@ -43,6 +38,11 @@ function _getValuePlace({ box, texts }: Readonly<Card>): number[] {
     return y - box.top > 60 && y - box.top < 90;
   });
   return [value.x - box.left, value.y - box.top];
+}
+
+/** The lit row of one value: as wide as a card, and one line high. */
+function _isBand({ left, top, right, bottom }: Box): boolean {
+  return right - left > 250 && Math.abs(bottom - top - 21) < 1;
 }
 
 function _getComparisonInk(options: Parameters<typeof readFrame>[0]) {
@@ -83,7 +83,9 @@ test("every value stands in one row of its card, in line from f42", () => {
           return group === id;
         });
         own.forEach((card) => {
-          assert.equal(card.box.left, own[0].box.left, `${name} f${frame}`);
+          // A column has one left edge, a row of the pair view one top.
+          const side = PAIRS.includes(name) ? "top" : "left";
+          assert.equal(card.box[side], own[0].box[side], `${name} f${frame}`);
           assert.deepEqual(_getValuePlace(card), _getValuePlace(own[0]));
         });
       });
@@ -91,7 +93,7 @@ test("every value stands in one row of its card, in line from f42", () => {
   });
 });
 
-test("a bracket joins the first and the last value of a group, f43 to f70", () => {
+test("a line joins the first and the last value of a group, f43 to f70", () => {
   INPUT_NAMES.forEach((name) => {
     assert.deepEqual(_getComparisonInk({ name, frame: 42.75 }), [], name);
     assert.ok(_getComparisonInk({ name, frame: 43 }).length > 0, name);
@@ -99,8 +101,8 @@ test("a bracket joins the first and the last value of a group, f43 to f70", () =
     const ink = _getComparisonInk({ name, frame: 69 });
     INPUTS[name].groups.forEach(({ id }) => {
       const bracket = getUnion(
-        ink.filter(({ data }) => {
-          return data["data-comparison-ruler"] === id;
+        ink.filter((mark) => {
+          return mark.data["data-comparison-ruler"] === id && !_isBand(mark);
         }),
       )!;
       const own = cards.filter(({ group }) => {
@@ -110,11 +112,15 @@ test("a bracket joins the first and the last value of a group, f43 to f70", () =
       const last = own[own.length - 1].box;
       // A value's letters reach from about 67 to 78 under its card's top.
       assert.ok(bracket.top >= first.top + 56, `${name}: ${bracket.top}`);
-      assert.ok(bracket.top <= first.top + 78, name);
+      const lowest = first.top + (PAIRS.includes(name) ? 86 : 78);
+      assert.ok(bracket.top <= lowest, `${name}: ${bracket.top}`);
       assert.ok(bracket.bottom >= last.top + 67, name);
       assert.ok(bracket.bottom <= last.top + 92, name);
       assert.ok(bracket.left >= first.left - 16, name);
-      assert.ok(bracket.right <= first.right, name);
+      assert.ok(bracket.right <= last.right, name);
+      // In a row it ends with the last value, in a column it stays beside them.
+      const end = PAIRS.includes(name) ? last.right - 2 : first.left - 1;
+      assert.ok(bracket.right >= end, `${name}: ${bracket.right}`);
     });
     getQuarterFrames({ from: 106, to: 110 }).forEach((frame) => {
       assert.deepEqual(_getComparisonInk({ name, frame }), [], name);
@@ -145,41 +151,44 @@ test("border and paint order show the outcome together on f71", () => {
   });
 });
 
-test("the roles show with the outcome on f71", () => {
+test("a group's status shows with the outcome on f71", () => {
   INPUT_NAMES.filter((name) => {
-    // Every label of this one reads the same.
-    return name !== "dense";
+    // Every label of the dense ones reads the same.
+    return !name.startsWith("dense");
   }).forEach((name) => {
     const { groups, labels, finalView } = INPUTS[name];
-    const resolved = groups.filter(({ retainedId }) => {
-      return retainedId !== null;
-    });
-    const alternatives = resolved.flatMap(({ records }) => {
-      return finalView === "comparison-pair" ? records.slice(1) : [];
-    });
+    const numOpen = groups.filter(({ retainedId }) => {
+      return retainedId === null;
+    }).length;
     DECIDING_FRAMES.forEach((frame) => {
       const { texts } = readFrame({ name, frame });
       const count = (label: string) => {
-        return texts.filter((text) => {
-          return text.label === label;
+        return texts.filter(({ label: own, pieces }) => {
+          return own === label && pieces.length === 1;
         }).length;
       };
       const isShown = frame >= 71 ? 1 : 0;
       const place = `${name} f${frame}`;
-      const numOpen = groups.length - resolved.length;
-      assert.equal(count(labels.retained), isShown * resolved.length, place);
+      const numRetained = isShown * (groups.length - numOpen);
+      assert.equal(count(labels.retained), numRetained, place);
       assert.equal(count(labels.unresolved), isShown * numOpen, place);
       if (finalView === "comparison-pair") {
-        const numRoles = isShown * alternatives.length;
-        assert.equal(count(labels.alternatives), numRoles, place);
+        assert.equal(count(labels.alternatives), numRetained && _count(name));
       }
     });
   });
 });
 
+/** How many alternatives the resolved groups of an input have. */
+function _count(name: (typeof INPUT_NAMES)[number]): number {
+  return INPUTS[name].groups.reduce((sum, { records, retainedId }) => {
+    return retainedId === null ? sum : sum + records.length - 1;
+  }, 0);
+}
+
 test("alternatives close in from f71 to f105 and get their name on f106", () => {
   STACKS.filter((name) => {
-    return name !== "dense";
+    return !name.startsWith("dense");
   }).forEach((name) => {
     const { groups, labels } = INPUTS[name];
     const getCaptions = (frame: number) => {
@@ -199,56 +208,6 @@ test("alternatives close in from f71 to f105 and get their name on f106", () => 
     };
     assert.deepEqual(getBoxes(105), getBoxes(150));
     assert.notDeepEqual(getBoxes(103), getBoxes(150));
-  });
-});
-
-test("the alternatives' name is joined to the first edge in sight", () => {
-  STACKS.forEach((name) => {
-    const { cards, ink, texts } = readFrame({ name, frame: 114 });
-    INPUTS[name].groups.forEach(({ id, retainedId, records }) => {
-      const own = cards.filter(({ group }) => {
-        return group === id;
-      });
-      const joint = ink.filter(({ data }) => {
-        return data["data-alternatives-of"] === id;
-      });
-      if (retainedId === null) {
-        assert.deepEqual(joint, []);
-        return;
-      }
-      const front = own[own.length - 1].box;
-      const first = own[own.length - 2];
-      assert.equal(
-        first.id,
-        records.find((record) => {
-          return record.id !== retainedId;
-        })!.id,
-      );
-      // The edge in sight is under the retained card.
-      const edge = { ...first.box, top: front.bottom };
-      const mark = getUnion(joint)!;
-      assert.equal(getDistance(mark, edge), 0, name);
-      assert.ok(mark.top > front.bottom, name);
-      // It ends at this very edge, over the edge of the next alternative.
-      assert.ok(Math.abs(mark.right - first.box.left) <= 1, name);
-      assert.ok(mark.top < first.box.bottom - 2, name);
-      const stackBottom = Math.max(
-        ...own.map(({ box }) => {
-          return box.bottom;
-        }),
-      );
-      const caption = texts.find(({ label, top, left }) => {
-        return (
-          label === INPUTS[name].labels.alternatives &&
-          top > stackBottom - 6 &&
-          Math.abs(left - front.left) < 8
-        );
-      })!;
-      assert.ok(caption, name);
-      assert.ok(caption.y - 0.73 * caption.fontSize > stackBottom, name);
-      assert.ok(getDistance(mark, caption) <= 4, name);
-      assert.ok(caption.top - stackBottom <= 8, name);
-    });
   });
 });
 
@@ -275,10 +234,10 @@ test("an open group keeps equal, separate cards", () => {
   });
 });
 
-test("side by side no card covers another and every value is whole", () => {
+test("in the pair view no card ever covers another and every value is whole", () => {
   PAIRS.forEach((name) => {
     const { groups, showRecordIds } = INPUTS[name];
-    [106, 150].forEach((frame) => {
+    getQuarterFrames({ from: 24, to: 106 }).forEach((frame) => {
       const { cards, texts } = readFrame({ name, frame });
       cards.forEach((card, index) => {
         assert.deepEqual(card.holes, [], name);

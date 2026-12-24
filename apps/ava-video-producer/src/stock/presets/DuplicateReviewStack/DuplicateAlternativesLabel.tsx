@@ -1,6 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DuplicateDecisionLabel } from "./DuplicateDecisionLabel";
+import { useAlternativesPlace } from "./useAlternativesPlace";
 import type { Input } from "./DuplicateReviewStack.schema";
 import type { DuplicateCard } from "./getDuplicateCardsFromProgress";
 import type { ReactNode } from "react";
@@ -13,8 +14,9 @@ type Props = {
 };
 
 /**
- * Names the closed alternatives under their stack. A short line joins the name
- * to the first edge that is in sight under the retained card.
+ * Names the closed alternatives on the first edge in sight under the retained
+ * card. A name that is too long for that edge stands right under the stack,
+ * and a short line joins it to the edge.
  */
 export function DuplicateAlternativesLabel({
   labels,
@@ -22,36 +24,33 @@ export function DuplicateAlternativesLabel({
   opacity,
 }: Readonly<Props>): ReactNode {
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const { isOnTab, ...place } = useAlternativesPlace({
+    cards,
+    text: labels.alternatives,
+  });
   const front = cards[cards.length - 1];
   const first = cards[cards.length - 2];
-  const bottom = Math.max(
-    ...cards.map(({ y, height }) => {
-      return y + height;
-    }),
-  );
   const edgeY = (front.y + front.height + first.y + first.height) / 2;
   return (
-    <>
-      {opacity > 0 ? (
-        <g data-alternatives-of={front.group.id} opacity={opacity}>
-          <SteadyShape
-            shape={{
-              kind: "path",
-              d: `M${front.x + 4} ${bottom + 5}V${edgeY}H${first.x}`,
-            }}
-            profile={sketch.shape}
-            stroke={color.textMuted}
-          />
-        </g>
+    <g data-alternatives-of={front.group.id}>
+      {opacity > 0 && !isOnTab ? (
+        <SteadyShape
+          shape={{
+            kind: "path",
+            d: `M${front.x + 4} ${place.y - 12}V${edgeY}H${first.x}`,
+          }}
+          profile={sketch.shape}
+          stroke={color.textMuted}
+          opacity={opacity}
+        />
       ) : undefined}
       <DuplicateDecisionLabel
+        {...place}
         slotId={`groups.${front.groupIndex}.decision.alternatives`}
         status="alternatives"
         labels={labels}
-        x={front.x}
-        y={bottom + 18}
         opacity={opacity}
       />
-    </>
+    </g>
   );
 }

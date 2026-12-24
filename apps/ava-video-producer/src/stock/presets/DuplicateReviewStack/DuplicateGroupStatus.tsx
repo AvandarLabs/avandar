@@ -11,7 +11,7 @@ type Props = {
 
 /**
  * Says over a group's cards that one of them is retained, or that the group is
- * still open. Side by side every resolved card has its own role instead.
+ * still open. In the pair view every resolved card has its own role instead.
  */
 export function DuplicateGroupStatus({
   groupIndex,

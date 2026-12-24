@@ -2,8 +2,6 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { VALUE_ROW, type DuplicateCard } from "./getDuplicateCardsFromProgress";
 import type { ReactNode } from "react";
 
-const WASH = 0.2;
-
 type Props = { card: DuplicateCard; opacity: number; accent: string };
 
 /** Lights up the compared value of a card, the same way in every card. */
@@ -13,6 +11,7 @@ export function DuplicateValueBand({
   accent,
 }: Readonly<Props>): ReactNode {
   const { wash } = GraphicThemeHooks.useGraphicShapeScales();
+  const { tint } = GraphicThemeHooks.useGraphicTokens().alpha;
   return (
     <rect
       data-comparison-ruler={group.id}
@@ -21,7 +20,7 @@ export function DuplicateValueBand({
       width={width - 2}
       height={VALUE_ROW.height}
       fill={accent}
-      opacity={opacity * wash(WASH)}
+      opacity={opacity * wash(tint)}
     />
   );
 }

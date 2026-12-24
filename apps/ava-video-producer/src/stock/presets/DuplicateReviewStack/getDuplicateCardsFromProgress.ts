@@ -15,7 +15,7 @@ export type DuplicateProgress = {
   aligned: number;
   /** Whether the authored outcome shows. */
   isDecided: boolean;
-  /** From 0 to 1, until the cards are stacked or side by side. */
+  /** From 0 to 1, until the alternatives have closed in. */
   folded: number;
 };
 
@@ -36,8 +36,6 @@ export type DuplicateGroupPlace = {
   y: number;
   /** How wide its frame is, around its column or over three cards. */
   width: number;
-  /** Its frame fades while it goes past the cards of another group. */
-  frameOpacity: number;
 };
 
 /** The row of a card its compared value stands in, from the card's top. */
@@ -52,73 +50,55 @@ const CARD_HEIGHT = 112;
 const COLUMN = { left: 44, top: 200, step: 456, rowStep: 124, width: 400 };
 /** Three cards and the 4 units between them fill the picture's width. */
 const PAIR = { left: 30, top: 192, step: 300, groupStep: 240, width: 296 };
-/** A group's frame has room for its stack, or ends with the third card. */
-const FRAME_WIDTH = { from: 432, to: 904 };
+/** A column's frame has room for its stack, a row's ends with a third card. */
+const FRAME_WIDTH = { column: 432, row: 904 };
 /** How far each closed alternative sticks out under the one before it. */
 const TAB = { across: 12, down: 28 };
 /** How far each card is out of line before the values are compared. */
 const OUT_OF_LINE = 8;
 
-/** Where a group stands, in its column or in its row of the comparison. */
-export function getDuplicateGroupPlaceFromProgress({
+/** Where a group stands: in a column, or in a row of the pair view. */
+export function getDuplicateGroupPlace({
   input,
   groupIndex,
-  folded,
-}: Readonly<{
-  input: Input;
-  groupIndex: number;
-  folded: number;
-}>): DuplicateGroupPlace {
-  const t = input.finalView === "comparison-pair" ? folded : 0;
-  return {
-    x: Motion.mix({
-      t,
-      from: COLUMN.left + groupIndex * COLUMN.step,
-      to: PAIR.left,
-    }),
-    y: Motion.mix({
-      t,
-      from: COLUMN.top,
-      to: PAIR.top + groupIndex * PAIR.groupStep,
-    }),
-    width: Motion.mix({ t, ...FRAME_WIDTH }),
-    frameOpacity: groupIndex === 0 ? 1 : (1 - 2 * t) ** 2,
-  };
+}: Readonly<{ input: Input; groupIndex: number }>): DuplicateGroupPlace {
+  return input.finalView === "comparison-pair"
+    ? {
+        x: PAIR.left,
+        y: PAIR.top + groupIndex * PAIR.groupStep,
+        width: FRAME_WIDTH.row,
+      }
+    : {
+        x: COLUMN.left + groupIndex * COLUMN.step,
+        y: COLUMN.top,
+        width: FRAME_WIDTH.column,
+      };
 }
 
 type CardPlace = Pick<DuplicateCard, "group" | "groupIndex" | "index">;
 
-/** Where a card stands in the end, from the authored view and outcome. */
-function _getLastBox({
-  card: { group, groupIndex, index },
-  input,
-}: Readonly<{ card: CardPlace; input: Input }>): DuplicateBox {
-  if (input.finalView === "comparison-pair") {
-    return {
-      x: PAIR.left + index * PAIR.step,
-      y: PAIR.top + groupIndex * PAIR.groupStep,
-      width: PAIR.width,
-      height: CARD_HEIGHT,
-    };
-  }
+/** Where a resolved group's card stands once the alternatives closed in. */
+function _getStackedBox({
+  card: { group, index },
+  place: { x, y },
+}: Readonly<{ card: CardPlace; place: DuplicateGroupPlace }>): Pick<
+  DuplicateBox,
+  "x" | "y"
+> {
   const retainedIndex = group.records.findIndex(({ id }) => {
     return id === group.retainedId;
   });
   // The retained card is in front. The others keep their order behind it.
   const depth =
     index === retainedIndex ? 0 : index < retainedIndex ? index + 1 : index;
-  const isOpen = retainedIndex < 0;
-  return {
-    x:
-      COLUMN.left +
-      groupIndex * COLUMN.step +
-      (isOpen ? 0 : depth * TAB.across),
-    y: COLUMN.top + (isOpen ? index * COLUMN.rowStep : depth * TAB.down),
-    width: COLUMN.width,
-    height: CARD_HEIGHT,
-  };
+  return { x: x + depth * TAB.across, y: y + depth * TAB.down };
 }
 
+/**
+ * The cards of the pair view stand side by side all the time, so none of them
+ * ever passes another and each has free space for its role. The others stand
+ * in columns until the alternatives close in.
+ */
 function _getBox({
   card,
   input,
@@ -128,14 +108,27 @@ function _getBox({
   input: Input;
   progress: DuplicateProgress;
 }>): DuplicateBox {
-  const last = _getLastBox({ card, input });
-  const left = COLUMN.left + card.groupIndex * COLUMN.step;
-  const x = left + (1 - aligned) * card.index * OUT_OF_LINE;
-  const y = COLUMN.top + card.index * COLUMN.rowStep;
+  const { index, group, groupIndex } = card;
+  const place = getDuplicateGroupPlace({ input, groupIndex });
+  const shift = (1 - aligned) * index * OUT_OF_LINE;
+  if (input.finalView === "comparison-pair") {
+    return {
+      x: place.x + index * PAIR.step,
+      y: place.y + shift,
+      width: PAIR.width,
+      height: CARD_HEIGHT,
+    };
+  }
+  const x = place.x + shift;
+  const y = place.y + index * COLUMN.rowStep;
+  const last =
+    group.retainedId === null
+      ? { x: place.x, y }
+      : _getStackedBox({ card, place });
   return {
     x: Motion.mix({ t: folded, from: x, to: last.x }),
     y: Motion.mix({ t: folded, from: y, to: last.y }),
-    width: Motion.mix({ t: folded, from: COLUMN.width, to: last.width }),
+    width: COLUMN.width,
     height: CARD_HEIGHT,
   };
 }

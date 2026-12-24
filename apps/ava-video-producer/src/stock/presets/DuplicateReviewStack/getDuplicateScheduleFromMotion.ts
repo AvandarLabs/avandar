@@ -9,11 +9,11 @@ export type DuplicateSchedule = {
   entering: DuplicateSpan[];
   /** The cards of a group line up, so their values stand in one column. */
   aligning: DuplicateSpan;
-  /** A bracket joins the values of a group. */
+  /** A bracket or a rail joins the values of a group. */
   comparing: DuplicateSpan;
   /** The outcome shows: border, role and paint order. The bracket leaves. */
   deciding: DuplicateSpan;
-  /** Alternatives close in, or all cards go side by side. */
+  /** Alternatives close in behind the retained card. */
   folding: DuplicateSpan;
   /** The closed alternatives get their name. */
   naming: DuplicateSpan;

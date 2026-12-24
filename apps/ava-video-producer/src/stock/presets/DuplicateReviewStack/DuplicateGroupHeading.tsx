@@ -1,9 +1,8 @@
-import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DuplicateGroupStatus } from "./DuplicateGroupStatus";
-import { getDuplicateGroupPlaceFromProgress } from "./getDuplicateCardsFromProgress";
-import { UncoveredPart } from "./UncoveredPart";
+import { getDuplicateGroupPlace } from "./getDuplicateCardsFromProgress";
+import { OneLineLabel } from "./OneLineLabel";
 import type { DuplicateReview } from "./useDuplicateReview";
 import type { ReactNode } from "react";
 
@@ -20,34 +19,23 @@ export function DuplicateGroupHeading({
   review,
 }: Readonly<Props>): ReactNode {
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const place = getDuplicateGroupPlaceFromProgress({ ...review, groupIndex });
-  const { x, y, width } = place;
-  const boxes = review.roles.flatMap(({ box }) => {
-    return box ?? [];
-  });
+  const { input } = review;
+  const { x, y, width } = getDuplicateGroupPlace({ input, groupIndex });
   const slotId = `groups.${groupIndex}.label`;
   return (
-    <UncoveredPart
-      id={`${review.id}-group-${groupIndex}`}
-      bounds={{ x: x - 6, y: y - 74, width, height: 64 }}
-      covers={[...boxes, ...review.cards]}
-      radius={review.radius}
-    >
+    <g>
       <SteadyShape
         shape={{ kind: "path", d: `M${x - 6} ${y - 65}v-8h${width}v8` }}
         profile={sketch.shape}
         stroke={color.line}
-        opacity={place.frameOpacity}
       />
-      <LabelInRoom
+      <OneLineLabel
         fit={{ slotId, fieldPath: ["groups", groupIndex, "label"] }}
-        text={review.input.groups[groupIndex].label}
+        text={input.groups[groupIndex].label}
         x={x}
         y={y - 50}
         width={416}
         fontSize={NAME_SIZE}
-        maxLines={1}
-        bottom={y - 42}
       />
       <DuplicateGroupStatus
         groupIndex={groupIndex}
@@ -55,6 +43,6 @@ export function DuplicateGroupHeading({
         x={x}
         y={y - 22}
       />
-    </UncoveredPart>
+    </g>
   );
 }

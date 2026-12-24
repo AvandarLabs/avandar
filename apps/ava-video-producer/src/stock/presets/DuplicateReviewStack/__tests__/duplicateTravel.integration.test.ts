@@ -47,18 +47,20 @@ MOTION_THEMES.forEach((themeName) => {
   });
 });
 
-test("no card closes in before f71", () => {
+test("no card closes in before f71, and only a stack does", () => {
   NAMES.forEach((name) => {
     const compared = [...readPlaces({ name, frame: 42 })];
-    [55, 70.75, 71].forEach((frame) => {
-      const now = readPlaces({ name, frame });
-      compared.forEach(([id, box]) => {
-        assert.deepEqual(now.get(id), box, `${name} f${frame}`);
-      });
-    });
-    assert.notDeepEqual(
-      new Map(readPlaces({ name, frame: 72 })),
-      new Map(compared),
+    [55, 70.75, 71, ...(name === "stacks of three" ? [] : [88, 150])].forEach(
+      (frame) => {
+        const now = readPlaces({ name, frame });
+        compared.forEach(([id, box]) => {
+          assert.deepEqual(now.get(id), box, `${name} f${frame}`);
+        });
+      },
     );
+    if (name === "stacks of three") {
+      const now = new Map(readPlaces({ name, frame: 72 }));
+      assert.notDeepEqual(now, new Map(compared));
+    }
   });
 });

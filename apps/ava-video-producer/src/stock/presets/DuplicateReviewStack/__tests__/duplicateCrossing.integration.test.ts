@@ -3,17 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isOverlapping } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
-import {
-  readFrame,
-  type DuplicateFrame,
-  type InputName,
-} from "./duplicateStage";
-
-const NAMES: readonly InputName[] = [
-  "stacks of three",
-  "pairs of three",
-  "changed",
-];
+import { INPUT_NAMES, readFrame, type DuplicateFrame } from "./duplicateStage";
 
 /** Two texts, or a text and a card in front of it, in one place. */
 function _findClash({ texts, cards }: DuplicateFrame): string | undefined {
@@ -53,7 +43,7 @@ function _assertHolesAreCovered({
 
 ["classic", "clear-colors", "avandar", "anticipating-travel"].forEach(
   (themeName) => {
-    NAMES.forEach((name) => {
+    INPUT_NAMES.forEach((name) => {
       test(`nothing shows through in ${name} under ${themeName}`, () => {
         getQuarterFrames({ from: 60, to: 118 })
           .filter((frame) => {

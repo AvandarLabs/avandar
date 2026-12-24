@@ -17,12 +17,14 @@ creativeDirection:
   id: motionAtlas.duplicate-review-stack.creativeDirection
   message:
     Frames 12-42 show equal candidate slips within authored group brackets and line up
-    their comparison values. During frames 43-70 a bracket joins the values of each
-    group, from its first slip to its last one. At frame 71 the authored outcome shows at
+    their comparison values, in a column for an offset stack and side by side for a
+    comparison pair. During frames 43-70 a line joins the values of each group, from its
+    first slip to its last one. At frame 71 the authored outcome shows at
     once. The retained slip takes the accent and its role and comes to the front. The
     other slips fold into an offset stack behind it while their ID tabs remain
-    available, or all slips go side by side with a role each. An unresolved group stays
-    open. From frame 106 the alternatives have their name at the first edge in sight.
+    available, or every slip of a comparison pair gets its role under it. An unresolved
+    group stays open. From frame 106 the alternatives have their name on the first edge
+    in sight.
     Hold through frame 166, then exit.
 intent:
   id: motionAtlas.duplicate-review-stack.intent
@@ -108,7 +110,7 @@ motionBeats:
     endFrame: 71
     description:
       id: motionAtlas.duplicate-review-stack.motionBeats.1
-      message: Compare the values of each group along one bracket.
+      message: Compare the values of each group along one line.
   - startFrame: 71
     endFrame: 106
     description:

@@ -2,6 +2,7 @@ import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import {
   getOverlap,
   getPaintedInkFromMarkup,
@@ -63,6 +64,7 @@ export const INPUTS = {
     finalView: "comparison-pair",
     showRecordIds: false,
   }),
+  "dense pairs": { ...fixtures[2].input, finalView: "comparison-pair" },
 } satisfies Record<string, Input>;
 
 /** Names one of the inputs above. */
@@ -71,11 +73,21 @@ export type InputName = keyof typeof INPUTS;
 /** Every input's name. */
 export const INPUT_NAMES = Object.keys(INPUTS) as InputName[];
 
+/** The inputs whose cards close into a stack, and the ones of the pair view. */
+export const [STACKS, PAIRS] = (
+  ["offset-stack", "comparison-pair"] as const
+).map((view) => {
+  return INPUT_NAMES.filter((name) => {
+    return INPUTS[name].finalView === view;
+  });
+});
+
 const STAGE = makePresetStage<Input>({
   presetId: "duplicate-review-stack",
   Preset: DuplicateReviewStack,
   inputSchema,
   themes: [
+    ...makeStockTextExtremes({ fontSizeSteps: ["3xs"] }),
     makeClassicTheme({
       name: "tempo-0-together",
       semantic: { motion: { tempo: 0, staggerScale: 0 } },

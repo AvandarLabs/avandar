@@ -1,5 +1,6 @@
 import { DuplicateCandidate } from "./DuplicateCandidate";
 import { DuplicateGroup } from "./DuplicateGroup";
+import { DuplicateGroupMarks } from "./DuplicateGroupMarks";
 import { DuplicateRoles } from "./DuplicateRoles";
 import { ReviewHeadings } from "./ReviewHeadings";
 import { useDuplicateReview } from "./useDuplicateReview";
@@ -14,14 +15,13 @@ export type Props = GraphicProps & {
 
 /**
  * Candidate records are compared as equals. Then the authored outcome shows:
- * the alternatives of a retained record close in behind it, or all cards go
- * side by side. A group without a choice stays open.
+ * the alternatives of a retained record close in behind it, or each card of
+ * the pair view gets its role. A group without a choice stays open.
  */
 export function DuplicateReviewStack(props: Readonly<Props>): ReactNode {
   const { input } = props;
   const review = useDuplicateReview(props);
   const { cards } = review;
-  // Back to front: groups, roles, cards. Whatever is in front cuts the rest.
   return (
     <g>
       {input.groups.map(({ id }, index) => {
@@ -36,6 +36,11 @@ export function DuplicateReviewStack(props: Readonly<Props>): ReactNode {
             review={review}
             covers={cards.slice(index + 1)}
           />
+        );
+      })}
+      {input.groups.map(({ id }, index) => {
+        return (
+          <DuplicateGroupMarks key={id} groupIndex={index} review={review} />
         );
       })}
       <ReviewHeadings input={input} opacity={review.entered[0]} />
