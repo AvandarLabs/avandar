@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.mobile-clinic-relocation.description
   message:
-    A mobile clinic relocates between two schematic community sites, carrying a
-    finite set of appointment slots. People receive only the explicitly assigned
-    bookings, with open slots and unbooked people still visible.
+    A mobile clinic closes, drives between two schematic community sites and opens
+    at the second one. A roster beside the map then says who has which appointment
+    slot by matching numbers, with open slots and unbooked people still visible.
 category:
   id: motionAtlas.mobile-clinic-relocation.category
   message: Mobile service and finite allocation
@@ -23,12 +23,14 @@ intent:
 creativeDirection:
   id: motionAtlas.mobile-clinic-relocation.creativeDirection
   message:
-    Frames 12..40 show a mobile clinic parked at the first site, nearby people, and
-    its finite appointment-slot strip. Frames 41..113 fold the clinic awning, drive the
-    same vehicle along a schematic road, and reopen it at the second site; assigned
-    people connect to distinct slot tabs while unmatched people remain in place. Frames
-    114..167 hold both the person-booking ledger and slot-capacity ledger together; fade
-    to ground by frame 179.
+    Frames 12..41 show an open mobile clinic parked at the first of two named sites,
+    beside a quiet roster of appointment slots and people. The awning folds by frame
+    50, the closed clinic drives the schematic road until frame 84, and only then the
+    awning opens at the second site. By frame 102 each booked slot and its person carry
+    the same number, while open slots stay outlined and unbooked people stand in a
+    group of their own. Frames 103..132 bring out the booked pairs in turn without
+    dimming anyone. Frame 133 adds the people total and the slot total with their
+    parts, held until the loop fades to ground by frame 179.
 distinction:
   id: motionAtlas.mobile-clinic-relocation.distinction
   message:
@@ -98,28 +100,30 @@ notFor:
       population coverage.
 motionBeats:
   - startFrame: 12
-    endFrame: 40
+    endFrame: 41
     description:
       id: motionAtlas.mobile-clinic-relocation.motionBeats.0
-      message: Reveal the supplied setting and identities.
-  - startFrame: 41
-    endFrame: 113
+      message:
+        Show the open clinic parked at the first site, both site names, and the roster
+        of slots and people.
+  - startFrame: 42
+    endFrame: 84
     description:
       id: motionAtlas.mobile-clinic-relocation.motionBeats.1
       message:
-        Frames 12..40 show a mobile clinic parked at the first site, nearby people, and
-        its finite appointment-slot strip. Frames 41..113 fold the clinic awning, drive
-        the same vehicle along a schematic road, and reopen it at the second site;
-        assigned people connect to distinct slot tabs while unmatched people remain in
-        place. Frames 114..167 hold both the person-booking ledger and slot-capacity
-        ledger together; fade to ground by frame 179.
-  - startFrame: 114
-    endFrame: 167
+        Fold the awning in place by frame 50, then drive the closed clinic along the
+        road to the second site.
+  - startFrame: 85
+    endFrame: 132
     description:
       id: motionAtlas.mobile-clinic-relocation.motionBeats.2
-      message: Hold the supplied final records and separate derived quantities.
-  - startFrame: 168
+      message:
+        Open the awning and give each booked slot and its person the same number by
+        frame 102, then bring out the booked pairs in turn.
+  - startFrame: 133
     endFrame: 179
     description:
       id: motionAtlas.mobile-clinic-relocation.motionBeats.3
-      message: Return to the opaque ground through the shared envelope.
+      message:
+        Hold the people total and the slot total with their parts, then return to the
+        ground through the shared loop fade.
