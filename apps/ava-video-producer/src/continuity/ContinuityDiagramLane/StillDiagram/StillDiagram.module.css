@@ -1,0 +1,23 @@
+.stillDiagram {
+  box-sizing: border-box;
+  color: var(--video-color-text);
+  pointer-events: none;
+  position: absolute;
+  z-index: 20;
+}
+
+.stillDiagramOutline {
+  inset: 0;
+  overflow: visible;
+  position: absolute;
+}
+
+.stillDiagramLabel {
+  margin: 0;
+  position: absolute;
+  white-space: pre;
+}
+
+.stillDiagramPicture {
+  position: absolute;
+}

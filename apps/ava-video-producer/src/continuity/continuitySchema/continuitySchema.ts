@@ -1,7 +1,6 @@
 import { prop } from "@avandar/utils";
 import { z } from "zod";
 import { cameraTrackSchema } from "../../motion-components/CameraTrack/CameraTrack";
-import { getOverlayTimings } from "../../motion-components/getOverlayTimings";
 import { SCENE_TRANSITION_KINDS } from "../../motion-components/getSceneTransitionStyle";
 import { MotionSettings } from "../../motion-components/MotionSettings/MotionSettings";
 import { stockRequestSchema } from "../../stock/contracts/stockRequestSchema/stockRequestSchema";
@@ -10,6 +9,7 @@ import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { getOutlineExitDelay } from "../ContinuityToken/getOutlineExitDelay";
 import { validateBeatToken } from "../ContinuityToken/validateBeatToken";
 import { apertureFocusSchema, wipeBandSchema } from "./bodyTransitionSchemas";
+import { anchorSchema, diagramSchema } from "./diagramSchemas";
 import { stockClockSchema } from "./stockClockSchema";
 import { validateBeatCamera } from "./validateBeatCamera";
 import { validateBeatClock } from "./validateBeatClock";
@@ -84,19 +84,6 @@ export const productSegmentSchema = z
       });
     }
   });
-/**
- * Geometry in the validated 1600 by 840 stage, measured or authored explicitly.
- */
-export const anchorSchema = z
-  .strictObject({
-    x: z.number().min(0).max(1600),
-    y: z.number().min(0).max(840),
-    width: z.number().positive().max(1600),
-    height: z.number().positive().max(840),
-  })
-  .refine((box) => {
-    return box.x + box.width <= 1600 && box.y + box.height <= 840;
-  }, "Anchor must fit the stage");
 /** Frame-authored notation attached to a measured native product rectangle. */
 export const productAnnotationSchema = z
   .strictObject({
@@ -105,29 +92,16 @@ export const productAnnotationSchema = z
     kind: z.enum(["box", "circle", "underline", "highlight", "bracket"]),
     target: anchorSchema,
     seed: z.number().int().nonnegative().default(7),
+    /**
+     * Frames its line takes to retract, for a mark that has to stay whole until
+     * shortly before it is gone. Leave it out for the theme's draw-in length.
+     */
+    exitFrames: frame.min(1).max(36).optional(),
   })
   .refine((cue) => {
     return cue.until > cue.at + 36;
   }, "Notation needs a reading hold");
 const annotations = z.array(productAnnotationSchema).max(12).optional();
-const overlay = z
-  .strictObject({
-    at: frame,
-    until: frame,
-    target: anchorSchema,
-    motion: MotionSettings.motionOptionsSchema.optional(),
-    entryFrames: frame.min(1).max(300).optional(),
-    exitFrames: frame.min(1).max(300).optional(),
-    fadeFrames: frame.min(1).max(300).optional(),
-  })
-  .refine((cue) => {
-    try {
-      getOverlayTimings({ cue });
-      return true;
-    } catch {
-      return false;
-    }
-  }, "Overlay needs travel and a reading hold");
 const transition = z.strictObject({
   kind: z.enum(SCENE_TRANSITION_KINDS),
   frames: frame.max(300),
@@ -180,28 +154,7 @@ const product = z.strictObject({
 const compositeBeatSchema = z.strictObject({
   kind: z.literal("composite"),
   segment: productSegmentSchema,
-  diagrams: z
-    .array(
-      z.strictObject({
-        at: frame,
-        request: stockRequestSchema,
-        label: copy,
-        overlay,
-        detail: z
-          .strictObject({
-            x: z.number().min(0),
-            y: z.number().min(0),
-            width: z.number().min(180),
-            height: z.number().min(120),
-          })
-          .refine((rect) => {
-            return rect.x + rect.width <= 960 && rect.y + rect.height <= 600;
-          }, "Diagram detail must fit the stock stage")
-          .optional(),
-      }),
-    )
-    .min(1)
-    .max(4),
+  diagrams: z.array(diagramSchema).min(1).max(4),
   annotations,
   cropX: z.number().min(0).max(600).default(240),
   signalAt: frame,

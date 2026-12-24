@@ -595,8 +595,8 @@
   title: Focus without a connector
   category: compositing
   description:
-    Mark one control or bracket a field group while a separate diagram explains it. Useful when a line
-    would imply a false data flow.
+    Mark one control or bracket a field group while a quiet picture beside the interface explains it.
+    Useful when a line would imply a false data flow.
   frames: 870
   path: explainers/study-focus-handoff
   family: vocabulary
@@ -607,7 +607,7 @@
     - attention handoff
     - unconnected explanation
     - measured region
-    - floating diagram
+    - still diagram
     - mapping controls
     - contextual teaching
     - field group
@@ -619,26 +619,35 @@
     - sum rule
   creativeDirection:
     Move from the short configuration thesis into the full scripted mapping
-    interface, marking the measured source region while its explanation floats below. The keyed
-    relationship detail appears briefly before the longer sum-rule hold, with timed bracket and
-    circle annotations supporting the focus treatment throughout the composite beat. Keep attention
-    moving between control and explanation without a connecting line so the sequence feels guided
-    while leaving the surrounding interface readable. For a group, widen the measured
-    source and bracket annotation together to encompass its related controls.
+    interface and leave it alone until its rows have moved. Circle the chosen mode while the finished
+    keyed rows stand below the form, then clear the stage for the click, the menu and the choice of
+    Sum. Mark the rule ten frames before its picture arrives, hold the finished sum for fifty frames,
+    and take both away before the next click. Each picture stands in one place on its own card and
+    only fades, so attention moves between control and explanation without a connecting line. For a
+    group, widen the marked region to hold its related controls.
   avoid: A connector is required to explain a verified causal path, or the selected area is ambiguous.
   controls:
-    - path: beats[].content.source
-      label: Focus bounds
-      description: Choose the smallest measured region that contains the relevant control or group. In this form, x=502, y=226, width=822, height=105 encompasses the mode selector and aggregation rule.
     - path: beats[].content.effect
       label: Focus treatment
-      description: Use focus or bracket to mark the measured region without a causal connector.
+      description: Use focus to dim everything around the marked region, or bracket to outline it by hand with nothing dimmed. Neither draws a connector.
+    - path: beats[].content.diagrams[].source
+      label: Marked region
+      description: Choose the smallest measured region that contains the relevant control or group, or null for a picture that marks nothing. In this form, x=502, y=226, width=822, height=105 holds the mode selector and the aggregation rule in the spotlight. For the outline use y=233 and height=107, so its line runs between the controls.
+    - path: beats[].content.diagrams[].focusAt
+      label: Mark before the picture
+      description: Set the beat frame from which the region is marked, for a viewer who should find the control before reading about it. It comes before the picture's own start.
+    - path: beats[].content.diagrams[].pose
+      label: Still picture
+      description: Keep it on still beside controls the viewer must see used. The picture then stands on its card from its first frame and only fades. Without it the picture travels out of the region and back.
+    - path: beats[].content.diagrams[].clock
+      label: Picture's own time
+      description: Choose which moment of the picture is shown, counted from its start. Hold 150 with release 0 shows the finished picture throughout.
+    - path: beats[].content.diagrams[].overlay
+      label: Card and hold
+      description: Set the card's rectangle, clear of the controls, the menu and the pointer's path, and the frames on which it comes and goes. The entry and exit frames are the lengths of its two fades, with at least 12 frames between them.
     - path: beats[].content.annotations
       label: Measured annotations
-      description: Choose a seeded mark, measured native rectangle, and draw/hold/retract interval. Match the bracket target to the focus bounds when grouping fields.
-    - path: beats[].content.diagrams[].overlay
-      label: Floating explanation
-      description: Set departure, return, and a settled rectangle clear of the relevant product controls.
+      description: Choose a seeded mark, measured native rectangle, and draw/hold/retract interval. The bracket treatment already outlines the marked region, so it needs no bracket of its own.
 - id: teaching-underline
   title: A restrained teaching underline
   category: compositing

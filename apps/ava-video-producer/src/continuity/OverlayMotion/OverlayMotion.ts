@@ -12,8 +12,8 @@ export type DrawTiming = {
 };
 /**
  * Draw and retract notation only within its authored interval, each over
- * the theme's annotation draw-in. There is no unthemed default: a missing
- * timing is a caller error.
+ * the theme's annotation draw-in unless the cue sets how long it retracts.
+ * There is no unthemed default: a missing timing is a caller error.
  */
 function _getAnnotationProgress({
   frame,
@@ -21,10 +21,11 @@ function _getAnnotationProgress({
   timing,
 }: Readonly<{
   frame: number;
-  cue: Interval;
+  cue: Interval & { exitFrames?: number };
   timing: Readonly<DrawTiming>;
 }>): number {
   const { duration, easing } = timing;
+  const { exitFrames: exit = duration } = cue;
   return (
     Motion.ramp({
       frame,
@@ -35,8 +36,8 @@ function _getAnnotationProgress({
     (1 -
       Motion.ramp({
         frame,
-        at: cue.until - duration,
-        dur: duration,
+        at: cue.until - exit,
+        dur: exit,
         easing,
       }))
   );
@@ -72,7 +73,7 @@ function _getConnectorProgress({
 export const OverlayMotion = {
   /**
    * Draw and retract notation only within its authored interval, each over the
-   * theme's annotation draw-in.
+   * theme's annotation draw-in unless the cue sets how long it retracts.
    */
   getAnnotationProgress: _getAnnotationProgress,
   /**

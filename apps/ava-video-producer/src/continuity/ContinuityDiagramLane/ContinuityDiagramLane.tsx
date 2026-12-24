@@ -1,5 +1,6 @@
 import { DiagramConnector } from "../DiagramConnector/DiagramConnector";
 import { FloatingDiagram } from "./FloatingDiagram/FloatingDiagram";
+import { StillDiagram } from "./StillDiagram/StillDiagram";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
 import type { ReactNode } from "react";
 
@@ -8,7 +9,10 @@ type Props = {
   frame: number;
   accent: string;
 };
-/** Timed spotlight and anchored artwork share the full native product stage. */
+/**
+ * The mark in the product and the pictures that explain it, traveling or still,
+ * share the full native product stage.
+ */
 export function ContinuityDiagramLane({
   content,
   frame,
@@ -18,7 +22,9 @@ export function ContinuityDiagramLane({
     <>
       <DiagramConnector content={content} frame={frame} accent={accent} />
       {content.diagrams.map((diagram) => {
-        return (
+        return diagram.pose === "still" ? (
+          <StillDiagram key={diagram.at} diagram={diagram} frame={frame} />
+        ) : (
           <FloatingDiagram
             key={diagram.at}
             content={content}
