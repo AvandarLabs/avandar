@@ -5,6 +5,7 @@ import {
   promiseMap,
   prop,
   propEq,
+  where,
 } from "@avandar/utils";
 import { modals } from "@mantine/modals";
 import { useEffect, useState } from "react";
@@ -14,16 +15,55 @@ import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { difference } from "@/lib/utils/arrays/difference/difference";
 import { isEmptyArray, or } from "@/lib/utils/guards/guards";
+import { Logger } from "@/utils/Logger";
 import { ResyncDatasetsBlock } from "@/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetsBlock";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 /**
+ * Deletes the candidates that a new read of the workspace's datasets does not
+ * list, and resolves to whether it deleted any. Deletes nothing if the read
+ * fails.
+ */
+async function _deleteLocalDatasetsMissingFromServer(
+  options: Readonly<{
+    candidateIds: readonly Dataset.Id[];
+    workspaceId: Workspace.Id;
+  }>,
+): Promise<boolean> {
+  const { candidateIds, workspaceId } = options;
+  try {
+    const serverDatasets = await DatasetClient.getAll(
+      where("workspace_id", "eq", workspaceId),
+    );
+    const idsToDelete = difference(
+      candidateIds,
+      serverDatasets.map(prop("id")),
+    );
+    if (idsToDelete.length === 0) {
+      return false;
+    }
+    await LocalDatasetClient.bulkDelete({ ids: idsToDelete });
+    return true;
+  } catch (error) {
+    Logger.warn("Could not clean up leftover local datasets", { error });
+    return false;
+  }
+}
+
+/**
  * This hook handles garbage collection of local datasets. Any datasets in
  * local storage that are not listed in Supabase will be removed.
- * This runs only once: when the Supabase datasets and the local datasets are
- * first loaded.
+ *
+ * The cached dataset list only picks the candidates. It can lack a dataset the
+ * server holds, for example after a save whose response was lost, so nothing is
+ * deleted until a read that skips the query cache lacks it too. It stops after
+ * the first deletion.
+ *
+ * That read is not guaranteed to reach the server: the web app's service worker
+ * can answer it from its own cache when the network is down or slow, and the
+ * desktop app reads its local SQLite mirror.
  */
 function useGarbageDatasetCollection(): void {
   const workspace = useCurrentWorkspace();
@@ -53,13 +93,24 @@ function useGarbageDatasetCollection(): void {
         localDatasets.map(prop("datasetId")),
         allWorkspaceDatasets.map(prop("id")),
       );
-      if (extraDatasetIds.length > 0) {
-        LocalDatasetClient.bulkDelete({ ids: extraDatasetIds }).then(() => {
-          setIsGarbageCollectionDone(true);
-        });
+      if (extraDatasetIds.length === 0) {
+        return;
       }
+      _deleteLocalDatasetsMissingFromServer({
+        candidateIds: extraDatasetIds,
+        workspaceId: workspace.id,
+      }).then((didDelete) => {
+        if (didDelete) {
+          setIsGarbageCollectionDone(true);
+        }
+      });
     },
-    [allWorkspaceDatasets, localDatasets, isGarbageCollectionDone],
+    [
+      allWorkspaceDatasets,
+      localDatasets,
+      isGarbageCollectionDone,
+      workspace.id,
+    ],
   );
 }
 

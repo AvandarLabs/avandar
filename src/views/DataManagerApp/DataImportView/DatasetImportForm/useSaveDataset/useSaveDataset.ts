@@ -14,7 +14,6 @@ import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { Logger } from "@/utils/Logger";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { getMessageFromError } from "../getMessageFromError/getMessageFromError";
-import { getSaveOutcomeFromError } from "../getSaveOutcomeFromError/getSaveOutcomeFromError";
 import { makeDatasetImportedPayloadFromSaveResult } from "./makeDatasetImportedPayloadFromSaveResult/makeDatasetImportedPayloadFromSaveResult";
 import { saveCsvDataset } from "./saveCsvDataset";
 import { saveGoogleSheetsDataset } from "./saveGoogleSheetsDataset";
@@ -34,7 +33,6 @@ import type {
   UseSaveDatasetOptions,
 } from "./useSaveDataset.types";
 import type { UseMutationResultTuple } from "@avandar/query-hooks";
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 export type {
   CsvParseOptions,
@@ -227,24 +225,14 @@ function _runSaveDatasetSideEffects(input: {
   _navigateAfterDatasetSave({ ...options, savedDataset });
 }
 
-function _getDatasetListQueryKeys(): QueryKey[] {
-  return [
-    DatasetClient.QueryKeys.getAll(),
-    DatasetColumnClient.QueryKeys.getAll(),
-  ];
-}
-
-function _refreshDatasetLists(queryClient: QueryClient): void {
-  _getDatasetListQueryKeys().forEach((queryKey) => {
-    void queryClient.invalidateQueries({ queryKey });
-  });
-}
-
 function _createSaveDatasetMutationOptions(
   options: Readonly<CreateSaveDatasetMutationOptions>,
 ): SaveDatasetMutationOptions {
   return {
-    queriesToInvalidate: _getDatasetListQueryKeys(),
+    queriesToInvalidate: [
+      DatasetClient.QueryKeys.getAll(),
+      DatasetColumnClient.QueryKeys.getAll(),
+    ],
     onMutate: () => {
       return {
         isFirstInWorkspace:
@@ -267,16 +255,11 @@ function _createSaveDatasetMutationOptions(
         mutationContext,
       });
     },
-    onError: (error, variables, _mutationContext, { client }) => {
+    onError: (error, variables) => {
       Logger.error(error, {
         devMsg: "Saving dataset failed",
         sourceType: variables.sourceType,
       });
-      if (getSaveOutcomeFromError(error) === "unknown") {
-        // The server may hold the dataset. A cached list without it would let
-        // `useSyncLocalDatasets` delete its local rows as leftovers.
-        _refreshDatasetLists(client);
-      }
       _notifyDatasetSaveError({
         copy: options.notificationCopy,
         detail: getMessageFromError(error),
