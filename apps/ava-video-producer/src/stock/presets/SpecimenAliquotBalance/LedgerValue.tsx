@@ -11,12 +11,12 @@ export type LedgerRow = {
   fieldPath: ReadonlyArray<string | number>;
 };
 
-type Props = { row: LedgerRow; y: number };
+type Props = { row: LedgerRow; x: number; y: number };
 
 /** Paints a static or animated number for AliquotLedger. */
-export function LedgerValue({ row, y }: Readonly<Props>): ReactNode {
+export function LedgerValue({ row, x, y }: Readonly<Props>): ReactNode {
   const placement = {
-    x: 740,
+    x,
     y,
     width: 65,
     anchor: "end",

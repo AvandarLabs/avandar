@@ -1,17 +1,61 @@
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AliquotCaption } from "./AliquotCaption";
 import { AliquotEquation } from "./AliquotEquation";
 import { AliquotLedger } from "./AliquotLedger";
-import { AliquotTube } from "./AliquotTube/AliquotTube";
-import { ChildTubes } from "./ChildTubes";
+import { AliquotTubes } from "./AliquotTubes";
 import { getAliquotAnimation } from "./getAliquotAnimation";
+import { useAliquotLayout } from "./useAliquotLayout";
+import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 import type { ReactNode } from "react";
 /** Authored sample volumes and explicit frame. */
 export type Props = GraphicProps & { input: Input };
+
+const OPENING = { start: 12, end: 33, latestStart: 18, stagger: 2 };
+/** The balance has to be readable this soon after it appears. */
+const BALANCE_FRAMES = 8;
+
+/** How far a part has appeared, first seen on its cue. */
+function _getOpacity({
+  frame,
+  motion,
+  cue,
+  latest,
+}: Readonly<{
+  frame: number;
+  motion: Pick<VideoMotion, "hero" | "reveal">;
+  cue: number;
+  /** The frame by which it is whole under any theme. */
+  latest: number;
+}>): number {
+  return getSteadyProgress({
+    frame,
+    from: cue - 1,
+    to: Math.min(cue - 1 + motion.hero, latest),
+    easing: motion.reveal.easing,
+  });
+}
+
+/** How far each part of the opening has appeared, by its place in it. */
+function _getOpeningOpacity({
+  index,
+  ...at
+}: Readonly<{
+  frame: number;
+  motion: VideoMotion;
+  index: number;
+}>): number {
+  // A theme with neither tempo nor stagger gives no number at all here.
+  const stagger = index * at.motion.scaleStagger(OPENING.stagger) || 0;
+  const cue = Math.min(OPENING.start + stagger, OPENING.latestStart);
+  return _getOpacity({ ...at, cue, latest: OPENING.end });
+}
+
 /**
- * Splits material into child tubes while retaining a single source identity.
+ * Divides one specimen among its children, one child at a time, so that each
+ * gain can be read against what the parent has lost.
  */
 export function SpecimenAliquotBalance({
   input,
@@ -19,31 +63,40 @@ export function SpecimenAliquotBalance({
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { aliquots, transferred, remainder } = getAliquotAnimation({
-    input,
-    frame,
-    motion,
-  });
+  const layout = useAliquotLayout(input);
+  const animation = getAliquotAnimation({ input, frame, motion });
+  const { transferred, remainder } = animation;
+  const { balanceAt } = animation.schedule;
+  const getOpeningOpacity = (index: number) => {
+    return _getOpeningOpacity({ frame, motion, index });
+  };
   return (
-    <g opacity={motion.ramp(frame, 12, motion.hero, motion.reveal.easing)}>
-      <AliquotCaption input={input} />
-      <AliquotTube
-        tube={input.parent}
-        fieldPath={["parent"]}
-        parentId={input.parent.id}
-        x={110}
-        volume={remainder}
-        showIdentity={input.showLineage}
-        accent={accent}
+    <g>
+      <g data-opening="caption" opacity={getOpeningOpacity(0)}>
+        <AliquotCaption input={input} />
+      </g>
+      <AliquotTubes
+        {...{ input, frame, accent, motion, animation, layout }}
+        getOpacity={getOpeningOpacity}
       />
-      <ChildTubes input={input} accent={accent} volumes={aliquots} />
-      <AliquotLedger
-        input={input}
-        transferred={transferred}
-        remainder={remainder}
-      />
-      {input.showEquation && frame >= 108 ? (
-        <AliquotEquation input={input} />
+      <g
+        data-opening="ledger"
+        opacity={getOpeningOpacity(input.aliquots.length)}
+      >
+        <AliquotLedger
+          {...{ input, transferred, remainder, layout: layout.ledger }}
+        />
+      </g>
+      {input.showEquation && frame >= balanceAt ? (
+        <AliquotEquation
+          {...{ input, tubeXs: layout.tubeXs, y: layout.equationY }}
+          opacity={_getOpacity({
+            frame,
+            motion,
+            cue: balanceAt,
+            latest: balanceAt + BALANCE_FRAMES,
+          })}
+        />
       ) : undefined}
     </g>
   );

@@ -17,7 +17,7 @@ const THEME: VideoThemeSnapshot = {
       other: {
         video: {
           semantic: {
-            motion: { entrance: { easing: [0.3, 2, 0.6, 2] } },
+            motion: { travel: { easing: [0.3, 2, 0.6, 2] } },
           },
         },
       },
@@ -29,9 +29,9 @@ const REQUEST = {
   input: DEFAULT_INPUT,
 } as const;
 const POSES = [
-  { frame: 48, aliquot: "3.3", transferred: "3.3", remainder: "2.7" },
-  { frame: 52, aliquot: "3.2", transferred: "5.9", remainder: "0.1" },
-  { frame: 58, aliquot: "2.4", transferred: "7.1", remainder: "-1.1" },
+  { frame: 48, aliquot: "1.7", transferred: "1.7", remainder: "4.3" },
+  { frame: 58, aliquot: "2.0", transferred: "2.0", remainder: "4.0" },
+  { frame: 66, aliquot: "2.0", transferred: "3.4", remainder: "2.6" },
 ] as const;
 
 test("published preflight fits volume states painted between sampled frames", () => {

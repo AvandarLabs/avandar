@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.specimen-aliquot-balance.description
   message:
-    A parent specimen divides into labeled aliquot tubes while the parent identity
-    stays visible. The remaining parent volume and the aliquot volumes reconcile
-    exactly.
+    A parent specimen fills its labeled aliquot tubes one at a time while the parent
+    identity stays visible. What each tube gains, the parent loses, and the remaining
+    parent volume and the aliquot volumes reconcile exactly.
 category:
   id: motionAtlas.specimen-aliquot-balance.category
   message: Material division and lineage
@@ -23,11 +23,11 @@ intent:
 creativeDirection:
   id: motionAtlas.specimen-aliquot-balance.creativeDirection
   message:
-    Reveal the parent sample tube with its supplied volume. Move only the authored
-    aliquot volumes into their child tubes while identity tethers retain the parent
-    relationship; the parent level falls by the transferred amount. Hold the remaining
-    parent volume plus all child volumes beside a derived equality and a separate
-    specimen-family count, then fade.
+    Reveal the parent sample tube with its supplied volume beside its empty children and
+    a compact ledger. Fill one child at a time and outline that pair, so the parent
+    level falls by exactly what the child gains. Let each pair settle before the next
+    child starts. Then write the balance under the tubes in their own order, with the
+    starting volume in the left margin, and hold it beside the ledger until the fade.
 distinction:
   id: motionAtlas.specimen-aliquot-balance.distinction
   message:
@@ -95,25 +95,27 @@ notFor:
       diagnostic result, laboratory method, or clinical recommendation is implied.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 33
     description:
       id: motionAtlas.specimen-aliquot-balance.motionBeats.0
-      message: Reveal the supplied setting and identities.
-  - startFrame: 36
-    endFrame: 107
+      message: Reveal the setting, the full parent tube, its empty children and the ledger.
+  - startFrame: 34
+    endFrame: 101
     description:
       id: motionAtlas.specimen-aliquot-balance.motionBeats.1
       message:
-        Reveal the parent sample tube with its supplied volume. Move only the authored
-        aliquot volumes into their child tubes while identity tethers retain the parent
-        relationship; the parent level falls by the transferred amount. Hold the
-        remaining parent volume plus all child volumes beside a derived equality and a
-        separate specimen-family count, then fade.
-  - startFrame: 108
+        Fill one child at a time, each in its own window with a settled pause at its
+        end. The parent falls by the same amount, and the active pair is outlined,
+        with its branch of the bracket when lineage is shown. Two children finish by
+        frame 84.
+  - startFrame: 102
     endFrame: 167
     description:
       id: motionAtlas.specimen-aliquot-balance.motionBeats.2
-      message: Hold the supplied final records and separate derived quantities.
+      message:
+        Hold the settled tubes and the ledger with the balance written under the
+        tubes in the same order. It appears as soon as the last child has settled and
+        is readable by frame 110.
   - startFrame: 168
     endFrame: 179
     description:

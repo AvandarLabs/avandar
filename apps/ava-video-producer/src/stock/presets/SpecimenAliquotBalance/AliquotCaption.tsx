@@ -22,7 +22,7 @@ export function AliquotCaption({ input }: Readonly<Props>): ReactNode {
         text={input.unitLabel}
         fit={{ slotId: "unitLabel", fieldPath: ["unitLabel"] }}
         x={50}
-        y={90}
+        y={66}
         width={620}
         fontSize={16}
         maxLines={2}
