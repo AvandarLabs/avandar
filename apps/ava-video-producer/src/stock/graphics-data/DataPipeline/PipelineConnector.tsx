@@ -9,6 +9,8 @@ type Props = Readonly<{ frame: number; stageIndex: number; stageX: number }>;
 
 /** The heaviest line that still reads as one behind a marker. */
 const HEAVIEST_LINE = 5;
+/** How far `SteadyShape` lets a hand-drawn line stray past its ends. */
+const HAND_DRAWN_STRAY = 1.5;
 
 /** The line between two stage cards, which appears with the second one. */
 export function PipelineConnector({
@@ -19,11 +21,15 @@ export function PipelineConnector({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const { left, right } = useConnectorSpan(stageX);
+  const stray = tokens.sketch.shape.roughness > 0 ? HAND_DRAWN_STRAY : 0;
   const { opacity } = usePipelineEntrance({ frame, index: stageIndex + 1 });
   return (
     <g opacity={opacity} data-pipeline-connector={stageIndex}>
       <SteadyShape
-        shape={{ kind: "path", d: `M${left} ${CONNECTOR_Y} H${right}` }}
+        shape={{
+          kind: "path",
+          d: `M${left + stray} ${CONNECTOR_Y} H${right - stray}`,
+        }}
         profile={tokens.sketch.shape}
         stroke={tokens.color.line}
         strokeWidth={Math.min(

@@ -84,6 +84,22 @@ export const THEME_ROWS: readonly StockThemeExtreme[] = [
   }),
 ];
 
+type ThemeSource = ReturnType<typeof makeVideoThemeSourceFromStockThemeExtreme>;
+
+/** Resolved once, because a sweep draws hundreds of frames under one theme. */
+const SOURCES = new WeakMap<StockThemeExtreme, Map<string, ThemeSource>>();
+
+function _getThemeSource(
+  options: Parameters<typeof makeVideoThemeSourceFromStockThemeExtreme>[0],
+): ThemeSource {
+  const { extreme, presetId } = options;
+  const known = SOURCES.get(extreme) ?? new Map<string, ThemeSource>();
+  const source =
+    known.get(presetId) ?? makeVideoThemeSourceFromStockThemeExtreme(options);
+  SOURCES.set(extreme, known.set(presetId, source));
+  return source;
+}
+
 /** One stock frame under one theme, as an element a test can mount. */
 export function makeStockElement({
   request,
@@ -95,7 +111,7 @@ export function makeStockElement({
   extreme?: StockThemeExtreme;
 }>): ReactNode {
   return createElement(VideoThemeProvider, {
-    source: makeVideoThemeSourceFromStockThemeExtreme({
+    source: _getThemeSource({
       extreme,
       presetId: request.preset,
     }),
@@ -123,7 +139,8 @@ export type StockDrawing = Readonly<{
   ink: (element: Element) => InkBox | undefined;
 }>;
 
-const SHAPES = "path, circle, ellipse, rect, line";
+/** Every element that paints a shape. */
+export const SHAPES = "path, circle, ellipse, rect, line";
 
 function _getAncestors(element: Element): Element[] {
   const parent = element.parentElement;

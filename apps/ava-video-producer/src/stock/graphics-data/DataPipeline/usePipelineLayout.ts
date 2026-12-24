@@ -1,6 +1,8 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
+import { getLetterSpacingFromTypeStyle } from "../../graphics-common/getLetterSpacingFromTypeStyle";
 import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -27,21 +29,36 @@ export type PipelineLayout = Readonly<{
 function useWordsWidth(): number {
   const { meta } = GraphicThemeHooks.useGraphicTokens().text.graphic;
   const { input, output } = LEGACY_DISPLAY_COPY["data-pipeline"];
+  const { fontSize } = meta;
+  const spacing = Math.max(
+    0,
+    getLetterSpacingFromTypeStyle({ style: meta, fontSize }) ?? 0,
+  );
   return [input, output].reduce((total, descriptor) => {
+    const text = getStockDisplayCopyFromDescriptor({ descriptor });
     const measured = getTextFitInsideOwnBounds(
       getSingleLineSlotFromHint({
         item: "data-pipeline",
         role: meta,
         tokenPath: "text.graphic.meta",
-        text: getStockDisplayCopyFromDescriptor({ descriptor }),
-        fontSize: meta.fontSize,
+        text,
+        fontSize,
         x: GRAPHIC_WIDTH / 2,
         y: FOOTER_Y,
         anchor: "middle",
       }),
     );
     // `Text` reports a word that cannot be measured where it is painted.
-    return measured.ok ? total + measured.value.width : total;
+    if (!measured.ok) {
+      return total;
+    }
+    // The layout of a font without bundled glyphs leaves out letter spacing.
+    // The wider of both faces also holds the word in a fallback font.
+    const advances = [true, false].map((mono) => {
+      return getConservativeWidthFromText({ text, fontSize, mono });
+    });
+    const tracked = Math.max(...advances) + spacing * text.length;
+    return total + Math.max(measured.value.width, tracked);
   }, WORD_GAP);
 }
 

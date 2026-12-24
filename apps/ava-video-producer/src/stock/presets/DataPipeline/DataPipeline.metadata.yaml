@@ -62,14 +62,12 @@ motionBeats:
     endFrame: 43
     description:
       id: motionAtlas.data-pipeline.motionBeats.0
-      message:
-        The heading, the empty meter and every stage arrive in order.
+      message: The heading, the empty meter and every stage arrive in order.
   - startFrame: 44
     endFrame: 58
     description:
       id: motionAtlas.data-pipeline.motionBeats.1
-      message:
-        The first stage works and earns its check, and the meter counts it.
+      message: The first stage works and earns its check, and the meter counts it.
   - startFrame: 59
     endFrame: 121
     description:
@@ -81,8 +79,7 @@ motionBeats:
     endFrame: 167
     description:
       id: motionAtlas.data-pipeline.motionBeats.3
-      message:
-        Every stage stays checked beside a full meter.
+      message: Every stage stays checked beside a full meter.
 distinction:
   id: motionAtlas.data-pipeline.distinction
   message:

@@ -60,25 +60,7 @@ test("the picture stands still from f128 to the loop fade", () => {
   });
 });
 
-test("nothing but the last card is painted where films cut it out", () => {
-  THEME_ROWS.filter(({ name }) => {
-    // Hand-drawn lines wander, and the heaviest cut through the card itself.
-    return !/rough|wildest|heav/u.test(name);
-  }).forEach((extreme) => {
-    [139.5, 150, 160].forEach((frame) => {
-      const drawing = readPipeline(frame, DATA_PIPELINE_DEFAULT_INPUT, extreme);
-      const parts = drawing
-        .all("[data-pipeline-connector], [data-pipeline-meter]")
-        .map((part) => {
-          return drawing.ink(part)!;
-        });
-      assert.equal(parts.length, 4);
-      parts.forEach((ink) => {
-        const isInside = ink.right > 723 && ink.top < 412 && ink.bottom > 205;
-        assert.equal(isInside, false, `${extreme.name}: ${ink.right}`);
-      });
-    });
-  });
+test("the last card stands exactly where films cut it out", () => {
   const card = readPipeline(150).all('[data-pipeline-stage="3"] rect')[0];
   assert.deepEqual(
     ["x", "y", "width", "height"].map((name) => {

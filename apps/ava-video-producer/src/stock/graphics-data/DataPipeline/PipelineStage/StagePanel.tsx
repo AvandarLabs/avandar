@@ -1,4 +1,3 @@
-import { Panel } from "../../../graphics-common/Panel";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   STAGE_HEIGHT,
@@ -6,6 +5,7 @@ import {
   STAGE_WIDTH,
 } from "./PipelineStage.constants";
 import { StageActiveRing } from "./StageActiveRing";
+import { StageCard } from "./StageCard";
 import { StageIcon } from "./StageIcon";
 import { StageLabel } from "./StageLabel";
 import { StageOrdinal } from "./StageOrdinal";
@@ -44,11 +44,13 @@ function useStagePanelFit(
 export function StagePanel(options: Readonly<Props>): ReactNode {
   const panelFit = useStagePanelFit(options);
   return (
-    <Panel
-      x={options.stage.x}
-      y={STAGE_TOP}
-      width={STAGE_WIDTH}
-      height={STAGE_HEIGHT}
+    <StageCard
+      box={{
+        x: options.stage.x,
+        y: STAGE_TOP,
+        width: STAGE_WIDTH,
+        height: STAGE_HEIGHT,
+      }}
     >
       <StageTint {...options} />
       <StageOrdinal {...options} panelFit={panelFit} />
@@ -71,6 +73,6 @@ export function StagePanel(options: Readonly<Props>): ReactNode {
         frame={options.frame}
         {...panelFit}
       />
-    </Panel>
+    </StageCard>
   );
 }

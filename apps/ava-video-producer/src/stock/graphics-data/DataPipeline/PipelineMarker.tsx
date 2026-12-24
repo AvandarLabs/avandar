@@ -1,9 +1,9 @@
 import { Motion } from "../../../motion";
-import { Halo } from "../../graphics-common/Halo";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CONNECTOR_Y } from "./DataPipeline.constants";
+import { MarkerDot } from "./MarkerDot";
 import { useConnectorSpan } from "./useConnectorSpan";
 import type { StageTransfer } from "./pipelineSchedule";
 import type { ReactNode } from "react";
@@ -19,7 +19,7 @@ type Props = Readonly<{
 /**
  * The marker one stage hands to the next. It leaves the painted edge of its
  * card, touches the next card on the contact frame and dissolves there while
- * that stage starts working.
+ * that stage starts working. Its halo closes in as it nears either card.
  */
 export function PipelineMarker({
   frame,
@@ -57,8 +57,12 @@ export function PipelineMarker({
       data-pipeline-marker={transfer.stageIndex}
       data-pipeline-seated={frame >= transfer.contactsAt}
     >
-      <Halo cx={x} cy={CONNECTOR_Y} r={radius} color={accent} />
-      <circle cx={x} cy={CONNECTOR_Y} r={radius} fill={accent} />
+      <MarkerDot
+        {...{ x, radius }}
+        y={CONNECTOR_Y}
+        room={Math.min(x - left, right - x)}
+        color={accent}
+      />
     </g>
   );
 }

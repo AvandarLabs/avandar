@@ -105,6 +105,8 @@ MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
     const frame = isPipeline ? 30 : Math.max(90, cue + 60);
     const duration = isPipeline ? 43 - cue : 120;
     const distance = 30;
+    // A pipeline card is plainly seen on its cue, 40 percent of the way in.
+    const travelled = isPipeline ? 0.6 * distance : distance;
     const result = _exercise(
       request,
       [_risePatch({ distance, duration: 120 })],
@@ -132,7 +134,7 @@ MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
     const offset =
       slotId === "destination.label"
         ? 0
-        : distance * (1 - (frame - cue) / duration);
+        : travelled * (1 - (frame - cue) / duration);
     assert.ok(
       Math.abs(layout.slot.y - Number(segment[2]) - offset) < 0.001,
       slotId,

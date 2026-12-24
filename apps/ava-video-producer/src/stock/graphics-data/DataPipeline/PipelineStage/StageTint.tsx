@@ -1,4 +1,4 @@
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import {
   STAGE_HEIGHT,
   STAGE_TOP,
@@ -29,7 +29,7 @@ export function StageTint({
   const tint =
     state.phase === "complete" ? shapes.wash(style.activeTintAlpha) : 0;
   return (
-    <StockRect
+    <SteadyRect
       x={stage.x}
       y={STAGE_TOP}
       width={STAGE_WIDTH}
