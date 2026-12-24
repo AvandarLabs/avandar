@@ -1,8 +1,8 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPreviewDisplayFromValue } from "./getPreviewDisplayFromValue";
 import {
-  LARGEST_PREVIEW_VALUE,
   PREVIEW_VALUE_X,
+  ROOMY_PREVIEW_VALUE_SIZE,
 } from "./SplicePreview/SplicePreview.constants";
 import type { ReactNode } from "react";
 
@@ -24,7 +24,7 @@ export function ClassicPreviewValue({
       y={y}
       fontFamily={fontFamily}
       fontWeight={fontWeight}
-      fontSize={Math.min(fontSize, LARGEST_PREVIEW_VALUE.estimated)}
+      fontSize={Math.min(fontSize, ROOMY_PREVIEW_VALUE_SIZE)}
       xmlSpace="preserve"
       fill={color}
     >

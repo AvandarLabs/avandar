@@ -7,8 +7,9 @@ import { ClassicPreviewValue } from "./ClassicPreviewValue";
 import { GenericPreviewValue } from "./GenericPreviewValue";
 import { getPreviewDisplayFromValue } from "./getPreviewDisplayFromValue";
 import {
-  LARGEST_PREVIEW_VALUE,
+  LARGEST_MEASURED_VALUE_SIZE,
   PREVIEW_VALUE_X,
+  ROOMY_PREVIEW_VALUE_SIZE,
 } from "./SplicePreview/SplicePreview.constants";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitContainer } from "../../textFit/textFit.types";
@@ -45,7 +46,10 @@ function useValueLayout({
   const collector = useTextFitCollector();
   const field = isOutput ? "outputValue" : "inputValue";
   const role = tokens.text.graphic.value;
-  const fontSize = Math.min(role.fontSize, LARGEST_PREVIEW_VALUE.measured);
+  const fontSize =
+    role.fontSize > LARGEST_MEASURED_VALUE_SIZE
+      ? ROOMY_PREVIEW_VALUE_SIZE
+      : role.fontSize;
   return measureSlotForPaint({
     collector,
     slot: getSingleLineSlotFromHint({

@@ -16,12 +16,14 @@ export const PREVIEW_PANEL = {
 export const PREVIEW_VALUE_X = 88;
 
 /**
- * The largest a value is painted, so it stays under its label and inside the
- * panel. A measured font knows its letters. Others get room for accents.
+ * The size of a value under a theme whose own size is too large for the panel.
+ * The longest value of the widest letters fits in it, and in a font whose
+ * letters are not measured there is room over them for accents.
  */
-export const LARGEST_PREVIEW_VALUE = {
-  /** The largest size in a font whose letters are measured. */
-  measured: 29,
-  /** The largest size in any other font. */
-  estimated: 23.5,
-} as const;
+export const ROOMY_PREVIEW_VALUE_SIZE = 23.5;
+
+/**
+ * The largest theme size a value in a measured font keeps, so it stays under
+ * its label. A value too long for a size up to this one is refused.
+ */
+export const LARGEST_MEASURED_VALUE_SIZE = 29;

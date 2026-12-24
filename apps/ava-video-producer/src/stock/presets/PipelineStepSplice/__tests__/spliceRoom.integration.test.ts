@@ -1,6 +1,12 @@
 /** Nothing stands on a word: not the landing outline, not a value too large. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import {
+  drawStock,
+  getSourceWithThemePatch,
+} from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import { getOverlap } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -114,6 +120,46 @@ themeNames.forEach((themeName) => {
         assert.ok(word.top >= PANEL.top && word.bottom <= PANEL.bottom, name);
         words.slice(index + 1).forEach((other) => {
           assert.equal(getOverlap(word, other), undefined, name);
+        });
+      });
+    });
+  });
+});
+
+["figtree-studio", "inter-studio"].forEach((themeId) => {
+  test(`the widest preview values fit at every large type step under ${themeId}`, () => {
+    [30, 36, 40, 96].forEach((size) => {
+      const source = getSourceWithThemePatch(themeId, {
+        fontSizes: { xs: `${size}px` },
+      });
+      ["W", "@"].forEach((letter) => {
+        const value = letter.repeat(30);
+        const { preview } = INPUTS.default;
+        const input = {
+          ...INPUTS.default,
+          preview: { ...preview, inputValue: value, outputValue: value },
+        };
+        const request = {
+          preset: "pipeline-step-splice" as const,
+          schemaVersion: 1 as const,
+          input,
+        };
+        const { ok, issues } = getRenderedTextFitReport({
+          request,
+          outerSource: source,
+          frames: [150],
+        });
+        const place = `${letter} at ${size}`;
+        assert.ok(ok, `${place}: ${JSON.stringify(issues)}`);
+        const { texts } = getDrawnStockPaintFromMarkup(
+          drawStock(request, source, 150),
+        );
+        const drawn = texts.filter(({ label }) => {
+          return label === value;
+        });
+        assert.equal(drawn.length, 2, place);
+        drawn.forEach(({ left, right }) => {
+          assert.ok(left >= PANEL.left && right <= PANEL.right, place);
         });
       });
     });
