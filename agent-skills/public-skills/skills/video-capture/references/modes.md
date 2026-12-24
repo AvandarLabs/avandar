@@ -82,6 +82,7 @@ not read the diff: what was wrong, what works now, and what is new.
 | --- | --- | --- |
 | It was there, and did nothing or the wrong thing | `Now works` | Fixed |
 | It worked, and now works differently | `Changed` | Changed |
+| It was there, and the change removes it | `Changed` | Removed |
 | It did not exist | `New` | New |
 
 Every caption has one of these badges as its `step`, or `Before` on the old
@@ -100,8 +101,9 @@ version. Never call a fix new, or something new fixed.
    that it was not there.
 5. **Persistence:** when the change saves something, reload and gate that it is
    still there.
-6. **Card:** `rows` of Fixed, Changed and New, then Not shown, which names the
-   rest of the change. Claim only what the video shows.
+6. **Card:** `rows` of Fixed, Changed, Removed and New, then Not shown, which
+   names the rest of the change without saying that it works. Claim only what
+   the video shows.
 
 With several fixes, show each as its own old and new pair, the most important
 first.
@@ -122,9 +124,10 @@ and `Changed`, blue for `New`. Any other badge stays grey.
 - **It does not start.** Repair only what stops it, for example with its own
   database at its own schema, or its own dependencies. Leave the code behind the
   old behavior alone. Say on the card and to the user what you repaired.
-- **It cannot be made to run.** Record only the new version. Say in words what
-  the old one did, in a card row called `Before (not recorded)`, and tell the
-  user why it is missing.
+- **It cannot be made to run.** Record only the new version. Pick each badge
+  from the old code and the issue, since you cannot try it. Say in words what
+  the old version did and how you know, in a card row called
+  `Before (not recorded)`, and tell the user why it is missing.
 - **It is not broken the way the change says.** The gate fails. Tell the user
   instead of loosening the gate: the change may fix something else.
 

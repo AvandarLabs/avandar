@@ -51,7 +51,7 @@ a `pr` video.
 | `shot.zoom(locator, { at, label, scale, tone, minWidth, id })` | Scrolls the element into view and shows a magnified copy whose top-left corner is at `at` (`{ x, y }` viewport pixels). Fails if the element stays outside the viewport, or if any of the frame or its label would be outside the picture; the error says which `at` values fit. The label sits 44 px above that corner, so `at.y` is at least 44 with one. `scale` defaults to 3 |
 | `shot.remove(id)` | Removes one box or zoom |
 | `shot.clear({ keep })` | Removes every box and zoom. The caption stays unless `keep` is `[]` |
-| `shot.card({ title, rows, points })` | Covers the frame with the closing card. `rows` is a list of `[label, text]` (bug: Steps, Expected, Actual; pr: Fixed, Changed, New, Not shown). `points` is a list of strings (showcase summary). Hides the caption |
+| `shot.card({ title, rows, points })` | Covers the frame with the closing card. `rows` is a list of `[label, text]` (bug: Steps, Expected, Actual; pr: Fixed, Changed, Removed, New, Not shown). `points` is a list of strings (showcase summary). Hides the caption |
 | `shot.hold(seconds)` | Waits on camera |
 | `shot.gate(label, check)` | Runs `check()`, which returns a boolean or `{ ok, detail }`. A false result throws and no video is built. Logged with its detail |
 | `shot.snapshot(label)` | Saves a PNG to `out/shots/`, for debugging only |

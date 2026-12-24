@@ -110,15 +110,17 @@ async function _recordBefore(capture) {
   });
   shot.start();
 
+  // Every caption is at the top, because the new version adds a footer.
   await shot.caption("Two tasks are open. I finish one and tick it off.", {
     step: "Before",
+    position: "top",
   });
   await _tickVenueTask(shot);
 
   await _gateCountAfterTick({ shot, expected: "2 open" });
   await shot.caption(
     "**Broken:** one task is done, but it still says **2 open**.",
-    { step: "Before" },
+    { step: "Before", position: "top" },
   );
   await _showCount({ shot, label: "Should be 1 open", tone: "problem" });
   await shot.end();
@@ -134,7 +136,7 @@ async function _recordAfter(capture) {
     rows: [
       ["Fixed", "Ticking a task updates the open count. It used to stay put."],
       ["New", "Clear completed removes finished tasks in one click."],
-      ["Not shown", "The same count fix applies when a task is unticked."],
+      ["Not shown", "What unticking a task does to the count."],
     ],
   });
   await shot.hold(6);
@@ -144,12 +146,14 @@ async function _recordAfter(capture) {
 async function _showCountIsRight(shot) {
   await shot.caption("Same tasks, same step, with the change.", {
     step: "Now works",
+    position: "top",
   });
   await _tickVenueTask(shot);
 
   await _gateCountAfterTick({ shot, expected: "1 open" });
   await shot.caption("The header now counts it: **1 open**.", {
     step: "Now works",
+    position: "top",
   });
   await _showCount({ shot, label: "Was stuck at 2 open", tone: "fine" });
   await shot.clear();
