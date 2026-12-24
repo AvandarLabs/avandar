@@ -1,43 +1,39 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Motion } from "../../motion";
 import { getStillOpacity } from "./getStillOpacity";
 
 const CUE = { at: 172, until: 208, entry: 10, exit: 7 };
 
-const CURVES = {
-  classic: [0.16, 1, 0.3, 1],
-  overshooting: [0.34, 1.56, 0.64, 1],
-  reversing: [0.25, 2, 0.75, -1],
-  anticipating: [0.25, -1, 0.75, 2],
-  late: [0.25, 0, 0.75, 0],
-} as const;
+function _read(frame: number): number {
+  return getStillOpacity({ ...CUE, frame });
+}
 
-Object.entries(CURVES).forEach(([name, [x1, y1, x2, y2]]) => {
-  const easing = Motion.bezier({ x1, y1, x2, y2 });
-  const read = (frame: number) => {
-    return getStillOpacity({ ...CUE, frame, easing });
-  };
-
-  test(`a still picture fades between its own frames on the ${name} curve`, () => {
-    assert.equal(read(171.75), 0);
-    // An even fade over eleven steps shows this much on its first frame.
-    assert.ok(read(172) >= 1 / 11 - 1e-9);
-    assert.ok(read(181) < 1);
-    [182, 190, 200].forEach((frame) => {
-      assert.equal(read(frame), 1);
-    });
-    assert.ok(read(201) < 1);
-    assert.ok(read(207) > 0);
-    assert.equal(read(208), 0);
+test("a still picture is partly there only on the frames of its fades", () => {
+  assert.equal(_read(171.75), 0);
+  assert.ok(_read(172) > 0);
+  assert.ok(_read(181) < 1);
+  [182, 190, 200].forEach((frame) => {
+    assert.equal(_read(frame), 1);
   });
+  assert.ok(_read(201) < 1);
+  assert.ok(_read(207) > 0);
+  assert.equal(_read(208), 0);
+  assert.equal(_read(220), 0);
+});
 
-  test(`neither fade turns back on the ${name} curve`, () => {
-    Array.from({ length: 144 }, (_, step) => {
-      return 172 + step / 4;
-    }).forEach((frame) => {
-      const change = read(frame + 0.25) - read(frame);
-      assert.ok(frame < 190 ? change >= -1e-9 : change <= 1e-9, `f${frame}`);
+test("both fades move by the same amount on every frame", () => {
+  const getSteps = ({ from, to }: Readonly<{ from: number; to: number }>) => {
+    return Array.from({ length: to - from }, (_, index) => {
+      return _read(from + index + 1) - _read(from + index);
+    });
+  };
+  const fades = [
+    { steps: getSteps({ from: 171, to: 182 }), expected: 1 / 11 },
+    { steps: getSteps({ from: 200, to: 208 }), expected: -1 / 8 },
+  ];
+  fades.forEach(({ steps, expected }) => {
+    steps.forEach((step) => {
+      assert.ok(Math.abs(step - expected) < 1e-9, `${step}`);
     });
   });
 });

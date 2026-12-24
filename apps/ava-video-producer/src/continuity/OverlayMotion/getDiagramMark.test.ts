@@ -20,10 +20,6 @@ function _readComposites() {
   });
 }
 
-function _easing(progress: number): number {
-  return progress;
-}
-
 test("a traveling picture's mark is as strong as the picture itself", () => {
   const composites = _readComposites();
   assert.equal(composites.length, 2);
@@ -37,14 +33,14 @@ test("a traveling picture's mark is as strong as the picture itself", () => {
       },
     );
     const strengths = frames.map((frame) => {
-      const mark = getDiagramMark({ content, frame, easing: _easing })!;
+      const mark = getDiagramMark({ content, frame })!;
       const pose = getOverlayPose({ frame, cue: overlay, source });
       assert.equal(mark.opacity, pose.opacity, `beat frame ${frame}`);
       assert.deepEqual(mark.source, source);
       return mark.opacity;
     });
     assert.ok(new Set(strengths).size > 2);
-    const after = { content, frame: overlay.until, easing: _easing };
+    const after = { content, frame: overlay.until };
     const followingMark = getDiagramMark(after);
     assert.notEqual(followingMark?.diagram, diagrams[0]);
   });

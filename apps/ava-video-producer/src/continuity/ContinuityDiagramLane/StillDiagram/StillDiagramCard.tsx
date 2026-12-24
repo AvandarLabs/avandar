@@ -1,5 +1,4 @@
 import { toRgba } from "@mantine/core";
-import { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import { useVideoShapeScales } from "../../../videoTheme/useVideoShapeScales";
 import { VideoCssValues } from "../../../videoTheme/VideoCssValues/VideoCssValues";
 import {
@@ -33,7 +32,6 @@ export function StillDiagramCard({
 }: Readonly<Props>): ReactNode {
   const { color, corner, sketch } = useVideoTokens();
   const scales = useVideoShapeScales();
-  const { reveal } = useVideoMotion();
   const { elevation } = useVideoProps({ name: "FloatingDiagram", props: {} });
   const { at, until, target } = overlay;
   return (
@@ -54,7 +52,6 @@ export function StillDiagramCard({
           at,
           until,
           ...getStillFades(overlay),
-          easing: reveal.easing,
         }),
       }}
     >

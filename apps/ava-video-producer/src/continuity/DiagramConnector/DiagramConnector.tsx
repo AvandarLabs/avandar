@@ -16,8 +16,7 @@ import type { ReactNode } from "react";
 export function DiagramConnector({ content, frame, accent }: Props): ReactNode {
   const connector = useVideoProps({ name: "Connector", props: {} });
   const motion = useVideoMotion();
-  const { easing } = motion.reveal;
-  const mark = getDiagramMark({ content, frame, easing });
+  const mark = getDiagramMark({ content, frame });
   if (!mark) {
     return null;
   }

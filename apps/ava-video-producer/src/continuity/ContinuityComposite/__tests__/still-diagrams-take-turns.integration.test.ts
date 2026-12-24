@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { LUMA_JUMP } from "../../../../scripts/lib/FrameGateMeasurements/FrameGateMeasurements.constants";
 import {
   BEAT_START,
   drawHandoff,
@@ -162,4 +163,39 @@ test("a bracket around the same region at another time is drawn", () => {
   const [drawn] = drawHandoff({ handoff, frames: [BEAT_START + 420] });
   assert.deepEqual(drawn.annotations, [RULE]);
   assert.equal(drawn.outlines.length, 0);
+});
+
+/** The share of a whole white frame that may turn black at once. */
+const LARGEST_STEP = LUMA_JUMP / 255;
+/** How much of the frame a layer can darken: the scrim, and the card. */
+const LAYERS = [
+  { layer: "spotlights", share: 1 },
+  { layer: "pictures", share: (842 * 250) / (1600 * 1000) },
+] as const;
+
+["classic", "avandar", "figtree-studio", "inter-studio"].forEach((themeId) => {
+  test(`no fade of the study darkens or lights the film at once in ${themeId}`, () => {
+    const handoff = makeHandoff({ themeId });
+    [
+      { from: 321, to: 333 },
+      { from: 349, to: 359 },
+      { from: 443, to: 465 },
+      { from: 512, to: 525 },
+    ].forEach((span) => {
+      const frames = listFilmFrames(span);
+      const drawn = drawHandoff({ handoff, frames });
+      LAYERS.forEach(({ layer, share }) => {
+        const strengths = drawn.map((film) => {
+          return film[layer][0]?.opacity ?? 0;
+        });
+        strengths.slice(1).forEach((strength, index) => {
+          const step = share * Math.abs(strength - strengths[index]);
+          assert.ok(
+            step <= LARGEST_STEP,
+            `${layer} change by ${step} on f${frames[index + 1]}`,
+          );
+        });
+      });
+    });
+  });
 });

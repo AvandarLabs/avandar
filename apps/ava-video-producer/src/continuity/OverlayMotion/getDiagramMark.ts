@@ -21,12 +21,10 @@ function _getOpacity({
   diagram,
   source,
   frame,
-  easing,
 }: Readonly<{
   diagram: Diagram;
   source: ContinuityAnchor;
   frame: number;
-  easing: (progress: number) => number;
 }>): number {
   const { overlay, pose, focusAt } = diagram;
   if (pose !== "still" && focusAt === undefined) {
@@ -40,7 +38,6 @@ function _getOpacity({
     ...(pose === "still"
       ? getStillFades(overlay)
       : getStillFades({ entryFrames: fadeFrames, exitFrames: fadeFrames })),
-    easing,
   });
 }
 
@@ -51,12 +48,9 @@ function _getOpacity({
 export function getDiagramMark({
   content,
   frame,
-  easing,
 }: Readonly<{
   content: Content;
   frame: number;
-  /** The theme's curve for a fade. */
-  easing: (progress: number) => number;
 }>): DiagramMark | undefined {
   const diagram = content.diagrams.find(({ overlay, source, focusAt }) => {
     return (
@@ -72,6 +66,6 @@ export function getDiagramMark({
   return {
     diagram,
     source,
-    opacity: _getOpacity({ diagram, source, frame, easing }),
+    opacity: _getOpacity({ diagram, source, frame }),
   };
 }
