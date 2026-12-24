@@ -1,13 +1,17 @@
-import { isDefined } from "@avandar/utils";
-import { Motion } from "../../../motion";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { normalizeFiniteRange } from "../../numeric/normalizeFiniteRange/normalizeFiniteRange";
-import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getRehearsalStateFromInputAndFrame } from "./getRehearsalStateFromInputAndFrame";
-import { RehearsalContext } from "./RehearsalContext";
-import { RehearsalOutputs } from "./RehearsalOutputs";
-import { SourceRulerAndBaseline } from "./SourceRulerAndBaseline";
+import {
+  getRehearsalStateFromInputAndFrame,
+  getRowOpacityFromFrame,
+  getSourceValuesFromInput,
+  type SourceValue,
+} from "./getRehearsalStateFromInputAndFrame";
+import { getRowsFromInput } from "./getRowsFromInput";
+import { RehearsalCoupling } from "./RehearsalCoupling";
+import { RehearsalRow } from "./RehearsalRow";
+import { RehearsalTitles } from "./RehearsalTitles";
+import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./LinkedParameterRehearsal.schema";
 import type { ReactNode } from "react";
@@ -16,114 +20,67 @@ type Props = GraphicProps & {
   input: Input;
 };
 
-/** Frames the source lane takes to fade in. */
-const INTRO_FRAMES = 20;
-
-function _getPointerPositions({
-  input,
-  value,
-}: Readonly<{ input: Input; value: number }>) {
-  const sourceX =
-    380 +
-    270 *
-      normalizeFiniteRange({
-        value,
-        min: input.source.min,
-        max: input.source.max,
-      });
-  const baselineX =
-    380 +
-    270 *
-      normalizeFiniteRange({
-        value: input.source.baseline,
-        min: input.source.min,
-        max: input.source.max,
-      });
-  return { sourceX, baselineX };
-}
-
-function _getSourceValues({
-  input,
-  motion,
+/** Every value whose text has to fit, whatever frame is drawn. */
+function _getWitnesses({
+  role,
+  ...rehearsal
 }: Readonly<{
   input: Input;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-}>): readonly number[] {
-  return [
-    ...new Set(
-      Array.from({ length: 180 }, (_, frame) => {
-        return getRehearsalStateFromInputAndFrame({
-          frame,
-          input,
-          motion,
-          skipUnsupportedProgress: true,
-        }).value;
-      }).filter(isDefined),
-    ),
-  ];
-}
-
-function useRehearsalDrawing({ frame, input, accent }: Readonly<Props>) {
-  const collector = useTextFitCollector();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { value, phaseField } = getRehearsalStateFromInputAndFrame({
-    frame,
-    input,
-    motion,
-    // An invalid travel pose has no text paint to measure. Live drawing
-    // still uses the interpolation guard at that frame.
-    skipUnsupportedProgress: Boolean(collector),
-  });
-  if (value === undefined) {
-    return undefined;
-  }
-  const isCurated =
-    /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
-       Classic checks only the value on screen, so it lists no extremes. */
-    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source === "curated";
-  return {
-    ..._getPointerPositions({ input, value }),
-    sourceValues: isCurated ? _getSourceValues({ input, motion }) : [],
-    input,
-    accent,
-    tokens,
-    phaseField,
-    value,
-    frame,
-    introOpacity: Motion.ramp({
-      frame,
-      at: 12,
-      dur: motion.scale(INTRO_FRAMES),
-      easing: motion.reveal.easing,
-    }),
-  };
+  motion: VideoMotion;
+  role: ResolvedTypeStyle;
+}>): SourceValue[] {
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic checks only the value on screen, so it needs no others. */
+  return VIDEO_FONT_REGISTRY[role.fontId].source === "curated"
+    ? getSourceValuesFromInput(rehearsal)
+    : [];
 }
 
 /**
- * Direct dependent pointers rehearse a source change and restore its baseline.
+ * One input goes to its trial value and back. The outputs tied to it follow
+ * their rules at the same time, and the others never move.
  */
-export function LinkedParameterRehearsal(props: Readonly<Props>): ReactNode {
-  const drawing = useRehearsalDrawing(props);
-  if (!drawing) {
-    return null;
-  }
-  const { value, sourceX, accent, introOpacity } = drawing;
+export function LinkedParameterRehearsal({
+  frame,
+  input,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const state = getRehearsalStateFromInputAndFrame({ frame, input, motion });
+  const witnesses = _getWitnesses({ input, motion, role });
+  const rows = getRowsFromInput({ input, state, witnesses, role });
+  const opacities = rows.map((_row, row) => {
+    const numRows = rows.length;
+    return getRowOpacityFromFrame({ frame, row, numRows, motion });
+  });
   return (
-    <g>
-      <g opacity={introOpacity}>
-        <RehearsalContext {...drawing} />
-        <SourceRulerAndBaseline {...drawing} />
-        <circle
-          data-source-pointer="true"
-          data-value={value}
-          cx={sourceX}
-          cy={170}
-          r={6}
-          fill={accent}
-        />
+    <>
+      {rows.slice(1).map(({ key, outputId, isFixed, pointerX }, index) => {
+        return isFixed || outputId === undefined ? undefined : (
+          <g key={key} opacity={opacities[index + 1]}>
+            <RehearsalCoupling
+              id={outputId}
+              {...{ index, pointerX, accent }}
+              sourceX={rows[0].pointerX}
+            />
+          </g>
+        );
+      })}
+      {rows.map(({ key, pointerX: _pointerX, ...row }, index) => {
+        return (
+          <g key={key} opacity={opacities[index]}>
+            <RehearsalRow
+              {...row}
+              {...{ state, accent }}
+              showsBaseline={input.showBaselineMarkers}
+            />
+          </g>
+        );
+      })}
+      <g opacity={opacities[0]}>
+        <RehearsalTitles {...{ frame, input, accent }} />
       </g>
-      <RehearsalOutputs {...drawing} />
-    </g>
+    </>
   );
 }
