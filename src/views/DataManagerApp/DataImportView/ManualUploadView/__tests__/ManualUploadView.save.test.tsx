@@ -93,7 +93,7 @@ describe("workbook pending save", () => {
     { name: "a rejected save", error: SERVER_REJECTION, isDropped: true },
     { name: "a lost response", error: LOST_RESPONSE, isDropped: false },
   ])(
-    "protects the exact request after submit and unmount with $name",
+    "drops a workbook whose save ends after unmount only if rejected: $name",
     async ({ error, isDropped }) => {
       const { button, unmount } = await renderWorkbookForm();
       const { insert, datasetId } = await submitSave(button);
@@ -154,6 +154,27 @@ describe("workbook pending save", () => {
       );
     },
   );
+
+  it("keeps the rows when a retry succeeds after a lost response", async () => {
+    const { button, unmount } = await renderWorkbookForm();
+    const first = await submitSave(button);
+    await settle(() => {
+      first.insert.reject(LOST_RESPONSE);
+    });
+    const retry = await submitSave(button);
+    expect(retry.datasetId).toBe(first.datasetId);
+    await settle(() => {
+      retry.insert.resolve({
+        id: retry.datasetId,
+        name: "cases",
+      } as Dataset.T);
+    });
+
+    await settle(unmount);
+
+    expect(dropLocalDatasetMock).not.toHaveBeenCalled();
+  });
+
 });
 
 await vi.hoisted(async () => {

@@ -124,7 +124,11 @@ export type UseLoadManualUploadFileResult = {
 
   /** Forgets the loaded file's metadata and preview rows. */
   clearLoadedFile: () => void;
-  /** Hands off the saved import so unmount cannot drop its pending COPY. */
+  /**
+   * `DatasetImportFormProps.protectSave` for the workbook loaded as
+   * `datasetId`. Returns `undefined` when that is not the current load or it is
+   * already saving.
+   */
   protectSave: (
     datasetId: Dataset.Id,
   ) => ((outcome: DatasetSaveOutcome) => void) | undefined;

@@ -167,9 +167,8 @@ export type DataSourceMetadata =
   | PostgresTableDataSourceMetadata;
 
 /**
- * How a dataset save ended: `"rejected"` when the server refused it, and
- * `"unknown"` when it may hold the dataset despite the failure. A `protectSave`
- * implementation reads this to decide whether to keep its local rows.
+ * How a dataset save ended, as `DatasetImportForm` reports it through
+ * `DatasetImportFormProps.protectSave`.
  */
 export type DatasetSaveOutcome = "saved" | "rejected" | "unknown";
 
@@ -212,6 +211,21 @@ export type DatasetImportFormProps = {
   parseOptions: FileParseOptions;
 
   /**
+   * Holds the local rows of the dataset being saved, for an importer that
+   * discards unsaved ones. The form calls it on submit and does not save if it
+   * returns `undefined`. Otherwise the form calls the returned callback once
+   * the save ends:
+   *
+   * - `"saved"`: the server holds the dataset, so the rows must be kept.
+   * - `"rejected"`: the server refused this attempt and wrote nothing. The rows
+   *   may be discarded unless an earlier attempt ended another way.
+   * - `"unknown"`: the server may hold the dataset, so the rows must be kept.
+   *
+   * Omit it when there are no local rows to hold.
+   */
+  protectSave?: () => ((outcome: DatasetSaveOutcome) => void) | undefined;
+
+  /**
    * Optional callback fired after the dataset is saved successfully.
    * Used by the app-wide import modal to close itself before the
    * default post-save navigation runs.
@@ -219,7 +233,6 @@ export type DatasetImportFormProps = {
    * Receives the dataset that was just saved. Callers that do not need it can
    * declare no parameters.
    */
-  protectSave?: () => ((outcome: DatasetSaveOutcome) => void) | undefined;
   onAfterSave?: (savedDataset: Dataset.T) => void;
 
   /**

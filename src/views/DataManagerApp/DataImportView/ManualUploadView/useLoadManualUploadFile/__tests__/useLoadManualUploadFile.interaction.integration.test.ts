@@ -298,6 +298,40 @@ describe("useLoadManualUploadFile", () => {
     },
   );
 
+  it("keeps a saved workbook when a later submit is refused", async () => {
+    startXlsxImportMock.mockResolvedValueOnce({
+      sheets: ["North"],
+      defaultSheet: "North",
+      columns: [columnSchema("cases", "BIGINT")],
+      previewRows: [{ cases: 1 }],
+    });
+    const { result, unmount } = renderHook(
+      () => {
+        return useLoadManualUploadFile();
+      },
+      { wrapper },
+    );
+    const datasetId = "saved-then-refused" as Dataset.Id;
+    await act(async () => {
+      await result.current.loadFile.async({
+        type: "xlsx_file",
+        file: new File(["workbook"], "cases.xlsx"),
+        datasetId,
+      });
+    });
+    await act(async () => {
+      result.current.protectSave(datasetId)!("saved");
+      result.current.protectSave(datasetId)!("rejected");
+    });
+    dropLocalDatasetMock.mockClear();
+
+    await act(async () => {
+      unmount();
+    });
+
+    expect(dropLocalDatasetMock).not.toHaveBeenCalled();
+  });
+
   it.each([
     { exit: "clearing the file", nextType: undefined },
     { exit: "loading another workbook", nextType: "xlsx_file" },

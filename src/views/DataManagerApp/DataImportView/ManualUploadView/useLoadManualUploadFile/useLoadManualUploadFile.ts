@@ -25,19 +25,13 @@ type Request = {
   datasetId: Dataset.Id;
   type: LoadAndParseFileOptions["type"];
   controller: AbortController;
+  /** The server holds, or may hold, this dataset, so never discard it. */
   handedOff: boolean;
   saving?: boolean;
-  /** A failed save left it unknown whether the server holds this dataset. */
-  mayBeSaved?: boolean;
 };
 
 function _discard(request: Request | undefined): Promise<void> {
-  if (
-    !request ||
-    request.handedOff ||
-    request.saving ||
-    request.mayBeSaved
-  ) {
+  if (!request || request.handedOff || request.saving) {
     return Promise.resolve();
   }
   request.controller.abort();
@@ -242,10 +236,9 @@ export function useLoadManualUploadFile(): UseLoadManualUploadFileResult {
       request.saving = true;
       return (outcome) => {
         request.saving = false;
-        request.handedOff = outcome === "saved";
         // Never cleared: a retry reuses this dataset id, so a later refusal
-        // does not show that the earlier attempt wrote nothing.
-        request.mayBeSaved ||= outcome === "unknown";
+        // does not show that an earlier attempt wrote nothing.
+        request.handedOff ||= outcome !== "rejected";
         if (active.current !== request) {
           void _discard(request).catch(() => {});
         }
