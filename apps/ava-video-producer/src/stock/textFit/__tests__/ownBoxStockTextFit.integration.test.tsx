@@ -234,15 +234,27 @@ test("Classic Bar Race preserves unbudgeted animated values and raw SVG", () => 
   const outerSource = getSourceWithThemePatch("classic", {
     other: { video: { semantic: { motion, text } } },
   });
-  const markup = drawStock(request, outerSource, 24);
-  const animatedValue = /<text\b[^>]*font-size="200"[^>]*>\d+<\/text>/u;
-  const value = markup.match(animatedValue)?.[0];
-  assert.ok(value);
-  assert.ok(Number(value.replace(/<[^>]+>/gu, "")) > 100);
-  assert.doesNotMatch(value, /aria-label|data-text-slot/u);
   const report = getRenderedTextFitReport({ request, outerSource });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
-  assert.equal(report.layouts["bars.0.value"]?.slot.role.fontId, "courier");
+  const slot = report.layouts["bars.0.value"]?.slot;
+  assert.equal(slot?.role.fontId, "courier");
+  assert.partialDeepStrictEqual(slot, {
+    classicValidation: { policy: "unbounded" },
+  });
+  // Far above its own 21 px, and still inside the 77 px from row to row.
+  assert.ok(slot.fontSize > 60 && slot.fontSize < 77, `${slot.fontSize}`);
+  const animatedValue = new RegExp(
+    `<text x="783" y="${slot.y}"[^>]* font-size="${slot.fontSize}"[^>]*>\\d+</text>`,
+    "u",
+  );
+  const figures = [14, 24, 60, 150].map((frame) => {
+    const value = drawStock(request, outerSource, frame).match(animatedValue);
+    assert.ok(value, `frame ${frame}`);
+    assert.doesNotMatch(value[0], /aria-label|data-text-slot/u);
+    return Number(value[0].replace(/<[^>]+>/gu, ""));
+  });
+  // Both curves overshoot, and the value still stops at the authored 100.
+  assert.deepEqual(figures, [20, 86, 100, 100]);
 });
 test("curated Bar Race checks value positions between the default sample frames", () => {
   const request = createOneBarRequest();
@@ -252,17 +264,25 @@ test("curated Bar Race checks value positions between the default sample frames"
     hero: 4,
     reveal: { easing: [1 / 3, 2, 2 / 3, 2] },
   };
+  const text = { graphic: { code: { size: "90" } } };
   const outerSource = getSourceWithThemePatch("figtree-studio", {
-    other: { video: { semantic: { motion } } },
+    other: { video: { semantic: { motion, text } } },
   });
-  assert.throws(
-    drawStock.bind(null, request, outerSource, 14),
-    /bars\.0\.value: word-overflow/u,
-  );
+  // Three figures are too wide even while the value has only one or two.
+  [12, 14, 24, 41, 84, 150].forEach((frame) => {
+    assert.throws(
+      drawStock.bind(null, request, outerSource, frame),
+      /bars\.0\.value(?:\.widest)?: word-overflow/u,
+      `frame ${frame}`,
+    );
+  });
   const report = getRenderedTextFitReport({ request, outerSource });
   assert.partialDeepStrictEqual(
     report.issues,
-    [{ slotId: "bars.0.value", reason: "word-overflow" }],
+    [
+      { slotId: "bars.0.value.widest", reason: "word-overflow" },
+      { slotId: "bars.0.value", reason: "word-overflow" },
+    ],
     JSON.stringify(report.issues),
   );
 });
