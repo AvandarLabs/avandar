@@ -15,8 +15,8 @@ export function MarketCheckoutTotal({
   tokens,
 }: Readonly<Props>): ReactNode {
   const role = tokens.text.graphic.secondary;
-  const baseline = 504;
-  const top = 477;
+  const baseline = 494;
+  const top = 467;
   return (
     <MarketAmount
       role="secondary"
@@ -25,13 +25,13 @@ export function MarketCheckoutTotal({
         fieldPath: ["products"],
         envelopeTexts: totals.map(String),
       }}
-      localBounds={{ x: 478, y: top, width: 61, height: 35 }}
+      localBounds={{ x: 499, y: top, width: 61, height: 35 }}
     >
       <text
         data-total={total}
-        x={535}
+        x={530}
         y={baseline}
-        textAnchor="end"
+        textAnchor="middle"
         fill={tokens.color.text}
         fontFamily={role.fontFamily}
         fontWeight={role.fontWeight}

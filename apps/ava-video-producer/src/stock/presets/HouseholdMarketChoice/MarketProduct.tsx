@@ -1,5 +1,3 @@
-import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMarketProductPositionFromInputAndFrame } from "./getMarketProductPositionFromInputAndFrame";
 import { MarketProductFace } from "./MarketProductFace";

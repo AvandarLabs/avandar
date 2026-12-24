@@ -1,8 +1,6 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BalanceAmount } from "./BalanceAmount";
 import { DEFAULT_INPUT } from "./HouseholdMarketChoice.fixtures";
-import { MarketAmount } from "./MarketAmount";
 import { MarketCheckoutUnitLabel } from "./MarketCheckoutUnitLabel/MarketCheckoutUnitLabel";
 import { MARKET_LABEL_SIZE } from "./marketLabels.constants";
 import type { Input } from "./HouseholdMarketChoice.schema";
@@ -56,7 +54,7 @@ export function MarketBalance({
         lane="household"
         x={108}
         y={501}
-        width={158}
+        width={150}
         bottom={521}
       />
     </g>

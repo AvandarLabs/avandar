@@ -1,15 +1,9 @@
 import { Motion } from "../../../../motion";
-import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import {
-  getClearColor,
-  LEAST_CONTRAST,
-} from "../../AidCargoModeHandoff/cargoLook/getClearColor";
-import { getOpaqueColor } from "../../AidCargoModeHandoff/cargoLook/getOpaqueColor";
 import { getMarketTravel, type getMarketPayment } from "../getMarketSchedule";
-import { MarketCheckoutUnitLabel } from "../MarketCheckoutUnitLabel/MarketCheckoutUnitLabel";
-import { MARKET_LABEL_SIZE } from "../marketLabels.constants";
+import { getClearColor, LEAST_CONTRAST } from "../marketLook/getClearColor";
+import { getOpaqueColor } from "../marketLook/getOpaqueColor";
 import { TenderLabels } from "./TenderLabels";
 import { TenderTotal } from "./TenderTotal";
 import type { Input } from "../HouseholdMarketChoice.schema";

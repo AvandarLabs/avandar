@@ -38,12 +38,16 @@ export function getMarketPicks(input: Input): MarketPick[] {
 /** Contacts drive the running total and the single tender's custody. */
 export function getMarketPayment(picks: ReturnType<typeof getMarketPicks>): {
   offer: number;
+  shopperReady: number;
   departure: number;
   dock: number;
 } {
-  const offer = Math.max(87, picks.at(-1)!.release + 1);
+  const last = picks.at(-1)!;
+  const offer = Math.max(87, last.release + 1);
   const departure = offer + 25;
-  return { offer, departure, dock: departure + 20 };
+  // A late last pick still leaves the shopper time to walk to the till.
+  const shopperReady = Math.max(offer, last.dock + 14);
+  return { offer, shopperReady, departure, dock: departure + 20 };
 }
 
 /** Samples a themed leg with its physical landing at the scheduled contact. */

@@ -1,10 +1,5 @@
-import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MarketBalance } from "./MarketBalance";
 import { MarketBasketPrice } from "./MarketBasketPrice";
-import { MarketCheckoutTotal } from "./MarketCheckoutTotal/MarketCheckoutTotal";
-import { MarketCheckoutUnitLabel } from "./MarketCheckoutUnitLabel/MarketCheckoutUnitLabel";
-import { MARKET_LABEL_SIZE } from "./marketLabels.constants";
 import { MarketTender } from "./MarketTender/MarketTender";
 import type { getMarketPayment, getMarketPicks } from "./getMarketSchedule";
 import type { Input } from "./HouseholdMarketChoice.schema";

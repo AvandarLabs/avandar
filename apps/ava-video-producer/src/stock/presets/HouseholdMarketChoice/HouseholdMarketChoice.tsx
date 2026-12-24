@@ -1,17 +1,14 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
-  getClearColor,
-  LEAST_CONTRAST,
-} from "../AidCargoModeHandoff/cargoLook/getClearColor";
-import { getOpaqueColor } from "../AidCargoModeHandoff/cargoLook/getOpaqueColor";
-import {
   getMarketPayment,
   getMarketPicks,
   MARKET_OPEN,
 } from "./getMarketSchedule";
 import { MarketCheckout } from "./MarketCheckout";
 import { MarketLabels } from "./MarketLabels";
+import { getClearColor, LEAST_CONTRAST } from "./marketLook/getClearColor";
+import { getOpaqueColor } from "./marketLook/getOpaqueColor";
 import { MarketProduct } from "./MarketProduct";
 import { MarketScenery } from "./MarketScenery";
 import { MarketShopper } from "./MarketShopper";

@@ -16,7 +16,7 @@ export function getMarketProductPositionFromInputAndFrame({
 }>): { x: number; y: number; bodyY: number; travel: number } {
   const shelfX = 120 + index * 176;
   if (!pick) {
-    return { x: shelfX, y: 260, bodyY: 300, travel: 0 };
+    return { x: shelfX, y: 260, bodyY: 318, travel: 0 };
   }
   const travel = getMarketTravel({
     frame,
@@ -28,13 +28,13 @@ export function getMarketProductPositionFromInputAndFrame({
   const reach = Math.max(0, Math.min(1, (travel - 0.23) / 0.46));
   const lower = Math.max(0, (travel - 0.69) / 0.31);
   return {
-    x: Motion.mix({ t: reach, from: shelfX, to: 335 + pick.ordinal * 89 }),
+    x: Motion.mix({ t: reach, from: shelfX, to: 354 + pick.ordinal * 89 }),
     y: Motion.mix({
       t: lower,
       from: Motion.mix({ t: lift, from: 260, to: 321 }),
       to: 428,
     }),
-    bodyY: Motion.mix({ t: lower, from: 294, to: 369 }),
+    bodyY: Motion.mix({ t: lower, from: 318, to: 364 }),
     travel,
   };
 }

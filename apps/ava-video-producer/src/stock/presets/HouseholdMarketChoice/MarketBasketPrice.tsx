@@ -5,6 +5,11 @@ import { MarketCheckoutUnitLabel } from "./MarketCheckoutUnitLabel/MarketCheckou
 import { MARKET_LABEL_SIZE } from "./marketLabels.constants";
 import type { Input } from "./HouseholdMarketChoice.schema";
 import type { ReactNode } from "react";
+
+/** Shared by the name, the price and the unit. */
+const BASELINE = 494;
+const BOTTOM = 520;
+
 /** Groups the running price with the basket label and currency unit. */
 export function MarketBasketPrice({
   input,
@@ -21,10 +26,11 @@ export function MarketBasketPrice({
       <LabelInRoom
         text={input.labels.total}
         fit={{ slotId: "labels.total", fieldPath: ["labels", "total"] }}
-        x={302}
-        y={480}
+        x={493}
+        y={BASELINE}
         width={172}
-        bottom={516}
+        bottom={BOTTOM}
+        anchor="end"
         fontSize={MARKET_LABEL_SIZE}
         maxLines={3}
       />
@@ -32,10 +38,10 @@ export function MarketBasketPrice({
       <MarketCheckoutUnitLabel
         input={input}
         lane="basket"
-        x={550}
-        y={480}
+        x={567}
+        y={BASELINE}
         width={156}
-        bottom={516}
+        bottom={BOTTOM}
       />
     </g>
   );

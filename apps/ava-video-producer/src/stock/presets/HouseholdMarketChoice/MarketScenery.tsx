@@ -1,8 +1,7 @@
-import { Motion } from "../../../motion";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMarketTravel, type getMarketPayment } from "./getMarketSchedule";
+import { type getMarketPayment } from "./getMarketSchedule";
 import { VendorReach } from "./VendorReach";
 import type { ReactNode } from "react";
 
@@ -42,7 +41,7 @@ export function MarketScenery({
       <SteadyShape
         shape={{
           kind: "path",
-          d: "M285 390 L300 461 H553 L568 390",
+          d: "M304 390 L319 461 H572 L587 390",
         }}
         profile={tokens.sketch.shape}
         stroke={accent}
