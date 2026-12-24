@@ -33,19 +33,19 @@ const ROUGH_PATCH = {
 };
 const FIGTREE_ROUGH = getSourceWithThemePatch("figtree-studio", ROUGH_PATCH);
 
-// Hashes of the authored opening frames, including the fading preview panel.
+// Hashes of two frames of the opening preview panel, before its first value.
 const OPENING_PAINT = {
   classic: {
-    98: "8e7bd86affe633fa3e08d075acd6c8ea9c86eebf75159bb3c641bb466d32c4be",
-    99: "5b5a7c16e263e659bc12a60b71185fd27cb9c1ce6cda8463efcb96216088f1e8",
+    98: "63d681552ba85ba71c92a8abfdcb346ad2b55c7523325579bd4200250e5eda9e",
+    99: "46e0fb8e6fb7e2541fbf0934dd86d807f8512b474e50014a5adba7aeba430730",
   },
   "figtree-studio": {
-    98: "ebde74ebf25a6bee170add0e4ec92f10a5fac173d1dc4563ebca89eac63a219a",
-    99: "0c442cbd78486f7e21c886d190167c8f284411c65b850415bd31c833fd63f0aa",
+    98: "a302e00299c0068287e171832302a7a7bda2ed521652cb04f372a91dd464f0fc",
+    99: "7affcc43ee2c430c333f4b2d81c93b3c7e32322775b00323f461432c733ef1bb",
   },
   "inter-studio": {
-    98: "a1453b5ae402de88f293b8f9c1820bcee5db9a9d1252e5bad2bad4872fe0ad5f",
-    99: "2f4ca4bdb0b1c1fb324838eb70a9926f2b9568597308128b64c4b85eb415eeb6",
+    98: "60287a45a86243603c405e37ef282bcb516195c7b1e082691119f7046ed4b6f6",
+    99: "8bcc6eda608e5bb34a3ab8fcf50621a6d58c1310b8ac504e3fe8f8ef417828f9",
   },
 } as const;
 
@@ -129,14 +129,7 @@ function InsertedCard(): ReactNode {
     frame: SETTLED_FRAME,
     motion,
   })[1];
-  return (
-    <SpliceModule
-      step={step}
-      index={1}
-      frame={SETTLED_FRAME}
-      accent="#aabbcc"
-    />
-  );
+  return <SpliceModule step={step} index={1} opacity={1} accent="#aabbcc" />;
 }
 
 function _drawRoughChild(child: ReactNode): string {

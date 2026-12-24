@@ -55,18 +55,18 @@ function _getStepLabelFit({
 export function SpliceModule({
   step,
   index,
-  frame,
+  opacity,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const fit = _getStepLabelFit({ step, index, scales, tokens });
   return (
     <g
+      data-step-index={index}
       data-step={step.id}
       transform={`translate(${step.x} ${step.y})`}
-      opacity={motion.reveal(frame, 12 + index * motion.stagger.list)}
+      opacity={opacity}
     >
       <StepBody step={step} accent={accent} />
       <SketchedShape

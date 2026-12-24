@@ -11,3 +11,6 @@ export const PREVIEW_PANEL = {
   /** The panel's corner before the corner style scales it. */
   corner: 5,
 } as const;
+
+/** The one edge both preview values start at. */
+export const PREVIEW_VALUE_X = 88;
