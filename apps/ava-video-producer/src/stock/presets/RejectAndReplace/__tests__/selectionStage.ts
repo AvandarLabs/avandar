@@ -2,6 +2,7 @@ import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
@@ -51,6 +52,11 @@ export const INPUTS = {
 /** Names one of the inputs above. */
 export type InputName = keyof typeof INPUTS;
 
+/** Every step of the type scale the preset reads, as small and large as 96. */
+const TYPE_STEPS = makeStockTextExtremes({
+  fontSizeSteps: ["xs", "md", "xl", "6xl"],
+});
+
 /** The preset under each of its themes. */
 export const { themeNames, makeElement, draw, getTheme } =
   makePresetStage<Input>({
@@ -58,6 +64,7 @@ export const { themeNames, makeElement, draw, getTheme } =
     Preset: RejectAndReplace,
     inputSchema,
     themes: [
+      ...TYPE_STEPS,
       // Every duration endless, and a stagger of endless times nothing.
       makeClassicTheme({
         name: "tempo-0-together",
@@ -123,8 +130,9 @@ export function readFrame(
 }
 
 /**
- * The criterion link's paint. Its ends are cut square, so a hand-drawn line
- * ends at its last points and not half its width further.
+ * The criterion link's paint. Its foot lies under the letters. Its lower end is
+ * cut square, so a hand-drawn line ends at its last point and not half its
+ * width further.
  */
 function _getLink({
   ink,
@@ -143,9 +151,7 @@ function _getLink({
       return y;
     });
   });
-  return box && ys.length > 0
-    ? { ...box, top: Math.min(...ys), bottom: Math.max(...ys) }
-    : box;
+  return box && ys.length > 0 ? { ...box, bottom: Math.max(...ys) } : box;
 }
 
 /** The middle of a card, which a hand-drawn outline only comes close to. */

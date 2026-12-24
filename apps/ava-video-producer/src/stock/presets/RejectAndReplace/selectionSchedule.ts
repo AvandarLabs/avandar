@@ -18,12 +18,12 @@ export const REJECTION_CUE = 37;
 export const REJECTION_REASON_CUE = 40;
 /** The whole verdict is readable from here on, still in the slot. */
 export const REJECTION_READ_BY = 48;
-/** The last frame the original rests in the slot. */
-export const ORIGINAL_LEAVES_AFTER = 62;
+/** The first frame that shows the original leaving the slot. */
+export const ORIGINAL_LEAVES = 63;
 /** The slot has stood empty for a few frames by here. */
 export const SLOT_CLEARED_BY = 82;
-/** The last frame without the replacement. */
-export const REPLACEMENT_ENTERS_AFTER = 85;
+/** The first frame that shows the replacement, on its way in. */
+export const REPLACEMENT_ENTERS = 86;
 /** The replacement is seated. Only now it is shown as selected. */
 export const CONTACT_CUE = 103;
 /** The frame the selected look, its status and its reason are readable by. */

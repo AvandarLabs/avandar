@@ -1,10 +1,11 @@
-import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCueOpacity } from "../getCueOpacity";
 import { SelectionCopy } from "../SelectionCopy";
 import { CARD, SEATED_CARD, SET_ASIDE_CARD } from "../selectionLayout";
 import { SelectionMarker } from "../SelectionMarker/SelectionMarker";
 import { CONTACT_CUE, SELECTION_READ_BY } from "../selectionSchedule";
+import { useBorderedBox } from "../useBorderedBox";
+import { OptionPanel } from "./OptionPanel";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../RejectAndReplace.schema";
 import type { ReactNode } from "react";
@@ -40,7 +41,12 @@ function useSelectedOpacity({
 function _getRestingCard({
   isReplacement,
   radius,
-}: Readonly<{ isReplacement: boolean; radius: number }>): TextFitContainer {
+  border,
+}: Readonly<{
+  isReplacement: boolean;
+  radius: number;
+  border: number;
+}>): TextFitContainer {
   const { x, width } = isReplacement ? SEATED_CARD : SET_ASIDE_CARD;
   return {
     left: x - width / 2,
@@ -48,7 +54,8 @@ function _getRestingCard({
     width,
     height: CARD.height,
     radius,
-    stroke: 0.5,
+    // The border grows inward from half a unit outside the card.
+    stroke: border - 0.5,
   };
 }
 
@@ -63,28 +70,23 @@ export function SelectionOption({
   pose,
   isReplacement,
 }: Readonly<Props>): ReactNode {
-  const { color, corner } = GraphicThemeHooks.useGraphicTokens();
+  const { corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const selectedOpacity = useSelectedOpacity({ frame, isReplacement });
   const radius = scales.corner(corner.panel);
-  const panel = { ...CARD, x: -pose.width / 2, width: pose.width, rx: radius };
+  const panel = useBorderedBox({
+    ...CARD,
+    x: -pose.width / 2,
+    width: pose.width,
+    rx: radius,
+  });
   return (
     <g
       data-option={isReplacement ? "replacement" : "rejected"}
       opacity={pose.opacity}
       transform={`translate(${pose.x} 0)`}
     >
-      <SteadyRect {...panel} fill={color.surface} stroke={color.line} />
-      {selectedOpacity > 0 ? (
-        <g data-selected="replacement">
-          <SteadyRect
-            {...panel}
-            fill="none"
-            stroke={accent}
-            opacity={selectedOpacity}
-          />
-        </g>
-      ) : null}
+      <OptionPanel {...{ panel, accent, selectedOpacity }} />
       <SelectionMarker
         frame={frame}
         accent={accent}
@@ -96,7 +98,11 @@ export function SelectionOption({
         frame={frame}
         input={input}
         isReplacement={isReplacement}
-        container={_getRestingCard({ isReplacement, radius })}
+        container={_getRestingCard({
+          isReplacement,
+          radius,
+          border: panel.strokeWidth,
+        })}
       />
     </g>
   );

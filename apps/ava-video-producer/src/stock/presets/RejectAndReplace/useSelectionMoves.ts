@@ -1,14 +1,14 @@
 import { Motion } from "../../../motion";
-import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCueOpacity } from "./getCueOpacity";
+import { getCueProgress } from "./getCueProgress";
 import { ENTERING_CARD, SEATED_CARD, SET_ASIDE_CARD } from "./selectionLayout";
 import {
   CONTACT_CUE,
   OPENED_BY,
   ORIGINAL_CUE,
-  ORIGINAL_LEAVES_AFTER,
-  REPLACEMENT_ENTERS_AFTER,
+  ORIGINAL_LEAVES,
+  REPLACEMENT_ENTERS,
   SLOT_CLEARED_BY,
 } from "./selectionSchedule";
 
@@ -43,18 +43,15 @@ export function useSelectionMoves(frame: number): {
 } {
   const { scale, travel, reveal } = GraphicThemeHooks.useGraphicMotion();
   const { easing } = travel;
-  const leaving = getSteadyProgress({
+  const leaving = getCueProgress({
     frame,
-    from: ORIGINAL_LEAVES_AFTER,
-    to: Math.min(
-      SLOT_CLEARED_BY,
-      ORIGINAL_LEAVES_AFTER + scale(LEAVING_FRAMES),
-    ),
+    cue: ORIGINAL_LEAVES,
+    to: Math.min(SLOT_CLEARED_BY, ORIGINAL_LEAVES - 1 + scale(LEAVING_FRAMES)),
     easing,
   });
-  const entering = getSteadyProgress({
+  const entering = getCueProgress({
     frame,
-    from: REPLACEMENT_ENTERS_AFTER,
+    cue: REPLACEMENT_ENTERS,
     to: CONTACT_CUE,
     easing,
   });
@@ -72,7 +69,7 @@ export function useSelectionMoves(frame: number): {
       ..._getPose({ progress: entering, from: ENTERING_CARD, to: SEATED_CARD }),
       opacity: getCueOpacity({
         frame,
-        cue: REPLACEMENT_ENTERS_AFTER + 1,
+        cue: REPLACEMENT_ENTERS,
         fullBy: CONTACT_CUE,
         step: reveal,
       }),

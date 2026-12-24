@@ -8,6 +8,7 @@ import {
   REJECTION_REASON_CUE,
   SELECTION_READ_BY,
 } from "./selectionSchedule";
+import { useQuietColor } from "./useQuietColor";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./RejectAndReplace.schema";
 import type { ReactNode } from "react";
@@ -68,7 +69,8 @@ function useCopyLines({
   input,
   isReplacement,
 }: Readonly<Pick<Props, "input" | "isReplacement">>): CopyLine[] {
-  const { text, textMuted } = GraphicThemeHooks.useGraphicTokens().color;
+  const { text } = GraphicThemeHooks.useGraphicTokens().color;
+  const quiet = useQuietColor();
   const optionKey = isReplacement ? "replacement" : "rejected";
   const decisionKey = isReplacement ? "selected" : "rejected";
   const cues = isReplacement ? SELECTION : REJECTION;
@@ -77,7 +79,7 @@ function useCopyLines({
     {
       room: STATUS_ROOM,
       text: input.decisionLabels[decisionKey],
-      color: textMuted,
+      color: quiet,
       cue: cues.status,
       fieldPath: ["decisionLabels", decisionKey],
     },
@@ -90,7 +92,7 @@ function useCopyLines({
     {
       room: REASON_ROOM,
       text: reason,
-      color: textMuted,
+      color: quiet,
       cue: cues.reason,
       fieldPath: [optionKey, "reason"],
     },
