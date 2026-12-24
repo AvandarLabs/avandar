@@ -1,5 +1,4 @@
 import { prop } from "@avandar/utils";
-import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { getCountRooms } from "./getCountRooms";
 import { LOCATION_CUES } from "./locationCues";
@@ -34,13 +33,8 @@ export function RecordCounts({
     count: useRoomyType({ step: "xl", rooms: countRooms }),
     word: useRoomyType({ step: "3xs", rooms: wordRooms }),
   };
-  return (
-    <CueFadeIn
-      frame={frame}
-      cue={LOCATION_CUES.counts}
-      last={LOCATION_CUES.countsLast}
-      step="reveal"
-    >
+  return frame < LOCATION_CUES.counts ? undefined : (
+    <g>
       {counts.map(({ field, count }, index) => {
         return (
           <RecordCount
@@ -51,6 +45,6 @@ export function RecordCounts({
           />
         );
       })}
-    </CueFadeIn>
+    </g>
   );
 }

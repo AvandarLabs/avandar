@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
+import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
@@ -64,6 +65,26 @@ test("no answer is painted before f74 and all of them are at f74", () => {
     const at74 = _getLabels({ frame: 74, themeName });
     assert.ok(at74.includes("?"), themeName);
     assert.ok(at74.includes("Possible districts"), themeName);
+  });
+});
+
+test("answers and counts can be read on the frame they come", () => {
+  timingThemes.forEach((themeName) => {
+    [74, 102].forEach((frame) => {
+      const where = `${themeName} f${frame}`;
+      const words = listWordOpacities(_draw({ frame, themeName }));
+      assert.ok(words.length > 0, where);
+      words.forEach(({ label, opacity }) => {
+        assert.ok(opacity >= 0.9, `${where} ${label} ${opacity}`);
+      });
+    });
+    ANSWERS.forEach((name) => {
+      assert.deepEqual(
+        _getInk({ name, frame: 74, themeName }),
+        _getInk({ name, frame: 165, themeName }),
+        `${themeName} ${name}`,
+      );
+    });
   });
 });
 

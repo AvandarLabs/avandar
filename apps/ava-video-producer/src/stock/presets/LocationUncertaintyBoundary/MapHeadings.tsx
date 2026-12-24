@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { getHeadingRooms } from "./getHeadingRooms";
 import { LOCATION_CUES } from "./locationCues";
 import { MapHeading } from "./MapHeading";
@@ -23,14 +22,9 @@ export function MapHeadings({
       <circle cx={56} cy={73} r={4} fill={accent} />
       <MapHeading {...{ rooms }} field="nominal" x={70} />
       <MapHeading {...{ rooms }} field="unit" x={480} />
-      <CueFadeIn
-        frame={frame}
-        cue={LOCATION_CUES.answers}
-        last={LOCATION_CUES.answersLast}
-        step="reveal"
-      >
+      {frame >= LOCATION_CUES.answers ? (
         <MapHeading {...{ rooms }} field="possible" x={480} />
-      </CueFadeIn>
+      ) : undefined}
     </g>
   );
 }

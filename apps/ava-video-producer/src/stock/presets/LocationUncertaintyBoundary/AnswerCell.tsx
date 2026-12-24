@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LOCATION_CUES } from "./locationCues";
@@ -24,15 +23,9 @@ export function AnswerCell({ y, frame, children }: Readonly<Props>): ReactNode {
         fill={color.surface}
         stroke={color.line}
       />
-      <CueFadeIn
-        frame={frame}
-        cue={LOCATION_CUES.answers}
-        last={LOCATION_CUES.answersLast}
-        step="reveal"
-        data-answer
-      >
-        {children}
-      </CueFadeIn>
+      {frame >= LOCATION_CUES.answers ? (
+        <g data-answer="">{children}</g>
+      ) : undefined}
     </g>
   );
 }
