@@ -1,7 +1,9 @@
 import { FitText } from "../../../primitives/FitText/FitText";
+import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSocketPointFromIndex } from "../getSocketPointFromIndex";
 import { LeaseCollar } from "../LeaseCollar";
+import { LEASE_SETUP } from "../leaseShape";
 import { SocketRing } from "./SocketRing";
 import type { Input } from "../ExpiringLease.schema";
 import type { ReactNode } from "react";
@@ -48,8 +50,14 @@ export function LeaseSocket({
     index,
     numParticipants: input.participants.length,
   });
+  const opacity = getSteadyProgress({
+    frame,
+    from: LEASE_SETUP - 1,
+    to: LEASE_SETUP + Math.min(16, motion.word),
+    easing: motion.reveal.easing,
+  });
   return (
-    <g opacity={occupied ? 1 : motion.reveal(frame, 12)}>
+    <g opacity={opacity}>
       <g
         data-socket={participant.id}
         data-socket-owner={occupied ? participant.id : undefined}

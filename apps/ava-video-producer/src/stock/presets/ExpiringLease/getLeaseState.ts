@@ -2,7 +2,7 @@ import { Motion } from "../../../motion";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { getSocketPointFromIndex } from "./getSocketPointFromIndex";
-import { LEASE_POOL } from "./leaseShape";
+import { LEASE_DEPARTURE, LEASE_POOL, LEASE_SETUP } from "./leaseShape";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ExpiringLease.schema";
 
@@ -35,7 +35,12 @@ export function getLeaseState({
   const easing = getLandingEasingFromCurve(motion.travel.easing);
   const progress = hasExpired
     ? 1 - getSteadyProgress({ frame, from: EXPIRY, to: DOCK, easing })
-    : getSteadyProgress({ frame, from: 21, to: GRANT, easing });
+    : getSteadyProgress({
+        frame,
+        from: LEASE_DEPARTURE - 1,
+        to: GRANT,
+        easing,
+      });
   const occupied = frame >= GRANT && !hasExpired;
   const remaining = occupied
     ? input.lifetime.value -
@@ -52,7 +57,7 @@ export function getLeaseState({
     token: {
       cx: Motion.mix({ t: progress, from: LEASE_POOL.x, to: holder.x }),
       cy: Motion.mix({ t: progress, from: LEASE_POOL.y, to: holder.y }),
-      opacity: Number(frame >= 12),
+      opacity: Number(frame >= LEASE_SETUP),
     },
   };
 }
