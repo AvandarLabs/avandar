@@ -1,36 +1,36 @@
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useConvoyStrokes } from "../useConvoyStrokes";
 import type { ReactNode } from "react";
 
 type Props = {
-  destination: Readonly<{ x: number; y: number }>;
-  frame: number;
+  x: number;
+  y: number;
+  /** From 0 for closed to 1 for open. */
+  opening: number;
   accent: string;
 };
 
-/** The receiving gate, its arm lifting for the convoy, with its keeper. */
+/** The receiving gate over the parking place, with its keeper beside it. */
 export function ArrivalGate({
-  destination,
-  frame,
+  x,
+  y,
+  opening,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokes = useConvoyStrokes();
   return (
-    <g
-      data-gate="arrival"
-      transform={`translate(${80 + destination.x * 800} ${180 + destination.y * 280})`}
-    >
-      <SketchedShape
+    <g data-gate="arrival" transform={`translate(${x} ${y})`}>
+      <SteadyShape
         shape={{
           kind: "path",
-          d: `M-25 -28 V-52 M25 -28 V-52 M-25 -40 L${25 - 42 * motion.reveal(frame, 114)} ${-40 - 28 * motion.reveal(frame, 114)}`,
+          d: `M-25 -28 V-52 M25 -28 V-52 M-25 -40 L${25 - 42 * opening} ${-40 - 28 * opening}`,
         }}
         profile={tokens.sketch.shape}
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+        strokeWidth={strokes.gate}
       />
       <PersonGlyph x={42} y={-40} size={30} color={tokens.color.accentAlt} />
     </g>

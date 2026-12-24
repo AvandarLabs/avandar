@@ -1,204 +1,168 @@
 import { Motion } from "../../../motion";
-import { getRoutePointFromProgress } from "../../primitives/RoutePath/getRoutePointFromProgress";
-import { getClosedInteriorEncounterFromSegments } from "./getClosedInteriorEncounterFromSegments";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { getConvoyPath, getStagePoint } from "./getConvoyPath";
 import { getConvoyRouteFromRole } from "./getConvoyRouteFromRole";
+import { getSafeApproach } from "./getSafeApproach";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ConvoyRouteDetour.schema";
+import type { ConvoyPose } from "./getConvoyPath";
 
-/** Inputs for getConvoyJourneyFromInputAndFrame. */
-type ConvoyJourneyOptions = {
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-};
-
-type Point = {
+/** The journey at one frame, for everything that answers to it. */
+export type ConvoyJourney = {
   x: number;
   y: number;
+  pose: ConvoyPose;
+  phase: "approach" | "decision" | "detour" | "parked";
+  /** How far the alternate road is lit since the junction was reached. */
+  alternate: number;
+  /** How far the receiving gate is open. */
+  gate: number;
 };
 
-type DetourResult = {
-  detour: ReturnType<typeof getConvoyRouteFromRole>["points"];
-  point: Point;
-  incomingHeading: number;
-  detourHeading: number;
-  turn: number;
-};
+type JourneyMotion = Pick<VideoMotion, "scale" | "travel" | "chip" | "reveal">;
 
-/** Data for getConvoyJourneyFromInputAndFrame. */
-type GetConvoyJourneyResult = {
-  heading: number;
-  x: number;
-  y: number;
-  phase: string;
+/**
+ * Each leg by the last frame before it moves, its length and the most frames
+ * a slow theme may give it.
+ */
+const LEGS = {
+  approach: { rest: 28, frames: 26, mostFrames: 34 },
+  decision: { rest: 67, frames: 18, mostFrames: 22 },
+  detour: { rest: 85, frames: 43, mostFrames: 48 },
 };
+/** The gate opens over the last part of the alternate road. */
+const GATE_SHARE = 0.9;
+const LONGEST_LIGHTING = 8;
 
-type GetJourneyPointFromFrameOptions = {
-  frame: number;
-  motion: VideoMotion;
-  prefix: readonly Point[];
-  returning: readonly Point[];
-  detour: readonly Point[];
-};
-
-function _getSafePrefix(input: Readonly<Input>): Point[] {
-  // ConvoyRouteDetour.schema requires exactly one blocked route.
-  const points = getConvoyRouteFromRole({ input, role: "blocked" }).points;
-  const start = points[input.obstruction.segmentIndex];
-  const end = points[input.obstruction.segmentIndex + 1];
-  const encounters = points
-    .slice(1, input.obstruction.segmentIndex + 1)
-    .map((to, index) => {
-      return {
-        to,
-        from: points[index],
-        encounter: getClosedInteriorEncounterFromSegments({
-          from: points[index],
-          to,
-          start,
-          end,
-        }),
-      };
-    });
-  const crossingIndex = encounters.findIndex(({ encounter }) => {
-    return encounter !== undefined;
-  });
-  const stopIndex =
-    crossingIndex === -1 ? encounters.length - 1 : crossingIndex;
-  const { from, to, encounter } = encounters[stopIndex];
-  const length = Math.hypot(to.x - from.x, to.y - from.y);
-  const stop =
-    length === 0
-      ? 0
-      : Math.max(0, (encounter ?? 1) - Math.min(0.08 / length, 0.35));
-  return [
-    ...points.slice(0, stopIndex + 1),
-    {
-      x: Motion.mix({ t: stop, from: from.x, to: to.x }),
-      y: Motion.mix({ t: stop, from: from.y, to: to.y }),
-    },
-  ];
+/** The frame on which a leg ends. */
+function _getLanding({
+  leg: { rest, frames, mostFrames },
+  after = 0,
+  motion,
+}: Readonly<{
+  leg: (typeof LEGS)[keyof typeof LEGS];
+  /** The end of the leg before, which a leg waits for. */
+  after?: number;
+  motion: JourneyMotion;
+}>): number {
+  return (
+    Math.max(rest, after) +
+    Math.ceil(Math.min(motion.scale(frames), mostFrames))
+  );
 }
 
-function _getPoint({
-  points,
-  progress,
-}: Readonly<{ points: readonly Point[]; progress: number }>): Point {
-  if (
-    points.every((point) => {
-      return point.x === points[0].x && point.y === points[0].y;
-    })
-  ) {
-    return { ...points[0] };
-  }
-  return getRoutePointFromProgress({ points, progress });
-}
-
-/** Samples the authored approach, return and detour without retained state. */
-function _getJourneyPointFromFrame({
+/** How far each leg is driven at one frame, and the frames they end on. */
+function _getProgress({
   frame,
   motion,
-  prefix,
-  returning,
-  detour,
-}: Readonly<GetJourneyPointFromFrameOptions>): Point {
-  return frame < 60
-    ? _getPoint({
-        points: prefix,
-        progress: motion.ramp(
-          frame,
-          22,
-          motion.scale(28),
-          motion.travel.easing,
-        ),
-      })
-    : frame < 78
-      ? _getPoint({
-          points: returning,
-          progress: motion.ramp(frame, 60, motion.hero, motion.travel.easing),
-        })
-      : _getPoint({
-          points: detour.slice(1),
-          progress: motion.ramp(
-            frame,
-            78,
-            motion.scale(46),
-            motion.travel.easing,
-          ),
-        });
+}: Readonly<{ frame: number; motion: JourneyMotion }>) {
+  const contact = _getLanding({ leg: LEGS.decision, motion });
+  const arrival = _getLanding({ leg: LEGS.detour, after: contact, motion });
+  const getShare = (span: Readonly<{ from: number; to: number }>) => {
+    return getSteadyProgress({ ...span, frame, easing: motion.travel.easing });
+  };
+  return {
+    contact,
+    arrival,
+    toStop: getShare({
+      from: LEGS.approach.rest,
+      to: _getLanding({ leg: LEGS.approach, motion }),
+    }),
+    toJunction: getShare({ from: LEGS.decision.rest, to: contact }),
+    toReception: getShare({
+      from: Math.max(LEGS.detour.rest, contact),
+      to: arrival,
+    }),
+  };
 }
 
-function _getHeading({
-  points,
-  progress,
-}: Readonly<{ points: readonly Point[]; progress: number }>): number {
-  const before = _getPoint({ points, progress: Math.max(0, progress - 0.001) });
-  const after = _getPoint({ points, progress: Math.min(1, progress + 0.001) });
-  return Math.atan2((after.y - before.y) * 280, (after.x - before.x) * 800);
+/** What the vehicle is doing at one frame. */
+function _getPhase({
+  frame,
+  arrival,
+  isOnDetour,
+}: Readonly<{
+  frame: number;
+  arrival: number;
+  isOnDetour: boolean;
+}>): ConvoyJourney["phase"] {
+  if (frame >= arrival) {
+    return "parked";
+  }
+  if (isOnDetour) {
+    return "detour";
+  }
+  return frame > LEGS.decision.rest ? "decision" : "approach";
+}
+
+/** The two ways of a journey, measured on the stage. */
+function _getWays(input: Input) {
+  const safe = getSafeApproach(input).map(getStagePoint);
+  const [depot, junction] = getConvoyRouteFromRole({
+    input,
+    role: "blocked",
+  }).points.map(getStagePoint);
+  // A stop on the first road is on the way to the junction. Any other one is
+  // past it, and the vehicle comes back.
+  const isBeforeJunction = safe.length === 2;
+  const approach = getConvoyPath({
+    points: isBeforeJunction ? [depot, junction] : safe,
+  });
+  const junctionAt = approach.arcs[1];
+  const stop = safe[1];
+  const detour = getConvoyRouteFromRole({ input, role: "detour" });
+  return {
+    approach,
+    junctionAt,
+    stopAt: isBeforeJunction
+      ? Math.hypot(stop.x - depot.x, stop.y - depot.y)
+      : approach.length,
+    detour: getConvoyPath({
+      points: detour.points.slice(1).map(getStagePoint),
+      initial: approach.getPose(junctionAt),
+      isParking: true,
+    }),
+  };
 }
 
 /**
- * Samples the convoy journey from input and frame detour state for the current
- * authored frame.
+ * Drives to a safe stop before the closure, waits, goes on or backs up to the
+ * junction, and takes the alternate road to the reception. The vehicle, the
+ * roads and the gate of `ConvoyRouteDetour` all read their cues from here, so
+ * nothing lights up or opens before the vehicle gets there.
  */
-function _getConvoyJourneyFromInputAndFrameDetourState({
-  frame,
-  input,
-  motion,
-}: Readonly<{
-  frame: Readonly<ConvoyJourneyOptions>["frame"];
-  input: Readonly<ConvoyJourneyOptions>["input"];
-  motion: Readonly<ConvoyJourneyOptions>["motion"];
-}>): DetourResult {
-  const blocked = getConvoyRouteFromRole({ input, role: "blocked" }).points;
-  // ConvoyRouteDetour.schema requires exactly one detour route.
-  const detour = getConvoyRouteFromRole({ input, role: "detour" }).points;
-  const prefix = _getSafePrefix(input);
-  // A first-edge stop is before the shared junction, so continue to it safely.
-  const returning =
-    prefix.length === 2
-      ? [prefix.at(-1)!, blocked[1]]
-      : [...prefix.slice(1)].reverse();
-  const point = _getJourneyPointFromFrame({
-    frame,
-    motion,
-    prefix,
-    returning,
-    detour,
-  });
-  const incomingHeading = _getHeading({
-    points: frame < 60 ? prefix : returning,
-    progress:
-      frame < 60
-        ? motion.ramp(frame, 22, motion.scale(28), motion.travel.easing)
-        : motion.ramp(frame, 60, motion.hero, motion.travel.easing),
-  });
-  const detourHeading = _getHeading({
-    points: detour.slice(1),
-    progress: motion.ramp(frame, 78, motion.scale(46), motion.travel.easing),
-  });
-  const turn =
-    ((detourHeading - incomingHeading + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
-  return { detour, point, incomingHeading, detourHeading, turn };
-}
-
-/** Deterministic safe approach, braking hold, reversal and authored detour. */
 export function getConvoyJourneyFromInputAndFrame({
   frame,
   input,
   motion,
-}: Readonly<ConvoyJourneyOptions>): GetConvoyJourneyResult {
-  // ConvoyRouteDetour.schema requires exactly one blocked route.
-  const { detour, point, incomingHeading, detourHeading, turn } =
-    _getConvoyJourneyFromInputAndFrameDetourState({ frame, input, motion });
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: JourneyMotion;
+}>): ConvoyJourney {
+  const { approach, junctionAt, stopAt, detour } = _getWays(input);
+  const { contact, arrival, toStop, toJunction, toReception } = _getProgress({
+    frame,
+    motion,
+  });
+  const isOnDetour = toReception > 0;
+  const path = isOnDetour ? detour : approach;
+  const distance = isOnDetour
+    ? toReception * detour.length
+    : Motion.mix({ t: toJunction, from: toStop * stopAt, to: junctionAt });
   return {
-    heading:
-      frame >= 78
-        ? detourHeading
-        : incomingHeading +
-          turn * motion.ramp(frame, 72, motion.chip, motion.travel.easing),
-    x: 80 + point.x * 800,
-    y: 180 + point.y * 280,
-    phase: frame < 60 ? "approach" : frame < 78 ? "reverse" : "detour",
+    ...path.getPoint(distance),
+    pose: path.getPose(distance),
+    phase: _getPhase({ frame, arrival, isOnDetour }),
+    alternate: getSteadyProgress({
+      frame,
+      from: contact - 1,
+      to: contact - 1 + Math.min(motion.chip, LONGEST_LIGHTING),
+      easing: motion.reveal.easing,
+    }),
+    gate:
+      detour.length > 0
+        ? Math.max(0, (toReception - GATE_SHARE) / (1 - GATE_SHARE))
+        : 0,
   };
 }

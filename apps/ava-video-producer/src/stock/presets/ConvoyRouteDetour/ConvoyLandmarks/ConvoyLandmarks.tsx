@@ -1,51 +1,59 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConvoyOrdinal } from "../ConvoyOrdinal";
-import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
+import { getStagePoint } from "../getConvoyPath";
+import { useConvoyStrokes } from "../useConvoyStrokes";
 import { ArrivalGate } from "./ArrivalGate";
-import type { Input } from "../ConvoyRouteDetour.schema";
+import type { ConvoyPoint } from "../getConvoyPath";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
+type Props = {
+  /** The original road, which passes all three places. */
+  points: readonly ConvoyPoint[];
+  gate: number;
+  accent: string;
+};
 
-const LANDMARKS = ["depot", "destination", "junction"] as const;
+const LANDMARKS = ["depot", "junction", "destination"] as const;
 
-/** Numbered depot, receiving gate and branch junction match the label rail. */
+/** The three places, numbered in the order of the journey like the legend. */
 export function ConvoyLandmarks({
-  input,
-  frame,
+  points,
+  gate,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  // ConvoyRouteDetour.schema requires exactly one blocked route with at
-  // least four points.
-  const points = getConvoyRouteFromRole({ input, role: "blocked" }).points;
-  const destination = points.at(-1)!;
+  const strokes = useConvoyStrokes();
+  const places = [points[0], points[1], points[points.length - 1]].map(
+    getStagePoint,
+  );
+  const [depot, , destination] = places;
   return (
     <g>
-      {[points[0], destination, points[1]].map((point, index) => {
+      {places.map(({ x, y }, index) => {
         return (
           <ConvoyOrdinal
             key={LANDMARKS[index]}
             slotId={`landmarks.${index}`}
             fieldPath={["routes"]}
-            x={80 + point.x * 800}
-            y={180 + point.y * 280 + 44}
+            x={x}
+            y={y + 44}
             ordinal={index + 1}
             anchor="middle"
           />
         );
       })}
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
-          d: `M${80 + points[0].x * 800 - 20} ${180 + points[0].y * 280 - 22} v-20 l20 -15 l20 15 v20 Z`,
+          d: `M${depot.x - 20} ${depot.y - 22} v-20 l20 -15 l20 15 v20 Z`,
         }}
         profile={tokens.sketch.shape}
         fill={tokens.color.surface}
         stroke={tokens.color.accentAlt}
+        strokeWidth={strokes.house}
       />
-      <ArrivalGate destination={destination} frame={frame} accent={accent} />
+      <ArrivalGate {...destination} opening={gate} accent={accent} />
     </g>
   );
 }

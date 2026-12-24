@@ -1,55 +1,60 @@
+import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ConvoyLandmarks } from "../ConvoyLandmarks/ConvoyLandmarks";
 import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
-import { ConvoyMapObstruction } from "./ConvoyMapObstruction";
+import { useConvoyStrokes } from "../useConvoyStrokes";
+import { ConvoyClosure } from "./ConvoyClosure";
 import { ConvoyRoute } from "./ConvoyRoute";
 import type { Input } from "../ConvoyRouteDetour.schema";
+import type { ConvoyJourney } from "../getConvoyJourneyFromInputAndFrame";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
-  frame: number;
   accent: string;
+  journey: Pick<ConvoyJourney, "alternate" | "gate">;
 };
 
-/** Authored roads retain the closure even after the receiving gate opens. */
+/**
+ * Both authored roads with their places. The alternate one is quiet until the
+ * vehicle decides for it, and the closure stays whatever happens after.
+ */
 export function ConvoyMap({
   input,
-  frame,
   accent,
+  journey: { alternate, gate },
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  // ConvoyRouteDetour.schema requires exactly one blocked route with at
-  // least four points.
-  const points = getConvoyRouteFromRole({ input, role: "blocked" }).points;
-  const start = points[input.obstruction.segmentIndex];
-  const end = points[input.obstruction.segmentIndex + 1];
+  const { color, alpha } = GraphicThemeHooks.useGraphicTokens();
+  const strokes = useConvoyStrokes();
+  const blocked = getConvoyRouteFromRole({ input, role: "blocked" });
+  const { segmentIndex, kind } = input.obstruction;
   return (
     <g>
-      {input.routes.map((route, index) => {
-        return (
-          <ConvoyRoute
-            key={route.role}
-            frame={frame}
-            accent={accent}
-            tokens={tokens}
-            motion={motion}
-            scales={scales}
-            route={route}
-            index={index}
-          />
-        );
-      })}
-      <ConvoyMapObstruction
-        input={input}
-        frame={frame}
-        accent={accent}
-        tokens={tokens}
-        scales={scales}
-        start={start}
-        end={end}
+      <ConvoyRoute
+        route={blocked}
+        stroke={color.inactive}
+        strokeWidth={strokes.original}
       />
+      <ConvoyRoute
+        route={getConvoyRouteFromRole({ input, role: "detour" })}
+        stroke={accent}
+        strokeWidth={Motion.mix({
+          t: alternate,
+          from: strokes.quietAlternate,
+          to: strokes.alternate,
+        })}
+        strokeOpacity={Motion.mix({
+          t: alternate,
+          from: alpha.ghost,
+          to: 1,
+        })}
+      />
+      <ConvoyClosure
+        kind={kind}
+        start={blocked.points[segmentIndex]}
+        end={blocked.points[segmentIndex + 1]}
+      />
+      <ConvoyLandmarks points={blocked.points} gate={gate} accent={accent} />
     </g>
   );
 }

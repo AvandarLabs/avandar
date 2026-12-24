@@ -1,14 +1,14 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useConvoyStrokes } from "./useConvoyStrokes";
+import type { ConvoyJourney } from "./getConvoyJourneyFromInputAndFrame";
+import type { ConvoyPose } from "./getConvoyPath";
 import type { ReactNode } from "react";
 
 type Props = {
-  x: number;
-  y: number;
+  journey: Pick<ConvoyJourney, "x" | "y" | "pose" | "phase">;
   vehicle: "truck" | "cargo-bike";
   accent: string;
-  phase: string;
-  heading: number;
 };
 const VEHICLE_OUTLINES: { truck: number[][][]; "cargo-bike": number[][][] } = {
   truck: [
@@ -59,66 +59,73 @@ const VEHICLE_OUTLINES: { truck: number[][][]; "cargo-bike": number[][][] } = {
     ],
   ],
 };
-function _getRotatedPoint({
+
+/** Drops the rounding error a turn leaves behind once it is over. */
+function _getRounded(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+/** A point of the outline, drawn facing right, as the pose turns it. */
+function _getPosedPoint({
   x,
   y,
-  heading,
-}: Readonly<{ x: number; y: number; heading: number }>) {
+  pose: { facing, tilt },
+}: Readonly<{ x: number; y: number; pose: ConvoyPose }>) {
+  const turned = x * facing;
   return {
-    x: x * Math.cos(heading) - y * Math.sin(heading),
-    y: x * Math.sin(heading) + y * Math.cos(heading),
+    x: _getRounded(turned * Math.cos(tilt) - y * Math.sin(tilt)),
+    y: _getRounded(turned * Math.sin(tilt) + y * Math.cos(tilt)),
   };
 }
+
 function _buildBodyPath({
   vehicle,
-  heading,
-}: Readonly<Pick<Props, "vehicle" | "heading">>) {
-  const outlines = VEHICLE_OUTLINES[vehicle];
-  return outlines
+  pose,
+}: Readonly<{ vehicle: Props["vehicle"]; pose: ConvoyPose }>) {
+  return VEHICLE_OUTLINES[vehicle]
     .map((points) => {
       return points
         .map(([x, y], index) => {
-          const point = _getRotatedPoint({ x, y, heading });
+          const point = _getPosedPoint({ x, y, pose });
           return `${index ? "L" : "M"}${point.x} ${point.y}`;
         })
         .join(" ");
     })
     .join(" ");
 }
-/** Delivery silhouette turns with the supplied safe journey. */
+
+/** The delivery on its way, leaning with the road and never upside down. */
 export function ConvoyVehicle({
-  x,
-  y,
+  journey: { x, y, pose, phase },
   vehicle,
   accent,
-  phase,
-  heading,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokes = useConvoyStrokes();
+  const line = {
+    profile: tokens.sketch.shape,
+    stroke: accent,
+    strokeWidth: strokes.figure,
+  };
   return (
     <g
       data-vehicle={vehicle}
       data-phase={phase}
       transform={`translate(${x} ${y})`}
     >
-      <SketchedShape
-        shape={{ kind: "path", d: _buildBodyPath({ vehicle, heading }) }}
-        profile={tokens.sketch.shape}
+      <SteadyShape
+        {...line}
+        shape={{ kind: "path", d: _buildBodyPath({ vehicle, pose }) }}
         fill={tokens.color.surface}
-        stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
       />
       {[-14, 16].map((wheel) => {
-        const center = _getRotatedPoint({ x: wheel, y: 10, heading });
+        const center = _getPosedPoint({ x: wheel, y: 10, pose });
         return (
-          <SketchedShape
+          <SteadyShape
+            {...line}
             key={wheel}
             shape={{ kind: "circle", cx: center.x, cy: center.y, r: 6 }}
-            profile={tokens.sketch.shape}
             fill={tokens.color.ground}
-            stroke={accent}
-            strokeWidth={scales.stroke(tokens.stroke.default)}
           />
         );
       })}

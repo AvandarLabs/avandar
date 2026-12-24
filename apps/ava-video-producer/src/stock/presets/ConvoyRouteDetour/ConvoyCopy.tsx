@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 
 type Props = { input: Input; accent: string };
 
-const LOCATIONS = ["depot", "destination", "junction"] as const;
+const LOCATIONS = ["depot", "junction", "destination"] as const;
 
 /** Fixed label rails stay outside the complete authored road region. */
 export function ConvoyCopy({ input, accent }: Readonly<Props>): ReactNode {

@@ -13,13 +13,14 @@ function _getCaptionLabels({
   color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
 }>): CaptionLabel[] {
   const railLabels = (
-    ["depotLabel", "destinationLabel", "junctionLabel"] as const
+    ["depotLabel", "junctionLabel", "destinationLabel"] as const
   ).map((field, index): CaptionLabel => {
     return {
       text: input.locations[field],
       x: 65 + index * 300,
       y: 95,
       width: 245,
+      bottom: 146,
       fontSize: 14,
       color: color.text,
       fieldPath: ["locations", field],
@@ -31,6 +32,7 @@ function _getCaptionLabels({
       x: 40,
       y: 38,
       width: 880,
+      bottom: 78,
       fontSize: 16,
       color: color.text,
       fieldPath: ["scenarioCaption"],
