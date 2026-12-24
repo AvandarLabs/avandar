@@ -4,29 +4,38 @@ import type { ReactNode } from "react";
 
 type Props = {
   total: number;
-  accent: string;
+  totals: readonly number[];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 
-/** Renders the total with authored geometry. */
+/** Prints the cumulative landed price beside the basket's unit label. */
 export function MarketCheckoutTotal({
   total,
-  accent,
+  totals,
   tokens,
 }: Readonly<Props>): ReactNode {
+  const role = tokens.text.graphic.secondary;
+  const baseline = 504;
+  const top = 477;
   return (
     <MarketAmount
       role="secondary"
-      fit={{ slotId: "checkout.total", fieldPath: ["products"] }}
+      fit={{
+        slotId: "checkout.total",
+        fieldPath: ["products"],
+        envelopeTexts: totals.map(String),
+      }}
+      localBounds={{ x: 478, y: top, width: 61, height: 35 }}
     >
       <text
         data-total={total}
-        x={550}
-        y={521}
-        fill={accent}
-        fontFamily={tokens.text.graphic.secondary.fontFamily}
-        fontWeight={tokens.text.graphic.secondary.fontWeight}
-        fontSize={tokens.text.graphic.secondary.fontSize}
+        x={535}
+        y={baseline}
+        textAnchor="end"
+        fill={tokens.color.text}
+        fontFamily={role.fontFamily}
+        fontWeight={role.fontWeight}
+        fontSize={Math.min(role.fontSize, baseline - top - 1.5)}
       >
         {total}
       </text>

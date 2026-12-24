@@ -1,14 +1,20 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getShopperPoseFromInputAndFrame } from "./getShopperPoseFromInputAndFrame";
-import type { Input } from "./HouseholdMarketChoice.schema";
+import type { getMarketPayment, getMarketPicks } from "./getMarketSchedule";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
+type Props = {
+  picks: ReturnType<typeof getMarketPicks>;
+  payment: ReturnType<typeof getMarketPayment>;
+  frame: number;
+  accent: string;
+};
 /** A connected arm and hand make product selection and release physical. */
 export function MarketShopper({
-  input,
+  picks,
+  payment,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
@@ -17,13 +23,14 @@ export function MarketShopper({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { x, y, handX, handY } = getShopperPoseFromInputAndFrame({
     motion,
-    input,
+    picks,
+    offer: payment.offer,
     frame,
   });
   return (
     <g>
       <PersonGlyph x={x} y={y} size={32} color={accent} />
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
           d: `M${x} ${y} L${x - 12} ${handY + 8} L${handX} ${handY}`,
@@ -32,17 +39,17 @@ export function MarketShopper({
         data-market-arm
         fill="none"
         stroke={accent}
-        strokeWidth={scales.stroke(2.5)}
+        strokeWidth={Math.min(6, scales.stroke(tokens.stroke.default))}
         strokeLinecap="round"
       />
-      {frame < 108 ? (
-        <SketchedShape
-          shape={{ kind: "path", d: `M${x} ${y} L${x + 12} ${y + 10}` }}
+      {frame >= payment.offer && frame <= payment.departure ? (
+        <SteadyShape
+          shape={{ kind: "path", d: `M${x} ${y} L285 443 L282 513 L245 524` }}
           profile={tokens.sketch.shape}
           data-tender-arm
           fill="none"
           stroke={accent}
-          strokeWidth={scales.stroke(2.5)}
+          strokeWidth={Math.min(6, scales.stroke(tokens.stroke.default))}
         />
       ) : undefined}
       <circle data-market-hand cx={handX} cy={handY} r={3.5} fill={accent} />
