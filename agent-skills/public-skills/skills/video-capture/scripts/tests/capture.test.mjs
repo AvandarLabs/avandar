@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -153,6 +154,60 @@ describe("createCapture", () => {
     assert.equal(capture.segments.length, 1);
     assert.deepEqual(first, second);
     assert.deepEqual(second, third);
+  });
+});
+
+describe("the capture.mjs mode", () => {
+  it("can be pr, and is saved with the recording", () => {
+    withTempDir((root) => {
+      _installFakePlaywright(root);
+      const outDir = join(root, "out");
+      const scenePath = join(root, "scene.mjs");
+      writeFileSync(
+        scenePath,
+        'export const video = { name: "demo", mode: "pr" };\nexport default async function record(capture) { await capture.segment(capture.mode); }\n',
+      );
+      const missingTool = join(root, "missing-tool");
+
+      const { stderr } = _runCapture({
+        scenePath,
+        outDir,
+        cwd: root,
+        env: { FFMPEG: missingTool, FFPROBE: missingTool },
+      });
+
+      const [stageName] = existsSync(outDir) ? readdirSync(outDir) : [];
+      assert.ok(stageName, stderr);
+      const manifest = JSON.parse(
+        readFileSync(
+          join(outDir, stageName, "raw", "demo", "segments.json"),
+          "utf8",
+        ),
+      );
+      assert.equal(manifest.mode, "pr");
+      assert.equal(manifest.segments[0].name, "pr");
+    });
+  });
+
+  it("is one of the three that the usage text and the error list", () => {
+    withTempDir((root) => {
+      const scenePath = join(root, "scene.mjs");
+      writeFileSync(
+        scenePath,
+        'export const video = { name: "demo", mode: "loud" };\nexport default async function record() {}\n',
+      );
+      const { stdout } = spawnSync(process.execPath, [CAPTURE_SCRIPT, "-h"], {
+        encoding: "utf8",
+      });
+      const { status, stderr } = _runCapture({
+        scenePath,
+        outDir: join(root, "out"),
+        cwd: root,
+      });
+      assert.match(stdout, /--mode showcase\|bug\|pr\]/);
+      assert.equal(status, 1);
+      assert.match(stderr, /Unknown mode "loud".*showcase, bug, pr/);
+    });
   });
 });
 

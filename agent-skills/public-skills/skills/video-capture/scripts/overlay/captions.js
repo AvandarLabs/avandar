@@ -28,6 +28,28 @@ function _applyPlacement({ captionNode, placement, animate }) {
   _setBrowserTimeout(setEdge, 160);
 }
 
+/**
+ * The colors of the `pr` badges that say which side of the change is on
+ * screen, keyed by badge text in lower case: red for the old version, green or
+ * blue for the change, like a diff. Read by `_getBadgeColor`.
+ */
+const PR_BADGE_COLORS = {
+  before: TONES.problem,
+  "now works": TONES.fine,
+  changed: TONES.fine,
+  new: TONES.info,
+};
+
+/**
+ * Returns the color `_renderCaption` gives a `pr` badge and its caption's edge,
+ * or null for any other badge or mode, which keeps its own look.
+ */
+function _getBadgeColor(step) {
+  return VIDEO_CAPTURE_MODE === "pr" && step
+    ? (PR_BADGE_COLORS[step.trim().toLowerCase()] ?? null)
+    : null;
+}
+
 function _renderCaption(animate) {
   remove("caption");
   if (!currentCaption) {
@@ -39,6 +61,10 @@ function _renderCaption(animate) {
     className: "vc-caption",
     html: `${badge}${html}`,
   });
+  const badgeColor = _getBadgeColor(step);
+  if (badgeColor) {
+    captionNode.style.setProperty("--vc-badge", badgeColor);
+  }
   _tagNodes({ nodes: [captionNode], id: "caption" });
   _applyPlacement({
     captionNode,

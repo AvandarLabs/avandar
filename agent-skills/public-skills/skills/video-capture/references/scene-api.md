@@ -5,7 +5,7 @@ A scene file is an ES module next to where its outputs should go.
 ```js
 export const video = {
   name: "team-tasks-count-bug", // the mp4, SRT and review folder names
-  mode: "bug", // "showcase" (default) or "bug"; --mode overrides it
+  mode: "bug", // "showcase" (default), "bug" or "pr"; --mode overrides it
   viewport: { width: 1600, height: 1000 }, // the default
 };
 
@@ -30,11 +30,12 @@ export default async function record(capture, prepared) {
 | Member | What it does |
 | --- | --- |
 | `capture.segment(name, contextOptions?)` | Opens a recorded browser context with a fresh profile and returns a `shot`. `contextOptions` go to `browser.newContext()`, e.g. `storageState`, `locale`, `colorScheme`. Segments are joined in the order they end. Each needs a unique `name`, ignoring case |
-| `capture.mode` | `"showcase"` or `"bug"` |
+| `capture.mode` | `"showcase"`, `"bug"` or `"pr"` |
 | `capture.viewport` | The recording size |
 
 Use one segment per browser profile, for example "browser A" and "browser B"
-when a bug needs two users or a fresh browser.
+when a bug needs two users or a fresh browser, and one per version of the app in
+a `pr` video.
 
 ## `shot`
 
@@ -42,15 +43,15 @@ when a bug needs two users or a fresh browser.
 | --- | --- |
 | `shot.page` | The Playwright page, for navigation and locators |
 | `shot.start()` | Cuts everything recorded before this call |
-| `shot.caption(text, { step, position })` | Shows a caption. `**bold**` is allowed; everything else is escaped. `step` adds a badge (`"Step 2"`). `position` is the preferred edge, `"bottom"` (default) or `"top"`. The caption moves to the other edge when what is in focus is under it. `caption(null)` hides it |
+| `shot.caption(text, { step, position })` | Shows a caption. `**bold**` is allowed; everything else is escaped. `step` adds a badge (`"Step 2"`). In `pr`, the badges `"Before"`, `"Now works"`, `"Changed"` and `"New"` color the caption. `position` is the preferred edge, `"bottom"` (default) or `"top"`. The caption moves to the other edge when what is in focus is under it. `caption(null)` hides it |
 | `shot.click(locator, options?)` | Glides the cursor to the element, plays the click effect, clicks. `options` go to `locator.click()` (including `position` relative to the element's padding box). A target that stays covered fails before anything is drawn, unless you pass `force` |
 | `shot.type(locator, text, { delayMs })` | Clicks the field, then types at a readable pace (55 ms per key) |
 | `shot.moveTo(locator, options?)` | Glides the cursor onto an element without clicking, to point at it (honors `options.position`). The element may be disabled |
-| `shot.box(locator, label?, { tone, side, minWidth, id })` | Scrolls the element into view and boxes it (fails if still outside the viewport). Tones: `problem` (red), `fine` (green), `info` (blue). The default is `info` in showcase and `problem` in bug. `side` places the label: `right` (default), `left`, `top`, `bottom`. `minWidth` climbs from the element to an ancestor at least that wide, to box a whole toast when the locator found its text. Returns the id |
+| `shot.box(locator, label?, { tone, side, minWidth, id })` | Scrolls the element into view and boxes it (fails if still outside the viewport). Tones: `problem` (red), `fine` (green), `info` (blue). The default is `info` in showcase and pr, and `problem` in bug. `side` places the label: `right` (default), `left`, `top`, `bottom`. `minWidth` climbs from the element to an ancestor at least that wide, to box a whole toast when the locator found its text. Returns the id |
 | `shot.zoom(locator, { at, label, scale, tone, minWidth, id })` | Scrolls the element into view and shows a magnified copy whose top-left corner is at `at` (`{ x, y }` viewport pixels). Fails if the element stays outside the viewport, or if any of the frame or its label would be outside the picture; the error says which `at` values fit. The label sits 44 px above that corner, so `at.y` is at least 44 with one. `scale` defaults to 3 |
 | `shot.remove(id)` | Removes one box or zoom |
 | `shot.clear({ keep })` | Removes every box and zoom. The caption stays unless `keep` is `[]` |
-| `shot.card({ title, rows, points })` | Covers the frame with the closing card. `rows` is a list of `[label, text]` (bug: Steps, Expected, Actual). `points` is a list of strings (showcase summary). Hides the caption |
+| `shot.card({ title, rows, points })` | Covers the frame with the closing card. `rows` is a list of `[label, text]` (bug: Steps, Expected, Actual; pr: Fixed, Changed, Removed, New, Not shown). `points` is a list of strings (showcase summary). Hides the caption |
 | `shot.hold(seconds)` | Waits on camera |
 | `shot.gate(label, check)` | Runs `check()`, which returns a boolean or `{ ok, detail }`. A false result throws and no video is built. Logged with its detail |
 | `shot.snapshot(label)` | Saves a PNG to `out/shots/`, for debugging only |

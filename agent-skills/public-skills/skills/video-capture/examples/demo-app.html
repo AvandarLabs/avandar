@@ -113,8 +113,15 @@
     </footer>
     <script>
       // `?bug=1` makes completing a task forget to update the open count, so
-      // the bug example has a real defect to show.
-      const hasBug = new URLSearchParams(location.search).has("bug");
+      // the bug example has a real defect to show. `?version=old` has the same
+      // defect and no Clear completed button: it stands in for the app before
+      // the change that the pr example shows.
+      const params = new URLSearchParams(location.search);
+      const isOldVersion = params.get("version") === "old";
+      const hasBug = params.has("bug") || isOldVersion;
+      if (isOldVersion) {
+        document.querySelector("footer").remove();
+      }
       const tasks = document.getElementById("tasks");
       const openCount = document.getElementById("open-count");
 
@@ -152,7 +159,7 @@
           refreshCount();
         });
 
-      document.getElementById("clear-done").addEventListener("click", () => {
+      document.getElementById("clear-done")?.addEventListener("click", () => {
         tasks.querySelectorAll("li.done").forEach((item) => item.remove());
         refreshCount();
       });

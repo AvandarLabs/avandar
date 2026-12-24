@@ -2,7 +2,7 @@
 //
 // Injected with context.addInitScript, so it is rebuilt after every reload.
 // lib/overlay-script.mjs joins the files in this folder into one IIFE that
-// first declares VIDEO_CAPTURE_MODE ("showcase" or "bug") and inlines
+// first declares VIDEO_CAPTURE_MODE ("showcase", "bug" or "pr") and inlines
 // lib/placement.mjs, so chooseCaptionPlacement is in scope here. Everything is
 // drawn in one fixed, pointer-events:none layer above the app, including its
 // modal dialogs: the recorder captures it, and it never blocks a real click.
@@ -15,6 +15,13 @@ const Z_INDEX = 2147483646;
 const TONES = { problem: "#e03131", fine: "#2f9e44", info: "#1c7ed6" };
 const IS_BUG_MODE = VIDEO_CAPTURE_MODE === "bug";
 
+/** The style classes of every node, by mode. `pr` adds to showcase's look. */
+const MODE_CLASSES = {
+  showcase: "vc-showcase",
+  bug: "vc-bug",
+  pr: "vc-showcase vc-pr",
+};
+
 const STYLES = `
 .vc-layer{display:block;position:fixed;inset:0;width:auto;height:auto;margin:0;border:0;padding:0;overflow:visible;background:none;pointer-events:none;color:#fff;font-size:16px;line-height:1.4;text-align:left;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
@@ -24,6 +31,8 @@ const STYLES = `
 .vc-step{display:inline-block;margin-right:12px;border-radius:6px;padding:0 10px}
 .vc-showcase .vc-step{background:rgba(255,255,255,.16);font-weight:600;font-size:.8em;vertical-align:.08em;padding:2px 10px;border-radius:999px}
 .vc-bug .vc-step{background:#fab005;color:#111;font-weight:800}
+.vc-caption.vc-pr{border:4px solid var(--vc-badge,transparent);background:rgba(18,18,24,.86)}
+.vc-pr .vc-step{background:var(--vc-badge,rgba(255,255,255,.16));font-weight:700}
 .vc-box{position:fixed;border-radius:10px;animation:vc-enter .28s ease-out both}
 .vc-box.vc-bug{border:4px solid;box-shadow:0 0 0 4px rgba(255,255,255,.85)}
 .vc-box.vc-showcase{border:3px solid;border-radius:12px}
@@ -100,7 +109,7 @@ function _ensureRoot() {
 /** Adds a styled node for the current mode to the overlay layer. */
 function _createLayer({ className, styles = {}, html = "" }) {
   const node = document.createElement("div");
-  node.className = `${className} vc-${VIDEO_CAPTURE_MODE}`;
+  node.className = `${className} ${MODE_CLASSES[VIDEO_CAPTURE_MODE]}`;
   Object.assign(node.style, styles);
   node.innerHTML = html;
   _ensureRoot().appendChild(node);
