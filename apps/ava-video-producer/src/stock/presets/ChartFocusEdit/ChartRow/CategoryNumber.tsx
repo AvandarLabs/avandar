@@ -1,3 +1,4 @@
+import { getLetterSpacingFromTypeStyle } from "../../../graphics-common/getLetterSpacingFromTypeStyle";
 import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FIGURE_HEIGHT } from "../getChartLayoutFromInput";
@@ -23,6 +24,10 @@ export function CategoryNumber({
   size,
 }: Readonly<Props>): ReactNode {
   const { value } = GraphicThemeHooks.useGraphicTokens().text.graphic;
+  const letterSpacing = getLetterSpacingFromTypeStyle({
+    style: value,
+    fontSize: size,
+  });
   return (
     <MeasuredSvgText
       role="value"
@@ -30,6 +35,7 @@ export function CategoryNumber({
         slotId: `categories.${index}.value`,
         fieldPath: ["categories", index, "value"],
       }}
+      nativePresentation={{ letterSpacing }}
     >
       <text
         data-value-label={category.id}
@@ -39,6 +45,7 @@ export function CategoryNumber({
         fontSize={size}
         fontFamily={value.fontFamily}
         fontWeight={value.fontWeight}
+        letterSpacing={letterSpacing}
         textAnchor="start"
       >
         {category.value}

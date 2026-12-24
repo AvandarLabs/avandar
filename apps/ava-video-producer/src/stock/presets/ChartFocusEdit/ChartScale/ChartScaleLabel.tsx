@@ -1,3 +1,4 @@
+import { getLetterSpacingFromTypeStyle } from "../../../graphics-common/getLetterSpacingFromTypeStyle";
 import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
@@ -19,6 +20,10 @@ export function ChartScaleLabel({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const valueStyle = tokens.text.graphic.value;
+  const letterSpacing = getLetterSpacingFromTypeStyle({
+    style: valueStyle,
+    fontSize: size,
+  });
   return (
     <MeasuredSvgText
       role="value"
@@ -26,6 +31,7 @@ export function ChartScaleLabel({
         slotId: anchor === "end" ? "scale.max" : "scale.min",
         fieldPath: ["axisMaximum"],
       }}
+      nativePresentation={{ letterSpacing }}
     >
       <text
         x={x}
@@ -34,6 +40,7 @@ export function ChartScaleLabel({
         fontSize={size}
         fontFamily={valueStyle.fontFamily}
         fontWeight={valueStyle.fontWeight}
+        letterSpacing={letterSpacing}
         textAnchor={anchor}
       >
         {value}

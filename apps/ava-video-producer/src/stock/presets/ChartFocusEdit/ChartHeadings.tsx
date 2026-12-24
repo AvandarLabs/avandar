@@ -1,51 +1,55 @@
-import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ChartLabel } from "./chartLabels/ChartLabel";
 import type { Input } from "./ChartFocusEdit.schema";
-import type { ChartScene } from "./getChartSceneFromFrame";
 import type { ReactNode } from "react";
 
-type Props = { headings: Input["headings"]; scene: ChartScene };
+type Props = {
+  headings: Input["headings"];
+  /** Whether the chart is in its second state. */
+  isRefined: boolean;
+};
 
 /** The column of every heading. */
 const COLUMN = { x: 64, width: 832 };
-/** Fitted heading sizes, which `LabelInRoom` checks against measured widths. */
+/** The title and the state's name, each with its baseline and its room. */
+const TITLE = { ...COLUMN, y: 50, maxLines: 2, top: 14, bottom: 100 };
+const STATE = { ...COLUMN, y: 119, maxLines: 1, top: 100, bottom: 130 };
+/** The least size of the title. It keeps its lead when labels grow. */
 const TITLE_FONT_SIZE = 24;
-const STATE_FONT_SIZE = 14;
 
 /**
  * The title, and under it the name of the state the chart is in. The second
  * state's name takes the place of the first in one frame, because two texts
  * that fade across each other in one place cannot be read.
  */
-export function ChartHeadings({ headings, scene }: Readonly<Props>): ReactNode {
-  const { isRefined, arrival } = scene;
+export function ChartHeadings({
+  headings,
+  isRefined,
+}: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const state = isRefined ? "after" : "before";
   return (
     <g>
-      <LabelInRoom
-        {...COLUMN}
-        text={headings.title}
-        y={50}
-        fontSize={TITLE_FONT_SIZE}
-        maxLines={2}
-        bottom={100}
-        fit={{ slotId: "headings.title", fieldPath: ["headings", "title"] }}
+      <ChartLabel
+        room={{
+          ...TITLE,
+          text: headings.title,
+          fit: { slotId: "headings.title", fieldPath: ["headings", "title"] },
+        }}
+        leastSize={TITLE_FONT_SIZE}
       />
-      <g data-state-heading={state} opacity={isRefined ? arrival : 1}>
-        <LabelInRoom
+      <g data-state-heading={state}>
+        <ChartLabel
           key={state}
-          {...COLUMN}
-          text={headings[state]}
-          y={119}
-          fontSize={STATE_FONT_SIZE}
-          maxLines={1}
-          bottom={130}
-          color={isRefined ? color.text : color.textMuted}
-          fit={{
-            slotId: `headings.${state}`,
-            fieldPath: ["headings", state],
+          room={{
+            ...STATE,
+            text: headings[state],
+            fit: {
+              slotId: `headings.${state}`,
+              fieldPath: ["headings", state],
+            },
           }}
+          color={isRefined ? color.text : color.textMuted}
         />
       </g>
     </g>

@@ -3,7 +3,6 @@ import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
-import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getPaintedInkFromMarkup,
@@ -12,13 +11,13 @@ import {
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
-  makeClassicTheme,
   makePresetStage,
   type StageOptions,
 } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { ChartFocusEdit } from "../ChartFocusEdit";
 import { DEFAULT_INPUT, fixtures } from "../ChartFocusEdit.fixtures";
 import { inputSchema, type Input } from "../ChartFocusEdit.schema";
+import { CHART_THEMES } from "./chartThemes";
 
 const [, { input: MINIMUM }, { input: DENSE }, { input: CHANGED }] = fixtures;
 
@@ -93,6 +92,16 @@ export const INPUTS = {
     }),
     focusId: "row-1",
   },
+  // Two words that each fill a line, the first with a tail at its end.
+  "wrapped-wide": {
+    ...DEFAULT_INPUT,
+    categories: _makeCategories([
+      ["WWWWWWWWWWg WWWWWWWWWQ", 4],
+      ["Ink", 7],
+      ["Labels", 5],
+    ]),
+    focusId: "row-1",
+  },
   "nameless-focus": {
     ...DEFAULT_INPUT,
     categories: DEFAULT_INPUT.categories.map((category) => {
@@ -106,95 +115,11 @@ export const INPUTS = {
 /** Names one of the inputs above. */
 export type InputName = keyof typeof INPUTS;
 
-const TRACKED_THEMES = [
-  // Letter spacing on both text roles, and past the widest a theme can name.
-  makeClassicTheme({
-    name: "tracked-everywhere",
-    semantic: {
-      text: {
-        graphic: {
-          data: { letterSpacing: 0.4 },
-          value: { letterSpacing: 0.4 },
-        },
-      },
-    },
-  }),
-  makeClassicTheme({
-    name: "tracked-past-widest",
-    semantic: { text: { graphic: { data: { letterSpacing: 0.6 } } } },
-  }),
-  {
-    name: "tracked-and-tall-studio",
-    themeId: "figtree-studio",
-    patches: [
-      {
-        other: {
-          video: {
-            semantic: {
-              text: {
-                graphic: { data: { letterSpacing: 0.4, lineHeight: 3.5 } },
-              },
-            },
-          },
-        },
-      },
-    ],
-  },
-];
-
-/** A type step in a font with measured letters. */
-const LARGE_STUDIO_FIGURES = {
-  name: "large-studio-figures",
-  themeId: "inter-studio",
-  patches: [{ fontSizes: { xs: "96px" } }],
-};
-
 const STAGE = makePresetStage<Input>({
   presetId: "chart-focus-edit",
   Preset: ChartFocusEdit,
   inputSchema,
-  themes: [
-    ...makeStockTextExtremes({
-      fontSizeSteps: ["3xs", "xs"],
-      textRoles: ["value"],
-    }),
-    LARGE_STUDIO_FIGURES,
-    ...TRACKED_THEMES,
-    makeClassicTheme({
-      name: "light-ground",
-      semantic: {
-        color: { ground: "#ffffff", surface: "#eef2f5", line: "#b8c4cc" },
-      },
-    }),
-    makeClassicTheme({
-      name: "transparent-surfaces",
-      semantic: {
-        color: {
-          ground: "#0b121940",
-          surface: "#101e2840",
-          elevated: "#14263240",
-        },
-      },
-    }),
-    makeClassicTheme({
-      name: "no-guides",
-      semantic: { alpha: { guide: 0, dimmed: 0 } },
-    }),
-    // Outside the tempo's own range, where nothing may get out of order.
-    makeClassicTheme({
-      name: "tempo-0.5",
-      semantic: {
-        motion: { tempo: 0.5, staggerScale: 3, loopFade: { graphic: 30 } },
-      },
-    }),
-    // A tempo of 0 makes every duration endless, and 0 frames of it nothing
-    // a number stands for.
-    makeClassicTheme({ name: "tempo-0", semantic: { motion: { tempo: 0 } } }),
-    makeClassicTheme({
-      name: "tempo-0-together",
-      semantic: { motion: { tempo: 0, staggerScale: 0 } },
-    }),
-  ],
+  themes: CHART_THEMES,
 });
 
 /** The chart under each of its themes. */

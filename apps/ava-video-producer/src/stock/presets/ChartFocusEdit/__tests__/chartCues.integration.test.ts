@@ -11,20 +11,24 @@ import type { Input } from "../ChartFocusEdit.schema";
 
 const { before: BEFORE, after: AFTER } = INPUTS.default.headings;
 
-test("the whole chart is there on its cue and complete before anything moves", () => {
+test("every row of the chart is complete on its cue", () => {
   const input = INPUTS["long-rows"];
-  const readRows = (frame: number): number[] => {
-    return [
-      ...draw({ frame, input }).matchAll(
-        /data-chart-row="[^"]*" opacity="([^"]*)"/g,
-      ),
-    ].map(([, opacity]) => {
-      return Number(opacity);
+  const readOpacities = (frame: number): number[] => {
+    const { names, numbers, bars } = readFrame({ frame, input });
+    assert.equal(bars.size, names.length, `f${frame}`);
+    return [...names, ...numbers].map(({ text }) => {
+      return text.lines[0].opacity;
     });
   };
-  assert.deepEqual(readRows(11.75), [0, 0, 0, 0, 0]);
-  assert.ok(readRows(12)[0] > 0.1);
-  assert.deepEqual(readRows(33), [1, 1, 1, 1, 1]);
+  const complete = Array.from({ length: 10 }, () => {
+    return 1;
+  });
+  getFrames({ from: 12, to: 46 }).forEach((frame) => {
+    assert.deepEqual(readOpacities(frame), complete, `f${frame}`);
+  });
+  assert.deepEqual(readOpacities(11.75), []);
+  const settled = draw({ frame: 45, input });
+  assert.equal(draw({ frame: 12, input }), settled);
 });
 
 test("names and numbers leave at f46 and land at f72", () => {
@@ -50,7 +54,7 @@ test("names and numbers leave at f46 and land at f72", () => {
       assert.deepEqual(getBarOpacities(drawn), [1, 1, 1], `f${frame}`);
       assert.doesNotMatch(drawn.markup, /data-context/, `f${frame}`);
     });
-    assert.ok(getPointerOpacity(read(73)) > 0.2);
+    assert.equal(getPointerOpacity(read(73)), 1);
     const [paper, ink, labels] = getBarOpacities(read(74));
     assert.ok(paper < 1 && labels < 1);
     assert.equal(ink, 1);
@@ -80,10 +84,8 @@ test("direct labels alone select nothing, even when a focus is named", () => {
       if (frame < 73) {
         assert.deepEqual([before, after], [1, 0], `f${frame}`);
       } else {
-        assert.equal(before, 0, `f${frame}`);
-        assert.ok(after > 0.2, `f${frame}: ${after}`);
+        assert.deepEqual([before, after], [0, 1], `f${frame}`);
       }
-      assert.ok(frame < 90 || after === 1, `f${frame}: ${after}`);
     });
   });
 });

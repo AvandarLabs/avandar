@@ -1,25 +1,24 @@
 import { Motion } from "../../../../motion";
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
-import { FIGURE_HEIGHT, LABEL_GAP } from "../getChartLayoutFromInput";
+import { NAME_WIDTH } from "../chartLabels/useCategoryNames";
+import { LABEL_GAP } from "../getChartLayoutFromInput";
 import { getTrailingSpaceFromLayout } from "../getTrailingSpaceFromLayout";
 import { NameLaneGuide } from "./NameLaneGuide";
-import { NAME_FONT_SIZE, NAME_WIDTH, useCategoryName } from "./useCategoryName";
-import type { Input } from "../ChartFocusEdit.schema";
+import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  category: Input["categories"][number];
-  index: number;
-  hasGuide: boolean;
-  /** The middle of its bar. */
-  centerY: number;
+  /** The category it stands for. */
+  id: string;
+  /** The name, measured next to its bar. */
+  fitted: StockTextLayout;
   /** The left end of the bar. */
   zeroX: number;
   /** How far the name is on its way to the bar. */
   move: number;
-  /** How far the guide along the lane has appeared. */
-  guide: number;
+  /** Whether the guide along its old lane is there. */
+  hasGuide: boolean;
 };
 
 /** Where the outer lane starts that names stand in at first. */
@@ -31,19 +30,13 @@ const LANE_LEFT = 20;
  * in both places, so that they all move by the same distance.
  */
 export function CategoryName({
-  category,
-  index,
-  hasGuide,
-  centerY,
+  id,
+  fitted,
   zeroX,
   move,
-  guide,
+  hasGuide,
 }: Readonly<Props>): ReactNode {
-  const middleY = centerY + (FIGURE_HEIGHT * NAME_FONT_SIZE) / 2;
-  const fitted = useCategoryName({ category, index, zeroX, middleY });
-  if (!fitted) {
-    return null;
-  }
+  const middleY = fitted.slot.y;
   const rise = getLastBaselineRise(fitted);
   // The space after the last letter is part of a line, but nothing is painted
   // there, so it reaches past the place where the letters end.
@@ -57,15 +50,14 @@ export function CategoryName({
     <>
       {hasGuide ? (
         <NameLaneGuide
-          id={category.id}
+          id={id}
           left={LANE_LEFT}
           right={LANE_LEFT + NAME_WIDTH}
           y={middleY + rise / 2}
-          progress={guide}
         />
       ) : undefined}
       <g
-        data-category-label={category.id}
+        data-category-label={id}
         transform={`translate(${x} ${middleY - rise / 2})`}
       >
         {/* The moving group supplies the place of the fitted lines. */}

@@ -1,3 +1,4 @@
+import { useCategoryNames } from "../chartLabels/useCategoryNames";
 import { ChartRow } from "./ChartRow";
 import type { Input } from "../ChartFocusEdit.schema";
 import type { ChartLayout } from "../getChartLayoutFromInput";
@@ -21,9 +22,11 @@ export function ChartRows({
   scene,
   accent,
 }: Readonly<Props>): ReactNode {
+  const { categories } = input;
+  const names = useCategoryNames({ categories, layout });
   return (
     <>
-      {input.categories.map((category, index) => {
+      {categories.map((category, index) => {
         return (
           <ChartRow
             key={category.id}
@@ -31,6 +34,7 @@ export function ChartRows({
             index={index}
             input={input}
             row={layout.rows[index]}
+            fittedName={names[index]}
             zeroX={layout.plot.left}
             numberX={numberLefts[index]}
             numberSize={layout.numberSize}

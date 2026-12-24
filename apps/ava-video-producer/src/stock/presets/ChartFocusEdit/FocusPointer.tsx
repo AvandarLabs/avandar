@@ -10,8 +10,6 @@ type Props = {
   layout: ChartLayout;
   /** The focused name, measured in its place, or undefined without one. */
   fittedName: StockTextLayout | undefined;
-  /** How far the pointer has appeared. */
-  arrival: number;
 };
 
 /** The pointer, from the bar's corner and up. Its tip is lifted off the bar. */
@@ -26,7 +24,6 @@ export function FocusPointer({
   input,
   layout,
   fittedName,
-  arrival,
 }: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const focused = input.categories.findIndex(({ id }) => {
@@ -40,7 +37,7 @@ export function FocusPointer({
   const tipY = barTop - POINTER.lift;
   const topY = tipY - POINTER.height;
   return (
-    <g data-context={input.categories[focused].id} opacity={arrival}>
+    <g data-context={input.categories[focused].id}>
       <path
         d={`M${left} ${topY}H${left + POINTER.width}L${left + POINTER.width / 2} ${tipY}Z`}
         fill={color.text}

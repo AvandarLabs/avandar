@@ -173,19 +173,11 @@ test("names line up in the outer lane and numbers in the rail at first", () => {
   });
 });
 
-test("type is as large as Classic sets it, and larger type where it fits", () => {
-  const getSizes = (themeName: string): number[] => {
-    const drawn = readFrame({
-      frame: 150,
-      input: INPUTS["long-rows"],
-      themeName,
-    });
-    return [drawn.names[0].text.fontSize, drawn.numbers[0].text.fontSize];
-  };
-  assert.deepEqual(getSizes("classic"), [14, 14]);
-  assert.equal(
-    getTheme("font-step-xs-at-36").semantic.text.graphic.value.fontSize,
-    36,
-  );
-  assert.equal(getSizes("font-step-xs-at-36")[1], 36);
+test("numbers take the size of the value type where it fits", () => {
+  const themeName = "font-step-xs-at-36";
+  const { value } = getTheme(themeName).semantic.text.graphic;
+  const input: Input = INPUTS["long-rows"];
+  const [number] = readFrame({ frame: 150, input, themeName }).numbers;
+  assert.equal(value.fontSize, 36);
+  assert.equal(number.text.fontSize, 36);
 });

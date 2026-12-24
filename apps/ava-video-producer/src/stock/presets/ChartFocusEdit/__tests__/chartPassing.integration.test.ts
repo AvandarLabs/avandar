@@ -14,22 +14,24 @@ import type { Input } from "../ChartFocusEdit.schema";
 /** Every quarter frame of the move, where numbers pass the rules. */
 const MOVE = getFrames({ from: 45, to: 80, step: 0.25 });
 
-BUILT_IN_THEMES.concat("wildest-lines", "tracked-everywhere").forEach(
-  (themeName) => {
-    test(`numbers pass the rules without touching them under ${themeName}`, () => {
-      (["endpoints", "long-numbers", "long-rows"] as const).forEach(
-        (inputName) => {
-          const input: Input = INPUTS[inputName];
-          MOVE.forEach((frame) => {
-            const drawn = readFrame({ frame, input, themeName });
-            const name = `${inputName} f${frame}`;
-            assertTextsStandFree({ drawn, input, name });
-          });
-        },
-      );
-    });
-  },
-);
+BUILT_IN_THEMES.concat(
+  "wildest-lines",
+  "tracked-everywhere",
+  "tracked-studio-figures",
+).forEach((themeName) => {
+  test(`numbers pass the rules without touching them under ${themeName}`, () => {
+    (["default", "endpoints", "long-numbers", "long-rows"] as const).forEach(
+      (inputName) => {
+        const input: Input = INPUTS[inputName];
+        MOVE.forEach((frame) => {
+          const drawn = readFrame({ frame, input, themeName });
+          const name = `${inputName} f${frame}`;
+          assertTextsStandFree({ drawn, input, name });
+        });
+      },
+    );
+  });
+});
 
 test("numbers and names move sideways only, in one direction", () => {
   themeNames.forEach((themeName) => {

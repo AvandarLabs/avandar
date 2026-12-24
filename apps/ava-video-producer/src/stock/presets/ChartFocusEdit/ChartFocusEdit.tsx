@@ -1,5 +1,6 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ChartHeadings } from "./ChartHeadings";
+import { useFocusName } from "./chartLabels/useFocusName";
 import { ChartRows } from "./ChartRow/ChartRows";
 import { ChartScale } from "./ChartScale/ChartScale";
 import { FocusPointer } from "./FocusPointer";
@@ -13,7 +14,6 @@ import {
   getChartLayoutFromInput,
 } from "./getChartLayoutFromInput";
 import { getChartSceneFromFrame } from "./getChartSceneFromFrame";
-import { useFocusName } from "./useFocusName";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ChartFocusEdit.schema";
@@ -60,7 +60,7 @@ export function ChartFocusEdit({
   const hasPointer = input.treatment !== "direct-labels" && scene.isRefined;
   return (
     <g data-axis-maximum={input.axisMaximum}>
-      <ChartHeadings headings={input.headings} scene={scene} />
+      <ChartHeadings headings={input.headings} isRefined={scene.isRefined} />
       <ChartScale
         axisMaximum={input.axisMaximum}
         unitLabel={input.unitLabel}
@@ -72,20 +72,17 @@ export function ChartFocusEdit({
           focusName: hasPointer ? focusName : undefined,
         })}
       />
-      <ChartRows
-        input={input}
-        layout={layout}
-        numberLefts={lefts}
-        scene={scene}
-        accent={accent}
-      />
-      {hasPointer ? (
-        <FocusPointer
+      {scene.isOpen ? (
+        <ChartRows
           input={input}
           layout={layout}
-          fittedName={focusName}
-          arrival={scene.arrival}
+          numberLefts={lefts}
+          scene={scene}
+          accent={accent}
         />
+      ) : undefined}
+      {hasPointer ? (
+        <FocusPointer input={input} layout={layout} fittedName={focusName} />
       ) : undefined}
     </g>
   );

@@ -1,6 +1,7 @@
 import { CategoryBar } from "./CategoryBar";
 import { CategoryName } from "./CategoryName";
 import { CategoryNumber } from "./CategoryNumber";
+import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../ChartFocusEdit.schema";
 import type { ChartRowLayout } from "../getChartLayoutFromInput";
 import type { ChartScene } from "../getChartSceneFromFrame";
@@ -11,6 +12,8 @@ type Props = {
   index: number;
   input: Input;
   row: ChartRowLayout;
+  /** The measured name, or undefined when it does not fit. */
+  fittedName: StockTextLayout | undefined;
   /** The left end of every bar. */
   zeroX: number;
   /** The left edge of the row's number on this frame. */
@@ -29,6 +32,7 @@ export function ChartRow({
   index,
   input,
   row,
+  fittedName,
   zeroX,
   numberX,
   numberSize,
@@ -36,7 +40,7 @@ export function ChartRow({
   accent,
 }: Readonly<Props>): ReactNode {
   return (
-    <g data-chart-row={category.id} opacity={scene.rows[index]}>
+    <g data-chart-row={category.id}>
       <CategoryBar
         id={category.id}
         x={zeroX}
@@ -44,15 +48,15 @@ export function ChartRow({
         soften={category.id === input.focusId ? 0 : scene.soften}
         accent={accent}
       />
-      <CategoryName
-        category={category}
-        index={index}
-        hasGuide={input.showBeforeGuide}
-        centerY={row.centerY}
-        zeroX={zeroX}
-        move={scene.move}
-        guide={scene.guide}
-      />
+      {fittedName ? (
+        <CategoryName
+          id={category.id}
+          fitted={fittedName}
+          zeroX={zeroX}
+          move={scene.move}
+          hasGuide={scene.hasGuide}
+        />
+      ) : undefined}
       {input.showValueLabels ? (
         <CategoryNumber
           category={category}

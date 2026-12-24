@@ -10,23 +10,28 @@ export function getBarOpacities({ markup }: Readonly<ChartFrame>): number[] {
   });
 }
 
-/** How strongly a heading is painted, or 0 when it is not mounted. */
+/** How strongly a heading is painted, or 0 when it is not on the picture. */
 export function getHeadingOpacity({
   drawn,
   heading,
 }: Readonly<{ drawn: ChartFrame; heading: string }>): number {
-  const found = drawn.markup.match(
-    new RegExp(
-      `<g data-state-heading="[^"]*" opacity="([^"]*)"><text[^>]*aria-label="${heading}"`,
-    ),
-  );
-  assert.equal(drawn.markup.includes(heading), Boolean(found), heading);
-  return Number(found?.[1] ?? 0);
+  const found = drawn.texts.filter(({ label }) => {
+    return label === heading;
+  });
+  assert.equal(drawn.markup.includes(heading), found.length === 1, heading);
+  return found[0]?.lines[0].opacity ?? 0;
 }
 
-/** How strongly the pointer is painted, or 0 when it is not mounted. */
-export function getPointerOpacity({ markup }: Readonly<ChartFrame>): number {
-  return Number(
-    markup.match(/data-context="[^"]*" opacity="([^"]*)"/)?.[1] ?? 0,
+/** How strongly the pointer is painted, or 0 when it is not on the picture. */
+export function getPointerOpacity({ ink }: Readonly<ChartFrame>): number {
+  return Math.max(
+    0,
+    ...ink
+      .filter(({ data }) => {
+        return "data-context" in data;
+      })
+      .map(({ opacity }) => {
+        return opacity;
+      }),
   );
 }

@@ -6,37 +6,39 @@ import {
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ChartFocusEdit.schema";
 
-/** How far each step of the chart has come on one frame, from 0 to 1. */
+/**
+ * What the chart shows on one frame. Texts are either there or not, because
+ * one that fades in cannot be read on its cue. Shares go from 0 to 1.
+ */
 export type ChartScene = {
-  /** How far each row has appeared, from the top. */
-  rows: number[];
+  /** Whether the bars, names and numbers are there. */
+  isOpen: boolean;
   /** How far names and numbers are on their way to the bars. */
   move: number;
   /** How far the bars without focus have softened. */
   soften: number;
   /** How far the minor grid lines have stepped back. */
   recede: number;
-  /** How far the guide along the names' old lane has appeared. */
-  guide: number;
-  /** Whether the second heading has taken the place of the first. */
+  /** Whether the guide along the names' old lane is there. */
+  hasGuide: boolean;
+  /** Whether the second heading and the pointer are there. */
   isRefined: boolean;
-  /** How far the second heading and the pointer have appeared. */
-  arrival: number;
 };
 
 /** Progress of a step that is untouched before its cue, even by a fraction. */
 function _getStepProgress({
   frame,
   step,
-  easing,
-}: Readonly<{
-  frame: number;
-  step: ChartStep;
-  easing: (progress: number) => number;
-}>): number {
+  motion,
+}: Readonly<{ frame: number; step: ChartStep; motion: VideoMotion }>): number {
   return frame < step.cue
     ? 0
-    : getSteadyProgress({ frame, from: step.cue - 1, to: step.end, easing });
+    : getSteadyProgress({
+        frame,
+        from: step.cue - 1,
+        to: step.end,
+        easing: motion.travel.easing,
+      });
 }
 
 /**
@@ -53,34 +55,17 @@ export function getChartSceneFromFrame({
   input: Input;
   motion: VideoMotion;
 }>): ChartScene {
-  const schedule = getChartScheduleFromMotion({
-    motion,
-    numRows: input.categories.length,
-  });
+  const schedule = getChartScheduleFromMotion(motion);
   const isMoving = input.treatment !== "focus";
-  const [travel, reveal] = [motion.travel.easing, motion.reveal.easing];
-  const move = _getStepProgress({ frame, step: schedule.move, easing: travel });
-  const focus = _getStepProgress({
-    frame,
-    step: schedule.focus,
-    easing: travel,
-  });
-  const arrival = _getStepProgress({
-    frame,
-    step: schedule.arrival,
-    easing: reveal,
-  });
+  const move = _getStepProgress({ frame, step: schedule.move, motion });
+  const focus = _getStepProgress({ frame, step: schedule.focus, motion });
+  const firstChange = isMoving ? schedule.move : schedule.focus;
   return {
-    rows: schedule.rows.map((step) => {
-      return _getStepProgress({ frame, step, easing: reveal });
-    }),
+    isOpen: frame >= schedule.openingCue,
     move: isMoving ? move : 0,
     soften: input.treatment === "direct-labels" ? 0 : focus,
     recede: isMoving ? move : focus,
-    guide: isMoving
-      ? _getStepProgress({ frame, step: schedule.guide, easing: reveal })
-      : arrival,
+    hasGuide: input.showBeforeGuide && frame >= firstChange.cue,
     isRefined: frame >= schedule.focus.cue,
-    arrival,
   };
 }

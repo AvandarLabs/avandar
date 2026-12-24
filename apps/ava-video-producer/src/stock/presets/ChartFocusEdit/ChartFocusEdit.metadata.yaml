@@ -108,7 +108,7 @@ motionBeats:
         Show the second heading, soften the other bars and point at the selected
         one. Direct labels alone only change the heading.
   - startFrame: 107
-    endFrame: 166
+    endFrame: 167
     description:
       id: motionAtlas.chart-focus-edit.motionBeats.3
       message: Hold the refined chart on its unchanged scale.

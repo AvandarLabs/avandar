@@ -116,19 +116,18 @@ function _assertContextPlacement({
 }): void {
   const markup = _render({ frame: frame, input: input });
   const contexts = [
-    ...markup.matchAll(
-      /<g data-context="([^"]*)" opacity="([^"]*)">([\s\S]*?)<\/g>/g,
-    ),
+    ...markup.matchAll(/<g data-context="([^"]*)">([\s\S]*?)<\/g>/g),
   ];
   assert.equal(contexts.length, 1);
   assert.equal(contexts[0][1], input.focusId);
   const focused = input.categories.find(({ id }) => {
     return id === input.focusId;
   })!;
-  assert.ok(contexts[0][3].includes(`aria-label="${focused.label}"`));
-  assert.ok(!contexts[0][3].includes(input.headings.after));
-  assert.equal(Number(contexts[0][2]), 1);
-  const box = _contextBox(contexts[0][3]);
+  assert.ok(contexts[0][2].includes(`aria-label="${focused.label}"`));
+  assert.ok(!contexts[0][2].includes(input.headings.after));
+  // The pointer has its full strength from its first frame.
+  assert.doesNotMatch(contexts[0][0], /opacity/);
+  const box = _contextBox(contexts[0][2]);
   const bars = [...markup.matchAll(/<rect data-chart-bar="([^"]*)"[^>]*>/g)];
   const selected = bars.find((bar) => {
       return bar[1] === input.focusId;

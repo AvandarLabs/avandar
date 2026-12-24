@@ -19,33 +19,42 @@ import type { Input } from "../ChartFocusEdit.schema";
 
 const READABLE = 4.5;
 
-BUILT_IN_THEMES.concat("light-ground", "bright-muted").forEach((themeName) => {
-  test(`names and numbers stay readable under ${themeName}`, () => {
+const CONTRAST_THEMES = [
+  ...BUILT_IN_THEMES,
+  "light-ground",
+  "bright-muted",
+  "flat-reveal",
+];
+
+CONTRAST_THEMES.forEach((themeName) => {
+  test(`names, numbers and the second heading stay readable under ${themeName}`, () => {
     const { ground } = getTheme(themeName).semantic.color;
     (["default", "changed", "long-rows"] as const).forEach((inputName) => {
-      [45, 73, 90, 106, 150].forEach((frame) => {
+      [12, 45, 73, 73.25, 74, 77, 90, 106, 150].forEach((frame) => {
         const drawn = readFrame({
           frame,
           input: INPUTS[inputName],
           themeName,
         });
+        const { categories, headings } = INPUTS[inputName];
         const texts = drawn.texts.filter(({ label }) => {
           return (
             /^\d/.test(label) ||
-            INPUTS[inputName].categories.some(propEq("label", label))
+            label === headings.after ||
+            categories.some(propEq("label", label))
           );
         });
-        assert.ok(texts.length >= 6);
+        // Rows of a name and a number, then the pointer's name and heading.
+        const numArrived = frame < 73 ? 0 : 2;
+        assert.ok(texts.length >= 2 * categories.length + numArrived);
         texts.forEach(({ label, attributes, top, lines }) => {
-          // The name at the pointer is still fading in on its first frames.
-          const isArriving = frame === 73 && lines[0].opacity < 1;
           const contrast = getPaintedContrast({
             fill: attributes.fill ?? "#000000",
             opacity: lines[0].opacity,
             ground,
           });
           assert.ok(
-            isArriving || contrast >= READABLE,
+            contrast >= READABLE,
             `${inputName} f${frame}: ${label} at ${top} has ${contrast}`,
           );
         });
@@ -115,7 +124,7 @@ test("the pointer stands over the focused bar and gives its own name", () => {
 
 test("a focused category without a name keeps a bare pointer", () => {
   const drawn = readFrame({ frame: 150, input: INPUTS["nameless-focus"] });
-  assert.match(drawn.markup, /<g data-context="ink" opacity="1"><path/);
+  assert.match(drawn.markup, /<g data-context="ink"><path/);
   assert.doesNotMatch(
     drawn.markup.match(/<g data-context[\s\S]*?<\/g>/)![0],
     /<text/,
@@ -154,6 +163,27 @@ test("the guide marks the old lane below the names, and only when asked", () => 
         );
       },
     );
+  });
+});
+
+test("the guide shows on the cue of the first change and not before", () => {
+  const cues = { "long-rows": 46, "long-rows-focus": 73 };
+  Object.entries(cues).forEach(([inputName, cue]) => {
+    const input: Input = INPUTS[inputName as InputName];
+    ["classic", "flat-reveal"].forEach((themeName) => {
+      const [before, first, last] = [cue - 0.25, cue, 150].map((frame) => {
+        return readFrame({ frame, input, themeName })
+          .ink.filter(({ data }) => {
+            return "data-before-guide" in data;
+          })
+          .map(({ opacity }) => {
+            return opacity;
+          });
+      });
+      assert.deepEqual(before, [], `${inputName}: guide before f${cue}`);
+      assert.ok(first.length >= 5, `${inputName}: no guide on f${cue}`);
+      assert.deepEqual(first, last);
+    });
   });
 });
 

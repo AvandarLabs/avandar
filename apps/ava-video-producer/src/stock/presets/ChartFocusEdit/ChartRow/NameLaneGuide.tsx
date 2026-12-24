@@ -10,8 +10,6 @@ type Props = {
   right: number;
   /** The last baseline of the name. */
   y: number;
-  /** How far the guide has appeared. */
-  progress: number;
 };
 
 /** The space under a name's last baseline, clear of its tails. */
@@ -27,7 +25,6 @@ export function NameLaneGuide({
   left,
   right,
   y,
-  progress,
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -36,7 +33,7 @@ export function NameLaneGuide({
   // An author asked for this guide, so no theme makes it invisible.
   const strength = Math.max(tokens.alpha.dimmed, atomic.opacity["35"]);
   return (
-    <g data-before-guide={id} opacity={progress * strength}>
+    <g data-before-guide={id} opacity={strength}>
       <SteadyShape
         shape={{ kind: "line", x1: left, x2: right, y1: guideY, y2: guideY }}
         profile={tokens.sketch.shape}

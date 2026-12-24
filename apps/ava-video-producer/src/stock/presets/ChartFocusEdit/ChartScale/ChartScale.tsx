@@ -29,7 +29,7 @@ export function ChartScale({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useChartLine();
-  const { plot, scaleSize } = layout;
+  const { plot, scale } = layout;
   return (
     <g>
       <ChartScaleMinorGrid plot={plot} recede={recede} labels={labels} />
@@ -48,13 +48,13 @@ export function ChartScale({
         value={0}
         x={plot.left}
         anchor="start"
-        size={scaleSize}
+        size={scale.size}
       />
       <ChartScaleLabel
         value={axisMaximum}
-        x={plot.right}
+        x={plot.right + scale.trailing}
         anchor="end"
-        size={scaleSize}
+        size={scale.size}
       />
       <ChartUnitLabel text={unitLabel} plot={plot} />
     </g>

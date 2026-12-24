@@ -1,5 +1,5 @@
 import { prop } from "@avandar/utils";
-import { getNumberWidthFromRole } from "./getNumberWidthFromRole";
+import { getNumberSpanFromRole } from "./getNumberSpanFromRole";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { Input } from "./ChartFocusEdit.schema";
 
@@ -24,8 +24,12 @@ export type ChartLayout = {
   rows: ChartRowLayout[];
   /** The type size of every value. */
   numberSize: number;
-  /** The type size of both ends of the scale. */
-  scaleSize: number;
+  scale: {
+    /** The type size of both of its ends. */
+    size: number;
+    /** The space that is part of a number after its last figure. */
+    trailing: number;
+  };
 };
 
 /** The free space between a bar and its number, and a name and zero. */
@@ -102,7 +106,7 @@ export function getChartLayoutFromInput({
 }: Readonly<{ input: Input; role: ResolvedTypeStyle }>): ChartLayout {
   const { categories, axisMaximum, showValueLabels } = input;
   const shares = categories.map(({ value }) => {
-    return showValueLabels ? getNumberWidthFromRole({ value, role }) : 0;
+    return showValueLabels ? getNumberSpanFromRole({ value, role }).width : 0;
   });
   const widest = Math.max(...shares);
   const mostWidth = RAIL_X - PLOT.left - LABEL_GAP - LEAST_PLOT_WIDTH;
@@ -115,9 +119,14 @@ export function getChartLayoutFromInput({
     PLOT.width,
     RAIL_X - PLOT.left - LABEL_GAP - widest * numberSize,
   );
-  const scaleShare =
-    getNumberWidthFromRole({ value: 0, role }) +
-    getNumberWidthFromRole({ value: axisMaximum, role });
+  const [zero, maximum] = [0, axisMaximum].map((value) => {
+    return getNumberSpanFromRole({ value, role });
+  });
+  const scaleSize = Math.min(
+    role.fontSize,
+    SCALE_ROOM / FIGURE_HEIGHT,
+    (plotWidth - SCALE_GAP) / (zero.width + maximum.width),
+  );
   return {
     plot: { ...PLOT, right: PLOT.left + plotWidth },
     rows: categories.map(prop("value")).map((value, index) => {
@@ -130,10 +139,6 @@ export function getChartLayoutFromInput({
       });
     }),
     numberSize,
-    scaleSize: Math.min(
-      role.fontSize,
-      SCALE_ROOM / FIGURE_HEIGHT,
-      (plotWidth - SCALE_GAP) / scaleShare,
-    ),
+    scale: { size: scaleSize, trailing: maximum.trailing * scaleSize },
   };
 }

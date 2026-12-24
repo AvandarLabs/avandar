@@ -7,6 +7,7 @@ import {
   type Box,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import type { Input } from "../ChartFocusEdit.schema";
 import type { ChartFrame } from "./chartStage";
 
@@ -39,6 +40,29 @@ function _describe(piece: Readonly<Box & { label?: string }>): string {
   return `${name} at ${box.join(" ")}`;
 }
 
+/** No line of a wrapped label reaches into the next one. */
+function _assertLinesStandFree({
+  text,
+  name,
+}: Readonly<{ text: DrawnText; name: string }>): void {
+  const lines = text.lines.map((line) => {
+    return getLetterBoxFromDrawnText({
+      ...text,
+      ...line,
+      label: line.text ?? "",
+      text: line.text ?? "",
+      lines: [line],
+    });
+  });
+  lines.slice(1).forEach(({ top }, index) => {
+    const { bottom } = lines[index];
+    assert.ok(
+      bottom <= top,
+      `${name}: lines of ${text.label} overlap by ${bottom - top}`,
+    );
+  });
+}
+
 /** No word or number leaves the picture or meets a line, bar or other text. */
 export function assertTextsStandFree({ drawn, name }: Scene): void {
   const letters = drawn.texts
@@ -48,6 +72,9 @@ export function assertTextsStandFree({ drawn, name }: Scene): void {
     .map((text) => {
       return { ...getLetterBoxFromDrawnText(text), label: text.label };
     });
+  drawn.texts.forEach((text) => {
+    _assertLinesStandFree({ text, name });
+  });
   letters.forEach((text, index) => {
     assert.ok(
       isInside(text, STAGE),
