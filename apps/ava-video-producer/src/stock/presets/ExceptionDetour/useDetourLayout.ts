@@ -2,6 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { getDetourPath, JUNCTION, type DetourPath } from "./detourPath";
 import {
   CARD,
+  DOCKING_REACH,
   CASE_RADIUS,
   MAX_LINE,
   REFERENCE,
@@ -261,7 +262,10 @@ export function useDetourLayout(input: Readonly<Input>): DetourLayout {
       condition: labels.condition,
       lineWidth,
     }),
-    path: getDetourPath({ x: card.x, y: card.y + card.height / 2 }),
+    path: getDetourPath({
+      x: card.x - DOCKING_REACH,
+      y: card.y + card.height / 2,
+    }),
     side,
     lineWidth,
   };

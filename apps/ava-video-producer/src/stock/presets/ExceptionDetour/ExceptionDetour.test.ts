@@ -60,7 +60,8 @@ function _assertHeldCaseHorizontalPosition(
       }),
       name: "cx",
     }),
-    690,
+    // Its radius and the border's outer half short of the card at x 690.
+    681.5,
   );
 }
 
@@ -239,7 +240,7 @@ test("the complete exception-route label clears the uninterrupted detour curve o
       const route = _markedShape({ markup, marker: "exception-route" });
       // The whole branch, from the junction to the card's edge.
       const curve = route.match(
-        /d="M420 300 C[\d.]+ [\d.]+ 560 ([\d.]+) 690 \1"/u,
+        /d="M420 300 C[\d.]+ [\d.]+ 551.5 ([\d.]+) 681.5 \1"/u,
       );
       assert.ok(curve);
       assert.match(route, /fill="none"/u);

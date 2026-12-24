@@ -5,7 +5,7 @@ type Point = {
   y: number;
 };
 
-/** The branch from the junction to the exception's card. */
+/** The branch from the junction to where the case stands at the card. */
 export type DetourPath = readonly [
   start: Point,
   startControl: Point,
@@ -19,7 +19,7 @@ export const JUNCTION: Point = { x: 420, y: 300 };
 const BRANCH_ANGLE = 36;
 /** How far the branch keeps to that first direction. */
 const START_REACH = 110;
-/** How far before the card the branch has turned level. */
+/** How far before its end the branch has turned level. */
 const END_REACH = 130;
 /** Stretches the length of the branch is added up from. */
 const NUM_STRETCHES = 200;
@@ -35,7 +35,7 @@ function _mix({
   };
 }
 
-/** The branch as one curve that ends level at a point of the card. */
+/** The branch as one curve that ends level before the card. */
 export function getDetourPath(end: Readonly<Point>): DetourPath {
   const angle = (BRANCH_ANGLE * Math.PI) / 180;
   const side = Math.sign(end.y - JUNCTION.y);
@@ -101,11 +101,6 @@ function _getParameterFromLength({
     (stretchEnd - 1 + (target - lengths[stretchEnd - 1]) / stretch) /
     NUM_STRETCHES
   );
-}
-
-/** The share of the branch's length that ends some way before its end. */
-export function getShareBeforeEnd(path: DetourPath, distance: number): number {
-  return 1 - distance / _getLengthsFromPath(path)[NUM_STRETCHES];
 }
 
 /**

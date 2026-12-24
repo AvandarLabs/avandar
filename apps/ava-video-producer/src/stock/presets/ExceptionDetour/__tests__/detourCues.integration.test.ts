@@ -68,6 +68,9 @@ function _countUses({
 
 themeNames.forEach((themeName) => {
   test(`every input docks on f118 and names the case once under ${themeName}`, () => {
+    // A hand-drawn border strays by up to 1.5 units, a drawn one by none.
+    const isRough = ["rough-lines", "wildest-lines"].includes(themeName);
+    const least = isRough ? -1.5 : 0.25;
     getInputNames(themeName).forEach((name) => {
       const input = INPUTS[name];
       [115, 116, 117, 117.25, 117.5, 117.75, 118, 118.25, 122].forEach(
@@ -76,7 +79,7 @@ themeNames.forEach((themeName) => {
           const card = getPart(read, "data-exception-card")!;
           const gap = card.left - getPart(read, "data-moving-case")!.right;
           const where = `${name} f${frame}: ${gap}`;
-          assert.ok(frame < 118 ? gap >= 0.5 : gap <= -5, where);
+          assert.ok(frame < 118 ? gap > least : Math.abs(gap) <= 1.5, where);
           const named = getWords(read).filter(({ label }) => {
             return label === input.caseLabel;
           });

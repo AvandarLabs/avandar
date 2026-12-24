@@ -16,11 +16,10 @@ export const REFERENCE = {
   r: 7,
 };
 /**
- * How far short of the card's border the case's middle comes before contact:
- * its radius, the border's outer half and a gap that no hand-drawn border
- * closes. It docks from there on the contact frame itself.
+ * How far short of the card the case's middle stands once it touches it: its
+ * radius and the outer half of the card's border.
  */
-export const DOCKING_REACH = 11;
+export const DOCKING_REACH = CASE_RADIUS + 0.5;
 /** How far the gate's post reaches on either side of the route. */
 export const POST_REACH = 50;
 /**
@@ -28,7 +27,7 @@ export const POST_REACH = 50;
  * sides of them, so a theme's heaviest lines stop where those begin.
  */
 export const MAX_LINE = 10;
-/** The exception's card. Its left edge is where the branch ends. */
+/** The exception's card. The case touches its left edge. */
 export const CARD = {
   /** The left edge. */
   x: 690,

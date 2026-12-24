@@ -1,11 +1,13 @@
 /** Cues, the case's travel, its name and contact under every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { DEFAULT_INPUT } from "../ExceptionDetour.fixtures";
 import {
   draw,
+  getInputNames,
   getPart,
   getWords,
   INPUTS,
@@ -146,26 +148,114 @@ themeNames.forEach((themeName) => {
   });
 });
 
+themeNames.forEach((themeName) => {
+  test(`the case eases into the card under ${themeName}`, () => {
+    getInputNames(themeName).forEach((name) => {
+      const points = Array.from({ length: 19 }, (_, index) => {
+        const frame = 101 + index;
+        return readFrame({ frame, themeName, input: INPUTS[name] }).marker;
+      });
+      const steps = points.slice(1).map(({ x, y }, index) => {
+        return Math.hypot(x - points[index].x, y - points[index].y);
+      });
+      const [last, after] = steps.slice(-2);
+      const where = `${name}: ${steps.join(" ")}`;
+      assert.equal(after, 0, where);
+      // Slow enough to stop at once, and enough to see that it was apart.
+      assert.ok(last >= 1 && last <= 3.5, where);
+      steps.slice(1, -1).forEach((step, index) => {
+        // No step is longer than the one before, or cut off next to it.
+        assert.ok(step <= steps[index] + 0.02, `f${103 + index} ${where}`);
+        assert.ok(step >= 0.7 * steps[index], `f${103 + index} ${where}`);
+      });
+    });
+  });
+});
+
 /** The case's painted disc. */
 function _getCase(read: Readonly<DetourFrame>): Box {
   return getPart(read, "data-moving-case")!;
 }
 
+/** A point of a cubic curve given by its four points on one axis. */
+function _getCurvePoint({
+  points: [start, startControl, endControl, end],
+  share,
+}: Readonly<{ points: readonly number[]; share: number }>): number {
+  const rest = 1 - share;
+  return (
+    rest ** 3 * start +
+    3 * rest ** 2 * share * startControl +
+    3 * rest * share ** 2 * endControl +
+    share ** 3 * end
+  );
+}
+
+/** The outer edge of a hand-drawn card's border at the height of contact. */
+function _getBorderAtCase(read: Readonly<DetourFrame>): number {
+  // The trace is drawn after the card.
+  const [card] = read.markup
+    .split('data-exception-card="true"')[1]
+    .split("data-exception-route");
+  const { top, bottom } = getPart(read, "data-exception-card")!;
+  const height = (top + bottom) / 2;
+  const edges = getHandDrawnInkFromMarkup(card).flatMap(({ points, left }) => {
+    const lowest = Math.min(
+      ...points.map(({ x }) => {
+        return x;
+      }),
+    );
+    // Each side is drawn as a start and one curve, in two passes.
+    return points.flatMap((_, index) => {
+      const curve = points.slice(index, index + 4);
+      if (
+        index % 4 !== 0 ||
+        curve.some(({ x }) => {
+          return x > 750;
+        })
+      ) {
+        return [];
+      }
+      return Array.from({ length: 101 }, (_unused, step) => {
+        const share = step / 100;
+        const [x, y] = (["x", "y"] as const).map((axis) => {
+          const values = curve.map((point) => {
+            return point[axis];
+          });
+          return _getCurvePoint({ points: values, share });
+        });
+        return { x: x - (lowest - left), y };
+      })
+        .filter(({ y }) => {
+          return Math.abs(y - height) < 3;
+        })
+        .map(({ x }) => {
+          return x;
+        });
+    });
+  });
+  assert.ok(edges.length > 0);
+  return Math.min(...edges);
+}
+
 themeNames.forEach((themeName) => {
   test(`the case touches the card on f118 and never before under ${themeName}`, () => {
+    const isRough = ["rough-lines", "wildest-lines"].includes(themeName);
     getQuarterFrames({ from: 73, to: 117.75 }).forEach((frame) => {
       const read = _read({ frame, themeName });
       const card = getPart(read, "data-exception-card")!;
-      const gap = card.left - _getCase(read).right;
-      assert.ok(gap >= 0.5, `f${frame}: ${gap}`);
+      // A hand-drawn border strays a little to either side.
+      const left = isRough ? _getBorderAtCase(read) : card.left;
+      const gap = left - _getCase(read).right;
+      assert.ok(gap >= (isRough ? 0 : 0.25), `f${frame}: ${gap}`);
       assert.doesNotMatch(read.markup, /data-destination-focus/);
     });
     const contact = _read({ frame: 118, themeName });
     const card = getPart(contact, "data-exception-card")!;
-    const isRough = ["rough-lines", "wildest-lines"].includes(themeName);
-    // A hand-drawn border strays by up to 1.5 units.
-    const slack = isRough ? 2.1 : 0.5;
-    assert.ok(Math.abs(contact.marker.x - card.left) <= slack);
+    // The disc's own edge meets the border, which strays when hand-drawn.
+    const left = isRough ? _getBorderAtCase(contact) : card.left;
+    const gap = left - _getCase(contact).right;
+    assert.ok(Math.abs(gap) <= (isRough ? 1.5 : 1e-6), `${gap}`);
     assert.ok(contact.marker.y > card.top && contact.marker.y < card.bottom);
     assert.match(contact.markup, /data-destination-focus/);
     assert.deepEqual(_read({ frame: 149, themeName }).marker, contact.marker);
