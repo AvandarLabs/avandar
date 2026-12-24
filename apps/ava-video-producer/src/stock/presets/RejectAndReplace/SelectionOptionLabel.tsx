@@ -1,51 +1,39 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
-import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
-import { useTextFitCollector } from "../../textFit/useTextFitCollector";
+import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { LabelRoom } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
-type Props = {
-  text: string;
-  y: number;
-  width: number;
-  fontSize: number;
-  maxLines: number;
+type Props = Omit<LabelRoom, "x" | "anchor" | "fit"> & {
   color: string;
   fieldPath: readonly string[];
+  /** The card the label is measured in, where it comes to rest. */
   container: TextFitContainer;
 };
 
 /**
- * Measures each SelectionCopy label at the option's canvas anchor and paints
- * it inside the option group.
+ * Measures one label of a card where the card comes to rest and paints it
+ * inside the moving card.
  */
 export function SelectionOptionLabel({
   color,
   fieldPath,
   container,
-  ...label
+  ...room
 }: Readonly<Props>): ReactNode {
-  const collector = useTextFitCollector();
-  const { sketch, text } = GraphicThemeHooks.useGraphicTokens();
-  const slotId = fieldPath.join(".");
-  const slot = getWrappedSlotFromHint({
-    ...label,
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const fitted = useLabelInRoom({
+    ...room,
     x: container.left + container.width / 2,
-    role: text.graphic.data,
-    item: "reject-and-replace",
-    tokenPath: "text.graphic.data",
     anchor: "middle",
-    breakLongWords: true,
-    normalizeWhitespace: true,
-    hint: {
-      slotId,
+    fit: {
+      item: "reject-and-replace",
+      slotId: fieldPath.join("."),
       fieldPath,
       container,
       unsupportedGeometry: sketch.box.roughness ? "rough-box" : undefined,
     },
   });
-  const fitted = measureSlotForPaint({ collector, slot });
   return <PaintedFitText fitted={fitted} position={{ x: 0 }} color={color} />;
 }
