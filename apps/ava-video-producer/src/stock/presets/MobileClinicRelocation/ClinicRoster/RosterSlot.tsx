@@ -1,7 +1,9 @@
+import { getSlotNamePlace } from "./getNamePlaces";
 import { RosterName } from "./RosterName";
 import { ROSTER_COLUMNS, SLOT_SIZE } from "./rosterPlaces.constants";
 import { SlotBox } from "./SlotBox";
 import { TakenSlot } from "./TakenSlot";
+import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../MobileClinicRelocation.schema";
 import type { ReactNode } from "react";
 
@@ -15,13 +17,10 @@ type Props = {
   opacity: number;
   /** How far the bookings have come in. Undefined before they are known. */
   bookings: number | undefined;
+  /** The size of the names of all slots. */
+  nameSize: FitTextSize;
   accent: string;
 };
-
-const { markX, nameX } = ROSTER_COLUMNS.slots;
-/** Any name of a slot fits on two lines of this width. */
-const NAME_WIDTH = 181;
-const NAME_SIZE = 14;
 
 /**
  * One slot in a row of its own. A slot that someone has gets its number as
@@ -35,9 +34,10 @@ export function RosterSlot({
   isTaken,
   opacity,
   bookings,
+  nameSize,
   accent,
 }: Readonly<Props>): ReactNode {
-  const place = { x: markX, y };
+  const place = { x: ROSTER_COLUMNS.slots.markX, y };
   return (
     <g opacity={opacity}>
       <g data-slot-id={id} data-occupied={isTaken}>
@@ -51,15 +51,8 @@ export function RosterSlot({
         ) : undefined}
       </g>
       <RosterName
-        {...{ y, pitch }}
-        text={label}
-        x={nameX}
-        width={NAME_WIDTH}
-        fontSize={NAME_SIZE}
-        fit={{
-          slotId: `slots.${index}.label`,
-          fieldPath: ["slots", index, "label"],
-        }}
+        place={getSlotNamePlace({ index, label, y, pitch })}
+        fontSize={nameSize}
       />
     </g>
   );

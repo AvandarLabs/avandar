@@ -1,7 +1,9 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClinicShape } from "../ClinicShape";
 import { useClinicLine } from "../useClinicLine";
-import { LedgerTotal, type TotalName } from "./LedgerTotal";
+import { LedgerTotal } from "./LedgerTotal";
+import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
+import type { TotalName } from "./getTotalRoom";
 import type { ReactNode } from "react";
 
 /** One total, or one part of a total with the mark it has in the roster. */
@@ -20,6 +22,8 @@ type Props = {
   parts: ReadonlyArray<
     LedgerEntry & { renderMark: (place: { x: number; y: number }) => ReactNode }
   >;
+  /** The size of the words of all totals. */
+  wordsSize: FitTextSize;
 };
 
 /** From one figure's baseline to the next. Three lines of words fit. */
@@ -35,9 +39,9 @@ export function LedgerGroup({
   y,
   total,
   parts,
+  wordsSize,
 }: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
-  const line = useClinicLine("tree");
   const rows = parts.map((part, index) => {
     const baseline = y + (index + 1) * PITCH;
     return { ...part, baseline, middle: baseline - FIGURE_RISE };
@@ -47,7 +51,7 @@ export function LedgerGroup({
   });
   return (
     <g>
-      <LedgerTotal {...{ ...total, counts, y }} isPart={false} />
+      <LedgerTotal {...{ ...total, counts, y, wordsSize }} isPart={false} />
       <g data-ledger-tree={counts}>
         <ClinicShape
           shape={{
@@ -55,7 +59,7 @@ export function LedgerGroup({
             d: `M${TREE.x} ${y + TREE.fall} ${branches.join(" ")}`,
           }}
           stroke={color.inactive}
-          strokeWidth={line}
+          strokeWidth={useClinicLine("tree")}
         />
       </g>
       {rows.map(({ name, label, value, baseline, middle, renderMark }) => {
@@ -65,7 +69,7 @@ export function LedgerGroup({
               {renderMark({ x: TREE.markX, y: middle })}
             </g>
             <LedgerTotal
-              {...{ name, label, value, counts }}
+              {...{ name, label, value, counts, wordsSize }}
               y={baseline}
               isPart
             />

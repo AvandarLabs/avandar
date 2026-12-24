@@ -159,6 +159,44 @@ export const INPUTS = {
 /** Names one of the inputs above. */
 export type InputName = keyof typeof INPUTS;
 
+/** The letters that a name is widest in. */
+export const WIDE_LETTERS = ["W", "@"];
+
+/** Two sites named in one letter, as wide as names get. */
+export function makeInputWithWideNames({
+  route,
+  letter,
+}: Readonly<{ route: readonly [Place, Place]; letter: string }>): Input {
+  const input = makeInputWithSites(route);
+  return {
+    ...input,
+    sites: input.sites.map((site, index) => {
+      return { ...site, label: `${letter.repeat(21)}${ENDINGS[index]}` };
+    }),
+  };
+}
+
+/**
+ * Level and almost level roads as short as they may be, from the top of the
+ * map to its foot, in both directions.
+ */
+export const LEVEL_ROUTES: Array<readonly [Place, Place]> = [
+  0.15, 0.3, 0.5, 0.7, 0.79, 0.81, 0.85,
+].flatMap((y) => {
+  return [0, 0.03, 0.049, 0.06]
+    .filter((climb) => {
+      return y + climb <= 0.85;
+    })
+    .flatMap((climb) => {
+      const length = Math.sqrt(0.16 - climb ** 2) + 1e-6;
+      return [0.15, 0.44].flatMap((x) => {
+        const left = { x, y };
+        const right = { x: x + length, y: y + climb };
+        return [[left, right] as const, [right, left] as const];
+      });
+    });
+});
+
 const EDGES = [0.15, 0.85];
 
 /** Every two corners of the map, in both directions, and routes on an edge. */
@@ -177,9 +215,18 @@ export const ROUTES: Array<readonly [Place, Place]> = [
   }).filter(([first, second]) => {
     return first.x !== second.x || first.y !== second.y;
   }),
-  // As close as two sites may be, side by side and one over the other.
+  // As close as two sites may be, side by side, almost side by side and one
+  // over the other.
   ...(
     [
+      [
+        { x: 0.15, y: 0.5 },
+        { x: 0.55, y: 0.5 },
+      ],
+      [
+        { x: 0.44, y: 0.62 },
+        { x: 0.84, y: 0.65 },
+      ],
       [
         { x: 0.29, y: 0.5 },
         { x: 0.7, y: 0.5 },
@@ -199,7 +246,7 @@ export function isDrawable({
   themeName,
   inputName,
 }: Readonly<{ themeName: string; inputName: InputName }>): boolean {
-  const isMeasured = /-studio$|inter-studio/.test(themeName);
+  const isMeasured = /studio/.test(themeName);
   const hasCharacters = /-characters/.test(inputName);
   return !(isMeasured && hasCharacters);
 }

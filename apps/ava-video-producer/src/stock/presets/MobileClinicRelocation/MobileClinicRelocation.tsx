@@ -25,8 +25,12 @@ export function MobileClinicRelocation({
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const { ghost } = GraphicThemeHooks.useGraphicTokens().alpha;
   const layout = getClinicLayoutFromInput(input);
-  const scene = getClinicSceneFromFrame({ frame, motion, layout });
+  const scene = getClinicSceneFromFrame({
+    ...{ frame, motion, layout },
+    trace: ghost,
+  });
   return (
     <g>
       <g opacity={scene.setting}>

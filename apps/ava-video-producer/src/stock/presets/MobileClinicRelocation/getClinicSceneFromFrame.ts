@@ -27,6 +27,8 @@ export type ClinicScene = {
   /** How much of the globe is left. */
   globe: number;
   clinic: ClinicPose;
+  /** How far people have stepped from where they wait into their rows. */
+  seated: number;
   /** How far the bookings have come in. Undefined until the clinic docks. */
   bookings: number | undefined;
   /** How strong each pair is emphasized. Undefined while it is not. */
@@ -35,19 +37,35 @@ export type ClinicScene = {
 };
 
 type SceneMotion = ScheduleMotion &
-  Pick<VideoMotion, "travel" | "entrance" | "exit" | "depart">;
+  Pick<VideoMotion, "travel" | "entrance" | "exit" | "depart" | "loopEnvelope">;
 
-type Moment = Readonly<{ frame: number; motion: SceneMotion }>;
+type Moment = Readonly<{
+  frame: number;
+  motion: SceneMotion;
+  /** How strong the theme draws what is only a trace, from 0 to 1. */
+  trace: number;
+}>;
 
-/** What something shows on the frame of its cue at least. */
-const FAINTEST = 0.25;
+/** The length of the clip, whose ends fade over everything in it. */
+const CLIP_LENGTH = 180;
+/** Anything fainter is not seen, however faint a theme draws its traces. */
+const LEAST_SEEN = 0.2;
+
+/**
+ * What something shows from the frame of its cue on at least, so that it is
+ * seen on that very frame: a trace, through what the clip fades in itself.
+ */
+function _getFaintest({ frame, motion, trace }: Moment): number {
+  const envelope = motion.loopEnvelope(frame, CLIP_LENGTH);
+  return Math.min(1, Math.max(LEAST_SEEN, trace) / envelope);
+}
 
 /** Opacity from the frame of a cue on. Undefined before it. */
 function _getShown({
-  frame,
-  motion,
   cue: { at, length },
+  ...moment
 }: Moment & Readonly<{ cue: ClinicCue }>): number | undefined {
+  const { frame, motion } = moment;
   if (frame < at) {
     return undefined;
   }
@@ -55,23 +73,22 @@ function _getShown({
   const from = at - 1;
   const { easing } = motion.reveal;
   const shown = getSteadyProgress({ frame, from, to: from + length, easing });
-  return Math.max(FAINTEST, shown);
+  return Math.max(_getFaintest(moment), shown);
 }
 
 function _getHighlight({
-  frame,
-  motion,
   window: { at, gone, blink },
+  ...moment
 }: Moment & Readonly<{ window: HighlightWindow }>): number | undefined {
-  const cue = { at, length: blink };
-  const shown = _getShown({ frame, motion, cue });
+  const { frame, motion } = moment;
+  const shown = _getShown({ ...moment, cue: { at, length: blink } });
   if (shown === undefined || frame >= gone) {
     return undefined;
   }
   const { easing } = motion.depart;
   const from = gone - blink;
   const left = 1 - getSteadyProgress({ frame, from, to: gone, easing });
-  return Math.max(FAINTEST, Math.min(shown, left));
+  return Math.max(_getFaintest(moment), Math.min(shown, left));
 }
 
 function _getClinicPose({
@@ -79,7 +96,7 @@ function _getClinicPose({
   motion,
   schedule: { fold, drive, open },
   sites: [start, end],
-}: Moment &
+}: Omit<Moment, "trace"> &
   Readonly<{
     schedule: ClinicSchedule;
     sites: ClinicLayout["sites"];
@@ -98,15 +115,15 @@ function _getClinicPose({
 
 /**
  * The moving clinic on one frame, for `MobileClinicRelocation`. The awning,
- * the header line and the tags take their cue from the end of the drive, so
- * nothing opens and nobody is booked before the clinic has docked, under any
- * theme.
+ * the header line, the tags and the people with a slot take their cue from the
+ * end of the drive, so nothing opens and nobody is booked before the clinic has
+ * docked, under any theme.
  */
 export function getClinicSceneFromFrame({
-  frame,
-  motion,
   layout,
+  ...moment
 }: Moment & Readonly<{ layout: ClinicLayout }>): ClinicScene {
+  const { frame, motion } = moment;
   const { sites, roster } = layout;
   const schedule = getClinicScheduleFromMotion({
     motion,
@@ -115,16 +132,21 @@ export function getClinicSceneFromFrame({
   });
   const { easing } = motion.exit;
   return {
-    setting: _getShown({ frame, motion, cue: schedule.setting }) ?? 0,
+    setting: _getShown({ ...moment, cue: schedule.setting }) ?? 0,
     rows: schedule.rows.map((cue) => {
-      return _getShown({ frame, motion, cue }) ?? 0;
+      return _getShown({ ...moment, cue }) ?? 0;
     }),
     globe: 1 - getSteadyProgress({ frame, ...schedule.globe, easing }),
     clinic: _getClinicPose({ frame, motion, schedule, sites }),
-    bookings: _getShown({ frame, motion, cue: schedule.bookings }),
-    highlights: schedule.highlights.map((window) => {
-      return _getHighlight({ frame, motion, window });
+    seated: getSteadyProgress({
+      frame,
+      ...schedule.open,
+      easing: motion.travel.easing,
     }),
-    totals: _getShown({ frame, motion, cue: schedule.totals }),
+    bookings: _getShown({ ...moment, cue: schedule.bookings }),
+    highlights: schedule.highlights.map((window) => {
+      return _getHighlight({ ...moment, window });
+    }),
+    totals: _getShown({ ...moment, cue: schedule.totals }),
   };
 }

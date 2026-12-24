@@ -1,6 +1,7 @@
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LedgerGroup } from "./LedgerGroup";
+import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../MobileClinicRelocation.schema";
 import type { ReactNode } from "react";
 
@@ -10,6 +11,8 @@ type Props = {
   numBooked: number;
   /** The first baseline. */
   y: number;
+  /** The size of the words of all totals. */
+  wordsSize: FitTextSize;
   accent: string;
 };
 
@@ -22,6 +25,7 @@ export function PeopleTotals({
   numPeople,
   numBooked,
   y,
+  wordsSize,
   accent,
 }: Readonly<Props>): ReactNode {
   const { highlight } = GraphicThemeHooks.useGraphicTokens().color;
@@ -33,7 +37,7 @@ export function PeopleTotals({
   return (
     <LedgerGroup
       counts="people"
-      y={y}
+      {...{ y, wordsSize }}
       total={{ name: "people", label: copy.people, value: String(numPeople) }}
       parts={[
         {

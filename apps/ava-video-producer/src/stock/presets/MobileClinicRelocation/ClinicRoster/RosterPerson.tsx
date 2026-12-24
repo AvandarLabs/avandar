@@ -1,8 +1,10 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPersonNamePlace } from "./getNamePlaces";
 import { PersonTag } from "./PersonTag";
 import { RosterFigure } from "./RosterFigure";
 import { RosterName } from "./RosterName";
 import { ROSTER_COLUMNS } from "./rosterPlaces.constants";
+import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { RosterColumn } from "../getClinicLayoutFromInput";
 import type { Input } from "../MobileClinicRelocation.schema";
 import type { ReactNode } from "react";
@@ -19,12 +21,10 @@ type Props = {
   opacity: number;
   /** How far the bookings have come in. Undefined before they are known. */
   bookings: number | undefined;
+  /** The size of the names of all people. */
+  nameSize: FitTextSize;
   accent: string;
 };
-
-/** Any name of a person fits on two lines of this width. */
-const NAME_WIDTH = 187;
-const NAME_SIZE = 12;
 
 /**
  * One person. Once the clinic is there, people with a slot take its number
@@ -33,9 +33,8 @@ const NAME_SIZE = 12;
  */
 export function RosterPerson(props: Readonly<Props>): ReactNode {
   const { person, index, slotNumber, column, y, pitch, bookings } = props;
-  const { opacity, accent } = props;
+  const { opacity, nameSize, accent } = props;
   const { highlight } = GraphicThemeHooks.useGraphicTokens().color;
-  const { markX, nameX } = ROSTER_COLUMNS[column];
   const { id, label, slotId } = person;
   return (
     <g
@@ -53,20 +52,13 @@ export function RosterPerson(props: Readonly<Props>): ReactNode {
       <g data-person-glyph={id}>
         <RosterFigure
           {...{ y, bookings }}
-          x={markX}
+          x={ROSTER_COLUMNS[column].markX}
           status={slotId === null ? highlight : accent}
         />
       </g>
       <RosterName
-        {...{ y, pitch }}
-        text={label}
-        x={nameX}
-        width={NAME_WIDTH}
-        fontSize={NAME_SIZE}
-        fit={{
-          slotId: `people.${index}.label`,
-          fieldPath: ["people", index, "label"],
-        }}
+        place={getPersonNamePlace({ index, label, column, y, pitch })}
+        fontSize={nameSize}
       />
     </g>
   );

@@ -1,6 +1,8 @@
 import { ClinicRoute } from "./ClinicRoute/ClinicRoute";
 import { ClinicSite } from "./ClinicSite";
+import { useClinicTextSize } from "./ClinicText/useClinicTextSize";
 import { ClinicVehicle } from "./ClinicVehicle/ClinicVehicle";
+import { getSiteNameRoom, SITE_NAME_SIZE } from "./getSiteNameRoom";
 import type { ClinicLayout } from "./getClinicLayoutFromInput";
 import type { ClinicPose } from "./getClinicSceneFromFrame";
 import type { Input } from "./MobileClinicRelocation.schema";
@@ -20,6 +22,15 @@ export function ClinicMap({
   clinic,
   accent,
 }: Readonly<Props>): ReactNode {
+  const nameSize = useClinicTextSize({
+    usualSize: SITE_NAME_SIZE,
+    getRooms: (fontSize) => {
+      return sites.map(({ label }, index) => {
+        const place = places[index].name;
+        return getSiteNameRoom({ label, index, place, fontSize });
+      });
+    },
+  });
   return (
     <g>
       <ClinicRoute sites={places} />
@@ -27,7 +38,7 @@ export function ClinicMap({
         return (
           <ClinicSite
             key={site.id}
-            {...{ site, index, accent }}
+            {...{ site, index, nameSize, accent }}
             place={places[index]}
           />
         );

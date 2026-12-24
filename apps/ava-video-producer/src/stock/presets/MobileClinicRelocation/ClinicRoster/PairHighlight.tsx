@@ -1,4 +1,5 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useBandOpacity } from "../clinicColors/useBandOpacity";
 import { ClinicShape } from "../ClinicShape";
 import { useClinicLine } from "../useClinicLine";
 import {
@@ -22,6 +23,11 @@ type Props = {
 const DISTANCE = 3;
 /** What stays free between the grounds of two rows. */
 const BAND_GAP = 4;
+/** The ground of a pair, from past the ring of its slot to the right end. */
+const BAND = {
+  x: ROSTER_EDGES.left - 2 * DISTANCE,
+  width: ROSTER_EDGES.right - ROSTER_EDGES.left + 2 * DISTANCE,
+};
 
 /** Both tags of a pair, each by its place and the side of its ring. */
 const RINGS = [
@@ -43,22 +49,21 @@ export function PairHighlight({
   opacity,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { alpha, color, corner } = GraphicThemeHooks.useGraphicTokens();
+  const { color, corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const line = useClinicLine("ring");
-  const { left, right } = ROSTER_EDGES;
+  const tint = useBandOpacity(accent);
   const height = pitch - BAND_GAP;
   return (
     <g data-highlight={slotId} opacity={opacity}>
       <rect
         data-band="pair"
-        x={left - 2 * DISTANCE}
+        {...BAND}
         y={y - height / 2}
-        width={right - left + 2 * DISTANCE}
         height={height}
         rx={scales.corner(corner.chip)}
         fill={accent}
-        fillOpacity={scales.wash(alpha.tint)}
+        fillOpacity={tint}
       />
       {RINGS.map(({ part, x, size }) => {
         return (

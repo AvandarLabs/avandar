@@ -1,8 +1,16 @@
 import { propEq } from "@avandar/utils";
+import {
+  getSitePlacesFromSites,
+  type SitePlace,
+} from "./getSitePlacesFromSites";
 import type { Input } from "./MobileClinicRelocation.schema";
 
-/** A site's pin on the map, and on which side of it its name stands. */
-export type SitePlace = { x: number; y: number; isNameAbove: boolean };
+/** Where someone with a slot stands until it is known whose slot is whose. */
+type WaitingPlace = {
+  /** The row of the roster they come in with. */
+  row: number;
+  y: number;
+};
 
 /** One person with a slot. */
 export type Booking = {
@@ -13,6 +21,7 @@ export type Booking = {
   slotId: string;
   /** What the tags of the slot and the person both say. */
   number: number;
+  waiting: WaitingPlace;
 };
 
 /** One person without a slot. */
@@ -55,23 +64,46 @@ const GROUP_GAP = 18;
 /** More people without a slot than this stand in two columns. */
 const MOST_IN_ONE_COLUMN = 4;
 
-function _getSitePlaces(sites: Input["sites"]): ClinicLayout["sites"] {
-  const [first, second] = sites.map(({ x, y }) => {
-    return { x: 70 + x * 430, y: 125 + y * 200 };
-  });
-  // The road leaves the upper site downward and reaches the lower one from
-  // above, so the far side of each pin is always clear.
-  const isFirstAbove = first.y <= second.y;
-  return [
-    { ...first, isNameAbove: isFirstAbove },
-    { ...second, isNameAbove: !isFirstAbove },
-  ];
+/**
+ * People wait between two rows, so that nobody is read as having a slot before
+ * the clinic is there. They wait in the order of their slots, so that nobody
+ * crosses anyone else on the way. In a full roster there is one person more
+ * than there is space between rows, and everyone waits in their own row.
+ */
+function _getWaitingRow({
+  index,
+  numBooked,
+  numSlots,
+}: Readonly<{ index: number; numBooked: number; numSlots: number }>): number {
+  if (numBooked === numSlots) {
+    return index;
+  }
+  const last = numSlots - 2;
+  const share = numBooked === 1 ? 0.5 : index / (numBooked - 1);
+  return Math.round(share * last) + 0.5;
 }
 
-function _getBookings({ slots, people }: Readonly<Input>): Booking[] {
-  return slots.flatMap(({ id }, slot) => {
+function _getBookings({
+  input: { slots, people },
+  getRowY,
+}: Readonly<{
+  input: Readonly<Input>;
+  getRowY: (row: number) => number;
+}>): Booking[] {
+  const booked = slots.flatMap(({ id }, slot) => {
     const person = people.findIndex(propEq("slotId", id));
     return person < 0 ? [] : [{ person, slot, slotId: id, number: slot + 1 }];
+  });
+  return booked.map((booking, index) => {
+    const row = _getWaitingRow({
+      index,
+      numBooked: booked.length,
+      numSlots: slots.length,
+    });
+    return {
+      ...booking,
+      waiting: { row: Math.floor(row), y: getRowY(row) },
+    };
   });
 }
 
@@ -121,7 +153,7 @@ function _getRosterLayout(input: Readonly<Input>): RosterLayout {
     slotYs: slots.map((_, row) => {
       return getRowY(row);
     }),
-    bookings: _getBookings(input),
+    bookings: _getBookings({ input, getRowY }),
     unbooked: _getUnbookedPlaces({
       people: unbooked,
       firstRow: slots.length,
@@ -133,13 +165,13 @@ function _getRosterLayout(input: Readonly<Input>): RosterLayout {
 
 /**
  * Where everything in `MobileClinicRelocation` stands. Each slot has a row of
- * the roster, and whoever has it stands in that row, so a pair is read
+ * the roster, and whoever has it ends up in that row, so a pair is read
  * straight across as well as by its number. People without a slot stand in a
  * group of their own under all slots, in two columns if there are many.
  */
 export function getClinicLayoutFromInput(input: Readonly<Input>): ClinicLayout {
   return {
-    sites: _getSitePlaces(input.sites),
+    sites: getSitePlacesFromSites(input.sites),
     roster: _getRosterLayout(input),
   };
 }

@@ -27,7 +27,7 @@ export type ClinicSchedule = {
   fold: ClinicSpan;
   /** The way to the second site. Its end is the dock. */
   drive: ClinicSpan;
-  /** The awning opening. It starts from the dock. */
+  /** The awning opening, and people stepping into their rows, from the dock. */
   open: ClinicSpan;
   /** The header line and who has which slot. They answer the dock. */
   bookings: ClinicCue;

@@ -28,6 +28,11 @@ const LABEL_CLEARANCE = 4;
 const PART_CLEARANCE = 0.35;
 /** The least free space between a site's name and whatever is painted. */
 const SITE_CLEARANCE = 4;
+/**
+ * The most free space between a site's name and its pin. Names that share a
+ * line stand as much further from one pin as the other is higher.
+ */
+const SITE_REACH = { usual: 48, sharedLine: 10 };
 
 type Words = Box & { label: string };
 
@@ -198,6 +203,9 @@ export function assertSitesAreNamed({ drawn, input, name }: Scene): void {
     assert.ok(pin, `${name}: no pin for ${id}`);
     return pin;
   });
+  const climb = Math.abs(input.sites[0].y - input.sites[1].y) * 200;
+  const isLevel = climb <= SITE_REACH.sharedLine;
+  const reach = SITE_REACH.usual + (isLevel ? climb : 0);
   input.sites.forEach(({ label }, index) => {
     if (label.trim() === "") {
       return;
@@ -210,7 +218,7 @@ export function assertSitesAreNamed({ drawn, input, name }: Scene): void {
     const [own, other] = [pins[index], pins[1 - index]].map((pin) => {
       return getDistance(words, pin);
     });
-    assert.ok(own <= 48, `${where} is ${own} from its pin`);
+    assert.ok(own <= reach, `${where} is ${own} from its pin`);
     assert.ok(own < other, `${where} is nearer to the other pin`);
     [...pins, ...traffic].forEach((piece) => {
       const gap = getDistance(words, piece);

@@ -1,6 +1,7 @@
-import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { useNumberColor } from "../useNumberColor";
+import { useTagColors } from "../clinicColors/useTagColors";
+import { ClinicFigure } from "../ClinicText/ClinicFigure";
+import { CAPITAL_DROP } from "../ClinicText/clinicText.constants";
 import { TAG_SIZE } from "./rosterPlaces.constants";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
@@ -16,8 +17,6 @@ type Props = {
 
 /** The largest digit that a tag has room for. */
 const LARGEST_SIZE = 16.5;
-/** From the middle of a digit down to its baseline, by type size. */
-const DIGIT_DROP = 0.36;
 
 /** The number that a slot and the person who has it both carry. */
 export function NumberTag({
@@ -27,11 +26,9 @@ export function NumberTag({
   accent,
   fit,
 }: Readonly<Props>): ReactNode {
-  const { corner, text } = GraphicThemeHooks.useGraphicTokens();
+  const { corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const color = useNumberColor(accent);
-  const { value } = text.graphic;
-  const fontSize = Math.min(value.fontSize, LARGEST_SIZE);
+  const colors = useTagColors(accent);
   return (
     <>
       <rect
@@ -40,21 +37,19 @@ export function NumberTag({
         width={TAG_SIZE}
         height={TAG_SIZE}
         rx={scales.corner(corner.chip)}
-        fill={accent}
+        fill={colors.tag}
       />
-      <MeasuredSvgText role="value" fit={fit}>
-        <text
-          x={x}
-          y={y + DIGIT_DROP * fontSize}
-          fill={color}
-          fontFamily={value.fontFamily}
-          fontWeight={value.fontWeight}
-          fontSize={fontSize}
-          textAnchor="middle"
-        >
-          {number}
-        </text>
-      </MeasuredSvgText>
+      <ClinicFigure
+        {...{ x, fit }}
+        text={String(number)}
+        role="value"
+        largest={LARGEST_SIZE}
+        getY={(fontSize) => {
+          return y + CAPITAL_DROP * fontSize;
+        }}
+        anchor="middle"
+        color={colors.number}
+      />
     </>
   );
 }

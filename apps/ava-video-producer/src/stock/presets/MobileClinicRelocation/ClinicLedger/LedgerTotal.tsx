@@ -1,10 +1,8 @@
-import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
-import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClinicFigure } from "../ClinicText/ClinicFigure";
+import { ClinicLabel } from "../ClinicText/ClinicLabel";
+import { getTotalRoom, type TotalName } from "./getTotalRoom";
+import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { ReactNode } from "react";
-
-/** The fields of the input that hold the words next to a total. */
-export type TotalName = "people" | "booked" | "unbooked" | "slots" | "open";
 
 type Props = {
   name: TotalName;
@@ -16,16 +14,15 @@ type Props = {
   y: number;
   /** Whether it is a part of the total above it, and so stands further in. */
   isPart: boolean;
+  /** The size of the words of all totals. */
+  wordsSize: FitTextSize;
 };
 
-/** Where a total and a part of one stand: the figure, then its words. */
-const PLACES = {
-  total: { figure: { x: 50, textAnchor: "start" }, labelX: 98 },
-  part: { figure: { x: 98, textAnchor: "end" }, labelX: 106 },
+/** Where the figure of a total and the one of a part of it stand. */
+const FIGURES = {
+  total: { x: 50, anchor: "start" },
+  part: { x: 98, anchor: "end" },
 } as const;
-/** Words on up to three lines, and the room under their first baseline. */
-const LABEL = { right: 480, depth: 35, maxLines: 3 };
-const LABEL_SIZE = 12;
 /** The largest figure that stays clear of the words beside it. */
 const LARGEST_SIZE = 18.5;
 
@@ -37,36 +34,21 @@ export function LedgerTotal({
   counts,
   y,
   isPart,
+  wordsSize: fontSize,
 }: Readonly<Props>): ReactNode {
-  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.label;
-  const { figure, labelX } = isPart ? PLACES.part : PLACES.total;
   return (
     <g>
-      <MeasuredSvgText
+      <ClinicFigure
+        {...(isPart ? FIGURES.part : FIGURES.total)}
+        text={value}
         role="label"
+        largest={LARGEST_SIZE}
+        getY={() => {
+          return y;
+        }}
         fit={{ slotId: `ledger.${name}.value`, fieldPath: [counts] }}
-      >
-        <text
-          {...figure}
-          y={y}
-          fill={role.color}
-          fontFamily={role.fontFamily}
-          fontWeight={role.fontWeight}
-          fontSize={Math.min(role.fontSize, LARGEST_SIZE)}
-        >
-          {value}
-        </text>
-      </MeasuredSvgText>
-      <LabelInRoom
-        text={label}
-        x={labelX}
-        y={y}
-        width={LABEL.right - labelX}
-        fontSize={LABEL_SIZE}
-        maxLines={LABEL.maxLines}
-        bottom={y + LABEL.depth}
-        fit={{ slotId: `copy.${name}`, fieldPath: ["copy", name] }}
       />
+      <ClinicLabel room={getTotalRoom({ name, label, y, isPart, fontSize })} />
     </g>
   );
 }

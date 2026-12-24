@@ -1,8 +1,10 @@
 import { propEq } from "@avandar/utils";
+import { BookedPeople } from "./BookedPeople";
 import { PairHighlights } from "./PairHighlights";
-import { RosterPeople } from "./RosterPeople";
 import { RosterRule } from "./RosterRule";
 import { RosterSlot } from "./RosterSlot";
+import { UnbookedPeople } from "./UnbookedPeople";
+import { useRosterNameSizes } from "./useRosterNameSizes";
 import type { RosterLayout } from "../getClinicLayoutFromInput";
 import type { ClinicScene } from "../getClinicSceneFromFrame";
 import type { Input } from "../MobileClinicRelocation.schema";
@@ -12,7 +14,7 @@ type Props = {
   slots: Input["slots"];
   people: Input["people"];
   layout: RosterLayout;
-  scene: Pick<ClinicScene, "rows" | "bookings" | "highlights">;
+  scene: Pick<ClinicScene, "rows" | "seated" | "bookings" | "highlights">;
   accent: string;
 };
 
@@ -21,7 +23,7 @@ const HEADER_RULE_Y = 142;
 
 /**
  * Who has which slot, which slots are free and who has none. Each slot has a
- * row, and whoever has it stands in that row with the same number.
+ * row, and whoever has it ends up in that row with the same number.
  */
 export function ClinicRoster({
   slots,
@@ -30,16 +32,19 @@ export function ClinicRoster({
   scene,
   accent,
 }: Readonly<Props>): ReactNode {
+  const { bookings } = scene;
+  const nameSizes = useRosterNameSizes({ slots, people, layout });
+  const shared = { people, layout, scene, accent, nameSize: nameSizes.people };
   return (
     <g>
       <PairHighlights {...{ layout, accent }} highlights={scene.highlights} />
-      {scene.bookings === undefined ? undefined : (
+      {bookings === undefined ? undefined : (
         <g data-roster-rule="header">
           <RosterRule
             y={HEADER_RULE_Y}
             line="headerRule"
             color={accent}
-            drawn={scene.bookings}
+            drawn={bookings}
           />
         </g>
       )}
@@ -47,16 +52,17 @@ export function ClinicRoster({
         return (
           <RosterSlot
             key={slot.id}
-            {...{ slot, index, accent }}
+            {...{ slot, index, bookings, accent }}
             y={layout.slotYs[index]}
             pitch={layout.pitch}
             isTaken={layout.bookings.some(propEq("slot", index))}
             opacity={scene.rows[index]}
-            bookings={scene.bookings}
+            nameSize={nameSizes.slots}
           />
         );
       })}
-      <RosterPeople {...{ people, layout, scene, accent }} />
+      <BookedPeople {...shared} />
+      <UnbookedPeople {...shared} />
     </g>
   );
 }
