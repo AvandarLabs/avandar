@@ -2,6 +2,8 @@ import {
   useCardInk,
   useCopyFill,
 } from "../../../primitives/RoomyLabel/useCardInk";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CountRing } from "../CountRing";
 import { LocationBadgeValue } from "./LocationBadgeValue";
 import type { CountPlace } from "../useClusterScene/getRestLayout";
@@ -28,17 +30,25 @@ export function LocationBadge({
 }: Readonly<Props>): ReactNode {
   const { location, strokeWidth, text } = valueProps;
   const { x, y, leader } = location;
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const color = useCardInk("copy");
   return (
     <>
       {leader ? (
-        <path
-          data-count-leader={text}
-          d={`M${leader.from.x} ${leader.from.y} L${leader.to.x} ${leader.to.y}`}
-          fill="none"
-          stroke={paint.mark}
-          strokeWidth={paint.lineWidth}
-        />
+        <g data-count-leader={text}>
+          <SteadyShape
+            shape={{
+              kind: "line",
+              x1: leader.from.x,
+              y1: leader.from.y,
+              x2: leader.to.x,
+              y2: leader.to.y,
+            }}
+            profile={sketch.shape}
+            stroke={paint.mark}
+            strokeWidth={paint.leaderWidth}
+          />
+        </g>
       ) : undefined}
       <g data-location-count={text}>
         <CountRing {...{ x, y, accent, strokeWidth }} />

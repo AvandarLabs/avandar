@@ -1,3 +1,5 @@
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -18,12 +20,17 @@ export function MissingSign({
   color,
   strokeWidth,
 }: Readonly<Props>): ReactNode {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
   return (
-    <line
-      x1={x - LENGTH / 2}
-      x2={x + LENGTH / 2}
-      y1={y}
-      y2={y}
+    <SteadyShape
+      shape={{
+        kind: "line",
+        x1: x - LENGTH / 2,
+        y1: y,
+        x2: x + LENGTH / 2,
+        y2: y,
+      }}
+      profile={sketch.shape}
       stroke={color}
       strokeWidth={strokeWidth}
     />

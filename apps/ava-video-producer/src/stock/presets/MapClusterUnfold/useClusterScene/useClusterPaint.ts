@@ -15,7 +15,12 @@ export type ClusterPaint = {
   /** Numbers and lines on the map itself. */
   ink: string;
   lineWidth: number;
+  /** The short lines from a mark to its number, which others stand close to. */
+  leaderWidth: number;
 };
+
+/** The heaviest line that has room between numbers. */
+const MOST_LEADER_WIDTH = 2;
 
 /**
  * Opaque colors for marks that pass over each other, and numbers that can be
@@ -24,6 +29,7 @@ export type ClusterPaint = {
 export function useClusterPaint(accent: string): ClusterPaint {
   const { atomic, mantine } = GraphicThemeHooks.useGraphicTheme();
   const { alpha, color, text } = GraphicThemeHooks.useGraphicTokens();
+  const lineWidth = useCappedStroke("hairline");
   const map = getColorOver({ color: color.surface, behind: color.ground });
   const mark = getColorOver({
     color: accent,
@@ -49,6 +55,7 @@ export function useClusterPaint(accent: string): ClusterPaint {
       behind: map,
     }),
     ink: useCardInk("surface") ?? usual,
-    lineWidth: useCappedStroke("hairline"),
+    lineWidth,
+    leaderWidth: Math.min(lineWidth, MOST_LEADER_WIDTH),
   };
 }

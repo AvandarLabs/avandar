@@ -1,3 +1,5 @@
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AREA_COMPARISON, AREA_LIST } from "../areaPlaces.constants";
 import { AreaTag } from "../AreaTag";
 import type { AreaPlan } from "../useAreaPlan/useAreaPlan";
@@ -15,6 +17,7 @@ export function RadiusLine({
     length: number;
   }
 >): ReactNode {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const { lineX, lineY, lineStep } = AREA_COMPARISON;
   const y = lineY + index * lineStep;
   return (
@@ -28,13 +31,20 @@ export function RadiusLine({
         fit={{ slotId: `legend.radius.${index}`, fieldPath: ["sites", index] }}
       />
       {length > 0 ? (
-        <path
-          data-radius-line={site.id}
-          d={`M${lineX} ${y} h${length}`}
-          fill="none"
-          stroke={paint.accent}
-          strokeWidth={paint.lineWidth}
-        />
+        <g data-radius-line={site.id}>
+          <SteadyShape
+            shape={{
+              kind: "line",
+              x1: lineX,
+              y1: y,
+              x2: lineX + length,
+              y2: y,
+            }}
+            profile={sketch.shape}
+            stroke={paint.accent}
+            strokeWidth={paint.lineWidth}
+          />
+        </g>
       ) : undefined}
     </g>
   );

@@ -103,18 +103,27 @@ function _clamp(share: number): number {
 }
 
 const LEADER =
-  /<path data-(?:key|count)-leader="[^"]*" d="M(\S+) (\S+) L(\S+) (\S+)"[^>]*><\/path>/g;
+  /<line x1="(\S+)" y1="(\S+)" x2="(\S+)" y2="(\S+)"[^>]* stroke-width="(\S+)"[^>]*><\/line>/g;
+/** A hand-drawn ring at a true place. Counts and points are painted over it. */
+const DRAWN_ORIGIN =
+  /<g data-origin="[^"]*"><g><g data-rough-shape.*?<\/g><\/g><\/g>/g;
 
 /** The words that a line from a mark to its number runs through. */
 function _listCrossedWords(markup: string): string[] {
   const parts = [...markup.matchAll(LEADER)].flatMap(([, ...ends]) => {
-    const [fromX, fromY, toX, toY] = ends.map(Number);
+    const [fromX, fromY, toX, toY, width] = ends.map(Number);
+    const reach = width / 2;
     return Array.from({ length: 41 }, (_, part) => {
       const [x, y] = [
         fromX + ((toX - fromX) * part) / 40,
         fromY + ((toY - fromY) * part) / 40,
       ];
-      return { left: x - 0.5, right: x + 0.5, top: y - 0.5, bottom: y + 0.5 };
+      return {
+        left: x - reach,
+        right: x + reach,
+        top: y - reach,
+        bottom: y + reach,
+      };
     });
   });
   return getWordsFromMarkup(markup).flatMap((word) => {
@@ -142,7 +151,8 @@ CLUSTER_INPUT_NAMES.forEach((name) => {
         const straight = getMarkupWithoutHandDrawnLines(markup)
           .replaceAll(/<circle [^>]*><\/circle>/g, "")
           .replaceAll(LEADER, "");
-        assert.deepEqual(listStruckWords(markup), [], where);
+        const above = markup.replaceAll(DRAWN_ORIGIN, "");
+        assert.deepEqual(listStruckWords(above), [], where);
         assert.deepEqual(_listCrossedWords(markup), [], where);
         const words = getWordsFromMarkup(markup);
         assert.deepEqual(listWordClashes({ markup: straight }), [], where);

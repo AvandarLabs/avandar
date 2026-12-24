@@ -1,4 +1,5 @@
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AREA_CUES } from "../areaCues.constants";
 import { getCircleEdge } from "./getCircleEdge";
@@ -15,6 +16,7 @@ export function SectorDividers({
   ...circle
 }: Readonly<SectorProps>): ReactNode {
   const { exit } = GraphicThemeHooks.useGraphicMotion();
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const { discs, values } = AREA_CUES;
   const gone = getSteadyProgress({
     frame,
@@ -27,15 +29,17 @@ export function SectorDividers({
   return progress.map((share, unit) => {
     const strength = Math.min(share, 1 - gone);
     return strength <= 0 || numUnits === 1 ? null : (
-      <path
-        key={unit}
-        data-divider={owner}
-        d={`M${circle.x} ${circle.y} L${getCircleEdge({ circle, share: unit / numUnits })}`}
-        fill="none"
-        stroke={paint.divider}
-        strokeWidth={paint.outlineWidth}
-        opacity={strength}
-      />
+      <g key={unit} data-divider={owner} opacity={strength}>
+        <SteadyShape
+          shape={{
+            kind: "path",
+            d: `M${circle.x} ${circle.y} L${getCircleEdge({ circle, share: unit / numUnits })}`,
+          }}
+          profile={sketch.shape}
+          stroke={paint.divider}
+          strokeWidth={paint.outlineWidth}
+        />
+      </g>
     );
   });
 }

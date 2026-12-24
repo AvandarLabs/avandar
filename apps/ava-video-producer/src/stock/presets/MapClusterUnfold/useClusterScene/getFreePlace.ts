@@ -22,6 +22,8 @@ const GAP = { own: 5, other: 5 };
 const LONGEST_GAP = 9;
 /** Between a line and a text it passes. */
 const LINE_GAP = 2;
+/** Between the end of a line and its own text. */
+const END_GAP = 3;
 /** From one try to the next, away from the mark. */
 const REACH = { step: 3, numSteps: 60 };
 /** Right, left, below and above come before the directions in between. */
@@ -75,14 +77,17 @@ function _isFree({
   );
 }
 
-/** The line from the edge of a mark to the closest edge of a box. */
+/** The line from the edge of a mark to just before the closest box edge. */
 function _getLeader({
   box,
   mark,
 }: Readonly<{ box: Box; mark: Circle }>): Leader {
   const to = {
-    x: Math.min(Math.max(mark.x, box.x - 1), box.x + box.width + 1),
-    y: Math.min(Math.max(mark.y, box.y - 1), box.y + box.height + 1),
+    x: Math.min(Math.max(mark.x, box.x - END_GAP), box.x + box.width + END_GAP),
+    y: Math.min(
+      Math.max(mark.y, box.y - END_GAP),
+      box.y + box.height + END_GAP,
+    ),
   };
   const share = mark.radius / Math.hypot(to.x - mark.x, to.y - mark.y);
   const from = {

@@ -185,7 +185,7 @@ test("small rings keep the true places, and only while points are away", () => {
     [45, 78, 104, 136.75].forEach((frame) => {
       const rings = [
         ..._draw({ frame, themeName }).matchAll(
-          /data-origin="([^"]*)" cx="([^"]*)" cy="([^"]*)"/g,
+          /data-origin="([^"]*)"><circle cx="([^"]*)" cy="([^"]*)"/g,
         ),
       ].map(([, id, x, y]) => {
         return { id, x: Number(x), y: Number(y) };

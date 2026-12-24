@@ -1,3 +1,5 @@
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PointKey } from "./PointKey";
 import type { ClusterScene } from "../useClusterScene/useClusterScene";
 import type { ReactNode } from "react";
@@ -12,17 +14,25 @@ export function PlaceKeys({
   paint,
   keySize,
 }: Readonly<Props>): ReactNode {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const [first] = members;
   return (
     <g data-place-keys={text}>
       {leader ? (
-        <path
-          data-key-leader={text}
-          d={`M${leader.from.x} ${leader.from.y} L${leader.to.x} ${leader.to.y}`}
-          fill="none"
-          stroke={paint.mark}
-          strokeWidth={paint.lineWidth}
-        />
+        <g data-key-leader={text}>
+          <SteadyShape
+            shape={{
+              kind: "line",
+              x1: leader.from.x,
+              y1: leader.from.y,
+              x2: leader.to.x,
+              y2: leader.to.y,
+            }}
+            profile={sketch.shape}
+            stroke={paint.mark}
+            strokeWidth={paint.leaderWidth}
+          />
+        </g>
       ) : undefined}
       <PointKey
         text={text}
