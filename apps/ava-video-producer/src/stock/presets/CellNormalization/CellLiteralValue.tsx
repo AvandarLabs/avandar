@@ -11,6 +11,14 @@ import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizati
 import type { getCleanupEditRanges } from "./getCleanupEditRanges";
 import type { ReactNode } from "react";
 
+// Native Arial uses the same unkerned advances as the mark geometry.
+const NATIVE_TEXT_STYLE = {
+  fontKerning: "none",
+  fontVariantLigatures: "none",
+} as const;
+const VALUE_ASCENT_ROOM = 17;
+const CONSERVATIVE_ASCENT_RATIO = 0.9;
+
 type Props = {
   value: string;
   fit: MeasuredSvgTextFit;
@@ -137,7 +145,10 @@ function useCellLayout({
   const collector = useTextFitCollector();
   const role = tokens.text.graphic.value;
   // Values share a fixed baseline with the inline original and the edit notes.
-  const fontSize = Math.min(role.fontSize, 17 / 0.9);
+  const fontSize = Math.min(
+    role.fontSize,
+    VALUE_ASCENT_ROOM / CONSERVATIVE_ASCENT_RATIO,
+  );
   const slot = getSingleLineSlotFromHint({
     item: collector?.item ?? "stock-graphic",
     tokenPath: "text.graphic.value",
@@ -161,7 +172,6 @@ function useCellLayout({
   return {
     layout,
     fontSize,
-    display: slot.text,
     role,
     markOpacity: atomic.opacity["30"],
   };
@@ -209,7 +219,7 @@ function _renderCellMark({
 /** Paints an intact cell run with optional measured marks behind the glyphs. */
 export function CellLiteralValue(props: Readonly<Props>): ReactNode {
   const { value, x, y, color, measureOnly, mark } = props;
-  const { layout, fontSize, display, role, markOpacity } = useCellLayout(props);
+  const { layout, fontSize, role, markOpacity } = useCellLayout(props);
   if (measureOnly || !layout) {
     return null;
   }
@@ -226,6 +236,7 @@ export function CellLiteralValue(props: Readonly<Props>): ReactNode {
         : undefined}
       <PaintedSvgText fitted={layout} position={{ x, y }} {...presentation}>
         <text
+          style={NATIVE_TEXT_STYLE}
           aria-label={value}
           x={x}
           y={y}
@@ -235,7 +246,7 @@ export function CellLiteralValue(props: Readonly<Props>): ReactNode {
           xmlSpace="preserve"
           fill={presentation.fill}
         >
-          {display}
+          {layout.slot.text}
         </text>
       </PaintedSvgText>
     </>

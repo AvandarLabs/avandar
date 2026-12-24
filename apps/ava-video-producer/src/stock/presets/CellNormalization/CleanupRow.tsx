@@ -57,6 +57,30 @@ function _getRowCues({
   return { replaced, marking: changed && frame >= from && !replaced };
 }
 
+function _getEntranceOpacity({
+  frame,
+  index,
+  rowCount,
+  motion,
+}: Readonly<{
+  frame: number;
+  index: number;
+  rowCount: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): number {
+  const stagger = Number.isFinite(motion.stagger.list)
+    ? motion.stagger.list
+    : 0;
+  // Leave eight frames for the last row before the retained values reveal.
+  const from = 11 + index * Math.min(stagger, (43 - 8 - 11) / (rowCount - 1));
+  return getSteadyProgress({
+    frame,
+    from,
+    to: Math.min(43, from + 1 + motion.word),
+    easing: motion.reveal.easing,
+  });
+}
+
 /** An anchored row marks changes before switching its full value. */
 export function CleanupRow({
   row,
@@ -79,11 +103,11 @@ export function CleanupRow({
     <g
       data-cleanup-row={row.id}
       transform={`translate(0 ${rowText.offset.y})`}
-      opacity={getSteadyProgress({
+      opacity={_getEntranceOpacity({
         frame,
-        from: 11 + index * 4,
-        to: Math.min(43, 12 + index * 4 + motion.word),
-        easing: motion.reveal.easing,
+        index,
+        rowCount: input.rows.length,
+        motion,
       })}
     >
       <SteadyRect

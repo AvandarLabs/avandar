@@ -8,8 +8,6 @@ type Props = {
   frame: number;
   accent: string;
 };
-/** Frames the lane heading takes to turn from original to result. */
-const REFINE_FRAMES = 72;
 /**
  * The main lane is original at setup and prepared once replacement resolves.
  */
