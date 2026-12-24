@@ -1,7 +1,8 @@
-import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ReferralLabel } from "./ReferralLabel";
 import { REFERRAL_ROOMS } from "./referralRooms.constants";
+import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./ReferralReturnAcknowledgement.schema";
 import type { ThemedType } from "./useThemedType";
 import type { ReactNode } from "react";
@@ -15,27 +16,16 @@ type Props = {
     right: number;
     textX: number;
     textWidth: number;
+    /** The room inside the outline of its heading. */
+    bounds: StockTextRectangle;
   }>;
   /** Where its area ends. */
   bottom: number;
   type: ThemedType;
 };
 
-const TOP = 74;
 const HEADING = REFERRAL_ROOMS.heading;
-
-/** The room inside the outline of a heading. */
-function _getHeadingBounds({
-  left,
-  right,
-}: Readonly<{ left: number; right: number }>) {
-  return {
-    x: left + 0.5,
-    y: TOP + 0.5,
-    width: right - left - 1,
-    height: HEADING.bottom - TOP - 0.5,
-  };
-}
+const { top: TOP } = HEADING;
 
 /** Both sides of a heading and the line over it. */
 function _getOutline({
@@ -48,7 +38,7 @@ function _getOutline({
 /** One service of `ReferralServices`, its area under its own heading. */
 export function ReferralService({
   name,
-  place: { field, left, right, textX, textWidth },
+  place: { field, left, right, textX, textWidth, bounds },
   bottom,
   type,
 }: Readonly<Props>): ReactNode {
@@ -75,7 +65,7 @@ export function ReferralService({
         stroke={tokens.color.line}
         strokeWidth={Math.min(scales.stroke(tokens.stroke.hairline), 3)}
       />
-      <LabelInRoom
+      <ReferralLabel
         {...HEADING}
         y={HEADING.y + type.drop}
         fontSize={type.fontSize}
@@ -83,7 +73,7 @@ export function ReferralService({
         fit={{
           slotId: `services.${field}`,
           fieldPath: ["services", field],
-          bounds: _getHeadingBounds({ left, right }),
+          bounds,
         }}
         x={textX}
         width={textWidth}

@@ -1,8 +1,6 @@
-import { getSlotWithRoomForSpacing } from "../../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
-import { getTypeStyleWithRoom } from "../../../primitives/LabelInRoom/getTypeStyleWithRoom";
-import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getReferralLabelSlot } from "../getReferralLabelSlot";
 import { REFERRAL_ROOMS } from "../referralRooms.constants";
 import { useThemedType } from "../useThemedType";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
@@ -34,28 +32,20 @@ export function useStateCaptionSlot({
       return { ...room, text };
     }),
   });
-  const bottom = y + room.bottom;
   return (state) => {
-    const slot = getSlotWithRoomForSpacing({
-      bottom,
-      slot: getWrappedSlotFromHint({
-        text: copy[state],
-        hint: {
-          slotId: `referrals.${index}.stateCaption.${state}`,
-          fieldPath: ["copy", state],
-        },
-        x: 118,
-        y: y + drop,
-        width: room.width,
-        fontSize,
-        maxLines: room.maxLines,
-        breakLongWords: true,
-        normalizeWhitespace: true,
-        item: collector?.item ?? "stock-graphic",
-        tokenPath: "text.graphic.data",
-        role,
-      }),
+    return getReferralLabelSlot({
+      ...room,
+      text: copy[state],
+      fit: {
+        slotId: `referrals.${index}.stateCaption.${state}`,
+        fieldPath: ["copy", state],
+      },
+      x: 118,
+      y: y + drop,
+      bottom: y + room.bottom,
+      fontSize,
+      item: collector?.item ?? "stock-graphic",
+      role,
     });
-    return { ...slot, role: getTypeStyleWithRoom({ slot, bottom }) };
   };
 }

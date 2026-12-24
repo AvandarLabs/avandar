@@ -1,5 +1,5 @@
-import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
+import { ReferralLabel } from "../ReferralLabel";
 import { REFERRAL_ROOMS } from "../referralRooms.constants";
 import type { ReferralLaneState } from "../getReferralLaneStateFromFrame";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
@@ -36,7 +36,7 @@ export function ReferralPerson({
           posture={isWalking ? "walking" : "standing"}
         />
       </g>
-      <LabelInRoom
+      <ReferralLabel
         text={referral.personLabel}
         fit={{
           slotId: `referrals.${index}.personLabel`,

@@ -4,11 +4,9 @@ import {
 } from "../../primitives/FitText/wrapTextToLines";
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { getLastLineDepthFromLayout } from "../../primitives/LabelInRoom/getLastLineDepthFromLayout";
-import { getRoomyLabelSlot } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
-import { getSlotWithRoomForSpacing } from "../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
-import { getTypeStyleWithRoom } from "../../primitives/LabelInRoom/getTypeStyleWithRoom";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getReferralLabelSlot } from "./getReferralLabelSlot";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { LabelRoom } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
@@ -25,7 +23,12 @@ const SIZES = {
 export type TypeRoom = Pick<
   LabelRoom,
   "text" | "width" | "maxLines" | "y" | "bottom"
->;
+> & {
+  /** The left edge of its column, for a label that has bounds. */
+  x?: number;
+  /** The area it is painted in, if that is smaller than the canvas. */
+  bounds?: LabelRoom["fit"]["bounds"];
+};
 
 /** The size of some labels, and how much lower they start for it. */
 export type ThemedType = {
@@ -40,18 +43,13 @@ function _isFitting({
   role,
 }: Readonly<{ room: LabelRoom; role: ResolvedTypeStyle }>): boolean {
   const { bottom } = room;
-  const slot = getSlotWithRoomForSpacing({
-    bottom,
-    slot: getRoomyLabelSlot({
+  const measured = getTextFitInsideOwnBounds(
+    getReferralLabelSlot({
       ...room,
       role,
       item: "referral-return-acknowledgement",
     }),
-  });
-  const measured = getTextFitInsideOwnBounds({
-    ...slot,
-    role: getTypeStyleWithRoom({ slot, bottom }),
-  });
+  );
   if (!measured.ok) {
     return false;
   }
@@ -84,15 +82,15 @@ export function useThemedType({
     return (
       fontSize <= themeSize &&
       (fontSize <= usualSize ||
-        rooms.every((room) => {
+        rooms.every(({ x = 0, bounds, ...room }) => {
           return _isFitting({
             role,
             room: {
               ...room,
-              x: 0,
+              x,
               fontSize,
               y: room.y + drop,
-              fit: { slotId: "themed-type", fieldPath: [] },
+              fit: { slotId: "themed-type", fieldPath: [], bounds },
             },
           });
         }))

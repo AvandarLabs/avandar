@@ -1,4 +1,4 @@
-import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
+import { ReferralLabel } from "../ReferralLabel";
 import { ReferralStateMarker } from "../ReferralLane/ReferralStateMarker";
 import { LEDGER_MARKER, REFERRAL_ROOMS } from "../referralRooms.constants";
 import { ReferralLedgerValue } from "./ReferralLedgerValue";
@@ -43,7 +43,7 @@ export function ReferralLedgerEntry({
         width={width - markerWidth}
         envelopeTexts={envelopeTexts}
       />
-      <LabelInRoom
+      <ReferralLabel
         {...REFERRAL_ROOMS.label}
         y={REFERRAL_ROOMS.label.y + labelType.drop}
         fontSize={labelType.fontSize}

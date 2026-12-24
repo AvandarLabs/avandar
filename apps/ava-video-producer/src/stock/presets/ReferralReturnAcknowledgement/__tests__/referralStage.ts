@@ -42,6 +42,46 @@ export const referralStage = makePresetStage<Input>({
         ],
       };
     }),
+    // Letters as far apart as a theme may set them, and larger than usual.
+    ...["classic", "avandar", "inter-studio"].flatMap((themeId) => {
+      return [20, 40, 96].map((size) => {
+        return {
+          name: `widest-tracking-${themeId}-at-${size}`,
+          themeId,
+          patches: [
+            {
+              fontSizes: Object.fromEntries(
+                TYPE_STEPS.map((step) => {
+                  return [step, `${size}px`];
+                }),
+              ),
+            },
+            {
+              other: {
+                video: {
+                  semantic: {
+                    text: { graphic: { data: { letterSpacing: 0.4 } } },
+                  },
+                },
+              },
+            },
+          ],
+        };
+      });
+    }),
+    {
+      name: "widest-tracking-avandar",
+      themeId: "avandar",
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: { text: { graphic: { data: { letterSpacing: 0.4 } } } },
+            },
+          },
+        },
+      ],
+    },
     // Letters further apart than their own height, and as far as a font with
     // measured glyphs leaves a label its lines.
     ...[

@@ -10,10 +10,22 @@ type Props = {
   bottom: number;
 };
 
-const PLACES = [
-  { field: "referring", left: 70, right: 325, textX: 85, textWidth: 230 },
-  { field: "receiving", left: 570, right: 890, textX: 600, textWidth: 275 },
-] as const;
+const { heading: HEADING } = REFERRAL_ROOMS;
+const PLACES = (
+  [
+    { field: "referring", left: 70, right: 325, textX: 85, textWidth: 230 },
+    { field: "receiving", left: 570, right: 890, textX: 600, textWidth: 275 },
+  ] as const
+).map((place) => {
+  const { left, right } = place;
+  const bounds = {
+    x: left + 0.5,
+    y: HEADING.top + 0.5,
+    width: right - left - 1,
+    height: HEADING.bottom - HEADING.top - 0.5,
+  };
+  return { ...place, bounds };
+});
 
 /**
  * The two services as areas the rows run through. People move from one to the
@@ -25,8 +37,8 @@ export function ReferralServices({
 }: Readonly<Props>): ReactNode {
   const type = useThemedType({
     step: "md",
-    rooms: PLACES.map(({ field, textWidth: width }) => {
-      return { ...REFERRAL_ROOMS.heading, width, text: services[field] };
+    rooms: PLACES.map(({ field, textX: x, textWidth: width, bounds }) => {
+      return { ...HEADING, x, width, bounds, text: services[field] };
     }),
   });
   return (

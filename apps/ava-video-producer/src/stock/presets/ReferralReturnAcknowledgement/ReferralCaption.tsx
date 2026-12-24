@@ -1,4 +1,4 @@
-import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { ReferralLabel } from "./ReferralLabel";
 import { REFERRAL_ROOMS } from "./referralRooms.constants";
 import { useThemedType } from "./useThemedType";
 import type { ReactNode } from "react";
@@ -13,7 +13,7 @@ export function ReferralCaption({ text }: Readonly<Props>): ReactNode {
     rooms: [{ ...caption, text }],
   });
   return (
-    <LabelInRoom
+    <ReferralLabel
       {...{ ...caption, text, fontSize }}
       fit={{ slotId: "sceneLabel", fieldPath: ["sceneLabel"] }}
       x={50}

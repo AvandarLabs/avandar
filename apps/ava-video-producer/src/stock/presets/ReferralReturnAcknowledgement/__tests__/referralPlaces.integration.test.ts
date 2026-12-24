@@ -16,7 +16,6 @@ import { PAINT_THEMES, REFERRAL_INPUTS, referralStage } from "./referralStage";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
 
 const { draw } = referralStage;
-const BUILT_IN = ["classic", "avandar", "figtree-studio", "inter-studio"];
 
 /** The marks and letters of a frame, without the service areas under them. */
 function _getPaint(markup: string): { ink: Ink[]; letters: Box[] } {
@@ -236,21 +235,38 @@ test("no words run into other words, marks or the edge in any theme", () => {
   });
 });
 
-test("the default footer breaks only between words", () => {
-  const { copy } = REFERRAL_INPUTS.default;
-  BUILT_IN.forEach((themeName) => {
-    const { texts } = getDrawnStockPaintFromMarkup(
-      draw({ frame: 150, input: REFERRAL_INPUTS.default, themeName }),
-    );
-    Object.values(copy).forEach((label) => {
-      const text = texts.find((candidate) => {
-        return candidate.label === label;
+test("the default's labels break only between words in any theme", () => {
+  const { default: input, withoutLedger } = REFERRAL_INPUTS;
+  PAINT_THEMES.forEach((themeName) => {
+    [
+      { drawn: input, frame: 150 },
+      { drawn: withoutLedger, frame: 30 },
+      { drawn: withoutLedger, frame: 85 },
+      { drawn: withoutLedger, frame: 150 },
+    ].forEach(({ drawn, frame }) => {
+      const { texts } = getDrawnStockPaintFromMarkup(
+        draw({ frame, input: drawn, themeName }),
+      );
+      const labels = texts.filter(({ label }) => {
+        return label !== undefined;
       });
-      assert.ok(text, label);
-      const words = text.lines.flatMap((line) => {
-        return (line.text ?? "").trim().split(" ");
+      assert.ok(labels.length > 0, themeName);
+      labels.forEach(({ label = "", lines }) => {
+        const words = lines.flatMap(({ text }) => {
+          return (text ?? "").trim().split(" ");
+        });
+        assert.deepEqual(words, label.split(" "), `${themeName} f${frame}`);
       });
-      assert.deepEqual(words, label.split(" "), themeName);
+      if (drawn.showLedger) {
+        Object.values(input.copy).forEach((text) => {
+          assert.ok(
+            labels.some(({ label }) => {
+              return label === text;
+            }),
+            `${themeName}: ${text}`,
+          );
+        });
+      }
     });
   });
 });

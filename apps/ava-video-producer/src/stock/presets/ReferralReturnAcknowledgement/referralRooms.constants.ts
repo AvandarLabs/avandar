@@ -3,7 +3,7 @@ export const REFERRAL_ROOMS = {
   /** What the graphic shows, at the top. */
   caption: { y: 38, bottom: 68, width: 850, maxLines: 2 },
   /** The name of a service, whose area sets the width. */
-  heading: { y: 95, bottom: 138, maxLines: 3 },
+  heading: { top: 74, y: 95, bottom: 138, maxLines: 3 },
   /** A name beside its person, from the center of the person. */
   name: { y: -5, bottom: 14, width: 206, maxLines: 3 },
   /** The words for a state, from the caption line of their row. */
