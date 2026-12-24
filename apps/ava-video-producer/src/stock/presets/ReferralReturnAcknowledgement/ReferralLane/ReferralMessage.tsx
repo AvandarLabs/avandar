@@ -1,6 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { REFERRAL_MESSAGE } from "./referralMessage.constants";
+import type { LanePaint } from "./useLanePaints";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -9,8 +10,7 @@ type Props = {
   x: number;
   /** Its center, on the return track. */
   y: number;
-  isEmphasized: boolean;
-  accent: string;
+  paint: LanePaint;
 };
 
 /** The acknowledgement on its way back, a sealed letter and never a person. */
@@ -18,15 +18,14 @@ export function ReferralMessage({
   id,
   x,
   y,
-  isEmphasized,
-  accent,
+  paint,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { width, height } = REFERRAL_MESSAGE;
   const top = y - height / 2;
   return (
-    <g data-message={id}>
+    <g data-message={id} opacity={paint.opacity}>
       <rect
         data-return-id={id}
         x={x}
@@ -34,12 +33,12 @@ export function ReferralMessage({
         width={width}
         height={height}
         rx={Math.min(scales.corner(2), height / 2)}
-        fill={isEmphasized ? accent : tokens.color.accentAlt}
+        fill={paint.color}
       />
       <SteadyShape
         shape={{
           kind: "path",
-          d: `M${x + 4} ${top + 4} L${x + width / 2} ${top + 10} L${x + width - 4} ${top + 4}`,
+          d: `M${x + 4} ${top + 4} L${x + width / 2} ${top + height - 5} L${x + width - 4} ${top + 4}`,
         }}
         profile={tokens.sketch.shape}
         stroke={tokens.color.ground}

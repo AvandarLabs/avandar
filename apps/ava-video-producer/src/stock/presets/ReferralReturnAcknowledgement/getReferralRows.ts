@@ -4,24 +4,27 @@ import type { Input } from "./ReferralReturnAcknowledgement.schema";
 export type ReferralRow = {
   /** The center of its person. */
   y: number;
-  /** The center of its return track, under the person's feet. */
+  /** Its way out, a line under the person's feet. */
+  floorY: number;
+  /** The center of its return track, under its way out. */
   trackY: number;
   /** The first baseline of its caption, for a graphic without a ledger. */
   captionY: number;
 };
 
 const FIRST_ROW = 162;
-const TRACK_DROP = 29.75;
-const CAPTION_DROP = 53;
+const FLOOR_DROP = 19;
+const TRACK_DROP = 32.5;
+const CAPTION_DROP = 54;
 /** The last row each layout has room for, and its most comfortable pitch. */
 const WITH_LEDGER = { lastRow: 394, widestPitch: 84 };
 const WITH_CAPTIONS = { lastRow: 522, widestPitch: 90 };
 
 /**
- * Rows for one to five referrals. A row holds a person and, below, the track
- * its message returns on. Without a ledger it also holds the caption that
- * names its state. Fewer referrals stand further apart. Read by
- * `ReferralReturnAcknowledgement`.
+ * Rows for one to five referrals. A row holds a person on their way out and,
+ * below it, the track their message returns on. Without a ledger it also
+ * holds the caption that names its state. Fewer referrals stand further
+ * apart. Read by `ReferralReturnAcknowledgement`.
  */
 export function getReferralRows({
   referrals,
@@ -34,6 +37,11 @@ export function getReferralRows({
   );
   return referrals.map((_referral, index) => {
     const y = FIRST_ROW + index * pitch;
-    return { y, trackY: y + TRACK_DROP, captionY: y + CAPTION_DROP };
+    return {
+      y,
+      floorY: y + FLOOR_DROP,
+      trackY: y + TRACK_DROP,
+      captionY: y + CAPTION_DROP,
+    };
   });
 }

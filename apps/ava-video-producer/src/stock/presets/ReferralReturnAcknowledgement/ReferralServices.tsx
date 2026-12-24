@@ -1,4 +1,6 @@
+import { REFERRAL_ROOMS } from "./referralRooms.constants";
 import { ReferralService } from "./ReferralService";
+import { useThemedType } from "./useThemedType";
 import type { Input } from "./ReferralReturnAcknowledgement.schema";
 import type { ReactNode } from "react";
 
@@ -21,15 +23,20 @@ export function ReferralServices({
   services,
   bottom,
 }: Readonly<Props>): ReactNode {
+  const type = useThemedType({
+    step: "md",
+    rooms: PLACES.map(({ field, textWidth: width }) => {
+      return { ...REFERRAL_ROOMS.heading, width, text: services[field] };
+    }),
+  });
   return (
     <>
       {PLACES.map((place) => {
         return (
           <ReferralService
             key={place.field}
-            place={place}
+            {...{ place, type, bottom }}
             name={services[place.field]}
-            bottom={bottom}
           />
         );
       })}

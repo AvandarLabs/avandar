@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
+import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { getReferralTimeline } from "../getReferralTimeline";
 import {
   getLanesFromMarkup,
   getLedgerFromMarkup,
@@ -14,7 +16,7 @@ import {
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
 
 const { draw, makeElement } = referralStage;
-const [SERVICE_X, CLINIC_X, DOCK_X] = [650, 180, 228];
+const [SERVICE_X, CLINIC_X, DOCK_X, LAUNCH_X] = [650, 180, 228, 587];
 
 /** The first frame from f10 on at which a lane is as asked, or no number. */
 function _getFirstFrame({
@@ -73,10 +75,10 @@ function _assertForward({
   before: readonly LaneReading[];
   where: string;
 }>): void {
-  lanes.forEach(({ personX, messageX = 616 }, lane) => {
+  lanes.forEach(({ personX, messageX = LAUNCH_X }, lane) => {
     assert.ok(personX >= before[lane].personX - 1e-9, where);
     assert.ok(personX <= SERVICE_X, where);
-    assert.ok(messageX <= (before[lane].messageX ?? 616) + 1e-9, where);
+    assert.ok(messageX <= (before[lane].messageX ?? LAUNCH_X) + 1e-9, where);
     assert.ok(messageX >= DOCK_X, where);
   });
   assert.ok(
@@ -158,11 +160,46 @@ test("Classic contacts stay in their windows with a still pause between", () => 
   assert.ok(Number.isNaN(second.launched) && Number.isNaN(third.attended));
 });
 
+test("arrivals end by f78 and returns by f111 in every theme", () => {
+  [1, 2, 3, 4, 5].forEach((count) => {
+    TIMING_THEMES.forEach((themeName) => {
+      const motion = referralStage.getMotion(themeName);
+      const timeline = getReferralTimeline({
+        referrals: REFERRAL_INPUTS.fiveReturns.referrals.slice(0, count),
+        motion,
+      });
+      const shortest = Math.min(19, motion.scale(24)) - 1e-9;
+      const arrivals = timeline.map(({ outbound }) => {
+        return outbound?.contact ?? Number.NaN;
+      });
+      const returns = timeline.map(({ message }) => {
+        return message?.contact ?? Number.NaN;
+      });
+      const where = `${themeName} ${count}: ${arrivals} and ${returns}`;
+      assert.ok(Math.max(...arrivals) <= 78, where);
+      assert.ok(Math.max(...returns) <= 111, where);
+      const [firstMessage] = timeline;
+      const launch = firstMessage.message?.start ?? Number.NaN;
+      assert.ok(launch - Math.max(...arrivals) >= 6, where);
+      timeline.forEach(({ outbound, message }) => {
+        assert.ok(
+          outbound && outbound.contact - outbound.start >= shortest,
+          where,
+        );
+        assert.ok(
+          message && message.contact - message.start >= shortest,
+          where,
+        );
+      });
+    });
+  });
+});
+
 test("nobody and no message runs back or past its place in any theme", () => {
   const input = REFERRAL_INPUTS.fiveReturns;
   TIMING_THEMES.forEach((themeName) => {
-    const frames = Array.from({ length: 200 }, (_, index) => {
-      return 39 + index / 2;
+    const frames = Array.from({ length: 320 }, (_, index) => {
+      return 39 + index / 4;
     });
     const readings = frames.map((frame) => {
       return getLanesFromMarkup(draw({ frame, input, themeName }));
@@ -172,7 +209,6 @@ test("nobody and no message runs back or past its place in any theme", () => {
       const before = readings[index];
       _assertForward({ lanes, before, where });
     });
-    // Every half frame from f39, so an index stands for half a frame.
     const contacts = ["waiting", "closed"].map((state) => {
       return [0, 1, 2, 3, 4].map((lane) => {
         const index = readings.findIndex((lanes) => {
@@ -181,19 +217,35 @@ test("nobody and no message runs back or past its place in any theme", () => {
         return frames[index];
       });
     });
-    contacts.flat().forEach((contact) => {
-      assert.ok(contact <= 138, `${themeName}: contact at ${contact}`);
+    contacts.forEach((order, phase) => {
+      const [latest, name] = phase === 0 ? [78, "arrival"] : [111, "return"];
+      assert.ok(order[4] <= latest, `${themeName}: ${name} at ${order[4]}`);
     });
     contacts.forEach((order) => {
       order.slice(1).forEach((contact, index) => {
         assert.ok(contact - order[index] >= 1, `${themeName}: ${order}`);
       });
     });
-    const hold = draw({ frame: 138, input, themeName });
-    [150, 167].forEach((frame) => {
+    const hold = draw({ frame: 111, input, themeName });
+    [111.25, 130, 167].forEach((frame) => {
       assert.equal(draw({ frame, input, themeName }), hold, themeName);
     });
     assert.doesNotMatch(hold, /NaN|Infinity/);
+  });
+});
+
+test("nothing shows before its cue at any quarter frame in any theme", () => {
+  TIMING_THEMES.forEach((themeName) => {
+    [11, 11.25, 11.5, 11.75].forEach((frame) => {
+      const input = REFERRAL_INPUTS.fiveReturns;
+      const ink = getPaintedInkFromMarkup(draw({ frame, input, themeName }));
+      assert.ok(
+        ink.every(({ opacity }) => {
+          return opacity === 0;
+        }),
+        `${themeName} f${frame}`,
+      );
+    });
   });
 });
 

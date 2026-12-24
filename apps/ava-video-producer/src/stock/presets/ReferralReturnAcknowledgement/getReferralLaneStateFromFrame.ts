@@ -24,7 +24,7 @@ export const REFERRAL_PLACES = {
   /** The left edge of a message in its pocket. */
   dockX: 228,
   /** The left edge of a message that is about to leave. */
-  launchX: 616,
+  launchX: 587,
 };
 
 /**

@@ -1,10 +1,8 @@
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { getTypeStyleWithRoom } from "../../../primitives/LabelInRoom/getTypeStyleWithRoom";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
-import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import { useStateCaptionSlot } from "./useStateCaptionSlot";
 import type { ReferralState } from "../getReferralLaneStateFromFrame";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
 import type { ReactNode } from "react";
@@ -45,26 +43,7 @@ export function ReferralStateCaption({
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const getSlot = (shown: ReferralState): WrappedTextSlot => {
-    const slot = getWrappedSlotFromHint({
-      text: copy[shown],
-      hint: {
-        slotId: `referrals.${index}.stateCaption.${shown}`,
-        fieldPath: ["copy", shown],
-      },
-      x: 118,
-      y,
-      width: 470,
-      fontSize: 12,
-      maxLines: 2,
-      breakLongWords: true,
-      normalizeWhitespace: true,
-      item: collector?.item ?? "stock-graphic",
-      tokenPath: "text.graphic.data",
-      role: tokens.text.graphic.data,
-    });
-    return { ...slot, role: getTypeStyleWithRoom({ slot, bottom: y + 19 }) };
-  };
+  const getSlot = useStateCaptionSlot({ copy, index, y });
   const fitted = measureSlotForPaint({ collector, slot: getSlot(state) });
   if (collector) {
     _getReachableStates(referral).forEach((other) => {

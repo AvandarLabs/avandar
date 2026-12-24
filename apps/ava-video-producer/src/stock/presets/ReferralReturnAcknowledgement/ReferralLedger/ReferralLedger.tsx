@@ -5,6 +5,7 @@ import {
   REFERRAL_LEDGER_GROUPS,
 } from "./getReferralLedgerColumns";
 import { ReferralLedgerEntry } from "./ReferralLedgerEntry";
+import { useLedgerTypes } from "./useLedgerTypes";
 import type { ReferralState } from "../getReferralLaneStateFromFrame";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
 import type { ReactNode } from "react";
@@ -16,7 +17,7 @@ type Props = {
   accent: string;
 };
 
-const RULE_Y = 437;
+const RULE_Y = 440.5;
 
 /** Exclusive states with their total, and apart from them two fractions. */
 export function ReferralLedger({
@@ -26,6 +27,8 @@ export function ReferralLedger({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const columns = getReferralLedgerColumns(states);
+  const types = useLedgerTypes({ columns, copy });
   return (
     <g>
       {REFERRAL_LEDGER_GROUPS.map(({ name, left, right }) => {
@@ -35,16 +38,16 @@ export function ReferralLedger({
               shape={{ kind: "path", d: `M${left} ${RULE_Y} H${right}` }}
               profile={tokens.sketch.shape}
               stroke={tokens.color.line}
-              strokeWidth={Math.min(scales.stroke(tokens.stroke.hairline), 2.5)}
+              strokeWidth={Math.min(scales.stroke(tokens.stroke.hairline), 2)}
             />
           </g>
         );
       })}
-      {getReferralLedgerColumns(states).map((column) => {
+      {columns.map((column) => {
         return (
           <ReferralLedgerEntry
             key={column.category}
-            column={column}
+            {...{ column, ...types }}
             label={copy[column.category]}
             accent={accent}
           />

@@ -98,13 +98,16 @@ motionBeats:
     endFrame: 39
     description:
       id: motionAtlas.referral-return-acknowledgement.motionBeats.0
-      message: Reveal both services, every referral and its empty return pocket.
+      message:
+        Reveal both services and every referral with its way out, its return track and
+        its empty return pocket.
   - startFrame: 40
     endFrame: 78
     description:
       id: motionAtlas.referral-return-acknowledgement.motionBeats.1
       message:
-        Attended people cross to the receiving service one after another. Each arrival
+        Attended people cross to the receiving service on their own tracks, one after
+        another. Each arrival
         opens their referral in its row and in the ledger.
   - startFrame: 79
     endFrame: 111

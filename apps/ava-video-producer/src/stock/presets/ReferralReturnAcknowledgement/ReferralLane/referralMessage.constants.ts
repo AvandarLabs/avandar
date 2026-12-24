@@ -3,5 +3,5 @@ export const REFERRAL_MESSAGE = {
   /** From its left to its right edge, in stage units. */
   width: 25,
   /** From its top to its bottom edge. */
-  height: 16,
+  height: 14,
 };

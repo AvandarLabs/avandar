@@ -1,7 +1,9 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { REFERRAL_ROOMS } from "./referralRooms.constants";
 import type { Input } from "./ReferralReturnAcknowledgement.schema";
+import type { ThemedType } from "./useThemedType";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -16,10 +18,11 @@ type Props = {
   }>;
   /** Where its area ends. */
   bottom: number;
+  type: ThemedType;
 };
 
 const TOP = 74;
-const HEADING = { y: 95, bottom: 138, fontSize: 16, maxLines: 3 } as const;
+const HEADING = REFERRAL_ROOMS.heading;
 
 /** The room inside the outline of a heading. */
 function _getHeadingBounds({
@@ -34,11 +37,20 @@ function _getHeadingBounds({
   };
 }
 
+/** Both sides of a heading and the line over it. */
+function _getOutline({
+  left,
+  right,
+}: Readonly<{ left: number; right: number }>): string {
+  return `M${left} ${HEADING.bottom} V${TOP} H${right} V${HEADING.bottom}`;
+}
+
 /** One service of `ReferralServices`, its area under its own heading. */
 export function ReferralService({
   name,
   place: { field, left, right, textX, textWidth },
   bottom,
+  type,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -57,7 +69,7 @@ export function ReferralService({
       <SteadyShape
         shape={{
           kind: "path",
-          d: `M${left} ${HEADING.bottom} V${TOP} H${right} V${HEADING.bottom}`,
+          d: _getOutline({ left, right }),
         }}
         profile={tokens.sketch.shape}
         stroke={tokens.color.line}
@@ -65,6 +77,8 @@ export function ReferralService({
       />
       <LabelInRoom
         {...HEADING}
+        y={HEADING.y + type.drop}
+        fontSize={type.fontSize}
         text={name}
         fit={{
           slotId: `services.${field}`,

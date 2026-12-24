@@ -1,40 +1,41 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { REFERRAL_ROOMS } from "../referralRooms.constants";
 import type { ReferralLaneState } from "../getReferralLaneStateFromFrame";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
+import type { ThemedType } from "../useThemedType";
+import type { LanePaint } from "./useLanePaints";
 import type { ReactNode } from "react";
 
 type Props = {
   referral: Input["referrals"][number];
   index: number;
-  isEmphasized: boolean;
-  accent: string;
+  paint: LanePaint;
   y: number;
   lane: ReferralLaneState;
+  nameType: ThemedType;
 };
-
-const NAME = { width: 145, fontSize: 12, maxLines: 3 } as const;
 
 /** A person with their name, wherever they are between the services. */
 export function ReferralPerson({
   referral,
   index,
-  isEmphasized,
-  accent,
+  paint,
   y,
   lane: { personX, isWalking, state },
+  nameType,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g data-person-id={referral.id} data-x={personX} data-state={state}>
-      <PersonGlyph
-        x={personX}
-        y={y}
-        size={32}
-        color={isEmphasized ? accent : tokens.color.accentAlt}
-        posture={isWalking ? "walking" : "standing"}
-      />
+      <g opacity={paint.opacity}>
+        <PersonGlyph
+          x={personX}
+          y={y}
+          size={32}
+          color={paint.color}
+          posture={isWalking ? "walking" : "standing"}
+        />
+      </g>
       <LabelInRoom
         text={referral.personLabel}
         fit={{
@@ -42,9 +43,11 @@ export function ReferralPerson({
           fieldPath: ["referrals", index, "personLabel"],
         }}
         x={personX + 22}
-        y={y - 7}
-        bottom={y + 20}
-        {...NAME}
+        width={REFERRAL_ROOMS.name.width}
+        maxLines={REFERRAL_ROOMS.name.maxLines}
+        y={y + REFERRAL_ROOMS.name.y + nameType.drop}
+        bottom={y + REFERRAL_ROOMS.name.bottom}
+        fontSize={nameType.fontSize}
       />
     </g>
   );

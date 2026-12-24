@@ -1,4 +1,5 @@
 import { prop } from "@avandar/utils";
+import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import {
   makeClassicTheme,
@@ -16,12 +17,51 @@ import {
 } from "../ReferralReturnAcknowledgement.schema";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 
+/** The steps of the type scale that the labels stand for. */
+export const TYPE_STEPS = ["3xs", "xs", "md", "xl"] as const;
+
 /** Draws the preset under every theme the referral tests use. */
 export const referralStage = makePresetStage<Input>({
   presetId: "referral-return-acknowledgement",
   Preset: ReferralReturnAcknowledgement,
   inputSchema,
   themes: [
+    ...makeStockTextExtremes({ fontSizeSteps: TYPE_STEPS }),
+    ...[12, 20].map((size) => {
+      return {
+        name: `every-step-at-${size}`,
+        themeId: "classic",
+        patches: [
+          {
+            fontSizes: Object.fromEntries(
+              TYPE_STEPS.map((step) => {
+                return [step, `${size}px`];
+              }),
+            ),
+          },
+        ],
+      };
+    }),
+    // Letters further apart than their own height, and as far as a font with
+    // measured glyphs leaves a label its lines.
+    ...[
+      { themeId: "classic", letterSpacing: 1.5 },
+      { themeId: "inter-studio", letterSpacing: 0.6 },
+    ].map(({ themeId, letterSpacing }) => {
+      return {
+        name: `loosest-tracking-${themeId}`,
+        themeId,
+        patches: [
+          {
+            other: {
+              video: {
+                semantic: { text: { graphic: { data: { letterSpacing } } } },
+              },
+            },
+          },
+        ],
+      };
+    }),
     makeClassicTheme({
       name: "zero-tempo-and-stagger",
       semantic: { motion: { tempo: 0, staggerScale: 0 } },

@@ -1,10 +1,10 @@
 import { prop } from "@avandar/utils";
-import { FitText } from "../../primitives/FitText/FitText";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getReferralLaneStateFromFrame } from "./getReferralLaneStateFromFrame";
 import { getReferralRows } from "./getReferralRows";
 import { getReferralTimeline } from "./getReferralTimeline";
+import { ReferralCaption } from "./ReferralCaption";
 import { ReferralLanes } from "./ReferralLane/ReferralLanes";
 import { ReferralLedger } from "./ReferralLedger/ReferralLedger";
 import { ReferralServices } from "./ReferralServices";
@@ -17,16 +17,8 @@ import type { ReactNode } from "react";
 export type Props = GraphicProps & { input: Input };
 
 const OPENING = { start: 12, end: 39, latestStart: 22 };
-const CAPTION = {
-  fit: { slotId: "sceneLabel", fieldPath: ["sceneLabel"] },
-  x: 50,
-  y: 38,
-  width: 850,
-  fontSize: 14,
-  maxLines: 2,
-} as const;
 /** From the last return track to the end of the service areas. */
-const AREA_MARGINS = { withLedger: 10, withCaptions: 45 };
+const AREA_MARGINS = { withLedger: 10, withCaptions: 43 };
 
 /** How far each part has appeared, by its place in the opening. */
 function _getOpeningOpacity({
@@ -36,13 +28,16 @@ function _getOpeningOpacity({
 }: Readonly<{ frame: number; motion: VideoMotion; index: number }>): number {
   // A theme with neither tempo nor stagger gives no number at all here.
   const stagger = index * motion.stagger.list || 0;
-  const from = Math.min(OPENING.start + stagger, OPENING.latestStart) - 1;
-  return getSteadyProgress({
-    frame,
-    from,
-    to: Math.min(from + motion.hero, OPENING.end),
-    easing: motion.reveal.easing,
-  });
+  const cue = Math.min(OPENING.start + stagger, OPENING.latestStart);
+  // Between two frames nothing of it shows early either.
+  return frame < cue
+    ? 0
+    : getSteadyProgress({
+        frame,
+        from: cue - 1,
+        to: Math.min(cue - 1 + motion.hero, OPENING.end),
+        easing: motion.reveal.easing,
+      });
 }
 
 /**
@@ -69,12 +64,7 @@ export function ReferralReturnAcknowledgement({
   return (
     <g>
       <g data-opening="setting" opacity={getOpacity(0)}>
-        <FitText
-          {...CAPTION}
-          text={input.sceneLabel}
-          breakLongWords
-          normalizeWhitespace
-        />
+        <ReferralCaption text={input.sceneLabel} />
         <ReferralServices
           services={input.services}
           bottom={rows[rows.length - 1].trackY + margin}

@@ -1,3 +1,5 @@
+import { REFERRAL_ROOMS } from "../referralRooms.constants";
+import { useThemedType } from "../useThemedType";
 import { ReferralLane } from "./ReferralLane";
 import type { ReferralLaneState } from "../getReferralLaneStateFromFrame";
 import type { ReferralRow } from "../getReferralRows";
@@ -21,6 +23,12 @@ export function ReferralLanes({
   lanes,
   getOpacity,
 }: Readonly<Props>): ReactNode {
+  const nameType = useThemedType({
+    step: "3xs",
+    rooms: input.referrals.map(({ personLabel }) => {
+      return { ...REFERRAL_ROOMS.name, text: personLabel };
+    }),
+  });
   return (
     <>
       {input.referrals.map((referral, index) => {
@@ -31,7 +39,7 @@ export function ReferralLanes({
             opacity={getOpacity(index)}
           >
             <ReferralLane
-              {...{ referral, index, input, accent }}
+              {...{ referral, index, input, accent, nameType }}
               row={rows[index]}
               lane={lanes[index]}
             />
