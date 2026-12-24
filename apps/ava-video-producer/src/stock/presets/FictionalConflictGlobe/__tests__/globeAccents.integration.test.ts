@@ -63,6 +63,32 @@ test("accents wait for a still globe and leave a calm hold in any theme", () => 
   });
 });
 
+test("cases without a chip are accented in the one window with the rest", () => {
+  const input = { ...GLOBE_INPUTS.crowdedLimb, showGraticule: false };
+  TIMING_THEMES.forEach((themeName) => {
+    const { end } = getGlobeSweep({
+      longitudeSweep: input.longitudeSweep,
+      motion: globeStage.getMotion(themeName),
+    });
+    const accented = Array.from({ length: 160 }, (_, quarter) => {
+      const frame = end + quarter / 4;
+      const markup = draw({ frame, input, themeName });
+      return { frame, ids: getDataValues(markup, "data-accented") };
+    }).filter(({ ids }) => {
+      return ids.length > 0;
+    });
+    const where = `${themeName}, still at f${end}`;
+    assert.equal(accented[0].frame, end + 1, where);
+    const last = accented[accented.length - 1].frame;
+    assert.ok(last <= end + 11, `${where}: f${last}`);
+    // More than one case has no chip here, and all of them light up as one.
+    assert.ok(new Set(accented[0].ids).size > 1, where);
+    accented.forEach(({ frame, ids }) => {
+      assert.deepEqual(ids, accented[0].ids, `${where} f${frame}`);
+    });
+  });
+});
+
 test("the accented cross lies over every other cross at its place", () => {
   const input = GLOBE_INPUTS.arrivingTogether;
   const markup = draw({ frame: 113, input });

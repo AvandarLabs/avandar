@@ -3,9 +3,8 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 import type { ChipSide } from "./getChipSides";
 import type { GlobePlace } from "./getGlobePlaces";
 
-const LONGEST = 11;
-/** All accents together, and the frame they are over by under any theme. */
-const ROOM = { frames: 28, end: 134 };
+/** The frames of the one accent, after the globe has come to a stop. */
+const LENGTH = 11;
 const LONGEST_FADE = 3;
 
 type GetCaseAccentsOptions = {
@@ -17,11 +16,39 @@ type GetCaseAccentsOptions = {
   motion: Pick<VideoMotion, "chip" | "reveal" | "exit">;
 };
 
+/** How strong the accent is at one frame. */
+function _getStrength({
+  frame,
+  sweepEnd,
+  motion,
+}: Readonly<
+  Pick<GetCaseAccentsOptions, "frame" | "sweepEnd" | "motion">
+>): number {
+  const end = sweepEnd + LENGTH;
+  // Between two frames nothing of it shows early either.
+  if (frame < sweepEnd + 1 || frame > end) {
+    return 0;
+  }
+  const rise = getSteadyProgress({
+    frame,
+    from: sweepEnd,
+    to: sweepEnd + Math.min(motion.chip, LONGEST_FADE),
+    easing: motion.reveal.easing,
+  });
+  const fall = getSteadyProgress({
+    frame,
+    from: end + 1 - Math.min(motion.exit.duration, LONGEST_FADE),
+    to: end + 1,
+    easing: motion.exit.easing,
+  });
+  return rise * (1 - fall);
+}
+
 /**
  * How strongly each case is accented at one frame, in list order. Once the
  * globe is still, the first case that has come into view is marked together
- * with its row. Cases without room for a chip follow one by one, because
- * nothing else ties their mark to their row. Read by `FictionalConflictGlobe`.
+ * with its row. So are the cases without room for a chip, at the same time,
+ * because nothing else ties their mark to their row. Read by `useGlobeCases`.
  */
 export function getCaseAccents({
   opening,
@@ -34,31 +61,9 @@ export function getCaseAccents({
   const arrival = final.findIndex(({ isFront }, index) => {
     return isFront && !opening[index].isFront;
   });
-  const order = final.flatMap(({ isFront }, index) => {
-    return isFront && !finalSides[index] && index !== arrival ? [index] : [];
-  });
-  const accented = arrival < 0 ? order : [arrival, ...order];
-  const room = Math.min(ROOM.frames, ROOM.end - sweepEnd);
-  const length = Math.min(LONGEST, Math.floor(room / accented.length));
-  return final.map((_place, index) => {
-    const rank = accented.indexOf(index);
-    const before = sweepEnd + rank * length;
-    // Between two frames nothing of it shows early either.
-    if (rank < 0 || frame < before + 1 || frame > before + length) {
-      return 0;
-    }
-    const rise = getSteadyProgress({
-      frame,
-      from: before,
-      to: before + Math.min(motion.chip, LONGEST_FADE),
-      easing: motion.reveal.easing,
-    });
-    const fall = getSteadyProgress({
-      frame,
-      from: before + length + 1 - Math.min(motion.exit.duration, LONGEST_FADE),
-      to: before + length + 1,
-      easing: motion.exit.easing,
-    });
-    return rise * (1 - fall);
+  const strength = _getStrength({ frame, sweepEnd, motion });
+  return final.map(({ isFront }, index) => {
+    const isAccented = index === arrival || (isFront && !finalSides[index]);
+    return isAccented ? strength : 0;
   });
 }

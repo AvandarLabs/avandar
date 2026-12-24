@@ -58,6 +58,24 @@ export const globeStage = makePresetStage<Input>({
         ],
       };
     }),
+    // Every quiet color is brighter than the text it is meant to step behind,
+    // on a dark ground and, as dark as that text, on a light one.
+    makeClassicTheme({
+      name: "bright-quiet-colors",
+      semantic: { color: { textMuted: "#ffffff", inactive: "#ffffff" } },
+    }),
+    makeClassicTheme({
+      name: "dark-quiet-colors",
+      semantic: {
+        color: {
+          ground: "#ffffff",
+          text: "#333333",
+          textMuted: "#000000",
+          inactive: "#000000",
+        },
+        text: { graphic: { data: { color: "#333333" } } },
+      },
+    }),
     makeClassicTheme({
       name: "zero-tempo-and-stagger",
       semantic: { motion: { tempo: 0, staggerScale: 0 } },

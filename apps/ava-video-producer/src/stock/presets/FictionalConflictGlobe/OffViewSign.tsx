@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { CASE_ROOMS, OFF_VIEW } from "./caseRooms.constants";
-import { useQuietColor } from "./useQuietColor";
+import { useQuietColors } from "./useQuietColors";
 import type { ThemedType } from "./useThemedType";
 import type { ReactNode } from "react";
 
@@ -20,7 +20,7 @@ export function OffViewSign({
   y,
   type: { fontSize, drop },
 }: Readonly<Props>): ReactNode {
-  const color = useQuietColor();
+  const { text: color } = useQuietColors();
   return (
     <LabelInRoom
       width={CASE_ROOMS.sign.width}

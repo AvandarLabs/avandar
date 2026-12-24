@@ -1,11 +1,10 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CaseNumber } from "./CaseNumber";
 import { CASE_ROOMS } from "./caseRooms.constants";
 import { OffViewSign } from "./OffViewSign";
-import { useQuietColor } from "./useQuietColor";
+import { useQuietColors } from "./useQuietColors";
 import type { Input } from "./FictionalConflictGlobe.schema";
 import type { ThemedType } from "./useThemedType";
 import type { ReactNode } from "react";
@@ -37,8 +36,7 @@ export function CaseRow({
   labelType,
   signType,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const quietColor = useQuietColor();
+  const quiet = useQuietColors();
   const y = ROWS.top + index * ROWS.pitch;
   const label = useLabelInRoom({
     text: incident.label,
@@ -63,10 +61,10 @@ export function CaseRow({
         slot="ordinal"
         x={ROWS.numberX}
         y={y - 5}
-        color={isFront ? color : quietColor}
-        strokeColor={isFront ? color : tokens.color.inactive}
+        color={isFront ? color : quiet.text}
+        strokeColor={isFront ? color : quiet.line}
       />
-      <PaintedFitText fitted={label} color={isFront ? undefined : quietColor} />
+      <PaintedFitText fitted={label} color={isFront ? undefined : quiet.text} />
       {isFront ? undefined : (
         <OffViewSign {...{ index, type: signType }} x={ROWS.labelX} y={signY} />
       )}

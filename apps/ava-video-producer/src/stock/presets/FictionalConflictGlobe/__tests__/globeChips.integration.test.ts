@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop, propEq } from "@avandar/utils";
+import { prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { projectGlobePoint } from "../../../geography/projectGlobePoint/projectGlobePoint";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
@@ -245,23 +245,24 @@ test("a graphic without labels has no rows, chips or links", () => {
 
 test("a case without room for a chip is accented with its row instead", () => {
   const input = GLOBE_INPUTS.crowdedLimb;
-  const accented = new Set<string>();
   const chips = getDataValues(draw({ frame: HOLD, input }), "data-chip");
   const withoutChip = input.incidents.map(prop("id")).filter((id) => {
     return !chips.includes(id);
   });
-  Array.from({ length: 40 }, (_, index) => {
+  assert.ok(withoutChip.length > 0, "The input must crowd out a chip");
+  Array.from({ length: 11 }, (_, index) => {
     return 109 + index;
   }).forEach((frame) => {
     const ids = getDataValues(draw({ frame, input }), "data-accented");
-    assert.ok(new Set(ids).size <= 1, `f${frame}: one at a time`);
-    ids.forEach((id) => {
-      accented.add(id);
+    withoutChip.forEach((id) => {
+      // Its mark and its row.
+      assert.equal(
+        ids.filter((other) => {
+          return other === id;
+        }).length,
+        2,
+        `f${frame}: ${id}`,
+      );
     });
-  });
-  assert.ok(withoutChip.length > 0, "The input must crowd out a chip");
-  withoutChip.forEach((id) => {
-    assert.ok(accented.has(id), id);
-    assert.ok(input.incidents.some(propEq("id", id)));
   });
 });

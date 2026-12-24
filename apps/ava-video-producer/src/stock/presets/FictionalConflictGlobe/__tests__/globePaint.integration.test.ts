@@ -10,6 +10,16 @@ import {
 
 const { draw } = globeStage;
 
+/** A mixed color with its share after the second color, as it can be read. */
+function _getMixWithShareLast(color: string): string {
+  return color.replace(
+    /^color-mix\(in oklab, (\S+) ([\d.]+)%, (\S+)\)$/u,
+    (_mix, to: string, share: string, from: string) => {
+      return `color-mix(in oklab, ${from}, ${to} ${share}%)`;
+    },
+  );
+}
+
 test("a case off view is quieter than one in view in every theme", () => {
   PAINT_THEMES.forEach((themeName) => {
     const markup = draw({ frame: 30, input: GLOBE_INPUTS.default, themeName });
@@ -26,7 +36,7 @@ test("a case off view is quieter than one in view in every theme", () => {
         })
         .map(([, foreground]) => {
           return TextContrast.getContrastRatioFromColors({
-            foreground,
+            foreground: _getMixWithShareLast(foreground),
             background: ground,
           });
         });
