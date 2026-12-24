@@ -255,6 +255,19 @@ function _getShopper(markup: string): {
   return { x: arm[0][0], y: arm[0][1], arm, tenderArm };
 }
 
+/** Points close together along an arm from shoulder to hand. */
+function _getPointsOnPath(path: number[][]): number[][] {
+  return path.slice(1).flatMap(([toX, toY], index) => {
+    const [fromX, fromY] = path[index];
+    return Array.from({ length: 51 }, (_, step) => {
+      return [
+        fromX + (step / 50) * (toX - fromX),
+        fromY + (step / 50) * (toY - fromY),
+      ];
+    });
+  });
+}
+
 /** The left edge of the basket's left rim at one height. */
 function _getRimAtHeight(y: number): number {
   return 304 + (15 * (y - 390)) / 71 - 4.5;
@@ -290,29 +303,19 @@ test("the paying arm clears the rim and every word", () => {
       const markup = STAGE.draw({ input, frame });
       const { tenderArm } = _getShopper(markup);
       const { texts } = getDrawnStockPaintFromMarkup(markup);
-      (tenderArm ?? []).slice(1).forEach(([x, y], index) => {
-        const [fromX, fromY] = tenderArm![index];
-        Array.from({ length: 51 }, (_, step) => {
-          return [
-            fromX + (step / 50) * (x - fromX),
-            fromY + (step / 50) * (y - fromY),
-          ];
-        }).forEach(([pointX, pointY]) => {
+      _getPointsOnPath(tenderArm ?? []).forEach(([pointX, pointY]) => {
+        assert.ok(
+          pointY < 390 || pointY > 466 || pointX + 3 < _getRimAtHeight(pointY),
+          `f${frame}: rim at ${pointX},${pointY}`,
+        );
+        texts.forEach((text) => {
           assert.ok(
-            pointY < 390 ||
-              pointY > 466 ||
-              pointX + 3 < _getRimAtHeight(pointY),
-            `f${frame}: rim at ${pointX},${pointY}`,
+            pointX + 2 < text.left ||
+              pointX - 2 > text.right ||
+              pointY + 2 < text.top ||
+              pointY - 2 > text.bottom,
+            `f${frame}: ${text.label} at ${pointX},${pointY}`,
           );
-          texts.forEach((text) => {
-            assert.ok(
-              pointX + 2 < text.left ||
-                pointX - 2 > text.right ||
-                pointY + 2 < text.top ||
-                pointY - 2 > text.bottom,
-              `f${frame}: ${text.label} at ${pointX},${pointY}`,
-            );
-          });
         });
       });
       return tenderArm !== undefined;
@@ -350,6 +353,44 @@ test("the shopper holds the tender until it leaves for the vendor", () => {
         _getShopper(STAGE.draw({ input, frame })).tenderArm,
         undefined,
       );
+    });
+  });
+});
+
+[
+  "classic",
+  "avandar",
+  "figtree-studio",
+  "inter-studio",
+  "overshooting-travel",
+  "anticipating-travel",
+  "slowest-everything",
+].forEach((themeName) => {
+  test(`the shopper's arm never lies over the face of a good under ${themeName}`, () => {
+    fixtures.forEach(({ input }) => {
+      Array.from({ length: 56 * 4 }, (_, index) => {
+        return 33 + index / 4;
+      }).forEach((frame) => {
+        const markup = STAGE.draw({ input, frame, themeName });
+        const { arm } = _getShopper(markup);
+        const goods = [
+          ...markup.matchAll(
+            /<g data-product="[^"]*" data-owner="[^"]*" data-x="([^"]+)" data-y="([^"]+)"/g,
+          ),
+        ].map(([, x, y]) => {
+          return [Number(x), Number(y)];
+        });
+        assert.equal(goods.length, input.products.length);
+        _getPointsOnPath(arm).forEach(([x, y]) => {
+          goods.forEach(([goodX, goodY]) => {
+            // The hand grips the right edge, 23 from the middle.
+            assert.ok(
+              Math.abs(x - goodX) >= 22.5 || Math.abs(y - goodY) >= 24,
+              `f${frame}: arm at ${x},${y} over the good at ${goodX},${goodY}`,
+            );
+          });
+        });
+      });
     });
   });
 });

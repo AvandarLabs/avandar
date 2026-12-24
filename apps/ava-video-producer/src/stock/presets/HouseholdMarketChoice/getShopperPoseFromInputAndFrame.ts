@@ -20,6 +20,10 @@ type PoseOptions = Readonly<{
 const TILL = { x: 288, y: 418 } as const;
 /** Share of a walk that goes up from the basket or down to the till. */
 const VERTICAL_SHARE = 0.3;
+/** How far right of a good's middle the shopper stands to hold it. */
+const HOLDING_DISTANCE = 50;
+/** Nearer than this, the elbow would lie over the good. */
+const CLEAR_DISTANCE = 35;
 
 /** The shopper's shoulder while they hold or have just placed a product. */
 function _getShoulder({
@@ -33,7 +37,7 @@ function _getShoulder({
     index: pick.index,
     pick,
   });
-  return { x: product.x + 50, y: product.bodyY };
+  return { x: product.x + HOLDING_DISTANCE, y: product.bodyY };
 }
 
 /** Walks along the shelf front and never through the basket. */
@@ -71,6 +75,43 @@ function _getBody({ frame, motion, picks, payment }: PoseOptions): Point {
   };
 }
 
+/** 0 with the hand at the side, 1 with the hand on the good. */
+function _getGrip({
+  frame,
+  motion,
+  pick,
+  distance,
+}: Readonly<{
+  frame: number;
+  motion: VideoMotion;
+  pick: Pick;
+  /** How far right of the good's middle the shopper is. */
+  distance: number;
+}>): number {
+  const approach = getMarketTravel({
+    frame,
+    from: pick.reach,
+    to: pick.carry,
+    easing: motion.entrance.easing,
+  });
+  const release = getMarketTravel({
+    frame,
+    from: pick.dock,
+    to: pick.release,
+    easing: motion.depart.easing,
+  });
+  // The hand reaches out only beside the good, never across its face: it waits
+  // for the shopper to pass the good, and is back before they pass it again.
+  const beside = Math.max(
+    0,
+    Math.min(
+      1,
+      (distance - CLEAR_DISTANCE) / (HOLDING_DISTANCE - CLEAR_DISTANCE),
+    ),
+  );
+  return Math.min(approach * (1 - release), beside);
+}
+
 /** Samples the shopper's walk, grip and release, up to the till. */
 export function getShopperPoseFromInputAndFrame({
   frame,
@@ -91,19 +132,7 @@ export function getShopperPoseFromInputAndFrame({
     pick,
   });
   const { x, y } = _getBody({ frame, motion, picks, payment });
-  const approach = getMarketTravel({
-    frame,
-    from: pick.reach,
-    to: pick.carry,
-    easing: motion.entrance.easing,
-  });
-  const release = getMarketTravel({
-    frame,
-    from: pick.dock,
-    to: pick.release,
-    easing: motion.depart.easing,
-  });
-  const grip = approach * (1 - release);
+  const grip = _getGrip({ frame, motion, pick, distance: x - product.x });
   return {
     x,
     y,
