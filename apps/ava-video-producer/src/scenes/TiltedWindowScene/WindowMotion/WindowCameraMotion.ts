@@ -1,11 +1,13 @@
 import { Motion } from "../../../motion";
 import { CameraTrack } from "../../../motion-components/CameraTrack/CameraTrack";
+import { getSteadyProgress } from "../../../stock/primitives/getSteadyProgress/getSteadyProgress";
 import { WindowReadingMotion } from "./WindowReadingMotion";
 import type { Rect } from "../../layout/SceneGeometry";
 import type {
   GetPullBackOptions,
   GetFlipSplitOptions,
   GetWindowCameraOptions,
+  WindowStage,
 } from "./WindowMotion.types";
 
 /**
@@ -55,15 +57,73 @@ function _getPullBack({
     tilt: progress,
   };
 }
+
+/** How far a flip has faded in, turned and parted, each 0 to 1. */
+type FlipSplitProgress = { opacity: number; flip: number; split: number };
+
+/** The flip on the theme's own steps: it parts while the turn settles. */
+function _getThemedFlipProgress({
+  frame,
+  at,
+  motion,
+}: Readonly<{
+  frame: number;
+  at: number;
+  motion: WindowStage["motion"];
+}>): FlipSplitProgress {
+  const easing = motion.entrance.easing;
+  const press = motion.press.duration;
+  return {
+    opacity: motion.ramp(frame, at, press, easing),
+    flip: motion.ramp(frame, at, motion.whip, easing),
+    split: motion.ramp(frame, at + motion.panel + press - 1, press, easing),
+  };
+}
+
+/**
+ * The flip on frames of its own: the card stays joined until its turn has
+ * ended. No curve a theme names takes a half back into the other one.
+ */
+function _getTimedFlipProgress({
+  frame,
+  at,
+  motion,
+  durationInFrames = motion.whip,
+  split,
+}: Readonly<
+  Pick<GetFlipSplitOptions, "frame" | "at" | "durationInFrames" | "split"> & {
+    motion: WindowStage["motion"];
+  }
+>): FlipSplitProgress {
+  const easing = motion.entrance.easing;
+  const press = motion.press.duration;
+  const end = at + durationInFrames;
+  const splitAt = Math.max(split?.atFrame ?? end, end);
+  const sample = (span: Readonly<{ from: number; to: number }>): number => {
+    return getSteadyProgress({ frame, ...span, easing });
+  };
+  return {
+    opacity: sample({ from: at, to: at + Math.min(press, durationInFrames) }),
+    flip: sample({ from: at, to: end }),
+    split: sample({
+      from: splitAt,
+      to: splitAt + (split?.durationInFrames ?? press),
+    }),
+  };
+}
+
 /**
  * The pair layout's entrance: one joined card flips in on Y from nearly
  * edge-on (`components.WindowTilt.flipStartRotateY`) while travelling in
- * from the left, then splits (0 to 1) into two windows.
+ * from the left, then splits (0 to 1) into two windows. With frames of its
+ * own for the turn or the split, it only splits once the turn has ended.
  */
 function _getFlipSplit({
   frame,
   at,
   canvasWidth,
+  durationInFrames,
+  split,
   stage = WindowReadingMotion.getClassicWindowStage(),
 }: Readonly<GetFlipSplitOptions>): {
   rotateY: number;
@@ -72,25 +132,27 @@ function _getFlipSplit({
   split: number;
 } {
   const { motion } = stage;
-  const easing = motion.entrance.easing;
-  const press = motion.press.duration;
-  const flip = motion.ramp(frame, at, motion.whip, easing);
+  const progress =
+    durationInFrames === undefined && split === undefined
+      ? _getThemedFlipProgress({ frame, at, motion })
+      : _getTimedFlipProgress({ frame, at, motion, durationInFrames, split });
   return {
     // Not quite edge-on: at 90 degrees the near edge would pass the camera.
     rotateY: Motion.mix({
-      t: flip,
+      t: progress.flip,
       from: stage.tilt.flipStartRotateY,
       to: 0,
     }),
-    opacity: motion.ramp(frame, at, press, easing),
+    opacity: progress.opacity,
     translateX: Motion.mix({
-      t: flip,
+      t: progress.flip,
       from: -canvasWidth * 0.3,
       to: 0,
     }),
-    split: motion.ramp(frame, at + motion.panel + press - 1, press, easing),
+    split: progress.split,
   };
 }
+
 /**
  * A camera on the window layer only: the window scales by `zoom` about its
  * anchor point on the theme's camera curves, with horizontal blur up to

@@ -1,7 +1,9 @@
 import { assert } from "@avandar/utils";
 import { BarComparisonLayout } from "../../scenes/BarComparisonScene/BarComparisonLayout";
 import { BrandLockupLayout } from "../../scenes/BrandLockupScene/BrandLockupLayout";
+import { getColumnRoomFromCamera } from "../../scenes/TiltedWindowScene/getColumnRoomFromCamera";
 import { TiltedWindowLayout } from "../../scenes/TiltedWindowScene/TiltedWindowLayout";
+import { WindowChapterLayout } from "../../scenes/TiltedWindowScene/WindowChapterLayout";
 import {
   runStageGeometryCheck,
   type StageBodyCheckOptions,
@@ -87,7 +89,10 @@ function _evaluateTiltedPairs(
 ): FilmTextFitIssue[] {
   const { plan, shot, shotIndex, sceneHeight, theme, item, scopePath } =
     options;
-  if (shot.scene !== "tilted-window") {
+  if (
+    shot.scene !== "tilted-window" ||
+    !TiltedWindowLayout.hasPairMetrics(shot.props)
+  ) {
     return [];
   }
   const role = theme.semantic.text.stage.windowHeadline;
@@ -124,9 +129,48 @@ function _evaluateTiltedPairs(
   });
 }
 
+function _evaluateTiltedChapter(
+  options: Readonly<StageBodyCheckOptions>,
+): FilmTextFitIssue[] {
+  const { plan, shot, shotIndex, sceneHeight, theme, item, scopePath } =
+    options;
+  if (shot.scene !== "tilted-window" || !shot.props.chapter) {
+    return [];
+  }
+  const { chapter, camera, windowBox } = shot.props;
+  return runStageGeometryCheck({
+    check: () => {
+      assert(
+        WindowChapterLayout.fitChapter({
+          chapter,
+          room: getColumnRoomFromCamera({
+            camera,
+            windowBox,
+            width: plan.width,
+            height: sceneHeight,
+            tilt: theme.components.WindowTilt,
+          }),
+          height: sceneHeight,
+          text: theme.semantic.text,
+        }).fits,
+        "Chapter cannot fit legibly beside the window; shorten it",
+      );
+    },
+    spec: {
+      item,
+      scopePath,
+      slotId: "tilted-window.chapter",
+      fieldPath: ["shots", shotIndex, "props", "chapter"],
+      tokenPath: "text.stage.windowHeadline",
+      role: theme.semantic.text.stage.windowHeadline,
+      offendingText: chapter,
+    },
+  });
+}
+
 /**
  * Checks bar-comparison panels, brand-lockup wordmark, and tilted-window
- * headlines and counters under their exact stage roles.
+ * headlines, chapters and visible counters under their exact stage roles.
  */
 export function evaluateBarOrWindowShot(
   options: Readonly<StageBodyCheckOptions>,
@@ -162,5 +206,6 @@ export function evaluateBarOrWindowShot(
     ..._evaluateBarComparisonShot(options),
     ..._evaluateTiltedHeadlines(options),
     ..._evaluateTiltedPairs(options),
+    ..._evaluateTiltedChapter(options),
   ];
 }

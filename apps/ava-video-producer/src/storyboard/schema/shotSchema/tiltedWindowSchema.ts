@@ -26,6 +26,9 @@ const windowSource = {
     .array(z.strictObject({ atFrame: frame, offset: unit }))
     .max(12)
     .optional(),
+  aspectRatio: z.number().min(0.1).max(10).optional(),
+  region: z.strictObject(region).optional(),
+  highlight: z.strictObject({ ...region, atFrame: frame }).optional(),
 };
 
 const raceColumn = z.strictObject({
@@ -50,10 +53,13 @@ export const tiltedWindowSchema = z.strictObject({
         atFrame: frame,
         lines: z.array(text.max(40)).min(1).max(3),
         subtitle: text.max(60).optional(),
+        settled: z.boolean().optional(),
+        until: positiveFrames.optional(),
       }),
     )
     .max(6)
     .optional(),
+  chapter: text.max(20).optional(),
   layout: z.enum(["single", "pair"]).optional(),
   windows: z
     .array(
@@ -67,6 +73,7 @@ export const tiltedWindowSchema = z.strictObject({
     .max(12)
     .optional(),
   pair: z.tuple([raceColumn, raceColumn]).optional(),
+  showPairMetrics: z.boolean().optional(),
   badge: label.optional(),
   enter: z
     .discriminatedUnion("kind", [
@@ -85,9 +92,22 @@ export const tiltedWindowSchema = z.strictObject({
         kind: z.literal("from-sides"),
         atFrame: frame.optional(),
         durationInFrames: positiveFrames.max(60).optional(),
+        labelsAtFrame: frame.optional(),
       }),
       z.strictObject({
-        kind: z.enum(["flip-split", "none"]),
+        kind: z.literal("flip-split"),
+        atFrame: frame.optional(),
+        durationInFrames: positiveFrames.max(60).optional(),
+        split: z
+          .strictObject({
+            atFrame: frame,
+            durationInFrames: positiveFrames.max(60).optional(),
+          })
+          .optional(),
+        labelsAtFrame: frame.optional(),
+      }),
+      z.strictObject({
+        kind: z.literal("none"),
         atFrame: frame.optional(),
       }),
       z.strictObject({

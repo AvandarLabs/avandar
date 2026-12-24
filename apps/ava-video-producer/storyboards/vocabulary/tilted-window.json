@@ -2,7 +2,7 @@
   "version": 1,
   "id": "tilted-window",
   "title": "Tilted product window",
-  "description": "A headline column beside a 3D tilted window that scrolls a still, slides and cuts through a carousel, pushes in with a window-only camera, and later rests in the tall box with a secondary window beside it.",
+  "description": "A headline column beside a 3D tilted window that scrolls a still, slides and cuts through a carousel, pushes in with a window-only camera, and later rests in the tall box, where one row of the list is outlined and a secondary window shows the title and details of its record.",
   "sourceNotes": [
     "Scene study extracted from the shot vocabulary film; an editorial example, not a claim about Avandar features.",
     "Window contents are curated fictional Avandar screenshots from public/avandar/screens."
@@ -27,10 +27,11 @@
           {
             "atFrame": 2,
             "lines": ["Import a", "spreadsheet"],
-            "subtitle": "Import"
+            "subtitle": "Import",
+            "until": 104
           },
           {
-            "atFrame": 110,
+            "atFrame": 106,
             "lines": ["See where", "it lands"],
             "subtitle": "Maps"
           }
@@ -46,7 +47,7 @@
               },
               {
                 "atFrame": 70,
-                "offset": 0.1
+                "offset": 0.131
               }
             ]
           },
@@ -111,31 +112,44 @@
       "props": {
         "headlines": [
           {
-            "atFrame": 2,
+            "atFrame": 0,
             "lines": ["Open the", "record"],
-            "subtitle": "Cases"
+            "subtitle": "Cases",
+            "settled": true
           }
         ],
         "windows": [
           {
             "kind": "image",
-            "src": "avandar/screens/cases-cases-records.png"
+            "src": "avandar/screens/cases-cases-records.png",
+            "highlight": {
+              "x": 0.1625,
+              "y": 0.0555,
+              "width": 0.158,
+              "height": 0.0456,
+              "atFrame": 32
+            }
           }
         ],
         "windowBox": "tall",
         "enter": {
-          "kind": "whip",
-          "atFrame": 1
+          "kind": "none"
         },
         "secondary": {
           "kind": "image",
           "src": "avandar/screens/cases-cases-record-detail.png",
           "fit": "cover",
+          "region": {
+            "x": 0.33,
+            "y": 0.06,
+            "width": 0.51,
+            "height": 0.35
+          },
           "box": {
-            "x": 0.74,
-            "y": 0.46,
-            "width": 0.2,
-            "height": 0.4
+            "x": 0.415,
+            "y": 0.455,
+            "width": 0.515,
+            "height": 0.43
           },
           "atFrame": 50
         },

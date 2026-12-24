@@ -918,8 +918,9 @@ helpers:
     exports:
       - WindowMotion.getActiveHeadline
     signature: "WindowMotion.getActiveHeadline({ frame, headlines, stage, }:
-      Readonly<{ frame: number; headlines: ReadonlyArray<{ atFrame: number; }>;
-      stage?: WindowStage; }>): { index: number; opacity: number; }"
+      Readonly<{ frame: number; headlines: ReadonlyArray<{ atFrame: number;
+      until?: number; }>; stage?: WindowStage; }>): { index: number; opacity:
+      number; }"
     defaults: []
     usage: |
       const { index, opacity } = WindowMotion.getActiveHeadline({
@@ -1375,14 +1376,15 @@ helpers:
     source: src/scenes/TiltedWindowScene/WindowMotion/WindowMotion.ts
     exports:
       - WindowMotion.getFlipSplit
-    signature: "WindowMotion.getFlipSplit({ frame, at, canvasWidth, stage, }:
-      Readonly<GetFlipSplitOptions>): { rotateY: number; opacity: number;
-      translateX: number; split: number; }"
+    signature: "WindowMotion.getFlipSplit({ frame, at, canvasWidth,
+      durationInFrames, split, stage, }: Readonly<GetFlipSplitOptions>): {
+      rotateY: number; opacity: number; translateX: number; split: number; }"
     defaults:
       - name: flip
         value: "DUR.whip from 80°"
       - name: split
-        value: "DUR.press, starting DUR.panel + DUR.press - 1 after at"
+        value: "DUR.press, starting DUR.panel + DUR.press - 1 after at, or when
+          a flip with its own durationInFrames ends"
     usage: |
       const { rotateY, translateX, split } = WindowMotion.getFlipSplit({
           frame,

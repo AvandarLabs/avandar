@@ -1,6 +1,7 @@
 import {
   type ScrollStep,
   type CarouselWindow,
+  type FlipSplitEntrance,
   type WindowReveal,
   type PullBack,
   type WindowCameraKey,
@@ -218,6 +219,18 @@ export type WindowSource = {
   objectPosition?: { x: number; y: number };
   /** Jumps through a tall still, as fractions of its height. */
   scrollSteps?: ScrollStep[];
+  /**
+   * The picture's width over its height, which `region` and `highlight` are
+   * placed by. Default 1.6, the 1440 by 900 of the captured screens.
+   */
+  aspectRatio?: number;
+  /** The part of the picture to show, in fractions of it. Default all. */
+  region?: NormalizedRect;
+  /**
+   * An outline around a part of the picture, in fractions of the whole
+   * picture. It fades in at `atFrame` and stays.
+   */
+  highlight?: NormalizedRect & { atFrame: number };
 };
 /** A headline beside the window; later ones replace earlier ones. */
 export type WindowHeadline = {
@@ -225,6 +238,13 @@ export type WindowHeadline = {
   lines: string[];
   /** A small dimmed monospace note under the headline. */
   subtitle?: string;
+  /** Complete on `atFrame`, without the rise and fade. */
+  settled?: boolean;
+  /**
+   * The frame it is gone from, after fading over `DUR.press`. By default it
+   * stays until the next headline arrives.
+   */
+  until?: number;
 };
 /** One side of the `pair` layout: label, window, live counter and stat. */
 export type RaceColumn = {
@@ -244,11 +264,21 @@ export type RaceColumn = {
 /** Window sources, headlines, and motion used by TiltedWindowScene. */
 export type TiltedWindowSceneProps = SceneBase & {
   headlines?: WindowHeadline[];
+  /**
+   * One line that names the shot, complete from its first frame. It stands
+   * above the footnote, or at the top of a pair that shows its counters.
+   */
+  chapter?: string;
   /** `single` shows one window (or a carousel); `pair` shows two. */
   layout?: "single" | "pair";
   /** Single layout. Each window after the first swaps in at `atFrame`. */
   windows?: Array<WindowSource & CarouselWindow>;
   pair?: [RaceColumn, RaceColumn];
+  /**
+   * Pair only: whether the counters and stats are drawn and fitted. Labels
+   * and the badge stay either way. Default true.
+   */
+  showPairMetrics?: boolean;
   /** Small badge above the right column of the pair layout. */
   badge?: string;
   enter?:
@@ -266,8 +296,11 @@ export type TiltedWindowSceneProps = SceneBase & {
         atFrame?: number;
         /** Frames the windows take to land. Default `DUR.panel`. */
         durationInFrames?: number;
+        /** The frame the labels appear. Default two after `atFrame`. */
+        labelsAtFrame?: number;
       }
-    | { kind: "flip-split" | "none"; atFrame?: number }
+    | FlipSplitEntrance
+    | { kind: "none"; atFrame?: number }
     | PullBack;
   /**
    * Windows whip off the left edge from `atFrame` over `durationInFrames`

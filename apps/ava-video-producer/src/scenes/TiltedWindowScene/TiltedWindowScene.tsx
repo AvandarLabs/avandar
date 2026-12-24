@@ -1,6 +1,7 @@
 import { SceneShell } from "../SceneShell/SceneShell";
 import { RacePair } from "./RacePair/RacePair";
 import { SingleWindow } from "./SingleWindow";
+import { WindowChapter } from "./WindowChapter";
 import { WindowFootnote } from "./WindowFootnote";
 import { WindowHeadlines } from "./WindowHeadlines/WindowHeadlines";
 import type { TiltedWindowSceneProps as Props } from "../scenes.types";
@@ -10,7 +11,8 @@ import type { ReactNode } from "react";
  * tilted window on the right, for a feature beat in a launch-style film.
  * The window whips in and out, can cycle through a carousel, carry a
  * second small window, push in with a camera, or open full-bleed and pull
- * back into place. The `pair` layout races two windows side by side.
+ * back into place. The `pair` layout races two windows side by side. A
+ * `chapter` names the shot in one fixed place.
  *
  * Only stills and footage go in the window: live product UI must never sit
  * under its lasting 3D transform.
@@ -26,6 +28,8 @@ export function TiltedWindowScene(props: Props): ReactNode {
           width={width}
           height={height}
           exitAtFrame={exit?.atFrame}
+          camera={props.camera}
+          windowBox={props.windowBox}
         />
       ) : null}
       {props.layout === "pair" && props.pair ? (
@@ -33,6 +37,14 @@ export function TiltedWindowScene(props: Props): ReactNode {
       ) : (
         <SingleWindow {...props} width={width} height={height} />
       )}
+      {props.chapter ? (
+        <WindowChapter
+          {...props}
+          chapter={props.chapter}
+          width={width}
+          height={height}
+        />
+      ) : null}
       {props.footnote ? (
         <WindowFootnote frame={frame} text={props.footnote} exit={exit} />
       ) : null}

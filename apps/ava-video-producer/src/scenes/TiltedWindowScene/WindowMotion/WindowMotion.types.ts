@@ -49,6 +49,10 @@ export type GetFlipSplitOptions = {
   frame: number;
   at: number;
   canvasWidth: number;
+  /** Frames the turn takes. Default the whip duration. */
+  durationInFrames?: number;
+  /** When and how fast the card parts, never before the turn has ended. */
+  split?: FlipSplitTiming;
   stage?: WindowStage;
 };
 /** Inputs for sampling anchored zoom and blur on the window layer. */
@@ -92,6 +96,23 @@ export type PullBack = {
    * it shrinks onto a dark field.
    */
   ease?: "word" | "inOut";
+};
+/** When a joined card starts to part, and the frames it takes. */
+export type FlipSplitTiming = { atFrame: number; durationInFrames?: number };
+/** One joined card that turns in and parts into the two windows of a pair. */
+export type FlipSplitEntrance = {
+  kind: "flip-split";
+  atFrame?: number;
+  /** Frames the turn takes. Default `DUR.whip`. */
+  durationInFrames?: number;
+  /**
+   * The card parts from `atFrame` over `durationInFrames` (default
+   * `DUR.press`). Without it the card parts while a turn of the default
+   * length settles, or as soon as a turn of a set length ends.
+   */
+  split?: FlipSplitTiming;
+  /** The frame the labels appear. Default two after `atFrame`. */
+  labelsAtFrame?: number;
 };
 /** One stop of a window camera: anchor `x`,`y` in 0..1 of the window. */
 export type WindowCameraKey = {

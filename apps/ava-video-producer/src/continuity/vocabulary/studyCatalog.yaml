@@ -777,7 +777,8 @@
   kind: scene
   description:
     A headline column beside a product still in a 3D tilted window that scrolls, changes
-    through a carousel, pushes in, and rests in a tall box with a secondary window.
+    through a carousel, pushes in, and rests in a tall box, where one list row is outlined
+    and a secondary window shows its record.
   frames: 390
   path: vocabulary/tilted-window
   family: vocabulary
@@ -795,10 +796,12 @@
     - secondary window
   creativeDirection:
     Whip an Import preview in from the right and jump it down the page in two quick
-    scroll steps. Slide a Maps still in over it as the headline changes, cut to a second
-    map, then push the window-only camera in while the headline stays put. Cut to a light
-    field where a Cases list rests in the tall box and a record detail whips in beside it
-    in the same plane. Keep the fictional-data footnote visible under every still.
+    scroll steps until its save button stands clear of the edge. Take the headline away
+    just before a Maps still slides in over it, then bring the next headline in with the
+    map. Cut to a second map and push the window-only camera in while the headline stays
+    put. Cut to a light field where a Cases list and its headline already stand in full.
+    Outline one row of the list, then whip in a close view of that row's record in the
+    same plane. Keep the fictional-data footnote visible under every still.
   avoid:
     The window would hold live product UI, which belongs in an unscaled avandar shot, or
     the headline needs more than three short lines.
@@ -808,6 +811,14 @@
       description:
         One to three short lines per entry. A later entry replaces the earlier one at
         its atFrame.
+    - path: props.headlines[].until
+      label: Headline end
+      description:
+        Take a headline away on this frame, so the column is empty while the window
+        changes.
+    - path: props.headlines[].settled
+      label: Settled headline
+      description: Paint the headline in full on its frame, for a shot that opens on a cut.
     - path: props.windows[].swap
       label: Carousel change
       description: Slide brings the next still in on top from the right; cut swaps at once.
@@ -819,12 +830,22 @@
       description:
         Jump a still that is taller than its window to each offset, a fraction of its
         height.
+    - path: props.windows[].highlight
+      label: Outlined part
+      description:
+        Outline one part of a still from its atFrame, in fractions of the picture, so
+        the outline follows the picture when the window moves.
     - path: props.camera
       label: Window camera
       description: Zoom keys anchored inside the window. The headline never moves.
     - path: props.secondary
       label: Secondary window
       description: A smaller still in the same plane, placed in canvas fractions, that whips in at its frame.
+    - path: props.secondary.region
+      label: Shown part
+      description:
+        The part of the still to show, in fractions of the picture, so small interface
+        text can fill the window.
     - path: props.windowBox
       label: Window box
       description: Default leaves room above and below; tall reaches near the frame edges.
@@ -977,8 +998,9 @@
   category: entrances-and-reveals
   kind: scene
   description:
-    Four ways a tilted window arrives - a whip revealed through rising columns, a
-    full-bleed pull-back into the tall box, a pair from both sides, and a flip-split pair.
+    Four ways a tilted window arrives, each named from its first frame - a whip revealed
+    through rising columns, a full-bleed pull-back into the tall box, a pair from both
+    sides, and a joined pair that flips in and then splits.
   frames: 460
   path: vocabulary/window-entrances
   family: vocabulary
@@ -994,15 +1016,21 @@
     - from the sides
     - flip-split
   creativeDirection:
-    Whip an Explorer still in from the right while four columns rise from its bottom
-    edge to reveal it. Cut to a dashboard filling the frame with no tilt, hold, then ease
-    it back into the tall box as the headline appears. On a light field, slide two windows
-    in from opposite edges with horizontal blur. Finish with two dashboard stills flipping
-    in from edge-on and splitting apart.
+    Name each entrance in the same quiet place from the first frame of its shot. Whip an
+    Explorer still in from the right while four columns rise from its bottom edge to reveal
+    it. Cut to a dashboard filling the frame with no tilt, hold, then ease it back into the
+    tall box with its whole chart in view. On a light field, slide two windows in from
+    opposite edges and label them as they land. Finish with two dashboard stills that turn
+    in as one card, meet along a single seam, and only then part and take their labels.
   avoid:
     A full-bleed pull-back starts on a bright still over a dark field with a fast ease,
     which dims the frame in one step, or a pair entrance is used on a single window.
   controls:
+    - path: props.chapter
+      label: Shot name
+      description:
+        One line of up to 20 characters in a fixed place at the bottom left, complete on the
+        shot's first frame.
     - path: props.enter.kind
       label: Entrance
       description: Whip and pull-back enter a single window; from-sides and flip-split enter a pair.
@@ -1015,6 +1043,17 @@
     - path: props.enter.ease
       label: Pull-back ease
       description: inOut starts gently, which keeps a bright still from dimming the frame at once.
+    - path: props.enter.split
+      label: Split
+      description: When the joined card parts and for how long. It never parts before its turn ends.
+    - path: props.enter.labelsAtFrame
+      label: Pair labels
+      description: The frame both window labels appear.
+    - path: props.showPairMetrics
+      label: Pair numbers
+      description:
+        Set false to leave out both counters and stat lines when no source backs the
+        figures. The labels stay.
     - path: props.windowBox
       label: Landing box
       description: Tall is the box a full-bleed pull-back lands in.
