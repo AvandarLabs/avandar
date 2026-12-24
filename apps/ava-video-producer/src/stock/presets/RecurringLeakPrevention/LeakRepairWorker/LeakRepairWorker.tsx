@@ -118,9 +118,17 @@ export function LeakRepairWorker({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { repair, trayX, intervention, handX, handY } =
     _getLeakRepairWorkerRepairState({ input, frame, motion });
+  const drawing = { frame, accent, tokens, motion, scales };
   return (
     <g opacity={motion.reveal(frame, 14)}>
-      <PersonGlyph x={175} y={370} size={80} role="worker" color={accent} />
+      <PersonGlyph
+        x={175}
+        y={370}
+        size={80}
+        role="worker"
+        color={accent}
+        omittedArms="right"
+      />
       <SketchedShape
         shape={{ kind: "path", d: `M175 370 L${handX} ${handY}` }}
         profile={tokens.sketch.shape}
@@ -128,25 +136,8 @@ export function LeakRepairWorker({
         strokeWidth={scales.stroke(tokens.stroke.heavy)}
         fill="none"
       />
-      <RepairHandAndTray
-        frame={frame}
-        accent={accent}
-        tokens={tokens}
-        motion={motion}
-        scales={scales}
-        trayX={trayX}
-        handX={handX}
-        handY={handY}
-      />
-      <JointRepair
-        input={input}
-        frame={frame}
-        accent={accent}
-        tokens={tokens}
-        motion={motion}
-        scales={scales}
-        intervention={intervention}
-      />
+      <RepairHandAndTray {...drawing} {...{ trayX, handX, handY }} />
+      <JointRepair {...drawing} input={input} intervention={intervention} />
     </g>
   );
 }

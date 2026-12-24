@@ -1,6 +1,7 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPayingReach } from "./getPayingReach";
 import { getShopperPoseFromInputAndFrame } from "./getShopperPoseFromInputAndFrame";
 import { PayingArm } from "./PayingArm";
 import type { getMarketPayment, getMarketPicks } from "./getMarketSchedule";
@@ -28,9 +29,17 @@ export function MarketShopper({
     payment,
     frame,
   });
+  const payingReach = getPayingReach({ payment, frame, motion });
+  const isPaying = payingReach > 0;
   return (
     <g>
-      <PersonGlyph x={x} y={y} size={32} color={accent} />
+      <PersonGlyph
+        x={x}
+        y={y}
+        size={32}
+        color={accent}
+        omittedArms={isPaying ? "both" : "left"}
+      />
       <SteadyShape
         shape={{
           kind: "path",
@@ -43,7 +52,9 @@ export function MarketShopper({
         strokeWidth={Math.min(6, scales.stroke(tokens.stroke.default))}
         strokeLinecap="round"
       />
-      <PayingArm {...{ payment, frame, accent, x, y }} />
+      {isPaying ? (
+        <PayingArm reach={payingReach} {...{ accent, x, y }} />
+      ) : null}
       <circle data-market-hand cx={handX} cy={handY} r={3.5} fill={accent} />
     </g>
   );

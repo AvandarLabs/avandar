@@ -29,7 +29,14 @@ export function CoordinationTokenHandler({
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      <PersonGlyph x={bodyX} y={bodyY} size={36} color={accent} role="worker" />
+      <PersonGlyph
+        x={bodyX}
+        y={bodyY}
+        size={36}
+        color={accent}
+        role="worker"
+        omittedArms="left"
+      />
       <SketchedShape
         shape={{
           kind: "path",

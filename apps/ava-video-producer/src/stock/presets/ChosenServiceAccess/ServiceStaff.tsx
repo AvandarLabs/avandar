@@ -62,7 +62,14 @@ export function ServiceStaff({
   const { handX, handY } = _getStaffHand({ input, frame, x, motion });
   return (
     <g>
-      <PersonGlyph x={x + 88} y={272} size={40} role="worker" color={accent} />
+      <PersonGlyph
+        x={x + 88}
+        y={272}
+        size={40}
+        role="worker"
+        color={accent}
+        omittedArms="left"
+      />
       <SketchedShape
         shape={{
           kind: "path",

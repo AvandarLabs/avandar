@@ -54,6 +54,7 @@ export function ShelfPerson({ color, ...person }: Readonly<Props>): ReactNode {
         size={PERSON_SIZE}
         color={color}
         role={role === "retailer" ? "worker" : "participant"}
+        omittedArms={role === "retailer" ? "left" : "right"}
       />
       <g {...{ [`data-${role}-arm`]: "" }}>
         <SteadyShape

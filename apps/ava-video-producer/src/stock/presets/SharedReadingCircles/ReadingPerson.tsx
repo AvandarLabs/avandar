@@ -30,6 +30,7 @@ export function ReadingPerson({
         size={40}
         posture={isCarrying ? "walking" : "seated"}
         color={accent}
+        omittedArms={hasHand ? (handX < 0 ? "left" : "right") : undefined}
       />
       {hasHand ? (
         <g data-reading-hand={learnerId}>

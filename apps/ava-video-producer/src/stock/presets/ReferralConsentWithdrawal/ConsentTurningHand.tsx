@@ -29,7 +29,7 @@ export function ConsentTurningHand({
   const targetIndex = input.permissions.findIndex(
     propEq("id", withdrawn[activeIndex]?.id),
   );
-  return frame >= 36 && frame < 60 ? (
+  return (
     <g data-participant-hand="turn">
       <SketchedShape
         shape={{
@@ -43,5 +43,5 @@ export function ConsentTurningHand({
         strokeLinecap="round"
       />
     </g>
-  ) : undefined;
+  );
 }

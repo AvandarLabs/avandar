@@ -32,6 +32,7 @@ export function BallotResident({
         y={RESIDENT_ROW.top + RESIDENT_ROW.personOffset.y}
         size={RESIDENT_ROW.personSize}
         color={tokens.color.textMuted}
+        omittedArms={paper && pose.isHolding ? "right" : undefined}
       />
       {paper ? (
         <ResidentPaper

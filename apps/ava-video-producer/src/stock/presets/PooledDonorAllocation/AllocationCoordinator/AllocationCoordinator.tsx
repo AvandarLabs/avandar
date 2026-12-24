@@ -26,6 +26,7 @@ export function AllocationCoordinator({
         size={PERSON_SIZE}
         role="facilitator"
         color={look.coordinator}
+        omittedArms="left"
       />
       <CoordinatorArm pose={pose} look={look} />
       <g data-allocation-scoop>

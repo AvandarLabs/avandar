@@ -28,7 +28,7 @@ export function HandoverRecipient({
   });
   return (
     <g data-recipient-body={x}>
-      <PersonGlyph x={x} y={y} size={36} color={accent} />
+      <PersonGlyph x={x} y={y} size={36} color={accent} omittedArms="left" />
       <g data-recipient-arm>
         <SteadyShape
           shape={{

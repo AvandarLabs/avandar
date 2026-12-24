@@ -1,4 +1,4 @@
-import { propEq } from "@avandar/utils";
+import { getHeldContactsFromInput } from "./getHeldContactsFromInput";
 import { PreparedContact } from "./PreparedContact";
 import type { Input } from "./ReferralConsentWithdrawal.schema";
 import type { ReactNode } from "react";
@@ -10,10 +10,7 @@ export function PreparedContacts({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const held = input.plannedContacts.filter((contact) => {
-    return input.permissions.find(propEq("id", contact.permissionId))
-      ?.withdrawn;
-  });
+  const held = getHeldContactsFromInput(input);
   return (
     <g>
       {input.plannedContacts.map((contact, index) => {

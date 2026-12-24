@@ -52,6 +52,28 @@ function _getMaterialContact({
   return { contactX, contactY };
 }
 
+/** The learner's arm, on the material while the hand works it. */
+function _getArmPath({
+  learner,
+  learnerX,
+  motion,
+}: Readonly<{
+  learner: Parameters<typeof _getMaterialContact>[0]["input"];
+  learnerX: number;
+  motion: VideoMotion;
+}>): string {
+  const handReach =
+    motion.ramp(learner.frame, 30, motion.chip) *
+    (1 - motion.ramp(learner.frame, 84, motion.press.duration));
+  const { contactX, contactY } = _getMaterialContact({
+    input: learner,
+    motion,
+  });
+  const handX = Motion.mix({ t: handReach, from: learnerX + 18, to: contactX });
+  const handY = Motion.mix({ t: handReach, from: 282, to: contactY });
+  return `M${learnerX} 270 L${handX} ${handY}`;
+}
+
 /** Draws the FractionLearner group with fixed authored geometry. */
 export function FractionLearner({
   input,
@@ -64,14 +86,12 @@ export function FractionLearner({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const handReach =
-    motion.ramp(frame, 30, motion.chip) *
-    (1 - motion.ramp(frame, 84, motion.press.duration));
-  const { contactX, contactY } = _getMaterialContact({
-    input: { input, representation, initialX, frame },
+  const learnerX = initialX - 60;
+  const armPath = _getArmPath({
+    learner: { input, representation, initialX, frame },
+    learnerX,
     motion,
   });
-  const learnerX = initialX - 60;
   return (
     <>
       <SceneText
@@ -81,12 +101,15 @@ export function FractionLearner({
         slot={[initialX, 162, 230, 14, 2]}
       />
       <g data-fraction-learner={representation.id}>
-        <PersonGlyph x={learnerX} y={270} size={64} color={accent} />
+        <PersonGlyph
+          x={learnerX}
+          y={270}
+          size={64}
+          color={accent}
+          omittedArms="right"
+        />
         <SketchedShape
-          shape={{
-            kind: "path",
-            d: `M${learnerX} 270 L${Motion.mix({ t: handReach, from: learnerX + 18, to: contactX })} ${Motion.mix({ t: handReach, from: 282, to: contactY })}`,
-          }}
+          shape={{ kind: "path", d: armPath }}
           profile={tokens.sketch.shape}
           data-material-hand={representation.id}
           fill="none"

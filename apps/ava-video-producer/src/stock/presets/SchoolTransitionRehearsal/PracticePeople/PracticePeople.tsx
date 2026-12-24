@@ -44,7 +44,12 @@ export function PracticePeople({
   const { learnerX, companionX, finalStep } = scene;
   return (
     <g>
-      <PersonGlyph x={companionX} y={390} color={tokens.color.accentAlt} />
+      <PersonGlyph
+        x={companionX}
+        y={390}
+        color={tokens.color.accentAlt}
+        omittedArms="right"
+      />
       <circle
         data-companion=""
         cx={companionX}
@@ -57,7 +62,7 @@ export function PracticePeople({
         companionX={companionX}
         finalStep={finalStep}
       />
-      <PersonGlyph x={learnerX} y={390} color={accent} />
+      <PersonGlyph x={learnerX} y={390} color={accent} omittedArms="right" />
       <circle data-learner="" cx={learnerX} cy={376} r={7} fill={accent} />
       <g data-locker-hand="">
         <SketchedShape

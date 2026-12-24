@@ -23,6 +23,7 @@ export function TransferOwner({ scene }: Readonly<Props>): ReactNode {
         y={owner.y}
         role="worker"
         color={tokens.color.highlight}
+        omittedArms="right"
       />
       <SteadyShape
         shape={{

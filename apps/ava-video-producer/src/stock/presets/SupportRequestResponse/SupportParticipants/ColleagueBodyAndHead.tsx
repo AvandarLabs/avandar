@@ -26,6 +26,7 @@ export function ColleagueBodyAndHead(options: Readonly<Props>): ReactNode {
         y={330}
         size={76}
         color={options.tokens.color.accentAlt}
+        omittedArms="left"
       />
       <circle
         cx={

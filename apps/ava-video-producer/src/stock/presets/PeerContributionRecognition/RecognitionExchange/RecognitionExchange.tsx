@@ -16,7 +16,13 @@ export function RecognitionExchange(props: Readonly<Props>): ReactNode {
     <g>
       <g opacity={presentation.motion.reveal(props.frame, 12)}>
         <PersonGlyph x={150} y={300} size={76} color={props.accent} />
-        <PersonGlyph x={810} y={300} size={76} color={presentation.peer} />
+        <PersonGlyph
+          x={810}
+          y={300}
+          size={76}
+          color={presentation.peer}
+          omittedArms="left"
+        />
       </g>
       <SketchedShape
         shape={{

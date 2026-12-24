@@ -23,7 +23,12 @@ export function TapeObserver({
   const personX = handX + (index === 0 ? -30 : 30);
   return (
     <g data-observer={observerId}>
-      <PersonGlyph x={personX} y={421} color={accent} />
+      <PersonGlyph
+        x={personX}
+        y={421}
+        color={accent}
+        omittedArms={index === 0 ? "right" : "left"}
+      />
       <g data-tape-hand={observerId}>
         <SketchedShape
           shape={{ kind: "line", x1: personX, y1: 421, x2: handX, y2: 386 }}

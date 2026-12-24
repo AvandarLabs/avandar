@@ -24,7 +24,10 @@ const HANDS = {
   ],
 } as const;
 
-/** The gesture of whoever is talking. Nobody's arms are drawn at rest. */
+/**
+ * The gesture of whoever is talking, drawn by `DialoguePerson` in place of the
+ * arms their glyph rests with. Nothing is drawn while the arms are down.
+ */
 export function RaisedArms({
   person,
   raised,

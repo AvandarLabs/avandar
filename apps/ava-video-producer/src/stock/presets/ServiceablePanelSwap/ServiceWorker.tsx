@@ -17,6 +17,7 @@ export function ServiceWorker({ hand }: Readonly<Props>): ReactNode {
         y={hand.y + 62}
         role="participant"
         color={tokens.color.highlight}
+        omittedArms="left"
       />
       <SketchedShape
         shape={{

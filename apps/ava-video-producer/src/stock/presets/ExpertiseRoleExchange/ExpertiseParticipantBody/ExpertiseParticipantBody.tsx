@@ -48,7 +48,13 @@ export function ExpertiseParticipantBody({
       opacity={motion.reveal(frame, 12 + index * motion.stagger.list)}
     >
       <ExpertiseParticipantLabels {...{ person, index, labelX, input }} />
-      <PersonGlyph x={x} y={290} size={72} color={accent} />
+      <PersonGlyph
+        x={x}
+        y={290}
+        size={72}
+        color={accent}
+        omittedArms={index === 0 ? "right" : "left"}
+      />
       <ExpertiseToolContact
         {...{ person, x, accent, handX, handY, tokens, isExpert }}
         scales={scales}

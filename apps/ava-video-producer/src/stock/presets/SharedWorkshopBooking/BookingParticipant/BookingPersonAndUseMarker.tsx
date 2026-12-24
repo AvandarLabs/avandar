@@ -26,13 +26,17 @@ type Props = {
 
 /** Renders the booking person and use marker in authored paint order. */
 export function BookingPersonAndUseMarker(options: Readonly<Props>): ReactNode {
+  const { personX, personY } = options;
+  // Off the machine, `RequestArm` hangs straight down and the body covers it.
+  const isReaching = options.scene.use > 0;
   return (
     <>
       <PersonGlyph
-        x={options.personX}
-        y={options.personY}
+        x={personX}
+        y={personY}
         color={options.accent}
         posture={options.scene.use === 1 ? "seated" : "standing"}
+        omittedArms={isReaching ? "right" : undefined}
       />
       <LabelSlots
         fits={[
@@ -42,19 +46,12 @@ export function BookingPersonAndUseMarker(options: Readonly<Props>): ReactNode {
           },
         ]}
         labels={[
-          [
-            String(options.index + 1),
-            options.personX - 28,
-            options.personY - 18,
-            20,
-            12,
-            1,
-          ],
+          [String(options.index + 1), personX - 28, personY - 18, 20, 12, 1],
         ]}
       />
       <RequestArm
         requestId={options.request.id}
-        person={{ x: options.personX, y: options.personY }}
+        person={{ x: personX, y: personY }}
         hand={{ x: options.handX, y: options.handY }}
         accent={options.accent}
       />

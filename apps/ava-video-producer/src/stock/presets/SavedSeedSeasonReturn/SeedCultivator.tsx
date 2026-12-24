@@ -27,7 +27,12 @@ export function SeedCultivator({
   const hand = getCultivatorHandFromFrame({ scene, frame, motion });
   return (
     <g data-cultivator={input.cultivator.mode}>
-      <PersonGlyph x={hand.x - 28} y={hand.y - 40} color={accent} />
+      <PersonGlyph
+        x={hand.x - 28}
+        y={hand.y - 40}
+        color={accent}
+        omittedArms={hand.action ? "right" : undefined}
+      />
       {input.cultivator.mode === "cooperative" ? (
         <PersonGlyph x={65} y={295} color={tokens.color.accentAlt} />
       ) : undefined}

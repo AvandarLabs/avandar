@@ -1,9 +1,10 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConsentDesk } from "./ConsentDesk";
 import { ConsentSlips } from "./ConsentSlips";
+import { getReferralHandsFromInputAndFrame } from "./getReferralHandsFromInputAndFrame";
 import { PreparedContacts } from "./PreparedContacts";
+import { ReferralPeople } from "./ReferralPeople";
 import { SharingHistory } from "./SharingHistory";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ReferralConsentWithdrawal.schema";
@@ -18,7 +19,8 @@ export function ReferralConsentWithdrawal({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const hands = getReferralHandsFromInputAndFrame({ input, frame, motion });
   return (
     <g>
       <LabelSlots
@@ -36,15 +38,14 @@ export function ReferralConsentWithdrawal({
           [input.people.worker, 610, 80, 300, 14, 3],
         ]}
       />
-      <PersonGlyph x={200} y={150} color={accent} />
-      <PersonGlyph
-        x={760}
-        y={150}
-        role="worker"
-        color={tokens.color.accentAlt}
-      />
+      <ReferralPeople accent={accent} {...hands} />
       <ConsentDesk />
-      <ConsentSlips frame={frame} input={input} accent={accent} />
+      <ConsentSlips
+        frame={frame}
+        input={input}
+        accent={accent}
+        isTurningSlip={hands.isTurningSlip}
+      />
       <PreparedContacts frame={frame} input={input} accent={accent} />
       {input.priorRecords.length > 0 ? (
         <SharingHistory input={input} />

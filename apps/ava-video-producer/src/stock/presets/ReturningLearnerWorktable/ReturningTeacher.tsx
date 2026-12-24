@@ -17,7 +17,13 @@ export function ReturningTeacher({
   return (
     <>
       <g data-teacher="true" transform={`translate(${teacherX} 315)`}>
-        <PersonGlyph x={0} y={0} size={56} color={tokens.color.accentAlt} />
+        <PersonGlyph
+          x={0}
+          y={0}
+          size={56}
+          color={tokens.color.accentAlt}
+          omittedArms="left"
+        />
       </g>
       <g data-teacher-hand="true">
         <SketchedShape

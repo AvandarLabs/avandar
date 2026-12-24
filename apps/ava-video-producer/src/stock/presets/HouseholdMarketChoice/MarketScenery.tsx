@@ -19,6 +19,7 @@ export function MarketScenery({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const isVendorReaching = frame >= payment.departure;
   return (
     <>
       <SteadyShape
@@ -34,10 +35,9 @@ export function MarketScenery({
         size={52}
         role="worker"
         color={tokens.color.accentAlt}
+        omittedArms={isVendorReaching ? "right" : undefined}
       />
-      {frame >= payment.departure ? (
-        <VendorReach {...{ frame, payment }} />
-      ) : null}
+      {isVendorReaching ? <VendorReach {...{ frame, payment }} /> : null}
       <SteadyShape
         shape={{
           kind: "path",

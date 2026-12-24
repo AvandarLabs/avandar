@@ -26,10 +26,18 @@ export function DialoguePerson({
 }: Readonly<Props>): ReactNode {
   const { x, y } = DIALOGUE_SEATS[person];
   const facing = person === "worker" ? -1 : 1;
+  const gesturingArms = person === "interpreter" ? "both" : "right";
   return (
     <g>
       <g transform={`translate(${x} ${y}) scale(${facing} 1)`}>
-        <PersonGlyph x={0} y={0} size={SIZE} posture="seated" color={color} />
+        <PersonGlyph
+          x={0}
+          y={0}
+          size={SIZE}
+          posture="seated"
+          color={color}
+          omittedArms={raised === 0 ? undefined : gesturingArms}
+        />
       </g>
       <RaisedArms {...{ person, raised, color }} />
       <LabelInRoom

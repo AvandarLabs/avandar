@@ -22,6 +22,7 @@ export function CarbonOperator({ frame }: Readonly<Props>): ReactNode {
         size={42}
         role="worker"
         color={tokens.color.highlight}
+        omittedArms="right"
       />
       <SketchedShape
         shape={{

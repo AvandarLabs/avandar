@@ -24,6 +24,7 @@ export function CoordinationRepresentative({
         size={40}
         color={tokens.color.highlight}
         role="facilitator"
+        omittedArms="right"
       />
       <SketchedShape
         shape={{
