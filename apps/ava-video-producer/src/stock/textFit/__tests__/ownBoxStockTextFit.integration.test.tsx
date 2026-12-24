@@ -264,27 +264,32 @@ test("curated Bar Race checks value positions between the default sample frames"
     hero: 4,
     reveal: { easing: [1 / 3, 2, 2 / 3, 2] },
   };
-  const text = { graphic: { code: { size: "90" } } };
-  const outerSource = getSourceWithThemePatch("figtree-studio", {
-    other: { video: { semantic: { motion, text } } },
+  const frames = [12, 13, 14, 15, 24, 41, 84, 150];
+  // The theme's own size, then one that is too large for the callout.
+  const [ownSizes, largeSizes] = [{}, { size: "90" }].map((code) => {
+    const text = { graphic: { code } };
+    const outerSource = getSourceWithThemePatch("figtree-studio", {
+      other: { video: { semantic: { motion, text } } },
+    });
+    const report = getRenderedTextFitReport({ request, outerSource });
+    assert.deepEqual(report.issues, []);
+    const slot = report.layouts["bars.0.value"]?.slot;
+    return frames.map((frame) => {
+      const markup = drawStock(request, outerSource, frame);
+      const value = markup.match(
+        /font-size:([\d.]+)px[^>]*aria-label="(\d+)" data-text-slot="bars\.0\.value"[^>]*><tspan x="([\d.]+)" y="([\d.]+)"/u,
+      );
+      assert.ok(value, `frame ${frame}`);
+      const [size, figure, x, y] = value.slice(1).map(Number);
+      // The curve overshoots at once, and the value neither moves nor does.
+      assert.deepEqual([x, y], [slot?.x, slot?.y], `frame ${frame}`);
+      assert.ok(x + 0.6 * size * String(figure).length <= 960 && figure <= 100);
+      return size;
+    });
   });
-  // Three figures are too wide even while the value has only one or two.
-  [12, 14, 24, 41, 84, 150].forEach((frame) => {
-    assert.throws(
-      drawStock.bind(null, request, outerSource, frame),
-      /bars\.0\.value(?:\.widest)?: word-overflow/u,
-      `frame ${frame}`,
-    );
-  });
-  const report = getRenderedTextFitReport({ request, outerSource });
-  assert.partialDeepStrictEqual(
-    report.issues,
-    [
-      { slotId: "bars.0.value.widest", reason: "word-overflow" },
-      { slotId: "bars.0.value", reason: "word-overflow" },
-    ],
-    JSON.stringify(report.issues),
-  );
+  assert.deepEqual(new Set(ownSizes), new Set([21]));
+  assert.equal(new Set(largeSizes).size, 1);
+  assert.ok(largeSizes[0] > 60 && largeSizes[0] < 77, `${largeSizes[0]}`);
 });
 test("capability legend overflow fails preflight and direct drawing", () => {
   const preset = "capability-matrix";

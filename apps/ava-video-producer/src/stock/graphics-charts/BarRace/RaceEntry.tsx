@@ -2,7 +2,7 @@ import { BarCallout } from "./BarCallout";
 import { BarGlyph } from "./BarGlyph";
 import { BarLeader } from "./BarLeader";
 import { BarShape } from "./BarShape";
-import type { RaceBar } from "./BarRace.types";
+import type { BarColors, RaceBar } from "./BarRace.types";
 import type { BarDrawing, RaceLineWidths } from "./raceGeometry/getRaceDrawing";
 import type { CalloutType } from "./useCalloutType";
 import type { ReactNode } from "react";
@@ -12,7 +12,7 @@ type Props = {
   bar: RaceBar;
   barIndex: number;
   drawing: BarDrawing;
-  color: string;
+  colors: BarColors;
   widths: RaceLineWidths;
   type: CalloutType;
 };
@@ -23,21 +23,23 @@ export function RaceEntry({
   bar,
   barIndex,
   drawing,
-  color,
+  colors,
   widths,
   type,
 }: Readonly<Props>): ReactNode {
-  const shared = { barIndex, color };
+  const shared = { barIndex, color: colors.mark };
   return (
     <g>
       <BarGlyph place="origin" {...shared} {...drawing.originGlyph} />
-      <BarShape tickWidth={widths.tick} {...shared} {...{ id, drawing }} />
+      <BarShape
+        tickWidth={widths.tick}
+        {...{ id, barIndex, drawing, colors }}
+      />
       <BarLeader leader={drawing.leader} width={widths.leader} {...shared} />
       <BarCallout
         y={drawing.slotY}
         value={drawing.value}
-        {...shared}
-        {...{ bar, type }}
+        {...{ bar, barIndex, colors, type }}
       />
     </g>
   );

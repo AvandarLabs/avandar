@@ -1,13 +1,13 @@
-import { getContentColorFromValue } from "../../theme/getContentColorFromValue/getContentColorFromValue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BarGrid } from "./BarGrid";
 import { BarLegend } from "./BarLegend";
-import { WIDEST_LINE } from "./BarRace.constants";
+import { WIDEST_LEADER, WIDEST_LINE } from "./BarRace.constants";
 import { BarRaceFooter } from "./BarRaceFooter";
 import { BarRaceHeading } from "./BarRaceHeading";
 import { getRaceProgressFromFrame } from "./getRaceProgressFromFrame";
 import { RaceEntry } from "./RaceEntry";
 import { getRaceDrawing } from "./raceGeometry/getRaceDrawing";
+import { useBarColors } from "./useBarColors";
 import { useCalloutType } from "./useCalloutType";
 import type { Props } from "./BarRace.types";
 import type { ReactNode } from "react";
@@ -29,14 +29,10 @@ export function BarRace({
   const type = useCalloutType(bars);
   const progress = getRaceProgressFromFrame({ frame, motion });
   const widths = {
-    leader: Math.min(shapes.stroke(tokens.stroke.outline), WIDEST_LINE),
+    leader: Math.min(shapes.stroke(tokens.stroke.outline), WIDEST_LEADER),
     tick: Math.min(shapes.stroke(tokens.stroke.default), WIDEST_LINE),
   };
-  const colors = bars.map(({ color }, index) => {
-    return index === 0
-      ? accent
-      : getContentColorFromValue({ value: color, options: { tokens, accent } });
-  });
+  const colors = useBarColors({ bars, accent });
   return (
     <g>
       <BarRaceHeading {...{ input, accent }} />
@@ -49,7 +45,7 @@ export function BarRace({
             id={`${id}-bar-${index}`}
             bar={bars[index]}
             barIndex={index}
-            color={colors[index]}
+            colors={colors[index]}
             {...{ drawing, widths, type }}
           />
         );

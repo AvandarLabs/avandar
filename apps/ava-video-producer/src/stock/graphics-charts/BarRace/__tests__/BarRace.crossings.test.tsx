@@ -7,6 +7,7 @@ import {
   getMarkCenter,
   getPointsAlongPiece,
   getRoomBetweenPieces,
+  getTallestStripe,
   isInkAt,
   MARK_REACH,
 } from "./barRaceInk";
@@ -18,10 +19,8 @@ import {
 } from "./barRaceMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { RacePoint } from "../raceGeometry/raceGeometry.types";
-import type { BarInk, InkRun, LinePiece } from "./barRaceInk";
+import type { BarInk, LinePiece } from "./barRaceInk";
 
-/** The least stripe a bar can be followed by. */
-const LEAST_STRIPE = 3;
 /** Where the callouts' marks end their lines. */
 const CALLOUT_LINE_END = 763;
 
@@ -57,7 +56,14 @@ const THEMES: readonly StockThemeExtreme[] = [
   },
 ];
 
-const CROSSING_INPUTS = ["default", "against", "reversing", "equal"] as const;
+const CROSSING_INPUTS = [
+  "default",
+  "against",
+  "reversing",
+  "equal",
+  "stacked",
+  "ends",
+] as const;
 
 /** Upright lines on either side of every bar's end, and in between. */
 function _getCutXs(bars: readonly BarInk[]): number[] {
@@ -72,18 +78,6 @@ function _getCutXs(bars: readonly BarInk[]): number[] {
     }),
     ...getFrames({ from: 80.13, to: longest, step: 17 }),
   ];
-}
-
-/** The tallest unbroken stripe one bar shows along an upright line. */
-function _getTallestStripe({
-  runs,
-  position,
-}: Readonly<{ runs: readonly InkRun[]; position: number }>): number {
-  const heights = runs.reduce<number[]>((grown, { top, bottom, owners }) => {
-    const before = grown.at(-1) ?? 0;
-    return grown.concat(owners.includes(position) ? before + bottom - top : 0);
-  }, []);
-  return Math.max(0, ...heights);
 }
 
 /** Points on both edges of a line, half its width off the middle. */
@@ -101,32 +95,6 @@ function _getEdgePoints(piece: LinePiece): RacePoint[] {
     });
   });
 }
-
-CROSSING_INPUTS.forEach((name) => {
-  test(`no two bars of ${name} paint one spot, and each keeps a stripe`, () => {
-    getFrames({ from: 52, to: 116, step: 0.25 }).forEach((frame) => {
-      const input = BAR_RACE_INPUTS[name];
-      const markup = renderBarRace({ frame, input });
-      const bars = getBarInk(getElementFromMarkup(markup));
-      _getCutXs(bars).forEach((x) => {
-        const runs = getInkRuns({ bars, x });
-        const at = `f${frame} x${x.toFixed(1)}`;
-        runs.forEach(({ owners, top }) => {
-          assert.ok(owners.length < 2, `${at} y${top}: bars ${owners} overlap`);
-        });
-        bars.forEach(({ left, right }, position) => {
-          if (x > left && x < right) {
-            const stripe = _getTallestStripe({ runs, position });
-            assert.ok(
-              stripe >= LEAST_STRIPE,
-              `${at}: bar ${position} keeps ${stripe}`,
-            );
-          }
-        });
-      });
-    });
-  });
-});
 
 /** One line's drawn pieces, and the bar it belongs to. */
 type DrawnLine = Readonly<{ index: number; pieces: readonly LinePiece[] }>;
@@ -201,6 +169,19 @@ THEMES.forEach((extreme) => {
   });
 });
 
+/** How much of a line is drawn from its bar up to the first gap. */
+function _getUnbrokenLength(pieces: readonly LinePiece[]): number {
+  const gap = pieces.findIndex(({ points: [{ x, y }] }, index) => {
+    const before = pieces[index - 1]?.points.at(-1);
+    return before && Math.hypot(x - before.x, y - before.y) > 1e-6;
+  });
+  return pieces
+    .slice(0, gap < 0 ? pieces.length : gap)
+    .reduce((sum, { points: [from, to] }) => {
+      return sum + Math.hypot(to.x - from.x, to.y - from.y);
+    }, 0);
+}
+
 test("a line starts at its bar's own stripe and is mostly drawn", () => {
   CROSSING_INPUTS.forEach((name) => {
     const input = BAR_RACE_INPUTS[name];
@@ -211,22 +192,52 @@ test("a line starts at its bar's own stripe and is mostly drawn", () => {
         const pieces = getLeaderPieces({ root, index: bar.index });
         const [{ points }] = pieces;
         const at = `${name} f${frame} line ${bar.index}`;
-        // A line under another one near its start begins after the gap.
-        if (points[0].x < bar.right + 0.5) {
-          assert.ok(
-            isInkAt({ bar, point: { x: bar.right - 0.3, y: points[0].y } }),
-            `${at} starts off its stripe`,
-          );
-        }
+        const justInside = Math.max(
+          bar.right - 0.3,
+          (bar.left + bar.right) / 2,
+        );
+        // A bar of next to no length ends in a tick that is wider than it.
+        assert.ok(
+          Math.abs(points[0].x - bar.right) < 1,
+          `${at} starts ${points[0].x - bar.right} past the end of its bar`,
+        );
+        assert.ok(
+          isInkAt({ bar, point: { x: justInside, y: points[0].y } }),
+          `${at} starts off its stripe`,
+        );
+        // Enough of it to see which bar it belongs to.
+        const length = _getUnbrokenLength(pieces);
+        assert.ok(length > 3, `${at} shows only ${length} at its bar`);
         const drawn = pieces.reduce((sum, piece) => {
           return sum + piece.points[1].x - piece.points[0].x;
         }, 0);
         const share = drawn / (CALLOUT_LINE_END - bar.right);
         assert.ok(share > 0.6, `${at}: only ${share} is drawn`);
-        if (frame <= 52 || frame >= 116) {
-          assert.equal(points[0].x, bar.right, at);
-        }
       });
+    });
+  });
+});
+
+test("where two lines cross, the one to the lower name leaves the gap", () => {
+  // One lists its bars from the topmost name down, the other the reverse.
+  (["default", "reversing"] as const).forEach((name) => {
+    const input = BAR_RACE_INPUTS[name];
+    const root = getElementFromMarkup(renderBarRace({ frame: 41, input }));
+    input.bars.forEach(({ label, to }, index) => {
+      const pieces = getLeaderPieces({ root, index });
+      const isWhole =
+        pieces.slice(1).findIndex(({ points: [{ x }] }, place) => {
+          return Math.abs(x - pieces[place].points[1].x) > 1e-6;
+        }) < 0;
+      // The line to the topmost name passes over all the others.
+      assert.ok(
+        to > 0 || isWhole,
+        `${name}: line ${index} to ${label} has a gap`,
+      );
+      assert.ok(
+        to !== 1 || !isWhole,
+        `${name}: line ${index} to ${label} has none`,
+      );
     });
   });
 });
@@ -243,7 +254,7 @@ test("no line cuts a bar while Period 01 or Period 02 holds", () => {
       _getCutXs(bars).forEach((x) => {
         const runs = getInkRuns({ bars, x });
         bars.forEach(({ left, right, top, bottom }, position) => {
-          const stripe = _getTallestStripe({ runs, position });
+          const stripe = getTallestStripe({ runs, position });
           assert.ok(
             x <= left || x >= right || Math.abs(stripe - bottom + top) < 1e-6,
             `${name} f${frame} x${x}: bar ${position} shows ${stripe}`,

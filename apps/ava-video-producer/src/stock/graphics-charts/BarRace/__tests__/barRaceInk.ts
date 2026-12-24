@@ -51,9 +51,15 @@ function _getNumbers(text: string): number[] {
   return (text.match(/-?[\d.]+(?:e-?\d+)?/gu) ?? []).map(Number);
 }
 
+/** The closed shapes of a path: outlines, or rectangles drawn with H and V. */
 function _getShapesFromPath(path: Element | null): RaceShape[] {
   return (path?.getAttribute("d") ?? "").split("Z").flatMap((part) => {
-    return part ? [_getPairs(_getNumbers(part))] : [];
+    const numbers = _getNumbers(part);
+    if (!part.includes("H")) {
+      return part ? [_getPairs(numbers)] : [];
+    }
+    const [left, top, right, bottom] = numbers;
+    return [_getPairs([left, top, right, top, right, bottom, left, bottom])];
   });
 }
 
@@ -161,6 +167,18 @@ export function getInkRuns(options: InkCutOptions): InkRun[] {
     });
     return { top, bottom, owners };
   });
+}
+
+/** The tallest unbroken stripe one bar shows along an upright line. */
+export function getTallestStripe({
+  runs,
+  position,
+}: Readonly<{ runs: readonly InkRun[]; position: number }>): number {
+  const heights = runs.reduce<number[]>((grown, { top, bottom, owners }) => {
+    const before = grown.at(-1) ?? 0;
+    return grown.concat(owners.includes(position) ? before + bottom - top : 0);
+  }, []);
+  return Math.max(0, ...heights);
 }
 
 /** Whether a bar is painted at one point. */

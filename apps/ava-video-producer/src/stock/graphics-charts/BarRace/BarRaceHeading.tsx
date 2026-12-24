@@ -1,9 +1,9 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
-import { Pill } from "../../graphics-common/Pill";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { HEADING_SIZE } from "./BarRace.constants";
+import { HeadingBadge } from "./HeadingBadge";
 import type { Props as BarRaceProps } from "./BarRace.types";
 import type { ReactNode } from "react";
 
@@ -18,10 +18,7 @@ export function BarRaceHeading(options: Readonly<Props>): ReactNode {
           descriptor: LEGACY_DISPLAY_COPY["bar-race"].rankingInMotion,
         })}
       </Eyebrow>
-      <Pill
-        x={748}
-        y={44}
-        width={148}
+      <HeadingBadge
         text={getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["bar-race"].fictionalData,
         })}

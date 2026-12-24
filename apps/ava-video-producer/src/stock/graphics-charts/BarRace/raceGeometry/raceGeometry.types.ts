@@ -7,7 +7,7 @@ export type RaceShape = readonly RacePoint[];
 /** One straight piece of a line. */
 export type RaceSegment = Readonly<{ from: RacePoint; to: RacePoint }>;
 
-/** The room a bar would fill if no other bar were near. */
+/** A rectangle: the row of one bar, or a part of it. */
 export type BarBox = Readonly<{
   left: number;
   right: number;
@@ -15,13 +15,22 @@ export type BarBox = Readonly<{
   bottom: number;
 }>;
 
-/** A stretch of height that belongs to one bar, named by its position. */
-export type BarRun = Readonly<{ index: number; top: number; bottom: number }>;
-
-/** A bar's claim on the rows it covers, against the others that do. */
-export type BarClaim = Readonly<{
+/**
+ * A stretch of height that belongs to one bar, named by its position. A cell
+ * is the height that the same bars share. A bar has at most one run in it.
+ */
+export type BarRun = Readonly<{
   index: number;
-  box: BarBox;
-  /** 1 for a full claim, less for a bar that ended just before. */
-  weight: number;
+  cell: number;
+  top: number;
+  bottom: number;
+}>;
+
+/** The height kept free for the leader of a bar, from that bar's end on. */
+export type LeaderLane = Readonly<{
+  index: number;
+  /** The middle of the leader. */
+  y: number;
+  /** From there to either side of the lane. */
+  half: number;
 }>;

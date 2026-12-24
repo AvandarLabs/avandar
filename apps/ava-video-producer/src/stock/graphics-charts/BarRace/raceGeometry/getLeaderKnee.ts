@@ -1,36 +1,65 @@
-import { CALLOUT, PLOT, ROW } from "../BarRace.constants";
-import type { BarBox } from "./raceGeometry.types";
+import { CALLOUT, ROW } from "../BarRace.constants";
+import type { BarBox, LeaderLane } from "./raceGeometry.types";
 
 /** Room a slanted leader leaves to the corner of a bar it passes. */
 const CORNER_ROOM = 8;
 
 /**
- * How far right a leader has to run along its own row before it can turn
- * straight to its callout without crossing another bar of Period 01. Read
- * by `getRaceDrawing` for the hold at the start, when nothing moves yet.
+ * Where a leader may turn to its callout without crossing one other bar. The
+ * answer changes little by little as the rows move: up to the other bar's end
+ * while the leader is level with it, and back again once it is past.
+ */
+function _getKneeForBar({
+  ownEnd,
+  lane: { y, half },
+  slotY,
+  other,
+}: Readonly<{
+  ownEnd: number;
+  lane: LeaderLane;
+  slotY: number;
+  other: BarBox;
+}>): number {
+  const pastEnd = Math.max(ownEnd, other.right + CORNER_ROOM);
+  const [near, far] =
+    slotY < y
+      ? [y - other.bottom, y - other.top]
+      : [other.top - y, other.bottom - y];
+  if (far < 0) {
+    // The other bar lies behind, on the side the leader turns away from.
+    const share = 1 - Math.max(0, -far - half) / (ROW.height / 2);
+    return ownEnd + (pastEnd - ownEnd) * Math.max(0, share);
+  }
+  const share = (near - CORNER_ROOM) / Math.abs(y - slotY);
+  if (share <= 0) {
+    return pastEnd;
+  }
+  // The slanted line has to meet the other row behind that bar's corner.
+  return share < 1
+    ? (other.right + CORNER_ROOM - CALLOUT.left * share) / (1 - share)
+    : ownEnd;
+}
+
+/**
+ * How far right a leader runs level in its lane before it turns to its
+ * callout, so that it never crosses another bar. Read by `getRaceDrawing`.
  */
 export function getLeaderKnee({
-  own,
+  ownEnd,
   others,
-  slotY,
+  ...leader
 }: Readonly<{
-  own: BarBox;
-  others: readonly BarBox[];
+  ownEnd: number;
+  lane: LeaderLane;
   slotY: number;
+  others: readonly BarBox[];
 }>): number {
-  const y = own.top + ROW.height / 2;
-  const isRising = slotY < y;
-  const needed = others.flatMap(({ right, top, bottom }) => {
-    // The edge of the other bar that the slanted line would meet first.
-    const edge = isRising ? bottom + CORNER_ROOM : top - CORNER_ROOM;
-    const share = (y - edge) / (y - slotY);
-    if (slotY === y || share < 0 || share >= 1) {
-      return [];
-    }
-    return [(right + CORNER_ROOM - CALLOUT.left * share) / (1 - share)];
-  });
-  return Math.min(
-    PLOT.left + PLOT.unitLength * 100 + CORNER_ROOM,
-    Math.max(own.right, ...needed),
-  );
+  return leader.lane.y === leader.slotY
+    ? ownEnd
+    : Math.max(
+        ownEnd,
+        ...others.map((other) => {
+          return _getKneeForBar({ ownEnd, other, ...leader });
+        }),
+      );
 }

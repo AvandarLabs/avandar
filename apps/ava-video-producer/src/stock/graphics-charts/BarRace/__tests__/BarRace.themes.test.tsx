@@ -19,8 +19,11 @@ import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeE
 const CLIP_END = 180;
 const READING_HOLD = 12;
 const CANVAS_RIGHT = 960;
-/** Frames of a slow, a usual and a late reading of the race. */
-const SAMPLE_FRAMES = [12, 20, 28, 41, 51, 66, 84, 90, 110, 140, 149];
+/** Every step of the default look, and the turning points of the others. */
+const CALLOUT_FRAMES = {
+  classic: getFrames({ from: 12, to: 167, step: 1 }),
+  other: [12, 14, 20, 28, 41, 51, 59, 66, 75, 84, 90, 98, 110, 140, 149],
+} as const;
 
 function _makeSemanticExtreme({
   name,
@@ -239,7 +242,11 @@ THEMES.forEach((extreme) => {
         .map(({ label }) => {
           return label;
         });
-      SAMPLE_FRAMES.forEach((frame) => {
+      const frames =
+        extreme.name === "classic"
+          ? CALLOUT_FRAMES.classic
+          : CALLOUT_FRAMES.other;
+      frames.forEach((frame) => {
         const markup = renderBarRace({ frame, input, extreme });
         assert.doesNotMatch(markup, /NaN|Infinity|undefined/u, `f${frame}`);
         _assertCalloutsAreClear({ markup, names });

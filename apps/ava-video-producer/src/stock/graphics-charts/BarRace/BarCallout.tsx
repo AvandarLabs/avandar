@@ -2,7 +2,7 @@ import { BarGlyph } from "./BarGlyph";
 import { CALLOUT } from "./BarRace.constants";
 import { CalloutName } from "./CalloutName";
 import { CalloutValue } from "./CalloutValue";
-import type { RaceBar } from "./BarRace.types";
+import type { BarColors, RaceBar } from "./BarRace.types";
 import type { CalloutType } from "./useCalloutType";
 import type { ReactNode } from "react";
 
@@ -12,7 +12,7 @@ type Props = {
   value: number;
   /** The middle of the callout's row. */
   y: number;
-  color: string;
+  colors: BarColors;
   type: CalloutType;
 };
 
@@ -22,7 +22,7 @@ export function BarCallout({
   barIndex,
   value,
   y,
-  color,
+  colors,
   type,
 }: Readonly<Props>): ReactNode {
   return (
@@ -30,7 +30,8 @@ export function BarCallout({
       <BarGlyph
         place="callout"
         x={CALLOUT.glyphX}
-        {...{ barIndex, color, y }}
+        color={colors.mark}
+        {...{ barIndex, y }}
       />
       <CalloutName
         label={bar.label}
@@ -41,7 +42,8 @@ export function BarCallout({
       <CalloutValue
         y={y + type.valueDrop}
         size={type.valueSize}
-        {...{ barIndex, value, color }}
+        color={colors.value}
+        {...{ barIndex, value }}
       />
     </g>
   );

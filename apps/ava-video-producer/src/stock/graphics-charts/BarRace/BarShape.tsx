@@ -4,6 +4,7 @@ import { BarBody } from "./BarBody";
 import { BarGround } from "./BarGround";
 import { BarHatch } from "./BarHatch";
 import { BAR_CORNER, PLOT } from "./BarRace.constants";
+import type { BarColors } from "./BarRace.types";
 import type { BarDrawing } from "./raceGeometry/getRaceDrawing";
 import type { ReactNode } from "react";
 
@@ -11,7 +12,7 @@ type Props = {
   id: string;
   barIndex: number;
   drawing: BarDrawing;
-  color: string;
+  colors: BarColors;
   tickWidth: number;
 };
 
@@ -23,7 +24,7 @@ export function BarShape({
   id,
   barIndex,
   drawing,
-  color,
+  colors,
   tickWidth,
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
@@ -35,7 +36,7 @@ export function BarShape({
     <g mask={`url(#${groundId})`} data-bar={barIndex} data-bar-value={value}>
       <BarGround id={groundId} drawing={drawing} />
       <BarHatch id={hatchId} y={box.top} {...{ barIndex }} />
-      {value > 0 ? <BarBody {...{ drawing, color, hatchId }} /> : null}
+      {value > 0 ? <BarBody {...{ drawing, colors, hatchId }} /> : null}
       <SteadyShape
         shape={{
           kind: "line",
@@ -45,7 +46,7 @@ export function BarShape({
           y2: box.bottom - corner,
         }}
         profile={sketch.shape}
-        stroke={color}
+        stroke={colors.mark}
         strokeWidth={tickWidth}
       />
     </g>

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  barRaceFixtures,
+  barRaceChangedInput,
   barRaceDefaultInput,
+  barRaceFixtures,
 } from "../../../presets/BarRace/BarRace.fixtures";
 import {
   createOneBarRequest,
@@ -10,6 +11,7 @@ import {
   getSourceWithThemePatch,
 } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { getCalloutTexts } from "./barRaceMarkup";
 import type { StockRequest } from "../../../contracts/StockContract.types";
 
 const THEME_IDS = ["classic", "avandar", "figtree-studio", "inter-studio"];
@@ -93,24 +95,62 @@ test("a classic value of any type size is drawn whole in its callout", () => {
   assert.equal(report.layouts["bars.0.value"]?.slot.role.fontId, "courier");
 });
 
-test("a studio value too wide for its callout is refused at every frame", () => {
-  const request = createOneBarRequest();
+/** Every size a value was ever drawn in, up to far more than its row. */
+const VALUE_SIZES = ["64", "78", "90", "96", "120", "200"];
+
+THEME_IDS.forEach((themeId) => {
+  test(`values of any type size are drawn whole under ${themeId}`, () => {
+    const requests: ReadonlyArray<readonly [string, StockRequest]> = [
+      ["10", { preset: "bar-race", input: barRaceChangedInput }],
+      ["100", createOneBarRequest()],
+    ];
+    VALUE_SIZES.forEach((size) => {
+      const outerSource = getSourceWithThemePatch(themeId, {
+        other: {
+          video: {
+            semantic: {
+              motion: { reveal: OVERSHOOTING },
+              text: { graphic: { code: { size } } },
+            },
+          },
+        },
+      });
+      requests.forEach(([settled, request]) => {
+        const report = getRenderedTextFitReport({ request, outerSource });
+        assert.deepEqual(report.issues, [], `${size} for ${settled}`);
+        const drawn = [12, 13, 14, 24, 41, 150].map((frame) => {
+          const markup = drawStock(request, outerSource, frame);
+          const [, value] = getCalloutTexts(markup);
+          assert.match(value.text, /^\d+$/u, `${size} f${frame}`);
+          assert.ok(value.left === 783 && value.right <= 960, `${value.right}`);
+          return value.fontSize;
+        });
+        // One size throughout, and never larger than the row has room for.
+        assert.equal(new Set(drawn).size, 1, `${size}: ${drawn}`);
+        assert.ok(drawn[0] > 40 && drawn[0] < 77, `${size}: ${drawn[0]}`);
+      });
+    });
+  });
+});
+
+test("a value is only as small as the figures its bar can reach", () => {
+  // Figures this far apart run out of width before they run out of height.
+  const code = { size: "90", letterSpacing: 0.3 };
   const outerSource = getSourceWithThemePatch("figtree-studio", {
-    other: {
-      video: { semantic: { text: { graphic: { code: { size: "108" } } } } },
-    },
+    other: { video: { semantic: { text: { graphic: { code } } } } },
   });
-  [14, 24, 150].forEach((frame) => {
-    assert.throws(
-      drawStock.bind(null, request, outerSource, frame),
-      /bars\.0\.value.*: word-overflow/u,
-    );
+  const [bar] = barRaceChangedInput.bars;
+  const [two, three] = [bar.end, 100].map((end) => {
+    const request: StockRequest = {
+      preset: "bar-race",
+      input: { ...barRaceChangedInput, bars: [{ ...bar, end }] },
+    };
+    const { issues, layouts } = getRenderedTextFitReport({
+      request,
+      outerSource,
+    });
+    assert.deepEqual(issues, []);
+    return layouts["bars.0.value"]?.slot.fontSize ?? 0;
   });
-  const { issues } = getRenderedTextFitReport({ request, outerSource });
-  assert.ok(
-    issues.some(({ slotId, reason }) => {
-      return slotId.startsWith("bars.0.value") && reason === "word-overflow";
-    }),
-    JSON.stringify(issues),
-  );
+  assert.ok(two > three + 5, `${two} for two figures, ${three} for three`);
 });

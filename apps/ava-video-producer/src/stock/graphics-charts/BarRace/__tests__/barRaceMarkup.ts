@@ -69,6 +69,13 @@ export const BAR_RACE_INPUTS = {
       return ["Twin", 60, 60, rank, 3 - rank, SAME];
     }),
   ),
+  /** Four long and short bars that share one row while lines pass them. */
+  stacked: _makeInput([
+    ["First", 99, 84, 0, 3, SAME],
+    ["Second", 81, 73, 1, 2, RISING],
+    ["Third", 9, 35, 2, 1, "$color.highlight"],
+    ["Fourth", 14, 36, 3, 0, "$color.inactive"],
+  ]),
   /** Both ends of the scale throughout. */
   ends: _makeInput([
     ["Zero", 0, 0, 0, 1, SAME],

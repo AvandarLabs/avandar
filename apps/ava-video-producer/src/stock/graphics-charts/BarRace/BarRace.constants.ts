@@ -43,12 +43,14 @@ export const ROW = {
   height: 43,
 } as const;
 
-/** The widest a leader, an outline or an end tick is drawn. */
+/** The widest an outline or an end tick is drawn. */
 export const WIDEST_LINE = 3;
+/** The widest a leader is drawn, which has to fit between two thin stripes. */
+export const WIDEST_LEADER = 2;
 /** The widest line of a hatch, which still leaves the bar's color to see. */
 export const WIDEST_HATCH = 2;
 
-/** Bare ground between two bars, or between a leader and a bar it passes. */
+/** Bare ground between two bars, or between a leader and a bar beside it. */
 export const SEAM = 2;
 /** Bare ground where one leader passes under another. */
 export const LEADER_GAP = 4;
@@ -56,9 +58,6 @@ export const LEADER_GAP = 4;
 export const ORIGIN_GLYPH_X = 60;
 /** Half the height and width of a bar's identifying mark. */
 export const GLYPH_RADIUS = 6;
-
-/** The longest figure a bar can reach on the scale. */
-export const WIDEST_FIGURE = "100";
 
 /** The fixed column of names and values. */
 export const CALLOUT = {
@@ -74,8 +73,10 @@ export const CALLOUT = {
   valueDrop: 24,
   /** Bare ground between two lines of type. */
   lineGap: 2,
-  /** The width large type may take before it is set smaller. */
-  reach: 173,
+  /** The width a large name may take before it is set smaller. */
+  nameReach: 173,
+  /** The width a large value may take before it is set smaller. */
+  valueReach: 139,
   /** The height a name may take before it is set smaller. */
   nameRise: 36,
   /** The room a name has to fit in, in the theme's own type. */

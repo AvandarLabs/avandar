@@ -1,9 +1,9 @@
 import { BarGlyph } from "./BarGlyph";
 import { BarLegendLabel } from "./BarLegendLabel";
-import type { RaceBar } from "./BarRace.types";
+import type { BarColors, RaceBar } from "./BarRace.types";
 import type { ReactNode } from "react";
 
-type Props = { bars: readonly RaceBar[]; colors: readonly string[] };
+type Props = { bars: readonly RaceBar[]; colors: readonly BarColors[] };
 
 /** The bars' marks and names side by side under the chart. */
 export function BarLegend({ bars, colors }: Readonly<Props>): ReactNode {
@@ -15,7 +15,7 @@ export function BarLegend({ bars, colors }: Readonly<Props>): ReactNode {
           barIndex={barIndex}
           x={72 + barIndex * 216}
           y={546}
-          color={colors[barIndex]}
+          color={colors[barIndex].mark}
         />
         <BarLegendLabel barIndex={barIndex} label={bar.label} />
       </g>
