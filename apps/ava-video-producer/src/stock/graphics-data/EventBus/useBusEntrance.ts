@@ -10,9 +10,13 @@ import {
 } from "./busSchedule";
 import type { BusSide } from "./EventBus.types";
 
+/** How far in a part is on its first frame, so that frame is never empty. */
+const FIRST_PROGRESS = 0.4;
+
 /** When something enters `EventBus`, and how far in it is. */
 export type BusEntrance = Readonly<{
   start: number;
+  /** 0 before the start, plainly under way on it and 1 once in place. */
   progress: number;
   /** Opacity for parts that fade in place, stepped when a theme cuts. */
   opacity: number;
@@ -38,7 +42,7 @@ export function useBusEntrance({ frame, endpoint }: Options): BusEntrance {
     (endpoint?.index ?? 0) * step +
     (endpoint?.side === "subscribers" ? SUBSCRIBERS_AFTER : 0) +
     (isStem ? STEM_AFTER : 0);
-  const progress = getSteadyProgress({
+  const eased = getSteadyProgress({
     frame,
     from: start,
     to:
@@ -49,6 +53,8 @@ export function useBusEntrance({ frame, endpoint }: Options): BusEntrance {
       ),
     easing: motion.entrance.easing,
   });
+  const progress =
+    frame < start ? 0 : FIRST_PROGRESS + (1 - FIRST_PROGRESS) * eased;
   const isCut = motion.entranceStyle === "none";
   return {
     start,

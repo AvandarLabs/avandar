@@ -28,13 +28,12 @@ test("each producer sends one event, which ends against the bus", () => {
     assert.deepEqual(_getTravelers((from + to) / 2), [producer]);
     assert.ok(!_getTravelers(to + 1).includes(producer), `f${to + 1}`);
     const landed = readBus({ frame: to });
-    const [halo, dot] = landed.all("[data-bus-ingress] circle");
-    assert.ok(halo);
+    const dot = landed.all("[data-bus-ingress] circle").at(-1)!;
     assert.equal(landed.opacity(dot), 1);
     const capsule = landed.ink(landed.all("[data-bus-capsule]")[0])!;
     assert.ok(Math.abs(landed.ink(dot)!.bottom - capsule.top) < 0.001);
     const before = readBus({ frame: to - 0.25 });
-    const falling = before.all("[data-bus-ingress] circle")[1];
+    const falling = before.all("[data-bus-ingress] circle").at(-1)!;
     assert.ok(before.ink(falling)!.bottom < capsule.top);
   });
 });

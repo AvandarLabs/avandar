@@ -1,9 +1,9 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Arrival } from "../../graphics-common/Arrive/Arrival";
-import { Panel } from "../../graphics-common/Panel";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { EndpointPanel } from "./EndpointPanel";
 import {
   CARD,
   ENDPOINT_NUMBER_SIZE,
@@ -39,7 +39,7 @@ export function EndpointCard({ frame, place, name }: Props): ReactNode {
   return (
     <g data-bus-endpoint={`${side}.${index}`}>
       <Arrival motion={motion} frame={frame} {...arrival}>
-        <Panel {...panel}>
+        <EndpointPanel box={panel}>
           <Text
             role="itemLabel"
             x={centerX}
@@ -49,7 +49,7 @@ export function EndpointCard({ frame, place, name }: Props): ReactNode {
           >
             {name}
           </Text>
-        </Panel>
+        </EndpointPanel>
       </Arrival>
       <g opacity={opacity}>
         <Text
