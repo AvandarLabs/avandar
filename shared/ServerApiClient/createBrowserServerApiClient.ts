@@ -101,7 +101,11 @@ async function _invokeRpc<TResult = unknown>(
   ) => Promise<{ data: unknown; error: { message: string } | null }>;
   const { data, error } = await rpc(name, args ?? {});
   if (error) {
-    throw new Error(`serverApi.rpc('${name}') failed: ${error.message}`);
+    // The cause carries the PostgREST `code`, which callers read to tell a
+    // database refusal apart from a reply that never arrived.
+    throw new Error(`serverApi.rpc('${name}') failed: ${error.message}`, {
+      cause: error,
+    });
   }
   return data as TResult;
 }

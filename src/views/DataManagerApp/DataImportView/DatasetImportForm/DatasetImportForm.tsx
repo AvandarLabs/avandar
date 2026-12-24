@@ -9,6 +9,7 @@ import { XlsxRowsToSkip } from "@/utils/xlsx/XlsxRowsToSkip";
 import { DatasetImportActions } from "./DatasetImportActions/DatasetImportActions";
 import { DatasetImportFeedback } from "./DatasetImportFeedback/DatasetImportFeedback";
 import { DatasetImportFields } from "./DatasetImportFields";
+import { getSaveOutcomeFromError } from "./getSaveOutcomeFromError/getSaveOutcomeFromError";
 import { isPdfAwaitingSelection } from "./isPdfAwaitingSelection";
 import { useDatasetImportCopy } from "./useDatasetImportCopy";
 import { useDatasetImportValidation } from "./useDatasetImportValidation";
@@ -159,10 +160,10 @@ function _buildSubmitHandler(
         }
         void input.saveDataset.async(payload).then(
           () => {
-            finish(true);
+            finish("saved");
           },
-          () => {
-            finish(false);
+          (error: unknown) => {
+            finish(getSaveOutcomeFromError(error));
           },
         );
       } else {

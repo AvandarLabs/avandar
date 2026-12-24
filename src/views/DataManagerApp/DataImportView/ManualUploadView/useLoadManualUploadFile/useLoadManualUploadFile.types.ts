@@ -1,6 +1,7 @@
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PdfOutputMode } from "$/models/datasets/PdfFileDataset/PdfFileDataset.types";
 import type {
+  DatasetSaveOutcome,
   BaseLoadResult,
   ManualUploadDataSourceMetadata,
 } from "../../DatasetImportForm/DatasetImportForm.types";
@@ -126,6 +127,6 @@ export type UseLoadManualUploadFileResult = {
   /** Hands off the saved import so unmount cannot drop its pending COPY. */
   protectSave: (
     datasetId: Dataset.Id,
-  ) => ((success: boolean) => void) | undefined;
+  ) => ((outcome: DatasetSaveOutcome) => void) | undefined;
   markSaved: (datasetId: Dataset.Id) => void;
 };

@@ -166,6 +166,13 @@ export type DataSourceMetadata =
   | GoogleSheetsDataSourceMetadata
   | PostgresTableDataSourceMetadata;
 
+/**
+ * How a dataset save ended: `"rejected"` when the server refused it, and
+ * `"unknown"` when it may hold the dataset despite the failure. A `protectSave`
+ * implementation reads this to decide whether to keep its local rows.
+ */
+export type DatasetSaveOutcome = "saved" | "rejected" | "unknown";
+
 /** Inputs accepted by dataset import form. */
 export type DatasetImportFormProps = {
   /**
@@ -212,7 +219,7 @@ export type DatasetImportFormProps = {
    * Receives the dataset that was just saved. Callers that do not need it can
    * declare no parameters.
    */
-  protectSave?: () => ((success: boolean) => void) | undefined;
+  protectSave?: () => ((outcome: DatasetSaveOutcome) => void) | undefined;
   onAfterSave?: (savedDataset: Dataset.T) => void;
 
   /**

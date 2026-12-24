@@ -8,7 +8,10 @@ import { notifyError } from "@/utils/notifications/notify";
 import { useLoadManualUploadFile } from "@/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
-import type { ManualUploadDataSourceMetadata } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.types";
+import type {
+  DatasetSaveOutcome,
+  ManualUploadDataSourceMetadata,
+} from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.types";
 import type { FileParseOptions } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset";
 import type { ParseManualFileOptions } from "@/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile";
 
@@ -49,7 +52,7 @@ export type ManualUploadParse = {
   clearParsedFile: () => void;
   protectSave: (
     datasetId: Dataset.Id,
-  ) => ((success: boolean) => void) | undefined;
+  ) => ((outcome: DatasetSaveOutcome) => void) | undefined;
   markSaved: (datasetId: Dataset.Id) => void;
 };
 

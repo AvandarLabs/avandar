@@ -8,6 +8,7 @@ import {
   dropLocalDatasetMock,
   emptyDocumentMetadata,
   extractPdfRegionsMock,
+  startCsvImportMock,
   startPdfImportMock,
   startXlsxImportMock,
   transcodePdfExtractionMock,
@@ -259,9 +260,9 @@ describe("useLoadManualUploadFile", () => {
     expect(result.current.previewRows).toBeUndefined();
     expect(result.current.dataSourceMetadata).toBeUndefined();
   });
-  it.each([true, false])(
-    "settles a pending save after unmount (success=%s)",
-    async (success) => {
+  it.each(["saved", "rejected", "unknown"] as const)(
+    "settles a pending save after unmount (outcome=%s)",
+    async (outcome) => {
       startXlsxImportMock.mockResolvedValueOnce({
         sheets: ["North"],
         defaultSheet: "North",
@@ -289,11 +290,64 @@ describe("useLoadManualUploadFile", () => {
       });
       expect(dropLocalDatasetMock.mock.calls.length).toBe(drops);
       await act(async () => {
-        finish(success);
+        finish(outcome);
       });
       expect(dropLocalDatasetMock.mock.calls.length).toBe(
-        drops + Number(!success),
+        drops + Number(outcome === "rejected"),
       );
+    },
+  );
+
+  it.each([
+    { exit: "clearing the file", nextType: undefined },
+    { exit: "loading another workbook", nextType: "xlsx_file" },
+    { exit: "loading a CSV", nextType: "csv_file" },
+  ] as const)(
+    "keeps a workbook the server may hold after $exit",
+    async ({ nextType }) => {
+      startXlsxImportMock.mockResolvedValue({
+        sheets: ["North"],
+        defaultSheet: "North",
+        columns: [columnSchema("cases", "BIGINT")],
+        previewRows: [{ cases: 1 }],
+      });
+      startCsvImportMock.mockResolvedValue({
+        columns: [columnSchema("cases", "BIGINT")],
+        previewRows: [{ cases: 1 }],
+        csvSniff: {},
+      });
+      const { result } = renderHook(
+        () => {
+          return useLoadManualUploadFile();
+        },
+        { wrapper },
+      );
+      const datasetId = "uncertain-save" as Dataset.Id;
+      await act(async () => {
+        await result.current.loadFile.async({
+          type: "xlsx_file",
+          file: new File(["workbook"], "cases.xlsx"),
+          datasetId,
+        });
+      });
+      await act(async () => {
+        result.current.protectSave(datasetId)!("unknown");
+      });
+      dropLocalDatasetMock.mockClear();
+
+      await act(async () => {
+        if (nextType) {
+          await result.current.loadFile.async({
+            type: nextType,
+            file: new File(["next"], "next"),
+            datasetId: "next-load" as Dataset.Id,
+          });
+        } else {
+          result.current.clearLoadedFile();
+        }
+      });
+
+      expect(dropLocalDatasetMock).not.toHaveBeenCalled();
     },
   );
 
