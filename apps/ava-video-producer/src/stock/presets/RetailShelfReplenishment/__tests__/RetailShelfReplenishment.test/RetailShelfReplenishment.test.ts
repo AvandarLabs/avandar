@@ -31,6 +31,7 @@ import {
   MINIMUM_INPUT,
 } from "../../RetailShelfReplenishment.fixtures";
 import { inputSchema } from "../../RetailShelfReplenishment.schema";
+import { readShelfFrame } from "../readShelfFrame";
 import { assertEveryPhysicalUnitStaysInput as _assertEveryPhysicalUnitStaysInput } from "./assertEveryPhysicalUnitStaysInput";
 
 test("closing shelf and basket conserve each authored product", () => {
@@ -89,7 +90,7 @@ test("every physical unit stays unique and handled units contact the active acto
 test("retailer points and orders before a loaded carrier arrives, then shopper selects", () => {
   const pointing = _render({ frame: 24 });
   const ordering = _render({ frame: 34 });
-  const loading = _render({ frame: 61 });
+  const loading = _render({ frame: 59 });
   const choosing = _render({ frame: 100 });
   assert.notEqual(
     pointing.match(/<path data-retailer-arm[^>]*>/)?.[0],
@@ -169,18 +170,19 @@ test("retailer points to the actual first incoming shelf gap", () => {
     const index = input.goods.findIndex((good) => {
       return good.incomingUnits > 0;
     });
-    const hand = _render({ frame: 24, input: input }).match(
-      /<circle data-retailer-hand[^>]*>/,
+    const numPlacesBefore = input.goods.slice(0, index).reduce((sum, good) => {
+      return sum + good.openingUnits + good.incomingUnits;
+    }, 0);
+    const { retailer, slots } = readShelfFrame(
+      _render({ frame: 24, input: input }),
     );
-    assert.ok(hand);
-    assert.equal(
-      SvgAttributes.getNumberFromMarkup({ attributes: hand[0], name: "cx" }),
-      192 + input.goods[index].openingUnits * 56,
-    );
-    assert.equal(
-      SvgAttributes.getNumberFromMarkup({ attributes: hand[0], name: "cy" }),
-      200 + index * 105,
-    );
+    // Places are drawn row by row, so the first empty one follows the units
+    // that stand on the shelf already.
+    const gap = slots[numPlacesBefore + input.goods[index].openingUnits];
+    assert.deepEqual(retailer.hand, {
+      x: gap.x + gap.width / 2 + 12,
+      y: gap.y + gap.height / 2,
+    });
   });
 });
 
@@ -303,13 +305,13 @@ test("curated shelf quantities admit only counts actually reached by ownership",
     showQuantityLabels: true,
   };
   const request = { preset: "retail-shelf-replenishment", input } as const;
-  const outerSource = _getFigtreeShelfSource({ secondary: { size: "355" } });
+  const outerSource = _getFigtreeShelfSource({ secondary: { size: "450" } });
   const transitions = [
     [0, 4],
-    [62, 4],
-    [63, 5],
-    [96, 5],
-    [97, 4],
+    [55, 4],
+    [56, 5],
+    [91, 5],
+    [92, 4],
     [150, 4],
   ];
   const report = getRenderedTextFitReport({
@@ -358,7 +360,7 @@ test("Classic Retail admits and paints unbounded native shelf quantities", () =>
   });
   assert.match(
     markup,
-    /<text data-quantity="grain" x="42" y="252" font-size="2000"[^>]*>2<\/text>/u,
+    /<text data-quantity="grain" x="524" y="158" text-anchor="end" font-size="2000"[^>]*>2<\/text>/u,
   );
   const report = getStockRequestTextFitReport({ request, theme });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
