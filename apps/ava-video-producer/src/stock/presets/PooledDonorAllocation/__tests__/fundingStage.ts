@@ -35,6 +35,16 @@ const OWN_THEMES = [
     },
   },
   { name: "thinnest-lines", semantic: { stroke: { scale: 0.25 } } },
+  // Cards as round as a theme may name them.
+  { name: "round-cards", semantic: { corner: { card: 9999 } } },
+  {
+    name: "wide-counts",
+    semantic: { text: { graphic: { value: { letterSpacing: 0.4 } } } },
+  },
+  {
+    name: "widest-counts",
+    semantic: { text: { graphic: { value: { letterSpacing: 1.5 } } } },
+  },
   // Past the tempo's own range, where nothing may get out of order.
   {
     name: "tempo-0.5",

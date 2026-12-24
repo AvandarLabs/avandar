@@ -28,6 +28,8 @@ type Colors = Readonly<Record<string, unknown>>;
 
 /** The contrast from which WCAG 2 calls a text or a shape clear. */
 const CLEAR = { text: 4.5, shape: 3 };
+/** How much more a served envelope has to stand out than a waiting one. */
+const LEAD = 1.15;
 const HIDDEN = "#ffffff00";
 const [GROUND, SURFACE] = ["#0b1219", "#101e28"];
 
@@ -65,6 +67,46 @@ const THEMES: ReadonlyArray<
     name: "white cards",
     color: { surface: "#ffffff" },
     behind: [GROUND],
+  },
+  {
+    name: "white cards, white muted text",
+    color: { surface: "#ffffff", textMuted: "#ffffff" },
+    behind: [GROUND],
+  },
+  {
+    name: "white cards, white accent",
+    color: { surface: "#ffffff", accent: "#ffffff" },
+    behind: [GROUND],
+  },
+  {
+    name: "light cards",
+    color: { surface: "#eef2f5" },
+    behind: [GROUND],
+  },
+  {
+    name: "white waiting lines",
+    color: { inactive: "#ffffff" },
+    behind: [GROUND],
+  },
+  {
+    name: "a clear accent",
+    color: { accent: "#ffffff40" },
+    behind: [GROUND],
+  },
+  {
+    name: "clear waiting lines",
+    color: { inactive: HIDDEN },
+    behind: [GROUND],
+  },
+  {
+    name: "light ground, clear lines",
+    color: {
+      ground: "#ffffff",
+      surface: "#eef2f5",
+      accent: "#ffffff40",
+      inactive: HIDDEN,
+    },
+    behind: ["#ffffff"],
   },
   {
     name: "a ground painted in another color",
@@ -157,7 +199,7 @@ function _getFaintNumbers({
   });
 }
 
-/** What the credits are held by, and the tags, in one frame of a batch. */
+/** The credits, what holds them, and the tags, in the frames of a batch. */
 const HOLDERS = [
   "data-funding-pool",
   "data-donor-tray",
@@ -165,24 +207,62 @@ const HOLDERS = [
   "data-allocation-scoop",
   "data-coordinator-arm",
   "data-request-tag",
-  "data-earmark-tag",
+  "data-token",
+  "data-legend",
 ];
 
-/** The things that hold credits, or name a request, that are not visible. */
-function _getFaintHolders({ color, behind }: Painted): string[] {
-  const { ink } = _drawFrame({ frame: 73, color });
-  return HOLDERS.flatMap((part) => {
-    const lines = getInkByData({ ink, name: part }).filter((own) => {
-      return own.opacity === 1 && toRgba(own.color).a === 1;
+/** The filled card that a line or a tag is drawn on, if there is one. */
+function _getCard({
+  ink,
+  part,
+}: Readonly<{ ink: readonly Ink[]; part: Ink }>): Ink | undefined {
+  const [card] = ["data-token", "data-envelope", "data-legend"].flatMap(
+    (name) => {
+      const value = part.data[name];
+      const own = value ? getInkByData({ ink, name, value }) : [];
+      // A face is painted before the lines on it. A lone sign has none.
+      return own.length > 1 ? own[0] : [];
+    },
+  );
+  return card;
+}
+
+/**
+ * The lines, tags and signs that are not visible. Those on a card may cross
+ * its edge, so they have to be clear of the card and of what is behind it.
+ */
+function _getFaintHolders({
+  frame,
+  color,
+  behind,
+}: Painted & Readonly<{ frame: number }>): string[] {
+  const { ink } = _drawFrame({ frame, color });
+  const faint = HOLDERS.flatMap((name) => {
+    const lines = getInkByData({ ink, name }).filter((part) => {
+      // The tint of the pool is not there to be seen by itself.
+      return part.opacity === 1 && part !== _getCard({ ink, part });
     });
-    assert.ok(lines.length > 0, `no ${part}`);
-    const contrast = Math.max(
-      ...lines.map(({ color: fill }) => {
-        return _getLeastContrast({ fill, grounds: behind });
-      }),
-    );
-    return contrast >= CLEAR.shape ? [] : `${part}: ${contrast.toFixed(2)}`;
+    assert.ok(lines.length > 0, `no ${name}`);
+    return lines.flatMap((part) => {
+      const card = _getCard({ ink, part });
+      const grounds = card ? [...behind, card.color] : behind;
+      const contrast = _getLeastContrast({ fill: part.color, grounds });
+      return contrast >= CLEAR.shape
+        ? []
+        : `${name} in ${part.color}: ${contrast.toFixed(2)}`;
+    });
   });
+  return [...new Set(faint)];
+}
+
+/** How much the lines of one envelope stand out from what is behind it. */
+function _getEnvelopeContrast({
+  ink,
+  behind,
+  id,
+}: Readonly<{ ink: readonly Ink[]; behind: readonly string[]; id: string }>) {
+  const [, line] = getInkByData({ ink, name: "data-envelope", value: id });
+  return _getLeastContrast({ fill: line.color, grounds: behind });
 }
 
 THEMES.forEach(({ name, color, behind }) => {
@@ -194,7 +274,20 @@ THEMES.forEach(({ name, color, behind }) => {
   });
 
   test(`what holds credits can be seen: ${name}`, () => {
-    assert.deepEqual(_getFaintHolders({ color, behind }), []);
+    const faint = [73, 95].flatMap((frame) => {
+      return _getFaintHolders({ frame, color, behind });
+    });
+    assert.deepEqual(faint, []);
+  });
+
+  test(`a served envelope stands out more than a waiting one: ${name}`, () => {
+    // The first batch has arrived, and the second one is on its way.
+    const { ink } = _drawFrame({ frame: 95, color });
+    const [served, waiting] = ["food", "shelter"].map((id) => {
+      return _getEnvelopeContrast({ ink, behind, id });
+    });
+    const found = `${served.toFixed(2)} against ${waiting.toFixed(2)}`;
+    assert.ok(served >= LEAD * waiting, found);
   });
 });
 

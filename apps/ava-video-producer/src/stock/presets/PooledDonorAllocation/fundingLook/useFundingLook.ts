@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getClearColor, LEAST_CONTRAST } from "./getClearColor";
 import { getOpaqueColor } from "./getOpaqueColor";
+import { getQuietColor } from "./getQuietColor";
 
 /** The widest a line may get before it runs into what stands next to it. */
 const WIDEST_LINE = 3;
@@ -17,7 +18,7 @@ export type FundingLook = {
   /** A count in the pool, and one on the face of an envelope. */
   poolCount: string;
   envelopeCount: string;
-  /** What holds credits without having them: trays, pool, envelopes. */
+  /** What holds credits, and envelopes that wait. Quieter than the accent. */
   frame: string;
   person: string;
   /** The coordinator with the bracket. */
@@ -43,10 +44,8 @@ export type FundingLook = {
 
 type Tokens = ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 
-/** Every color of the ground as the theme paints it, without an alpha. */
-function _getGrounds({
-  groundFill: fill,
-}: Readonly<Tokens["color"]>): string[] {
+/** Every color of the stage as the theme paints it, without an alpha. */
+function _getStage({ groundFill: fill }: Readonly<Tokens["color"]>): string[] {
   const ends = fill.type === "solid" ? [fill.color] : [fill.from, fill.to];
   const [first, last = first] = ends.map((color) => {
     return getOpaqueColor({ color, behind: color });
@@ -60,7 +59,10 @@ function _getGrounds({
 
 type Colors = Omit<FundingLook, "lines" | "poolTint">;
 
-/** The theme's colors, each clear of what it is painted on. */
+/**
+ * The theme's colors, each clear of what it is painted on. The lines and tags
+ * of a card cross its edge, so they are clear of the card and of the stage.
+ */
 function _getColors({
   color,
   accent: ownAccent,
@@ -71,31 +73,39 @@ function _getColors({
   /** Black and white. */
   extremes: readonly string[];
 }>): Colors {
-  const grounds = _getGrounds(color);
-  const goals = [color.text, ...extremes];
-  const surface = getOpaqueColor({ color: color.surface, behind: grounds[0] });
-  const getLine = (line: string): string => {
-    const { shape: least } = LEAST_CONTRAST;
-    return getClearColor({ color: line, goals, least, grounds });
-  };
-  const getText = (
-    options: Readonly<{ color: string; grounds: readonly string[] }>,
+  const stage = _getStage(color);
+  const surface = getOpaqueColor({ color: color.surface, behind: stage[0] });
+  const cards = [...stage, surface];
+  const { active, text } = LEAST_CONTRAST;
+  /** As clear as a line on a card, unless told otherwise. */
+  const getClear = (
+    options: Readonly<{
+      color: string;
+      least?: number;
+      grounds?: readonly string[];
+    }>,
   ): string => {
-    return getClearColor({ goals, least: LEAST_CONTRAST.text, ...options });
+    const goals = [color.text, ...extremes];
+    const line = { least: LEAST_CONTRAST.shape, grounds: cards };
+    return getClearColor({ goals, ...line, ...options });
   };
-  const tag = getLine(color.highlight);
-  const accent = getLine(ownAccent);
+  const tag = getClear({ color: color.highlight });
+  const accent = getClear({ color: ownAccent, least: active });
+  const waiting = getClear({ color: color.inactive });
   return {
     accent,
-    poolCount: getText({ color: accent, grounds }),
-    envelopeCount: getText({ color: accent, grounds: [surface] }),
-    frame: getLine(color.inactive),
-    person: getLine(color.textMuted),
-    coordinator: getLine(color.accentAlt),
+    poolCount: getClear({ color: accent, least: text, grounds: stage }),
+    envelopeCount: getClear({ color: accent, least: text, grounds: [surface] }),
+    frame: getQuietColor({
+      ...{ color: waiting, active: accent },
+      ...{ stage, grounds: cards },
+    }),
+    person: getClear({ color: color.textMuted, grounds: stage }),
+    coordinator: getClear({ color: color.accentAlt, grounds: stage }),
     tag,
-    tagNumber: getText({ color: grounds[0], grounds: [tag] }),
-    flexible: getLine(color.accentAlt),
-    mark: getText({ color: color.text, grounds: [surface] }),
+    tagNumber: getClear({ color: stage[0], least: text, grounds: [tag] }),
+    flexible: getClear({ color: color.accentAlt }),
+    mark: getClear({ color: color.text, least: text, grounds: [surface] }),
     surface,
   };
 }

@@ -7,8 +7,13 @@ import { CREDIT, POOL, TRAY } from "../fundingStage.constants";
 import type { CreditSeat } from "../fundingPlan/getCreditSeatsFromInput";
 import type { DonorColumn } from "../fundingPlan/getDonorColumnsFromInput";
 
-/** How far down a credit without a tag reaches, with its outline. */
-const EDGE = CREDIT.radius + 1;
+/** How far down a credit is painted, from its middle. */
+export type CreditDepths = {
+  /** Down to the ends of its tag. */
+  tagged: number;
+  /** Down to its outline, for one without a tag. */
+  plain: number;
+};
 
 /** How far the corners of a credit's way are rounded. */
 const CORNER = 10;
@@ -50,15 +55,16 @@ export function getPourRouteFromSeat({
   column,
   slot,
   seat: { identity, cell },
+  depths: { tagged, plain },
 }: Readonly<{
   column: DonorColumn;
   slot: number;
   seat: CreditSeat;
+  depths: CreditDepths;
 }>): PourRoute {
   const { handX, side, length, portX } = column;
   const hasTag = identity.donor.earmarkedRequestId !== null;
-  // The lowest thing on a credit is its tag, or its own edge without one.
-  const contactY = POOL.top - (hasTag ? CREDIT.depth : EDGE);
+  const contactY = POOL.top - (hasTag ? tagged : plain);
   const route = makeFundingRoute({
     radius: CORNER,
     through: [

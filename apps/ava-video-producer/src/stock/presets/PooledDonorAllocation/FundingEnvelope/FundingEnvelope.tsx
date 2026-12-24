@@ -47,7 +47,7 @@ export function FundingEnvelope({
             kind: "path",
             d:
               `M${x} ${front} H${right} V${bottom} H${x} Z ` +
-              `M${x} ${top} L${x + width / 2} ${top + FRONT.flap} L${right} ${top}`,
+              `M${right} ${top} L${x + width / 2} ${top + FRONT.flap} L${x} ${top}`,
           }}
           profile={profile}
           fill={look.surface}

@@ -5,6 +5,8 @@ import { getOpaqueColor } from "./getOpaqueColor";
 export const LEAST_CONTRAST = {
   /** A line or a filled shape. */
   shape: 3,
+  /** A line that tells what is done from what still waits. */
+  active: 4,
   /** A number or a mark. */
   text: 4.5,
 } as const;
@@ -24,7 +26,7 @@ type Options = Readonly<{
 }>;
 
 /** The least contrast of a color with anything that it is painted on. */
-function _getContrast({
+export function getLeastContrast({
   color,
   grounds,
 }: Readonly<{ color: string; grounds: readonly string[] }>): number {
@@ -49,7 +51,7 @@ export function getClearColor({
   grounds,
   least,
 }: Options): string {
-  if (_getContrast({ color, grounds }) >= least) {
+  if (getLeastContrast({ color, grounds }) >= least) {
     return color;
   }
   const own = getOpaqueColor({ color, behind: grounds[0] });
@@ -59,7 +61,7 @@ export function getClearColor({
     });
   });
   const contrasts = mixes.map((mix) => {
-    return _getContrast({ color: mix, grounds });
+    return getLeastContrast({ color: mix, grounds });
   });
   const clear = contrasts.findIndex((contrast) => {
     return contrast >= least;

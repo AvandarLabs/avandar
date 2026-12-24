@@ -8,6 +8,7 @@ import {
   isOverlapping,
   type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { THEMED_INPUTS } from "./fundingInputs";
 import {
   getFrames,
   getInkByData,
@@ -203,6 +204,17 @@ function _assertBatchHeld({
   assert.ok(under >= 0 && under <= 9, `the batch is ${under} up ${at}`);
 }
 
+/** Where the lowest thing on a credit is, from the opening of the pool. */
+function _getDepthInPool({
+  ink,
+  body,
+  tag,
+}: Pick<FundingFrame, "ink"> & Pick<DrawnCredit, "body" | "tag">): number {
+  // The tint reaches to the opening, which has no line of its own.
+  const [{ top }] = getInkByData({ ink, name: "data-funding-pool" });
+  return Math.max(body.bottom, tag.bottom) - top;
+}
+
 /** The longest way anything goes in a quarter of a frame. */
 const LONGEST_STEP = 60;
 
@@ -262,6 +274,40 @@ TIMED_CASES.forEach((timed) => {
     });
   }
 });
+
+// Lines as thin and as wide as they get, and both kinds of tag.
+["classic", "thinnest-lines", "thickest-lines", "inter-studio"].forEach(
+  (themeName) => {
+    test(`the count rises as a credit passes the opening: ${themeName}`, () => {
+      const input = THEMED_INPUTS.default;
+      const read = (frame: number): FundingFrame => {
+        return readFrame({ frame, themeName, input });
+      };
+      getFrames({ from: 33, to: 58, step: 0.25 }).forEach((frame) => {
+        const isCounted = read(frame + 0.25).credits.map(({ owner }) => {
+          return owner === "pool";
+        });
+        const isMissed = read(frame).credits.every(({ owner }, index) => {
+          return (owner === "pool") === isCounted[index];
+        });
+        if (isMissed) {
+          return;
+        }
+        getFrames({ from: frame, to: frame + 0.25, step: 1 / 32 }).forEach(
+          (moment) => {
+            const { ink, credits } = read(moment);
+            credits.forEach(({ id, owner, body, tag }) => {
+              const depth = _getDepthInPool({ ink, body, tag });
+              const isRight = owner === "pool" ? depth >= -0.05 : depth <= 0.05;
+              const found = `${id} is ${depth.toFixed(2)} in on f${moment}`;
+              assert.ok(isRight, `${found}, and its owner is the ${owner}`);
+            });
+          },
+        );
+      });
+    });
+  },
+);
 
 test("a request without credits keeps its envelope as it is", () => {
   const timed = TIMED_CASES.find(({ name }) => {

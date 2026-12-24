@@ -19,6 +19,7 @@ import {
   type EnvelopePlace,
 } from "./getEnvelopesFromInput";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type { CreditDepths } from "../creditPour/getPourRouteFromSeat";
 import type { Input } from "../PooledDonorAllocation.schema";
 
 /** The theme's timing and curves that the clip is made from. */
@@ -41,7 +42,12 @@ export type FundingPlan = {
 export function getFundingPlan({
   input,
   motion,
-}: Readonly<{ input: Input; motion: FundingMotion }>): FundingPlan {
+  depths,
+}: Readonly<{
+  input: Input;
+  motion: FundingMotion;
+  depths: CreditDepths;
+}>): FundingPlan {
   const columns = getDonorColumnsFromInput(input);
   const seats = getCreditSeatsFromInput(input);
   const requestIds = input.requests.map(prop("id")).filter((id) => {
@@ -59,7 +65,7 @@ export function getFundingPlan({
     columns,
     envelopes: getEnvelopesFromInput(input),
     seats,
-    flights: getPourPlan({ seats, columns, lag, easing }),
+    flights: getPourPlan({ seats, columns, depths, lag, easing }),
     batches: getBatchRoutes({ seats, requestIds }),
     schedule,
   };

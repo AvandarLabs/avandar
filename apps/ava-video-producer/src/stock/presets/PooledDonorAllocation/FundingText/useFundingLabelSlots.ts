@@ -10,10 +10,19 @@ import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types"
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FundingLabelRoom, FundingLabelSize } from "./fundingLabel.types";
 
+/** What the letters of some labels are set in. */
+export type FundingLabelType = {
+  fontSize: number;
+  /** The space between two letters, by type size. */
+  letterSpacing: number;
+};
+
 type Options = Readonly<{
   size: FundingLabelSize;
-  /** The labels that belong together. */
-  rooms: readonly FundingLabelRoom[];
+  /** The labels that belong together, or how their rooms follow the type. */
+  rooms:
+    | readonly FundingLabelRoom[]
+    | ((type: FundingLabelType) => readonly FundingLabelRoom[]);
 }>;
 
 /** What is left of the theme's letter spacing, from most of it to none. */
@@ -60,8 +69,13 @@ export function useFundingLabelSlots({
   const themeSize = GraphicThemeHooks.useGraphicFontSize(step);
   const item = useTextFitCollector()?.item ?? "stock-graphic";
   const [attempts, ...tighter] = _getRoles(data).map((role) => {
+    const { letterSpacing = 0 } = role;
     return _getSizes({ themeSize, usual }).map((fontSize) => {
-      return rooms.map((room) => {
+      const own =
+        typeof rooms === "function"
+          ? rooms({ fontSize, letterSpacing })
+          : rooms;
+      return own.map((room) => {
         return { room, fontSize, role, item };
       });
     });

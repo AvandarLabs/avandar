@@ -10,7 +10,7 @@ export type LegendKind = "credit" | "earmarked" | "flexible" | "allocated";
 
 /** Around the middle of the sample. */
 const CREDIT_RADIUS = 7.5;
-const ENVELOPE = "M-9 -6 H9 V6 H-9 Z M-9 -6 L0 1 L9 -6";
+const ENVELOPE = "M-9 -6 H9 V6 H-9 Z M9 -6 L0 1 L-9 -6";
 /** The middle of the diamond, from the middle of the credit it is on. */
 const SIGN_MIDDLE = 13;
 const SIGN_SCALE = 1.4;

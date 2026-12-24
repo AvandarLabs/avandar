@@ -2,7 +2,11 @@ import { prop, propEq } from "@avandar/utils";
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { getPointOnRoute, type Point } from "../fundingRoute/fundingRoute";
 import { getCreditClearance } from "./getCreditClearance";
-import { getPourRouteFromSeat, type PourRoute } from "./getPourRouteFromSeat";
+import {
+  getPourRouteFromSeat,
+  type CreditDepths,
+  type PourRoute,
+} from "./getPourRouteFromSeat";
 import type { CreditSeat } from "../fundingPlan/getCreditSeatsFromInput";
 import type { DonorColumn } from "../fundingPlan/getDonorColumnsFromInput";
 
@@ -40,6 +44,12 @@ type Traveler = PourRoute & {
 };
 type Started = Traveler & { start: number };
 type Timing = { frames: number; lag: number; easing: Easing };
+/** The credits with their places, the trays they leave, and their size. */
+type Pour = Readonly<{
+  seats: readonly CreditSeat[];
+  columns: readonly DonorColumn[];
+  depths: CreditDepths;
+}>;
 
 /** Where a credit is on one look, or on its tray without a start. */
 function _getPlace({
@@ -66,14 +76,10 @@ function _getSlot({
 function _getTravelers({
   seats,
   columns,
+  depths,
   frames,
   easing,
-}: Readonly<
-  Omit<Timing, "lag"> & {
-    seats: readonly CreditSeat[];
-    columns: readonly DonorColumn[];
-  }
->): Traveler[] {
+}: Pour & Readonly<Omit<Timing, "lag">>): Traveler[] {
   const shares = Array.from(
     { length: frames * LOOKS.places + 1 },
     (_, look) => {
@@ -85,7 +91,7 @@ function _getTravelers({
     const { donorIndex } = seat.identity;
     const slot = _getSlot({ seat, seats });
     const column = columns[donorIndex];
-    const way = getPourRouteFromSeat({ column, slot, seat });
+    const way = getPourRouteFromSeat({ column, slot, seat, depths });
     const track = shares.map((progress) => {
       return getPointOnRoute({ route: way.route, progress });
     });
@@ -212,22 +218,16 @@ function _getAttempt({
  * and each can be followed from its donor to its place.
  */
 export function getPourPlan({
-  seats,
-  columns,
   lag,
-  easing,
-}: Readonly<
-  Omit<Timing, "frames"> & {
-    seats: readonly CreditSeat[];
-    columns: readonly DonorColumn[];
-  }
->): PourFlight[] {
+  ...pour
+}: Pour & Readonly<Omit<Timing, "frames">>): PourFlight[] {
+  const { seats } = pour;
   const plan = FLIGHTS.reduce<Attempt & { frames: number }>(
     (best, frames) => {
       if (best.clearance >= -TOUCH) {
         return best;
       }
-      const travelers = _getTravelers({ seats, columns, frames, easing }).sort(
+      const travelers = _getTravelers({ ...pour, frames }).sort(
         (first, second) => {
           const [one, other] = [seats[first.id].cell, seats[second.id].cell];
           return one.x - other.x || other.y - one.y;

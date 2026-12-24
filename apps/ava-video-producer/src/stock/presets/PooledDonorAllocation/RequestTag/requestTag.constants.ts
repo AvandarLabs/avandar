@@ -1,6 +1,7 @@
 /**
  * The tag that stands for one request, and the box its number is held to. The
- * tag hangs from the middle of a credit at 0, 0. The number stands on y 17.
+ * tag hangs from the middle of a credit at 0, 0. The number stands on y 17,
+ * and the tag ends at its depth.
  * `useRequestTag` picks the variant for the theme's font.
  */
 export const REQUEST_TAGS = {
@@ -8,6 +9,7 @@ export const REQUEST_TAGS = {
   legacy: {
     path: "M-7 8 H7 V20 L0 17 L-7 20 Z",
     numberBounds: { x: -7, y: 8, width: 14, height: 9 },
+    depth: 20,
   },
   /**
    * In a font with measured letters the notch ends one unit lower, so that it
@@ -16,6 +18,7 @@ export const REQUEST_TAGS = {
   curated: {
     path: "M-7 8 H7 V21 L0 18 L-7 21 Z",
     numberBounds: { x: -7, y: 8, width: 14, height: 10 },
+    depth: 21,
   },
 } as const;
 

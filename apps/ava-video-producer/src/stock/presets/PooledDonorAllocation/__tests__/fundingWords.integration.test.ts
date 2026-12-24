@@ -19,6 +19,10 @@ import {
   themeNames,
   type FundingFrame,
 } from "./fundingStage";
+import {
+  getLinePiecesFromMarkup,
+  isLineThroughBox,
+} from "./getLinePiecesFromMarkup";
 import type { Input } from "../PooledDonorAllocation.schema";
 import type { FundingCase } from "./fundingTimes";
 
@@ -93,17 +97,16 @@ function _assertOffTheLines({
   drawn,
   at,
 }: Readonly<{ drawn: FundingFrame; at: string }>): void {
-  const lines = drawn.ink.filter((part) => {
-    const isRoom =
-      "data-funding-pool" in part.data || "data-envelope" in part.data;
-    const isThin =
-      Math.min(part.right - part.left, part.bottom - part.top) <= 6;
-    return isRoom && isThin;
+  const pieces = getLinePiecesFromMarkup({
+    markup: drawn.markup,
+    names: ["data-funding-pool", "data-envelope"],
   });
+  assert.ok(pieces.length > 0, `no lines ${at}`);
   _getWords(drawn).forEach(({ name, box }) => {
-    lines.forEach((line) => {
-      assert.ok(!isOverlapping(box, line), `a line runs through ${name} ${at}`);
+    const isCrossed = pieces.some((piece) => {
+      return isLineThroughBox({ piece, box });
     });
+    assert.ok(!isCrossed, `a line runs through ${name} ${at}`);
   });
 }
 
@@ -240,6 +243,55 @@ function _assertSameShape({ markup }: Readonly<FundingFrame>): void {
   assert.ok(ofRequests.length > 0 && ofCredits.length > 0);
   assert.equal(new Set([...ofRequests, ...ofCredits]).size, 1);
 }
+
+test("counts follow the letter spacing of the theme", () => {
+  const themeName = "wide-counts";
+  const { value } = getTheme(themeName).semantic.text.graphic;
+  const { markup } = readFrame({ frame: 61, themeName, input: INPUTS.default });
+  const counts = markup.match(
+    /<text[^>]*data-(?:pool-balance|allocation-total)[^>]*>/g,
+  )!;
+  assert.equal(counts.length, 3);
+  counts.forEach((count) => {
+    const [size, spacing] = ["font-size", "letter-spacing"].map((name) => {
+      return Number(count.match(new RegExp(` ${name}="([^"]*)"`))?.[1]);
+    });
+    assert.ok(Math.abs(spacing - size * value.letterSpacing!) < 0.01, count);
+  });
+});
+
+test("words and numbers keep their size where there is room", () => {
+  const { markup } = readFrame({
+    frame: 61,
+    themeName: "classic",
+    input: INPUTS.default,
+  });
+  const readSizes = (label: string): Set<number> => {
+    const texts = [...markup.matchAll(/<text([^>]*)>(.*?)<\/text>/g)];
+    const sizes = texts
+      .filter(([, , letters]) => {
+        return letters!.replace(/<[^>]*>/g, "") === label;
+      })
+      .map(([, attributes]) => {
+        return Number(attributes!.match(/ font-size="([^"]*)"/)?.[1]);
+      });
+    return new Set(sizes);
+  };
+  ["10", "0"].forEach((count) => {
+    assert.deepEqual(readSizes(count), new Set([22]), count);
+  });
+  ["Shared pool", "Request", "Example food transport", "Earmarked"].forEach(
+    (label) => {
+      assert.deepEqual(readSizes(label), new Set([14]), label);
+    },
+  );
+  assert.deepEqual(readSizes("A"), new Set([12]), "the mark of a donor");
+  assert.deepEqual(
+    readSizes("1"),
+    new Set([10, 15]),
+    "a credit's tag, a request's tag",
+  );
+});
 
 test("turning the totals off takes away the counts and nothing else", () => {
   const shown = INPUTS.default;

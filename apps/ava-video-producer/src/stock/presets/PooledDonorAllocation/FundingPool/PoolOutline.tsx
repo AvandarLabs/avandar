@@ -5,6 +5,9 @@ import { POOL } from "../fundingStage.constants";
 import type { FundingLook } from "../fundingLook/useFundingLook";
 import type { ReactNode } from "react";
 
+/** The roundest corner that still goes around the name of the pool. */
+const LARGEST_CORNER = 28;
+
 /** The line around the pool, with an opening over the credits. */
 function _getOutline(corner: number): string {
   const { left, mouth, right, top, bottom } = POOL;
@@ -25,7 +28,7 @@ export function PoolOutline({ look }: Readonly<Props>): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { left, right, top, bottom } = POOL;
   const height = bottom - top;
-  const radius = Math.min(scales.corner(corner.card), height / 2);
+  const radius = Math.min(scales.corner(corner.card), LARGEST_CORNER);
   return (
     <g data-funding-pool>
       <SteadyRect

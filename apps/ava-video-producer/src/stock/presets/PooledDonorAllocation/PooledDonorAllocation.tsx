@@ -11,6 +11,8 @@ import { useFundingLook } from "./fundingLook/useFundingLook";
 import { getFundingPlan } from "./fundingPlan/getFundingPlan";
 import { FundingPool } from "./FundingPool/FundingPool";
 import { getFundingSceneFromPlan } from "./fundingScene/getFundingSceneFromPlan";
+import { CREDIT } from "./fundingStage.constants";
+import { useRequestTag } from "./RequestTag/useRequestTag";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PooledDonorAllocation.schema";
 import type { ReactNode } from "react";
@@ -30,9 +32,11 @@ export function PooledDonorAllocation({
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const look = useFundingLook(accent);
+  const { depth: tagged } = useRequestTag();
+  const plain = CREDIT.radius + look.lines.credit / 2;
   const plan = useMemo(() => {
-    return getFundingPlan({ input, motion });
-  }, [input, motion]);
+    return getFundingPlan({ input, motion, depths: { tagged, plain } });
+  }, [input, motion, tagged, plain]);
   const scene = getFundingSceneFromPlan({ plan, frame, motion });
   const { credits, tip, coordinator } = scene;
   return (
