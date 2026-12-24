@@ -1,5 +1,6 @@
 /** What the titles, the address and the brief say, and when. */
 import assert from "node:assert/strict";
+import test from "node:test";
 import { propEq } from "@avandar/utils";
 import {
   isInside,
@@ -264,3 +265,27 @@ testUnderEveryTheme(
     );
   },
 );
+
+test("the address fades in at the theme's tempo, and is whole at departure", () => {
+  const [slow, usual, fast] = ["slow-tempo", "classic", "fast-tempo"].map(
+    (themeName) => {
+      return Array.from({ length: 11 }, (_, index) => {
+        const frame = readFrame({
+          frame: 71 + index,
+          input: INPUTS.default,
+          themeName,
+        });
+        const sender = getTexts(frame).find(
+          propEq("label", INPUTS.default.address.sender),
+        );
+        assert.ok(sender, `${themeName} f${71 + index}: no address`);
+        return _getOpacity(sender);
+      });
+    },
+  );
+  assert.ok(slow[4] < usual[4], `f75: ${slow[4]} is not behind ${usual[4]}`);
+  assert.ok(usual[4] < fast[4], `f75: ${usual[4]} is not behind ${fast[4]}`);
+  [slow, usual, fast].forEach((fade) => {
+    assert.ok(fade[10] > 0.999, `f81: ${fade[10]}`);
+  });
+});

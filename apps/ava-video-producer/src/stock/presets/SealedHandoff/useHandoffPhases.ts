@@ -8,9 +8,7 @@ const PHASES = {
   foldLower: { from: 43, to: 54 },
   foldSides: { from: 51, to: 62 },
   foldTop: { from: 58, to: 70 },
-  address: { from: 70, to: 80 },
   travel: { from: 81, to: 109 },
-  addressLeaves: { from: 124, to: 128 },
   unfoldTop: { from: 124, to: 134 },
   // The sides are the last flaps off the brief, however long its lines are.
   // Under the built-in themes' curve, no whole frame leaves their edge at the
@@ -19,9 +17,18 @@ const PHASES = {
   unfoldLower: { from: 131, to: 141 },
 } as const;
 
-/** The fades nothing waits for. Only these may be over before their frame. */
-type Fade = "address" | "addressLeaves";
-type Pose = Exclude<keyof typeof PHASES, Fade>;
+/**
+ * The fades, which the theme's tempo stretches: the last frame before each,
+ * how long it takes at tempo 1, and the frame the next step needs it to be
+ * over on.
+ */
+const FADES = {
+  address: { from: 70, numFrames: 8, latest: 81 },
+  addressLeaves: { from: 124, numFrames: 4, latest: 128 },
+} as const;
+
+type Fade = keyof typeof FADES;
+type Pose = keyof typeof PHASES;
 
 /**
  * How much of a pose changes at an even pace. The rest follows the theme's
@@ -58,14 +65,14 @@ function usePoseProgress(frame: number): (pose: Pose) => number {
   };
 }
 
-/** Reads how far a fade is, at the theme's tempo but never past its frame. */
+/** Reads how far a fade is, at the theme's tempo but never past its latest. */
 function useFadeProgress(frame: number): (fade: Fade) => number {
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (fade) => {
-    const { from, to } = PHASES[fade];
-    const frames = Math.min(to - from, motion.scale(to - from));
+    const { from, numFrames, latest } = FADES[fade];
+    const to = Math.min(latest, from + motion.scale(numFrames));
     const { easing } = motion.entrance;
-    return getSteadyProgress({ frame, from, to: from + frames, easing });
+    return getSteadyProgress({ frame, from, to, easing });
   };
 }
 
@@ -73,7 +80,8 @@ function useFadeProgress(frame: number): (fade: Fade) => number {
  * One schedule for the whole handoff. The envelope is closed before it sets
  * out, and lies on the tray before a recipient opens it. It closes, lands and
  * opens on the same frames under every theme, whose curves shape the way
- * there. The tempo only makes the address fade quicker.
+ * there. The tempo sets how long the address takes to fade in, which is
+ * over before the envelope sets out.
  */
 export function useHandoffPhases({
   frame,
@@ -94,7 +102,7 @@ export function useHandoffPhases({
     top: getPose("foldTop") * (1 - getOpening("unfoldTop")),
   };
   const appearing =
-    frame > PHASES.address.from
+    frame > FADES.address.from
       ? FIRST_SHARE + (1 - FIRST_SHARE) * getFade("address")
       : 0;
   const leaving = isOpening ? getFade("addressLeaves") : 0;

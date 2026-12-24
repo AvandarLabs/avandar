@@ -1,5 +1,6 @@
 /** The order of the steps: model, instruction, computation, response. */
 import assert from "node:assert/strict";
+import test from "node:test";
 import {
   getUnion,
   isInside,
@@ -213,3 +214,22 @@ testUnderEveryTheme(
     });
   },
 );
+
+test("the cartridge fades in at the theme's tempo, and is whole when seated", () => {
+  const [slow, usual, fast] = ["slow-tempo", "classic", "fast-tempo"].map(
+    (themeName) => {
+      return Array.from({ length: 12 }, (_, index) => {
+        const frame = 21 + index;
+        const { ink } = readFrame({ frame, input: INPUTS.default, themeName });
+        return getOpacity(
+          getInkWithData({ ink, name: "data-cartridge-installation" }),
+        );
+      });
+    },
+  );
+  assert.ok(slow[3] < usual[3], `f24: ${slow[3]} is not behind ${usual[3]}`);
+  assert.ok(usual[3] < fast[3], `f24: ${usual[3]} is not behind ${fast[3]}`);
+  [slow, usual, fast].forEach((fade) => {
+    assert.ok(fade[11] > 0.999, `f32: ${fade[11]}`);
+  });
+});

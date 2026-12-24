@@ -2,16 +2,23 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Easing } from "../../../motion.types";
 
+/**
+ * What the theme's tempo stretches: the last frame before each, how long it
+ * takes at tempo 1, and the frame the next step needs it to be over on.
+ */
+const TEMPO_PHASES = {
+  cartridge: { from: 20, numFrames: 6, latest: 32 },
+  border: { from: 84, numFrames: 6, latest: 90 },
+} as const;
+
 /** The last frame before each phase, and the frame it is over on. */
 const PHASES = {
   seat: { from: 20, to: 32 },
-  cartridge: { from: 20, to: 26 },
   instruction: { from: 32, to: 42 },
   // The pulse shows on f61, still at the instruction's port.
   toModel: { from: 61, to: 67 },
   scan: { from: 67, to: 77 },
   toResponse: { from: 77, to: 84 },
-  border: { from: 84, to: 90 },
   answer: { from: 90, to: 103 },
 } as const;
 
@@ -59,17 +66,16 @@ function _getShareFromProgress(progress: number): number {
  * One schedule for the whole device. Each step waits for the one before it on
  * the same frame under every theme: the model is seated, the instruction whole
  * and the pulse at a port on their own frames, whatever the theme's tempo. Its
- * curves shape the way there. The tempo can only make the cartridge's fade and
- * the response's border quicker, as nothing waits for those.
+ * curves shape the way there. The tempo sets how long the cartridge's fade and
+ * the response's border take, but they are over before anything waits for them.
  */
 export function usePocketPhases(frame: number): PocketPhases {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { travel, entrance } = motion;
-  const getEarlyProgress = (phase: keyof typeof PHASES): number => {
-    const { from, to } = PHASES[phase];
-    const frames = Math.min(to - from, motion.scale(to - from));
-    const { easing } = entrance;
-    return getSteadyProgress({ frame, from, to: from + frames, easing });
+  const getTempoProgress = (phase: keyof typeof TEMPO_PHASES): number => {
+    const { from, numFrames, latest } = TEMPO_PHASES[phase];
+    const to = Math.min(latest, from + motion.scale(numFrames));
+    return getSteadyProgress({ frame, from, to, easing: entrance.easing });
   };
   const getExactProgress = ({
     phase,
@@ -89,7 +95,7 @@ export function usePocketPhases(frame: number): PocketPhases {
   };
   return {
     seat: getTravel("seat"),
-    cartridgeOpacity: _getShareFromProgress(getEarlyProgress("cartridge")),
+    cartridgeOpacity: _getShareFromProgress(getTempoProgress("cartridge")),
     instructionOpacity: getOpacity("instruction"),
     pulse: {
       toModel: getTravel("toModel"),
@@ -97,7 +103,7 @@ export function usePocketPhases(frame: number): PocketPhases {
       toResponse: getTravel("toResponse"),
       isPulsing: frame > PULSE_FROM && frame <= PHASES.toResponse.to,
     },
-    border: getEarlyProgress("border"),
+    border: getTempoProgress("border"),
     answerOpacity: getOpacity("answer"),
   };
 }
