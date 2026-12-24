@@ -16,9 +16,12 @@ function _getPaintedWidth({ line, fontSize, role }: LineOptions): number {
         fontSize;
 }
 
-function _getLabelWidth(options: LineOptions): number {
+function _getLabelWidth({ role, ...options }: LineOptions): number {
   try {
-    return _getPaintedWidth(options);
+    return _getPaintedWidth({
+      ...options,
+      role: { ...role, letterSpacing: undefined },
+    });
   } catch {
     return TextLayout.textUnits(options.line) * options.fontSize;
   }
@@ -31,6 +34,9 @@ export const WindowTextWidth = {
    * it; Classic's estimate leaves added spacing out.
    */
   getPaintedWidth: _getPaintedWidth,
-  /** The same for a label; one a curated face cannot measure is estimated. */
+  /**
+   * The same for a label, which is painted without its role's letter spacing.
+   * One a curated face cannot measure is estimated.
+   */
   getLabelWidth: _getLabelWidth,
 };

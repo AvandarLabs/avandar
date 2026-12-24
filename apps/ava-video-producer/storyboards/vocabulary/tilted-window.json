@@ -54,12 +54,20 @@
           {
             "kind": "image",
             "src": "avandar/screens/map-map-cases.png",
+            "objectPosition": {
+              "x": 0.5,
+              "y": 0.95
+            },
             "atFrame": 105,
             "swap": "slide"
           },
           {
             "kind": "image",
             "src": "avandar/screens/map-map-facilities.png",
+            "objectPosition": {
+              "x": 0.5,
+              "y": 0.95
+            },
             "atFrame": 160,
             "swap": "cut"
           }

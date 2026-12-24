@@ -105,7 +105,10 @@ export function WindowHeadlines({
       theme={theme}
       motion={motion}
       scene={theme.semantic.color.scene}
-      lineStagger={motion.rise.stagger}
+      // A theme that stops the tempo and the stagger divides zero by zero.
+      lineStagger={
+        Number.isFinite(motion.rise.stagger) ? motion.rise.stagger : 0
+      }
       headline={headline}
       opacity={opacity}
     />

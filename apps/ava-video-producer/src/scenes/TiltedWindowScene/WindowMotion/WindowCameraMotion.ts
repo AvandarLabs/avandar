@@ -1,6 +1,7 @@
 import { Motion } from "../../../motion";
 import { CameraTrack } from "../../../motion-components/CameraTrack/CameraTrack";
 import { getSteadyProgress } from "../../../stock/primitives/getSteadyProgress/getSteadyProgress";
+import { getOpacityFromCue } from "../getOpacityFromCue";
 import { WindowReadingMotion } from "./WindowReadingMotion";
 import type { Rect } from "../../layout/SceneGeometry";
 import type {
@@ -12,7 +13,8 @@ import type {
 
 /**
  * The window's rect and how much of its tilt (0 to 1) applies during a
- * pull-back: the full canvas before `atFrame`, its box once landed.
+ * pull-back: the full canvas before `atFrame`, its box once landed. It only
+ * draws back, so no curve a theme names pushes the picture past the canvas.
  */
 function _getPullBack({
   frame,
@@ -25,12 +27,12 @@ function _getPullBack({
   tilt: number;
 } {
   const { motion } = stage;
-  const progress = motion.ramp(
+  const progress = getSteadyProgress({
     frame,
-    enter.atFrame,
-    enter.durationInFrames ?? motion.hero,
-    enter.ease === "inOut" ? motion.travel.easing : motion.rise.easing,
-  );
+    from: enter.atFrame,
+    to: enter.atFrame + (enter.durationInFrames ?? motion.hero),
+    easing: enter.ease === "inOut" ? motion.travel.easing : motion.rise.easing,
+  });
   return {
     rect: {
       x: Motion.mix({
@@ -81,8 +83,9 @@ function _getThemedFlipProgress({
 }
 
 /**
- * The flip on frames of its own: the card stays joined until its turn has
- * ended. No curve a theme names takes a half back into the other one.
+ * The flip on frames of its own: the card already shows on its first frame and
+ * stays joined until its turn has ended. No curve a theme names takes a half
+ * back into the other one.
  */
 function _getTimedFlipProgress({
   frame,
@@ -103,7 +106,12 @@ function _getTimedFlipProgress({
     return getSteadyProgress({ frame, ...span, easing });
   };
   return {
-    opacity: sample({ from: at, to: at + Math.min(press, durationInFrames) }),
+    opacity: getOpacityFromCue({
+      frame,
+      at,
+      durationInFrames: Math.min(press, durationInFrames),
+      easing,
+    }),
     flip: sample({ from: at, to: end }),
     split: sample({
       from: splitAt,

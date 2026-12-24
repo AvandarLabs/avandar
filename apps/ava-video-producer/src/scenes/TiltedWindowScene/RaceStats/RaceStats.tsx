@@ -1,5 +1,5 @@
-import { getSteadyProgress } from "../../../stock/primitives/getSteadyProgress/getSteadyProgress";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
+import { getOpacityFromCue } from "../getOpacityFromCue";
 import { TiltedWindowLayout } from "../TiltedWindowLayout";
 import { type WindowStage } from "../WindowMotion/WindowMotion.types";
 import { RaceBadge } from "./RaceBadge";
@@ -23,8 +23,8 @@ type Props = TiltedWindowSceneProps & {
 
 /**
  * How the lines fade in: from nothing on `labelsAt`, or on the plan's own cue.
- * They are not drawn before a cue and already show on it, whatever curve the
- * theme names, so the same fade starts one frame ahead of it.
+ * They are not drawn before a cue and can already be read on it, whatever
+ * curve the theme names.
  */
 function _getArrivalStyle({
   frame,
@@ -42,10 +42,10 @@ function _getArrivalStyle({
   return frame < labelsCue
     ? undefined
     : {
-        opacity: getSteadyProgress({
+        opacity: getOpacityFromCue({
           frame,
-          from: labelsCue - 1,
-          to: labelsCue - 1 + motion.panel,
+          at: labelsCue,
+          durationInFrames: motion.panel,
           easing: motion.entrance.easing,
         }),
       };

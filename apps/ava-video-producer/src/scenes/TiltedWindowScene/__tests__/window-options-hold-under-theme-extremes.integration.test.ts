@@ -6,6 +6,7 @@ import {
   drawFrames,
   findText,
   getOpacity,
+  getPaintedRole,
   getStyle,
   getTextOpacity,
   getTextWidth,
@@ -57,7 +58,11 @@ function _getInk({
     text === "Fictional demonstration data"
       ? 0.062 * 1920
       : _toNumber(style.left);
-  const width = getTextWidth({ text, fontSize, role });
+  const width = getTextWidth({
+    text,
+    fontSize,
+    role: getPaintedRole({ element, role }),
+  });
   const isFootnote = text === "Fictional demonstration data";
   const rows = isFootnote ? Math.ceil(width / (1920 - left)) : 1;
   const rowHeight = style.height
@@ -99,7 +104,7 @@ test("under every theme extreme a name is complete at once and stands clear", ()
     const theme = getTheme(source);
     const drawn = drawFrames({
       plan: entrances,
-      frames: [0, 89, 90, 219, 220, 339, 340, 342, 343, 345, 350, 382, 459],
+      frames: [0, 89, 90, 219, 220, 339, 340, 341, 343, 345, 350, 382, 459],
       source,
     });
     CHAPTER_FRAMES.forEach(({ frame, name }) => {
@@ -120,7 +125,7 @@ test("under every theme extreme a name is complete at once and stands clear", ()
       { frames: [89], name: "Stepped whip" },
       { frames: [219], name: "Pull-back" },
       { frames: [339], name: "From both sides" },
-      { frames: [342, 343, 345, 350, 382, 459], name: "Flip and split" },
+      { frames: [340, 341, 343, 345, 350, 382, 459], name: "Flip and split" },
     ].forEach(({ frames, name }) => {
       frames.forEach((frame) => {
         const root = drawn.get(frame)!;
@@ -181,10 +186,45 @@ test("under every theme extreme pair labels keep their cue and their column", ()
   });
 });
 
+test("a pair label is sized by the letters it paints, not by spacing it leaves out", () => {
+  const long = "Dashboards by district and week of reporting";
+  const plan = readPlan({
+    path: "vocabulary/window-entrances",
+    change: (raw) => {
+      raw.shots[3].props.pair[1].label = long;
+      return raw;
+    },
+  });
+  // From the right column's text edge to 4% short of the frame's edge.
+  const room = 1920 * (1 - 0.04 - 0.552 - 0.027);
+  BUILT_IN_THEME_IDS.forEach((themeId) => {
+    const source = makeSource({ themeId });
+    const { windowHeadline: role } = getTheme(source).semantic.text.stage;
+    const root = drawFrame({ plan, frame: 440, source });
+    const element = findText({ root, text: long })!;
+    const width = getTextWidth({
+      text: long,
+      fontSize: _toNumber(getStyle(element)["font-size"]),
+      role: getPaintedRole({ element, role }),
+    });
+    assert.ok(width <= room, `${themeId}: ${width} in ${room}`);
+  });
+  const sizes = [undefined, 0.4].map((letterSpacing) => {
+    const source = makeSource({
+      semantic: { text: { stage: { windowHeadline: { letterSpacing } } } },
+    });
+    const root = drawFrame({ plan: entrances, frame: 440, source });
+    const element = findText({ root, text: "Dashboard preview" })!;
+    assert.equal(getStyle(element)["letter-spacing"], undefined);
+    return getStyle(element)["font-size"];
+  });
+  assert.equal(sizes[1], sizes[0], "spacing it leaves out does not shrink it");
+});
+
 test("no curve or tempo takes the halves through each other or parts them early", () => {
   THEME_ROWS.forEach(({ name: row, source }) => {
-    const frames = Array.from({ length: 85 }, (_, step) => {
-      return 341 + step / 2;
+    const frames = Array.from({ length: 87 }, (_, step) => {
+      return 340 + step / 2;
     });
     const drawn = drawFrames({ plan: entrances, frames, source });
     const splits = frames.map((frame) => {

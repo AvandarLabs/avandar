@@ -5,7 +5,7 @@
 import "../../../../tests/helpers/registerRemotionTestHooks";
 import fs from "node:fs";
 import { JSDOM } from "jsdom";
-import { createElement, type ReactNode } from "react";
+import { createElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Storyboard } from "../../../storyboard/schema/schema";
 import type {
@@ -188,6 +188,30 @@ export function drawMarkup({
     });
 }
 
+/**
+ * One film frame as a player draws it: the same tree on every frame of a shot,
+ * so a tree that is already mounted is updated in place.
+ */
+export function makeFilmElement({
+  plan,
+  frame,
+  source = makeSource(),
+}: Readonly<{
+  plan: Storyboard;
+  frame: number;
+  source?: VideoThemeSource;
+}>): ReactElement {
+  const shot = _getShotAtFrame({ plan, frame });
+  return createElement(VideoThemeProvider, {
+    source,
+    children: createElement(VideoThemeScope, {
+      key: shot.id,
+      patches: makeThemePatchesFromTheme({ ...plan.theme, ...shot.theme }),
+      children: createElement(_ShotFrame, { frame, plan, shot }),
+    }),
+  });
+}
+
 /** Draws film frames and parses each, keyed by frame. */
 export function drawFrames(
   options: Readonly<Parameters<typeof drawMarkup>[0]>,
@@ -286,6 +310,21 @@ export function getTextWidth({
     TextLayout.measureTextWidth({ text, fontSize, role }) +
     tracking * fontSize * Array.from(text).length
   );
+}
+
+/** A role with the letter spacing a text is painted with, whatever it names. */
+export function getPaintedRole({
+  element,
+  role,
+}: Readonly<{
+  element: Element;
+  role: Readonly<ResolvedTypeStyle>;
+}>): ResolvedTypeStyle {
+  const { "letter-spacing": spacing } = getStyle(element);
+  return {
+    ...role,
+    letterSpacing: spacing ? Number.parseFloat(spacing) : undefined,
+  };
 }
 
 /** The theme a source resolves to. */

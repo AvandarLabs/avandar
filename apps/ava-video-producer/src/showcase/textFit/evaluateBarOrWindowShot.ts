@@ -45,6 +45,26 @@ function _evaluateBarComparisonShot(
   });
 }
 
+/** How wide text may be in the column beside a shot's tilted window. */
+function _getColumnRoom({
+  plan,
+  shot,
+  sceneHeight,
+  theme,
+}: Readonly<
+  Pick<StageBodyCheckOptions, "plan" | "sceneHeight" | "theme"> & {
+    shot: Extract<StageBodyCheckOptions["shot"], { scene: "tilted-window" }>;
+  }
+>): number {
+  return getColumnRoomFromCamera({
+    camera: shot.props.camera,
+    windowBox: shot.props.windowBox,
+    width: plan.width,
+    height: sceneHeight,
+    tilt: theme.components.WindowTilt,
+  });
+}
+
 function _evaluateTiltedHeadlines(
   options: Readonly<StageBodyCheckOptions>,
 ): FilmTextFitIssue[] {
@@ -62,6 +82,7 @@ function _evaluateTiltedHeadlines(
           width: plan.width,
           height: sceneHeight,
           text: theme.semantic.text,
+          room: _getColumnRoom({ plan, shot, sceneHeight, theme }),
         });
       },
       spec: {
@@ -137,19 +158,13 @@ function _evaluateTiltedChapter(
   if (shot.scene !== "tilted-window" || !shot.props.chapter) {
     return [];
   }
-  const { chapter, camera, windowBox } = shot.props;
+  const { chapter } = shot.props;
   return runStageGeometryCheck({
     check: () => {
       assert(
         WindowChapterLayout.fitChapter({
           chapter,
-          room: getColumnRoomFromCamera({
-            camera,
-            windowBox,
-            width: plan.width,
-            height: sceneHeight,
-            tilt: theme.components.WindowTilt,
-          }),
+          room: _getColumnRoom({ plan, shot, sceneHeight, theme }),
           height: sceneHeight,
           text: theme.semantic.text,
         }).fits,

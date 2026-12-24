@@ -64,6 +64,57 @@ export const TYPE_ROWS: readonly Row[] = [
     });
   }),
 ];
+
+/** White or see-through where a built-in theme has a color that stands out. */
+export const COLOR_ROWS: readonly Row[] = [
+  _makeRow({
+    name: "light-surface",
+    semantic: { color: { surface: "#eef2f5" } },
+  }),
+  _makeRow({
+    name: "white-cards-and-muted-text",
+    semantic: {
+      color: {
+        surface: "#ffffff",
+        textMuted: { onDark: "#ffffff", onLight: "#ffffff" },
+        scene: { card: "#ffffff", mutedForeground: "#ffffff" },
+      },
+    },
+  }),
+  _makeRow({
+    name: "white-field-and-muted-text",
+    semantic: {
+      color: {
+        scene: {
+          ground: "#ffffff",
+          foreground: "#0f172a",
+          mutedForeground: "#ffffff",
+        },
+      },
+    },
+  }),
+  _makeRow({
+    name: "white-accent",
+    semantic: { color: { accent: "#ffffff", scene: { brand: "#ffffff" } } },
+  }),
+  _makeRow({
+    name: "clear-accent-and-inactive",
+    semantic: {
+      color: {
+        accent: "#ffffff40",
+        inactive: "#ffffff00",
+        scene: { brand: "#ffffff40" },
+      },
+    },
+  }),
+];
+
+/** A tempo no theme editor offers: every duration ends in infinity. */
+export const STOPPED_ROW: Row = _makeRow({
+  name: "tempo-0-without-stagger",
+  semantic: { motion: { tempo: 0, staggerScale: 0 } },
+});
+
 /** The built-in themes, the shared extremes, and extremes of these scenes. */
 export const THEME_ROWS: readonly Row[] = [
   ...BUILT_IN_THEME_IDS.map((themeId) => {
@@ -86,4 +137,5 @@ export const THEME_ROWS: readonly Row[] = [
     semantic: { stroke: { default: 12, scale: 3 } },
   }),
   ...TYPE_ROWS,
+  ...COLOR_ROWS,
 ];

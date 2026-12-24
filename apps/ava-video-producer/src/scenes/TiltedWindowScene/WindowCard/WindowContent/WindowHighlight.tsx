@@ -1,7 +1,11 @@
-import { getSteadyProgress } from "../../../../stock/primitives/getSteadyProgress/getSteadyProgress";
+import {
+  getReadableColor,
+  LEAST_CONTRAST,
+} from "../../../../stock/graphics-charts/BarRace/getReadableColor";
 import { useVideoShapeScales } from "../../../../videoTheme/useVideoShapeScales";
 import { useVideoTokens } from "../../../../videoTheme/videoThemeHelpers";
 import { positioned } from "../../../positioned";
+import { getOpacityFromCue } from "../../getOpacityFromCue";
 import type { Rect } from "../../../layout/SceneGeometry";
 import type { WindowSource } from "../../../scenes.types";
 import type { WindowStage } from "../../WindowMotion/WindowMotion.types";
@@ -17,8 +21,10 @@ type Props = {
 
 /**
  * An outline around a part of the window's picture. Its line runs outside
- * that part, so it never covers what it points at. Nothing is drawn before
- * its frame, it already shows on that frame, and it stays.
+ * that part, so it never covers what it points at. A thinner line around it
+ * in the field's color, or in the text's color where the field's is too close
+ * to the accent, keeps it in sight on a picture the accent is lost on. Nothing
+ * is drawn before its frame, it already shows on that frame, and it stays.
  */
 export function WindowHighlight({
   frame,
@@ -42,11 +48,17 @@ export function WindowHighlight({
           height: highlight.height * picture.height + 2 * line,
         }),
         border: `${line}px solid ${color.scene.brand}`,
+        outline: `${scales.stroke(stroke.outline)}px solid ${getReadableColor({
+          color: color.scene.ground,
+          textColor: color.scene.foreground,
+          ground: color.scene.brand,
+          least: LEAST_CONTRAST.mark,
+        })}`,
         borderRadius: scales.corner(corner.cell),
-        opacity: getSteadyProgress({
+        opacity: getOpacityFromCue({
           frame,
-          from: highlight.atFrame - 1,
-          to: highlight.atFrame - 1 + motion.press.duration,
+          at: highlight.atFrame,
+          durationInFrames: motion.press.duration,
           easing: motion.entrance.easing,
         }),
       }}

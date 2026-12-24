@@ -57,6 +57,11 @@ const RECORD = {
 /** The font size of the field names in the captured record, in its pixels. */
 const FIELD_NAME_SIZE = 12;
 const PICTURE_HEIGHT = 900;
+/** The map provider's credit and the note beside it, in both captured maps. */
+const MAP_CREDIT = {
+  start: { x: 0.557, y: 0.9667 },
+  end: { x: 0.9855, y: 0.98 },
+};
 
 /** The outline around a part of a window's picture. */
 function _findOutline(root: Element): Element | undefined {
@@ -169,6 +174,18 @@ test("the second map replaces the first at once, and the push keeps its frames",
   assert.notEqual(read(181).lens, "none");
   assert.equal(read(190).lens, "scale(1.2000)");
   assert.equal(read(229).lens, "scale(1.2000)");
+});
+
+test("both maps show their provider's whole credit, pushed in or not", () => {
+  const frames = [118, 159, 160, 172, 181, 190, 229];
+  drawFrames({ plan, frames }).forEach((root, frame) => {
+    const [window] = getWindows(root);
+    [MAP_CREDIT.start, MAP_CREDIT.end].forEach((at) => {
+      assert.ok(isInsideContent({ window, at, clearance: 8 }), `f${frame}`);
+      const { x, y } = getPaintedPicturePoint({ window, at });
+      assert.ok(x > 0 && x < 1920 && y > 0 && y < 1080, `f${frame}`);
+    });
+  });
 });
 
 test("the title keeps clear of the window while the camera pushes in", () => {

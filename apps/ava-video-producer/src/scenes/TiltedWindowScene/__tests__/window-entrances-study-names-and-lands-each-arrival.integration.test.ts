@@ -148,8 +148,8 @@ test("title, bars, legend and names stay inside the window all through the pull-
   });
 });
 
-test("both side windows leave on f221 and stand without blur on f240", () => {
-  const drawn = drawFrames({ plan, frames: [220, 221, 222, 226, 240, 339] });
+test("both side windows are in the picture on f221 and stand without blur on f240", () => {
+  const drawn = drawFrames({ plan, frames: [220, 221, 226, 240, 339] });
   const isOnCanvas = (frame: number): boolean[] => {
     return getWindows(drawn.get(frame)!).map((window) => {
       const { left, right } = getBoundsFromQuad(getQuad(window));
@@ -157,7 +157,7 @@ test("both side windows leave on f221 and stand without blur on f240", () => {
     });
   };
   assert.deepEqual(isOnCanvas(220), [false, false]);
-  assert.deepEqual(isOnCanvas(222), [true, true]);
+  assert.deepEqual(isOnCanvas(221), [true, true]);
   getWindows(drawn.get(226)!).forEach((window) => {
     assert.ok(getBlur(window) > 0, "still moving before f240");
   });
@@ -224,7 +224,7 @@ test("no figure and no line about a figure is drawn or checked in either pair", 
 test("the halves turn as one card, then part without crossing", () => {
   const drawn = drawFrames({
     plan,
-    frames: getFrameRange({ from: 341, to: 383, step: 0.25 }),
+    frames: getFrameRange({ from: 340, to: 383, step: 0.25 }),
   });
   const states = [...drawn].map(([frame, root]) => {
     const windows = getWindows(root);

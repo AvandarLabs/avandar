@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { getSteadyProgress } from "../../../stock/primitives/getSteadyProgress/getSteadyProgress";
 import { WindowReadingMotion } from "./WindowReadingMotion";
 import type { Rect } from "../../layout/SceneGeometry";
 import type {
@@ -9,7 +10,8 @@ import type {
 
 /**
  * Which carousel window is current, the one it is replacing while a slide
- * runs, and the slide's progress (1 when settled or after a cut).
+ * runs, and the slide's progress (1 when settled or after a cut). A slide
+ * only moves forward, whatever curve the theme names.
  */
 function _getCarouselState({
   frame,
@@ -32,12 +34,13 @@ function _getCarouselState({
     return { current, progress: 1 };
   }
   const { motion } = stage;
-  const progress = motion.ramp(
+  const at = window.atFrame ?? 0;
+  const progress = getSteadyProgress({
     frame,
-    window.atFrame ?? 0,
-    motion.chip,
-    motion.rise.easing,
-  );
+    from: at,
+    to: at + motion.chip,
+    easing: motion.rise.easing,
+  });
   return progress < 1
     ? { current, previous: current - 1, progress }
     : { current, progress: 1 };

@@ -60,7 +60,8 @@ function _getActiveHeadline({
   );
   const { motion } = stage;
   const fade = motion.press.duration;
-  const opacity = Number.isFinite(end)
+  // Nothing replaces the last headline, and a stopped tempo never fades one.
+  const opacity = Number.isFinite(end - fade)
     ? 1 - motion.ramp(frame, end - fade, fade, motion.dissolve.easing)
     : 1;
   return { index, opacity };

@@ -109,8 +109,8 @@
         "showPairMetrics": false,
         "enter": {
           "kind": "from-sides",
-          "atFrame": 1,
-          "durationInFrames": 19,
+          "atFrame": 0,
+          "durationInFrames": 20,
           "labelsAtFrame": 20
         },
         "pair": [
@@ -160,8 +160,8 @@
         "showPairMetrics": false,
         "enter": {
           "kind": "flip-split",
-          "atFrame": 1,
-          "durationInFrames": 21,
+          "atFrame": 0,
+          "durationInFrames": 22,
           "split": {
             "atFrame": 22,
             "durationInFrames": 20
