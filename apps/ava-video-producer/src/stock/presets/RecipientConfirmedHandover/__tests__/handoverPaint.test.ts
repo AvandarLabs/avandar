@@ -53,6 +53,24 @@ const STAGE = makePresetStage({
         },
       },
     }),
+    // Initials in the widest letters of each measured studio font.
+    ...["figtree-studio", "inter-studio"].flatMap((themeId) => {
+      return [0.24, 0.3, 0.4].map((letterSpacing) => {
+        return {
+          name: `wide-initials-${themeId}-${letterSpacing}`,
+          themeId,
+          patches: [
+            {
+              other: {
+                video: {
+                  semantic: { text: { graphic: { data: { letterSpacing } } } },
+                },
+              },
+            },
+          ],
+        };
+      });
+    }),
     makeClassicTheme({
       name: "zero-tempo",
       semantic: { motion: { tempo: 0, staggerScale: 0 } },
@@ -314,5 +332,30 @@ test("the mark and the copies are already visible on their cue frames", () => {
     assert.doesNotMatch(STAGE.draw({ input, frame: cue - 0.25 }), pattern);
     const cued = STAGE.draw({ input, frame: cue }).match(pattern);
     assert.ok(cued && Number(cued[1]) > 0.1, `f${cue}: ${cued?.[1]}`);
+  });
+});
+
+STAGE.themeNames.forEach((themeName) => {
+  test(`the widest initials are drawn whole, on the paper and clear of the words under ${themeName}`, () => {
+    ["WWW", "MMM"].forEach((initialsText) => {
+      const input = {
+        ...fixtures.find(({ id }) => {
+          return id === "dense-initials-hidden-list";
+        })!.input,
+        initialsText,
+      };
+      const markup = STAGE.draw({ input, themeName, frame: 150 });
+      _assertClearText(markup);
+      const initials = getDrawnStockPaintFromMarkup(markup).texts.find(
+        ({ label }) => {
+          return label === initialsText;
+        },
+      );
+      // The paper runs from 690 to 930, with an outline up to 6 wide.
+      assert.ok(
+        initials && initials.left > 693 && initials.right < 927,
+        JSON.stringify(initials),
+      );
+    });
   });
 });

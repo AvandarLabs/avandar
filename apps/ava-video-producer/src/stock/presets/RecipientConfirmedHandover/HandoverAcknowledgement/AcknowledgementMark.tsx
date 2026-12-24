@@ -20,10 +20,10 @@ export function AcknowledgementMark({
       <FitText
         fit={{ slotId: "initialsText", fieldPath: ["initialsText"], container }}
         text={input.initialsText}
-        x={875}
-        y={413}
+        x={866}
+        y={425}
         color={ink}
-        width={48}
+        width={60}
         fontSize={14}
         maxLines={1}
         normalizeWhitespace

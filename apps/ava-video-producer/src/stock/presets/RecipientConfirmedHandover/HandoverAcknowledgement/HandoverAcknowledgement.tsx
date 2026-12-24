@@ -5,6 +5,10 @@ import { HANDOVER_LABEL_SIZE } from "../handoverLabels.constants";
 import { AcknowledgementMark } from "./AcknowledgementMark";
 import { type Props } from "./HandoverAcknowledgementShared.types";
 import type { ReactNode } from "react";
+
+/** Three wide initials reach under the words, so they get their own line. */
+const ABOVE_INITIALS = 406;
+
 /**
  * The authored mark acknowledges the counted list after physical selection
  * ends.
@@ -38,7 +42,7 @@ export function HandoverAcknowledgement({
         text={input.receiptLabels.acknowledgement}
         x={705}
         y={369}
-        bottom={430}
+        bottom={input.acknowledgementMark === "initials" ? ABOVE_INITIALS : 430}
         width={173}
         fontSize={HANDOVER_LABEL_SIZE}
         maxLines={6}
