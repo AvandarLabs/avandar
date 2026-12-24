@@ -277,7 +277,7 @@
       "shotId": "explanation",
       "startFrame": 15,
       "endFrame": 145,
-      "text": "Keep a meaningful object or relationship in view.",
+      "text": "One choice decides what a case will show.",
       "beatId": "example-0"
     },
     {
@@ -285,7 +285,7 @@
       "shotId": "explanation",
       "startFrame": 45,
       "endFrame": 685,
-      "text": "Let the next scene continue the explanation.",
+      "text": "Choosing Sum adds up the kits from every visit.",
       "beatId": "example-1"
     }
   ],
