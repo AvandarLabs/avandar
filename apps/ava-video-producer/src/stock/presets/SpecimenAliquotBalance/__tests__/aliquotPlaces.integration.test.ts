@@ -6,6 +6,7 @@ import {
   getPaintedInkFromMarkup,
   isOverlapping,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { DEFAULT_INPUT } from "../SpecimenAliquotBalance.fixtures";
 import {
   ALIQUOT_INPUTS,
   aliquotStage,
@@ -49,7 +50,12 @@ test("the equation stands under its tubes in their order once all is settled", (
       tubes.forEach(([, x], index) => {
         const { box } = row[1 + index * 2];
         const middle = (box.left + box.right) / 2;
-        assert.ok(Math.abs(middle - Number(x) - 20) < 6, `${themeName} ${x}`);
+        // The theme's space after the last letter moves a figure to the left.
+        const allowed = themeName.startsWith("loosest") ? 16 : 6;
+        assert.ok(
+          Math.abs(middle - Number(x) - 20) < allowed,
+          `${themeName} ${x}: ${middle}`,
+        );
       });
       row.slice(1).forEach(({ box }, index) => {
         const gap = box.left - row[index].box.right;
@@ -58,6 +64,40 @@ test("the equation stands under its tubes in their order once all is settled", (
       assert.ok(row[0].box.left >= 40, themeName);
     });
   });
+});
+
+test("the total stays inside the frame at every quarter frame it shows", () => {
+  const input = ALIQUOT_INPUTS.oneChild;
+  PAINT_THEMES.forEach((themeName) => {
+    [59, 60.25, 62.5, 66.75, 110, 150.25].forEach((frame) => {
+      getLettersFromMarkup(draw({ frame, input, themeName })).forEach(
+        ({ text, box }) => {
+          assert.ok(
+            box.left >= 24 && box.right <= 936,
+            `${themeName} f${frame} ${text}: ${box.left} to ${box.right}`,
+          );
+        },
+      );
+    });
+  });
+});
+
+test("every label follows the theme's type scale as far as it has room", () => {
+  const getSizes = (themeName: string): number[] => {
+    const markup = draw({ frame: 110, input: DEFAULT_INPUT, themeName });
+    const sizes = [...markup.matchAll(/font-size="([^"]*)"/g)].map(
+      ([, size]) => {
+        return Number(size);
+      },
+    );
+    return [...new Set(sizes)].sort((one, other) => {
+      return one - other;
+    });
+  };
+  assert.deepEqual(getSizes("classic"), [12, 14, 16, 18, 20]);
+  assert.deepEqual(getSizes("every-step-at-12"), [12]);
+  assert.deepEqual(getSizes("every-step-at-20").slice(-1), [20]);
+  assert.ok(getSizes("every-step-at-20")[0] > 12);
 });
 
 test("no text runs into another text or a line in any theme", () => {

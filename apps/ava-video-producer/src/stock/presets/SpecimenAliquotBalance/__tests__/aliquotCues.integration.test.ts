@@ -65,7 +65,9 @@ test("the opening stands by f33 and the picture holds from f112 to the fade", ()
           },
         );
       };
-      assert.equal(isPainted(11), false, themeName);
+      [11, 11.25, 11.5, 11.75].forEach((frame) => {
+        assert.equal(isPainted(frame), false, `${themeName} f${frame}`);
+      });
       assert.equal(isPainted(12), true, themeName);
       const opening = draw({ frame: 33, input, themeName });
       const opacities = [

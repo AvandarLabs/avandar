@@ -1,18 +1,20 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { AliquotEquationTerm } from "./AliquotEquationTerm";
 import type { Input } from "./SpecimenAliquotBalance.schema";
+import type { AliquotLayout } from "./useAliquotLayout";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
   /** The center of each tube, the parent first. */
   tubeXs: readonly number[];
-  y: number;
+  /** The place and the size of its line. */
+  type: AliquotLayout["equation"];
   opacity: number;
 };
 
-/** How far left of the parent's center the total ends. */
-const TOTAL_GAP = 28;
+/** How far left of the parent's center the total ends, and its widest line. */
+const TOTAL = { before: 28, width: 76 };
 
 /**
  * The balance in the order of the tubes: the volume the parent started with
@@ -22,7 +24,7 @@ const TOTAL_GAP = 28;
 export function AliquotEquation({
   input,
   tubeXs,
-  y,
+  type,
   opacity,
 }: Readonly<Props>): ReactNode {
   const volumes = input.aliquots.map(({ volume }) => {
@@ -32,7 +34,8 @@ export function AliquotEquation({
     return left - volume;
   }, input.parent.volume);
   const terms = [remainder, ...volumes];
-  const text = { y, fontSize: 20, maxLines: 1 } as const;
+  // Letters only move closer in a label that could also take a second line.
+  const text = { ...type, maxLines: 2 } as const;
   return (
     <g
       role="img"
@@ -40,12 +43,12 @@ export function AliquotEquation({
       data-equation={terms.length}
       opacity={opacity}
     >
-      <FitText
+      <LabelInRoom
         {...text}
         text={`${input.parent.volume} =`}
         fit={{ slotId: "equation.total", fieldPath: ["parent", "volume"] }}
-        x={tubeXs[0] - TOTAL_GAP}
-        width={80}
+        x={tubeXs[0] - TOTAL.before}
+        width={TOTAL.width}
         anchor="end"
       />
       {terms.map((term, index) => {

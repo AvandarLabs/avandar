@@ -1,8 +1,9 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { LedgerValue, type LedgerRow } from "./LedgerValue";
-import { ALIQUOT_COLUMNS, type AliquotLayout } from "./useAliquotLayout";
+import { ALIQUOT_COLUMNS } from "./useAliquotTypes";
 import type { AnimatedVolume } from "./getAliquotAnimation";
 import type { Input } from "./SpecimenAliquotBalance.schema";
+import type { AliquotLayout } from "./useAliquotLayout";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -47,6 +48,7 @@ export function AliquotLedger({
           <g key={row.field}>
             <LabelInRoom
               {...ALIQUOT_COLUMNS.ledger}
+              fontSize={layout.fontSize}
               text={figures.input.copy[row.field]}
               fit={{
                 slotId: `copy.${row.field}`,
@@ -54,10 +56,14 @@ export function AliquotLedger({
               }}
               x={layout.labelX}
               y={y}
-              bottom={y + layout.pitch - ALIQUOT_COLUMNS.ledger.fontSize - 5}
+              bottom={y + layout.labelDepth}
             />
             <g data-ledger-value={row.field}>
-              <LedgerValue row={row} x={layout.valueX} y={y} />
+              <LedgerValue
+                {...{ row, y }}
+                x={layout.valueX}
+                fontSize={layout.valueSize}
+              />
             </g>
           </g>
         );

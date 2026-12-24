@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
@@ -16,12 +17,51 @@ import { inputSchema, type Input } from "../SpecimenAliquotBalance.schema";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 
+/** The steps of the type scale that the labels stand for. */
+export const TYPE_STEPS = ["3xs", "xs", "md", "xl", "2xl"] as const;
+
 /** Draws the preset under every theme the aliquot tests use. */
 export const aliquotStage = makePresetStage<Input>({
   presetId: "specimen-aliquot-balance",
   Preset: SpecimenAliquotBalance,
   inputSchema,
   themes: [
+    ...makeStockTextExtremes({ fontSizeSteps: TYPE_STEPS }),
+    ...[12, 20].map((size) => {
+      return {
+        name: `every-step-at-${size}`,
+        themeId: "classic",
+        patches: [
+          {
+            fontSizes: Object.fromEntries(
+              TYPE_STEPS.map((step) => {
+                return [step, `${size}px`];
+              }),
+            ),
+          },
+        ],
+      };
+    }),
+    // Letters further apart than their own height, and as far as a font with
+    // measured glyphs leaves a label its lines.
+    ...[
+      { themeId: "classic", letterSpacing: 1.5 },
+      { themeId: "inter-studio", letterSpacing: 0.6 },
+    ].map(({ themeId, letterSpacing }) => {
+      return {
+        name: `loosest-tracking-${themeId}`,
+        themeId,
+        patches: [
+          {
+            other: {
+              video: {
+                semantic: { text: { graphic: { data: { letterSpacing } } } },
+              },
+            },
+          },
+        ],
+      };
+    }),
     makeClassicTheme({
       name: "zero-tempo-and-stagger",
       semantic: { motion: { tempo: 0, staggerScale: 0 } },

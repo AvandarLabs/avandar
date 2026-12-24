@@ -1,13 +1,10 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AliquotVolume } from "../AliquotVolume";
-import {
-  ALIQUOT_COLUMNS,
-  LABEL_Y,
-  type AliquotLayout,
-} from "../useAliquotLayout";
+import { ALIQUOT_COLUMNS } from "../useAliquotTypes";
 import type { AnimatedVolume } from "../getAliquotAnimation";
 import type { Input } from "../SpecimenAliquotBalance.schema";
+import type { AliquotLayout } from "../useAliquotLayout";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -32,15 +29,13 @@ function _getLabels({
   const name = {
     ...ALIQUOT_COLUMNS.label,
     field: "label",
-    y: LABEL_Y,
-    bottom: layout.labelBottom,
+    ...layout.label,
     color: undefined,
   } as const;
   const identifier = {
     ...ALIQUOT_COLUMNS.id,
     field: "id",
-    y: layout.idY,
-    bottom: layout.idBottom,
+    ...layout.id,
     color: idColor,
   } as const;
   return showIdentity ? [name, identifier] : [name];
@@ -65,7 +60,8 @@ export function AliquotTubeLabels({
       <g data-tube-volume={tube.id}>
         <AliquotVolume
           value={volume}
-          {...{ x, y: 310, width: 110, fittedSize: 20, anchor: "middle" }}
+          {...{ x, ...layout.volume, anchor: "middle" }}
+          width={ALIQUOT_COLUMNS.volume.width}
           fit={{ slotId: `volume.${slotPrefix}`, ...getFit("volume") }}
         />
       </g>

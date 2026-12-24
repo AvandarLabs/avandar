@@ -114,8 +114,8 @@ motionBeats:
       id: motionAtlas.specimen-aliquot-balance.motionBeats.2
       message:
         Hold the settled tubes and the ledger with the balance written under the
-        tubes in the same order. It appears as soon as the last child has settled and
-        is readable by frame 110.
+        tubes in the same order. It appears one frame after the last child has settled,
+        which with two children is frame 85, and is readable by frame 110.
   - startFrame: 168
     endFrame: 179
     description:

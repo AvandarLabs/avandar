@@ -1,4 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { ALIQUOT_COLUMNS } from "./useAliquotTypes";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
@@ -8,7 +9,10 @@ type Props = {
   /** The center of each tube, the parent first. */
   tubeXs: readonly number[];
   /** What all parts of the equation share. */
-  text: Pick<ComponentProps<typeof FitText>, "y" | "fontSize" | "maxLines">;
+  text: Pick<
+    ComponentProps<typeof LabelInRoom>,
+    "y" | "bottom" | "fontSize" | "maxLines"
+  >;
 };
 
 /** One term of `AliquotEquation` under its tube, after its plus sign. */
@@ -23,7 +27,7 @@ export function AliquotEquationTerm({
   return (
     <g>
       {index === 0 ? undefined : (
-        <FitText
+        <LabelInRoom
           {...text}
           text="+"
           fit={{ slotId: `equation.plus.${index}`, fieldPath }}
@@ -32,12 +36,12 @@ export function AliquotEquationTerm({
           anchor="middle"
         />
       )}
-      <FitText
+      <LabelInRoom
         {...text}
         text={String(term)}
         fit={{ slotId: `equation.term.${index}`, fieldPath }}
         x={tubeXs[index]}
-        width={60}
+        width={ALIQUOT_COLUMNS.equation.width}
         anchor="middle"
       />
     </g>

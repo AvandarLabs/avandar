@@ -30,12 +30,15 @@ function _getOpacity({
   /** The frame by which it is whole under any theme. */
   latest: number;
 }>): number {
-  return getSteadyProgress({
-    frame,
-    from: cue - 1,
-    to: Math.min(cue - 1 + motion.hero, latest),
-    easing: motion.reveal.easing,
-  });
+  // Between two frames nothing of it shows early either.
+  return frame < cue
+    ? 0
+    : getSteadyProgress({
+        frame,
+        from: cue - 1,
+        to: Math.min(cue - 1 + motion.hero, latest),
+        easing: motion.reveal.easing,
+      });
 }
 
 /** How far each part of the opening has appeared, by its place in it. */
@@ -89,7 +92,7 @@ export function SpecimenAliquotBalance({
       </g>
       {input.showEquation && frame >= balanceAt ? (
         <AliquotEquation
-          {...{ input, tubeXs: layout.tubeXs, y: layout.equationY }}
+          {...{ input, tubeXs: layout.tubeXs, type: layout.equation }}
           opacity={_getOpacity({
             frame,
             motion,
