@@ -333,7 +333,10 @@ test("Classic Convoy admits any ordinal size and paints what has room", () => {
       children: createElement(StockGraphic, { ...request, frame: 150 }),
     }),
   );
-  assert.match(markup, /<text x="640" y="95"[^>]*font-size="20\.5\d*">3<\/text>/u);
+  assert.match(
+    markup,
+    /<text x="640" y="95"[^>]*font-size="20\.5\d*">3<\/text>/u,
+  );
   assert.match(
     markup,
     /<text x="800" y="364"[^>]*font-size="20\.5\d*" text-anchor="middle">3<\/text>/u,
