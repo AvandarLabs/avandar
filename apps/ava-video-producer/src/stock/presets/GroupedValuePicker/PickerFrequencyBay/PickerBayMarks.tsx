@@ -1,12 +1,13 @@
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";
+import type { PickerContact } from "../getPickerTripsFromInput";
 import type { ReactNode } from "react";
 
 type Props = {
   frame: number;
   accent: string;
   group: PickerValueGroup;
-  /** The frames its copies land on, the first one first. */
-  contacts: readonly number[];
+  /** Where and when each of its copies lands. */
+  contacts: readonly PickerContact[];
 };
 
 /** One mark for each counted copy, beside it. */
@@ -19,15 +20,13 @@ export function PickerBayMarks({
   group,
   contacts,
 }: Readonly<Props>): ReactNode {
-  return contacts.map((contact, rank) => {
-    // The stack fills from its foot up, and so do its marks.
-    const slotTop = group.slotTop + (group.count - 1 - rank) * group.pitch;
-    return frame >= contact ? (
+  return contacts.map((contact) => {
+    return frame >= contact.frame ? (
       <rect
-        key={`${contact}-${slotTop}`}
+        key={contact.y}
         data-frequency-token={String(group.value)}
         x={group.x + MARK.x}
-        y={slotTop + (group.cardHeight - MARK.height) / 2}
+        y={contact.y + (group.cardHeight - MARK.height) / 2}
         width={MARK.width}
         height={MARK.height}
         fill={accent}

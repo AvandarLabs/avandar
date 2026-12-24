@@ -19,6 +19,13 @@ export type PickerTrip = PickerDestination & {
   land: Leg;
 };
 
+/** The slot of a stack that a copy lands in, and the frame it lands on. */
+export type PickerContact = {
+  /** The top edge of the slot. */
+  y: number;
+  frame: number;
+};
+
 type Motion = Pick<VideoMotion, "scale" | "scaleStagger">;
 
 /** Copies cross under the records, one lane under the other. */

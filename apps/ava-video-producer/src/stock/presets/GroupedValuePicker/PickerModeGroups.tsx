@@ -10,7 +10,7 @@ import { PickerFrequencyBay } from "./PickerFrequencyBay/PickerFrequencyBay";
 import { PickerOrderLabels } from "./PickerOrderLabels";
 import type { PickerBoard } from "./getPickerBoardFromInput";
 import type { PickerValueGroup } from "./getPickerGroupsFromInput";
-import type { PickerTrip } from "./getPickerTripsFromInput";
+import type { PickerContact, PickerTrip } from "./getPickerTripsFromInput";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -21,7 +21,7 @@ type Props = {
   accent: string;
 };
 
-/** The frames the copies of one group land on, the first one first. */
+/** Where and when each copy of one group lands. */
 function _getContacts({
   input,
   trips,
@@ -30,16 +30,13 @@ function _getContacts({
   input: Input;
   trips: readonly PickerTrip[];
   group: PickerValueGroup;
-}>): number[] {
+}>): PickerContact[] {
   return trips
     .filter(({ index }) => {
       return input.observations[index].value === group.value;
     })
-    .map(({ land }) => {
-      return land.to;
-    })
-    .sort((one, other) => {
-      return one - other;
+    .map(({ y, land }) => {
+      return { y, frame: land.to };
     });
 }
 

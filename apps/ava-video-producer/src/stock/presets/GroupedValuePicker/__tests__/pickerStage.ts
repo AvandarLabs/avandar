@@ -37,6 +37,7 @@ export const PICKER_INPUTS = {
   sixGroups: _makeCount({ values: [3, 1, null, -4, 2, 100], ...included }),
   sixAlike: _makeCount({ values: [4, 4, 4, 4, 4, 4] }),
   threeAndThree: _makeCount({ values: [7, 0, 7, 0, 7, 0] }),
+  threeAndTwo: _makeCount({ values: [0, 0, 0, 1, 2] }),
   sum: _makeCount({
     values: [2, 4, 4, null],
     rule: "sum",

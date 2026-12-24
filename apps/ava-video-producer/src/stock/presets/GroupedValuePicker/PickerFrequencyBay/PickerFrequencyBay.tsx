@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PICKER_BAY } from "../getPickerGroupsFromInput";
@@ -7,6 +8,7 @@ import { usePickerStroke } from "../usePickerStroke";
 import { PickerBayMarks } from "./PickerBayMarks";
 import type { PickerBoard } from "../getPickerBoardFromInput";
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";
+import type { PickerContact } from "../getPickerTripsFromInput";
 import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -16,8 +18,8 @@ type Props = {
   accent: string;
   board: PickerBoard;
   group: PickerValueGroup;
-  /** The frames its copies land on, the first one first. */
-  contacts: readonly number[];
+  /** Where and when each of its copies lands. */
+  contacts: readonly PickerContact[];
   isWinner: boolean;
   /** Whether it shares the highest count with another group. */
   isTied: boolean;
@@ -73,7 +75,7 @@ export function PickerFrequencyBay(props: Readonly<Props>): ReactNode {
         input={props.input}
         board={props.board}
         isWinner={props.isWinner}
-        lastContact={contacts[contacts.length - 1]}
+        lastContact={Math.max(...contacts.map(prop("frame")))}
         {...{ frame, group, radius }}
       />
     </g>

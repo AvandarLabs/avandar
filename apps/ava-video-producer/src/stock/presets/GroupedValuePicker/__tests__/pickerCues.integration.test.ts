@@ -28,22 +28,27 @@ function _getCounts(shot: Shot): Record<string, number> {
   }, {});
 }
 
+/** The box of every drawn copy, by the record's ID. */
+function _getCopyBoxes(
+  shot: Shot,
+): Record<string, NonNullable<ReturnType<typeof getUnion>>> {
+  const ink = getPaintedInkFromMarkup(draw(shot));
+  return Object.fromEntries(
+    shot.input.observations.flatMap(({ id }) => {
+      const box = getUnion(
+        ink.filter(({ data }) => {
+          return data["data-picker-copy-body"] === id;
+        }),
+      );
+      return box ? [[id, box]] : [];
+    }),
+  );
+}
+
 /** The copies that lie in the place they end up in, by the record's ID. */
-function _getLanded({ frame, ...shot }: Shot): string[] {
-  const getPlaces = (at: number) => {
-    const ink = getPaintedInkFromMarkup(draw({ ...shot, frame: at }));
-    return Object.fromEntries(
-      shot.input.observations.flatMap(({ id }) => {
-        const box = getUnion(
-          ink.filter(({ data }) => {
-            return data["data-picker-copy-body"] === id;
-          }),
-        );
-        return box ? [[id, box]] : [];
-      }),
-    );
-  };
-  const [now, settled] = [getPlaces(frame), getPlaces(130)];
+function _getLanded(shot: Shot): string[] {
+  const now = _getCopyBoxes(shot);
+  const settled = _getCopyBoxes({ ...shot, frame: 130 });
   return Object.keys(settled).filter((id) => {
     return (
       now[id] &&
@@ -51,6 +56,28 @@ function _getLanded({ frame, ...shot }: Shot): string[] {
       Math.abs(now[id].top - settled[id].top) < 1e-6
     );
   });
+}
+
+/** The marks that stand beside no landed copy, each by its middle. */
+function _getStrayMarks(shot: Shot): string[] {
+  const boxes = _getCopyBoxes(shot);
+  const landed = _getLanded(shot).map((id) => {
+    return boxes[id];
+  });
+  return getPaintedInkFromMarkup(draw(shot))
+    .filter(({ data }) => {
+      return data["data-frequency-token"] !== undefined;
+    })
+    .filter((mark) => {
+      return !landed.some((copy) => {
+        const gap = mark.left - copy.right;
+        const rise = mark.top + mark.bottom - copy.top - copy.bottom;
+        return gap > -1 && gap < 30 && Math.abs(rise) < 1;
+      });
+    })
+    .map(({ left, top, bottom }) => {
+      return `${left},${(top + bottom) / 2}`;
+    });
 }
 
 test("nothing shows before the opening and all of it stands by f33", () => {
@@ -122,6 +149,23 @@ test("each group counts a copy on the frame it lands, the last one at f83", () =
         assert.equal(total, landed.length, `${themeName} ${name} f${frame}`);
       });
     });
+  });
+});
+
+test("each mark stands beside the copy it counts, whichever way that came", () => {
+  timingThemes.forEach((themeName) => {
+    (["default", "threeAndThree", "threeAndTwo", "sixAlike"] as const).forEach(
+      (name) => {
+        const shot = { input: PICKER_INPUTS[name], themeName };
+        getQuarterFrames({ from: 73, to: 84 }).forEach((frame) => {
+          assert.deepEqual(
+            _getStrayMarks({ ...shot, frame }),
+            [],
+            `${themeName} ${name} f${frame}`,
+          );
+        });
+      },
+    );
   });
 });
 
