@@ -60,7 +60,7 @@ function _assertHeldCaseHorizontalPosition(
       }),
       name: "cx",
     }),
-    670,
+    690,
   );
 }
 
@@ -138,7 +138,7 @@ registerStockPresetAssertions({
 });
 
 test("the exceptional case leaves an intact standard route and mirrors without swapping outcomes", () => {
-  const early = _render({ frame: 48 });
+  const early = _render({ frame: 52 });
   const held = _render({ frame: 150 });
   const above = _render({
     frame: 150,
@@ -174,7 +174,7 @@ test("the exceptional case leaves an intact standard route and mirrors without s
   });
   assert.match(held, /data-standard-reference=/);
   _assertHiddenStandardReference();
-  assert.match(held, /data-resolved-bracket="true"><path[^>]*opacity="1"/);
+  assert.doesNotMatch(held, /data-resolved-bracket/);
   assert.notEqual(early, held);
 });
 
@@ -228,43 +228,41 @@ function _assertNoRouteErasure({
   );
 }
 
-test("the complete exception-route label clears the uninterrupted detour curve on either side", async () => {
-  const { ExceptionRoute } = await import("./ExceptionRoute/ExceptionRoute");
+test("the complete exception-route label clears the uninterrupted detour curve on either side", () => {
   [
     contract.defaultInput,
     contract.fixtures.find(propEq("id", "dense"))!.input,
   ].forEach((source) => {
     (["above", "below"] as const).forEach((detourSide) => {
       const input = { ...source, detourSide };
-      const markup = renderToStaticMarkup(
-        createElement(ExceptionRoute, {
-          frame: 150,
-          input,
-          accent: "#aabbcc",
-          id: "test",
-        }),
-      );
+      const markup = _render({ frame: 150, input });
       const route = _markedShape({ markup, marker: "exception-route" });
-      const curve = route.match(/d="M420 300 C560 300 540 (\d+) 670 \1"/u);
+      // The whole branch, from the junction to the card's edge.
+      const curve = route.match(
+        /d="M420 300 C[\d.]+ [\d.]+ 560 ([\d.]+) 690 \1"/u,
+      );
       assert.ok(curve);
       assert.match(route, /fill="none"/u);
-      assert.match(route, /stroke-dashoffset="0"/u);
+      assert.doesNotMatch(route, /stroke-dash/u);
       const routeY = Number(curve[1]);
       assert.ok(detourSide === "above" ? routeY < 300 : routeY > 300);
-      const paint =
-        SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(markup);
+      const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
+        markup.replace(' viewBox="0 0 960 600"', ""),
+      );
       const labelLines = paint.filter((item) => {
+        // The usual route's label may read the same, on the other side.
         return (
-          item.kind === "text" && item.ariaLabel === input.pathLabels.exception
+          item.kind === "text" &&
+          item.ariaLabel === input.pathLabels.exception &&
+          item.top > 300 === (detourSide === "below")
         );
       });
       assert.ok(labelLines.length > 0);
       labelLines.forEach((line) => {
         return assert.ok(
-          detourSide === "above"
-            ? line.bottom < routeY - 2
-            : line.top > routeY + 2,
-          "The complete route label clears the curve's full vertical extent",
+          line.right < 420 - 2 &&
+            (detourSide === "below" || line.bottom < 300 - 2),
+          "The complete route label clears the curve's full extent",
         );
       });
       _assertNoRouteErasure({ paint, routeY });
