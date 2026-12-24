@@ -2,6 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { CargoCarrier } from "./CargoCarrier";
 import { CargoEquipment } from "./CargoEquipment/CargoEquipment";
 import { CargoLabels } from "./CargoLabels";
+import { useSeenColor } from "./cargoLook/useSeenColor";
 import { CargoParcel } from "./CargoParcel";
 import { CargoRoad } from "./CargoRoad";
 import { getCargoSceneFromFrame } from "./getCargoSceneFromFrame";
@@ -20,8 +21,9 @@ export type Props = GraphicProps & { input: Input };
 export function AidCargoModeHandoff({
   input,
   frame,
-  accent,
+  accent: ownAccent,
 }: Readonly<Props>): ReactNode {
+  const accent = useSeenColor(ownAccent);
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scene = getCargoSceneFromFrame({ frame, motion, input });
   return (

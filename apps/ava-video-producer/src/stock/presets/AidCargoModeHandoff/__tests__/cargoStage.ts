@@ -59,6 +59,10 @@ const STAGE = makePresetStage<Input>({
         color: { ground: "#ffffff", surface: "#eef2f5", line: "#b8c4cc" },
       },
     }),
+    makeClassicTheme({
+      name: "thinnest-lines",
+      semantic: { stroke: { scale: 0.25 } },
+    }),
     // Past the tempo's own range, where nothing may get out of order.
     makeClassicTheme({
       name: "tempo-0.5",

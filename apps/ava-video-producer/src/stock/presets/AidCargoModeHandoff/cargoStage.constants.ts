@@ -26,9 +26,6 @@ export const PARCEL_Y = {
   onCart: 344,
 };
 
-/** From the middle of a parcel to the line it stands on. */
-export const DECK_DROP = 20;
-
 /** The rail the hoist runs along. */
 export const RAIL_Y = 172;
 

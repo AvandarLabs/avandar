@@ -147,6 +147,27 @@ CARTS.forEach(({ input, name, rolls }) => {
   });
 });
 
+["thinnest-lines", "classic", "avandar", "thickest-lines"].forEach(
+  (themeName) => {
+    test(`the load stands right on the deck of the cart: ${themeName}`, () => {
+      const input = INPUTS["full load"];
+      getFrames({ from: 90, to: 110, step: 0.5 }).forEach((frame) => {
+        const { equipment, parcels } = readFrame({ frame, themeName, input });
+        const deck = getInkByData({ ink: equipment, name: "data-cart-deck" });
+        const { top } = getUnion(deck)!;
+        parcels
+          .filter(({ owner }) => {
+            return owner === "transfer";
+          })
+          .forEach(({ id, box }) => {
+            const gap = top - box.bottom;
+            assert.ok(Math.abs(gap) < 0.01, `${gap} under ${id} on f${frame}`);
+          });
+      });
+    });
+  },
+);
+
 const HOISTS = Object.entries(INPUTS).filter(([, { transferMethod }]) => {
   return transferMethod === "hoist-and-cart";
 });

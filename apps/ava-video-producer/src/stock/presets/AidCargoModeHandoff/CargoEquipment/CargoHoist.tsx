@@ -1,4 +1,3 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CargoShape } from "../cargoLook/CargoShape";
 import { GROUND_Y, RAIL_Y } from "../cargoStage.constants";
 import { HoistParcelLine } from "./HoistParcelLine";
@@ -11,11 +10,16 @@ type Props = {
   lines: readonly HoistLine[];
   /** The end of the rail over the first deck, and the post behind the other. */
   rail: { from: number; to: number };
+  color: string;
 };
 
 /** A dock crane: a post on the road, a rail, and a line for each parcel. */
-export function CargoHoist({ ids, lines, rail }: Readonly<Props>): ReactNode {
-  const { inactive } = GraphicThemeHooks.useGraphicTokens().color;
+export function CargoHoist({
+  ids,
+  lines,
+  rail,
+  color,
+}: Readonly<Props>): ReactNode {
   const { from, to } = rail;
   const frame = `M${from} ${RAIL_Y} H${to} V${GROUND_Y}`;
   const brace = `M${to - 24} ${RAIL_Y} L${to} ${RAIL_Y + 24}`;
@@ -24,10 +28,11 @@ export function CargoHoist({ ids, lines, rail }: Readonly<Props>): ReactNode {
       <CargoShape
         part="equipment"
         shape={{ kind: "path", d: `${frame} ${brace}` }}
-        color={inactive}
+        color={color}
       />
       {lines.map((line, index) => {
-        return <HoistParcelLine key={ids[index]} id={ids[index]} line={line} />;
+        const id = ids[index];
+        return <HoistParcelLine key={id} id={id} line={line} color={color} />;
       })}
     </>
   );

@@ -1,7 +1,7 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CargoShape } from "../cargoLook/CargoShape";
 import { useCargoFaces } from "../cargoLook/useCargoFaces";
-import { DECK_DROP, GROUND_Y, PARCEL } from "../cargoStage.constants";
+import { useParcelContact } from "../cargoLook/useParcelContact";
+import { GROUND_Y, PARCEL } from "../cargoStage.constants";
 import type { ReactNode } from "react";
 
 const WHEEL_RADIUS = 5;
@@ -12,9 +12,9 @@ const DECK_MARGIN = 8;
 
 /** The outlines of a cart as long as its load, around its middle. */
 function _getCartPaths({
-  loadY,
+  deckY,
   numParcels,
-}: Readonly<{ loadY: number; numParcels: number }>): {
+}: Readonly<{ deckY: number; numParcels: number }>): {
   legs: string;
   frame: string;
   deck: string;
@@ -22,7 +22,6 @@ function _getCartPaths({
 } {
   const loadWidth = (numParcels - 1) * PARCEL.pitch + PARCEL.size;
   const half = loadWidth / 2 + DECK_MARGIN;
-  const deckY = loadY + DECK_DROP;
   const axle = half - 2 * WHEEL_RADIUS;
   const { top, bottom } = FRAME;
   const cross = `M${-axle} ${deckY} L${axle} ${top} M${axle} ${deckY} L${-axle} ${top}`;
@@ -41,6 +40,7 @@ type Props = {
   /** The middle of the parcels its deck is level with. */
   loadY: number;
   numParcels: number;
+  color: string;
 };
 
 /**
@@ -51,28 +51,29 @@ export function CargoCart({
   x,
   loadY,
   numParcels,
+  color,
 }: Readonly<Props>): ReactNode {
-  const { inactive } = GraphicThemeHooks.useGraphicTokens().color;
   const { surface, ground } = useCargoFaces();
-  const { legs, frame, deck, axles } = _getCartPaths({ loadY, numParcels });
+  const deckY = loadY + PARCEL.size / 2 + useParcelContact();
+  const { legs, frame, deck, axles } = _getCartPaths({ deckY, numParcels });
   return (
     <g transform={`translate(${x} 0)`}>
       <CargoShape
         part="equipment"
         shape={{ kind: "path", d: legs }}
-        color={inactive}
+        color={color}
       />
       <CargoShape
         part="equipment"
         shape={{ kind: "path", d: frame }}
         fill={surface}
-        color={inactive}
+        color={color}
       />
       <g data-cart-deck="">
         <CargoShape
           part="equipment"
           shape={{ kind: "path", d: deck }}
-          color={inactive}
+          color={color}
         />
       </g>
       {axles.map((cx) => {
@@ -83,7 +84,7 @@ export function CargoCart({
               part="wheel"
               shape={{ kind: "circle", cx, cy, r: WHEEL_RADIUS }}
               fill={ground}
-              color={inactive}
+              color={color}
             />
           </g>
         );
