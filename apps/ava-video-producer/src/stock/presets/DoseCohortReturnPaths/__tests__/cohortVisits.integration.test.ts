@@ -236,6 +236,73 @@ test("a return is bracketed with its missed cell for a moment, in that mode only
   assert.deepEqual(read({ frame: 104, input: plain }), []);
 });
 
+/** The missed cells a frame outlines, and how strongly. */
+function _getOutlines(
+  markup: string,
+): Array<{ cell: string; opacity: number }> {
+  return [
+    ...markup.matchAll(
+      /data-missed-outline="([^"]*)" data-outline-visit="([^"]*)" opacity="([^"]*)"/g,
+    ),
+  ].map(([, personId, visitId, opacity]) => {
+    return { cell: `${personId} ${visitId}`, opacity: Number(opacity) };
+  });
+}
+
+test("a missed cell is outlined with its mark, briefly and in that mode only", () => {
+  TIMING_THEMES.forEach((themeName) => {
+    const shippedInputs = _getCloseNames(themeName).map((name) => {
+      return COHORT_INPUTS[name];
+    });
+    shippedInputs.forEach((shipped) => {
+      const input: Input = { ...shipped, emphasis: "missed-and-returned" };
+      const missed = input.participants.flatMap(({ id, records }) => {
+        return records
+          .filter(({ state }) => {
+            return state === "missed";
+          })
+          .map(({ visitId }) => {
+            return `${id} ${visitId}`;
+          });
+      });
+      const seen = new Map<string, number[]>();
+      Array.from({ length: 109 }, (_unused, index) => {
+        return 29 + index;
+      }).forEach((frame) => {
+        const markup = draw({ frame, input, themeName });
+        _getOutlines(markup).forEach(({ cell, opacity }) => {
+          const [personId, visitId] = cell.split(" ");
+          assert.ok(
+            markup.includes(
+              `data-record-person="${personId}" data-record-visit="${visitId}" data-state="missed"`,
+            ),
+            `${themeName} f${frame} ${cell}`,
+          );
+          const known = seen.get(cell) ?? [];
+          assert.ok(known.length > 0 || opacity === 1, `${themeName} ${cell}`);
+          seen.set(cell, [...known, frame]);
+        });
+      });
+      assert.deepEqual(new Set(seen.keys()), new Set(missed));
+      seen.forEach((frames, cell) => {
+        const length = frames.at(-1)! - frames[0];
+        assert.ok(
+          length >= 7 && length <= 16,
+          `${themeName} ${cell} ${length}`,
+        );
+      });
+    });
+  });
+  const { default: input } = COHORT_INPUTS;
+  assert.deepEqual(_getOutlines(draw({ frame: 67.75, input })), []);
+  assert.deepEqual(_getOutlines(draw({ frame: 68, input })), [
+    { cell: "c v2", opacity: 1 },
+  ]);
+  assert.deepEqual(_getOutlines(draw({ frame: 79, input })), []);
+  const plain: Input = { ...input, emphasis: "all-records" };
+  assert.deepEqual(_getOutlines(draw({ frame: 70, input: plain })), []);
+});
+
 test("a newly due visit changes that person's cell, path and count alone", () => {
   const [before, after] = [COHORT_INPUTS.default, COHORT_INPUTS.newlyDue].map(
     (input) => {

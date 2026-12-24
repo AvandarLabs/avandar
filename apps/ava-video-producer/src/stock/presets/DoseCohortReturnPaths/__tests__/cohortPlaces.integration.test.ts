@@ -4,10 +4,12 @@ import {
   getDistance,
   getPaintedInkFromMarkup,
   getUnion,
+  isInside,
   isOverlapping,
   type Box,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   COHORT_INPUTS,
   cohortStage,
@@ -130,6 +132,125 @@ test("every mark and figure keeps clear of the other ones and of the next row", 
       });
     });
   });
+});
+
+type DrawnMark = { place: string; lines: string[]; width: number };
+
+/** Every outcome's mark in a part of a frame: its place, lines and width. */
+function _getDrawnMarks(markup: string): DrawnMark[] {
+  return [
+    ...markup.matchAll(
+      /<g transform="(translate\([^)]*\))">(<path[^>]*>.*?|<g>.*?<\/g>)<\/g>/g,
+    ),
+  ].map(([, place, content]) => {
+    const lines = [...content.matchAll(/ d="([^"]*)"/g)].map(([, line]) => {
+      return line;
+    });
+    const width = / stroke-width="([^"]*)"/.exec(content)?.[1] ?? 1;
+    return { place, lines, width: Number(width) };
+  });
+}
+
+/** The marks each person's figure leaves out on a frame. */
+function _getScreensByPerson(markup: string): Map<string, DrawnMark[]> {
+  return new Map(
+    [
+      ...markup.matchAll(
+        /<g mask="url\(#([^)]*)\)"><defs><mask id="([^"]*)" data-screened-person="([^"]*)"[^>]*>(.*?)<\/mask>/g,
+      ),
+    ].map(([, used, id, personId, content]) => {
+      assert.equal(used, id);
+      return [personId, _getDrawnMarks(content)];
+    }),
+  );
+}
+
+/** The drawn mark of one cell. */
+function _getMarkOfCell({
+  markup,
+  personId,
+  visitId,
+}: Readonly<{ markup: string; personId: string; visitId: string }>) {
+  const start = markup.indexOf(
+    `data-record-person="${personId}" data-record-visit="${visitId}"`,
+  );
+  return _getDrawnMarks(markup.slice(start))[0];
+}
+
+test("a person passes behind the outcome of a visit they are not at", () => {
+  let numPassed = 0;
+  _forEachPicture(({ input, themeName, name }) => {
+    const isClose =
+      themeName === "classic" &&
+      [COHORT_INPUTS.default, COHORT_INPUTS.dense].includes(input);
+    const frames = isClose
+      ? getQuarterFrames({ from: 30, to: 117 })
+      : getQuarterFrames({ from: 86, to: 96 }).filter((frame) => {
+          return frame % 0.5 === 0;
+        });
+    frames.forEach((frame) => {
+      const markup = draw({ frame, input, themeName });
+      const figures = _getFigures({ markup, input });
+      const screens = _getScreensByPerson(markup);
+      getCellMarksFromMarkup(markup).forEach((mark) => {
+        const row = input.participants.findIndex(({ id }) => {
+          return id === mark.personId;
+        });
+        if (getDistance(figures[row], mark) >= 1) {
+          return;
+        }
+        numPassed += 1;
+        const { personId, visitId } = mark;
+        const drawn = _getMarkOfCell({ markup, personId, visitId });
+        const isScreened = (screens.get(personId) ?? []).some((screen) => {
+          return (
+            screen.place === drawn.place &&
+            screen.lines.join() === drawn.lines.join() &&
+            screen.width >= drawn.width + 2
+          );
+        });
+        assert.ok(isScreened, `${name} f${frame} ${mark.personId}`);
+      });
+    });
+    const settled = draw({ frame: 150, input, themeName });
+    assert.equal(_getScreensByPerson(settled).size, 0, name);
+  });
+  assert.ok(numPassed > 0);
+});
+
+test("a missed cell's outline holds its mark and stays in its own row", () => {
+  _forEachPicture(({ input, themeName, name }) => {
+    const markup = draw({ frame: 70, input, themeName });
+    const marks = getCellMarksFromMarkup(markup);
+    const figures = _getFigures({ markup, input });
+    input.participants.forEach(({ id }) => {
+      const outline = getUnion(
+        getPaintedInkFromMarkup(markup).filter(({ data }) => {
+          return data["data-missed-outline"] === id;
+        }),
+      );
+      if (!outline) {
+        return;
+      }
+      const isHeld = marks.some((mark) => {
+        return mark.personId === id && isInside(mark, outline);
+      });
+      assert.ok(isHeld, `${name} ${id}`);
+      const others = [
+        ...marks.filter(({ personId }) => {
+          return personId !== id;
+        }),
+        ...figures.filter((_figure, row) => {
+          return input.participants[row].id !== id;
+        }),
+      ];
+      others.forEach((other) => {
+        assert.ok(getDistance(outline, other) >= LEAST_CLEARANCE, name);
+      });
+    });
+  });
+  const markup = draw({ frame: 70, input: COHORT_INPUTS.default });
+  assert.match(markup, /data-missed-outline="c"/);
 });
 
 test("arches stay in their own row, clear of every other row's marks", () => {

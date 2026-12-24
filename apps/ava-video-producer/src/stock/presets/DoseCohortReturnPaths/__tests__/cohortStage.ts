@@ -154,7 +154,10 @@ export function getLook({
     return known;
   }
   const input = COHORT_INPUTS[name];
-  const markup = cohortStage.draw({ frame, input, themeName });
+  // A mask holds a mark too, but paints none.
+  const markup = cohortStage
+    .draw({ frame, input, themeName })
+    .replaceAll(/<mask.*?<\/mask>/g, "");
   const records = markup.split("<g data-record-person=").slice(1);
   const look = {
     people: getPeopleFromMarkup(markup),

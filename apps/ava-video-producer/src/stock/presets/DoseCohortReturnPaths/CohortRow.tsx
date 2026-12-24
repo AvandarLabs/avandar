@@ -1,17 +1,17 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CohortLabel } from "./CohortLabel";
 import { getRowY } from "./cohortLayout";
-import { CohortPerson } from "./CohortPerson";
 import { CohortRecords } from "./CohortRecords";
 import { CohortTrack } from "./CohortTrack";
-import { getPersonX } from "./getPersonX";
 import { getVisitStates } from "./getVisitStates";
-import { ReturnStress } from "./ReturnStress";
+import { MissedAndReturned } from "./MissedAndReturned";
+import { PassingPerson } from "./PassingPerson";
 import type { Input } from "./DoseCohortReturnPaths.schema";
 import type { ColumnCues } from "./getCohortSchedule";
 import type { ReactNode } from "react";
 
 type Props = {
+  /** The graphic on the page. */
+  id: string;
   input: Input;
   row: number;
   frame: number;
@@ -24,18 +24,19 @@ const NAME = { x: 32, dy: 5, width: 215, room: 22, maxLines: 2 };
 
 /** One person's name, records and figure, always in the same row. */
 export function CohortRow({
+  id,
   input,
   row,
   frame,
   accent,
   schedule,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const { visits, participants, emphasis } = input;
   const participant = participants[row];
   const states = getVisitStates({ visits, participant });
   const y = getRowY(row);
-  const shared = { participantId: participant.id, y, frame };
+  const cues = { frame, row, states, schedule };
+  const shared = { participantId: participant.id, y, accent, ...cues };
   return (
     <>
       <CohortLabel
@@ -52,18 +53,11 @@ export function CohortRow({
         hold="middle"
       />
       <CohortTrack y={y} />
-      <CohortRecords
-        {...shared}
-        {...{ input, states, row, accent, schedule }}
-      />
+      <CohortRecords {...shared} input={input} />
       {emphasis === "missed-and-returned" ? (
-        <ReturnStress {...shared} {...{ states, row, accent, schedule }} />
+        <MissedAndReturned {...shared} visits={visits} />
       ) : undefined}
-      <CohortPerson
-        id={participant.id}
-        x={getPersonX({ frame, row, states, schedule, motion })}
-        {...{ y, accent }}
-      />
+      <PassingPerson {...shared} id={`${id}-row-${row}`} />
     </>
   );
 }

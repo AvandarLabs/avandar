@@ -1,7 +1,7 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BaselineGate } from "./BaselineGate";
 import { CohortLegend } from "./CohortLegend";
-import { CohortRow } from "./CohortRow";
+import { CohortRows } from "./CohortRows";
 import { CohortTitles } from "./CohortTitles";
 import { getCohortSchedule } from "./getCohortSchedule";
 import { getIntroOpacity } from "./getIntroOpacity";
@@ -20,6 +20,7 @@ type Props = GraphicProps & { input: Input };
 export function DoseCohortReturnPaths({
   frame,
   accent,
+  id,
   input,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
@@ -34,31 +35,16 @@ export function DoseCohortReturnPaths({
         <BaselineGate numPeople={numPeople} />
         <CohortLegend input={input} />
       </g>
-      {visits.map(({ id }, index) => {
+      {visits.map((visit, index) => {
         return (
           <VisitColumn
-            key={id}
+            key={visit.id}
             {...{ input, index, frame, accent }}
             cues={schedule[index]}
           />
         );
       })}
-      {participants.map(({ id }, row) => {
-        return (
-          <g
-            key={id}
-            data-participant={id}
-            opacity={getIntroOpacity({
-              frame,
-              index: row,
-              numItems: numPeople,
-              motion,
-            })}
-          >
-            <CohortRow {...{ input, row, frame, accent, schedule }} />
-          </g>
-        );
-      })}
+      <CohortRows {...{ input, frame, accent, schedule }} graphicId={id} />
     </>
   );
 }
