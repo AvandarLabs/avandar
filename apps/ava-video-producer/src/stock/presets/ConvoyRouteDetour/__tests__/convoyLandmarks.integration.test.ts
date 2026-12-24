@@ -9,6 +9,7 @@ import {
   type Box,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { CONVOY_INPUTS, convoyStage, PAINT_THEMES } from "./convoyStage";
 import type { Input } from "../ConvoyRouteDetour.schema";
 
@@ -115,20 +116,95 @@ test("three numbers stand apart from each other, both roads and the marks", () =
   });
 });
 
-test("the vehicle never drives into the keeper on its way", () => {
-  VEHICLES.forEach((vehicle) => {
-    Object.entries(CONVOY_INPUTS).forEach(([name, input]) => {
-      Array.from({ length: 101 }, (_, index) => {
-        return 28 + index;
-      }).forEach((frame) => {
-        const markup = draw({ frame, input: { ...input, vehicle } });
-        const ink = getPaintedInkFromMarkup(markup);
-        const keeper = _getKeeper({ ink, themeName: "classic" });
-        _getPart({ ink, part: "data-vehicle" }).forEach((part) => {
-          const gap = getDistance(part, keeper);
-          assert.ok(gap >= 4, `${name} ${vehicle} f${frame}: ${gap}`);
-        });
+/** How close the vehicle comes to the gate or its keeper in one frame. */
+function _getGateGap(options: Parameters<typeof draw>[0]): number {
+  const ink = getPaintedInkFromMarkup(draw(options));
+  const [vehicle, gate] = ["data-vehicle", "data-gate"].map((part) => {
+    return _getPart({ ink, part });
+  });
+  assert.ok(vehicle.length > 0 && gate.length > 0);
+  return Math.min(
+    ...vehicle.flatMap((part) => {
+      return gate.map((other) => {
+        return getDistance(part, other);
       });
+    }),
+  );
+}
+
+VEHICLES.forEach((vehicle) => {
+  test(`the ${vehicle} never touches the gate or its keeper on any road`, () => {
+    Object.entries(CONVOY_INPUTS).forEach(([name, input]) => {
+      // The last leg by quarter frames, all others by whole ones.
+      [
+        ...Array.from({ length: 58 }, (_, index) => {
+          return 28 + index;
+        }),
+        ...getQuarterFrames({ from: 86, to: 130 }),
+      ].forEach((frame) => {
+        const gap = _getGateGap({ frame, input: { ...input, vehicle } });
+        assert.ok(gap >= 4, `${name} f${frame}: ${gap}`);
+      });
+    });
+  });
+});
+
+test("the vehicle never touches the gate in any theme", () => {
+  const { default: input, mirrored } = CONVOY_INPUTS;
+  PAINT_THEMES.forEach((themeName) => {
+    [input, { ...mirrored, vehicle: "cargo-bike" as const }].forEach(
+      (drawn) => {
+        [110, 114, 117, 118.5, 120, 121.5, 123, 125, 128, 150].forEach(
+          (frame) => {
+            const gap = _getGateGap({ frame, input: drawn, themeName });
+            assert.ok(
+              gap >= 4,
+              `${drawn.vehicle} ${themeName} f${frame}: ${gap}`,
+            );
+          },
+        );
+      },
+    );
+  });
+});
+
+/** Roads that leave the gate no room near the destination. */
+const CROWDED_ROADS = {
+  blocked: [
+    [0.42, 0.29],
+    [0.42, 0.81],
+    [0.37, 0.68],
+    [0.44, 0.26],
+    [0.35, 0.89],
+    [0.55, 0.38],
+  ],
+  detour: [
+    [0.42, 0.29],
+    [0.42, 0.81],
+    [0.61, 0.8],
+    [0.83, 0.26],
+    [0.62, 0.21],
+    [0.55, 0.38],
+  ],
+};
+
+test("the gate moves further away where roads crowd the destination", () => {
+  const { default: base } = CONVOY_INPUTS;
+  const input = {
+    ...base,
+    routes: base.routes.map((route) => {
+      return {
+        ...route,
+        points: CROWDED_ROADS[route.role].map(([x, y]) => {
+          return { x, y };
+        }),
+      };
+    }),
+  };
+  VEHICLES.forEach((vehicle) => {
+    getQuarterFrames({ from: 28, to: 130 }).forEach((frame) => {
+      const gap = _getGateGap({ frame, input: { ...input, vehicle } });
+      assert.ok(gap >= 4, `${vehicle} f${frame}: ${gap}`);
     });
   });
 });

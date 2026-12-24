@@ -13,6 +13,8 @@ type Area = { left: number; top: number; right: number; bottom: number };
 export type LandmarkPlaces = {
   /** The middle of the first line of each number, in journey order. */
   ordinals: ConvoyPoint[];
+  /** Where the gate stands, from which its posts and its arm are drawn. */
+  gate: ConvoyPoint;
   /** The center of the person at the gate. */
   keeper: ConvoyPoint;
 };
@@ -30,6 +32,24 @@ const HOUSE = { left: -23, top: -60, right: 23, bottom: -20 };
 const GATE = { left: -29, top: -72, right: 29, bottom: -26 };
 const CLOSURE = { left: -32, top: -28, right: 32, bottom: 28 };
 const KEEPER = { left: -9, top: -17, right: 9, bottom: 19 };
+
+/**
+ * Every place a gate may have beside a destination where the vehicle arrives
+ * facing right, the usual one first: on the ground, past the parked vehicle.
+ * The far ones are for roads that leave no room near the destination.
+ */
+const GATE_SPOTS: readonly ConvoyPoint[] = [
+  ...[44, 0, 20, 68, 100, -30].flatMap((y) => {
+    return [60, 84, 108, 0, -60, -84, -108].map((x) => {
+      return { x, y };
+    });
+  }),
+  ...[44, 0, 100, -30, 140, -80, 190, -130, 240, -180].flatMap((y) => {
+    return [0, 60, -60, 108, -108, 150, -150, 200, -200, 260, -260].map((x) => {
+      return { x, y };
+    });
+  }),
+];
 
 /** Every place a keeper may stand at beside a gate, the usual one first. */
 const KEEPER_SPOTS: readonly ConvoyPoint[] = [40, 64, 88, 14, -10].flatMap(
@@ -156,6 +176,16 @@ function _getPassedAreas({
   });
 }
 
+/** The same spots for a vehicle that arrives facing left. */
+function _getSpotsFromFacing({
+  spots,
+  facing,
+}: Readonly<{ spots: readonly ConvoyPoint[]; facing: number }>): ConvoyPoint[] {
+  return spots.map(({ x, y }) => {
+    return { x: facing < 0 ? -x : x, y };
+  });
+}
+
 type FindSpotOptions = {
   spots: readonly ConvoyPoint[];
   place: ConvoyPoint;
@@ -211,6 +241,7 @@ function _getMap(input: Input) {
       place: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 },
       area: CLOSURE,
     }),
+    facing: detour.getPose(detour.length).facing,
     passed: [
       ..._getPassedAreas({
         path: approach,
@@ -229,8 +260,41 @@ function _getMap(input: Input) {
   };
 }
 
+/** Stands the gate by the destination and its keeper beside it. */
+function _getGatePlaces({
+  destination,
+  others,
+  map: { facing, passed, isOffRoads },
+}: Readonly<{
+  destination: ConvoyPoint;
+  /** What stands on the map already. */
+  others: readonly Area[];
+  map: ReturnType<typeof _getMap>;
+}>): Pick<LandmarkPlaces, "gate" | "keeper"> {
+  const gateSpots = _getSpotsFromFacing({ spots: GATE_SPOTS, facing });
+  const gate = _findSpot({
+    spots: gateSpots,
+    place: destination,
+    area: GATE,
+    taken: [...others, ...passed],
+    isOffRoads,
+  }) ?? {
+    x: destination.x + gateSpots[0].x,
+    y: destination.y + gateSpots[0].y,
+  };
+  const keeperSpots = _getSpotsFromFacing({ spots: KEEPER_SPOTS, facing });
+  const keeper = _findSpot({
+    spots: keeperSpots,
+    place: gate,
+    area: KEEPER,
+    taken: [...others, _getAreaAt({ place: gate, area: GATE }), ...passed],
+    isOffRoads,
+  }) ?? { x: gate.x + keeperSpots[0].x, y: gate.y + keeperSpots[0].y };
+  return { gate, keeper };
+}
+
 /**
- * Gives the keeper and the three numbers their places. Each one takes its
+ * Gives the gate, its keeper and the three numbers their places. Each takes its
  * usual spot if it is free there, and otherwise the first free one near it:
  * off both roads, off all other marks and out of the vehicle's way. On roads
  * that leave no such spot a number may stand where the vehicle passes. Read
@@ -244,20 +308,11 @@ export function getLandmarkPlaces({
   /** The size of the numbers. */
   fontSize: number;
 }>): LandmarkPlaces {
-  const { places, closure, passed, isOffRoads } = _getMap(input);
+  const map = _getMap(input);
+  const { places, closure, passed, isOffRoads } = map;
   const [depot, , destination] = places;
-  const gate = _getAreaAt({ place: destination, area: GATE });
-  const marks = [closure, gate, _getAreaAt({ place: depot, area: HOUSE })];
-  const keeper = _findSpot({
-    spots: KEEPER_SPOTS,
-    place: destination,
-    area: KEEPER,
-    taken: [...marks, ...passed],
-    isOffRoads,
-  }) ?? {
-    x: destination.x + KEEPER_SPOTS[0].x,
-    y: destination.y + KEEPER_SPOTS[0].y,
-  };
+  const others = [closure, _getAreaAt({ place: depot, area: HOUSE })];
+  const { gate, keeper } = _getGatePlaces({ destination, others, map });
   const digit = {
     left: -0.32 * fontSize,
     top: -0.8 * fontSize,
@@ -266,7 +321,8 @@ export function getLandmarkPlaces({
   };
   const ordinals = places.reduce<ConvoyPoint[]>((placed, place) => {
     const taken = [
-      ...marks,
+      ...others,
+      _getAreaAt({ place: gate, area: GATE }),
       _getAreaAt({ place: keeper, area: KEEPER }),
       ...placed.map((other) => {
         return _getAreaAt({ place: other, area: digit });
@@ -280,5 +336,5 @@ export function getLandmarkPlaces({
       };
     return [...placed, spot];
   }, []);
-  return { ordinals, keeper };
+  return { ordinals, gate, keeper };
 }

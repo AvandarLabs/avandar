@@ -22,7 +22,7 @@ const LANDMARKS = ["depot", "junction", "destination"] as const;
 /** The three places, numbered in the order of the journey like the legend. */
 export function ConvoyLandmarks({
   input,
-  gate,
+  gate: opening,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -30,13 +30,11 @@ export function ConvoyLandmarks({
   const fontSize = useOrdinalSize();
   // Seeking through the graphic never moves a landmark, so they are placed
   // once for all frames.
-  const { ordinals, keeper } = useMemo(() => {
+  const { ordinals, gate, keeper } = useMemo(() => {
     return getLandmarkPlaces({ input, fontSize });
   }, [input, fontSize]);
   const { points } = getConvoyRouteFromRole({ input, role: "blocked" });
-  const [depot, destination] = [points[0], points[points.length - 1]].map(
-    getStagePoint,
-  );
+  const depot = getStagePoint(points[0]);
   return (
     <g>
       {ordinals.map(({ x, y }, index) => {
@@ -61,7 +59,7 @@ export function ConvoyLandmarks({
         stroke={tokens.color.accentAlt}
         strokeWidth={strokes.house}
       />
-      <ArrivalGate {...{ ...destination, accent, keeper }} opening={gate} />
+      <ArrivalGate {...{ ...gate, accent, keeper, opening }} />
     </g>
   );
 }

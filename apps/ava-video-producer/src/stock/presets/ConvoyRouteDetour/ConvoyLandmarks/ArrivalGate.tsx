@@ -15,7 +15,7 @@ type Props = {
   keeper: ConvoyPoint;
 };
 
-/** The gate over the parking place, with its keeper out of the way. */
+/** The gate at the destination, with its keeper beside it. */
 export function ArrivalGate({
   x,
   y,
