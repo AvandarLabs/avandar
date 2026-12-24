@@ -1,5 +1,4 @@
 import { prop } from "@avandar/utils";
-import { CHAIN_Y } from "../getSpliceGeometryFromInputAndFrame";
 import { SpliceModule } from "../SpliceModule/SpliceModule";
 import { useSpliceOpacity } from "../useSpliceOpacity";
 import { LandingOutline } from "./LandingOutline";
@@ -49,11 +48,7 @@ export function PipelineStrip(props: Readonly<Props>): ReactNode {
     <g>
       <PipelineJoints {...props} opacities={opacities} />
       {frame >= outline.from && frame < landing.to ? (
-        <LandingOutline
-          x={steps.find(prop("isInserted"))!.x}
-          y={CHAIN_Y}
-          opacity={getOpacity(outline)}
-        />
+        <LandingOutline steps={steps} opacity={getOpacity(outline)} />
       ) : undefined}
       {steps.map((step, index) => {
         return opacities[index] === 0 ? undefined : (

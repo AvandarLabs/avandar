@@ -84,7 +84,8 @@ MOTION_THEMES.forEach((themeName) => {
         const isFalling = modules[at].top > frames[0].modules[at].top;
         assert.ok(!isFalling || isOpen, `${name} f${frame}: falls early`);
         const outline = getInk({ ink, name: "data-landing-outline" });
-        assert.ok(outline.length === 0 || isOpen, `${name} f${frame}`);
+        const isWaiting = frame >= 39 && modules[at].top < BASELINE;
+        assert.equal(outline.length > 0, isWaiting, `${name} f${frame}`);
         const last = frames[Math.max(0, step - 1)].modules;
         modules.forEach(({ left, top }, index) => {
           const isLater = index > at;
@@ -126,12 +127,13 @@ test("Classic opens the gap on f39 and starts the card on f65", () => {
     assert.notDeepEqual(read(39), read(38));
     assert.equal(read(64)[at].top, read(30)[at].top);
     assert.ok(read(65)[at].top > read(64)[at].top);
-    const outline = getInk({
-      ink: readFrame({ name, frame: 64 }).ink,
-      name: "data-landing-outline",
-    });
-    assert.ok(outline.length > 0, `${name}: no landing outline`);
-    const place = getBox(outline);
+    const readOutline = (frame: number) => {
+      const { ink } = readFrame({ name, frame });
+      return getInk({ ink, name: "data-landing-outline" });
+    };
+    assert.deepEqual(readOutline(38.75), [], `${name}: early outline`);
+    assert.ok(readOutline(39)[0].opacity >= 0.2, `${name}: no outline`);
+    const place = getBox(readOutline(64));
     const landed = read(150)[at];
     assert.ok(Math.abs(place.left - landed.left) <= 1);
     assert.ok(Math.abs(place.bottom - BASELINE - MODULE_HEIGHT) <= 1);

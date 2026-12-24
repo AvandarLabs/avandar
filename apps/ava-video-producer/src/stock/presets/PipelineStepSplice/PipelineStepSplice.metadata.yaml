@@ -18,8 +18,8 @@ creativeDirection:
   message:
     The original chain comes in connected from frame 12. From frame 23 the new card
     stands above its joint with the edit named beside it, and only that joint takes the
-    accent. The gap opens during frames 38-60 and shows the outline of the landing place,
-    while every other joint stays attached to its moving cards. The new card comes down
+    accent. The gap opens from frame 39 around the outline of the landing place, which stays
+    until the card fills it, while every other joint stays attached to its moving cards. The new card comes down
     from frame 64 and lands on frame 86, the frame both new joints attach. The caption
     leaves by frame 94, then the authored before/after preview opens during frames 95-116
     with both values on one edge, and holds until the exit envelope.

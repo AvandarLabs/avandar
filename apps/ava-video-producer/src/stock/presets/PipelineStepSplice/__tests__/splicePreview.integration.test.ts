@@ -98,6 +98,44 @@ test("edge blanks, tabs and breaks are marked and inner spaces stay plain", () =
   );
 });
 
+/** The fills of a value's spaces between words, and the value's own. */
+function _readSpaceFills({
+  value,
+  themeName,
+}: Readonly<{ value: string; themeName: string }>): {
+  own: string;
+  spaces: string[];
+} {
+  const input = _withValue(value);
+  const markup = draw({ frame: 150, input, themeName });
+  const [, attributes, spans] = markup.match(
+    /<g data-preview-input=[^>]*><text([^>]*)>([\s\S]*?)<\/text>/,
+  )!;
+  const own = attributes.match(/ fill="([^"]*)"/)![1];
+  const painted = [...spans.matchAll(/(?:<tspan([^>]*)>)?([^<]+)/g)];
+  return {
+    own,
+    spaces: painted.flatMap(([, span, text]) => {
+      const fill = span?.match(/ fill="([^"]*)"/)?.[1] ?? own;
+      return / /.test(text) ? [fill] : [];
+    }),
+  };
+}
+
+["classic", "avandar", "figtree-studio", "inter-studio"].forEach(
+  (themeName) => {
+    test(`a space between words keeps the value's color under ${themeName}`, () => {
+      ["a  b", "  Bay A", " two or three "].forEach((value) => {
+        const { own, spaces } = _readSpaceFills({ value, themeName });
+        assert.ok(spaces.length > 0, `${value}: no inner space`);
+        spaces.forEach((fill) => {
+          assert.equal(fill, own, value);
+        });
+      });
+    });
+  },
+);
+
 test("the marks are quieter than the value they stand in", () => {
   ["classic", "inter-studio"].forEach((themeName) => {
     const markup = draw({ frame: 150, input: DEFAULT_INPUT, themeName });

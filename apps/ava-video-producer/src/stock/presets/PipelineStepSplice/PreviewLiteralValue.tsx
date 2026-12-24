@@ -1,13 +1,15 @@
 import { prop } from "@avandar/utils";
-import { getTextPresentationFromRun } from "../../../textMetrics/theme/getTextPresentationFromRun";
-import { GenericLiteralDataGlyphs } from "../../primitives/LiteralDataText/GenericLiteralDataGlyphs";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClassicPreviewValue } from "./ClassicPreviewValue";
+import { GenericPreviewValue } from "./GenericPreviewValue";
 import { getPreviewDisplayFromValue } from "./getPreviewDisplayFromValue";
-import { PREVIEW_VALUE_X } from "./SplicePreview/SplicePreview.constants";
+import {
+  LARGEST_PREVIEW_VALUE,
+  PREVIEW_VALUE_X,
+} from "./SplicePreview/SplicePreview.constants";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
@@ -43,6 +45,7 @@ function useValueLayout({
   const collector = useTextFitCollector();
   const field = isOutput ? "outputValue" : "inputValue";
   const role = tokens.text.graphic.value;
+  const fontSize = Math.min(role.fontSize, LARGEST_PREVIEW_VALUE.measured);
   return measureSlotForPaint({
     collector,
     slot: getSingleLineSlotFromHint({
@@ -51,6 +54,7 @@ function useValueLayout({
       // A literal value keeps its own case, spacing and color.
       role: {
         ...role,
+        fontSize,
         fontStyle: undefined,
         letterSpacing: undefined,
         textTransform: undefined,
@@ -59,7 +63,7 @@ function useValueLayout({
         alpha: 1,
       },
       text: _getMeasuredText(value),
-      fontSize: role.fontSize,
+      fontSize,
       x: PREVIEW_VALUE_X,
       y,
       hint: {
@@ -82,7 +86,6 @@ function useValueLayout({
  */
 export function PreviewLiteralValue(props: Readonly<Props>): ReactNode {
   const { value, isOutput, y, color } = props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   const fitted = useValueLayout(props);
   if (!fitted) {
     return null;
@@ -95,18 +98,11 @@ export function PreviewLiteralValue(props: Readonly<Props>): ReactNode {
       {/* oxlint-disable-next-line video-theme/no-preset-profile-branches --
           Only a curated run carries the measured place of every glyph. */}
       {fitted.profile === "generic" ? (
-        <GenericLiteralDataGlyphs
+        <GenericPreviewValue
           value={value}
-          x={PREVIEW_VALUE_X}
           y={y}
           color={color}
-          highlight={tokens.color.textMuted}
-          role={fitted.slot.role}
-          slotId={fitted.slot.slotId}
-          presentation={getTextPresentationFromRun({
-            style: fitted.style,
-            run: fitted.layout.lines[0]?.run,
-          })}
+          fitted={fitted}
         />
       ) : (
         <ClassicPreviewValue value={value} y={y} color={color} />

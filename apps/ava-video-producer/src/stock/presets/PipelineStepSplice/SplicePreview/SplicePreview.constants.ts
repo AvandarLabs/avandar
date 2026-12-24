@@ -14,3 +14,14 @@ export const PREVIEW_PANEL = {
 
 /** The one edge both preview values start at. */
 export const PREVIEW_VALUE_X = 88;
+
+/**
+ * The largest a value is painted, so it stays under its label and inside the
+ * panel. A measured font knows its letters. Others get room for accents.
+ */
+export const LARGEST_PREVIEW_VALUE = {
+  /** The largest size in a font whose letters are measured. */
+  measured: 29,
+  /** The largest size in any other font. */
+  estimated: 23.5,
+} as const;

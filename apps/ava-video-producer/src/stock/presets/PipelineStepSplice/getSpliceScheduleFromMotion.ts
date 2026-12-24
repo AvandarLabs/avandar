@@ -11,8 +11,9 @@ export type SpliceSchedule = {
   chain: SpliceSpan;
   /** The new card, its caption and the accent on its joint come in. */
   raising: SpliceSpan;
-  /** The joint opens. The outline of the landing place follows. */
+  /** The joint opens. */
   opening: SpliceSpan;
+  /** The outline of the landing place comes in while the gap widens. */
   outline: SpliceSpan;
   /** The new card comes down. Both new joints attach on its last frame. */
   landing: SpliceSpan;
@@ -24,7 +25,10 @@ export type SpliceSchedule = {
   after: SpliceSpan;
 };
 
-type StepName = Exclude<keyof SpliceSchedule, "chainStagger" | "chain">;
+type StepName = Exclude<
+  keyof SpliceSchedule,
+  "chainStagger" | "chain" | "outline"
+>;
 
 /** The first card of the chain shows on this frame. */
 const CHAIN_CUE = 12;
@@ -36,7 +40,6 @@ const STEPS: ReadonlyArray<
 > = [
   { name: "raising", cue: 23, length: 12 },
   { name: "opening", cue: 38, length: 22 },
-  { name: "outline", cue: 60, length: 4 },
   { name: "landing", cue: 64, length: 22 },
   { name: "retiring", cue: 86, length: 8 },
   { name: "panel", cue: 95, length: 10 },
@@ -47,6 +50,8 @@ const STEPS: ReadonlyArray<
 const MOST_STRETCH = 1.25;
 /** The frame the joint opens on, which no tempo or loop fade moves. */
 const OPENING_CUE = 38;
+/** The outline shows on the first frame the gap is wider than the joint. */
+const OUTLINE = { cue: OPENING_CUE + 1, length: 4 };
 const LOOP_FRAMES = 180;
 /** Reading time kept between the last change and the loop fade. */
 const HOLD_FRAMES = 12;
@@ -94,6 +99,10 @@ export function getSpliceScheduleFromMotion({
   const revealLength = Math.min(getLength(12), motion.reveal.duration);
   return {
     ...steps,
+    outline: {
+      from: place(OUTLINE.cue),
+      to: place(OUTLINE.cue + getLength(OUTLINE.length)),
+    },
     chainStagger,
     chain: { from: CHAIN_CUE, to: CHAIN_CUE + revealLength },
   };
