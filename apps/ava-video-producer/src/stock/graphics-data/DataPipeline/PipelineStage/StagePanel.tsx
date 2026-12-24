@@ -1,13 +1,14 @@
 import { Panel } from "../../../graphics-common/Panel";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { StageText } from "../StageText";
 import {
   STAGE_HEIGHT,
   STAGE_TOP,
   STAGE_WIDTH,
 } from "./PipelineStage.constants";
+import { StageActiveRing } from "./StageActiveRing";
 import { StageIcon } from "./StageIcon";
 import { StageLabel } from "./StageLabel";
+import { StageOrdinal } from "./StageOrdinal";
 import { StageTint } from "./StageTint";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { StagePanelData } from "./PipelineStage.types";
@@ -20,7 +21,7 @@ function useStagePanelFit(
 ): Pick<TextFitHint, "container" | "unsupportedGeometry"> {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const activeStroke =
-    options.active * options.style.activeStrokeAlpha > 0
+    options.state.phase !== "pending" && options.style.activeStrokeAlpha > 0
       ? options.style.activeStrokeWidth
       : 0;
   const container = {
@@ -50,24 +51,17 @@ export function StagePanel(options: Readonly<Props>): ReactNode {
       height={STAGE_HEIGHT}
     >
       <StageTint {...options} />
-      <StageText
-        role="pill"
-        frame={options.frame}
-        index={options.index}
-        x={options.stage.x + 22}
-        y={239}
-        fit={{
-          slotId: `stages.${options.index}.ordinal`,
-          fieldPath: ["stages", options.index],
-          ...panelFit,
-        }}
-      >
-        {`0${options.index + 1}`}
-      </StageText>
+      <StageOrdinal {...options} panelFit={panelFit} />
       <StageIcon
         x={options.iconX}
         accent={options.accent}
-        active={options.active}
+        isComplete={options.state.phase === "complete"}
+      />
+      <StageActiveRing
+        x={options.iconX}
+        frame={options.frame}
+        accent={options.accent}
+        state={options.state}
       />
       <StageLabel
         x={options.iconX}

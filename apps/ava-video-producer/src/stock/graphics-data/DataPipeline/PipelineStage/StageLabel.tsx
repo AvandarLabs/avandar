@@ -1,4 +1,5 @@
 import { StageText } from "../StageText";
+import { LABEL_Y } from "./PipelineStage.constants";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -26,7 +27,7 @@ export function StageLabel({
         {...{ frame, index }}
         role="cardTitle"
         x={x}
-        y={341}
+        y={LABEL_Y}
         anchor="middle"
         fit={{
           slotId: `stages.${index}.label`,

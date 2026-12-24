@@ -6,7 +6,7 @@ import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { STAGE_CUE } from "./PipelineStage/PipelineStage.constants";
+import { usePipelineEntrance } from "./usePipelineEntrance";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -21,19 +21,10 @@ type Props = Omit<
 };
 type Arrival = Pick<Props, "frame" | "index">;
 
-function useEntranceOffset({ frame, index }: Readonly<Arrival>): number {
+function useEntranceOffset(arrival: Readonly<Arrival>): number {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  if (motion.entranceStyle !== "rise") {
-    return 0;
-  }
-  const cue = STAGE_CUE;
-  const progress = Motion.ramp({
-    frame,
-    at: cue + index * motion.stagger.list,
-    dur: motion.entrance.duration,
-    easing: motion.entrance.easing,
-  });
-  return progress > 0
+  const { progress } = usePipelineEntrance(arrival);
+  return motion.entranceStyle === "rise" && progress > 0
     ? Motion.mix({ t: progress, from: motion.entrance.distance, to: 0 })
     : 0;
 }

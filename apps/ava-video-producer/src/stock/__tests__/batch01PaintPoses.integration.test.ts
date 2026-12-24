@@ -100,12 +100,14 @@ const MOVING_FIELDS = [
 MOVING_FIELDS.forEach(({ preset, slotId, cue }) => {
   test(preset + " measures " + slotId + " where its entrance paints", () => {
     const request = { preset };
-    const frame = Math.max(90, cue + 60);
-    const duration = 120;
+    // Every pipeline card has arrived by f43, before the first stage works.
+    const isPipeline = preset === "data-pipeline";
+    const frame = isPipeline ? 30 : Math.max(90, cue + 60);
+    const duration = isPipeline ? 43 - cue : 120;
     const distance = 30;
     const result = _exercise(
       request,
-      [_risePatch({ distance, duration })],
+      [_risePatch({ distance, duration: 120 })],
       frame,
     );
     assert.equal(result.report.ok, true, JSON.stringify(result.report.issues));

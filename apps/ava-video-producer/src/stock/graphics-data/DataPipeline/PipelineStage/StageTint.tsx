@@ -9,17 +9,25 @@ import type { ReactNode } from "react";
 
 type Props = StagePanelData;
 
-/** Paints the active overlay inside StagePanel. */
+/**
+ * The accent outline of a stage that works or has committed, and the tint of
+ * one that has committed, inside `StagePanel`.
+ */
 export function StageTint({
   stage,
   shapes,
   panel,
   accent,
-  active,
+  state,
   style,
 }: Readonly<
-  Pick<Props, "stage" | "shapes" | "panel" | "accent" | "active" | "style">
+  Pick<Props, "stage" | "shapes" | "panel" | "accent" | "state" | "style">
 >): ReactNode {
+  if (state.phase === "pending") {
+    return null;
+  }
+  const tint =
+    state.phase === "complete" ? shapes.wash(style.activeTintAlpha) : 0;
   return (
     <StockRect
       x={stage.x}
@@ -28,9 +36,9 @@ export function StageTint({
       height={STAGE_HEIGHT}
       rx={shapes.corner(panel.radius)}
       fill={accent}
-      fillOpacity={active * shapes.wash(style.activeTintAlpha)}
+      fillOpacity={tint}
       stroke={accent}
-      strokeOpacity={active * style.activeStrokeAlpha}
+      strokeOpacity={style.activeStrokeAlpha}
       strokeWidth={shapes.stroke(style.activeStrokeWidth)}
     />
   );
