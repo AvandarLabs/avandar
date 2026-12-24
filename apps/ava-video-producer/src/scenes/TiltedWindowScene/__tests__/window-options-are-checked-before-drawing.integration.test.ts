@@ -100,6 +100,14 @@ test("a plan accepts every window option", () => {
     _getMessages({ ...PAIR, enter: { kind: "from-sides", labelsAtFrame: 20 } }),
     "",
   );
+  assert.equal(
+    _getMessages({ ...PAIR, enter: { kind: "flip-split", ease: "inOut" } }),
+    "",
+  );
+  assert.equal(
+    _getMessages({ ...PAIR, enter: { kind: "from-sides", atFrame: -2 } }),
+    "",
+  );
 });
 
 test("a plan refuses window options that contradict each other", () => {
@@ -172,6 +180,14 @@ test("a plan refuses window options that contradict each other", () => {
           split: { atFrame: 21 },
         },
       },
+    },
+    {
+      message: /too_small.*atFrame/,
+      props: { ...PAIR, enter: { kind: "from-sides", atFrame: -31 } },
+    },
+    {
+      message: /too_small.*atFrame/,
+      props: { ...PAIR, enter: { kind: "flip-split", atFrame: -1 } },
     },
   ];
   rows.forEach(({ message, props }) => {

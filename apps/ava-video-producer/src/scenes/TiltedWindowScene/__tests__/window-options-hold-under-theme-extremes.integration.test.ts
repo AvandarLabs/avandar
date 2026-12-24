@@ -239,13 +239,13 @@ test("no curve or tempo takes the halves through each other or parts them early"
     });
     splits.forEach((split, index) => {
       const frame = frames[index];
-      assert.ok(frame > 362 || Math.abs(split) < 0.01, `${row}: f${frame}`);
+      assert.ok(frame > 368 || Math.abs(split) < 0.01, `${row}: f${frame}`);
       assert.ok(
         index === 0 || split >= splits[index - 1] - 0.01,
         `${row}: runs back at f${frame}`,
       );
     });
-    assert.ok(splits[frames.indexOf(363)] > 0, `${row}: answers f362`);
+    assert.ok(splits[frames.indexOf(369)] > 0, `${row}: answers f368`);
     const [first, second] = getWindows(drawn.get(382)!).map((window) => {
       return getBoundsFromQuad(getQuad(window));
     });

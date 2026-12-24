@@ -82,19 +82,19 @@ test("each arrival is named in one fixed place on the first frame of its shot", 
   assert.equal(new Set(places).size, 1, "the names share one place");
 });
 
-test("the whip clears its four strips on f7 and stands still from f19", () => {
+test("the whip clears its four strips on f10 and stands still from f22", () => {
   const drawn = drawFrames({
     plan,
-    frames: [0.75, 2, 6, 6.75, 7, 16, 19, 54, 89],
+    frames: [3.75, 5, 9, 9.75, 10, 19, 22, 54, 89],
   });
   const getClip = (frame: number): string | undefined => {
     return getStyle(getWindows(drawn.get(frame)!)[0])["clip-path"];
   };
-  [2, 6, 6.75].forEach((frame) => {
+  [5, 9, 9.75].forEach((frame) => {
     assert.ok(getClip(frame), `strips at f${frame}`);
   });
-  assert.equal(getClip(7), undefined);
-  const rest = getStyle(getWindows(drawn.get(19)!)[0]).transform;
+  assert.equal(getClip(10), undefined);
+  const rest = getStyle(getWindows(drawn.get(22)!)[0]).transform;
   assert.match(rest, /translateX\(0\.00px\)/);
   [54, 89].forEach((frame) => {
     const [window] = getWindows(drawn.get(frame)!);
@@ -102,7 +102,7 @@ test("the whip clears its four strips on f7 and stands still from f19", () => {
     assert.equal(getBlur(window), 0);
   });
   assert.notEqual(
-    getStyle(getWindows(drawn.get(16)!)[0]).transform,
+    getStyle(getWindows(drawn.get(19)!)[0]).transform,
     rest,
     "still moving just before it lands",
   );
@@ -148,7 +148,7 @@ test("title, bars, legend and names stay inside the window all through the pull-
   });
 });
 
-test("both side windows are in the picture on f221 and stand without blur on f240", () => {
+test("both side windows are in the picture on f220 and stand without blur on f240", () => {
   const drawn = drawFrames({ plan, frames: [220, 221, 226, 240, 339] });
   const isOnCanvas = (frame: number): boolean[] => {
     return getWindows(drawn.get(frame)!).map((window) => {
@@ -156,7 +156,7 @@ test("both side windows are in the picture on f221 and stand without blur on f24
       return right > 0 && left < 1920;
     });
   };
-  assert.deepEqual(isOnCanvas(220), [false, false]);
+  assert.deepEqual(isOnCanvas(220), [true, true]);
   assert.deepEqual(isOnCanvas(221), [true, true]);
   getWindows(drawn.get(226)!).forEach((window) => {
     assert.ok(getBlur(window) > 0, "still moving before f240");
@@ -247,14 +247,14 @@ test("the halves turn as one card, then part without crossing", () => {
     })!;
   };
   states.forEach(({ frame, split }) => {
-    if (frame <= 362) {
+    if (frame <= 368) {
       assert.ok(Math.abs(split) < 0.01, `one seam at f${frame}`);
     } else {
       assert.ok(split > 0, `the gap is open at f${frame}`);
     }
   });
-  assert.match(at(362).turn, /translateX\(0\.00px\) rotateY\(0\.000deg\)/);
-  assert.doesNotMatch(at(361).turn, /rotateY\(0\.000deg\)/);
+  assert.match(at(368).turn, /translateX\(0\.00px\) rotateY\(0\.000deg\)/);
+  assert.doesNotMatch(at(367).turn, /rotateY\(0\.000deg\)/);
   assert.ok(at(382).gap >= 24, `gap ${at(382).gap}`);
   assert.equal(at(382).gap, at(383).gap);
   assert.ok(at(381).gap < at(382).gap);
@@ -262,7 +262,7 @@ test("the halves turn as one card, then part without crossing", () => {
 
 test("a name never touches a window that is painted beside it", () => {
   const frames = [
-    ...getFrameRange({ from: 0, to: 20, step: 0.25 }),
+    ...getFrameRange({ from: 0, to: 23, step: 0.25 }),
     ...getFrameRange({ from: 220, to: 241, step: 0.25 }),
     ...getFrameRange({ from: 340, to: 384, step: 0.25 }),
   ];
@@ -359,7 +359,7 @@ test("every hold is still, and a frame does not depend on the frames before it",
       assert.equal(markup, first, `f${from} to f${to}`);
     });
   });
-  const cues = [3, 7, 120, 140, 154, 224, 240, 241, 342, 361, 370, 383, 385];
+  const cues = [3, 7, 120, 140, 154, 224, 240, 241, 342, 367, 374, 383, 385];
   const forward = drawMarkup({ plan, frames: cues });
   const backward = drawMarkup({
     plan,
@@ -376,5 +376,5 @@ test("every hold is still, and a frame does not depend on the frames before it",
   shuffled.forEach((index, position) => {
     assert.equal(mixed[position], forward[index]);
   });
-  assert.equal(drawMarkup({ plan, frames: [370] })[0], forward[10]);
+  assert.equal(drawMarkup({ plan, frames: [374] })[0], forward[10]);
 });

@@ -53,6 +53,8 @@ export type GetFlipSplitOptions = {
   durationInFrames?: number;
   /** When and how fast the card parts, never before the turn has ended. */
   split?: FlipSplitTiming;
+  /** How the turn gathers speed. Default `word`. */
+  ease?: FlipSplitEntrance["ease"];
   stage?: WindowStage;
 };
 /** Inputs for sampling anchored zoom and blur on the window layer. */
@@ -111,6 +113,12 @@ export type FlipSplitEntrance = {
    * length settles, or as soon as a turn of a set length ends.
    */
   split?: FlipSplitTiming;
+  /**
+   * `word` (default) turns fast and settles while the card fades in; `inOut`
+   * opens on the whole card nearly edge-on and gathers speed, which keeps a
+   * bright card from lighting a dark field up again right after a cut.
+   */
+  ease?: "word" | "inOut";
   /** The frame the labels appear. Default two after `atFrame`. */
   labelsAtFrame?: number;
 };

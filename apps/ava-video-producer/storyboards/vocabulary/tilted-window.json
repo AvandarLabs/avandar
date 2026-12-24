@@ -68,7 +68,8 @@
         ],
         "enter": {
           "kind": "whip",
-          "atFrame": 1
+          "atFrame": 1,
+          "durationInFrames": 18
         },
         "camera": [
           {

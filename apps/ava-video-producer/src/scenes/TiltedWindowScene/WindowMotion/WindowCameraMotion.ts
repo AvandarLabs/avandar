@@ -82,9 +82,9 @@ function _getThemedFlipProgress({
 }
 
 /**
- * The flip on frames of its own: the card already shows on its first frame and
- * stays joined until its turn has ended. No curve a theme names takes a half
- * back into the other one.
+ * The flip on frames of its own: the card already shows on its first frame,
+ * whole when its turn starts gently, and stays joined until the turn has
+ * ended. No curve a theme names takes a half back into the other one.
  */
 function _getTimedFlipProgress({
   frame,
@@ -92,29 +92,36 @@ function _getTimedFlipProgress({
   motion,
   durationInFrames = motion.whip,
   split,
+  ease,
 }: Readonly<
-  Pick<GetFlipSplitOptions, "frame" | "at" | "durationInFrames" | "split"> & {
-    motion: WindowStage["motion"];
-  }
+  Pick<
+    GetFlipSplitOptions,
+    "frame" | "at" | "durationInFrames" | "split" | "ease"
+  > & { motion: WindowStage["motion"] }
 >): FlipSplitProgress {
+  const isGentle = ease === "inOut";
   const easing = motion.entrance.easing;
   const press = motion.press.duration;
   const end = at + durationInFrames;
   const splitAt = Math.max(split?.atFrame ?? end, end);
-  const sample = (span: Readonly<{ from: number; to: number }>): number => {
-    return getSteadyProgress({ frame, ...span, easing });
-  };
   return {
     opacity: getOpacityFromCue({
       frame,
       at,
-      durationInFrames: Math.min(press, durationInFrames),
+      durationInFrames: isGentle ? 1 : Math.min(press, durationInFrames),
       easing,
     }),
-    flip: sample({ from: at, to: end }),
-    split: sample({
+    flip: getSteadyProgress({
+      frame,
+      from: at,
+      to: end,
+      easing: isGentle ? motion.travel.easing : easing,
+    }),
+    split: getSteadyProgress({
+      frame,
       from: splitAt,
       to: splitAt + (split?.durationInFrames ?? press),
+      easing,
     }),
   };
 }
@@ -123,7 +130,8 @@ function _getTimedFlipProgress({
  * The pair layout's entrance: one joined card flips in on Y from nearly
  * edge-on (`components.WindowTilt.flipStartRotateY`) while travelling in
  * from the left, then splits (0 to 1) into two windows. With frames of its
- * own for the turn or the split, it only splits once the turn has ended.
+ * own for the turn or the split, or with a gentle start, it only splits once
+ * the turn has ended.
  */
 function _getFlipSplit({
   frame,
@@ -131,6 +139,7 @@ function _getFlipSplit({
   canvasWidth,
   durationInFrames,
   split,
+  ease = "word",
   stage = WindowReadingMotion.getClassicWindowStage(),
 }: Readonly<GetFlipSplitOptions>): {
   rotateY: number;
@@ -139,10 +148,12 @@ function _getFlipSplit({
   split: number;
 } {
   const { motion } = stage;
-  const progress =
-    durationInFrames === undefined && split === undefined
-      ? _getThemedFlipProgress({ frame, at, motion })
-      : _getTimedFlipProgress({ frame, at, motion, durationInFrames, split });
+  const isThemed =
+    durationInFrames === undefined && split === undefined && ease === "word";
+  const timing = { frame, at, motion };
+  const progress = isThemed
+    ? _getThemedFlipProgress(timing)
+    : _getTimedFlipProgress({ ...timing, durationInFrames, split, ease });
   return {
     // Not quite edge-on: at 90 degrees the near edge would pass the camera.
     rotateY: Motion.mix({

@@ -75,7 +75,7 @@ function _makeTree(page: Document) {
 [
   {
     path: "vocabulary/window-entrances",
-    cues: [3, 7, 89, 90, 140, 154, 220, 224, 240, 241, 340, 342, 361, 370, 383],
+    cues: [3, 7, 89, 90, 140, 154, 220, 224, 240, 241, 340, 342, 367, 374, 383],
   },
   {
     path: "vocabulary/tilted-window",

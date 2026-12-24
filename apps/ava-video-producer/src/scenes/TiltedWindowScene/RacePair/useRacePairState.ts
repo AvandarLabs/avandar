@@ -29,6 +29,7 @@ function _getFlip({
         canvasWidth: width,
         durationInFrames: enter.durationInFrames,
         split: enter.split,
+        ease: enter.ease,
         stage,
       })
     : undefined;

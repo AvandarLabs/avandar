@@ -301,6 +301,10 @@ export type TiltedWindowSceneProps = SceneBase & {
     | {
         /** Pair only: each window slides in from its own outer edge. */
         kind: "from-sides";
+        /**
+         * Default 1. Below 0 the windows are already on their way in when the
+         * shot opens, so that a cut does not open on an empty field.
+         */
         atFrame?: number;
         /** Frames the windows take to land. Default `DUR.panel`. */
         durationInFrames?: number;

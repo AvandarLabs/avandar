@@ -26,7 +26,7 @@
         "chapter": "Stepped whip",
         "headlines": [
           {
-            "atFrame": 2,
+            "atFrame": 5,
             "lines": ["Ask the", "question"],
             "subtitle": "Explorer"
           }
@@ -39,7 +39,7 @@
         ],
         "enter": {
           "kind": "whip",
-          "atFrame": 1,
+          "atFrame": 4,
           "durationInFrames": 18,
           "reveal": {
             "columns": 4,
@@ -109,8 +109,8 @@
         "showPairMetrics": false,
         "enter": {
           "kind": "from-sides",
-          "atFrame": 0,
-          "durationInFrames": 20,
+          "atFrame": -2,
+          "durationInFrames": 22,
           "labelsAtFrame": 20,
           "bounded": true
         },
@@ -162,10 +162,11 @@
         "enter": {
           "kind": "flip-split",
           "atFrame": 0,
-          "durationInFrames": 22,
+          "durationInFrames": 28,
+          "ease": "inOut",
           "split": {
-            "atFrame": 22,
-            "durationInFrames": 20
+            "atFrame": 28,
+            "durationInFrames": 14
           },
           "labelsAtFrame": 43
         },

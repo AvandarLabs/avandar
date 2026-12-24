@@ -9,6 +9,9 @@ import {
   unit,
 } from "../primitives";
 
+/** An entrance may be up to a second on its way when its shot opens. */
+const entranceStart = z.number().int().min(-30);
+
 const region = {
   x: unit,
   y: unit,
@@ -90,7 +93,7 @@ export const tiltedWindowSchema = z.strictObject({
       }),
       z.strictObject({
         kind: z.literal("from-sides"),
-        atFrame: frame.optional(),
+        atFrame: entranceStart.optional(),
         durationInFrames: positiveFrames.max(60).optional(),
         labelsAtFrame: frame.optional(),
         bounded: z.boolean().optional(),
@@ -105,6 +108,7 @@ export const tiltedWindowSchema = z.strictObject({
             durationInFrames: positiveFrames.max(60).optional(),
           })
           .optional(),
+        ease: z.enum(["word", "inOut"]).optional(),
         labelsAtFrame: frame.optional(),
       }),
       z.strictObject({

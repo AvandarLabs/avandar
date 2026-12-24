@@ -1377,11 +1377,13 @@ helpers:
     exports:
       - WindowMotion.getFlipSplit
     signature: "WindowMotion.getFlipSplit({ frame, at, canvasWidth,
-      durationInFrames, split, stage, }: Readonly<GetFlipSplitOptions>): {
+      durationInFrames, split, ease, stage, }: Readonly<GetFlipSplitOptions>): {
       rotateY: number; opacity: number; translateX: number; split: number; }"
     defaults:
       - name: flip
         value: "DUR.whip from 80°"
+      - name: ease
+        value: "word; inOut opens on the whole card and gathers speed"
       - name: split
         value: "DUR.press, starting DUR.panel + DUR.press - 1 after at, or when
           a flip with its own durationInFrames ends"

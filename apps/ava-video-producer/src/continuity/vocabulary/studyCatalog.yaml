@@ -1058,7 +1058,8 @@
     it. Cut to a dashboard filling the frame with no tilt, hold, then ease it back into the
     tall box with its whole chart in view. On a light field, slide two windows in from
     opposite edges and label them as they land. Finish with two dashboard stills that turn
-    in as one card, meet along a single seam, and only then part and take their labels.
+    in slowly from edge-on as one card, meet along a single seam, and only then part and take
+    their labels.
   avoid:
     A full-bleed pull-back starts on a bright still over a dark field with a fast ease,
     which dims the frame in one step, or a pair entrance is used on a single window.
@@ -1078,8 +1079,15 @@
       label: Stepped reveal
       description: Clip a whipping window to columns rising from its bottom edge for the first frames.
     - path: props.enter.ease
-      label: Pull-back ease
-      description: inOut starts gently, which keeps a bright still from dimming the frame at once.
+      label: Pull-back and flip ease
+      description:
+        inOut starts gently, which keeps a bright still from dimming the frame at once, or a
+        turning pair from lighting it up again right after a cut.
+    - path: props.enter.atFrame
+      label: Entrance start
+      description:
+        When the window sets out. From both sides also takes a frame below 0, which opens the
+        shot with both windows already on their way in.
     - path: props.enter.split
       label: Split
       description: When the joined card parts and for how long. It never parts before its turn ends.
