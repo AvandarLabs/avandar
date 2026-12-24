@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
+  getPaintedInkFromMarkup,
+  getUnion,
   isInside,
   isOverlapping,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -106,6 +109,24 @@ test("one dashed visit until f120, then solid with the words in one frame", () =
   });
 });
 
+test("the agreed words can be read on the frame they come", () => {
+  timingThemes.forEach((themeName) => {
+    const listWords = (frame: number): number[] => {
+      return listWordOpacities(draw({ input, frame, themeName }))
+        .filter(({ label }) => {
+          return label === "Time agreed";
+        })
+        .map(({ opacity }) => {
+          return opacity;
+        });
+    };
+    assert.deepEqual(listWords(119.75), [], themeName);
+    const words = listWords(120);
+    assert.equal(words.length, 1, themeName);
+    assert.ok(words[0] >= 0.9, `${themeName} ${words}`);
+  });
+});
+
 test("the visit gets on all the time and lands without a jump", () => {
   timingThemes.forEach((themeName) => {
     [CALENDAR_INPUTS.default, CALENDAR_INPUTS.farCorner].forEach((calendar) => {
@@ -158,6 +179,26 @@ test("the first proposal leaves an empty outline, and only if asked for", () => 
   );
 });
 
+test("the first proposal's outline comes at the theme's own pace", () => {
+  const getOpacities = (themeName: string) => {
+    return [52, 56, 60, 75, 150].map((frame) => {
+      const [ghost] = getPaintedInkFromMarkup(
+        draw({ input, frame, themeName }),
+      ).filter(({ data }) => {
+        return data["data-proposal-ghost"] !== undefined;
+      });
+      return ghost.opacity;
+    });
+  };
+  const [slow, fast] = ["slow-tempo", "fast-tempo"].map(getOpacities);
+  [slow, fast].forEach((opacities) => {
+    const whole = opacities[opacities.length - 1];
+    assert.ok(opacities[0] > 0 && opacities[0] < whole / 2);
+    assert.equal(opacities[3], whole);
+  });
+  assert.ok(slow[1] < fast[1], `${slow} ${fast}`);
+});
+
 test("the taken cell is marked once while the visit stands in it", () => {
   timingThemes.forEach((themeName) => {
     const isMarked = (frame: number): boolean => {
@@ -171,6 +212,31 @@ test("the taken cell is marked once while the visit stands in it", () => {
       false,
       false,
     ]);
+  });
+});
+
+test("the marked cell is the one that is taken, not the agreed one", () => {
+  [CALENDAR_INPUTS.default, CALENDAR_INPUTS.farCorner].forEach((calendar) => {
+    timingThemes.slice(0, 3).forEach((themeName) => {
+      const shot = readCalendar({ input: calendar, frame: 44, themeName });
+      const outline = getUnion(
+        getPaintedInkFromMarkup(shot.markup).filter(({ data }) => {
+          return data["data-conflict-outline"] !== undefined;
+        }),
+      );
+      assert.ok(outline, themeName);
+      assert.ok(isInside(shot.visit, outline), themeName);
+      const conflicts = shot.taken.filter((card) => {
+        return isInside(card, outline);
+      });
+      assert.equal(conflicts.length, 1, `${themeName} the taken card`);
+      const { visit } = readCalendar({
+        input: calendar,
+        frame: 150,
+        themeName,
+      });
+      assert.ok(!isOverlapping(visit, outline), `${themeName} the agreed cell`);
+    });
   });
 });
 

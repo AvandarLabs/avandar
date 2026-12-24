@@ -1,3 +1,4 @@
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PlannerCard } from "./PlannerCard";
@@ -17,7 +18,7 @@ type Props = {
 
 /**
  * The visit with its tab, a proposal until the time is agreed. It may leave an
- * empty outline where it was proposed first.
+ * empty outline where it was proposed first, which comes as the visit leaves.
  */
 export function SupportVisit({
   visit: { commitment, index, proposed },
@@ -29,16 +30,23 @@ export function SupportVisit({
   const { color, dash, alpha } = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
-      {showOriginal && frame >= PLANNER_CUES.moved ? (
-        <g opacity={alpha.dimmed}>
-          <SteadyRect
-            data-proposal-ghost={commitment.id}
-            {...proposed}
-            fill="none"
-            stroke={color.text}
-            strokeDasharray={dash.pending.join(" ")}
-          />
-        </g>
+      {showOriginal ? (
+        <CueFadeIn
+          frame={frame}
+          cue={PLANNER_CUES.moved}
+          last={PLANNER_CUES.docked}
+          step="reveal"
+        >
+          <g opacity={alpha.dimmed}>
+            <SteadyRect
+              data-proposal-ghost={commitment.id}
+              {...proposed}
+              fill="none"
+              stroke={color.text}
+              strokeDasharray={dash.pending.join(" ")}
+            />
+          </g>
+        </CueFadeIn>
       ) : undefined}
       <rect
         data-visit-tab=""

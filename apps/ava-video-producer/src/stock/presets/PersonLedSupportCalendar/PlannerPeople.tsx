@@ -2,19 +2,26 @@ import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PlannerArm } from "./PlannerArm";
 import { useHands } from "./useHands";
+import type { Visit } from "./getVisitFromInput";
 import type { PlannerBox } from "./plannerPlaces";
 import type { ReactNode } from "react";
 
-type Props = { place: PlannerBox; frame: number; accent: string };
+type Props = {
+  visit: Visit;
+  place: PlannerBox;
+  frame: number;
+  accent: string;
+};
 
 /** The two people over the calendar, each with one arm in the lane. */
 export function PlannerPeople({
+  visit,
   place,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
   const { accentAlt } = GraphicThemeHooks.useGraphicTokens().color;
-  const { participant, worker } = useHands({ place, frame });
+  const { participant, worker } = useHands({ visit, place, frame });
   const figure = { y: 42, size: 60, posture: "seated" } as const;
   return (
     <g>

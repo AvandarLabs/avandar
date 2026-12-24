@@ -38,7 +38,7 @@ export function PersonLedSupportCalendar({
         showOriginal={input.showOriginalAppointment}
       />
       <AgreementLabel {...{ input, frame }} commitment={visit.commitment} />
-      <PlannerPeople {...{ place, frame, accent }} />
+      <PlannerPeople {...{ visit, place, frame, accent }} />
     </g>
   );
 }

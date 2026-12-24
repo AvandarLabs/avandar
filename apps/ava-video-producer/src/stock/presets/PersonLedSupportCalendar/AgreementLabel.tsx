@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { getNameRoom, NAME_INSET } from "./getNameRoom";
 import { PLANNER_CUES } from "./plannerCues";
 import { PlannerLabel } from "./PlannerLabel";
@@ -25,14 +24,8 @@ export function AgreementLabel({
   });
   const box = PlannerPlaces.getTakenBox({ calendar: input, cell });
   const room = getNameRoom({ text: input.copy.agreement, box });
-  return (
-    <CueFadeIn
-      frame={frame}
-      cue={PLANNER_CUES.agreed}
-      last={PLANNER_CUES.settled}
-      step="press"
-      data-agreement
-    >
+  return frame < PLANNER_CUES.agreed ? undefined : (
+    <g data-agreement="">
       <PlannerLabel
         {...room}
         x={box.x + box.width - NAME_INSET}
@@ -41,6 +34,6 @@ export function AgreementLabel({
         card="surface"
         fit={{ slotId: "copy.agreement", fieldPath: ["copy", "agreement"] }}
       />
-    </CueFadeIn>
+    </g>
   );
 }

@@ -99,6 +99,15 @@ function _getBookings({
   };
 }
 
+/** Where both hands are, without reading anything else of the frame. */
+export function readHands(shot: Shot): CalendarFrame["hands"] {
+  const markup = calendarStage.draw(shot);
+  return {
+    participant: _getHand({ markup, person: "participant" }),
+    worker: _getHand({ markup, person: "worker" }),
+  };
+}
+
 /** Reads the painted calendar. Boxes are those of a theme with smooth lines. */
 export function readCalendar(shot: Shot): CalendarFrame {
   const markup = calendarStage.draw(shot);
