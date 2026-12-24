@@ -15,6 +15,11 @@ type WeaveJoint = {
   weftCut: number;
 };
 
+/** Finite entrance stagger used by WeaveWarp and WeaveShuttle. */
+export function getWeaveStagger(motion: VideoMotion): number {
+  return Number.isFinite(motion.stagger.list) ? motion.stagger.list : 0;
+}
+
 /** The crossing, its two band centers, and the room cut from its lower band. */
 export function getWeaveJoint(
   input: Input,

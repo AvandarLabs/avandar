@@ -1,7 +1,12 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getBandPath, getShuttleBand, getWeaveJoint } from "./weaveGeometry";
+import {
+  getBandPath,
+  getShuttleBand,
+  getWeaveJoint,
+  getWeaveStagger,
+} from "./weaveGeometry";
 import type { Input } from "./ContributionWeave.schema";
 import type { ReactNode } from "react";
 
@@ -92,10 +97,10 @@ function _getWarpBand({
       300 *
       getSteadyProgress({
         frame,
-        from: Math.min(30, 18 + index * motion.stagger.list),
+        from: Math.min(30, 18 + index * getWeaveStagger(motion)),
         to: Math.min(
           36,
-          18 + index * motion.stagger.list + motion.scale(TENSION_FRAMES),
+          18 + index * getWeaveStagger(motion) + motion.scale(TENSION_FRAMES),
         ),
         easing: motion.entrance.easing,
       }),
@@ -125,7 +130,7 @@ export function WeaveWarp({
         from: 11,
         to: Math.min(
           36,
-          14 + index * motion.stagger.list + motion.scale(FADE_FRAMES),
+          14 + index * getWeaveStagger(motion) + motion.scale(FADE_FRAMES),
         ),
         easing: motion.reveal.easing,
       })}

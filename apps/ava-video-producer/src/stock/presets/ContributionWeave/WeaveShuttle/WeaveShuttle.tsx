@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getShuttleBand } from "../weaveGeometry";
+import { getShuttleBand, getWeaveStagger } from "../weaveGeometry";
 import { WeftBandAndCrossings } from "./WeftBandAndCrossings";
 import type { Input } from "../ContributionWeave.schema";
 import type { ComponentProps, ReactNode } from "react";
@@ -83,7 +83,10 @@ export function WeaveShuttle({
       opacity={getSteadyProgress({
         frame,
         from: 11,
-        to: Math.min(36, 12 + motion.scale(10) + index * motion.stagger.list),
+        to: Math.min(
+          36,
+          12 + motion.scale(10) + index * getWeaveStagger(motion),
+        ),
         easing: motion.reveal.easing,
       })}
     >
