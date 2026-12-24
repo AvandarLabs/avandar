@@ -25,6 +25,7 @@ import {
   type Props as ClinicProps,
 } from "../MobileClinicRelocation";
 import { inputSchema, type Input } from "../MobileClinicRelocation.schema";
+import { ACCENT_THEMES, FILL_THEMES } from "./clinicColorThemes";
 
 const TRANSPARENT = {
   ground: "#0b121940",
@@ -71,45 +72,6 @@ const TIGHT_THEMES: StockThemeExtreme[] = STUDIOS.map((themeId) => {
     ...makeClassicTheme({ name: `tight-${themeId}`, semantic }),
     themeId,
   };
-});
-
-const PAPER = { ground: "#ffffff", surface: "#ffffff", line: "#b8c4cc" };
-const INK = "#edf7f4";
-
-/** Accents that a number, a name or a ring is easily lost on. */
-const ACCENT_THEMES = [
-  { name: "clear-accent", color: { accent: "#ffffff40", surface: "#ffffff" } },
-  {
-    name: "clear-accent-on-paper",
-    color: { ...PAPER, text: "#101e28", accent: "#1f6feb40" },
-  },
-  {
-    name: "gray-accent-on-paper",
-    color: {
-      ...PAPER,
-      text: "#333333",
-      accent: "#808080",
-      onAccent: "#ffffff",
-    },
-  },
-  { name: "strongest-tint", color: {}, alpha: { tint: 1 } },
-  {
-    name: "strongest-tint-on-paper",
-    color: { ...PAPER, text: "#101e28", accent: "#1f6feb" },
-    alpha: { tint: 1 },
-  },
-  {
-    name: "accent-like-text",
-    color: { accent: INK, text: INK },
-    alpha: { tint: 1 },
-  },
-  {
-    name: "clear-accent-like-text",
-    color: { accent: `${INK}80`, text: INK },
-    alpha: { tint: 1 },
-  },
-].map(({ name, ...semantic }) => {
-  return makeClassicTheme({ name, semantic });
 });
 
 /** Themes whose type steps leave room to follow them, and one below it. */
@@ -167,6 +129,7 @@ const STAGE = makePresetStage<Input>({
     ...LINE_HEIGHT_THEMES,
     ...TIGHT_THEMES,
     ...ACCENT_THEMES,
+    ...FILL_THEMES,
     ...TYPE_STEP_THEMES,
     ...TRACE_THEMES,
     ...LOOP_FADE_THEMES,
@@ -219,9 +182,17 @@ export const { makeElement, draw, getTheme, getMotion } = STAGE;
 /** The themes that set the line height of one role, for a test of their own. */
 export const LINE_HEIGHT_THEME_NAMES = LINE_HEIGHT_THEMES.map(prop("name"));
 
+/** The themes that only change what the ground is painted in. */
+export const FILL_THEME_NAMES = FILL_THEMES.map(prop("name"));
+
+/** The themes whose accent is easily mixed up with something else. */
+export const ACCENT_THEME_NAMES = ACCENT_THEMES.map(prop("name"));
+
+const NAMES_WITH_OWN_TESTS = [...LINE_HEIGHT_THEME_NAMES, ...FILL_THEME_NAMES];
+
 /** Every other theme. Each rule holds under all of them. */
 export const themeNames = STAGE.themeNames.filter((name) => {
-  return !LINE_HEIGHT_THEME_NAMES.includes(name);
+  return !NAMES_WITH_OWN_TESTS.includes(name);
 });
 
 /** The four themes that ship. */

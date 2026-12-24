@@ -13,12 +13,16 @@ export const ROSTER_COLUMNS: Record<RosterColumn, NameColumn> = {
   people: { markX: 750, nameX: 762 },
 };
 
-/** Where the lines across the roster start and end. */
+/** The room for the rows of the roster. The lines across it are as wide. */
 export const ROSTER_EDGES = {
   /** The left end, level with the slots. */
   left: 490,
   /** The right end, past any person's name. */
   right: 940,
+  /** Under the header line. */
+  top: 150,
+  /** At the foot of the picture. */
+  bottom: 588,
 };
 
 /** The middle of the tag before a person with a slot. */

@@ -1,4 +1,5 @@
 import { propEq } from "@avandar/utils";
+import { ROSTER_EDGES } from "./ClinicRoster/rosterPlaces.constants";
 import {
   getSitePlacesFromSites,
   type SitePlace,
@@ -57,8 +58,11 @@ export type ClinicLayout = {
   roster: RosterLayout;
 };
 
-/** From under the header line to the foot of the picture. */
-const ROWS = { top: 150, height: 438, mostPitch: 56 };
+const ROWS = {
+  top: ROSTER_EDGES.top,
+  height: ROSTER_EDGES.bottom - ROSTER_EDGES.top,
+  mostPitch: 56,
+};
 /** The free space between the slots and the people without one. */
 const GROUP_GAP = 18;
 /** More people without a slot than this stand in two columns. */

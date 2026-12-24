@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
 import { assertFollowsSentinelTheme } from "../../PrivateCaseConversation/__tests__/assertFollowsSentinelTheme";
+import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { INPUTS } from "./clinicInputs";
 import {
+  ACCENT_THEME_NAMES,
   BUILT_IN_THEMES,
   draw,
+  FILL_THEME_NAMES,
   getInkByData,
   getStrongest,
   getTheme,
@@ -17,6 +20,7 @@ import {
 } from "./clinicStage";
 import {
   getContrastOn,
+  getGroundColorsAt,
   getMixedColor,
   getPaintedColor,
 } from "./getPaintedColor";
@@ -52,18 +56,22 @@ function _getNumbers({
   });
 }
 
-themeNames.forEach((themeName) => {
+/** Every theme that a color may get lost under. */
+const COLOR_THEMES = [...themeNames, ...FILL_THEME_NAMES];
+
+COLOR_THEMES.forEach((themeName) => {
   test(`the numbers of the tags can be read: ${themeName}`, () => {
-    const { ground, accent } = getTheme(themeName).semantic.color;
+    const { groundFill: fill, accent } = getTheme(themeName).semantic.color;
+    const [ground] = getGroundColorsAt({ fill, x: 720, y: 180 });
     // An accent that lets something through still looks like one color.
     const tag = getMixedColor({ over: accent, under: ground });
     [108, 150].forEach((frame) => {
       const drawn = readFrame({ frame, themeName, input: INPUTS.default });
       const numbers = _getNumbers({ drawn, ground });
       assert.ok(numbers.length >= 6, `${numbers.length} numbers`);
-      numbers.forEach(({ fill, behind }) => {
-        const contrast = getContrastOn({ color: fill, behind });
-        const found = `${fill} on ${behind}: ${contrast} on f${frame}`;
+      numbers.forEach(({ fill: color, behind }) => {
+        const contrast = getContrastOn({ color, behind });
+        const found = `${color} on ${behind}: ${contrast} on f${frame}`;
         assert.ok(contrast >= READABLE, found);
         assert.equal(behind, tag, `a tag in another color on f${frame}`);
       });
@@ -74,73 +82,146 @@ themeNames.forEach((themeName) => {
 /** The least contrast of a shape that carries a meaning. */
 const DISTINCT = 3;
 
+/**
+ * What must be left of a contrast that is too low on the bare ground already:
+ * all of a name's, but for what is lost to rounding, and nearly all of a
+ * shape's.
+ */
+const LEFT = { name: 0.99, shape: 0.9 };
+
 type AssertStandsOutOptions = {
+  themeName: string;
+  /** The ink under what is looked at. */
+  ink: readonly Ink[];
   color: string;
-  behind: string;
-  ground: string;
-  least: number;
+  x: number;
+  y: number;
+  kind: keyof typeof LEFT;
   name: string;
 };
 
-/**
- * Checks that something stands out from a lit row as it has to. What does not
- * stand out from the bare ground either keeps nearly all it has there.
- */
+/** Checks that something stands out from a lit row as it has to. */
 function _assertStandsOut({
+  themeName,
+  ink,
   color,
-  behind,
-  ground,
-  least,
+  x,
+  y,
+  kind,
   name,
 }: Readonly<AssertStandsOutOptions>): void {
-  const bare = getContrastOn({ color, behind: ground });
-  const contrast = getContrastOn({ color, behind });
-  const needed = bare < least ? 0.9 * bare : least;
-  const found = `${name}: ${color} on ${behind} is ${contrast}`;
-  assert.ok(contrast >= needed - 0.01, `${found}, on the ground ${bare}`);
+  const fill = getTheme(themeName).semantic.color.groundFill;
+  const least = kind === "name" ? READABLE : DISTINCT;
+  getGroundColorsAt({ fill, x, y }).forEach((ground) => {
+    const bare = getContrastOn({ color, behind: ground });
+    const behind = getPaintedColor({ ink, ground, x, y });
+    const contrast = getContrastOn({ color, behind });
+    const needed = bare < least ? LEFT[kind] * bare : least;
+    const found = `${name}: ${color} on ${behind} is ${contrast}`;
+    assert.ok(contrast >= needed - 0.01, `${found}, on the ground ${bare}`);
+  });
 }
 
-themeNames.forEach((themeName) => {
+type PairOnFrame = Readonly<{
+  drawn: ClinicFrame;
+  themeName: string;
+  slotId: string;
+  frame: number;
+}>;
+
+/** Checks both names of a pair at their start, middle and end. */
+function _assertNamesCanBeRead({
+  drawn: { ink, texts },
+  themeName,
+  slotId,
+  frame,
+}: PairOnFrame): void {
+  const { slots, people } = INPUTS.default;
+  const slot = slots.find(propEq("id", slotId))!;
+  const person = people.find(propEq("slotId", slotId))!;
+  [slot, person].forEach(({ label }) => {
+    const { left, right, top, bottom, attributes } = texts.find(
+      propEq("label", label),
+    )!;
+    const y = (top + bottom) / 2;
+    const name = `${label} on f${frame}`;
+    [left, (left + right) / 2, right].forEach((x) => {
+      const at = { x, y, color: attributes.fill, ink, themeName };
+      _assertStandsOut({ ...at, kind: "name", name });
+    });
+  });
+}
+
+/** Checks the rings of a pair and the figure of its person. */
+function _assertShapesAreClear({
+  drawn: { ink },
+  themeName,
+  slotId,
+  frame,
+}: PairOnFrame): void {
+  const person = INPUTS.default.people.find(propEq("slotId", slotId))!;
+  const isMark = ({ data }: Ink): boolean => {
+    return "data-ring" in data || data["data-person-glyph"] === person.id;
+  };
+  const marks = ink.filter(isMark);
+  assert.ok(marks.length > 4, `${marks.length} marks on f${frame}`);
+  const others = ink.filter((piece) => {
+    return !isMark(piece);
+  });
+  marks.forEach(({ color, left, right, top, bottom }) => {
+    const at = { x: (left + right) / 2, y: (top + bottom) / 2, color };
+    const name = `a mark of ${slotId} on f${frame}`;
+    const options = { ...at, ink: others, themeName, name };
+    _assertStandsOut({ ...options, kind: "shape" });
+  });
+}
+
+COLOR_THEMES.forEach((themeName) => {
   test(`a pair that lights up can still be read: ${themeName}`, () => {
-    const input = INPUTS.default;
-    const { ground } = getTheme(themeName).semantic.color;
     [
       { frame: 108, slotId: "s1" },
       { frame: 118, slotId: "s2" },
       { frame: 128, slotId: "s3" },
     ].forEach(({ frame, slotId }) => {
-      const drawn = readFrame({ frame, themeName, input });
-      const slot = input.slots.find(propEq("id", slotId))!;
-      const person = input.people.find(propEq("slotId", slotId))!;
-      [slot, person].forEach(({ label }) => {
-        const text = drawn.texts.find(propEq("label", label))!;
-        const { fill: color } = text.attributes;
-        const y = (text.top + text.bottom) / 2;
-        const name = `${label} on f${frame}`;
-        [text.left, (text.left + text.right) / 2, text.right].forEach((x) => {
-          const behind = getPaintedColor({ ink: drawn.ink, ground, x, y });
-          _assertStandsOut({ color, behind, ground, least: READABLE, name });
-        });
-      });
-      const isMark = ({ data }: Ink): boolean => {
-        return "data-ring" in data || data["data-person-glyph"] === person.id;
-      };
-      const marks = drawn.ink.filter(isMark);
-      assert.ok(marks.length > 4, `${marks.length} marks on f${frame}`);
-      const others = drawn.ink.filter((piece) => {
-        return !isMark(piece);
-      });
-      marks.forEach(({ color, left, right, top, bottom }) => {
-        const [x, y] = [(left + right) / 2, (top + bottom) / 2];
-        const behind = getPaintedColor({ ink: others, ground, x, y });
-        const name = `a mark of ${slotId} on f${frame}`;
-        _assertStandsOut({ color, behind, ground, least: DISTINCT, name });
-      });
+      const drawn = readFrame({ frame, themeName, input: INPUTS.default });
+      _assertNamesCanBeRead({ drawn, themeName, slotId, frame });
+      _assertShapesAreClear({ drawn, themeName, slotId, frame });
     });
   });
 });
 
-themeNames.forEach((themeName) => {
+[...BUILT_IN_THEMES, ...ACCENT_THEME_NAMES, ...FILL_THEME_NAMES].forEach(
+  (themeName) => {
+    test(`names can be read while a pair lights up and fades: ${themeName}`, () => {
+      getQuarterFrames({ from: 103, to: 113 }).forEach((frame) => {
+        const drawn = readFrame({ frame, themeName, input: INPUTS.default });
+        const pair = { drawn, themeName, slotId: "s1", frame };
+        _assertNamesCanBeRead(pair);
+      });
+    });
+  },
+);
+
+/** Their names are barely readable at best, so any tint is too much. */
+const TIGHTEST_THEMES = [
+  "text-between-ground-and-accent",
+  "faint-text-on-dark-fill",
+];
+
+TIGHTEST_THEMES.forEach((themeName) => {
+  test(`rings alone mark names with no contrast to spare: ${themeName}`, () => {
+    const ink = readInk({ frame: 108, themeName, input: INPUTS.default });
+    assert.equal(getStrongest(getInkByData({ ink, name: "data-band" })), 0);
+    ["slot", "person"].forEach((value) => {
+      const ring = getInkByData({ ink, name: "data-ring", value });
+      assert.equal(getStrongest(ring), 1, `no ring at the ${value}`);
+    });
+  });
+});
+
+COLOR_THEMES.filter((themeName) => {
+  return !TIGHTEST_THEMES.includes(themeName);
+}).forEach((themeName) => {
   test(`a pair that lights up has a ground of its own: ${themeName}`, () => {
     const ink = readInk({ frame: 108, themeName, input: INPUTS.default });
     const { tint } = getTheme(themeName).semantic.alpha;

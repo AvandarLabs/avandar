@@ -1,5 +1,6 @@
 import { toRgba } from "@mantine/core";
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
+import type { ResolvedFill } from "../../../../videoTheme/videoTheme.types";
 import type { Ink } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 
 /** One color over another, either of which may be see-through. */
@@ -14,6 +15,36 @@ export function getMixedColor({
     return Math.round(alpha * ink[channel] + (1 - alpha) * behind[channel]);
   });
   return `rgb(${r}, ${g}, ${b})`;
+}
+
+/** What a ground that lets something through may stand on. */
+const BACKDROPS = ["#000000", "#ffffff"];
+
+/**
+ * The colors the ground may have at one point, by what is behind it. There is
+ * only one unless the fill of the ground lets something through.
+ */
+export function getGroundColorsAt({
+  fill,
+  x,
+  y,
+}: Readonly<{ fill: ResolvedFill; x: number; y: number }>): string[] {
+  const colors = BACKDROPS.map((under) => {
+    if (fill.type === "solid") {
+      return getMixedColor({ over: fill.color, under });
+    }
+    const [from, to] = [fill.from, fill.to].map((over) => {
+      return getMixedColor({ over, under });
+    });
+    // The gradient runs from left to right, turned around the middle of a
+    // picture whose sides both have the length 1.
+    const turn = ((fill.deg - 90) * Math.PI) / 180;
+    const [across, down] = [x / 960 - 0.5, y / 600 - 0.5];
+    const along = 0.5 + across * Math.cos(turn) + down * Math.sin(turn);
+    const opacity = Math.min(1, Math.max(0, along));
+    return getMixedColor({ over: to, under: from, opacity });
+  });
+  return [...new Set(colors)];
 }
 
 /**

@@ -3,6 +3,7 @@ import { toRgba } from "@mantine/core";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getColorOver } from "./getColorOver";
 import { getContrastOver, READABLE } from "./getContrastOver";
+import { useGroundColors } from "./useGroundColors";
 
 /**
  * The colors of a numbered tag in the accent color. A video may pick any
@@ -16,7 +17,8 @@ import { getContrastOver, READABLE } from "./getContrastOver";
 export function useTagColors(accent: string): { tag: string; number: string } {
   const { mantine } = GraphicThemeHooks.useGraphicTheme();
   const { ground, onAccent, text } = GraphicThemeHooks.useGraphicTokens().color;
-  const behind = getColorOver({ color: accent, behind: ground });
+  const [painted] = useGroundColors();
+  const behind = getColorOver({ color: accent, behind: painted });
   const colors = [onAccent, ground, text, mantine.black, mantine.white];
   const candidates = colors.map((color) => {
     return { color, contrast: getContrastOver({ color, behind }) };
