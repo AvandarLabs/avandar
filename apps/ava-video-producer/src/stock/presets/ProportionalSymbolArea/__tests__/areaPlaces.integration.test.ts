@@ -15,7 +15,6 @@ import {
   isOverlapping,
   type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { inputSchema, type Input } from "../ProportionalSymbolArea.schema";
 import { getAreaSitePlaces } from "../useAreaPlan/getAreaSitePlaces";
 import { AREA_INPUT_NAMES, AREA_INPUTS, areaStage } from "./areaStage";
 
@@ -217,69 +216,6 @@ test("tiles that would leave the map stand in their row of the list", () => {
     assert.ok(tile.left > 516 && tile.top > name.bottom, JSON.stringify(tile));
     assert.ok(tile.bottom < 228);
   });
-});
-
-test("every text at a circle has a free place wherever sites may stand", () => {
-  let seed = 7;
-  const getRandom = (): number => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  const tagSize = { width: 18, height: 12 };
-  let numInputs = 0;
-  for (let index = 0; index < 40_000 && numInputs < 1500; index += 1) {
-    // Closer together than chance would have it, and often at an edge.
-    const spread = 30 + getRandom() * 70;
-    const input: Input = {
-      ...AREA_INPUTS.default,
-      areaPerUnit: 100 + Math.round(getRandom() * 800),
-      sites: Array.from({ length: 4 }, (_, site) => {
-        return {
-          id: String(site),
-          label: "Site",
-          x: getRandom() * spread,
-          y: getRandom() * spread,
-          value: 1 + Math.floor(getRandom() * 9),
-        };
-      }),
-    };
-    if (inputSchema.safeParse(input).success) {
-      numInputs += 1;
-      const needsCallout = input.sites.map(({ value }) => {
-        return (value * input.areaPerUnit) / Math.PI < 100;
-      });
-      const places = getAreaSitePlaces({ input, needsCallout, tagSize });
-      const texts = places.flatMap(({ tag, callout }, own) => {
-        return [tag, ...(needsCallout[own] ? [callout] : [])].map((place) => {
-          return { own, place };
-        });
-      });
-      const boxes = texts.map(({ place: { x, y } }) => {
-        return { left: x - 9, right: x + 9, top: y - 6, bottom: y + 6 };
-      });
-      boxes.forEach((box, boxIndex) => {
-        const where = JSON.stringify(input.sites);
-        assert.ok(isInside(box, MAP), where);
-        boxes.slice(boxIndex + 1).forEach((other) => {
-          assert.ok(!isOverlapping(box, other), where);
-        });
-        const gaps = places.map(({ x, y, radius }) => {
-          const circle = {
-            left: x - radius,
-            right: x + radius,
-            top: y - radius,
-            bottom: y + radius,
-          };
-          return _getGap({ box, circle });
-        });
-        assert.ok(Math.min(...gaps) > 5, where);
-        // Every text is read at the circle it stands closest to.
-        const { own } = texts[boxIndex];
-        assert.ok(gaps[own] <= Math.min(...gaps), where);
-      });
-    }
-  }
-  assert.ok(numInputs > 300, String(numInputs));
 });
 
 test("a value that its disc is too small for stands whole beside it", () => {

@@ -26,8 +26,14 @@ type Obstacles = { circles: readonly Circle[]; boxes: readonly Box[] };
 
 /** Between texts, tiles and circles, with room for the heaviest outline. */
 const GAP = 6;
-/** How far a text may stand from its circle, in steps. */
-const REACH = { step: 3, numSteps: 40 };
+/**
+ * How far a text may stand from its circle, in steps. They reach across the
+ * whole map, so even a number shut into a corner finds a place of its own.
+ */
+const REACH = {
+  step: 3,
+  numSteps: Math.ceil((AREA_MAP.size * Math.SQRT2) / 3),
+};
 /** Above, right, left and below come before the directions in between. */
 const QUARTERS = [-1, 0, 2, 1];
 const DIRECTIONS = [0, 1, -1, 2, -2, 3, -3, 4].flatMap((sixteenth) => {
