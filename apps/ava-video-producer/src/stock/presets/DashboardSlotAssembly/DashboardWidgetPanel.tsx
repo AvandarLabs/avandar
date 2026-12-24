@@ -1,8 +1,10 @@
+import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DashboardWidgetContent } from "./DashboardWidgetContent";
+import { getDashboardWidgetTextBox } from "./getDashboardWidgetTextBox";
 import {
   FEATURE_CONTACT,
   getWidgetRectFromInput,
@@ -18,7 +20,10 @@ type WidgetPanelStyle = {
   strokeWidth: number;
 };
 type WidgetPanelGeometry = {
-  panel: Omit<ReturnType<typeof getWidgetRectFromInput>, "minimumHeight"> &
+  panel: Omit<
+    ReturnType<typeof getWidgetRectFromInput>,
+    "minimumHeight" | "progress"
+  > &
     WidgetPanelStyle;
   title: WidgetTitle;
   content: WidgetContent;
@@ -73,6 +78,48 @@ function _getPanelBox(panel: WidgetPanelGeometry["panel"]): TextFitContainer {
   };
 }
 
+type GetSizedPanelOptions = {
+  panel: WidgetPanelGeometry["panel"];
+  minimumHeight: number;
+  progress: number;
+  title: WidgetTitle;
+  content: WidgetContent;
+  data: GetWidgetPanelGeometryOptions["tokens"]["text"]["graphic"]["data"];
+};
+
+function _getSizedPanel({
+  panel,
+  minimumHeight,
+  progress,
+  title,
+  content,
+  data,
+}: Readonly<GetSizedPanelOptions>): Pick<
+  WidgetPanelGeometry,
+  "panel" | "container" | "title" | "content"
+> {
+  const container = getDashboardWidgetTextBox({
+    full: _getPanelBox(panel),
+    minimumHeight,
+    title,
+    content,
+    data,
+  });
+  return {
+    panel: {
+      ...panel,
+      height: Motion.mix({
+        t: progress,
+        from: container.height,
+        to: panel.height,
+      }),
+    },
+    container,
+    title,
+    content,
+  };
+}
+
 /** Samples the authored widget panel geometry. */
 function _getWidgetPanelGeometry({
   widget,
@@ -83,7 +130,7 @@ function _getWidgetPanelGeometry({
   scales,
   motion,
 }: Readonly<GetWidgetPanelGeometryOptions>): WidgetPanelGeometry {
-  const { minimumHeight, ...rect } = getWidgetRectFromInput({
+  const { minimumHeight, progress, ...rect } = getWidgetRectFromInput({
     input,
     widgetId: widget.id,
     frame,
@@ -100,16 +147,22 @@ function _getWidgetPanelGeometry({
       accent,
     }),
   };
+  const title = _createWidgetTitleFromGeometry({ widget, rect, compact });
+  const content = _createWidgetContentFromGeometry({
+    widget,
+    rect,
+    compact,
+    accent,
+  });
   return {
-    panel,
-    title: _createWidgetTitleFromGeometry({ widget, rect, compact }),
-    content: _createWidgetContentFromGeometry({
-      widget,
-      rect,
-      compact,
-      accent,
+    ..._getSizedPanel({
+      panel,
+      minimumHeight,
+      progress,
+      title,
+      content,
+      data: tokens.text.graphic.data,
     }),
-    container: _getPanelBox({ ...panel, height: minimumHeight }),
     hasRoughBox: Boolean(tokens.sketch.box.roughness),
   };
 }

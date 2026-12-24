@@ -1,5 +1,4 @@
 import { propEq, propNotEq } from "@avandar/utils";
-import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./DashboardSlotAssembly.schema";
@@ -48,7 +47,7 @@ export function getWidgetSlotFromInput({
   const width = (912 - 8 * (numSupporting - 1)) / numSupporting;
   return { x: 24 + position * (width + 8), y: 342, width, height: 234 };
 }
-/** Each panel expands inside its own reservation with a fixed text anchor. */
+/** Reservation, preferred compact height and expansion progress for a panel. */
 export function getWidgetRectFromInput({
   input,
   widgetId,
@@ -56,6 +55,7 @@ export function getWidgetRectFromInput({
   motion,
 }: Readonly<GetWidgetRectFromInputArguments>): Rect & {
   minimumHeight: number;
+  progress: number;
 } {
   const slot = getWidgetSlotFromInput({ input, widgetId });
   const featured = widgetId === input.featuredWidgetId;
@@ -83,6 +83,6 @@ export function getWidgetRectFromInput({
   return {
     ...slot,
     minimumHeight,
-    height: Motion.mix({ t: progress, from: minimumHeight, to: slot.height }),
+    progress,
   };
 }
