@@ -616,7 +616,7 @@ msgstr "隐藏无法加载的数据集"
 msgid "Join key"
 msgstr "连接键"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a bar chart."
 msgstr "已将“{prompt}”作为柱状图添加到您的仪表板。"
 
@@ -2443,7 +2443,7 @@ msgid "Use an existing target value"
 msgstr "使用现有目标值"
 
 #. placeholder {0}: listBlock.items.length
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
 "{Added a list with # items to your dashboard.}}"
 msgstr "{0, plural, one {已将包含 # 个项目的列表添加到您的仪表板。} other {已将包含 # "
@@ -3267,7 +3267,7 @@ msgstr "选择一个 {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" 现在在您的工作区中。"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as an area chart."
 msgstr "已将“{prompt}”作为面积图添加到您的仪表板。"
 
@@ -3420,7 +3420,7 @@ msgid "Week of {day}"
 msgstr "{day}当周"
 
 #. placeholder {0}: calloutBlock.title
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a callout: \"{0}\"."
 msgstr "已添加标注：“{0}”。"
 
@@ -7902,7 +7902,7 @@ msgid "The title field keeps one value."
 msgstr "标题字段只保留一个值。"
 
 #. placeholder {0}: headingBlock.text
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a heading: \"{0}\"."
 msgstr "已添加标题：“{0}”。"
 
@@ -7985,7 +7985,7 @@ msgstr "发送"
 msgid "Generated SQL assumptions"
 msgstr "生成的 SQL 假设"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "已将“{prompt}”作为折线图添加到您的仪表板。"
 
@@ -10195,7 +10195,7 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {您看不到的地图} other {您看不到的 # 张地图}}"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
 msgstr "已将“{prompt}”作为表格添加到您的仪表板。"
 
@@ -10347,7 +10347,7 @@ msgstr "通过探索您的工作区或上传您的第一个数据集开始。"
 msgid "Geometry support unavailable"
 msgstr "几何功能不可用"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a divider to your dashboard."
 msgstr "已将分隔线添加到您的仪表板。"
 
@@ -10491,7 +10491,7 @@ msgstr "未映射的行仍会计入此图层的总数，仅从地图中排除。
 msgid "Get an average of the values"
 msgstr "获取值的平均值"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a table to your dashboard."
 msgstr "已将表格添加到您的仪表板。"
 
@@ -11446,7 +11446,7 @@ msgstr "此数据集较大，因此我们应用了 100 行限制。您可以随�
 msgid "Pick the code list this entry uses."
 msgstr "选择此条目使用的代码列表。"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
 msgstr "已将“{prompt}”作为散点图添加到您的仪表板。"
 
@@ -12792,7 +12792,7 @@ msgstr "无法删除字典。请重试或联系支持团队。"
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "其图表只能查看所绘制图表中的行"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a paragraph to your dashboard."
 msgstr "已将段落添加到您的仪表板。"
 
@@ -13013,7 +13013,7 @@ msgid "Switch Workspace"
 msgstr "切换工作区"
 
 #. placeholder {0}: cardBlock.title
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a card: \"{0}\"."
 msgstr "已添加卡片：“{0}”。"
 
@@ -13035,7 +13035,7 @@ msgstr "{layerName}中的 {totalCount, plural, one {# 个要素} other {# 个要
 msgid "Admin"
 msgstr "管理员"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a code block to your dashboard."
 msgstr "已将代码块添加到您的仪表板。"
 
@@ -14585,7 +14585,7 @@ msgstr "顶部"
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "未将 {dictionaryName} 重新应用于 {datasetName}。请重试。"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a quote to your dashboard."
 msgstr "已将引用添加到您的仪表板。"
 
@@ -15040,7 +15040,7 @@ msgstr "选择数值列以绘制此图表。"
 msgid "Entry name"
 msgstr "条目名称"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
 msgstr "已将“{prompt}”作为饼图添加到您的仪表板。"
 

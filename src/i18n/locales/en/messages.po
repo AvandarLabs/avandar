@@ -639,7 +639,7 @@ msgstr "Hide datasets that can't be loaded"
 msgid "Join key"
 msgstr "Join key"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a bar chart."
 msgstr "Added \"{prompt}\" to your dashboard as a bar chart."
 
@@ -2521,7 +2521,7 @@ msgid "Use an existing target value"
 msgstr "Use an existing target value"
 
 #. placeholder {0}: listBlock.items.length
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
 "{Added a list with # items to your dashboard.}}"
 msgstr "{0, plural, one {Added a list with # item to your dashboard.} other "
@@ -3368,7 +3368,7 @@ msgstr "Select a {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" is now in your workspace."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as an area chart."
 msgstr "Added \"{prompt}\" to your dashboard as an area chart."
 
@@ -3525,7 +3525,7 @@ msgid "Week of {day}"
 msgstr "Week of {day}"
 
 #. placeholder {0}: calloutBlock.title
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a callout: \"{0}\"."
 msgstr "Added a callout: \"{0}\"."
 
@@ -8144,7 +8144,7 @@ msgid "The title field keeps one value."
 msgstr "The title field keeps one value."
 
 #. placeholder {0}: headingBlock.text
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a heading: \"{0}\"."
 msgstr "Added a heading: \"{0}\"."
 
@@ -8232,7 +8232,7 @@ msgstr "Send"
 msgid "Generated SQL assumptions"
 msgstr "Generated SQL assumptions"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a line chart."
 msgstr "Added \"{prompt}\" to your dashboard as a line chart."
 
@@ -10504,7 +10504,7 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 msgstr "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a table."
 msgstr "Added \"{prompt}\" to your dashboard as a table."
 
@@ -10660,7 +10660,7 @@ msgstr "Get started by exploring your workspace or uploading your first "
 msgid "Geometry support unavailable"
 msgstr "Geometry support unavailable"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a divider to your dashboard."
 msgstr "Added a divider to your dashboard."
 
@@ -10806,7 +10806,7 @@ msgstr "Unmapped rows are still counted in this layer's totals. They are "
 msgid "Get an average of the values"
 msgstr "Get an average of the values"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a table to your dashboard."
 msgstr "Added a table to your dashboard."
 
@@ -11792,7 +11792,7 @@ msgstr "This dataset is large, so we applied a 100-row limit. You can change it 
 msgid "Pick the code list this entry uses."
 msgstr "Pick the code list this entry uses."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
 msgstr "Added \"{prompt}\" to your dashboard as a scatter plot."
 
@@ -13189,7 +13189,7 @@ msgstr "The dictionary could not be deleted. Please try again or reach out to "
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "Its charts see only the rows of the chart they draw"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a paragraph to your dashboard."
 msgstr "Added a paragraph to your dashboard."
 
@@ -13412,7 +13412,7 @@ msgid "Switch Workspace"
 msgstr "Switch Workspace"
 
 #. placeholder {0}: cardBlock.title
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a card: \"{0}\"."
 msgstr "Added a card: \"{0}\"."
 
@@ -13434,7 +13434,7 @@ msgstr "{totalCount, plural, one {# feature} other {# features}} in {layerName}"
 msgid "Admin"
 msgstr "Admin"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a code block to your dashboard."
 msgstr "Added a code block to your dashboard."
 
@@ -15031,7 +15031,7 @@ msgstr "Top"
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added a quote to your dashboard."
 msgstr "Added a quote to your dashboard."
 
@@ -15509,7 +15509,7 @@ msgstr "Choose a value column to draw this chart."
 msgid "Entry name"
 msgstr "Entry name"
 
-#: src/components/ChatPanel/copy/dashboardBlockAddedMessage/dashboardBlockAddedMessage.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added \"{prompt}\" to your dashboard as a pie chart."
 msgstr "Added \"{prompt}\" to your dashboard as a pie chart."
 

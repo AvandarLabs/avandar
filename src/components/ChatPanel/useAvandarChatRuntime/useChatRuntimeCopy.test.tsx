@@ -1,5 +1,8 @@
 import { constant } from "@avandar/utils";
 import { setupI18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { renderHook } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { messages as arabicMessages } from "@/i18n/locales/ar/messages";
 import { messages as englishMessages } from "@/i18n/locales/en/messages";
@@ -9,12 +12,26 @@ import { messages as portugueseMessages } from "@/i18n/locales/pt/messages";
 import { messages as swahiliMessages } from "@/i18n/locales/sw/messages";
 import { messages as simplifiedChineseMessages } from "@/i18n/locales/zh-Hans/messages";
 import { messages as traditionalChineseMessages } from "@/i18n/locales/zh-Hant/messages";
-import { dashboardBlockAddedMessage } from "./dashboardBlockAddedMessage";
+import { useChatRuntimeCopy } from "./useChatRuntimeCopy";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { I18n } from "@lingui/core";
+import type { ReactNode } from "react";
 
 const i18n = setupI18n({ locale: "en", messages: { en: englishMessages } });
 
-describe("dashboardBlockAddedMessage", () => {
+/** Formats a confirmation through the hook, as the chat runtime does. */
+function _formatWithHook(
+  options: Readonly<{ i18n: I18n; block: ChatGeneratedDashboardBlock }>,
+): string {
+  const { result } = renderHook(useChatRuntimeCopy, {
+    wrapper: ({ children }: { children: ReactNode }) => {
+      return createElement(I18nProvider, { i18n: options.i18n }, children);
+    },
+  });
+  return result.current.copy.formatDashboardBlockAdded(options.block);
+}
+
+describe("useChatRuntimeCopy formatDashboardBlockAdded", () => {
   it.each([
     ["ar", arabicMessages],
     ["es", spanishMessages],
@@ -30,7 +47,7 @@ describe("dashboardBlockAddedMessage", () => {
         locale,
         messages: { [locale]: messages },
       });
-      const result = dashboardBlockAddedMessage({
+      const result = _formatWithHook({
         i18n: localized,
         block: { kind: "CalloutBlock", title: "Example", body: "Body" },
       });
@@ -46,7 +63,7 @@ describe("dashboardBlockAddedMessage", () => {
       messages: { "zh-Hant": traditionalChineseMessages },
     });
     expect(
-      dashboardBlockAddedMessage({
+      _formatWithHook({
         i18n: chinese,
         block: { kind: "CalloutBlock", title: "Test", body: "Body" },
       }),
@@ -86,7 +103,7 @@ describe("dashboardBlockAddedMessage", () => {
         messages: { ar: arabicMessages },
       });
       expect(
-        dashboardBlockAddedMessage({
+        _formatWithHook({
           i18n: arabic,
           block: {
             kind: "ListBlock",
@@ -103,7 +120,7 @@ describe("dashboardBlockAddedMessage", () => {
       messages: { es: spanishMessages },
     });
     expect(
-      dashboardBlockAddedMessage({
+      _formatWithHook({
         i18n: spanish,
         block: {
           kind: "DataViz",
@@ -126,7 +143,7 @@ describe("dashboardBlockAddedMessage", () => {
     "names %s as %s in the English DataViz confirmation",
     (vizType, label) => {
       expect(
-        dashboardBlockAddedMessage({
+        _formatWithHook({
           i18n,
           block: {
             kind: "DataViz",
@@ -197,7 +214,7 @@ describe("dashboardBlockAddedMessage", () => {
   }>)(
     "returns the expected English confirmation for $caseName",
     ({ block, expected }) => {
-      expect(dashboardBlockAddedMessage({ i18n, block })).toBe(expected);
+      expect(_formatWithHook({ i18n, block })).toBe(expected);
     },
   );
 });
