@@ -104,10 +104,8 @@ function _assertBarsKeepTheirGround({
 THEMES.forEach((extreme) => {
   Object.entries(BAR_RACE_INPUTS).forEach(([name, input]) => {
     test(`each bar of ${name} keeps a stripe of its own under ${extreme.name}`, () => {
-      [
-        ...getFrames({ from: 52, to: 116, step: 1 }),
-        ...getFrames({ from: 76.25, to: 91.75, step: 0.25 }),
-      ].forEach((frame) => {
+      // Two rows can meet between any two whole frames.
+      getFrames({ from: 52, to: 116, step: 0.25 }).forEach((frame) => {
         const markup = renderBarRace({ frame, input, extreme });
         const bars = getBarInk(getElementFromMarkup(markup));
         _assertBarsKeepTheirGround({ bars, at: `${name} f${frame}` });
