@@ -3,8 +3,8 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 import type { ChipSide } from "./getChipSides";
 import type { GlobePlace } from "./getGlobePlaces";
 
-/** The frames of the one accent, after the globe has come to a stop. */
-const LENGTH = 11;
+/** The frames all accents share, after the globe has come to a stop. */
+const WINDOW = 11;
 const LONGEST_FADE = 3;
 
 type GetCaseAccentsOptions = {
@@ -16,29 +16,37 @@ type GetCaseAccentsOptions = {
   motion: Pick<VideoMotion, "chip" | "reveal" | "exit">;
 };
 
-/** How strong the accent is at one frame. */
+/** How strong an accent is at one frame of its beat. */
 function _getStrength({
   frame,
-  sweepEnd,
+  before,
+  length,
   motion,
 }: Readonly<
-  Pick<GetCaseAccentsOptions, "frame" | "sweepEnd" | "motion">
+  Pick<GetCaseAccentsOptions, "frame" | "motion"> & {
+    /** The last frame before the beat. */
+    before: number;
+    /** How many frames it lasts. */
+    length: number;
+  }
 >): number {
-  const end = sweepEnd + LENGTH;
   // Between two frames nothing of it shows early either.
-  if (frame < sweepEnd + 1 || frame > end) {
+  if (frame < before + 1 || frame > before + length) {
     return 0;
   }
+  // A short beat fades faster, so that it still reaches its full strength.
+  const longestFade = Math.min(LONGEST_FADE, Math.ceil(length / 3));
   const rise = getSteadyProgress({
     frame,
-    from: sweepEnd,
-    to: sweepEnd + Math.min(motion.chip, LONGEST_FADE),
+    from: before,
+    to: before + Math.min(motion.chip, longestFade),
     easing: motion.reveal.easing,
   });
+  const end = before + length + 1;
   const fall = getSteadyProgress({
     frame,
-    from: end + 1 - Math.min(motion.exit.duration, LONGEST_FADE),
-    to: end + 1,
+    from: end - Math.min(motion.exit.duration, longestFade),
+    to: end,
     easing: motion.exit.easing,
   });
   return rise * (1 - fall);
@@ -47,8 +55,9 @@ function _getStrength({
 /**
  * How strongly each case is accented at one frame, in list order. Once the
  * globe is still, the first case that has come into view is marked together
- * with its row. So are the cases without room for a chip, at the same time,
- * because nothing else ties their mark to their row. Read by `useGlobeCases`.
+ * with its row. So is every case without room for a chip, because nothing else
+ * ties its mark to its row. They take turns down the list, one at a time, and
+ * share the frames that a single accent has. Read by `useGlobeCases`.
  */
 export function getCaseAccents({
   opening,
@@ -61,9 +70,19 @@ export function getCaseAccents({
   const arrival = final.findIndex(({ isFront }, index) => {
     return isFront && !opening[index].isFront;
   });
-  const strength = _getStrength({ frame, sweepEnd, motion });
-  return final.map(({ isFront }, index) => {
-    const isAccented = index === arrival || (isFront && !finalSides[index]);
-    return isAccented ? strength : 0;
+  const accented = final.flatMap(({ isFront }, index) => {
+    return index === arrival || (isFront && !finalSides[index]) ? [index] : [];
+  });
+  const length = Math.floor(WINDOW / accented.length);
+  return final.map((_place, index) => {
+    const turn = accented.indexOf(index);
+    return turn < 0
+      ? 0
+      : _getStrength({
+          frame,
+          before: sweepEnd + turn * length,
+          length,
+          motion,
+        });
   });
 }

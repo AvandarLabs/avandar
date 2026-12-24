@@ -250,19 +250,17 @@ test("a case without room for a chip is accented with its row instead", () => {
     return !chips.includes(id);
   });
   assert.ok(withoutChip.length > 0, "The input must crowd out a chip");
-  Array.from({ length: 11 }, (_, index) => {
-    return 109 + index;
-  }).forEach((frame) => {
-    const ids = getDataValues(draw({ frame, input }), "data-accented");
-    withoutChip.forEach((id) => {
-      // Its mark and its row.
-      assert.equal(
-        ids.filter((other) => {
-          return other === id;
-        }).length,
-        2,
-        `f${frame}: ${id}`,
-      );
+  const beats = Array.from({ length: 11 }, (_, index) => {
+    return getDataValues(draw({ frame: 109 + index, input }), "data-accented");
+  });
+  withoutChip.forEach((id) => {
+    const own = beats.filter((ids) => {
+      return ids.includes(id);
+    });
+    assert.ok(own.length > 0, id);
+    own.forEach((ids) => {
+      // Its mark and its row, and nothing else.
+      assert.deepEqual(ids, [id, id]);
     });
   });
 });

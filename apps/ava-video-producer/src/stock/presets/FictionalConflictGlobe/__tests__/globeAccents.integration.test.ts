@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getCaseAccents } from "../getCaseAccents";
 import { getGlobeSweep } from "../getGlobeSweep";
 import {
   getDataValues,
@@ -63,13 +64,14 @@ test("accents wait for a still globe and leave a calm hold in any theme", () => 
   });
 });
 
-test("cases without a chip are accented in the one window with the rest", () => {
+test("each match without a chip has a beat of its own in the one window", () => {
   const input = { ...GLOBE_INPUTS.crowdedLimb, showGraticule: false };
   TIMING_THEMES.forEach((themeName) => {
     const { end } = getGlobeSweep({
       longitudeSweep: input.longitudeSweep,
       motion: globeStage.getMotion(themeName),
     });
+    const where = `${themeName}, still at f${end}`;
     const accented = Array.from({ length: 160 }, (_, quarter) => {
       const frame = end + quarter / 4;
       const markup = draw({ frame, input, themeName });
@@ -77,14 +79,73 @@ test("cases without a chip are accented in the one window with the rest", () => 
     }).filter(({ ids }) => {
       return ids.length > 0;
     });
-    const where = `${themeName}, still at f${end}`;
+    accented.forEach(({ frame, ids }) => {
+      assert.equal(new Set(ids).size, 1, `${where} f${frame}: ${ids}`);
+      // The mark and the row at least, and the chip of a case that has one.
+      assert.ok(ids.length >= 2, `${where} f${frame}: ${ids}`);
+    });
+    const beats = accented
+      .map(({ ids: [id] }) => {
+        return id;
+      })
+      .filter((id, index, ids) => {
+        return id !== ids[index - 1];
+      });
+    assert.deepEqual(beats, ["case-1", "case-2"], where);
     assert.equal(accented[0].frame, end + 1, where);
     const last = accented[accented.length - 1].frame;
     assert.ok(last <= end + 11, `${where}: f${last}`);
-    // More than one case has no chip here, and all of them light up as one.
-    assert.ok(new Set(accented[0].ids).size > 1, where);
-    accented.forEach(({ frame, ids }) => {
-      assert.deepEqual(ids, accented[0].ids, `${where} f${frame}`);
+  });
+});
+
+test("up to four beats follow each other down the list at full strength", () => {
+  const place = { x: 0, y: 0 };
+  const [off, front] = [false, true].map((isFront) => {
+    return { ...place, isFront };
+  });
+  TIMING_THEMES.forEach((themeName) => {
+    [1, 2, 3, 4].forEach((numCases) => {
+      const read = (frame: number) => {
+        return getCaseAccents({
+          opening: Array(numCases).fill(off),
+          final: Array(numCases).fill(front),
+          finalSides: Array(numCases).fill(undefined),
+          sweepEnd: 108,
+          frame,
+          motion: globeStage.getMotion(themeName),
+        });
+      };
+      const where = `${themeName}, ${numCases} cases`;
+      const strengths = Array.from({ length: 180 }, (_, quarter) => {
+        return read(105 + quarter / 4);
+      });
+      strengths.forEach((frame, quarter) => {
+        const numLit = frame.filter(Boolean).length;
+        assert.ok(numLit <= 1, `${where} f${105 + quarter / 4}: ${frame}`);
+      });
+      const peaks = Array.from({ length: numCases }, (_, index) => {
+        const lit = Array.from({ length: 11 }, (_frame, offset) => {
+          return { frame: 109 + offset, value: read(109 + offset)[index] };
+        }).filter(({ value }) => {
+          return value > 0;
+        });
+        assert.ok(lit.length >= 2, `${where}: ${index + 1} is lit too briefly`);
+        const peak = lit.reduce((best, sample) => {
+          return sample.value > best.value ? sample : best;
+        });
+        assert.ok(peak.value > 0.95, `${where}: ${index + 1} ${peak.value}`);
+        return peak.frame;
+      });
+      assert.deepEqual(
+        peaks,
+        [...peaks].sort((one, other) => {
+          return one - other;
+        }),
+        where,
+      );
+      [119.25, 120, 125, 130].forEach((frame) => {
+        assert.deepEqual(read(frame), Array(numCases).fill(0), where);
+      });
     });
   });
 });
