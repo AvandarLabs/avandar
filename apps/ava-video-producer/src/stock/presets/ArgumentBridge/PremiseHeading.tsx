@@ -1,44 +1,25 @@
-import { Motion } from "../../../motion";
-import { FitText } from "../../primitives/FitText/FitText";
-import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./ArgumentBridge.schema";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { REASONS_CUE, REASONS_READ_BY } from "./argumentSchedule";
+import { getCueOpacity } from "./getCueOpacity";
+import { PlacedText } from "./PlacedText";
+import type { PlacedLabel } from "./useArgumentLayout";
 import type { ReactNode } from "react";
 
-/** Complete authored reasons and conclusion. */
-export type ParentProps = GraphicProps & {
-  input: Input;
-};
+type Props = { frame: number; label: PlacedLabel };
 
-type Props = {
-  frame: Readonly<ParentProps>["frame"];
-  input: Readonly<ParentProps>["input"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
-/** Renders the premise heading in authored paint order. */
-export function PremiseHeading(options: Readonly<Props>): ReactNode {
+/** What the reasons have in common, in a strip of its own under the cards. */
+export function PremiseHeading({ frame, label }: Readonly<Props>): ReactNode {
+  const { reveal } = GraphicThemeHooks.useGraphicMotion();
   return (
     <g
-      opacity={Motion.ramp({
-        frame: options.frame,
-        at: 12,
-        dur: options.motion.hero,
-        easing: options.motion.reveal.easing,
+      opacity={getCueOpacity({
+        frame,
+        cue: REASONS_CUE,
+        fullBy: REASONS_READ_BY,
+        step: reveal,
       })}
     >
-      <FitText
-        fit={{ slotId: "premiseHeading", fieldPath: ["premiseHeading"] }}
-        text={options.input.premiseHeading}
-        x={480}
-        y={54}
-        width={840}
-        fontSize={18}
-        maxLines={3}
-        anchor="middle"
-        breakLongWords
-        normalizeWhitespace
-      />
+      <PlacedText label={label} />
     </g>
   );
 }
