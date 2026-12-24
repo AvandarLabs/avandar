@@ -1,8 +1,8 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AccentedBox } from "./AccentedBox";
 import { getLocalCopyBoundsWithinCanvas } from "./getLocalCopyBoundsWithinCanvas";
 import { getPeelbackScheduleFromMotion } from "./getPeelbackScheduleFromMotion";
+import { OneLineLabel } from "./OneLineLabel";
 import { usePeelbackOpacity } from "./usePeelbackOpacity";
 import type { ReactNode } from "react";
 
@@ -13,6 +13,7 @@ type Props = {
   origin: { x: number; y: number };
 };
 
+const LABEL_SIZE = 12;
 const TAB = { x: 16, y: 220, width: 384, height: 30 };
 
 /**
@@ -43,20 +44,17 @@ export function CitationTab({
         accent={accent}
         accentOpacity={getOpacity(others)}
       />
-      <FitText
+      <OneLineLabel
         text={label}
         x={32}
         y={242}
         width={352}
-        fontSize={12}
-        maxLines={1}
+        fontSize={LABEL_SIZE}
         fit={{
           slotId: "citationLabel",
           fieldPath: ["citationLabel"],
           bounds: getLocalCopyBoundsWithinCanvas(inside, origin),
         }}
-        breakLongWords
-        normalizeWhitespace
         color={tokens.color.textMuted}
       />
     </g>

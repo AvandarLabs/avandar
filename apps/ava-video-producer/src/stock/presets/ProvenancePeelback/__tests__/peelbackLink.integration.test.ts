@@ -7,7 +7,7 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
   getInk,
-  getNames,
+  getLineBoxes,
   getSelectedIndex,
   INPUT_NAMES,
   INPUTS,
@@ -16,6 +16,8 @@ import {
   type InputName,
 } from "./peelbackStage";
 
+/** How far letters of 14 units hang under their baseline. */
+const TAIL = 3;
 const LINK = "data-citation-link";
 const UNDERLINE = "data-citation-underline";
 const PASSAGE_MARK = "data-passage-mark";
@@ -67,7 +69,7 @@ test("without an excerpt the link ends at the heading or the sheet's edge", () =
 
 themeNames.forEach((themeName) => {
   test(`the link crosses no border and no words under ${themeName}`, () => {
-    getNames(themeName).forEach((name) => {
+    INPUT_NAMES.forEach((name) => {
       [60, 79, 92, 93.25, 99, 112, 123, 150].forEach((frame) => {
         const read = readFrame({ name, frame, themeName });
         const { ink, claim, sheets, claimTexts, sourceTexts } = read;
@@ -80,9 +82,15 @@ themeNames.forEach((themeName) => {
             assert.equal(getOverlap(link, text), undefined, place);
           });
         });
-        getInk({ ink, name: PASSAGE_MARK }).forEach((mark) => {
-          sourceTexts.forEach((text) => {
-            assert.equal(getOverlap(mark, text), undefined, place);
+        const ownMarks = [PASSAGE_MARK, UNDERLINE].flatMap((data) => {
+          return getInk({ ink, name: data });
+        });
+        // A hand-drawn line may touch what hangs under the letters.
+        const slack = /rough|wildest/.test(themeName) ? TAIL : 0;
+        ownMarks.forEach((mark) => {
+          sourceTexts.flatMap(getLineBoxes).forEach((line) => {
+            const letters = { ...line, bottom: line.bottom - slack };
+            assert.equal(getOverlap(mark, letters), undefined, place);
           });
         });
       });
@@ -92,7 +100,7 @@ themeNames.forEach((themeName) => {
 
 themeNames.forEach((themeName) => {
   test(`a heading on two lines stays clear of what follows it under ${themeName}`, () => {
-    getNames(themeName).forEach((name) => {
+    INPUT_NAMES.forEach((name) => {
       const { sourceTexts, claimTexts } = readFrame({
         name,
         frame: 150,

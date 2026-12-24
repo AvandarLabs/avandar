@@ -1,10 +1,10 @@
-import { FitText } from "../../../primitives/FitText/FitText";
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { CitationUnderline } from "../CitationUnderline";
+import { OneLineLabel } from "../OneLineLabel";
 import { PassageMark } from "../PassageMark";
 import { usePeelbackOpacity } from "../usePeelbackOpacity";
-import { useMeasuredCitationExcerpt } from "./useMeasuredCitationExcerpt";
+import { useExcerptLayout } from "./useExcerptLayout";
 import { useSourcePassageCopyPresentation } from "./useSourcePassageCopyPresentation";
 import type { PeelbackSchedule } from "../getPeelbackScheduleFromMotion";
 import type { Input } from "../ProvenancePeelback.schema";
@@ -29,20 +29,13 @@ type Props = {
 export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
   const { source, selected, frame, accent, sheet } = props;
   const { title, locator, excerpt } = useSourcePassageCopyPresentation(props);
-  const fitted = useMeasuredCitationExcerpt(excerpt, selected);
+  const fitted = useExcerptLayout({ excerpt, isCited: selected });
   const { getOpacity, isDrawn } = usePeelbackOpacity(frame);
   const { schedule } = props;
   const words = [
     { name: "title", copy: <LabelInRoom {...title} /> },
-    { name: "locator", copy: locator && <FitText {...locator} /> },
-    {
-      name: "excerpt",
-      copy: selected ? (
-        <PaintedFitText fitted={fitted} />
-      ) : (
-        <FitText {...excerpt} />
-      ),
-    },
+    { name: "locator", copy: locator && <OneLineLabel {...locator} /> },
+    { name: "excerpt", copy: <PaintedFitText fitted={fitted} /> },
   ] as const;
   return (
     <>
@@ -59,7 +52,7 @@ export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
       {selected ? (
         <PassageMark source={source} frame={frame} accent={accent} />
       ) : undefined}
-      {fitted ? (
+      {selected && fitted ? (
         <CitationUnderline
           source={source}
           fitted={fitted}

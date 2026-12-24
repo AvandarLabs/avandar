@@ -3,6 +3,7 @@ import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import {
   getPaintedInkFromMarkup,
   type Box,
@@ -59,6 +60,7 @@ const STAGE = makePresetStage<Input>({
   Preset: ProvenancePeelback,
   inputSchema,
   themes: [
+    ...makeStockTextExtremes({ fontSizeSteps: ["3xs"] }),
     makeClassicTheme({
       name: "tempo-0-together",
       semantic: { motion: { tempo: 0, staggerScale: 0 } },
@@ -232,14 +234,16 @@ export function getInk({
   });
 }
 
-/** The inputs a theme can draw: measured letters far apart need short words. */
-export function getNames(themeName: string): InputName[] {
-  return INPUT_NAMES.filter((name) => {
-    return (
-      themeName !== "widest-tracking-inter-studio" ||
-      !/three/.test(name) ||
-      name === "fan of three"
-    );
+/** The room each line's letters take, for what stands between two lines. */
+export function getLineBoxes(text: Readonly<DrawnText>): Box[] {
+  const { fontSize, left, right, lines } = text;
+  return lines.map(({ baselineY = Number.NaN }) => {
+    return {
+      left,
+      right,
+      top: baselineY - 0.785 * fontSize,
+      bottom: baselineY + 0.21 * fontSize,
+    };
   });
 }
 

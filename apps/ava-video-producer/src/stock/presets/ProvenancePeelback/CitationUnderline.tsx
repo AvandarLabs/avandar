@@ -1,6 +1,7 @@
 import { getTextBoundsFromRun } from "../../../textMetrics/getTextBoundsFromRun";
+import { getLetterSpacingFromTypeStyle } from "../../graphics-common/getLetterSpacingFromTypeStyle";
+import { getLineAdvancesFromLayout } from "../../primitives/LabelInRoom/getLineAdvancesFromLayout";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCitationTargetFromSource } from "./getCitationTargetFromSource";
 import { getPeelbackScheduleFromMotion } from "./getPeelbackScheduleFromMotion";
@@ -15,17 +16,19 @@ type Props = {
   frame: number;
   accent: string;
 };
+
+/** The thickest line that fits between the letters over and under it. */
+const MAX_STROKE = 2;
+
 function _getFirstLineWidth(fitted: StockTextLayout): number {
   /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
      The Classic underline is as long as the frozen width estimate. */
   if (fitted.profile === "classic") {
-    return Math.min(
-      fitted.slot.width,
-      getConservativeWidthFromText({
-        text: fitted.lines[0] ?? "",
-        fontSize: fitted.slot.fontSize,
-      }),
-    );
+    const { role, fontSize, width } = fitted.slot;
+    const [line] = getLineAdvancesFromLayout(fitted);
+    const spacing = getLetterSpacingFromTypeStyle({ style: role, fontSize });
+    const spaced = line.width + (spacing ?? 0) * (line.numLetters - 1);
+    return Math.min(width, spaced);
   }
   const firstLine = fitted.layout.lines[0];
   return firstLine?.run.graphemes.length
@@ -63,7 +66,7 @@ export function CitationUnderline({
       profile={tokens.sketch.shape}
       data-citation-underline={source.id}
       stroke={accent}
-      strokeWidth={scales.stroke(tokens.stroke.hairline)}
+      strokeWidth={Math.min(scales.stroke(tokens.stroke.hairline), MAX_STROKE)}
       opacity={getOpacity(underline)}
     />
   ) : undefined;
