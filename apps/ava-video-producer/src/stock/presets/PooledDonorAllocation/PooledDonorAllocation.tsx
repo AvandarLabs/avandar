@@ -1,70 +1,65 @@
 import { propEq } from "@avandar/utils";
+import { useMemo } from "react";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AllocationCoordinator } from "./AllocationCoordinator/AllocationCoordinator";
-import { DonorToken } from "./DonorToken/DonorToken";
-import { DonorTray } from "./DonorTray/DonorTray";
+import { DonorTokens } from "./DonorToken/DonorTokens";
+import { DonorTrays } from "./DonorTray/DonorTrays";
+import { FundingRequests } from "./FundingEnvelope/FundingRequests";
 import { FundingLabels } from "./FundingLabels/FundingLabels";
-import { FundingPool } from "./FundingPool";
-import { FundingRequests } from "./FundingRequests";
-import { getAllocationTokensFromInputAndFrame } from "./getAllocationTokensFromInputAndFrame";
+import { FundingLegend } from "./FundingLegend/FundingLegend";
+import { useFundingLook } from "./fundingLook/useFundingLook";
+import { getFundingPlan } from "./fundingPlan/getFundingPlan";
+import { FundingPool } from "./FundingPool/FundingPool";
+import { getFundingSceneFromPlan } from "./fundingScene/getFundingSceneFromPlan";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PooledDonorAllocation.schema";
 import type { ReactNode } from "react";
+
 /** Complete authored funding input and shared frame controls. */
 export type Props = GraphicProps & { input: Input };
-/** Each authored donor keeps its original tray identity and ordinal. */
-function _getDonorTraysFromInputAndFrame({
-  input,
-  frame,
-}: Readonly<Pick<Props, "input" | "frame">>): ReactNode {
-  return input.contributions.map((donor, donorIndex) => {
-    return (
-      <DonorTray
-        key={donor.id}
-        input={input}
-        frame={frame}
-        donorIndex={donorIndex}
-      />
-    );
-  });
-}
 
-/** Attributed credits pool, then move only into their configured requests. */
+/**
+ * Donors tip their credits into a shared pool. A coordinator then takes the
+ * credits of each request from there to its envelope, one batch at a time.
+ * Every credit keeps the mark of its donor and what it is earmarked for.
+ */
 export function PooledDonorAllocation({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const tokens = getAllocationTokensFromInputAndFrame({ input, frame, motion });
+  const look = useFundingLook(accent);
+  const plan = useMemo(() => {
+    return getFundingPlan({ input, motion });
+  }, [input, motion]);
+  const scene = getFundingSceneFromPlan({ plan, frame, motion });
+  const { credits, tip, coordinator } = scene;
   return (
     <g>
-      <FundingLabels input={input} />
-      <FundingPool input={input} tokens={tokens} accent={accent} />
+      <FundingLabels input={input} columns={plan.columns} />
+      <FundingLegend labels={input.labels} look={look} />
+      <FundingPool
+        labels={input.labels}
+        numRemaining={credits.filter(propEq("owner", "pool")).length}
+        numCredits={credits.length}
+        hasTotals={input.showAllocationTotals}
+        look={look}
+      />
       <FundingRequests
         input={input}
-        tokens={tokens}
-        frame={frame}
-        accent={accent}
+        envelopes={plan.envelopes}
+        scene={scene}
+        look={look}
       />
-      {_getDonorTraysFromInputAndFrame({ input, frame })}
-      <AllocationCoordinator input={input} frame={frame} tokens={tokens} />
-      {tokens.map((token) => {
-        return (
-          <DonorToken
-            key={`${token.donorIndex}:${token.unitIndex}`}
-            token={token}
-            requestOrdinal={
-              token.donor.earmarkedRequestId === null
-                ? 0
-                : input.requests.findIndex(
-                    propEq("id", token.donor.earmarkedRequestId),
-                  ) + 1
-            }
-            accent={accent}
-          />
-        );
-      })}
+      <DonorTrays
+        contributions={input.contributions}
+        columns={plan.columns}
+        tip={tip}
+        look={look}
+      />
+      <AllocationCoordinator pose={coordinator} look={look} />
+      <DonorTokens requests={input.requests} credits={credits} look={look} />
     </g>
   );
 }

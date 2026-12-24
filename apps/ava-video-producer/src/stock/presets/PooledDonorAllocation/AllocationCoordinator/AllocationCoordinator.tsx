@@ -1,56 +1,43 @@
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getAllocationHandlingFromTokens } from "../getAllocationHandlingFromTokens";
 import { CoordinatorArm } from "./CoordinatorArm";
-import type { getAllocationTokensFromInputAndFrame } from "../getAllocationTokensFromInputAndFrame";
-import type { Input } from "../PooledDonorAllocation.schema";
+import type { FundingLook } from "../fundingLook/useFundingLook";
+import type { CoordinatorPose } from "../fundingScene/getCoordinatorFromPlan";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  frame: number;
-  tokens: ReturnType<typeof getAllocationTokensFromInputAndFrame>;
-};
-/**
- * The coordinator physically slides the clear scoop and withdraws after
- * release.
- */
+const PERSON_SIZE = 32;
+
+type Props = { pose: CoordinatorPose; look: FundingLook };
+
+/** The coordinator, who takes one batch after the other to its request. */
 export function AllocationCoordinator({
-  input,
-  frame,
-  tokens,
+  pose,
+  look,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const graphicTokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const pose = getAllocationHandlingFromTokens({
-    input,
-    frame,
-    tokens,
-    motion,
-  });
+  const { shape: profile } = GraphicThemeHooks.useGraphicTokens().sketch;
+  const { body, hand, width, height } = pose;
+  const [left, top] = [hand.x - width, hand.y - height];
   return (
     <g>
       <PersonGlyph
-        x={pose.bodyX}
-        y={pose.bodyY}
-        size={32}
+        x={body.x}
+        y={body.y}
+        size={PERSON_SIZE}
         role="facilitator"
-        color={graphicTokens.color.accentAlt}
+        color={look.coordinator}
       />
-      <CoordinatorArm pose={pose} />
+      <CoordinatorArm pose={pose} look={look} />
       <g data-allocation-scoop>
-        <SketchedShape
+        <SteadyShape
           shape={{
             kind: "path",
-            d: `M${pose.left} ${pose.top} L${pose.left} ${pose.bottom} L${pose.right} ${pose.bottom} L${pose.right} ${pose.top}`,
+            d: `M${left} ${top} L${left} ${hand.y} L${hand.x} ${hand.y} L${hand.x} ${top}`,
           }}
-          profile={graphicTokens.sketch.shape}
-          stroke={graphicTokens.color.accentAlt}
-          strokeWidth={scales.stroke(graphicTokens.stroke.outline)}
-          fill="none"
-          opacity={pose.opacity}
+          profile={profile}
+          stroke={look.coordinator}
+          strokeWidth={look.lines.bracket}
+          opacity={width > 0 ? 1 : 0}
         />
       </g>
     </g>
