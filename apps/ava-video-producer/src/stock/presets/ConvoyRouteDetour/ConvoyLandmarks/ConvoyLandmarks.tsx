@@ -1,15 +1,17 @@
+import { useMemo } from "react";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConvoyOrdinal } from "../ConvoyOrdinal";
 import { getStagePoint } from "../getConvoyPath";
+import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
 import { useConvoyStrokes } from "../useConvoyStrokes";
 import { ArrivalGate } from "./ArrivalGate";
-import type { ConvoyPoint } from "../getConvoyPath";
+import { getLandmarkPlaces } from "./getLandmarkPlaces";
+import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  /** The original road, which passes all three places. */
-  points: readonly ConvoyPoint[];
+  input: Input;
   gate: number;
   accent: string;
 };
@@ -18,26 +20,31 @@ const LANDMARKS = ["depot", "junction", "destination"] as const;
 
 /** The three places, numbered in the order of the journey like the legend. */
 export function ConvoyLandmarks({
-  points,
+  input,
   gate,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const strokes = useConvoyStrokes();
-  const places = [points[0], points[1], points[points.length - 1]].map(
+  const { fontSize } = tokens.text.graphic.value;
+  // Seeking through the graphic never moves a landmark, so they are placed
+  // once for all frames.
+  const { ordinals, keeper } = useMemo(() => {
+    return getLandmarkPlaces({ input, fontSize });
+  }, [input, fontSize]);
+  const { points } = getConvoyRouteFromRole({ input, role: "blocked" });
+  const [depot, destination] = [points[0], points[points.length - 1]].map(
     getStagePoint,
   );
-  const [depot, , destination] = places;
   return (
     <g>
-      {places.map(({ x, y }, index) => {
+      {ordinals.map(({ x, y }, index) => {
         return (
           <ConvoyOrdinal
             key={LANDMARKS[index]}
             slotId={`landmarks.${index}`}
             fieldPath={["routes"]}
-            x={x}
-            y={y + 44}
+            {...{ x, y }}
             ordinal={index + 1}
             anchor="middle"
           />
@@ -53,7 +60,7 @@ export function ConvoyLandmarks({
         stroke={tokens.color.accentAlt}
         strokeWidth={strokes.house}
       />
-      <ArrivalGate {...destination} opening={gate} accent={accent} />
+      <ArrivalGate {...{ ...destination, accent, keeper }} opening={gate} />
     </g>
   );
 }

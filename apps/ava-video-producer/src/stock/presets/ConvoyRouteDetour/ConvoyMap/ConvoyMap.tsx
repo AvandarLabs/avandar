@@ -54,7 +54,7 @@ export function ConvoyMap({
         start={blocked.points[segmentIndex]}
         end={blocked.points[segmentIndex + 1]}
       />
-      <ConvoyLandmarks points={blocked.points} gate={gate} accent={accent} />
+      <ConvoyLandmarks {...{ input, gate, accent }} />
     </g>
   );
 }

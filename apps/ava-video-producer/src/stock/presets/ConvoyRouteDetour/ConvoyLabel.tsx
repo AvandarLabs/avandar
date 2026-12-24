@@ -8,15 +8,18 @@ import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { FitText } from "../../primitives/FitText/FitText";
+import type { ThemedType } from "./useThemedType";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<
   ComponentProps<typeof FitText>,
-  "text" | "x" | "y" | "width" | "fontSize" | "maxLines" | "color"
+  "text" | "x" | "y" | "width" | "maxLines" | "color"
 > & {
   fieldPath: ReadonlyArray<string | number>;
   /** Where the room of a label ends that has something under it. */
   bottom?: number;
+  /** Its size, and how much lower than `y` it starts for it. */
+  type: ThemedType;
 };
 
 function _getClassicHeight(slot: ReturnType<typeof getWrappedSlotFromHint>) {
@@ -35,6 +38,8 @@ export function ConvoyLabel({
   fieldPath,
   color,
   bottom,
+  type: { fontSize, drop },
+  y,
   ...label
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
@@ -44,6 +49,8 @@ export function ConvoyLabel({
     bottom: bottom ?? STOCK_TEXT_CANVAS.height,
     slot: getWrappedSlotFromHint({
       ...label,
+      fontSize,
+      y: y + drop,
       role: data,
       item: "convoy-route-detour",
       tokenPath: "text.graphic.data",

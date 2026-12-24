@@ -2,6 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { ConvoyCaptionSlots } from "./ConvoyCaptionSlots/ConvoyCaptionSlots";
 import { ConvoyOrdinal } from "./ConvoyOrdinal";
 import { ConvoyRouteLabels } from "./ConvoyRouteLabels/ConvoyRouteLabels";
+import { useConvoyTypes } from "./useConvoyTypes";
 import type { Input } from "./ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";
 
@@ -12,9 +13,10 @@ const LOCATIONS = ["depot", "junction", "destination"] as const;
 /** Fixed label rails stay outside the complete authored road region. */
 export function ConvoyCopy({ input, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const types = useConvoyTypes(input);
   return (
     <g>
-      <ConvoyCaptionSlots input={input} />
+      <ConvoyCaptionSlots {...{ input, types }} />
       {LOCATIONS.map((location, index) => {
         return (
           <ConvoyOrdinal
@@ -27,7 +29,7 @@ export function ConvoyCopy({ input, accent }: Readonly<Props>): ReactNode {
           />
         );
       })}
-      <ConvoyRouteLabels {...{ input, accent, tokens }} />
+      <ConvoyRouteLabels {...{ input, accent, tokens }} type={types.key} />
     </g>
   );
 }

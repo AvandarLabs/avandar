@@ -118,6 +118,42 @@ test("the alternate stays subordinate until the truck reaches the junction", () 
   });
 });
 
+test("the alternate is still quiet a quarter frame before the junction", () => {
+  const input = CONVOY_INPUTS.default;
+  const { junction } = _getPlaces(input);
+  TIMING_THEMES.forEach((themeName) => {
+    const read = (frame: number) => {
+      const markup = draw({ frame, input, themeName });
+      const vehicle = getVehicleFromMarkup(markup);
+      return {
+        share: getAlternateOpacity(markup),
+        distance: _getDistance([vehicle, junction]),
+      };
+    };
+    const contact = Array.from({ length: 24 }, (_, index) => {
+      return 68 + index;
+    }).find((frame) => {
+      return read(frame).distance < 1e-6;
+    });
+    assert.ok(contact, themeName);
+    const quiet = read(60).share;
+    [0.25, 0.5, 0.75, 1].forEach((early) => {
+      const { share } = read(contact - early);
+      assert.equal(share, quiet, `${themeName} f${contact - early}`);
+    });
+    assert.ok(read(contact).share > quiet, `${themeName} f${contact}`);
+  });
+});
+
+test("nothing shows before its cue at any quarter frame in any theme", () => {
+  TIMING_THEMES.forEach((themeName) => {
+    [11, 11.25, 11.5, 11.75].forEach((frame) => {
+      const markup = draw({ frame, input: CONVOY_INPUTS.default, themeName });
+      assert.match(markup, /^<svg><g opacity="0">/, `${themeName} f${frame}`);
+    });
+  });
+});
+
 test("the gate opens over the last tenth of the way and not before", () => {
   const { input, themeNames } = {
     input: CONVOY_INPUTS.default,

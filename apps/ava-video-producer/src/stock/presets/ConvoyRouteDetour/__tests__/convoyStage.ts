@@ -1,4 +1,5 @@
 import { propEq } from "@avandar/utils";
+import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import {
   makeClassicTheme,
   makePresetStage,
@@ -13,12 +14,51 @@ import {
 import { inputSchema, type Input } from "../ConvoyRouteDetour.schema";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 
+/** The steps of the type scale that the labels stand for. */
+export const TYPE_STEPS = ["xs", "md"] as const;
+
 /** Draws the preset under every theme the convoy tests use. */
 export const convoyStage = makePresetStage<Input>({
   presetId: "convoy-route-detour",
   Preset: ConvoyRouteDetour,
   inputSchema,
   themes: [
+    ...makeStockTextExtremes({ fontSizeSteps: TYPE_STEPS }),
+    ...[12, 20].map((size) => {
+      return {
+        name: `every-step-at-${size}`,
+        themeId: "classic",
+        patches: [
+          {
+            fontSizes: Object.fromEntries(
+              TYPE_STEPS.map((step) => {
+                return [step, `${size}px`];
+              }),
+            ),
+          },
+        ],
+      };
+    }),
+    // Letters further apart than their own height, and as far as a font with
+    // measured glyphs leaves a label its lines.
+    ...[
+      { themeId: "classic", letterSpacing: 1.5 },
+      { themeId: "inter-studio", letterSpacing: 0.6 },
+    ].map(({ themeId, letterSpacing }) => {
+      return {
+        name: `loosest-tracking-${themeId}`,
+        themeId,
+        patches: [
+          {
+            other: {
+              video: {
+                semantic: { text: { graphic: { data: { letterSpacing } } } },
+              },
+            },
+          },
+        ],
+      };
+    }),
     makeClassicTheme({
       name: "zero-tempo-and-stagger",
       semantic: { motion: { tempo: 0, staggerScale: 0 } },
@@ -47,6 +87,15 @@ export const PAINT_THEMES = _getDistinctThemes(({ semantic, atomic }) => {
   return { semantic: { ...semantic, motion: undefined }, atomic };
 });
 
+/**
+ * The themes whose numbers have room on the map and in its legend. Only the
+ * theme limits the size of a number, and the largest one here is as tall as
+ * the way from one road to the next.
+ */
+export const NUMBER_THEMES = PAINT_THEMES.filter((name) => {
+  return !name.endsWith("-at-96");
+});
+
 function _getFixture(id: string): Input {
   const fixture = fixtures.find(propEq("id", id));
   if (!fixture) {
@@ -68,12 +117,104 @@ const MIRRORED: Input = {
   }),
 };
 
+/** A closed road that drops straight down from the junction. */
+const FALLING: Input = {
+  ...DEFAULT_INPUT,
+  routes: DEFAULT_INPUT.routes.map((route) => {
+    return route.role === "blocked"
+      ? {
+          ...route,
+          points: [
+            { x: 0.1, y: 0.5 },
+            { x: 0.35, y: 0.5 },
+            { x: 0.35, y: 0.8 },
+            { x: 0.9, y: 0.5 },
+          ],
+        }
+      : route;
+  }),
+};
+
+/** The roads of one role in place of the default ones. */
+function _getInputWithRoads(
+  roads: Readonly<
+    Record<"blocked" | "detour", ReadonlyArray<[number, number]>>
+  >,
+): Input {
+  return {
+    ...DEFAULT_INPUT,
+    routes: DEFAULT_INPUT.routes.map((route) => {
+      return {
+        ...route,
+        points: roads[route.role].map(([x, y]) => {
+          return { x, y };
+        }),
+      };
+    }),
+  };
+}
+
+/**
+ * The way in slopes gently down from the right, so that the keeper's usual
+ * spot is clear of the road and not of the vehicle on it.
+ */
+const SLOPING = _getInputWithRoads({
+  blocked: [
+    [0.9, 0.5],
+    [0.65, 0.5],
+    [0.4, 0.9],
+    [0.2, 0.4],
+  ],
+  detour: [
+    [0.9, 0.5],
+    [0.65, 0.5],
+    [0.5, 0.25],
+    [0.2, 0.4],
+  ],
+});
+
+/** The closed road comes up from right below the destination, undriven. */
+const RISING = _getInputWithRoads({
+  blocked: [
+    [0.1, 0.5],
+    [0.35, 0.5],
+    [0.8, 0.9],
+    [0.8, 0.4],
+  ],
+  detour: [
+    [0.1, 0.5],
+    [0.35, 0.5],
+    [0.5, 0.4],
+    [0.8, 0.4],
+  ],
+});
+
+/** The closed road comes down past the gate's right side, undriven. */
+const DESCENDING = _getInputWithRoads({
+  blocked: [
+    [0.1, 0.5],
+    [0.35, 0.5],
+    [0.9, 0.2],
+    [0.8, 0.5],
+  ],
+  detour: [
+    [0.1, 0.5],
+    [0.35, 0.5],
+    [0.5, 0.8],
+    [0.8, 0.5],
+  ],
+});
+
 /** Shipped and derived inputs by the journey each one makes. */
 export const CONVOY_INPUTS = {
   default: DEFAULT_INPUT,
   cargoBike: changedInput,
   dense: DENSE_INPUT,
   mirrored: MIRRORED,
+  falling: FALLING,
+  sloping: SLOPING,
+  rising: RISING,
+  descending: DESCENDING,
   returning: _getFixture("later-obstruction"),
   crossing: _getFixture("prefix-crossing"),
   repeated: _getFixture("repeated-nonzero-waypoints"),

@@ -1,8 +1,6 @@
 import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
-import { getConvoyPath, getStagePoint } from "./getConvoyPath";
-import { getConvoyRouteFromRole } from "./getConvoyRouteFromRole";
-import { getSafeApproach } from "./getSafeApproach";
+import { getConvoyWays } from "./getConvoyWays";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ConvoyRouteDetour.schema";
 import type { ConvoyPose } from "./getConvoyPath";
@@ -95,36 +93,6 @@ function _getPhase({
   return frame > LEGS.decision.rest ? "decision" : "approach";
 }
 
-/** The two ways of a journey, measured on the stage. */
-function _getWays(input: Input) {
-  const safe = getSafeApproach(input).map(getStagePoint);
-  const [depot, junction] = getConvoyRouteFromRole({
-    input,
-    role: "blocked",
-  }).points.map(getStagePoint);
-  // A stop on the first road is on the way to the junction. Any other one is
-  // past it, and the vehicle comes back.
-  const isBeforeJunction = safe.length === 2;
-  const approach = getConvoyPath({
-    points: isBeforeJunction ? [depot, junction] : safe,
-  });
-  const junctionAt = approach.arcs[1];
-  const stop = safe[1];
-  const detour = getConvoyRouteFromRole({ input, role: "detour" });
-  return {
-    approach,
-    junctionAt,
-    stopAt: isBeforeJunction
-      ? Math.hypot(stop.x - depot.x, stop.y - depot.y)
-      : approach.length,
-    detour: getConvoyPath({
-      points: detour.points.slice(1).map(getStagePoint),
-      initial: approach.getPose(junctionAt),
-      isParking: true,
-    }),
-  };
-}
-
 /**
  * Drives to a safe stop before the closure, waits, goes on or backs up to the
  * junction, and takes the alternate road to the reception. The vehicle, the
@@ -140,7 +108,7 @@ export function getConvoyJourneyFromInputAndFrame({
   input: Input;
   motion: JourneyMotion;
 }>): ConvoyJourney {
-  const { approach, junctionAt, stopAt, detour } = _getWays(input);
+  const { approach, junctionAt, stopAt, detour } = getConvoyWays(input);
   const { contact, arrival, toStop, toJunction, toReception } = _getProgress({
     frame,
     motion,
@@ -154,12 +122,16 @@ export function getConvoyJourneyFromInputAndFrame({
     ...path.getPoint(distance),
     pose: path.getPose(distance),
     phase: _getPhase({ frame, arrival, isOnDetour }),
-    alternate: getSteadyProgress({
-      frame,
-      from: contact - 1,
-      to: contact - 1 + Math.min(motion.chip, LONGEST_LIGHTING),
-      easing: motion.reveal.easing,
-    }),
+    // Between two frames it stays quiet until the vehicle is there.
+    alternate:
+      frame < contact
+        ? 0
+        : getSteadyProgress({
+            frame,
+            from: contact - 1,
+            to: contact - 1 + Math.min(motion.chip, LONGEST_LIGHTING),
+            easing: motion.reveal.easing,
+          }),
     gate:
       detour.length > 0
         ? Math.max(0, (toReception - GATE_SHARE) / (1 - GATE_SHARE))

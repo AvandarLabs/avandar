@@ -7,7 +7,12 @@ import {
   getPaintedInkFromMarkup,
   isOverlapping,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { CONVOY_INPUTS, convoyStage, PAINT_THEMES } from "./convoyStage";
+import {
+  CONVOY_INPUTS,
+  convoyStage,
+  NUMBER_THEMES,
+  PAINT_THEMES,
+} from "./convoyStage";
 
 const { draw } = convoyStage;
 const VEHICLES = ["truck", "cargo-bike"] as const;
@@ -81,30 +86,32 @@ test("the closure is the same on every frame after the opening", () => {
 });
 
 test("words run into nothing under any theme", () => {
-  ["default", "cargoBike", "dense", "crossing"].forEach((name) => {
-    const input = CONVOY_INPUTS[name as keyof typeof CONVOY_INPUTS];
-    PAINT_THEMES.forEach((themeName) => {
-      [28, 60, 150].forEach((frame) => {
-        const markup = draw({ frame, input, themeName });
-        const letters = getDrawnStockPaintFromMarkup(markup)
-          .texts.map(getLetterBoxFromDrawnText)
-          .filter(({ left, right }) => {
-            return right > left;
+  ["default", "cargoBike", "dense", "crossing", "mirrored", "falling"].forEach(
+    (name) => {
+      const input = CONVOY_INPUTS[name as keyof typeof CONVOY_INPUTS];
+      NUMBER_THEMES.forEach((themeName) => {
+        [28, 60, 150].forEach((frame) => {
+          const markup = draw({ frame, input, themeName });
+          const letters = getDrawnStockPaintFromMarkup(markup)
+            .texts.map(getLetterBoxFromDrawnText)
+            .filter(({ left, right }) => {
+              return right > left;
+            });
+          const ink = getPaintedInkFromMarkup(markup).filter(({ data }) => {
+            // A road's box covers far more than its line.
+            return data["data-road"] === undefined;
           });
-        const ink = getPaintedInkFromMarkup(markup).filter(({ data }) => {
-          // A road's box covers far more than its line.
-          return data["data-road"] === undefined;
-        });
-        letters.forEach((box, index) => {
-          const where = `${name} ${themeName} f${frame} ${JSON.stringify(box)}`;
-          [...letters.slice(index + 1), ...ink].forEach((other) => {
-            assert.ok(
-              !isOverlapping(box, other),
-              `${where} / ${JSON.stringify(other)}`,
-            );
+          letters.forEach((box, index) => {
+            const where = `${name} ${themeName} f${frame} ${JSON.stringify(box)}`;
+            [...letters.slice(index + 1), ...ink].forEach((other) => {
+              assert.ok(
+                !isOverlapping(box, other),
+                `${where} / ${JSON.stringify(other)}`,
+              );
+            });
           });
         });
       });
-    });
-  });
+    },
+  );
 });
