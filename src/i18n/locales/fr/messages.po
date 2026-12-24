@@ -286,7 +286,7 @@ msgstr "0 ligne"
 #. placeholder {0}: category.value
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} label"
-msgstr ""
+msgstr "Libellé {0}"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -1741,7 +1741,7 @@ msgstr "Petit"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 msgid "Could not load category values."
-msgstr ""
+msgstr "Impossible de charger les valeurs de catégorie."
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "No data yet"
@@ -2770,7 +2770,7 @@ msgstr "Vous êtes hors ligne : rien ne peut être envoyé. Les résultats basé
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "No values found in this column."
-msgstr ""
+msgstr "Aucune valeur trouvée dans cette colonne."
 
 #: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
 #: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
@@ -3535,7 +3535,9 @@ msgstr "Informations de santé détectées"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
 "values are grouped as Other."
-msgstr ""
+msgstr "Affichage des {visibleCount} premières valeurs sur "
+"{totalDistinctCount}. Les valeurs restantes sont regroupées sous « "
+"Autre »."
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
@@ -8866,7 +8868,7 @@ msgstr "Zone d’intérêt appliquée"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Loading categories..."
-msgstr ""
+msgstr "Chargement des catégories..."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
@@ -9008,7 +9010,7 @@ msgstr "Colonne temporelle"
 #. placeholder {0}: entry.count
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "{displayLabel}: {0} values"
-msgstr ""
+msgstr "{displayLabel} : {0} valeurs"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -9890,7 +9892,7 @@ msgstr "Créer un nouveau compte"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Select a column to classify categories."
-msgstr ""
+msgstr "Sélectionnez une colonne pour classer les catégories."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
@@ -10647,7 +10649,10 @@ msgstr "E-mail"
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
-msgstr ""
+msgstr "La carte « {mapName} » est colorée selon une colonne qui n’est jamais "
+"publiée, telle qu’un emplacement exact ou l’identifiant d’un lieu. "
+"Avant de publier, ouvrez la carte et choisissez une autre colonne de "
+"couleur pour : {layerNames}."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis tick color"
@@ -11250,7 +11255,7 @@ msgstr "Sens du tri"
 #. placeholder {0}: category.value
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} color"
-msgstr ""
+msgstr "Couleur {0}"
 
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Display name"
@@ -14773,7 +14778,7 @@ msgstr "Ajoutez un tableau des 10 premières lignes de {datasetName}"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 msgid "Other label"
-msgstr ""
+msgstr "Autre libellé"
 
 #: src/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers.tsx
 msgid "This dataset is fully available offline"
@@ -15500,7 +15505,12 @@ msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "values. Before publishing, open the map and use different columns for "
 "size and color, or include the column in the popup if its values can be "
 "public. Layers to change: {layerNames}."
-msgstr ""
+msgstr "La carte « {mapName} » utilise la même colonne pour la taille et la "
+"couleur des symboles, mais la fenêtre contextuelle exclut cette colonne "
+"; sa publication révélerait donc ses valeurs. Avant de publier, ouvrez "
+"la carte et utilisez des colonnes différentes pour la taille et la "
+"couleur, ou incluez la colonne dans la fenêtre contextuelle si ses "
+"valeurs peuvent être publiques. Couches à modifier : {layerNames}."
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Handling"
