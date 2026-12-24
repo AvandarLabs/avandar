@@ -46,17 +46,21 @@ export function SourceRow({
   const travel = useSourceTravel({ index, count, frame });
   const y =
     MERGE.y + (index - (count - 1) / 2) * SOURCE_STEP - SOURCE_HEIGHT / 2;
+  const lineCue = SOURCE_EDGE_CUE + index * SOURCE_EDGE_STEP;
   return (
     <g data-merge-source={index}>
-      <DrawPath
-        curve={{ from: travel.from, to: travel.port }}
-        frame={frame}
-        at={SOURCE_EDGE_CUE + index * SOURCE_EDGE_STEP}
-        color={color}
-        // `DrawPath` scales the width it is given.
-        width={route / stroke.scale}
-        opacity={style.edgeAlpha}
-      />
+      {/* A line of no length would still paint its round cap at the hub. */}
+      {frame > lineCue ? (
+        <DrawPath
+          curve={{ from: travel.from, to: travel.port }}
+          frame={frame}
+          at={lineCue}
+          color={color}
+          // `DrawPath` scales the width it is given.
+          width={route / stroke.scale}
+          opacity={style.edgeAlpha}
+        />
+      ) : null}
       <SourceFront
         {...{ index, frame, color }}
         samples={travel.samples}
