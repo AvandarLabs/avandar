@@ -45,6 +45,13 @@ export function validateBeatDiagrams({
     if (_hasCrossingMarks(diagrams)) {
       issue("A mark must start after the previous diagram's mark has gone");
     }
+    if (
+      diagrams.some(({ connector }) => {
+        return connector !== undefined && connector.at < signalAt;
+      })
+    ) {
+      issue("A diagram's signal cannot leave before the beat's signal cue");
+    }
     if (signalAt + 45 >= beat.duration) {
       issue("Causal signal needs a result hold");
     }

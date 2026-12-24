@@ -21,3 +21,8 @@
 .stillDiagramPicture {
   position: absolute;
 }
+
+.stillDiagramPort {
+  overflow: visible;
+  position: absolute;
+}

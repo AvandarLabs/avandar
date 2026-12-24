@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 type Props = {
   width: number;
   height: number;
+  /** Leave it out for a hairline in the text color. */
+  ink?: Readonly<{ color: string; width: number }>;
 };
 
 /**
@@ -19,6 +21,7 @@ type Props = {
 export function StillDiagramEdge({
   width,
   height,
+  ink,
 }: Readonly<Props>): ReactNode {
   const { color, corner, sketch, stroke } = useVideoTokens();
   const scales = useVideoShapeScales();
@@ -28,15 +31,15 @@ export function StillDiagramEdge({
       <SteadyShape
         shape={{ kind: "rect", x: 0, y: 0, width, height }}
         profile={sketch.box}
-        stroke={color.text}
-        strokeWidth={stroke.default}
+        stroke={ink?.color ?? color.text}
+        strokeWidth={ink?.width ?? stroke.default}
       />
     </svg>
   ) : (
     <div
       className={css.stillDiagramOutline}
       style={{
-        border: `${borderWidth}px solid currentcolor`,
+        border: `${ink?.width ?? borderWidth}px solid ${ink?.color ?? "currentcolor"}`,
         borderRadius: scales.corner(corner.label),
       }}
     />

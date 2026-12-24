@@ -3,8 +3,6 @@ import { realpathSync } from "node:fs";
 import test from "node:test";
 import { makeMappingStageFromFrame } from "../../../../avandar-adapter/AttributeMappingScreen/makeMappingStageFromFrame/makeMappingStageFromFrame";
 import study from "../../../../storyboards/explainers/study-focus-handoff.json";
-import cursorTargets from "../../../avandar/cursor-targets.json";
-import { measuredPath } from "../../../avandar/measuredPath";
 import { StageTheme } from "../../../scenes/StageTheme/StageTheme";
 import { OverlayMotion } from "../../OverlayMotion/OverlayMotion";
 import {
@@ -12,11 +10,14 @@ import {
   CONTROLS,
   drawHandoff,
   getOverlap,
+  getPointerSweep,
   type HandoffFrame,
   isAround,
   listCroppedTexts,
   listFilmFrames,
+  listPointerKeys,
   makeHandoff,
+  PRODUCT_START,
   type Rect,
 } from "./focusHandoff.fixtures";
 
@@ -25,10 +26,6 @@ const GROUP = { x: 502, y: 233, width: 822, height: 107 };
 /** The words of the marked choice, inside its button. */
 const ONE_VALUE_WORDS = { x: 512, y: 243, width: 55, height: 13 };
 const RULE = { x: 502, y: 294.875, width: 822, height: 36 };
-/** Film frames before the product's own first frame. */
-const PRODUCT_START = 210;
-/** The pointer's drawn size at rest, from its hotspot. */
-const POINTER = { x: -12, y: -12, width: 44, height: 48 };
 
 /** Changes the study to one of its treatments of the field group. */
 function _markGroup(effect: "focus" | "bracket") {
@@ -109,47 +106,6 @@ function _readWords(drawn: HandoffFrame): string[] {
   });
 }
 
-/** Where the pointer goes in the mapping feature, as product frames. */
-function _listPointerKeys(): ReturnType<typeof measuredPath> {
-  return measuredPath({ beats: cursorTargets["attribute-mapping"] });
-}
-
-/** The area the pointer sweeps between two film frames. */
-function _getPointerSweep({
-  from,
-  to,
-}: Readonly<{ from: number; to: number }>): Rect {
-  const keys = _listPointerKeys();
-  const last = keys.findIndex(({ at }) => {
-    return at + PRODUCT_START >= to;
-  });
-  // It may still be on its way from the last target it left.
-  const first = keys.filter(({ at }) => {
-    return at + PRODUCT_START <= from;
-  }).length;
-  const reached = keys.slice(Math.max(0, first - 1), last + 1);
-  const [left, right] = [Math.min, Math.max].map((pick) => {
-    return pick(
-      ...reached.map(({ x }) => {
-        return x;
-      }),
-    );
-  });
-  const [top, bottom] = [Math.min, Math.max].map((pick) => {
-    return pick(
-      ...reached.map(({ y }) => {
-        return y;
-      }),
-    );
-  });
-  return {
-    x: left + POINTER.x,
-    y: top + POINTER.y,
-    width: right - left + POINTER.width,
-    height: bottom - top + POINTER.height,
-  };
-}
-
 test("nothing stands on the interface before the rows move, while the rule is chosen, or after the sum is explained", () => {
   const frames = [
     ...listFilmFrames({ from: 180, to: 309, step: 3 }),
@@ -210,8 +166,8 @@ test("no picture touches a control, the badges, the caption or the pointer's pat
   const frames = listFilmFrames({ from: 310, to: 523 });
   const obstacles = Object.entries({
     ...CONTROLS,
-    firstPointerPath: _getPointerSweep({ from: 310, to: 357 }),
-    secondPointerPath: _getPointerSweep({ from: 444, to: 560 }),
+    firstPointerPath: getPointerSweep({ from: 310, to: 357 }),
+    secondPointerPath: getPointerSweep({ from: 444, to: 560 }),
   });
   let numPictures = 0;
   drawHandoff({ handoff: makeHandoff(), frames }).forEach((drawn, index) => {
@@ -372,7 +328,7 @@ test("the interface's own actions stay on their frames", () => {
   assert.equal(read(428).valuePickerRuleType, "sum");
   assert.equal(read(547).manualField, undefined);
   assert.ok(read(548).manualField);
-  const clicks = _listPointerKeys().map(({ at }) => {
+  const clicks = listPointerKeys().map(({ at }) => {
     return at + PRODUCT_START;
   });
   [360, 420, 540].forEach((click) => {

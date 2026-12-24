@@ -6,7 +6,7 @@ import { continuitySchema } from "../continuitySchema/continuitySchema";
 import { getDiagramMark } from "./getDiagramMark";
 
 function _readComposites() {
-  return ["film-ontology-composite", "study-causal-signal"].flatMap((name) => {
+  return ["film-ontology-composite", "film-qetl-composite"].flatMap((name) => {
     const url = new URL(
       `../../../storyboards/explainers/${name}.json`,
       import.meta.url,

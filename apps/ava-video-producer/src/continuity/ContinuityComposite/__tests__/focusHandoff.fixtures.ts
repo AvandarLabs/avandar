@@ -8,6 +8,8 @@ import { JSDOM } from "jsdom";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import study from "../../../../storyboards/explainers/study-focus-handoff.json";
+import cursorTargets from "../../../avandar/cursor-targets.json";
+import { measuredPath } from "../../../avandar/measuredPath";
 import type {
   ResolvedVideoTheme,
   VideoThemePatch,
@@ -44,6 +46,8 @@ export type Handoff = Readonly<{
 type Shown = Rect & Readonly<{ opacity: number }>;
 /** One drawn film frame. */
 export type HandoffFrame = Readonly<{
+  /** The drawn scene itself. */
+  root: ParentNode;
   /** The product's own frame. */
   productFrame: number | undefined;
   /** Pictures with their labels, in any pose. */
@@ -60,6 +64,10 @@ export type HandoffFrame = Readonly<{
 
 /** Film frame on which the interface's beat starts. */
 export const BEAT_START = 150;
+/** Film frames before the product's own first frame. */
+export const PRODUCT_START = 210;
+/** The pointer's drawn size at rest, from its hotspot. */
+const POINTER = { x: -12, y: -12, width: 44, height: 48 };
 /** The interface's controls while the pictures stand, from drawn frames. */
 export const CONTROLS = {
   allowManualEdit: { x: 502, y: 198, width: 143, height: 20 },
@@ -160,6 +168,7 @@ export function readHandoffFrame(root: ParentNode): HandoffFrame {
   };
   const product = root.querySelector("[data-product-frame]");
   return {
+    root,
     productFrame: product
       ? Number(product.getAttribute("data-product-frame"))
       : undefined,
@@ -272,4 +281,45 @@ export function listFilmFrames({
   return Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => {
     return from + i * step;
   });
+}
+
+/** Where the pointer goes in the mapping feature, as product frames. */
+export function listPointerKeys(): ReturnType<typeof measuredPath> {
+  return measuredPath({ beats: cursorTargets["attribute-mapping"] });
+}
+
+/** The area the pointer sweeps between two film frames. */
+export function getPointerSweep({
+  from,
+  to,
+}: Readonly<{ from: number; to: number }>): Rect {
+  const keys = listPointerKeys();
+  const last = keys.findIndex(({ at }) => {
+    return at + PRODUCT_START >= to;
+  });
+  // It may still be on its way from the last target it left.
+  const first = keys.filter(({ at }) => {
+    return at + PRODUCT_START <= from;
+  }).length;
+  const reached = keys.slice(Math.max(0, first - 1), last + 1);
+  const [left, right] = [Math.min, Math.max].map((pick) => {
+    return pick(
+      ...reached.map(({ x }) => {
+        return x;
+      }),
+    );
+  });
+  const [top, bottom] = [Math.min, Math.max].map((pick) => {
+    return pick(
+      ...reached.map(({ y }) => {
+        return y;
+      }),
+    );
+  });
+  return {
+    x: left + POINTER.x,
+    y: top + POINTER.y,
+    width: right - left + POINTER.width,
+    height: bottom - top + POINTER.height,
+  };
 }

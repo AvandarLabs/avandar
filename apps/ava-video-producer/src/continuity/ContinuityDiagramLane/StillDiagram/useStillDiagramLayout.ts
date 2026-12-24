@@ -10,6 +10,7 @@ import type { StillDiagramSource } from "./StillDiagram.types";
 /** Fits a diagram's label and picture into its card, in the theme's type. */
 export function useStillDiagramLayout({
   label,
+  labelSide,
   overlay: { target: card },
 }: Readonly<StillDiagramSource>): StillDiagramLayout {
   const role = useVideoTokens().text.stage.floatingLabel;
@@ -19,6 +20,13 @@ export function useStillDiagramLayout({
   });
   return useMemo(() => {
     const { x = 0, y = 0 } = padding;
-    return getStillDiagramLayout({ label, role, card, padding: { x, y }, gap });
-  }, [label, role, card, padding, gap]);
+    return getStillDiagramLayout({
+      label,
+      labelSide,
+      role,
+      card,
+      padding: { x, y },
+      gap,
+    });
+  }, [label, labelSide, role, card, padding, gap]);
 }

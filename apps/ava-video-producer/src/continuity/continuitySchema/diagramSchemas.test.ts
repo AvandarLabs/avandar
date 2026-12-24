@@ -75,8 +75,8 @@ test("a clock shows a frame the reveal reaches while the picture is there", () =
   };
   assert.deepEqual(read({ holdFrame: 150, releaseAt: 0 }), []);
   assert.deepEqual(read({ holdFrame: 151, releaseAt: 0 }), [held]);
-  assert.deepEqual(read({ holdFrame: 65, releaseAt: 108 }), []);
-  assert.deepEqual(read({ holdFrame: 65, releaseAt: 109 }), [late]);
+  assert.deepEqual(read({ holdFrame: 65, releaseAt: 107 }), []);
+  assert.deepEqual(read({ holdFrame: 65, releaseAt: 108 }), [late]);
 });
 
 test("a mark cannot start while the previous diagram's mark is still there", () => {

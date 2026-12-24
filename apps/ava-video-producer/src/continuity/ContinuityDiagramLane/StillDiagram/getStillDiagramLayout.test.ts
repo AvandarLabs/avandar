@@ -100,3 +100,38 @@ Object.entries(LABELS).forEach(([name, words]) => {
     });
   });
 });
+
+/** A card as low as the room under an open menu. */
+const LOW_CARD = { ...CARD, card: { width: 884, height: 178 } };
+
+Object.entries(LABELS).forEach(([name, words]) => {
+  [23, 96].forEach((fontSize) => {
+    [undefined, 0.4].forEach((letterSpacing) => {
+      const type = `${fontSize} px, ${letterSpacing ?? 0}em`;
+      test(`a ${name} label stays left of its picture at ${type}`, () => {
+        const { label, picture } = getStillDiagramLayout({
+          ...LOW_CARD,
+          label: words,
+          labelSide: "left",
+          role: { ...role, fontSize, letterSpacing },
+        });
+        assert.equal(
+          label.lines.join("").replace(/\s/g, ""),
+          words.replace(/\s/g, ""),
+        );
+        assert.equal(label.x, CARD.padding.x);
+        assert.ok(label.x + label.width + CARD.gap <= picture.x + 1e-9);
+        assert.ok(Math.abs(picture.x + picture.width - 866) < 1e-9);
+        // The picture keeps the whole height, which is what it is for.
+        assert.equal(picture.y, CARD.padding.y);
+        assert.equal(picture.height, 154);
+        const height = label.lines.length * label.fontSize * label.lineHeight;
+        assert.ok(height <= 154);
+        label.lines.forEach((line) => {
+          const least = Array.from(line).length * (0.3 + (letterSpacing ?? 0));
+          assert.ok(least * label.fontSize <= label.width, line);
+        });
+      });
+    });
+  });
+});

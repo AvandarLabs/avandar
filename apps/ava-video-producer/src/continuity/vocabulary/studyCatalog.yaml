@@ -555,8 +555,8 @@
   title: Action, signal, consequence
   category: compositing
   description:
-    An explanation emerges from a measured control after its action, then returns attention
-    to the source.
+    A choice in a control sends a signal to a calculation beside the interface, which answers with
+    its inputs and then with the total. An illustration of the consequence, and labeled as one.
   frames: 870
   path: explainers/study-causal-signal
   family: vocabulary
@@ -570,27 +570,44 @@
     - attribute mapping
     - sum aggregation
     - source spotlight
+    - growing line
+    - calculated result
+    - still diagram
   creativeDirection:
     Open with the relationship between identity, observations, and fields, then use a
-    30-frame wipe into the scripted attribute-mapping interface. Let the keyed case-and-visit detail
-    appear first, then time the source signal after the rule action and bring out the sum
-    explanation with a longer reading hold. Keep the measured control as the visual origin and
-    return attention there as the overlays retract, treating the arithmetic as an illustrative
-    explanation of the choice.
+    30-frame wipe into the scripted attribute-mapping interface. Let the keyed rows stand under the
+    form as context and take them away before the choice. Once Sum stands in the control, mark it and
+    bring in an empty calculation with an open port and an empty tile. A dashed line then leaves the
+    control, runs round the form, and reaches the port. The inputs answer on that frame, with the
+    missing one kept apart, and the total follows a moment later. Hold the finished picture for fifty
+    frames and clear it all before the next click. Every picture stands in its place and only fades, so
+    the line is the one thing that moves.
   avoid: The connector would claim a data flow or product behavior that has not been established.
   controls:
-    - path: beats[].content.source
+    - path: beats[].content.diagrams[].source
       label: Source bounds
-      description: Anchor the signal to the measured product region being explained.
+      description: Anchor the signal to the measured product region being explained. The line leaves its left or right edge.
     - path: beats[].content.signalAt
       label: Signal timing
-      description: Start after the action and leave at least 45 frames for the consequence.
+      description: Start after the action and leave at least 45 frames for the consequence. No line of a diagram may leave before it.
+    - path: beats[].content.diagrams[].connector
+      label: Signal line
+      description: Set the port's rectangle across the left or right edge of the card, the frame on which the line leaves the source, and the frame on which its tip arrives. The line passes the form on the port's side. Without it a line fades in along its whole way.
+    - path: beats[].content.diagrams[].payloadAt
+      label: Answer
+      description: Set the frame on which the picture appears on its empty card, at the signal's arrival or later.
+    - path: beats[].content.diagrams[].result
+      label: Calculated total
+      description: Author the words before the amount, a tile beside the card, and the frame on which it is filled. The amount and its unit are calculated from the picture's own inputs and cannot be typed.
+    - path: beats[].content.diagrams[].labelSide
+      label: Label beside the picture
+      description: Choose left for a card too low to hold the label above its picture, such as one under an open menu.
     - path: beats[].content.diagrams
       label: Explanatory sequence
       description: Author diagram cues in increasing beat-local time, beginning at zero.
     - path: beats[].content.diagrams[].overlay
-      label: Floating explanation
-      description: Set departure, return, and a settled rectangle clear of the relevant product controls.
+      label: Card and hold
+      description: Set the card's rectangle, clear of the controls, the menu and the pointer's path, and the frames on which it comes and goes. The finished picture stands for at least 12 frames before it fades.
 - id: focus-handoff
   title: Focus without a connector
   category: compositing
