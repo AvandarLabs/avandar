@@ -1,3 +1,6 @@
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getWeaveJoint } from "./weaveGeometry";
 import type { Input } from "./ContributionWeave.schema";
 import type { ReactNode } from "react";
 
@@ -8,7 +11,6 @@ type Props = {
   weft: Input["weft"][number];
   input: Input;
   id: string;
-  y: number;
 };
 /** The visible patch owns the crossing above the perpendicular band. */
 export function WeaveCrossing({
@@ -18,23 +20,32 @@ export function WeaveCrossing({
   weft,
   input,
   id,
-  y,
 }: Readonly<Props>): ReactNode {
-  const isWeftOver =
-    (row + column) % 2 === (input.weaveStart === "over-first" ? 0 : 1);
-  const patternIndex = isWeftOver ? input.warp.length + row : column;
-  const patch = {
-    x: 376 + (column * 400) / (input.warp.length - 1),
-    y: y - 24,
-    width: 48,
-    height: 48,
-    fill: `url(#${id}-band-${patternIndex})`,
-  };
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { weftOver, patch } = getWeaveJoint(input, row, column);
+  const patternIndex = weftOver ? input.warp.length + row : column;
+  const { x, y, width, height } = patch;
+  const d = weftOver
+    ? `M${x} ${y}h${width} M${x} ${y + height}h${width}`
+    : `M${x} ${y}v${height} M${x + width} ${y}v${height}`;
   return (
-    <rect
-      data-crossing={`${row}:${column}`}
-      data-over={isWeftOver ? weft.id : warp.id}
-      {...patch}
-    />
+    <>
+      <rect
+        data-crossing={`${row}:${column}`}
+        data-over={weftOver ? weft.id : warp.id}
+        {...patch}
+        fill={`url(#${id}-band-${patternIndex})`}
+      />
+      <g data-top-edges={weftOver ? "weft" : "warp"}>
+        <SteadyShape
+          shape={{ kind: "path", d }}
+          profile={tokens.sketch.shape}
+          fill="none"
+          stroke={tokens.color.text}
+          strokeWidth={Math.min(3, scales.stroke(tokens.stroke.outline))}
+        />
+      </g>
+    </>
   );
 }

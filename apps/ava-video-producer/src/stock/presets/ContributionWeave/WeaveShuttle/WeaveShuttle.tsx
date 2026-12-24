@@ -1,5 +1,6 @@
-import { Motion } from "../../../../motion";
+import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getShuttleBand } from "../weaveGeometry";
 import { WeftBandAndCrossings } from "./WeftBandAndCrossings";
 import type { Input } from "../ContributionWeave.schema";
 import type { ComponentProps, ReactNode } from "react";
@@ -26,12 +27,6 @@ type PatternResult = Omit<
   "contributor" | "input"
 >;
 
-/** Frames one shuttle pass takes, which also spaces the passes. */
-const PASS_FRAMES = 24;
-
-/** Frames a weft band takes to fade in. */
-const FADE_FRAMES = 10;
-
 /** Samples the weave shuttle pattern state for the current authored frame. */
 function _getWeaveShuttlePatternState({
   contributor,
@@ -41,28 +36,27 @@ function _getWeaveShuttlePatternState({
   id,
   motion,
 }: Readonly<PatternOptions>): PatternResult {
-  const y = 240 + (index * 180) / (input.weft.length - 1);
-  const progress = Motion.ramp({
-    frame,
-    at: 36 + index * motion.scale(PASS_FRAMES),
-    dur: motion.scale(PASS_FRAMES),
-    easing: motion.travel.easing,
-  });
   const pattern = `url(#${id}-band-${input.warp.length + index})`;
   const clipId = `${id}-shuttle-${index}`;
-  const band = { x: 330, y: y - 24, width: 530 * progress, height: 48 };
-  const end = { x: 300, y: y - 24, width: 30, height: 48, fill: pattern };
+  const band = getShuttleBand(input, index, frame, motion);
+  const end = {
+    x: 300,
+    y: band.y,
+    width: 30,
+    height: band.height,
+    fill: pattern,
+  };
   const label = {
     text: contributor.label,
     x: 40,
-    y: y - 3,
+    y: band.y + band.height / 2 - 3,
     width: 240,
     fontSize: 12 as const,
     maxLines: 3,
     breakLongWords: true,
     normalizeWhitespace: true,
   };
-  const crossingProps = { row: index, weft: contributor, input, id, y };
+  const crossingProps = { row: index, weft: contributor, input, id };
   return { pattern, clipId, band, end, label, crossingProps };
 }
 
@@ -86,10 +80,10 @@ export function WeaveShuttle({
     });
   return (
     <g
-      opacity={Motion.ramp({
+      opacity={getSteadyProgress({
         frame,
-        at: 20 + index * motion.stagger.list,
-        dur: motion.scale(FADE_FRAMES),
+        from: 11,
+        to: Math.min(36, 12 + motion.scale(10) + index * motion.stagger.list),
         easing: motion.reveal.easing,
       })}
     >
