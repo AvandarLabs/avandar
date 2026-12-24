@@ -265,7 +265,7 @@ msgstr "0 行"
 #. placeholder {0}: category.value
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} label"
-msgstr ""
+msgstr "{0}标签"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -1643,7 +1643,7 @@ msgstr "小"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 msgid "Could not load category values."
-msgstr ""
+msgstr "无法加载类别值。"
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "No data yet"
@@ -2616,7 +2616,7 @@ msgstr "您当前处于离线状态，因此无法发送任何内容。已保留
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "No values found in this column."
-msgstr ""
+msgstr "此列中未找到值。"
 
 #: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
 #: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
@@ -3339,7 +3339,7 @@ msgstr "检测到健康信息"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
 "values are grouped as Other."
-msgstr ""
+msgstr "显示 {totalDistinctCount} 个值中的前 {visibleCount} 个。其余值归为“其他”。"
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
@@ -8385,7 +8385,7 @@ msgstr "已应用关注区域"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Loading categories..."
-msgstr ""
+msgstr "正在加载类别…"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
@@ -8519,7 +8519,7 @@ msgstr "时间列"
 #. placeholder {0}: entry.count
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "{displayLabel}: {0} values"
-msgstr ""
+msgstr "{displayLabel}：{0} 个值"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -9358,7 +9358,7 @@ msgstr "创建新账户"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Select a column to classify categories."
-msgstr ""
+msgstr "选择一列以对类别进行分类。"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
@@ -10080,7 +10080,8 @@ msgstr "电子邮件"
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
-msgstr ""
+msgstr "地图“{mapName}”按一列进行着色，但该列从未发布，例如精确位置或地点 "
+"ID。在发布之前，请打开地图并为以下图层选择其他颜色列：{layerNames}。"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis tick color"
@@ -10659,7 +10660,7 @@ msgstr "排序方向"
 #. placeholder {0}: category.value
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} color"
-msgstr ""
+msgstr "{0}颜色"
 
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Display name"
@@ -13990,7 +13991,7 @@ msgstr "添加 {datasetName} 的前 10 行表格"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 msgid "Other label"
-msgstr ""
+msgstr "其他标签"
 
 #: src/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers.tsx
 msgid "This dataset is fully available offline"
@@ -14676,7 +14677,8 @@ msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "values. Before publishing, open the map and use different columns for "
 "size and color, or include the column in the popup if its values can be "
 "public. Layers to change: {layerNames}."
-msgstr ""
+msgstr "地图“{mapName}”使用同一列来设置符号大小和颜色，但弹出窗口中未包含该列，因此发布后会公开其值。在发布之前，请打开地图并为大小和颜色使"
+"用不同的列；如果该列的值可以公开，也可以将其包含在弹出窗口中。需要更改的图层：{layerNames}。"
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Handling"

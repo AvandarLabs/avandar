@@ -282,7 +282,7 @@ msgstr "0 linhas"
 #. placeholder {0}: category.value
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} label"
-msgstr ""
+msgstr "Rótulo de {0}"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -1727,7 +1727,7 @@ msgstr "Pequeno"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 msgid "Could not load category values."
-msgstr ""
+msgstr "Não foi possível carregar os valores da categoria."
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "No data yet"
@@ -2746,7 +2746,7 @@ msgstr "Você está offline, portanto nada pode ser enviado. Os resultados "
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "No values found in this column."
-msgstr ""
+msgstr "Nenhum valor encontrado nesta coluna."
 
 #: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
 #: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
@@ -3501,7 +3501,8 @@ msgstr "Informações de saúde detectadas"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
 "values are grouped as Other."
-msgstr ""
+msgstr "Exibindo os {visibleCount} principais de {totalDistinctCount} valores. "
+"Os valores restantes estão agrupados como Outros."
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
@@ -8779,7 +8780,7 @@ msgstr "Área de interesse aplicada"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Loading categories..."
-msgstr ""
+msgstr "Carregando categorias..."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
@@ -8919,7 +8920,7 @@ msgstr "Coluna de tempo"
 #. placeholder {0}: entry.count
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "{displayLabel}: {0} values"
-msgstr ""
+msgstr "{displayLabel}: {0} valores"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -9794,7 +9795,7 @@ msgstr "Criar uma nova conta"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Select a column to classify categories."
-msgstr ""
+msgstr "Selecione uma coluna para classificar as categorias."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
@@ -10544,7 +10545,9 @@ msgstr "E-mail"
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
-msgstr ""
+msgstr "O mapa \"{mapName}\" é colorido por uma coluna que nunca é publicada, "
+"como um local exato ou o ID de um lugar. Antes de publicar, abra o mapa "
+"e escolha outra coluna de cor para: {layerNames}."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis tick color"
@@ -11143,7 +11146,7 @@ msgstr "Direção da ordenação"
 #. placeholder {0}: category.value
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} color"
-msgstr ""
+msgstr "Cor de {0}"
 
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Display name"
@@ -14636,7 +14639,7 @@ msgstr "Adicione uma tabela das 10 principais linhas de {datasetName}"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 msgid "Other label"
-msgstr ""
+msgstr "Rótulo de Outros"
 
 #: src/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers.tsx
 msgid "This dataset is fully available offline"
@@ -15352,7 +15355,11 @@ msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "values. Before publishing, open the map and use different columns for "
 "size and color, or include the column in the popup if its values can be "
 "public. Layers to change: {layerNames}."
-msgstr ""
+msgstr "O mapa \"{mapName}\" usa a mesma coluna para o tamanho e a cor dos "
+"símbolos, mas o pop-up não inclui essa coluna; portanto, a publicação "
+"revelaria seus valores. Antes de publicar, abra o mapa e use colunas "
+"diferentes para tamanho e cor ou inclua a coluna no pop-up, se os "
+"valores puderem ser públicos. Camadas a alterar: {layerNames}."
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Handling"

@@ -279,7 +279,7 @@ msgstr "Safu 0"
 #. placeholder {0}: category.value
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} label"
-msgstr ""
+msgstr "Lebo ya {0}"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -1720,7 +1720,7 @@ msgstr "Ndogo"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 msgid "Could not load category values."
-msgstr ""
+msgstr "Imeshindwa kupakia thamani za kategoria."
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "No data yet"
@@ -2735,7 +2735,7 @@ msgstr "Huna muunganisho wa intaneti, kwa hivyo hakuna kinachoweza kutumwa. "
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "No values found in this column."
-msgstr ""
+msgstr "Hakuna thamani zilizopatikana katika safu hii."
 
 #: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
 #: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
@@ -3492,7 +3492,8 @@ msgstr "Taarifa za afya zimegunduliwa"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
 "values are grouped as Other."
-msgstr ""
+msgstr "Inaonyesha thamani {visibleCount} za juu kati ya {totalDistinctCount}. "
+"Thamani zilizosalia zimepangwa kama Nyingine."
 
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
@@ -8752,7 +8753,7 @@ msgstr "Eneo linalohusika limetumika"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Loading categories..."
-msgstr ""
+msgstr "Inapakia kategoria..."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
@@ -8891,7 +8892,7 @@ msgstr "Safu ya muda"
 #. placeholder {0}: entry.count
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "{displayLabel}: {0} values"
-msgstr ""
+msgstr "{displayLabel}: thamani {0}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
@@ -9762,7 +9763,7 @@ msgstr "Unda akaunti mpya"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
 msgid "Select a column to classify categories."
-msgstr ""
+msgstr "Chagua safu ili kuainisha kategoria."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
@@ -10512,7 +10513,10 @@ msgstr "Barua pepe"
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
-msgstr ""
+msgstr "Ramani ya \"{mapName}\" imepakwa rangi kwa kutumia safu ambayo "
+"haichapishwi kamwe, kama vile eneo kamili au kitambulisho cha mahali. "
+"Kabla ya kuchapisha, fungua ramani na uchague safu nyingine ya rangi "
+"kwa: {layerNames}."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis tick color"
@@ -11111,7 +11115,7 @@ msgstr "Mwelekeo wa kupanga"
 #. placeholder {0}: category.value
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 msgid "{0} color"
-msgstr ""
+msgstr "Rangi ya {0}"
 
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Display name"
@@ -14585,7 +14589,7 @@ msgstr "Ongeza jedwali la safu 10 bora za {datasetName}"
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 msgid "Other label"
-msgstr ""
+msgstr "Lebo ya Nyingine"
 
 #: src/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers.tsx
 msgid "This dataset is fully available offline"
@@ -15300,7 +15304,12 @@ msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "values. Before publishing, open the map and use different columns for "
 "size and color, or include the column in the popup if its values can be "
 "public. Layers to change: {layerNames}."
-msgstr ""
+msgstr "Ramani ya \"{mapName}\" inatumia safu hiyo hiyo kwa ukubwa wa alama na "
+"rangi, lakini kidirisha ibukizi hakijumuishi safu hiyo, hivyo "
+"kuchapisha kutaonyesha thamani zake. Kabla ya kuchapisha, fungua ramani "
+"na utumie safu tofauti za ukubwa na rangi, au ujumuishe safu hiyo "
+"kwenye kidirisha ibukizi ikiwa thamani zake zinaweza kuwa za umma. "
+"Tabaka za kubadilisha: {layerNames}."
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Handling"

@@ -126,9 +126,9 @@ effort, use the cap.
 - **Never swap in a stronger model on your own judgment.**
 - **The effort scale is the launcher's own.** A step is one level on it,
   capped one level below max, or at max for `open-questions` on Muse Code.
-  When you can see the session's own effort and it is lower than the setting
-  above, use the session's, except for `open-questions`, which is meant to sit
-  above the session. Where the launcher encodes effort in the model's id, the
+  A controller running at a lower effort never lowers a role's effort to match
+  the session's: the controller follows a procedure, and the roles do the
+  reading and writing. Where the launcher encodes effort in the model's id, the
   same model's variant at that effort counts as setting the effort, not as
   another model.
 - **A launcher without a setting** launches with what it has. Pass what you
