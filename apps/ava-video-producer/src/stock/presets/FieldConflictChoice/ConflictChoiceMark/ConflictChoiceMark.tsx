@@ -1,57 +1,53 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getConflictChoicePositionFromField } from "../getConflictChoicePositionFromField";
+import {
+  CARD,
+  getChosenPlaceFromLane,
+  type ConflictLane,
+} from "../getConflictCandidateStateFromField";
 import { ReviewBracket } from "./ReviewBracket";
-import type { Input } from "../FieldConflictChoice.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  field: Input["fields"][number];
-  input: Input;
-  y: number;
-  progress: number;
-  accent: string;
-};
+type Props = { lane: ConflictLane; accent: string };
+
 /**
- * Choice rails follow the authored source. Review brackets never select one.
+ * Marks a row's decision from its cue on: a rail or a bracket that stays on
+ * the chosen card, or a neutral brace between two values that are still open.
  */
 export function ConflictChoiceMark({
-  field,
-  input,
-  y,
-  progress,
+  lane,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const position = getConflictChoicePositionFromField({
-    field,
-    input,
-    y,
-    progress,
-  });
-  if (!position) {
-    return <ReviewBracket fieldId={field.id} y={y} progress={progress} />;
+  const { field, input, y, decided } = lane;
+  const place = getChosenPlaceFromLane(lane);
+  if (decided === 0) {
+    return undefined;
   }
-  const { x, top } = position;
+  if (!place) {
+    return <ReviewBracket fieldId={field.id} y={y} opacity={decided} />;
+  }
+  const { x, top } = place;
+  const line = {
+    profile: tokens.sketch.shape,
+    stroke: accent,
+    opacity: decided,
+  };
   return input.decisionStyle === "sliding-rail" ? (
     <g data-choice-rail={field.id}>
-      <SketchedShape
-        shape={{ kind: "path", d: `M${x} ${top - 5}H${x + 416}` }}
-        profile={tokens.sketch.shape}
-        stroke={accent}
+      <SteadyShape
+        {...line}
+        shape={{ kind: "path", d: `M${x} ${top - 5}H${x + CARD.width}` }}
         strokeWidth={scales.stroke(tokens.stroke.emphasis)}
-        opacity={progress}
       />
     </g>
   ) : (
     <g data-choice-bracket={field.id}>
-      <SketchedShape
+      <SteadyShape
+        {...line}
         shape={{ kind: "path", d: `M${x + 2} ${top - 5}h-8v76h8` }}
-        profile={tokens.sketch.shape}
-        stroke={accent}
-        fill="none"
-        opacity={progress}
+        strokeWidth={scales.stroke(tokens.stroke.hairline)}
       />
     </g>
   );

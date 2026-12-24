@@ -1,8 +1,12 @@
 import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConflictCandidateCopy } from "./ConflictCandidateCopy";
-import { ConflictCandidateSurface } from "./ConflictCandidateSurface/ConflictCandidateSurface";
-import { getConflictCandidateStateFromField } from "./getConflictCandidateStateFromField";
+import { ConflictCandidateSurface } from "./ConflictCandidateSurface";
+import {
+  CARD,
+  getConflictCandidateStateFromField,
+  type ConflictLane,
+} from "./getConflictCandidateStateFromField";
 import type { Input } from "./FieldConflictChoice.schema";
 import type { ReactNode } from "react";
 
@@ -10,60 +14,59 @@ type Props = {
   source: Input["sources"][number];
   sourceIndex: number;
   fieldIndex: number;
-  field: Input["fields"][number];
-  input: Input;
-  y: number;
-  progress: number;
+  lane: ConflictLane;
   accent: string;
+  /** Names the clip that keeps the card out of the one passing in front. */
+  clipId: string | undefined;
 };
-/** A candidate panel's corner before the corner style scales it. */
-const PANEL_CORNER = 5;
 
-/** The type of `PANEL_CORNER` used by ConflictCandidate. */
-export type ConflictCandidatePanelCornerValue = typeof PANEL_CORNER;
+/** A card's corner before the corner style scales it. */
+const CARD_CORNER = 5;
 
-function _createPanelBounds({
-  x,
-  top,
-  radius,
-}: Readonly<{ x: number; top: number; radius: number }>) {
-  return { left: x, top, width: 416, height: 66, radius, stroke: 0.5 };
-}
-/** A source value remains literal as its panel lifts into its chosen lane. */
-export function ConflictCandidate(props: Readonly<Props>): ReactNode {
-  const { source, sourceIndex, fieldIndex, field, input, progress, accent } =
-    props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+/**
+ * One source's value for one field, on its card. It stays as it was supplied,
+ * whether it is chosen, passed over or still open.
+ */
+export function ConflictCandidate({
+  source,
+  sourceIndex,
+  fieldIndex,
+  lane,
+  accent,
+  clipId,
+}: Readonly<Props>): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { value, isChosen, isResolved, isHidden, x, top, opacity } =
-    getConflictCandidateStateFromField(props);
-  if (isHidden) {
-    return undefined;
-  }
-  return (
-    <g opacity={opacity}>
+  const { field, input, decided, moved } = lane;
+  const state = getConflictCandidateStateFromField({
+    ...lane,
+    source,
+    sourceIndex,
+  });
+  const { isChosen, x, top } = state;
+  const radius = scales.corner(CARD_CORNER);
+  const isKept = isChosen || input.showRetainedAlternatives;
+  return state.isHidden ? undefined : (
+    <g opacity={state.opacity} clipPath={clipId && `url(#${clipId})`}>
       <ConflictCandidateSurface
-        {...{ source, field, isChosen, progress, value, x, top }}
-        scales={scales}
-        panelCorner={PANEL_CORNER}
-        tokens={tokens}
+        sourceId={source.id}
+        fieldId={field.id}
+        state={state}
+        isResult={isChosen && moved === 1}
         accent={accent}
+        accentOpacity={isChosen ? decided : 0}
+        radius={radius}
       />
       <ConflictCandidateCopy
-        sourceLabel={source.label}
-        sourceIndex={sourceIndex}
+        source={{ ...source, index: sourceIndex }}
         fieldIndex={fieldIndex}
         candidateIndex={field.candidates.findIndex(
           propEq("sourceId", source.id),
         )}
-        container={_createPanelBounds({
-          x,
-          top,
-          radius: scales.corner(PANEL_CORNER),
-        })}
-        value={value}
+        container={{ left: x, top, ...CARD, radius, stroke: 0.5 }}
+        value={state.value}
         labels={input.labels}
-        {...{ x, top, isChosen, isResolved, progress }}
+        role={isChosen ? "result" : "alternatives"}
+        decided={field.chosenSourceId !== null && isKept ? decided : undefined}
       />
     </g>
   );
