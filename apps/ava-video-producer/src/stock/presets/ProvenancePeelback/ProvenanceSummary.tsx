@@ -1,9 +1,14 @@
-import { Motion } from "../../../motion";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CitationTab } from "./CitationTab";
 import { getLocalCopyBoundsWithinCanvas } from "./getLocalCopyBoundsWithinCanvas";
+import { getPeelbackScheduleFromMotion } from "./getPeelbackScheduleFromMotion";
+import {
+  CLAIM,
+  getClaimOriginFromFrame,
+} from "./getSourceSheetGeometryFromSelectionAndFrame";
 import { SummaryCopy } from "./SummaryCopy";
+import { usePeelbackOpacity } from "./usePeelbackOpacity";
 import type { Input } from "./ProvenancePeelback.schema";
 import type { ReactNode } from "react";
 
@@ -12,26 +17,7 @@ type Props = {
   frame: number;
   accent: string;
 };
-function _getSummaryOrigin({
-  frame,
-  motion,
-}: Readonly<{
-  frame: number;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-}>) {
-  const peeling = motion.ramp(
-    frame,
-    40,
-    motion.scale(64),
-    motion.travel.easing,
-  );
-  return {
-    x: Motion.mix({ t: peeling, from: 100, to: 64 }),
-    y: Motion.mix({ t: peeling, from: 160, to: 96 }),
-  };
-}
-
-/** Lift the statement while keeping its citation aligned to the sheet edge. */
+/** The claim, in front of the sheets, with its citation mark. */
 export function ProvenanceSummary({
   input,
   frame,
@@ -40,8 +26,10 @@ export function ProvenanceSummary({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const origin = _getSummaryOrigin({ frame, motion });
-  const card = { x: 0, y: 0, width: 400, height: 250, rx: scales.corner(3) };
+  const origin = getClaimOriginFromFrame({ frame, motion });
+  const { getOpacity } = usePeelbackOpacity(frame);
+  const { width, height } = CLAIM;
+  const card = { x: 0, y: 0, width, height, rx: scales.corner(3) };
   const inset = card.rx + 0.5;
   const bounds = getLocalCopyBoundsWithinCanvas(
     {
@@ -56,9 +44,9 @@ export function ProvenanceSummary({
     <g
       data-summary-strip="statement"
       transform={`translate(${origin.x} ${origin.y})`}
-      opacity={motion.reveal(frame, 12)}
+      opacity={getOpacity(getPeelbackScheduleFromMotion(motion).claim)}
     >
-      <StockRect
+      <SteadyRect
         {...card}
         fill={tokens.color.elevated}
         stroke={tokens.color.line}

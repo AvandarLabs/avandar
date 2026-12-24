@@ -1,7 +1,10 @@
 import { getTextBoundsFromRun } from "../../../textMetrics/getTextBoundsFromRun";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getCitationTargetFromSource } from "./getCitationTargetFromSource";
+import { getPeelbackScheduleFromMotion } from "./getPeelbackScheduleFromMotion";
+import { usePeelbackOpacity } from "./usePeelbackOpacity";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./ProvenancePeelback.schema";
 import type { ReactNode } from "react";
@@ -34,7 +37,7 @@ function _getFirstLineWidth(fitted: StockTextLayout): number {
     : 0;
 }
 
-/** Underline only the selected source's first actual excerpt line. */
+/** Underlines the first line of the cited excerpt, from its start. */
 export function CitationUnderline({
   source,
   fitted,
@@ -44,16 +47,24 @@ export function CitationUnderline({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { x, y } = fitted.slot;
-  const width = _getFirstLineWidth(fitted);
-  return (
-    <SketchedShape
-      shape={{ kind: "line", x1: x, y1: y + 4, x2: x + width, y2: y + 4 }}
+  const { getOpacity } = usePeelbackOpacity(frame);
+  const { underline } = getPeelbackScheduleFromMotion(motion);
+  const { kind, y } = getCitationTargetFromSource(source);
+  const { x } = fitted.slot;
+  return kind === "excerpt" && frame >= underline.from ? (
+    <SteadyShape
+      shape={{
+        kind: "line",
+        x1: x,
+        y1: y,
+        x2: x + _getFirstLineWidth(fitted),
+        y2: y,
+      }}
       profile={tokens.sketch.shape}
       data-citation-underline={source.id}
       stroke={accent}
       strokeWidth={scales.stroke(tokens.stroke.hairline)}
-      opacity={motion.ramp(frame, 82, motion.scale(22))}
+      opacity={getOpacity(underline)}
     />
-  );
+  ) : undefined;
 }

@@ -3,7 +3,8 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { getSourceCopyBounds } from "../ProvenanceSource/getSourceCopyBounds";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitText } from "../../../primitives/FitText/FitText";
-import type { Input } from "../ProvenancePeelback.schema.ts";
+import type { TextFitHint } from "../../../textFit/textFit.types";
+import type { Input } from "../ProvenancePeelback.schema";
 import type { SourceCopySheet } from "../ProvenanceSource/getSourceCopyBounds";
 import type { ComponentProps } from "react";
 
@@ -17,9 +18,16 @@ type Options = {
 };
 
 type LabelProps = ComponentProps<typeof FitText>;
+type FittedLabelProps = LabelProps & { fit: TextFitHint };
+
+/** A heading on two lines ends above the locator. */
+const TITLE_BOTTOM = 48;
 
 type Presentation = {
-  headings: LabelProps[];
+  /** The heading and where the room under it ends. */
+  title: FittedLabelProps & { bottom: number };
+  /** Undefined when the input hides locators. */
+  locator: LabelProps | undefined;
   excerpt: LabelProps;
 };
 
@@ -28,10 +36,10 @@ function _withSourceCopyFit({
   sheet,
   role,
 }: Readonly<{
-  label: LabelProps;
+  label: FittedLabelProps;
   sheet: SourceCopySheet;
   role: ResolvedTypeStyle;
-}>): LabelProps {
+}>): FittedLabelProps {
   const wrapping = { breakLongWords: true, normalizeWhitespace: true };
   const slot = getWrappedSlotFromHint({
     ...label,
@@ -58,7 +66,7 @@ function _createSourceCopyLabel({
   role: ResolvedTypeStyle;
   field: "title" | "locator" | "excerpt";
   props: Pick<LabelProps, "y" | "fontSize" | "maxLines" | "color">;
-}>): LabelProps {
+}>): FittedLabelProps {
   const { source, index, sheet } = options;
   return _withSourceCopyFit({
     label: {
@@ -111,5 +119,9 @@ export function useSourcePassageCopyPresentation(
     field: "excerpt",
     props: { y: selected ? 92 : 82, fontSize: 14, maxLines: 8 },
   });
-  return { headings: showLocators ? [title, locator] : [title], excerpt };
+  return {
+    title: { ...title, bottom: TITLE_BOTTOM },
+    locator: showLocators ? locator : undefined,
+    excerpt,
+  };
 }
