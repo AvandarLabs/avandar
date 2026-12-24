@@ -1,27 +1,36 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CENTER_X } from "./conflictLayout.constants";
 import {
   MARK_GONE_BY,
   MARK_LEAVES,
-  QUALIFIER_READ_BY,
   QUESTION_CUE,
   QUESTION_GONE_BY,
+  QUESTION_LEAVES,
   QUESTION_READ_BY,
 } from "./conflictSchedule";
 import { getCueOpacity } from "./getCueOpacity";
+import { getCueProgress } from "./getCueProgress";
 import { QuestionMark } from "./QuestionMark";
 import type { PlacedLabel } from "./useConflictLayout";
 import type { ReactNode } from "react";
 
-type Props = { frame: number; label: PlacedLabel };
+type Props = {
+  frame: number;
+  label: PlacedLabel;
+  /** The share of the theme's size that the mark has room for. */
+  markScale: number;
+};
 
 /**
  * The opening question over the panels and its mark between them. The mark
  * leaves once both claims were read, and the question once it is answered.
  */
-export function ContextQuestion({ frame, label }: Readonly<Props>): ReactNode {
+export function ContextQuestion({
+  frame,
+  label,
+  markScale,
+}: Readonly<Props>): ReactNode {
   const { reveal } = GraphicThemeHooks.useGraphicMotion();
   const { duration, easing } = reveal;
   const arrival = getCueOpacity({
@@ -30,15 +39,15 @@ export function ContextQuestion({ frame, label }: Readonly<Props>): ReactNode {
     fullBy: QUESTION_READ_BY,
     step: reveal,
   });
-  const markLeaving = getSteadyProgress({
+  const markLeaving = getCueProgress({
     frame,
-    from: MARK_LEAVES - 1,
+    cue: MARK_LEAVES,
     to: Math.min(MARK_GONE_BY, MARK_LEAVES - 1 + duration),
     easing,
   });
-  const questionLeaving = getSteadyProgress({
+  const questionLeaving = getCueProgress({
     frame,
-    from: QUALIFIER_READ_BY,
+    cue: QUESTION_LEAVES,
     to: QUESTION_GONE_BY,
     easing,
   });
@@ -50,7 +59,7 @@ export function ContextQuestion({ frame, label }: Readonly<Props>): ReactNode {
           position={{ x: CENTER_X, y: label.y }}
         />
       </g>
-      <QuestionMark opacity={arrival * (1 - markLeaving)} />
+      <QuestionMark opacity={arrival * (1 - markLeaving)} scale={markScale} />
     </>
   );
 }

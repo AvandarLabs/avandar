@@ -8,6 +8,13 @@ export const PANEL_WIDTH = 380;
 export const PANEL_REACH = 244;
 /** The least room between the panels while the question mark is there. */
 export const LEAST_OPENING = 40;
+/** Where the question mark stands on its baseline, between the panels. */
+export const MARK_PLACE = {
+  /** The middle of the stage. */
+  x: 480,
+  /** Its baseline. */
+  y: 270,
+};
 /** The width claims and contexts are set in. */
 export const COLUMN_WIDTH = 360;
 /** Between a claim's letters and those of its context. */

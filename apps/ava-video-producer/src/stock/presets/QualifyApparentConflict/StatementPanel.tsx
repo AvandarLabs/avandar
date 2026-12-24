@@ -3,6 +3,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { PANEL_WIDTH } from "./conflictLayout.constants";
 import { QUESTION_CUE, QUESTION_READ_BY } from "./conflictSchedule";
 import { getCueOpacity } from "./getCueOpacity";
+import { useBorderedBox } from "./useBorderedBox";
 import type { ConflictLayout } from "./useConflictLayout";
 import type { ReactNode } from "react";
 
@@ -21,6 +22,13 @@ export function StatementPanel({
   const { color, corner } = GraphicThemeHooks.useGraphicTokens();
   const { reveal } = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const box = useBorderedBox({
+    x: -PANEL_WIDTH / 2,
+    y: panel.top,
+    width: PANEL_WIDTH,
+    height: panel.bottom - panel.top,
+    rx: scales.corner(corner.cell),
+  });
   return (
     <g
       data-statement-panel={statementId}
@@ -31,15 +39,7 @@ export function StatementPanel({
         step: reveal,
       })}
     >
-      <SteadyRect
-        x={-PANEL_WIDTH / 2}
-        y={panel.top}
-        width={PANEL_WIDTH}
-        height={panel.bottom - panel.top}
-        rx={scales.corner(corner.cell)}
-        fill={color.surface}
-        stroke={color.line}
-      />
+      <SteadyRect {...box} fill={color.surface} stroke={color.line} />
     </g>
   );
 }

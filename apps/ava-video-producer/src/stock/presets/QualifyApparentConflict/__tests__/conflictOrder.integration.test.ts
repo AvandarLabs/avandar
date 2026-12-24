@@ -110,7 +110,7 @@ themeNames.forEach((themeName) => {
       return second.left - first.right;
     };
     assert.equal(getGap(26), getGap(44));
-    const gaps = _getStepFrames({ from: 44, to: 77 }).map(getGap);
+    const gaps = [44.75, ..._getStepFrames({ from: 45, to: 77 })].map(getGap);
     gaps.slice(1).forEach((gap, index) => {
       assert.ok(gap > gaps[index]);
     });

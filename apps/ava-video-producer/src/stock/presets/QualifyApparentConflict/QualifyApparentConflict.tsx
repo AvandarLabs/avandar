@@ -32,7 +32,11 @@ export function QualifyApparentConflict({
           />
         );
       })}
-      <ContextQuestion frame={frame} label={layout.question} />
+      <ContextQuestion
+        frame={frame}
+        label={layout.question}
+        markScale={layout.markScale}
+      />
       {input.showCentralDivider ? (
         <ContextDivider {...{ frame, id, layout }} />
       ) : null}

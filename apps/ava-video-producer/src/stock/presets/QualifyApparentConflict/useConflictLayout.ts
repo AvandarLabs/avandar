@@ -28,6 +28,8 @@ export type ConflictLayout = {
   panel: { top: number; bottom: number };
   /** From the stage's middle to a panel's while the question is open. */
   openingReach: number;
+  /** The share of its size that the question mark has room for, at most 1. */
+  markScale: number;
   lineWidth: number;
 };
 
@@ -52,8 +54,10 @@ const MAX_HEIGHTS = {
 };
 /** Labels are measured here and placed once their heights are known. */
 const LOOSE_Y = 200;
-/** Half the width of a question mark as a share of its size, and its room. */
-const MARK = { reach: 0.3, gap: 8 };
+/** Half a question mark as a share of its size, and the room beside it. */
+const MARK = { reach: 0.32, gap: 8 };
+/** The least each panel moves when the two part, so that it is seen. */
+const LEAST_TRAVEL = 12;
 
 const WIDE_COLUMN = {
   x: CENTER_X,
@@ -127,11 +131,11 @@ function _placePair({
   const { claim, context } = pair;
   return placement === "above"
     ? {
-        context: _place({ label: context, top: top }),
+        context: _place({ label: context, top }),
         claim: _place({ label: claim, top: top + context.height + PAIR_GAP }),
       }
     : {
-        claim: _place({ label: claim, top: top }),
+        claim: _place({ label: claim, top }),
         context: _place({ label: context, top: top + claim.height + PAIR_GAP }),
       };
 }
@@ -173,14 +177,21 @@ function useWideLabels({
   };
 }
 
-/** How far both panels stand from the middle while the mark is between them. */
-function useOpeningReach(): number {
-  const { mark } = GraphicThemeHooks.useGraphicTokens().text.graphic;
-  const opening = Math.max(
-    LEAST_OPENING / 2,
-    mark.fontSize * MARK.reach + MARK.gap,
-  );
-  return Math.min(PANEL_REACH, PANEL_WIDTH / 2 + opening);
+/**
+ * The question mark's size between the panels, which also keeps it under the
+ * question. A mark the theme sets larger than that gets smaller, and one that
+ * fits does not. A question mark alone has no letter spacing, so only its size
+ * counts.
+ */
+function useMark(): Pick<ConflictLayout, "openingReach" | "markScale"> {
+  const { fontSize } = GraphicThemeHooks.useGraphicTokens().text.graphic.mark;
+  const widest = PANEL_REACH - LEAST_TRAVEL - PANEL_WIDTH / 2 - MARK.gap;
+  const size = Math.min(fontSize, widest / MARK.reach);
+  const opening = Math.max(LEAST_OPENING / 2, size * MARK.reach + MARK.gap);
+  return {
+    openingReach: PANEL_WIDTH / 2 + opening,
+    markScale: size / fontSize,
+  };
 }
 
 /**
@@ -224,7 +235,7 @@ export function useConflictLayout(input: Readonly<Input>): ConflictLayout {
     connector: _place({ label: connector, top: bottom + connectorDrop }),
     qualifier: _place({ label: qualifier, top: bottom + qualifierDrop }),
     panel: { top, bottom },
-    openingReach: useOpeningReach(),
+    ...useMark(),
     lineWidth: Math.min(MAX_LINE_WIDTH, scales.stroke(stroke.default)),
   };
 }

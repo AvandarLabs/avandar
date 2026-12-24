@@ -2,6 +2,7 @@ import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getPaintedInkFromMarkup,
@@ -73,12 +74,42 @@ export const INPUTS = {
 /** Names one of the inputs above. */
 export type InputName = keyof typeof INPUTS;
 
+/** Every step of the type scale the preset reads, as small and large as 96. */
+const TYPE_STEPS = makeStockTextExtremes({
+  fontSizeSteps: ["md", "xl", "2xl"],
+});
+
+/** Marks far larger than their room, or with a letter spacing of their own. */
+const LARGE_MARKS = [
+  { name: "larger-mark", themeId: "classic", mark: { size: "200" } },
+  { name: "largest-mark", themeId: "classic", mark: { size: "2000" } },
+  {
+    name: "larger-studio-mark",
+    themeId: "figtree-studio",
+    mark: { size: "200" },
+  },
+  {
+    name: "spaced-mark",
+    themeId: "classic",
+    mark: { size: "200", letterSpacing: 0.4 },
+  },
+  {
+    name: "spaced-studio-mark",
+    themeId: "inter-studio",
+    mark: { size: "200", letterSpacing: 0.4 },
+  },
+].map(({ name, themeId, mark }) => {
+  const video = { semantic: { text: { graphic: { mark } } } };
+  return { name, themeId, patches: [{ other: { video } }] };
+});
+
 /** The preset under each of its themes. */
 export const { themeNames, makeElement, draw } = makePresetStage<Input>({
   presetId: "qualify-apparent-conflict",
   Preset: QualifyApparentConflict,
   inputSchema,
   themes: [
+    ...TYPE_STEPS,
     // Every duration endless, and a stagger of endless times nothing.
     makeClassicTheme({
       name: "tempo-0-together",
@@ -92,14 +123,13 @@ export const { themeNames, makeElement, draw } = makePresetStage<Input>({
       name: "large-mark",
       semantic: { text: { graphic: { mark: { size: "96" } } } },
     }),
+    ...LARGE_MARKS,
   ],
 });
 
 /** Schema-valid input that a theme's font can draw. */
 export function getInputNames(themeName: string): InputName[] {
-  const isMeasured = ["figtree-studio", "inter-studio"].some((id) => {
-    return themeName.includes(id);
-  });
+  const isMeasured = themeName.includes("studio");
   return (Object.keys(INPUTS) as InputName[]).filter((name) => {
     // The bundled studio fonts hold no Chinese letters.
     return !isMeasured || name !== "dense";
@@ -180,23 +210,33 @@ export function getWord(
   });
 }
 
-/** The question mark's opacity and box. 0 once it has left. */
-export function getMark({ markup }: Readonly<ConflictFrame>): {
-  opacity: number;
-  left: number;
-  right: number;
-} {
-  // A bundled font's mark is drawn in a group that holds its opacity.
-  const element =
-    markup.match(/<text x="480" y="270"[^>]*>/)?.[0] ??
-    markup.match(
-      /<g opacity="[^"]*" aria-hidden="true">(?:(?!<\/g>).)*data-text-slot="mark"/,
-    )![0];
-  const size = Number(element.match(/font-size[=:]"?([\d.]+)/)![1]);
+/** The question mark's opacity and its letter's box. 0 once it has left. */
+export function getMark({
+  markup,
+}: Readonly<ConflictFrame>): Box & { opacity: number } {
+  const place = markup.indexOf("data-question-mark");
+  const drawn = markup.slice(0, markup.search(/>\?<\/t/));
+  const group =
+    place >= 0
+      ? markup.slice(place)
+      : drawn.slice(
+          Math.max(
+            drawn.lastIndexOf('<text x="480" y="270"'),
+            drawn.lastIndexOf("<g opacity="),
+          ),
+        );
+  const [, scale = "1"] =
+    group.match(/^[^>]* transform="[^"]*scale\(([^)]*)\)"/) ?? [];
+  const size =
+    Number(group.match(/font-size[=:]"?([\d.]+)/)![1]) * Number(scale);
+  const spacing =
+    Number(group.match(/letter-spacing="([\d.]+)"/)?.[1] ?? 0) * Number(scale);
   return {
-    opacity: Number(element.match(/ opacity="([^"]*)"/)?.[1] ?? 1),
-    // A question mark is 0.56 of its size wide in Arial.
-    left: 480 - 0.28 * size,
-    right: 480 + 0.28 * size,
+    opacity: Number(group.match(/ opacity="([^"]*)"/)?.[1] ?? 1),
+    // A question mark is 0.56 of its size wide in Arial, and 0.73 high.
+    left: 480 - 0.28 * size - spacing / 2,
+    right: 480 + 0.28 * size + spacing / 2,
+    top: 270 - 0.73 * size,
+    bottom: 270,
   };
 }

@@ -15,7 +15,9 @@ export const CLAIMS_CUE = 26;
 export const MAX_CLAIM_STEP = 6;
 /** Both claims and both contexts are readable. */
 export const CLAIMS_READ_BY = 44;
-/** The panels move apart after both claims are read, and are settled here. */
+/** The first frame that shows the panels moving apart. */
+export const PANELS_PART = 45;
+/** The panels are settled. */
 export const PANELS_SETTLED = 77;
 /** The first frame that shows the question mark leaving. */
 export const MARK_LEAVES = 88;
@@ -33,5 +35,7 @@ export const BRACE_JOINED = 113;
 export const QUALIFIER_CUE = 114;
 /** The connector and the qualifier are readable. */
 export const QUALIFIER_READ_BY = 124;
-/** The question has been answered and is gone here. */
+/** The first frame that shows the answered question leaving. */
+export const QUESTION_LEAVES = 125;
+/** Nothing is left of the question. */
 export const QUESTION_GONE_BY = 128;
