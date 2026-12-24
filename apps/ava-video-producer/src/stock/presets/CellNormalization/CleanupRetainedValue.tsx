@@ -1,8 +1,8 @@
-import { Motion } from "../../../motion";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CellLiteralValue } from "./CellLiteralValue";
 import { CleanupLaneHeading } from "./CleanupLaneHeading";
-import { RAIL_CUE, RAIL_FRAMES } from "./cleanupTiming";
+import { RAIL_CUE, TITLE_CUE } from "./cleanupTiming";
 import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
 import type { Input } from "./CellNormalization.schema";
 import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
@@ -40,16 +40,17 @@ export function CleanupRetainedValue({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const inline = input.comparison === "inline-ghost";
+  if (frame < RAIL_CUE) {
+    return null;
+  }
+  const opacity = getSteadyProgress({
+    frame,
+    from: RAIL_CUE - 1,
+    to: TITLE_CUE - 1,
+    easing: motion.reveal.easing,
+  });
   return (
-    <g
-      data-original-value={row.before}
-      opacity={Motion.ramp({
-        frame,
-        at: RAIL_CUE,
-        dur: motion.scale(RAIL_FRAMES),
-        easing: motion.reveal.easing,
-      })}
-    >
+    <g data-original-value={row.before} opacity={opacity}>
       {inline ? (
         <CleanupLaneHeading
           text={input.columnLabels.original}

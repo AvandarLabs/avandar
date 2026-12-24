@@ -1,28 +1,26 @@
-import { Motion } from "../../../motion";
 import { CellLiteralValue } from "./CellLiteralValue";
 import { CleanupEditBracket } from "./CleanupEditBracket";
-import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
+import { getCleanupEditRanges } from "./getCleanupEditRanges";
 import type { Input } from "./CellNormalization.schema";
 import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 type Props = {
   row: Input["rows"][number];
-  edit: number;
+  replaced: boolean;
+  marking: boolean;
   rowText: RowTextPlacement;
   showWhitespace: boolean;
   accent: string;
 };
-/** Extra letter spacing the original value loosens from as it is replaced. */
-const BEFORE_SPACING = 1;
+
 function _getCellFit({
-  rowText,
+  index,
+  container,
   field,
-}: Readonly<{
-  rowText: Readonly<RowTextPlacement>;
-  field: "before" | "after";
-}>): MeasuredSvgTextFit {
-  const { index, container } = rowText;
+}: Readonly<
+  Pick<RowTextPlacement, "index" | "container"> & { field: "before" | "after" }
+>) {
   return {
     slotId: `rows.${index}.${field}`,
     fieldPath: ["rows", index, field],
@@ -30,41 +28,48 @@ function _getCellFit({
   };
 }
 
-/** Only explicitly different pairs get an authored replacement and brackets. */
+/** Paints one value in CleanupRow and validates both authored values. */
 export function CleanupCells({
   row,
-  edit,
-  rowText,
+  replaced,
+  marking,
+  rowText: { index, container, offset },
   showWhitespace,
   accent,
 }: Readonly<Props>): ReactNode {
-  const changed = row.before !== row.after;
-  const bounds = { x: 88, y: 22, showWhitespace, offset: rowText.offset };
+  const bounds = { x: 88, y: 22, showWhitespace, offset };
+  const before = (
+    <CellLiteralValue
+      {...bounds}
+      value={row.before}
+      measureOnly={replaced}
+      fit={_getCellFit({ index, container, field: "before" })}
+      mark={
+        marking
+          ? {
+              ranges: getCleanupEditRanges(row.before, row.after),
+              color: accent,
+            }
+          : undefined
+      }
+    />
+  );
+  const after =
+    row.before !== row.after ? (
+      <CellLiteralValue
+        {...bounds}
+        value={row.after}
+        color={accent}
+        measureOnly={!replaced}
+        fit={_getCellFit({ index, container, field: "after" })}
+      />
+    ) : undefined;
   return (
     <g>
-      <g data-before-cell={row.id}>
-        <CellLiteralValue
-          {...bounds}
-          value={row.before}
-          fit={_getCellFit({ rowText, field: "before" })}
-          opacity={changed ? 1 - edit : 1}
-          letterSpacing={Motion.mix({
-            t: edit,
-            from: BEFORE_SPACING,
-            to: 0,
-          })}
-        />
-      </g>
-      {changed ? (
-        <g data-replacement={row.id} opacity={edit}>
-          <CellLiteralValue
-            {...bounds}
-            value={row.after}
-            color={accent}
-            fit={_getCellFit({ rowText, field: "after" })}
-          />
-          <CleanupEditBracket rowId={row.id} edit={edit} accent={accent} />
-        </g>
+      {replaced ? before : <g data-before-cell={row.id}>{before}</g>}
+      {replaced ? <g data-replacement={row.id}>{after}</g> : after}
+      {replaced ? (
+        <CleanupEditBracket rowId={row.id} accent={accent} />
       ) : undefined}
     </g>
   );

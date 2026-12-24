@@ -1,6 +1,5 @@
-import { Motion } from "../../../motion";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CleanupLaneHeading } from "./CleanupLaneHeading";
+import { TITLE_CUE } from "./cleanupTiming";
 import type { Input } from "./CellNormalization.schema";
 import type { ReactNode } from "react";
 
@@ -19,29 +18,15 @@ export function CleanupPrimaryHeading({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const refinement = Motion.ramp({
-    frame,
-    at: 40,
-    dur: motion.scale(REFINE_FRAMES),
-    easing: motion.travel.easing,
-  });
-  const bounds = { x: 88, y: 122, placement: "primary" as const };
+  const role = frame >= TITLE_CUE ? "result" : "original";
   return (
-    <g>
-      <CleanupLaneHeading
-        {...bounds}
-        text={input.columnLabels.original}
-        labelRole="original"
-        opacity={1 - refinement}
-      />
-      <CleanupLaneHeading
-        {...bounds}
-        text={input.columnLabels.result}
-        labelRole="result"
-        opacity={refinement}
-        color={accent}
-      />
-    </g>
+    <CleanupLaneHeading
+      x={88}
+      y={122}
+      placement="primary"
+      text={input.columnLabels[role]}
+      labelRole={role}
+      color={role === "result" ? accent : undefined}
+    />
   );
 }
