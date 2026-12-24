@@ -1,12 +1,9 @@
-import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue";
-import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
-import { getRoutePointFromProgress } from "../../../primitives/RoutePath/getRoutePointFromProgress";
-import { GRID_CUES, LANDING_STEP } from "../gridCues.constants";
-import { PLOT } from "../gridPlaces.constants";
-import { getBoxPlace, getSeat } from "./getBoxPlace";
-import { getTokenRoute } from "./getTokenRoute";
+import { getBoxPlace } from "./getBoxPlace";
+import { getTokenPlace } from "./tokenPlan/getTokenPlace";
 import type { Input } from "../SpatialGridBinning.schema";
 import type { BoxPlace } from "./getBoxPlace";
+import type { TokenPlace } from "./tokenPlan/getTokenPlace";
+import type { PlannedToken } from "./tokenPlan/makePlannedToken";
 
 /** One point on one frame. */
 export type GridPoint = {
@@ -19,7 +16,7 @@ export type GridPoint = {
   /** Where its token is. */
   x: number;
   y: number;
-  state: "waiting" | "moving" | "counted";
+  state: TokenPlace["state"];
 };
 
 /** One box on one frame. */
@@ -47,133 +44,26 @@ export type GridScene = {
 type GridSceneOptions = Readonly<{
   input: Input;
   frame: number;
-  easing: (progress: number) => number;
-  /** From one departure to the next, as the theme spreads them. */
-  stagger: number;
+  /** The way of every point, in the order of the input. */
+  plan: readonly PlannedToken[];
 }>;
 
-/** Between plot and boxes, where every token turns into its row. */
-const ENTRY_X = 424;
-/** Routes are measured in shares of the stage. */
-const STAGE = { width: 960, height: 600 };
-/** The cue frame itself already shows a token on its way. */
-const LEAD = 0.25;
-
-function _getCell({
-  point: { x, y },
-  grid: { columns, rows },
-}: Readonly<{ point: Input["points"][number]; grid: Input["grid"] }>): number {
-  const column = Math.min(columns - 1, Math.floor((x / 100) * columns));
-  const row = Math.min(rows - 1, Math.floor((y / 100) * rows));
-  return row * columns + column;
-}
-
-/** A place on the way of a token from the plot to its seat. */
-function _getPlaceOnRoute({
-  source,
-  seat,
-  laneY,
-  progress,
-}: Readonly<{
-  source: GridPoint["source"];
-  seat: { x: number; y: number };
-  laneY: number;
-  progress: number;
-}>): { x: number; y: number } {
-  const corners = [
-    source,
-    { x: ENTRY_X, y: laneY },
-    { x: seat.x, y: laneY },
-    seat,
-  ];
-  const { x, y } = getRoutePointFromProgress({
-    points: getTokenRoute(corners).map((point) => {
-      return { x: point.x / STAGE.width, y: point.y / STAGE.height };
-    }),
-    progress,
-  });
-  return { x: x * STAGE.width, y: y * STAGE.height };
-}
-
-/** The frames on which a point leaves the plot and lands in its box. */
-function _getPointCues({
-  index,
-  numPoints,
-  stagger,
-}: Readonly<{ index: number; numPoints: number; stagger: number }>): {
-  leaving: number;
-  landing: number;
-} {
-  return {
-    leaving: getStepCue({
-      cue: GRID_CUES.leaving,
-      end: GRID_CUES.lastLeaving,
-      numSteps: numPoints,
-      needed: 0,
-      ...{ index, stagger },
-    }),
-    landing: GRID_CUES.landing + index * LANDING_STEP,
-  };
-}
-
-function _makePoint({
-  index,
-  cells,
-  options: { input, frame, easing, stagger },
-}: Readonly<{
-  index: number;
-  cells: readonly number[];
-  options: GridSceneOptions;
-}>): GridPoint {
-  const { id, x, y } = input.points[index];
-  const cell = cells[index];
-  const isInCell = (other: number): boolean => {
-    return other === cell;
-  };
-  const place = getBoxPlace({ cell, grid: input.grid });
-  const seat = getSeat({
-    place,
-    rank: cells.slice(0, index).filter(isInCell).length,
-    numMembers: cells.filter(isInCell).length,
-  });
-  const source = {
-    x: PLOT.x + x * (PLOT.size / 100),
-    y: PLOT.y + y * (PLOT.size / 100),
-  };
-  const numPoints = cells.length;
-  const { leaving, landing } = _getPointCues({ index, numPoints, stagger });
-  const point = { id, index, cell, source };
-  if (frame < leaving) {
-    return { ...point, ...source, state: "waiting" };
-  }
-  if (frame >= landing) {
-    return { ...point, ...seat, state: "counted" };
-  }
-  const progress = getSteadyProgress({
-    ...{ frame, easing },
-    from: leaving - LEAD,
-    to: landing,
-  });
-  const { laneY } = place;
-  const onRoute = _getPlaceOnRoute({ source, seat, laneY, progress });
-  return { ...point, ...onRoute, state: "moving" };
-}
-
 /**
- * Each point in the one box it falls in. A point on an inner line belongs to
- * the higher box, and one on the outer edge to the last. Tokens, counts,
- * shades and the sum all read which points have landed from here, so they
- * change together.
+ * Each point in the one box it falls in. Tokens, counts, shades and the sum
+ * all read which points have landed from here, so they change together.
  */
-export function makeGridSceneFromInputAndFrame(
-  options: GridSceneOptions,
-): GridScene {
-  const { grid, points: supplied } = options.input;
-  const cells = supplied.map((point) => {
-    return _getCell({ point, grid });
-  });
-  const points = supplied.map((_, index) => {
-    return _makePoint({ index, cells, options });
+export function makeGridSceneFromInputAndFrame({
+  input: { grid, points: supplied },
+  frame,
+  plan,
+}: GridSceneOptions): GridScene {
+  const points = supplied.map(({ id }, index) => {
+    const token = plan[index];
+    const { cell, source } = token;
+    return {
+      ...{ id, index, cell, source },
+      ...getTokenPlace({ token, frame }),
+    };
   });
   const landed = points.filter(({ state }) => {
     return state === "counted";

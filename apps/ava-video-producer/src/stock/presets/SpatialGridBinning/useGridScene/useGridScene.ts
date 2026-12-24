@@ -1,8 +1,9 @@
+import { useMemo } from "react";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LANDING_STEP } from "../gridCues.constants";
 import { ONE_LINE, TOKEN_RADIUS } from "../gridPlaces.constants";
 import { makeGridSceneFromInputAndFrame } from "./makeGridSceneFromInputAndFrame";
+import { getTokenPlan } from "./tokenPlan/getTokenPlan";
 import { useGridPaint } from "./useGridPaint";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../SpatialGridBinning.schema";
@@ -40,10 +41,11 @@ export function useGridScene({
       },
     ],
   });
-  const scene = makeGridSceneFromInputAndFrame({
-    ...{ input, frame },
-    easing: motion.travel.easing,
-    stagger: motion.scaleStagger(LANDING_STEP),
-  });
+  const { easing } = motion.travel;
+  // The ways do not depend on the frame, and take a while to find.
+  const plan = useMemo(() => {
+    return getTokenPlan({ input, easing });
+  }, [input, easing]);
+  const scene = makeGridSceneFromInputAndFrame({ input, frame, plan });
   return { ...scene, paint, keySize };
 }

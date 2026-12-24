@@ -16,11 +16,7 @@ function _isReplaced({
   boxes,
 }: Readonly<{ point: GridPoint; boxes: readonly GridBox[] }>): boolean {
   const { members, arrived } = boxes[point.cell];
-  return (
-    point.state === "counted" &&
-    members.length > MOST_SEATS &&
-    arrived.at(-1)!.index !== point.index
-  );
+  return members.length > MOST_SEATS && arrived.at(-1)?.index !== point.index;
 }
 
 /** Every point as one token: in the plot, on its way, or in its box. */
@@ -29,9 +25,14 @@ export function GridTokens({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const shown = points.filter((point) => {
-    return !_isReplaced({ point, boxes });
+  const counted = points.filter((point) => {
+    return point.state === "counted" && !_isReplaced({ point, boxes });
   });
+  const others = points.filter(({ state }) => {
+    return state !== "counted";
+  });
+  // Later paint covers earlier paint, so the next ones to land come last.
+  const shown = [...others.reverse(), ...counted];
   return (
     <g data-tokens>
       {shown.map((point) => {

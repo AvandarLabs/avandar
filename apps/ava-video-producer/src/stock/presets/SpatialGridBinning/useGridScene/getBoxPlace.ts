@@ -38,9 +38,8 @@ export function getSeat({
   x: number;
   y: number;
 } {
-  const seat = numMembers > MOST_SEATS ? 0 : rank;
-  return {
-    x: place.x + BOX_ROOMS.seatLeft + seat * BOX_ROOMS.seatStep,
-    y: place.seatY,
-  };
+  const { seatLeft, seatStep, fullSeatUp } = BOX_ROOMS;
+  return numMembers > MOST_SEATS
+    ? { x: place.x + seatLeft, y: place.y + place.height - fullSeatUp }
+    : { x: place.x + seatLeft + rank * seatStep, y: place.seatY };
 }

@@ -46,6 +46,8 @@ export const BOX_ROOMS = {
   seatsTop: 34,
   /** From the lower edge up to where the room of the seats ends. */
   seatsBottom: 22,
+  /** From the lower edge up to the middle of the one seat of a full box. */
+  fullSeatUp: 36,
   /** From the lower edge up to the middle of the lane tokens pass through. */
   laneUp: 9,
   /** The middle of the first seat. */
@@ -65,5 +67,7 @@ export const BOX_ROOMS = {
   /** Lines of the list. All points together fill it. */
   numKeyRows: 3,
 } as const;
+/** How far a counted token makes room for the next one on the same seat. */
+export const SEAT_PUSH = 25;
 /** A box with more points than this has one seat and a list of keys. */
 export const MOST_SEATS = 4;
