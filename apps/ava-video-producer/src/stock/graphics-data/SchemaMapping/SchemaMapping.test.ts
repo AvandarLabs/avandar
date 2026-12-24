@@ -122,14 +122,14 @@ function _rowState({
   });
   const edge = paths.find((path) => {
     return path.getAttribute("d")?.startsWith(`M362,${y} `);
-  })!;
+  });
   return {
     ring,
     check,
     targetAccent: _portFill({ fragment, cx: 598, y }) === ROW_ACCENTS[row],
     sourceAccent: _portFill({ fragment, cx: 362, y }) === ROW_ACCENTS[row],
-    dashOffset: Number(edge.getAttribute("stroke-dashoffset")),
-    edgeOpacity: Number(edge.getAttribute("opacity")),
+    dashOffset: Number(edge?.getAttribute("stroke-dashoffset") ?? 1),
+    edgeOpacity: Number(edge?.getAttribute("opacity") ?? 0),
   };
 }
 
@@ -153,7 +153,8 @@ function _assertRowGate({
   assert.equal(s.dashOffset === 0, complete, `edge row ${row} f${frame}`);
   assert.equal(s.sourceAccent, frame >= highlight, `row ${row} f${frame}`);
   if (!complete) {
-    assert.equal(s.edgeOpacity, 0.7, `edge row ${row} f${frame}`);
+    const opacity = frame > highlight + 4 ? 0.7 : 0;
+    assert.equal(s.edgeOpacity, opacity, `edge row ${row} f${frame}`);
   }
   if (frame >= contact + 11) {
     const quiet = s.edgeOpacity > 0 && s.edgeOpacity < 0.7;

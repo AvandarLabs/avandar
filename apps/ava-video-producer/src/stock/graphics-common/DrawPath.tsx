@@ -21,8 +21,9 @@ type Props = {
   dashed?: boolean;
 };
 /**
- * A themed edge that draws itself in. Give `d`, or `curve` to curve with the
- * theme's tension. `duration` is a content length that tempo still scales.
+ * A themed edge that draws itself in from its cue, `at`, and paints nothing
+ * before it. Give `d`, or `curve` to curve with the theme's tension.
+ * `duration` is a content length that tempo still scales.
  */
 export function DrawPath({
   d,
@@ -37,10 +38,7 @@ export function DrawPath({
 }: Readonly<Props>): ReactNode {
   const edge = GraphicThemeHooks.useGraphicProps({
     name: "Edge",
-    props: {
-      color,
-      strokeWidth: width,
-    },
+    props: { color, strokeWidth: width },
   });
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
@@ -52,6 +50,11 @@ export function DrawPath({
     dur: motion.scale(duration ?? edge.drawDuration),
     easing: motion.curve(edge.drawEasing),
   });
+  // Browsers paint the round cap of a line whose dash is slid off its end, and
+  // a line with no draw time is already whole before its cue.
+  if (frame < at || t === 0) {
+    return null;
+  }
   return (
     <SketchedShape
       shape={{ kind: "path", d: path }}
