@@ -62,26 +62,22 @@ motionBeats:
     endFrame: 33
     description:
       id: motionAtlas.dot-matrix.motionBeats.0
-      message:
-        Every example appears as a neutral dot, with the total beside them.
+      message: Every example appears as a neutral dot, with the total beside them.
   - startFrame: 34
     endFrame: 93
     description:
       id: motionAtlas.dot-matrix.motionBeats.1
-      message:
-        Selected dots fill one at a time across the grid, and the number counts them.
+      message: Selected dots fill one at a time across the grid, and the number counts them.
   - startFrame: 94
     endFrame: 111
     description:
       id: motionAtlas.dot-matrix.motionBeats.2
-      message:
-        The final count is in place and the legend names every group.
+      message: The final count is in place and the legend names every group.
   - startFrame: 112
     endFrame: 167
     description:
       id: motionAtlas.dot-matrix.motionBeats.3
-      message:
-        The share holds with its total and its legend.
+      message: The share holds with its total and its legend.
 distinction:
   id: motionAtlas.dot-matrix.distinction
   message:

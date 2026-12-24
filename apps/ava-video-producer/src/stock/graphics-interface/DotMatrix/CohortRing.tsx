@@ -2,7 +2,7 @@ import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { DOT_RADIUS } from "./DotMatrix.constants";
+import { DOT_RADIUS, LEGEND_CUE } from "./DotMatrix.constants";
 import type { CohortDot } from "./getCohortGeometryFromInput";
 import type { ReactNode } from "react";
 
@@ -15,7 +15,10 @@ const HEAVIEST_RING = 3;
 /** The most frames a ring is seen for. */
 const LONGEST_RING = 6;
 
-/** The hollow ring that opens around a dot as it fills, and clears again. */
+/**
+ * The hollow ring that opens around a dot as it fills, and clears again. The
+ * last rings are short, because the picture is still from the final count on.
+ */
 export function CohortRing({ dot, frame, accent }: Props): ReactNode {
   const { sketch, stroke } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
@@ -27,7 +30,7 @@ export function CohortRing({ dot, frame, accent }: Props): ReactNode {
   const opened = getSteadyProgress({
     frame,
     from: fillsAt,
-    to: fillsAt + Math.min(LONGEST_RING, motion.chip),
+    to: Math.min(LEGEND_CUE, fillsAt + Math.min(LONGEST_RING, motion.chip)),
     easing: motion.exit.easing,
   });
   return opened < 1 ? (

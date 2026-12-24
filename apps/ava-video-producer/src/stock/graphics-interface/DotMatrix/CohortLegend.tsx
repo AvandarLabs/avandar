@@ -1,17 +1,17 @@
 import { CohortLegendEntry } from "./CohortLegendEntry";
 import { LEGEND_CUE } from "./DotMatrix.constants";
-import { useCohortFade } from "./useCohortFade";
 import type { Drawing } from "./DotMatrix.types";
 import type { ReactNode } from "react";
 
 type Props = Pick<Drawing, "accent" | "atomic" | "color" | "frame" | "input">;
 
 /**
- * Every group with its size, in the order of the input. It stays bare until the
- * count is final, and its place is measured all along.
+ * Every group with its size, in the order of the input. It stands complete from
+ * the very frame the count is final, so the whole picture holds from there. Its
+ * place is measured all along.
  */
 export function CohortLegend(props: Readonly<Props>): ReactNode {
-  const opacity = useCohortFade({ frame: props.frame, cue: LEGEND_CUE });
+  const opacity = props.frame >= LEGEND_CUE ? 1 : 0;
   return (
     <g opacity={opacity} data-cohort-legend="true">
       {props.input.groups.map((group, index) => {

@@ -3,10 +3,13 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 
 /** The most frames a part takes to appear, so each beat starts settled. */
 const LONGEST_FADE = 14;
+/** What shows on the cue itself, so that its frame is never empty. */
+const FIRST_OPACITY = 0.4;
 
 /**
  * Opacity of a part of `DotMatrix` that appears in place. It is bare before its
- * cue and settled within 14 frames, however slow the theme is.
+ * cue, plainly seen on it and settled within 14 frames, whatever the theme's
+ * length and curve.
  */
 export function useCohortFade({
   frame,
@@ -16,11 +19,11 @@ export function useCohortFade({
   if (frame < cue || motion.entranceStyle === "none") {
     return Number(frame >= cue);
   }
-  // Progress is 0 on its first frame, so it sets out a frame before the cue.
-  return getSteadyProgress({
+  const progress = getSteadyProgress({
     frame,
-    from: cue - 1,
-    to: cue - 1 + Math.min(LONGEST_FADE, motion.entrance.duration),
+    from: cue,
+    to: cue + Math.min(LONGEST_FADE, motion.entrance.duration),
     easing: motion.entrance.easing,
   });
+  return FIRST_OPACITY + (1 - FIRST_OPACITY) * progress;
 }
