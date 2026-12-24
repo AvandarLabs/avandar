@@ -150,7 +150,7 @@ const FALLING: Input = {
 };
 
 /** The roads of one role in place of the default ones. */
-function _getInputWithRoads(
+export function getInputWithRoads(
   roads: Readonly<
     Record<"blocked" | "detour", ReadonlyArray<[number, number]>>
   >,
@@ -172,7 +172,7 @@ function _getInputWithRoads(
  * The way in slopes gently down from the right, so that the keeper's usual
  * spot is clear of the road and not of the vehicle on it.
  */
-const SLOPING = _getInputWithRoads({
+const SLOPING = getInputWithRoads({
   blocked: [
     [0.9, 0.5],
     [0.65, 0.5],
@@ -188,7 +188,7 @@ const SLOPING = _getInputWithRoads({
 });
 
 /** The closed road comes up from right below the destination, undriven. */
-const RISING = _getInputWithRoads({
+const RISING = getInputWithRoads({
   blocked: [
     [0.1, 0.5],
     [0.35, 0.5],
@@ -204,7 +204,7 @@ const RISING = _getInputWithRoads({
 });
 
 /** The closed road comes down past the gate's right side, undriven. */
-const DESCENDING = _getInputWithRoads({
+const DESCENDING = getInputWithRoads({
   blocked: [
     [0.1, 0.5],
     [0.35, 0.5],
@@ -232,6 +232,7 @@ export const CONVOY_INPUTS = {
   returning: _getFixture("later-obstruction"),
   crossing: _getFixture("prefix-crossing"),
   repeated: _getFixture("repeated-nonzero-waypoints"),
+  lastSegment: _getFixture("last-allowed-segment"),
   stationary: _getFixture("stationary-closure"),
 } satisfies Record<string, Input>;
 

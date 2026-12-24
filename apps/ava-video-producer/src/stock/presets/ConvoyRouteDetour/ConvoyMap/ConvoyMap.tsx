@@ -3,7 +3,6 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { ConvoyLandmarks } from "../ConvoyLandmarks/ConvoyLandmarks";
 import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
 import { useConvoyStrokes } from "../useConvoyStrokes";
-import { ConvoyClosure } from "./ConvoyClosure";
 import { ConvoyRoute } from "./ConvoyRoute";
 import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ConvoyJourney } from "../getConvoyJourneyFromInputAndFrame";
@@ -29,12 +28,10 @@ export function ConvoyMap({
 }: Readonly<Props>): ReactNode {
   const { color, alpha } = GraphicThemeHooks.useGraphicTokens();
   const strokes = useConvoyStrokes();
-  const blocked = getConvoyRouteFromRole({ input, role: "blocked" });
-  const { segmentIndex, kind } = input.obstruction;
   return (
     <g>
       <ConvoyRoute
-        route={blocked}
+        route={getConvoyRouteFromRole({ input, role: "blocked" })}
         stroke={color.inactive}
         strokeWidth={strokes.original}
       />
@@ -51,11 +48,6 @@ export function ConvoyMap({
           from: Math.min(alpha.ghost, QUIET_SHARE),
           to: 1,
         })}
-      />
-      <ConvoyClosure
-        kind={kind}
-        start={blocked.points[segmentIndex]}
-        end={blocked.points[segmentIndex + 1]}
       />
       <ConvoyLandmarks {...{ input, gate, accent }} />
     </g>
