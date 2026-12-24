@@ -1,61 +1,49 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { DuplicateCandidate } from "./DuplicateCandidate";
-import { DuplicateGroupHeading } from "./DuplicateGroupHeading/DuplicateGroupHeading";
-import { getDuplicateGroupLayoutFromGroupAndFrame } from "./getDuplicateGroupLayoutFromGroupAndFrame";
-import type { Input } from "./DuplicateReviewStack.schema";
+import { DuplicateAlternativesLabel } from "./DuplicateAlternativesLabel";
+import { DuplicateComparisonBracket } from "./DuplicateComparisonBracket";
+import { DuplicateGroupHeading } from "./DuplicateGroupHeading";
+import type { DuplicateCard } from "./getDuplicateCardsFromProgress";
+import type { DuplicateReview } from "./useDuplicateReview";
 import type { ReactNode } from "react";
 
 type Props = {
-  frame: number;
-  input: Input;
-  group: Input["groups"][number];
   groupIndex: number;
-  accent: string;
+  review: DuplicateReview;
 };
 
-/** An unresolved bracket stays open. Retained groups preserve every ID tab. */
+/** Everything of a group except its records: names, frame and bracket. */
 export function DuplicateGroup({
-  frame,
-  input,
-  group,
   groupIndex,
-  accent,
+  review,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { x, y, isPair, progress, records } =
-    getDuplicateGroupLayoutFromGroupAndFrame({
-      frame,
-      input,
-      group,
-      groupIndex,
-      motion,
+  const { input, entered, compared } = review;
+  const { id, retainedId } = input.groups[groupIndex];
+  const isStack = input.finalView === "offset-stack" && retainedId !== null;
+  const getOwn = (cards: readonly DuplicateCard[]): DuplicateCard[] => {
+    return cards.filter((card) => {
+      return card.groupIndex === groupIndex;
     });
+  };
   return (
-    <g data-unresolved-group={group.retainedId === null ? group.id : undefined}>
-      <DuplicateGroupHeading
-        frame={frame}
-        input={input}
-        group={group}
-        x={x}
-        y={y}
-        isPair={isPair}
-        progress={progress}
-        accent={accent}
-      />
-      {records.map((record) => {
-        return (
-          <DuplicateCandidate
-            key={record.id}
-            frame={frame}
-            input={input}
-            group={group}
-            groupIndex={groupIndex}
-            record={record}
-            index={group.records.indexOf(record)}
-            accent={accent}
-          />
-        );
-      })}
+    <g
+      data-unresolved-group={retainedId === null ? id : undefined}
+      opacity={entered[0]}
+    >
+      {compared > 0 ? (
+        <DuplicateComparisonBracket
+          cards={getOwn(review.comparedCards)}
+          reached={review.reached}
+          opacity={compared}
+          accent={review.accent}
+        />
+      ) : undefined}
+      <DuplicateGroupHeading groupIndex={groupIndex} review={review} />
+      {isStack ? (
+        <DuplicateAlternativesLabel
+          labels={input.labels}
+          cards={getOwn(review.cards)}
+          opacity={review.named}
+        />
+      ) : undefined}
     </g>
   );
 }

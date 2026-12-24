@@ -1,96 +1,60 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CandidateLiteral } from "./CandidateLiteral";
-import type { Input } from "./DuplicateReviewStack.schema";
-import type { getDuplicateCardLayoutFromGroupAndFrame } from "./getDuplicateCardLayoutFromGroupAndFrame";
+import { VALUE_ROW, type DuplicateCard } from "./getDuplicateCardsFromProgress";
+import type { DuplicateReview } from "./useDuplicateReview";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  record: Input["groups"][number]["records"][number];
-  layout: ReturnType<typeof getDuplicateCardLayoutFromGroupAndFrame>;
-  accent: string;
-  groupIndex: number;
-  index: number;
-  radius: number;
+  card: DuplicateCard;
+  review: DuplicateReview;
 };
 
-function _getCandidateCard(
-  left: number,
-  top: number,
-  width: number,
-  height: number,
-  radius: number,
-) {
-  return {
-    left,
-    top,
-    width,
-    height,
-    radius,
-    stroke: 0.5,
-  };
-}
+const NAME_SIZE = 14;
+/** The name's column fits the last width of a card, so no word ever jumps. */
+const NAME_WIDTH = { "comparison-pair": 288, "offset-stack": 392 };
 
-function _getCandidateLabelFit({
-  groupIndex,
-  index,
+/** A record's name, its compared value and its ID in their fixed rows. */
+export function DuplicateCandidateCopy({
   card,
-  roughness,
-}: Readonly<{
-  groupIndex: number;
-  index: number;
-  card: ReturnType<typeof _getCandidateCard>;
-  roughness: number;
-}>) {
-  return {
-    slotId: `groups.${groupIndex}.records.${index}.label`,
-    fieldPath: ["groups", groupIndex, "records", index, "label"],
-    container: card,
-    unsupportedGeometry: roughness ? ("rough-box" as const) : undefined,
-  };
-}
-/** Candidate text keeps its fixed slots while the owning card moves. */
-export function DuplicateCandidateCopy(props: Readonly<Props>): ReactNode {
-  const { input, record, layout, accent, groupIndex, index, radius } = props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { x, y, width, isRetained } = layout;
-  const card = _getCandidateCard(x, y, width, layout.height, radius);
+  review: { input, accent, radius },
+}: Readonly<Props>): ReactNode {
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const { x, y, width, height, record, isRetained } = card;
+  const path = ["groups", card.groupIndex, "records", card.index];
+  const slotId = path.join(".");
+  const container = { left: x, top: y, width, height, radius, stroke: 0.5 };
+  const unsupportedGeometry = sketch.box.roughness ? "rough-box" : undefined;
+  const nameFit = { slotId: `${slotId}.label`, fieldPath: [...path, "label"] };
   return (
     <g>
-      <FitText
-        fit={_getCandidateLabelFit({
-          groupIndex,
-          index,
-          card,
-          roughness: tokens.sketch.box.roughness,
-        })}
+      <LabelInRoom
+        fit={{ ...nameFit, container, unsupportedGeometry }}
         text={record.label}
         x={x + 4}
         y={y + 18}
-        width={width - 8}
-        fontSize={14}
+        width={NAME_WIDTH[input.finalView]}
+        fontSize={NAME_SIZE}
         maxLines={3}
-        breakLongWords
-        normalizeWhitespace
+        bottom={y + VALUE_ROW.top}
       />
       <CandidateLiteral
-        slotId={`groups.${groupIndex}.records.${index}.comparisonValue`}
-        fieldPath={["groups", groupIndex, "records", index, "comparisonValue"]}
-        container={card}
+        slotId={`${slotId}.comparisonValue`}
+        fieldPath={[...path, "comparisonValue"]}
+        container={container}
         value={record.comparisonValue}
         x={x + 3}
         y={y + 76}
       />
       {input.showRecordIds ? (
         <CandidateLiteral
-          slotId={`groups.${groupIndex}.records.${index}.id`}
-          fieldPath={["groups", groupIndex, "records", index, "id"]}
-          container={card}
+          slotId={`${slotId}.id`}
+          fieldPath={[...path, "id"]}
+          container={container}
           value={record.id}
           x={x + 12}
           y={y + 100}
-          color={isRetained ? accent : tokens.color.textMuted}
+          color={isRetained ? accent : color.textMuted}
         />
       ) : undefined}
     </g>

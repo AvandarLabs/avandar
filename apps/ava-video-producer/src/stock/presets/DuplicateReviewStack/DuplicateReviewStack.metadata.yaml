@@ -16,12 +16,14 @@ useWhen:
 creativeDirection:
   id: motionAtlas.duplicate-review-stack.creativeDirection
   message:
-    Frames 12-42 show candidate slips separated within authored group brackets.
-    During frames 42-100, each group aligns its comparison values along one shared
-    ruler, making the repeated detail visible. Where a retained record is supplied, the
+    Frames 12-42 show equal candidate slips within authored group brackets and line up
+    their comparison values. During frames 43-70 a bracket joins the values of each
+    group, from its first slip to its last one. At frame 71 the authored outcome shows at
+    once. The retained slip takes the accent and its role and comes to the front. The
     other slips fold into an offset stack behind it while their ID tabs remain
-    available; an unresolved group stays open. Hold the retained record and unresolved
-    group through frame 166, then exit.
+    available, or all slips go side by side with a role each. An unresolved group stays
+    open. From frame 106 the alternatives have their name at the first edge in sight.
+    Hold through frame 166, then exit.
 intent:
   id: motionAtlas.duplicate-review-stack.intent
   message: Show duplicate review as a visible grouping and selection decision.
@@ -98,17 +100,22 @@ notFor:
     message: Record and group counts come only from the nested arrays.
 motionBeats:
   - startFrame: 12
-    endFrame: 42
+    endFrame: 43
     description:
       id: motionAtlas.duplicate-review-stack.motionBeats.0
-      message: Establish authored candidate groups.
-  - startFrame: 42
-    endFrame: 100
+      message: Establish authored candidate groups of equal slips.
+  - startFrame: 43
+    endFrame: 71
     description:
       id: motionAtlas.duplicate-review-stack.motionBeats.1
-      message: Align comparison values and fold explicitly resolved groups.
-  - startFrame: 100
-    endFrame: 166
+      message: Compare the values of each group along one bracket.
+  - startFrame: 71
+    endFrame: 106
     description:
       id: motionAtlas.duplicate-review-stack.motionBeats.2
-      message: Hold retained identities and open unresolved candidates.
+      message: Show the authored outcome and close in the alternatives of each retained slip.
+  - startFrame: 106
+    endFrame: 166
+    description:
+      id: motionAtlas.duplicate-review-stack.motionBeats.3
+      message: Hold retained identities, named alternatives and open unresolved candidates.

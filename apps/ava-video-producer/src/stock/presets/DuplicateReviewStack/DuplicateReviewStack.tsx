@@ -1,46 +1,44 @@
-import { Motion } from "../../../motion";
-import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DuplicateCandidate } from "./DuplicateCandidate";
 import { DuplicateGroup } from "./DuplicateGroup";
+import { DuplicateRoles } from "./DuplicateRoles";
 import { ReviewHeadings } from "./ReviewHeadings";
+import { useDuplicateReview } from "./useDuplicateReview";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./DuplicateReviewStack.schema";
 import type { ReactNode } from "react";
+
 /** Frame, theme and complete validated authored input. */
 export type Props = GraphicProps & {
   input: Input;
 };
-/** Frames the whole review takes to fade in. */
-const INTRO_FRAMES = 20;
-/** Candidate records align by comparison data before explicit retention. */
-export function DuplicateReviewStack({
-  frame,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
+
+/**
+ * Candidate records are compared as equals. Then the authored outcome shows:
+ * the alternatives of a retained record close in behind it, or all cards go
+ * side by side. A group without a choice stays open.
+ */
+export function DuplicateReviewStack(props: Readonly<Props>): ReactNode {
+  const { input } = props;
+  const review = useDuplicateReview(props);
+  const { cards } = review;
+  // Back to front: groups, roles, cards. Whatever is in front cuts the rest.
   return (
-    <g
-      opacity={Motion.ramp({
-        frame,
-        at: 12,
-        dur: motion.scale(INTRO_FRAMES),
-        easing: motion.reveal.easing,
+    <g>
+      {input.groups.map(({ id }, index) => {
+        return <DuplicateGroup key={id} groupIndex={index} review={review} />;
       })}
-    >
-      <ReviewHeadings input={input} />
-      {input.groups.map((group, groupIndex) => {
+      <DuplicateRoles review={review} />
+      {cards.map((card, index) => {
         return (
-          <DuplicateGroup
-            key={group.id}
-            frame={frame}
-            input={input}
-            group={group}
-            groupIndex={groupIndex}
-            accent={accent}
+          <DuplicateCandidate
+            key={card.record.id}
+            card={card}
+            review={review}
+            covers={cards.slice(index + 1)}
           />
         );
       })}
+      <ReviewHeadings input={input} opacity={review.entered[0]} />
     </g>
   );
 }
