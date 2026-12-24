@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
@@ -162,9 +162,12 @@ describe("workbook pending save", () => {
     { name: "a duplicate id", error: DUPLICATE_ID, isRefreshed: true },
     { name: "a rejected save", error: SERVER_REJECTION, isRefreshed: false },
   ])(
-    "refreshes the dataset list only if the server may hold it after $name",
+    "refreshes dataset and column lists only if the server may hold it after $name",
     async ({ error, isRefreshed }) => {
       const invalidate = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+      onTestFinished(() => {
+        invalidate.mockRestore();
+      });
       const { button } = await renderWorkbookForm();
       const { insert } = await submitSave(button);
       invalidate.mockClear();
@@ -176,7 +179,6 @@ describe("workbook pending save", () => {
       const refreshedKeys = invalidate.mock.calls.map(([filters]) => {
         return filters?.queryKey;
       });
-      invalidate.mockRestore();
       expect(refreshedKeys).toEqual(
         isRefreshed
           ? [

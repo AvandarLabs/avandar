@@ -26,9 +26,11 @@ function _getDatabaseCode(error: unknown): string | undefined {
 }
 
 /**
- * Classifies a failed dataset save for `DatasetImportForm`, so the importer
- * discards its local rows only when the server cannot be holding the dataset.
- * Anything short of a database refusal is `"unknown"`.
+ * Classifies a failed dataset save. `DatasetImportForm` uses the outcome so the
+ * importer discards its local rows only when the server cannot be holding the
+ * dataset, and `useSaveDataset` uses it to refresh the dataset and column lists
+ * when the server may be holding it. Anything that does not prove the server
+ * lacks the dataset is `"unknown"`, including some database refusals.
  */
 export function getSaveOutcomeFromError(
   error: unknown,
