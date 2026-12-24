@@ -1,10 +1,13 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { getSlotWithRoomForSpacing } from "../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { ReactNode } from "react";
 
 type LegendState = { text: string; fieldPath: readonly string[] };
@@ -15,19 +18,23 @@ type Props = {
   x: number;
   y: number;
   width: number;
-  labelSize: number;
+  step: "3xs" | "xs";
+  /** Where the room of its one line ends. */
+  bottom: number;
 };
 
 function _getLegendSlot({
   props,
   role,
+  type,
 }: Readonly<{
   props: Readonly<Props>;
+  type: RoomyType;
   role: ReturnType<
     typeof GraphicThemeHooks.useGraphicTokens
   >["text"]["graphic"]["data"];
 }>) {
-  const { states, isNormalized, slotId, labelSize, ...position } = props;
+  const { states, isNormalized, slotId, x, y, width } = props;
   const active = states[isNormalized ? 1 : 0];
   const alternate = states[isNormalized ? 0 : 1];
   const slot = getWrappedSlotFromHint({
@@ -35,8 +42,8 @@ function _getLegendSlot({
     tokenPath: "text.graphic.data",
     role,
     text: active.text,
-    fontSize: labelSize,
-    ...position,
+    fontSize: type.fontSize,
+    ...{ x, y: y + type.drop, width },
     maxLines: 1,
     normalizeWhitespace: true,
     breakLongWords: true,
@@ -62,7 +69,17 @@ function _getLegendSlot({
 export function PopulationLegendValue(props: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
-  const slot = _getLegendSlot({ props, role });
+  const { states, step, width, y, bottom } = props;
+  const type = useRoomyType({
+    step,
+    rooms: states.map(({ text }) => {
+      return { text, width, maxLines: 1, y, bottom };
+    }),
+  });
+  const authored = _getLegendSlot({ props, role, type });
+  const slot = getTextFitInsideOwnBounds(authored).ok
+    ? getSlotWithRoomForSpacing({ slot: authored, bottom })
+    : authored;
   const fitted = measureSlotForPaint({ collector, slot });
   return <PaintedFitText fitted={fitted} />;
 }
