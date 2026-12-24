@@ -174,7 +174,6 @@ describe("workbook pending save", () => {
 
     expect(dropLocalDatasetMock).not.toHaveBeenCalled();
   });
-
 });
 
 await vi.hoisted(async () => {
