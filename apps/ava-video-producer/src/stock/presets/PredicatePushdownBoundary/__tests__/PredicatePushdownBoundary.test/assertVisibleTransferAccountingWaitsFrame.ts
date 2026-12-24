@@ -19,7 +19,7 @@ export function assertVisibleTransferAccountingWaitsFrame({
   input: Readonly<Input>;
   numSelected: number;
 }>): void {
-  if (frame < 139) {
+  if (frame < 106) {
     assert.ok(
       !render({ frame: frame, input: input }).includes(
         `aria-label="${input.labels.transferred}"`,
@@ -45,7 +45,7 @@ export function assertVisibleTransferAccountingWaitsFrame({
       ),
     );
   });
-  if (frame < 139) {
+  if (frame < 106) {
     assert.ok(
       !render({ frame: frame, input: input }).includes(
         `aria-label="${input.labels.transferred}"`,

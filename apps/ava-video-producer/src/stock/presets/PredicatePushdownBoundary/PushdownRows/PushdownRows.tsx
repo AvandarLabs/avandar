@@ -1,46 +1,51 @@
-import { MatchingPushdownRow } from "./MatchingPushdownRow";
+import { PushdownCopy } from "./PushdownCopy";
 import { PushdownSourceRow } from "./PushdownSourceRow";
-import { usePushdownRowsPresentation } from "./usePushdownRowsPresentation";
+import type { PushdownOutcome } from "../getPushdownOutcome";
 import type { Input } from "../PredicatePushdownBoundary.schema";
+import type { PushdownLayout } from "../usePushdownLayout";
+import type { PushdownRowType } from "./usePushdownRowType";
 import type { ReactNode } from "react";
 
-type Props = { frame: number; input: Input; accent: string };
-const ROWS_CUE = 13;
-const ROWS_FADE_FRAMES = 20;
-/** All originals remain visible while matching copies move as complete rows. */
-export function PushdownRows(props: Readonly<Props>): ReactNode {
-  const presentation = usePushdownRowsPresentation(props);
+type Props = {
+  input: Input;
+  frame: number;
+  accent: string;
+  layout: PushdownLayout;
+  outcome: PushdownOutcome;
+  type: PushdownRowType;
+};
 
+/** All originals, and under them the copies of those that fit. */
+export function PushdownRows({
+  input,
+  frame,
+  accent,
+  layout: { rowsTop, pitch },
+  outcome: { matches },
+  type,
+}: Readonly<Props>): ReactNode {
+  const copyTop = rowsTop + (type.height - type.copy.height) / 2;
   return (
-    <g
-      opacity={presentation.motion.ramp(
-        props.frame,
-        ROWS_CUE,
-        presentation.motion.scale(ROWS_FADE_FRAMES),
-      )}
-    >
-      {presentation.matches.map((row, index) => {
+    <>
+      {matches.map((match, index) => {
         return (
-          <MatchingPushdownRow
-            key={row.id}
-            {...presentation}
-            row={row}
-            index={index}
+          <PushdownCopy
+            key={match.row.id}
+            {...{ match, frame, accent, type }}
+            fromTop={copyTop + match.rowIndex * pitch}
+            toTop={copyTop + index * pitch}
           />
         );
       })}
-      {props.input.rows.map((row, index) => {
+      {input.rows.map((row, rowIndex) => {
         return (
           <PushdownSourceRow
             key={row.id}
-            frame={props.frame}
-            row={row}
-            index={index}
-            isRejected={!presentation.matchedRows.has(row)}
-            accent={props.accent}
+            {...{ input, rowIndex, frame, accent, type }}
+            top={rowsTop + rowIndex * pitch}
           />
         );
       })}
-    </g>
+    </>
   );
 }

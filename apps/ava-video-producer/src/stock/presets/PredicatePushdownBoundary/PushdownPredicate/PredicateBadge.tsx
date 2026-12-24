@@ -1,70 +1,49 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { TextFitContainer } from "../../../textFit/textFit.types";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCardInk";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { PushdownLabel } from "../PushdownLabel";
+import { PUSHDOWN_BADGE } from "../pushdownPlaces.constants";
+import { getConditionText, type PushdownLayout } from "../usePushdownLayout";
+import { usePushdownStyle } from "../usePushdownStyle";
 import type { Input } from "../PredicatePushdownBoundary.schema";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
-  x: number;
+type Props = {
   input: Input;
   accent: string;
-}>;
-function _getBadgeFits(container: TextFitContainer) {
-  return [
-    { slotId: "metric.label", fieldPath: ["metric", "label"], container },
-    {
-      slotId: "predicate.comparison",
-      fieldPath: ["predicate", "threshold"],
-      container,
-    },
-    { slotId: "metric.unit", fieldPath: ["metric", "unit"], container },
-  ];
-}
+  left: number;
+  badge: PushdownLayout["badge"];
+};
 
-/** The predicate's outlined badge: its metric, comparison, and unit. */
-export function PredicateBadge({ x, input, accent }: Props): ReactNode {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "PredicatePushdownBoundary",
-    props: {},
-  });
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { color } = GraphicThemeHooks.useGraphicTokens();
-  const container = {
-    left: x - 8,
-    top: 92,
-    width: 364,
-    height: 82,
-    radius: scales.corner(style.predicateRadius),
-    stroke: scales.stroke(style.predicateStrokeWidth) / 2,
-  };
+/** The condition as one badge: comparison, threshold and unit. */
+export function PredicateBadge({
+  input,
+  accent,
+  left,
+  badge: { height, ...band },
+}: Readonly<Props>): ReactNode {
+  const { rx, strokeWidth } = usePushdownStyle().badge;
+  const { top, width, inset } = PUSHDOWN_BADGE;
+  const box = { left, top, width, height, radius: rx, stroke: strokeWidth / 2 };
   return (
-    <>
-      <StockRect
-        x={x - 8}
-        y={92}
-        width={364}
-        height={82}
-        rx={scales.corner(style.predicateRadius)}
-        fill={color.elevated}
+    <g data-predicate="true" data-unit={input.metric.unit} data-x={left}>
+      <SteadyRect
+        {...{ x: left, y: top, width, height, rx, strokeWidth }}
+        fill={useCopyFill()}
         stroke={accent}
-        strokeWidth={scales.stroke(style.predicateStrokeWidth)}
       />
-      <LabelSlots
-        fits={_getBadgeFits(container)}
-        labels={[
-          [input.metric.label, x, 109, 346, 12, 2],
-          [
-            `${input.predicate.operator} ${input.predicate.threshold}`,
-            x,
-            139,
-            160,
-            12,
-            3,
-          ],
-          [input.metric.unit, x + 174, 139, 172, 12, 3],
-        ]}
+      <PushdownLabel
+        {...band}
+        text={getConditionText(input)}
+        x={left + inset}
+        width={width - 2 * inset}
+        step="md"
+        card="copy"
+        fit={{
+          slotId: "predicate.comparison",
+          fieldPath: ["metric", "unit"],
+          container: box,
+        }}
       />
-    </>
+    </g>
   );
 }
