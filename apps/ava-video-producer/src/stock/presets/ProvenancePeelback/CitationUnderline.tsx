@@ -19,6 +19,11 @@ type Props = {
 
 /** The thickest line that fits between the letters over and under it. */
 const MAX_STROKE = 2;
+/**
+ * A hand-drawn line strays up to 1.5 units to both sides. It runs lower and
+ * stays thin, so it touches neither the tails over it nor the line under it.
+ */
+const DRAWN_BY_HAND = { lower: 1.05, maxStroke: 1 };
 
 function _getFirstLineWidth(fitted: StockTextLayout): number {
   /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
@@ -54,19 +59,23 @@ export function CitationUnderline({
   const { underline } = getPeelbackScheduleFromMotion(motion);
   const { kind, y } = getCitationTargetFromSource(source);
   const { x } = fitted.slot;
+  const profile = tokens.sketch.shape;
+  const isDrawnByHand = profile.roughness > 0;
+  const lineY = isDrawnByHand ? y + DRAWN_BY_HAND.lower : y;
+  const maxStroke = isDrawnByHand ? DRAWN_BY_HAND.maxStroke : MAX_STROKE;
   return kind === "excerpt" && frame >= underline.from ? (
     <SteadyShape
       shape={{
         kind: "line",
         x1: x,
-        y1: y,
+        y1: lineY,
         x2: x + _getFirstLineWidth(fitted),
-        y2: y,
+        y2: lineY,
       }}
-      profile={tokens.sketch.shape}
+      profile={profile}
       data-citation-underline={source.id}
       stroke={accent}
-      strokeWidth={Math.min(scales.stroke(tokens.stroke.hairline), MAX_STROKE)}
+      strokeWidth={Math.min(scales.stroke(tokens.stroke.hairline), maxStroke)}
       opacity={getOpacity(underline)}
     />
   ) : undefined;

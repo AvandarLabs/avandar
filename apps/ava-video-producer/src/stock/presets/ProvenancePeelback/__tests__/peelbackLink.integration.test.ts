@@ -16,8 +16,6 @@ import {
   type InputName,
 } from "./peelbackStage";
 
-/** How far letters of 14 units hang under their baseline. */
-const TAIL = 3;
 const LINK = "data-citation-link";
 const UNDERLINE = "data-citation-underline";
 const PASSAGE_MARK = "data-passage-mark";
@@ -85,12 +83,10 @@ themeNames.forEach((themeName) => {
         const ownMarks = [PASSAGE_MARK, UNDERLINE].flatMap((data) => {
           return getInk({ ink, name: data });
         });
-        // A hand-drawn line may touch what hangs under the letters.
-        const slack = /rough|wildest/.test(themeName) ? TAIL : 0;
+        // Letters with a tail are part of the words, hand-drawn or not.
         ownMarks.forEach((mark) => {
           sourceTexts.flatMap(getLineBoxes).forEach((line) => {
-            const letters = { ...line, bottom: line.bottom - slack };
-            assert.equal(getOverlap(mark, letters), undefined, place);
+            assert.equal(getOverlap(mark, line), undefined, place);
           });
         });
       });
