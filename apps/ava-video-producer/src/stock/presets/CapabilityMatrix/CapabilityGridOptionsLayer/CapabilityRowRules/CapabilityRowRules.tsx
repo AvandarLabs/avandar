@@ -1,4 +1,4 @@
-import { SketchedShape } from "../../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../../primitives/SteadyShape/SteadyShape";
 import type { GraphicThemeHooks } from "../../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../../CapabilityMatrix.schema";
 import type { ReactNode } from "react";
@@ -16,7 +16,7 @@ export function CapabilityRowRules({
     <>
       {input.capabilities.map((row, index) => {
         return (
-          <SketchedShape
+          <SteadyShape
             key={row.id}
             shape={{
               kind: "line",

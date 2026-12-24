@@ -1,10 +1,11 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   CAPABILITY_FOCUS_CORNER,
   getCapabilityColumnFocusBox,
 } from "./getCapabilityColumnFocusBox";
+import { getFocusStrokeWidth } from "./getFocusStrokeWidth";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
@@ -33,7 +34,6 @@ function _getFocusContainer({
     width: columnWidth,
     tableHeight: height,
     radius: scales.corner(CAPABILITY_FOCUS_CORNER),
-    dataFontId: tokens.text.graphic.data.fontId,
   });
   return {
     left: box.x,
@@ -41,7 +41,7 @@ function _getFocusContainer({
     width: box.width,
     height: box.height,
     radius: box.rx,
-    stroke: scales.stroke(tokens.stroke.default) / 2,
+    stroke: getFocusStrokeWidth({ scales, stroke: tokens.stroke }) / 2,
   };
 }
 
@@ -78,7 +78,7 @@ export function CapabilityColumn({
         normalizeWhitespace
         anchor="middle"
       />
-      <SketchedShape
+      <SteadyShape
         shape={{ kind: "line", x1: x, x2: x, y1: 176, y2: 176 + height }}
         profile={tokens.sketch.shape}
         stroke={tokens.color.line}

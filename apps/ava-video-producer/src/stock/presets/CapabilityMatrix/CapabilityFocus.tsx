@@ -1,132 +1,69 @@
-import { Motion } from "../../../motion";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { FOCUS_CUE, FOCUS_END } from "./capabilitySchedule";
 import {
   CAPABILITY_FOCUS_CORNER,
   getCapabilityColumnFocusBox,
 } from "./getCapabilityColumnFocusBox";
-import type { VideoFontId } from "../../../videoTheme/videoFontRegistry/VideoFonts";
+import { getFocusStrokeWidth } from "./getFocusStrokeWidth";
+import { useCapabilityFade } from "./useCapabilityFade";
+import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
-
-type CapabilityFocusBounds = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-type CapabilityFocusGeometry = {
-  focus: number;
-  y: number;
-  bounds: CapabilityFocusBounds;
-};
 
 type Props = {
   frame: number;
   input: Input;
   accent: string;
 };
-/** Frames the scanning rule takes to cross every row. */
-const SCAN_FRAMES = 72;
-/** The collapsed height a focused row opens from. */
-const COLLAPSED_ROW_HEIGHT = 2;
 
-type GetCapabilityFocusGeometryOptions = {
-  frame: number;
-  input: Input;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  dataFontId: VideoFontId;
-};
-/** Samples the authored capability focus geometry. */
-function _getCapabilityFocusGeometry({
-  frame,
-  input,
-  scales,
-  motion,
-  dataFontId,
-}: Readonly<GetCapabilityFocusGeometryOptions>): CapabilityFocusGeometry {
-  const columnWidth = 606 / input.options.length;
-  const height = input.capabilities.length * 66;
+/** The box of the focused row, or of the column in the order it is drawn. */
+function useFocusBounds(input: Input): StockTextRectangle & { rx: number } {
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const isRow = input.focus.kind === "row";
   const focusIndex = (isRow ? input.capabilities : input.options).findIndex(
     ({ id }) => {
       return id === input.focus.id;
     },
   );
-  const focus = motion.reveal(frame, 108);
-  const y =
-    176 +
-    height *
-      Motion.ramp({
-        frame,
-        at: 36,
-        dur: motion.scale(SCAN_FRAMES),
-        easing: motion.travel.easing,
-      });
   const radius = scales.corner(CAPABILITY_FOCUS_CORNER);
-  const bounds = isRow
-    ? {
-        x: 54,
-        y: 176 + focusIndex * 66,
-        width: 854,
-        height: Motion.mix({ t: focus, from: COLLAPSED_ROW_HEIGHT, to: 66 }),
-        rx: radius,
-      }
+  const columnWidth = 606 / input.options.length;
+  return isRow
+    ? { x: 54, y: 176 + focusIndex * 66, width: 854, height: 66, rx: radius }
     : getCapabilityColumnFocusBox({
         x: 302 + focusIndex * columnWidth,
         width: columnWidth,
-        tableHeight: height,
+        tableHeight: input.capabilities.length * 66,
         radius,
-        dataFontId,
       });
-  return { focus, y, bounds };
 }
 
-/** A scanning rule resolves the rows before an authored row or column opens. */
+/**
+ * The frame around the authored row or column. It appears whole and in place
+ * once every state has been shown, and changes nothing inside it.
+ */
 export function CapabilityFocus({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { stroke } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { focus, y, bounds } = _getCapabilityFocusGeometry({
+  const bounds = useFocusBounds(input);
+  const opacity = useCapabilityFade({
     frame,
-    input,
-    scales,
-    motion,
-    dataFontId: tokens.text.graphic.data.fontId,
+    cue: FOCUS_CUE,
+    end: FOCUS_END,
+    length: "reveal",
   });
-  return (
-    <g>
-      <SketchedShape
-        shape={{ kind: "line", x1: 54, x2: 908, y1: y, y2: y }}
-        profile={tokens.sketch.shape}
-        stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-        opacity={
-          Motion.ramp({
-            frame,
-            at: 36,
-            dur: motion.chip,
-            easing: motion.reveal.easing,
-          }) *
-          (1 - focus)
-        }
-      />
-      {input.focus.kind !== "none" ? (
-        <StockRect
-          data-focus={`${input.focus.kind}:${input.focus.id}`}
-          {...bounds}
-          fill="none"
-          stroke={accent}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
-          opacity={focus}
-        />
-      ) : null}
-    </g>
+  return input.focus.kind === "none" ? null : (
+    <SteadyRect
+      data-focus={`${input.focus.kind}:${input.focus.id}`}
+      {...bounds}
+      fill="none"
+      stroke={accent}
+      strokeWidth={getFocusStrokeWidth({ scales, stroke })}
+      opacity={opacity}
+    />
   );
 }

@@ -17,6 +17,8 @@ const GLYPHS: Record<State, { path: string; color: ColorRole }> = {
     color: "accentAlt",
   },
 };
+/** The heaviest line that keeps the four marks apart from each other. */
+const HEAVIEST_LINE = 3;
 /** Inputs for CapabilityGlyph. */
 type Props = { state: State; x: number; y: number };
 /** Four authored categorical meanings use four independent path silhouettes. */
@@ -30,7 +32,10 @@ export function CapabilityGlyph({ state, x, y }: Readonly<Props>): ReactNode {
         profile={tokens.sketch.shape}
         fill="none"
         stroke={tokens.color[GLYPHS[state].color]}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={Math.min(
+          HEAVIEST_LINE,
+          scales.stroke(tokens.stroke.default),
+        )}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
