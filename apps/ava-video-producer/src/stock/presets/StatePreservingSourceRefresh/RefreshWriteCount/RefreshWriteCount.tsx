@@ -1,0 +1,64 @@
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
+import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { RefreshPencil } from "../RefreshPencil";
+import { RefreshCountTerms } from "./RefreshCountTerms";
+import type { RefreshStep } from "../getRefreshPlanFromInput";
+import type { Input } from "../StatePreservingSourceRefresh.schema";
+import type { ReactNode } from "react";
+
+type Props = {
+  input: Input;
+  plan: readonly RefreshStep[];
+  isApplied: boolean;
+};
+
+const PENCIL = { x: 720, y: 559 };
+const NUMBER = { x: 755, y: 566, width: 145, maxLines: 1 };
+const NUMBER_BOTTOM = 576;
+
+/** Counts the writes of the refresh and names what they are. */
+export function RefreshWriteCount({
+  input,
+  plan,
+  isApplied,
+}: Readonly<Props>): ReactNode {
+  const collector = useTextFitCollector();
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const writes = plan.filter(({ kind }) => {
+    return kind !== "same";
+  }).length;
+  const count = isApplied ? writes : 0;
+  const text = String(count);
+  const { fontSize, drop } = usePickerType({
+    step: "md",
+    rooms: [{ ...NUMBER, text, bottom: NUMBER_BOTTOM }],
+  });
+  const slot = getWrappedSlotFromHint({
+    ...NUMBER,
+    item: collector?.item ?? "stock-graphic",
+    role,
+    tokenPath: "text.graphic.data",
+    text,
+    y: NUMBER.y + drop,
+    fontSize,
+    anchor: "start",
+    breakLongWords: true,
+    normalizeWhitespace: true,
+    hint: { slotId: "write-count", fieldPath: ["sourceRows"] },
+  });
+  const fitted = measureSlotForPaint({
+    collector,
+    slot: { ...slot, envelopeTexts: ["0", String(writes)] },
+  });
+  return (
+    <g data-write-count={count}>
+      <RefreshPencil {...PENCIL} />
+      <PaintedFitText fitted={fitted} />
+      {isApplied ? <RefreshCountTerms {...{ input, plan }} /> : null}
+    </g>
+  );
+}

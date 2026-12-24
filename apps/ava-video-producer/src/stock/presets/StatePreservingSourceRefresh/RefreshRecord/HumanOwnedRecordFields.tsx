@@ -1,79 +1,59 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { usePickerStroke } from "../../GroupedValuePicker/usePickerStroke";
+import { HumanWords } from "./HumanWords";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = {
-  input: Input;
+type Props = {
   record: Input["records"][number];
   index: number;
-  frame: number;
   accent: string;
+  /** The top edge of the case. */
+  top: number;
 };
 
-type Props = {
-  record: Readonly<ParentProps>["record"];
-  frame: Readonly<ParentProps>["frame"];
-  accent: Readonly<ParentProps>["accent"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  y: number;
-  index: number;
-};
-
-function _getHumanPanel(options: Readonly<Props>) {
-  return {
-    left: 610,
-    top: options.y + 5,
-    width: 290,
-    height: 88,
-    radius: options.scales.corner(options.tokens.corner.chip),
-    stroke: 0.5,
-  };
-}
-
-/** Renders the human owned record fields in authored paint order. */
-export function HumanOwnedRecordFields(options: Readonly<Props>): ReactNode {
-  const container = _getHumanPanel(options);
+const PANEL = { left: 610, width: 290, height: 88 };
+/** Between the edge of a case and what people own in it. */
+const MARGIN = 5;
+/** The line that keeps the source's side apart from people's. */
+const DIVIDER_X = 598;
+/** What people decided about a case. No refresh ever touches it. */
+export function HumanOwnedRecordFields({
+  record,
+  index,
+  accent,
+  top,
+}: Readonly<Props>): ReactNode {
+  const { color, corner, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const edge = usePickerStroke("hairline");
+  const strokeWidth = usePickerStroke("default");
+  const radius = scales.corner(corner.chip);
+  const container = { ...PANEL, top: top + MARGIN, radius, stroke: edge / 2 };
+  const { left, width, height } = PANEL;
   return (
     <>
-      <StockRect
-        data-human-pin={options.record.id}
-        x={container.left}
+      <SteadyRect
+        data-human-pin={record.id}
+        {...{ width, height }}
+        x={left}
         y={container.top}
-        width={container.width}
-        height={container.height}
-        rx={container.radius}
-        fill={options.tokens.color.elevated}
-        stroke={options.accent}
-        strokeOpacity={options.motion.ramp(
-          options.frame,
-          13,
-          options.motion.scale(37),
-        )}
+        rx={radius}
+        fill={color.elevated}
+        stroke={accent}
+        strokeWidth={edge}
       />
-      <LabelSlots
-        fits={["status", "assignee"].map((field) => {
-          return {
-            slotId: `records.${options.index}.${field}`,
-            fieldPath: ["records", options.index, field],
-            container,
-          };
-        })}
-        labels={[
-          [options.record.status, 625, options.y + 19, 125, 12, 5],
-          [options.record.assignee, 765, options.y + 19, 125, 12, 5],
-        ]}
-      />
-      <SketchedShape
-        shape={{ kind: "path", d: `M598 ${options.y + 5} V${options.y + 93}` }}
-        profile={options.tokens.sketch.shape}
-        fill="none"
-        stroke={options.accent}
-        strokeWidth={options.scales.stroke(options.tokens.stroke.default)}
+      <HumanWords {...{ record, index, container }} />
+      <SteadyShape
+        shape={{
+          kind: "path",
+          d: `M${DIVIDER_X} ${container.top} v${height}`,
+        }}
+        profile={sketch.shape}
+        stroke={accent}
+        strokeWidth={strokeWidth}
       />
     </>
   );

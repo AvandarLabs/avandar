@@ -1,47 +1,49 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { PickerLabel } from "../GroupedValuePicker/PickerLabel";
+import { usePickerType } from "../GroupedValuePicker/usePickerType";
 import { RefreshStateHeading } from "./RefreshStateHeading";
 import type { Input } from "./StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number };
+type Props = {
+  input: Input;
+  /** Whether the source's words have replaced the old ones. */
+  isApplied: boolean;
+};
+
+/** Over the source's words and over people's. */
+const SIDES = { y: 60, bottom: 106, maxLines: 3 };
+const DERIVED = { ...SIDES, x: 254, width: 330 };
+const HUMAN = { ...SIDES, x: 610, width: 290 };
+/** The caption at the foot of the stage. */
+const CONTEXT = { x: 50, y: 593, bottom: 599, width: 850, maxLines: 1 };
 
 /** Names the preserved and refreshed fields and describes the active state. */
-export function RefreshHeadings({ input, frame }: Readonly<Props>): ReactNode {
+export function RefreshHeadings({
+  input: { labels, copy },
+  ...state
+}: Readonly<Props>): ReactNode {
+  const derived = { ...DERIVED, text: labels.derived };
+  const human = { ...HUMAN, text: labels.human };
+  const context = { ...CONTEXT, text: copy.context };
+  const sideType = usePickerType({ step: "xs", rooms: [derived, human] });
+  const contextType = usePickerType({ step: "xs", rooms: [context] });
   return (
     <g>
-      <FitText
-        normalizeWhitespace
-        breakLongWords
-        fit={{ slotId: "copy.context", fieldPath: ["copy", "context"] }}
-        text={input.copy.context}
-        x={50}
-        y={580}
-        width={850}
-        fontSize={14}
-        maxLines={1}
-      />
-      <RefreshStateHeading input={input} frame={frame} />
-      <FitText
-        normalizeWhitespace
-        breakLongWords
+      <RefreshStateHeading {...{ copy, ...state }} />
+      <PickerLabel
+        {...derived}
+        type={sideType}
         fit={{ slotId: "labels.derived", fieldPath: ["labels", "derived"] }}
-        text={input.labels.derived}
-        x={220}
-        y={58}
-        width={350}
-        fontSize={14}
-        maxLines={3}
       />
-      <FitText
-        normalizeWhitespace
-        breakLongWords
+      <PickerLabel
+        {...human}
+        type={sideType}
         fit={{ slotId: "labels.human", fieldPath: ["labels", "human"] }}
-        text={input.labels.human}
-        x={610}
-        y={58}
-        width={290}
-        fontSize={14}
-        maxLines={3}
+      />
+      <PickerLabel
+        {...context}
+        type={contextType}
+        fit={{ slotId: "copy.context", fieldPath: ["copy", "context"] }}
       />
     </g>
   );
