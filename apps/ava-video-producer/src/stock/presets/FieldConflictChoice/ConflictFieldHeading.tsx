@@ -1,10 +1,13 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import {
   getChosenPlaceFromLane,
   type ConflictLane,
 } from "./getConflictCandidateStateFromField";
+import { OneLineLabel } from "./OneLineLabel";
 import type { ReactNode } from "react";
+
+const NAME_SIZE = 14;
+const STATUS_SIZE = 12;
 
 type Props = { lane: ConflictLane; fieldIndex: number };
 
@@ -22,7 +25,7 @@ export function ConflictFieldHeading({
   const status = place ? "selected" : "unresolved";
   return (
     <g>
-      <FitText
+      <OneLineLabel
         fit={{
           slotId: `fields.${fieldIndex}.label`,
           fieldPath: ["fields", fieldIndex, "label"],
@@ -31,14 +34,11 @@ export function ConflictFieldHeading({
         x={44}
         y={y + 10}
         width={420}
-        fontSize={14}
-        maxLines={1}
-        breakLongWords
-        normalizeWhitespace
+        fontSize={NAME_SIZE}
       />
       {decided > 0 || isMeasuring ? (
         <g opacity={decided}>
-          <FitText
+          <OneLineLabel
             fit={{
               slotId: `fields.${fieldIndex}.status`,
               fieldPath: ["labels", status],
@@ -47,10 +47,7 @@ export function ConflictFieldHeading({
             x={place ? place.x + 12 : 272}
             y={place ? place.top + 81 : y + 111}
             width={392}
-            fontSize={12}
-            maxLines={1}
-            breakLongWords
-            normalizeWhitespace
+            fontSize={STATUS_SIZE}
           />
         </g>
       ) : undefined}

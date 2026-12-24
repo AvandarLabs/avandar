@@ -2,6 +2,7 @@ import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import {
   getOverlap,
   getPaintedInkFromMarkup,
@@ -77,6 +78,7 @@ const STAGE = makePresetStage<Input>({
   Preset: FieldConflictChoice,
   inputSchema,
   themes: [
+    ...makeStockTextExtremes({ fontSizeSteps: ["3xs"] }),
     makeClassicTheme({
       name: "tempo-0-together",
       semantic: { motion: { tempo: 0, staggerScale: 0 } },

@@ -5,6 +5,7 @@ import {
   getChosenPlaceFromLane,
   type ConflictLane,
 } from "../getConflictCandidateStateFromField";
+import { MAX_MARK_STROKE } from "./ConflictChoiceMark.constants";
 import { ReviewBracket } from "./ReviewBracket";
 import type { ReactNode } from "react";
 
@@ -39,7 +40,10 @@ export function ConflictChoiceMark({
       <SteadyShape
         {...line}
         shape={{ kind: "path", d: `M${x} ${top - 5}H${x + CARD.width}` }}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+        strokeWidth={Math.min(
+          scales.stroke(tokens.stroke.emphasis),
+          MAX_MARK_STROKE,
+        )}
       />
     </g>
   ) : (
@@ -47,7 +51,10 @@ export function ConflictChoiceMark({
       <SteadyShape
         {...line}
         shape={{ kind: "path", d: `M${x + 2} ${top - 5}h-8v76h8` }}
-        strokeWidth={scales.stroke(tokens.stroke.hairline)}
+        strokeWidth={Math.min(
+          scales.stroke(tokens.stroke.hairline),
+          MAX_MARK_STROKE,
+        )}
       />
     </g>
   );

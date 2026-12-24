@@ -22,7 +22,10 @@ export type ConflictCandidateState = {
   isHidden: boolean;
   x: number;
   top: number;
+  /** How visible all of it is. Only a value that leaves loses any of it. */
   opacity: number;
+  /** How far its card has stepped back behind the result, from 0 to 1. */
+  passedOver: number;
 };
 
 /** A card's size. Two of them stand in a row with a gutter between. */
@@ -34,8 +37,6 @@ export const CARD: {
 } = { width: 416, height: 66 };
 /** The left edges of the two places. A rail brings the result to the first. */
 const PLACES = [44, 500] as const;
-/** What a value that was not chosen loses of its strength. */
-const QUIETER = 0.25;
 
 /**
  * Where one source's card stands and how visible it is. Only an explicit
@@ -63,16 +64,17 @@ export function getConflictCandidateStateFromField({
   const isSliding =
     input.decisionStyle === "sliding-rail" && (isChosen || isLoser);
   const start = PLACES[sourceIndex];
-  const loss = input.showRetainedAlternatives ? QUIETER : 1;
+  const isLeaving = isLoser && !input.showRetainedAlternatives;
   return {
     value: candidate.value,
     isChosen,
-    isHidden: isLoser && loss === 1 && moved === 1,
+    isHidden: isLeaving && moved === 1,
     x: isSliding
       ? Motion.mix({ t: moved, from: start, to: PLACES[isChosen ? 0 : 1] })
       : start,
     top: y + 30,
-    opacity: isLoser ? 1 - moved * loss : 1,
+    opacity: isLeaving ? 1 - moved : 1,
+    passedOver: isLoser ? moved : 0,
   };
 }
 

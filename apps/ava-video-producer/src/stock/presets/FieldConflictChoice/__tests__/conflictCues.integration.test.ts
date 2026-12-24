@@ -7,6 +7,7 @@ import {
 } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { mountInDom } from "../../DecisionFork/__tests__/mountInDom";
+import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   ACCENT,
@@ -27,12 +28,14 @@ const MIXED: InputName = "open rows between";
 function _getCue({
   name,
   isPainted,
+  themeName,
 }: Readonly<{
   name: InputName;
+  themeName?: string;
   isPainted: (frame: ReturnType<typeof readFrame>) => boolean;
 }>): number | undefined {
   return getQuarterFrames({ from: 0, to: 120 }).find((frame) => {
-    return isPainted(readFrame({ name, frame }));
+    return isPainted(readFrame({ name, frame, themeName }));
   });
 }
 
@@ -119,6 +122,32 @@ test("resolved rows are decided 6 frames apart and open rows by f62", () => {
   });
 });
 
+test("a theme's stagger sets the decisions apart, and none ever merges them", () => {
+  const name: InputName = "right winners on a rail";
+  const read = (themeName: string): number[] => {
+    return [0, 1, 2, 3].map((row) => {
+      return _getCue({
+        name,
+        themeName,
+        isPainted: (frame) => {
+          return _getAccentedRows(frame).includes(row);
+        },
+      })!;
+    });
+  };
+  const [together, tempoless, wide] = [
+    "together-stagger",
+    "tempo-0-together",
+    "wide-stagger",
+  ].map(read);
+  [together, tempoless, wide].forEach((cues) => {
+    cues.slice(1).forEach((cue, index) => {
+      assert.ok(cue - cues[index] >= 2, JSON.stringify(cues));
+    });
+  });
+  assert.ok(wide[3] > together[3]);
+});
+
 test("open rows keep both sides where they are", () => {
   themeNames.forEach((themeName) => {
     const before = readFrame({ name: MIXED, frame: 41, themeName });
@@ -198,10 +227,9 @@ test("the selected text keeps 6 units from the next field's name", () => {
     const heading = texts.find(({ label }) => {
       return label === `Field ${row}`;
     })!;
-    // Capitals are at most 0.73 of the size high, tails 0.22 of it deep.
-    const top = heading.y - 0.73 * heading.fontSize;
-    const { y, fontSize } = statuses[row - 1];
-    assert.ok(top - (y + 0.22 * fontSize) >= 6, `row ${row}`);
+    const { top } = getLetterBoxFromDrawnText(heading);
+    const { bottom } = getLetterBoxFromDrawnText(statuses[row - 1]);
+    assert.ok(top - bottom >= 6, `row ${row}`);
   });
 });
 

@@ -87,6 +87,25 @@ function _getPairs({
   });
 });
 
+test("the words of a passed card are read only where they can be seen", () => {
+  const cut = getQuarterFrames({ from: 56, to: 112 }).flatMap((frame) => {
+    const { cards } = readFrame({ name: RETAINED, frame });
+    return _getPairs({ name: RETAINED, cards })
+      .filter(({ card }) => {
+        return card.isClipped;
+      })
+      .map(({ card, chosen }) => {
+        card.texts.forEach((text) => {
+          const place = `f${frame}: ${text.label}`;
+          assert.equal(getOverlap(text, chosen), undefined, place);
+        });
+        // Its heading, its source and its value, unless one is all covered.
+        return card.texts.length < 3;
+      });
+  });
+  assert.ok(cut.includes(true), "no word is ever covered");
+});
+
 test("a passed card stays in view wherever the chosen one leaves it free", () => {
   const name = RETAINED;
   getQuarterFrames({ from: 56, to: 112 }).forEach((frame) => {

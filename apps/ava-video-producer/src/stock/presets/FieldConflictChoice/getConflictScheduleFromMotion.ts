@@ -26,12 +26,25 @@ const TITLE_CUE = 12;
 const LAST_ROW_CUE = 29;
 const ENTERING_FRAMES = 12;
 /** The first resolved row's decision and slide, and what each takes. */
-const DECIDING = { cue: 42, length: 8, mostStagger: 6 };
-const SLIDING = { cue: 63, length: 28, mostStagger: 4 };
+const DECIDING = { cue: 42, length: 8, leastStagger: 3, mostStagger: 6 };
+const SLIDING = { cue: 63, length: 28, leastStagger: 2, mostStagger: 4 };
 /** Rows without a choice ask for a review together. */
 const REVIEW_CUE = 54;
 /** The most a slow tempo may stretch a step: the slowest one a theme has. */
 const MOST_STRETCH = 1.25;
+
+/** A theme's stagger, never so short that two rows are decided as one. */
+function _getStagger({
+  wanted,
+  leastStagger,
+  mostStagger,
+}: Readonly<{
+  wanted: number;
+  leastStagger: number;
+  mostStagger: number;
+}>): number {
+  return Math.min(mostStagger, Math.max(leastStagger, wanted));
+}
 
 /**
  * Frames of every row under one theme's motion. Only resolved rows count for
@@ -56,8 +69,8 @@ export function getConflictScheduleFromMotion({
   // A tempo of 0 makes a stagger of none "not a number".
   const stagger = motion.stagger.list || 0;
   const rowStagger = Math.min(stagger, (LAST_ROW_CUE - TITLE_CUE) / 4);
-  const decidingStagger = Math.min(stagger * 3, DECIDING.mostStagger);
-  const slidingStagger = Math.min(stagger * 2, SLIDING.mostStagger);
+  const decidingStagger = _getStagger({ wanted: stagger * 3, ...DECIDING });
+  const slidingStagger = _getStagger({ wanted: stagger * 2, ...SLIDING });
   const entering = Math.min(ENTERING_FRAMES, motion.reveal.duration);
   const choices = fields.map(prop("chosenSourceId"));
   return {
