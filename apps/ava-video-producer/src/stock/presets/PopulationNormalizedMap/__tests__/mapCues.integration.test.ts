@@ -191,6 +191,31 @@ test("color, rates, scale, base and unit all come at f90 and then rest", () => {
   });
 });
 
+test("every outline gains weight as the rates come, up to f97", () => {
+  timingThemes.forEach((themeName) => {
+    const getWeights = (frame: number): number[] => {
+      const outlines = _draw({ frame, themeName }).matchAll(
+        /<g data-zone-outline.*?<\/g>/g,
+      );
+      return [...outlines].map(([outline]) => {
+        return Number(outline.match(/stroke-width="([\d.]+)"/)?.[1]);
+      });
+    };
+    const [before, first, middle, whole, last] = [12, 90, 93, 97, 165].map(
+      getWeights,
+    );
+    assert.equal(before.length, MAP_INPUTS.default.zones.length, themeName);
+    assert.deepEqual(first, before, themeName);
+    assert.deepEqual(last, whole, themeName);
+    whole.forEach((weight, index) => {
+      const where = `${themeName} ${before[index]} ${weight}`;
+      assert.ok(weight >= before[index] * 1.2, where);
+      assert.ok(middle[index] > before[index], where);
+      assert.ok(middle[index] <= weight, where);
+    });
+  });
+});
+
 test("each zone keeps one outline in one place on every frame", () => {
   ["classic", "wildest-lines", "reversing-travel"].forEach((themeName) => {
     const getMiddles = (frame: number) => {
