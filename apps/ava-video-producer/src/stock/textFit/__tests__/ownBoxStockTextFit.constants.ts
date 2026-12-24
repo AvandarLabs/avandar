@@ -161,7 +161,7 @@ export const REJECTED_FIXTURES: Partial<
   "component-material-return": [],
   "compute-capacity-consolidation": [],
   "distance-buffer-envelope": [],
-  "spatial-grid-binning": ["dense", "changed"],
+  "spatial-grid-binning": ["changed"],
   "field-conflict-choice": [],
   "ordered-lock-acquisition": ["minimum", "dense"],
   "state-preserving-source-refresh": ["dense"],

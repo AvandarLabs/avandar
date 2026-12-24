@@ -25,25 +25,11 @@ type KeptRefusal = {
 const BOTH_STUDIO_THEMES = ["figtree-studio", "inter-studio"] as const;
 const KEPT_REFUSALS: readonly KeptRefusal[] = [
   {
-    preset: "proportional-symbol-area",
-    exampleId: "minimum",
-    themeIds: ["inter-studio"],
-    slotIds: ["sites.0.number"],
-    fieldPaths: ["input.sites.0"],
-  },
-  {
     preset: "catchment-union-gaps",
     exampleId: "dense",
     themeIds: BOTH_STUDIO_THEMES,
     slotIds: ["households.11.index", "households.9.index"],
     fieldPaths: ["input.households.11", "input.households.9"],
-  },
-  {
-    preset: "spatial-grid-binning",
-    exampleId: "dense",
-    themeIds: BOTH_STUDIO_THEMES,
-    slotIds: ["points.10.token", "points.11.token", "points.9.token"],
-    fieldPaths: ["input.points.10", "input.points.11", "input.points.9"],
   },
   {
     preset: "pipeline-step-splice",
