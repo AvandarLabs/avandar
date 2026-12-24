@@ -54,6 +54,8 @@ const CARD_TAG = { left: 560, width: RIGHT - 560 };
 const CALLOUT_WIDTH = 250;
 /** From the last baseline of the exception's name to the condition. */
 const CALLOUT_STEP = 24;
+/** The least gap between the letters of both. */
+const CALLOUT_GAP = 6;
 /** Joined emoji are measured far wider than letters and take up to 5 lines. */
 const LABEL = { fontSize: 18, maxLines: 6, anchor: "middle" } as const;
 const DETAIL = { fontSize: 16, maxLines: 4 } as const;
@@ -74,6 +76,15 @@ function _getFit({
   slotId = field.join("."),
 }: Readonly<{ field: readonly string[]; slotId?: string }>): TextFitHint {
   return { item: "exception-detour", slotId, fieldPath: field };
+}
+
+/** From the name's first baseline to that of the condition under it. */
+function _getCalloutStep({
+  name,
+  condition,
+}: Readonly<Pick<MeasuredLabels, "name" | "condition">>): number {
+  const drop = Math.max(CALLOUT_STEP, condition.ascent + CALLOUT_GAP);
+  return name.height - name.ascent + drop;
 }
 
 /** Measures the exception's name and condition, which share a column. */
@@ -200,7 +211,7 @@ function _getCallout({
   lineWidth: number;
 }>): Pick<DetourLayout, "exceptionName" | "condition"> {
   const x = JUNCTION.x - lineWidth / 2 - 8;
-  const step = name.height - name.ascent + CALLOUT_STEP;
+  const step = _getCalloutStep({ name, condition });
   const height = name.ascent + step - condition.ascent + condition.height;
   const clearance = CASE_RADIUS + GAP;
   const top = JUNCTION.y + (side < 0 ? -clearance - height : clearance);

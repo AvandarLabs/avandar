@@ -15,6 +15,12 @@ export const REFERENCE = {
   /** A little smaller than the case. */
   r: 7,
 };
+/**
+ * How far short of the card's border the case's middle comes before contact:
+ * its radius, the border's outer half and a gap that no hand-drawn border
+ * closes. It docks from there on the contact frame itself.
+ */
+export const DOCKING_REACH = 11;
 /** How far the gate's post reaches on either side of the route. */
 export const POST_REACH = 50;
 /**

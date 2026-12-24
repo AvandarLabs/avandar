@@ -20,7 +20,9 @@ import {
 
 const CANVAS = { left: 20, top: 20, right: 940, bottom: 580 };
 /** The approach, the exception, the handover of the name, and the hold. */
-const FRAMES = [30, 36, 42, 52, 66, 78, 118, 122, 149];
+const FRAMES = [
+  30, 36, 42, 52, 53, 56, 60, 66, 73.75, 78, 117.75, 118, 122, 149,
+];
 
 /** Everything words have to stay clear of, in small boxes along each curve. */
 function _getMarks({
@@ -84,22 +86,20 @@ themeNames.forEach((themeName) => {
   test(`the condition stays beside the switch under ${themeName}`, () => {
     getInputNames(themeName).forEach((name) => {
       const input = INPUTS[name];
-      [53, 73, 100, 149].forEach((frame) => {
+      [53, 53.25, 55.75, 56, 73, 100, 149].forEach((frame) => {
         const read = readFrame({ frame, input, themeName });
         const callout = getUnion(
           getWords(read).filter(({ label }) => {
             return [
               input.pathLabels.exception,
-              ...(frame > 53 ? [input.exception.condition] : []),
+              input.exception.condition,
             ].includes(label);
           }),
         );
         const gate = getPart(read, "data-rule-gate");
         assert.ok(callout && gate);
         const distance = getDistance(callout, gate);
-        // On its first frame only the exception's name is there.
-        const limit = frame > 53 ? 16 : 200;
-        assert.ok(distance <= limit, `${name} f${frame}: ${distance}`);
+        assert.ok(distance <= 16, `${name} f${frame}: ${distance}`);
       });
     });
   });

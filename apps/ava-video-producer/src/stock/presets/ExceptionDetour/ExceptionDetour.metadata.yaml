@@ -25,9 +25,9 @@ creativeDirection:
     The rule and its straight route come first, with one labeled case at the start.
     The case stops at the gate and stays still while the exception and its condition
     are read beside the switch, whose latch opens along the detour. The case then
-    draws its own trace to the exception's card, and its name moves there with it. The
-    usual route steps back past the switch but stays whole, and its words stay
-    readable.
+    draws its own trace to the exception's card. Its name waits at the gate and
+    stands at the card once the case is there. The usual route steps back past the
+    switch but stays whole, and its words stay readable.
 intent:
   id: motionAtlas.exception-detour.intent
   message: State a general rule while making a specific exception explicit.

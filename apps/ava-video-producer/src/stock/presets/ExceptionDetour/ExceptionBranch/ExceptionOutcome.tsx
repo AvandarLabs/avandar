@@ -6,12 +6,18 @@ import { getTypeStyleWithRoom } from "../../../primitives/LabelInRoom/getTypeSty
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { getTextFitInsideOwnBounds } from "../../../textFit/getTextFitInsideOwnBounds";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useThemedRoom } from "../useThemedRoom";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { LabelRoom } from "../../../primitives/LabelInRoom/getRoomyLabelSlot";
 import type { DetourLayout } from "../useDetourLayout";
 import type { ReactNode } from "react";
 
-type Props = { text: string; card: DetourLayout["card"] };
+type Props = {
+  text: string;
+  card: DetourLayout["card"];
+  /** The width of the card's border. */
+  border: number;
+};
 
 /** Between the outcome's letters and the card's edges. */
 const INSET = 4;
@@ -45,20 +51,11 @@ function _getBaseline({
   return top + Math.max(0, bottom - top - height) / 2 + above;
 }
 
-/**
- * The outcome in the middle of its card. A font with measured letters that
- * does not fit is refused. Around Arial the lines move closer instead.
- */
-export function ExceptionOutcome({ text, card }: Readonly<Props>): ReactNode {
-  const {
-    color,
-    corner,
-    sketch,
-    text: type,
-  } = GraphicThemeHooks.useGraphicTokens();
+/** The outcome's letters, their step of the theme and the room they have. */
+function useOutcomeRoom({ text, card, border }: Readonly<Props>): LabelRoom {
+  const { corner, sketch } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const role = type.graphic.data;
-  const room: LabelRoom = {
+  return useThemedRoom({
     text,
     x: card.x + card.width / 2,
     y: card.y + INSET + 18,
@@ -76,11 +73,22 @@ export function ExceptionOutcome({ text, card }: Readonly<Props>): ReactNode {
         width: card.width,
         height: card.height,
         radius: scales.corner(corner.card),
-        stroke: 0.5,
+        // The border grows inward from half a unit outside the card.
+        stroke: border - 0.5,
       },
       unsupportedGeometry: sketch.box.roughness ? "rough-box" : undefined,
     },
-  };
+  });
+}
+
+/**
+ * The outcome in the middle of its card. A font with measured letters that
+ * does not fit is refused. Around Arial the lines move closer instead.
+ */
+export function ExceptionOutcome(props: Readonly<Props>): ReactNode {
+  const { color, text: type } = GraphicThemeHooks.useGraphicTokens();
+  const role = type.graphic.data;
+  const room = useOutcomeRoom(props);
   return (
     <g data-exception-outcome="true">
       <LabelInRoom

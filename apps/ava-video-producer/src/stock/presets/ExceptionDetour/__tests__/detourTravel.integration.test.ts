@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
+import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { DEFAULT_INPUT } from "../ExceptionDetour.fixtures";
 import {
   draw,
@@ -13,6 +14,7 @@ import {
   themeNames,
   type DetourFrame,
 } from "./detourStage";
+import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 
 const { caseLabel, exception, pathLabels, rule } = DEFAULT_INPUT;
 
@@ -66,8 +68,10 @@ function _getOpacities({
 
 themeNames.forEach((themeName) => {
   test(`the case is seated and still while the exception is read under ${themeName}`, () => {
-    _getStepFrames({ from: 52, to: 73 }).forEach((frame) => {
-      assert.deepEqual(_read({ frame, themeName }).marker, { x: 420, y: 300 });
+    getQuarterFrames({ from: 52, to: 73.75 }).forEach((frame) => {
+      const { marker, traceEnd } = _read({ frame, themeName });
+      assert.deepEqual(marker, { x: 420, y: 300 }, `f${frame}`);
+      assert.equal(traceEnd, undefined, `f${frame}`);
     });
     [exception.condition, pathLabels.exception].forEach((label) => {
       assert.deepEqual(
@@ -86,12 +90,12 @@ themeNames.forEach((themeName) => {
         label,
       );
     });
-    const [atCue] = _getOpacities({
-      frame: 53,
-      themeName,
-      label: pathLabels.exception,
+    [exception.condition, pathLabels.exception].forEach((label) => {
+      getQuarterFrames({ from: 53, to: 73 }).forEach((frame) => {
+        const [opacity = 0] = _getOpacities({ frame, themeName, label });
+        assert.ok(opacity >= 0.3, `${label} f${frame}: ${opacity}`);
+      });
     });
-    assert.ok(atCue >= 0.3, `${atCue}`);
   });
 });
 
@@ -104,12 +108,15 @@ themeNames.forEach((themeName) => {
         )![1],
       );
     };
-    assert.equal(getAngle(52), 0);
+    getQuarterFrames({ from: 51, to: 52.75 }).forEach((frame) => {
+      assert.equal(getAngle(frame), 0, `f${frame}`);
+    });
+    assert.ok(Math.abs(getAngle(53)) > 0);
     const held = getAngle(73);
     assert.equal(getAngle(149), held);
     // The first stretch of the trace runs in the same direction.
     const { marker } = _read({ frame: 76, themeName });
-    const start = _read({ frame: 73.25, themeName }).marker;
+    const start = _read({ frame: 74, themeName }).marker;
     const direction =
       (Math.atan2(start.y - 300, start.x - 420) * 180) / Math.PI;
     assert.ok(Math.abs(direction - held) < 1, `${direction} ${held}`);
@@ -120,7 +127,6 @@ themeNames.forEach((themeName) => {
 themeNames.forEach((themeName) => {
   test(`the trace ends on the case and neither turns back under ${themeName}`, () => {
     const isRough = ["rough-lines", "wildest-lines"].includes(themeName);
-    assert.equal(_read({ frame: 73, themeName }).traceEnd, undefined);
     const frames = _getStepFrames({ from: 74, to: 118 });
     const points = frames.map((frame) => {
       const { marker, traceEnd } = _read({ frame, themeName });
@@ -140,44 +146,49 @@ themeNames.forEach((themeName) => {
   });
 });
 
+/** The case's painted disc. */
+function _getCase(read: Readonly<DetourFrame>): Box {
+  return getPart(read, "data-moving-case")!;
+}
+
 themeNames.forEach((themeName) => {
-  test(`the case meets the card on f118 under ${themeName}`, () => {
-    const before = _read({ frame: 117, themeName });
+  test(`the case touches the card on f118 and never before under ${themeName}`, () => {
+    getQuarterFrames({ from: 73, to: 117.75 }).forEach((frame) => {
+      const read = _read({ frame, themeName });
+      const card = getPart(read, "data-exception-card")!;
+      const gap = card.left - _getCase(read).right;
+      assert.ok(gap >= 0.5, `f${frame}: ${gap}`);
+      assert.doesNotMatch(read.markup, /data-destination-focus/);
+    });
     const contact = _read({ frame: 118, themeName });
     const card = getPart(contact, "data-exception-card")!;
-    assert.ok(Math.abs(contact.marker.x - card.left) <= 2.1);
+    const isRough = ["rough-lines", "wildest-lines"].includes(themeName);
+    // A hand-drawn border strays by up to 1.5 units.
+    const slack = isRough ? 2.1 : 0.5;
+    assert.ok(Math.abs(contact.marker.x - card.left) <= slack);
     assert.ok(contact.marker.y > card.top && contact.marker.y < card.bottom);
-    assert.ok(before.marker.x < contact.marker.x - 0.05);
-    assert.doesNotMatch(before.markup, /data-destination-focus/);
     assert.match(contact.markup, /data-destination-focus/);
     assert.deepEqual(_read({ frame: 149, themeName }).marker, contact.marker);
   });
 });
 
 themeNames.forEach((themeName) => {
-  test(`there is one case label at a time under ${themeName}`, () => {
-    [..._getStepFrames({ from: 31, to: 117 }), 117.75].forEach((frame) => {
+  test(`there is one full case label at any time under ${themeName}`, () => {
+    getQuarterFrames({ from: 30, to: 150 }).forEach((frame) => {
       assert.deepEqual(
         _getOpacities({ frame, themeName, label: caseLabel }),
         [1],
+        `f${frame}`,
       );
     });
-    _getStepFrames({ from: 118, to: 126 }).forEach((frame) => {
-      const opacities = _getOpacities({ frame, themeName, label: caseLabel });
-      const total = opacities.reduce((sum, opacity) => {
-        return sum + opacity;
-      }, 0);
-      assert.ok(Math.abs(total - 1) < 1e-6, `f${frame} ${opacities}`);
-    });
-    const held = getWords(_read({ frame: 126, themeName })).filter(
-      ({ label }) => {
+    const getLeft = (frame: number): number => {
+      return getWords(_read({ frame, themeName })).find(({ label }) => {
         return label === caseLabel;
-      },
-    );
-    assert.equal(held.length, 1);
-    assert.equal(held[0].opacity, 1);
-    // It names the case at the card and no longer at the gate.
-    assert.ok(held[0].left > 560);
+      })!.left;
+    };
+    // It names the case at the gate, and from contact on at the card.
+    assert.ok(getLeft(117.75) < 420);
+    assert.ok(getLeft(118) > 560);
   });
 });
 

@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { JUNCTION } from "../detourPath";
-import { DEPARTURE_AFTER, ROUTE_DIMMED_BY } from "../detourSchedule";
+import { DEPARTURE_CUE, ROUTE_DIMMED_BY } from "../detourSchedule";
 import { REFERENCE, USUAL_ROUTE } from "../detourStage.constants";
 import { getCueOpacity } from "../getCueOpacity";
 import type { ReactNode } from "react";
@@ -22,7 +22,7 @@ function useRouteParts(
   const { reveal } = GraphicThemeHooks.useGraphicMotion();
   const dimming = getCueOpacity({
     frame,
-    cue: DEPARTURE_AFTER + 1,
+    cue: DEPARTURE_CUE,
     fullBy: ROUTE_DIMMED_BY,
     step: reveal,
   });

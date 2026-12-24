@@ -1,5 +1,6 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useThemedRoom } from "../useThemedRoom";
 import type { Input } from "../ExceptionDetour.schema";
 import type { ReactNode } from "react";
 
@@ -30,28 +31,29 @@ export function UsualWords({
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const isUnder = detourSide === "above";
   const bottom = isUnder ? UNDER_ROUTE : OVER_ROUTE;
+  const outcome = useThemedRoom({
+    ...OUTCOME,
+    text: rule.outcome,
+    y: isUnder ? 330 : 210,
+    bottom,
+    fit: { slotId: "rule.outcome", fieldPath: ["rule", "outcome"] },
+  });
+  const pathName = useThemedRoom({
+    ...PATH_NAME,
+    text: pathLabels.standard,
+    y: isUnder ? 340 : 240,
+    bottom,
+    fit: {
+      slotId: "pathLabels.standard",
+      fieldPath: ["pathLabels", "standard"],
+    },
+  });
   return (
     <>
       <g data-standard-outcome="true">
-        <LabelInRoom
-          text={rule.outcome}
-          {...OUTCOME}
-          y={isUnder ? 330 : 210}
-          bottom={bottom}
-          fit={{ slotId: "rule.outcome", fieldPath: ["rule", "outcome"] }}
-        />
+        <LabelInRoom {...outcome} />
       </g>
-      <LabelInRoom
-        text={pathLabels.standard}
-        {...PATH_NAME}
-        y={isUnder ? 340 : 240}
-        bottom={bottom}
-        color={color.textMuted}
-        fit={{
-          slotId: "pathLabels.standard",
-          fieldPath: ["pathLabels", "standard"],
-        }}
-      />
+      <LabelInRoom {...pathName} color={color.textMuted} />
     </>
   );
 }

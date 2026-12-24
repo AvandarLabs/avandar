@@ -2,8 +2,8 @@ import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselin
 import { getLetterReachFromLayout } from "../../primitives/LabelInRoom/getLetterReachFromLayout";
 import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
+import { useThemedRoom, type ThemedRoom } from "./useThemedRoom";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { LabelRoom } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
 
 /** A measured label and the size of what it paints. */
 export type SizedLabel = {
@@ -18,8 +18,8 @@ export type SizedLabel = {
  * Measures a label and how much room its letters take, for labels whose place
  * depends on their size, for example one that stands on top of a route.
  */
-export function useSizedLabel(room: Readonly<LabelRoom>): SizedLabel {
-  const fitted = useLabelInRoom(room);
+export function useSizedLabel(room: Readonly<ThemedRoom>): SizedLabel {
+  const fitted = useLabelInRoom(useThemedRoom(room));
   if (!fitted) {
     return { fitted, width: 0, height: 0, ascent: 0 };
   }

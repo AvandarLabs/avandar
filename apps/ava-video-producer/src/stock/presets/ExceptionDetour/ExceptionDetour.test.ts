@@ -260,8 +260,12 @@ test("the complete exception-route label clears the uninterrupted detour curve o
       assert.ok(labelLines.length > 0);
       labelLines.forEach((line) => {
         return assert.ok(
+          // The curve starts at x 420 and stays right of it, and the usual
+          // route runs at y 300.
           line.right < 420 - 2 &&
-            (detourSide === "below" || line.bottom < 300 - 2),
+            (detourSide === "below"
+              ? line.top > 300 + 2
+              : line.bottom < 300 - 2),
           "The complete route label clears the curve's full extent",
         );
       });

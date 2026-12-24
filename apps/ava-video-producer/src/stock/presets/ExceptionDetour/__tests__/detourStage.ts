@@ -2,6 +2,7 @@ import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getPaintedInkFromMarkup,
@@ -58,12 +59,18 @@ export const INPUTS = {
 /** Names one of the inputs above. */
 export type InputName = keyof typeof INPUTS;
 
+/** Every step of the type scale the preset reads, as small and large as 96. */
+const TYPE_STEPS = makeStockTextExtremes({
+  fontSizeSteps: ["md", "xl", "6xl"],
+});
+
 /** The preset under each of its themes. */
 export const { themeNames, makeElement, draw } = makePresetStage<Input>({
   presetId: "exception-detour",
   Preset: ExceptionDetour,
   inputSchema,
   themes: [
+    ...TYPE_STEPS,
     // Every duration endless, and a stagger of endless times nothing.
     makeClassicTheme({
       name: "tempo-0-together",

@@ -12,23 +12,24 @@ export const ROUTE_CUE = 15;
 export const CASE_CUE = 20;
 /** The frame everything that opens the graphic is readable by. */
 export const OPENED_BY = 30;
-/** The last frame the case rests at the start of the route. */
-export const APPROACH_AFTER = 30;
+/** The first frame that shows the case on its way to the junction. */
+export const APPROACH_CUE = 31;
 /** The case has reached the junction at the latest here, and stands still. */
 export const SEATED_BY = 52;
-/** The exception is named and the latch starts to open along the branch. */
+/**
+ * The exception and the condition this case meets are named, and the latch
+ * starts to open along the branch.
+ */
 export const EXCEPTION_CUE = 53;
-/** The condition that this case meets, under the exception's name. */
-export const CONDITION_CUE = 56;
 /** The card at the end of the branch, before the case sets out for it. */
 export const DESTINATION_CUE = 60;
 /** The exception is readable and the latch is open from here on. */
 export const EXCEPTION_READ_BY = 66;
-/** The last frame the case rests at the junction. */
-export const DEPARTURE_AFTER = 73;
+/** The first frame that shows the case and its trace on the branch. */
+export const DEPARTURE_CUE = 74;
 /** The usual route past the switch has stepped back by here. */
 export const ROUTE_DIMMED_BY = 88;
-/** The case touches the card. Its name moves over to the card from here on. */
+/** The case docks at the card. From here on its name stands at the card. */
 export const CONTACT_CUE = 118;
-/** The case is named beside the card and the card is in focus. */
+/** The card is in focus. */
 export const RESOLVED_BY = 126;

@@ -3,9 +3,8 @@ import { JUNCTION } from "../detourPath";
 import {
   CASE_CUE,
   CONTACT_CUE,
-  DEPARTURE_AFTER,
+  DEPARTURE_CUE,
   OPENED_BY,
-  RESOLVED_BY,
   ROUTE_DIMMED_BY,
 } from "../detourSchedule";
 import { CASE_RADIUS } from "../detourStage.constants";
@@ -43,8 +42,8 @@ function _getTagAtGate({
 
 /**
  * The one named case. Its name goes with it to the gate and waits there on a
- * leader. When the case meets the card, the name moves over to the card: one
- * fades as the other appears, so there is never a second one.
+ * leader. On the frame the case docks, the name stands at the card instead.
+ * There is always exactly one, so the case is named at any time.
  */
 export function ExceptionCase({
   frame,
@@ -57,7 +56,6 @@ export function ExceptionCase({
   const getOpacity = (step: { cue: number; fullBy: number }): number => {
     return getCueOpacity({ ...step, frame, step: reveal });
   };
-  const arrived = getOpacity({ cue: CONTACT_CUE, fullBy: RESOLVED_BY });
   // The leader stays at the gate and withdraws as the case departs.
   const leaderX = Math.min(position.x, JUNCTION.x);
   const { x: tagX, ...tag } = _getTagAtGate({ gateTag, center: leaderX });
@@ -70,7 +68,7 @@ export function ExceptionCase({
         from={{ x: leaderX, y: JUNCTION.y }}
         tag={{ ...tag, edge: side < 0 ? gateTag.top : gateTag.bottom }}
         opacity={
-          1 - getOpacity({ cue: DEPARTURE_AFTER + 1, fullBy: ROUTE_DIMMED_BY })
+          1 - getOpacity({ cue: DEPARTURE_CUE, fullBy: ROUTE_DIMMED_BY })
         }
       />
       <circle
@@ -80,12 +78,15 @@ export function ExceptionCase({
         r={CASE_RADIUS}
         fill={accent}
       />
-      <g data-case-name="gate">
-        <PlacedText label={{ ...gateTag, x: tagX }} opacity={1 - arrived} />
-      </g>
-      <g data-case-name="card">
-        <PlacedText label={cardTag} opacity={arrived} />
-      </g>
+      {frame < CONTACT_CUE ? (
+        <g data-case-name="gate">
+          <PlacedText label={{ ...gateTag, x: tagX }} />
+        </g>
+      ) : (
+        <g data-case-name="card">
+          <PlacedText label={cardTag} />
+        </g>
+      )}
     </g>
   );
 }

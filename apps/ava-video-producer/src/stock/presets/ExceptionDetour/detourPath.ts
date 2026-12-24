@@ -71,19 +71,24 @@ function _getCurveUntil({
   return [start, first, second, _mix({ from: second, to: third, share })];
 }
 
+/** The length of a curve up to the end of each stretch. */
+function _getLengthsFromPath(path: DetourPath): number[] {
+  const points = Array.from({ length: NUM_STRETCHES + 1 }, (_, index) => {
+    return _getCurveUntil({ path, parameter: index / NUM_STRETCHES })[3];
+  });
+  return points.reduce<number[]>((sums, point, index) => {
+    const before = points[Math.max(0, index - 1)];
+    const length = Math.hypot(point.x - before.x, point.y - before.y);
+    return [...sums, (sums[index - 1] ?? 0) + length];
+  }, []);
+}
+
 /** The curve parameter at a share of the curve's length. */
 function _getParameterFromLength({
   path,
   share,
 }: Readonly<{ path: DetourPath; share: number }>): number {
-  const points = Array.from({ length: NUM_STRETCHES + 1 }, (_, index) => {
-    return _getCurveUntil({ path, parameter: index / NUM_STRETCHES })[3];
-  });
-  const lengths = points.reduce<number[]>((sums, point, index) => {
-    const before = points[Math.max(0, index - 1)];
-    const length = Math.hypot(point.x - before.x, point.y - before.y);
-    return [...sums, (sums[index - 1] ?? 0) + length];
-  }, []);
+  const lengths = _getLengthsFromPath(path);
   const target = share * lengths[NUM_STRETCHES];
   const stretchEnd = Math.max(
     1,
@@ -96,6 +101,11 @@ function _getParameterFromLength({
     (stretchEnd - 1 + (target - lengths[stretchEnd - 1]) / stretch) /
     NUM_STRETCHES
   );
+}
+
+/** The share of the branch's length that ends some way before its end. */
+export function getShareBeforeEnd(path: DetourPath, distance: number): number {
+  return 1 - distance / _getLengthsFromPath(path)[NUM_STRETCHES];
 }
 
 /**

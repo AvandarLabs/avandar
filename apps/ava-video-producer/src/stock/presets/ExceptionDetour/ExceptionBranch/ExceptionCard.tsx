@@ -2,11 +2,12 @@ import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   CONTACT_CUE,
-  DEPARTURE_AFTER,
+  DEPARTURE_CUE,
   DESTINATION_CUE,
   RESOLVED_BY,
 } from "../detourSchedule";
 import { getCueOpacity } from "../getCueOpacity";
+import { useBorderedBox } from "../useBorderedBox";
 import { ExceptionOutcome } from "./ExceptionOutcome";
 import type { DetourLayout } from "../useDetourLayout";
 import type { ReactNode } from "react";
@@ -28,7 +29,7 @@ export function ExceptionCard({
   const { color, corner } = GraphicThemeHooks.useGraphicTokens();
   const { reveal } = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const box = { ...card, rx: scales.corner(corner.card) };
+  const box = useBorderedBox({ ...card, rx: scales.corner(corner.card) });
   const focus = getCueOpacity({
     frame,
     cue: CONTACT_CUE,
@@ -41,7 +42,7 @@ export function ExceptionCard({
       opacity={getCueOpacity({
         frame,
         cue: DESTINATION_CUE,
-        fullBy: DEPARTURE_AFTER,
+        fullBy: DEPARTURE_CUE - 1,
         step: reveal,
       })}
     >
@@ -51,7 +52,7 @@ export function ExceptionCard({
           <SteadyRect {...box} fill="none" stroke={accent} opacity={focus} />
         </g>
       ) : null}
-      <ExceptionOutcome text={outcome} card={card} />
+      <ExceptionOutcome text={outcome} card={card} border={box.strokeWidth} />
     </g>
   );
 }
