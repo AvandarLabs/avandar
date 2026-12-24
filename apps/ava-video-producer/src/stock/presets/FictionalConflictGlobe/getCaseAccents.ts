@@ -4,8 +4,8 @@ import type { ChipSide } from "./getChipSides";
 import type { GlobePlace } from "./getGlobePlaces";
 
 const LONGEST = 11;
-/** All accents together are over well before the graphic fades. */
-const ROOM_FRAMES = 28;
+/** All accents together, and the frame they are over by under any theme. */
+const ROOM = { frames: 28, end: 134 };
 const LONGEST_FADE = 3;
 
 type GetCaseAccentsOptions = {
@@ -38,11 +38,13 @@ export function getCaseAccents({
     return isFront && !finalSides[index] && index !== arrival ? [index] : [];
   });
   const accented = arrival < 0 ? order : [arrival, ...order];
-  const length = Math.min(LONGEST, Math.floor(ROOM_FRAMES / accented.length));
+  const room = Math.min(ROOM.frames, ROOM.end - sweepEnd);
+  const length = Math.min(LONGEST, Math.floor(room / accented.length));
   return final.map((_place, index) => {
     const rank = accented.indexOf(index);
     const before = sweepEnd + rank * length;
-    if (rank < 0 || frame <= before || frame > before + length) {
+    // Between two frames nothing of it shows early either.
+    if (rank < 0 || frame < before + 1 || frame > before + length) {
       return 0;
     }
     const rise = getSteadyProgress({

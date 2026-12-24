@@ -12,7 +12,7 @@ export type GlobeSweep = {
   getLongitude: (frame: number) => number;
 };
 
-const SWEEP = { start: 30, frames: 78, latestEnd: 120 };
+const SWEEP = { start: 30, frames: 78, latestEnd: 114 };
 
 /**
  * Turns the globe once, the shorter way round, from the first authored

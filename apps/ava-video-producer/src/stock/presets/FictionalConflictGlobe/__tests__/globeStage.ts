@@ -1,3 +1,4 @@
+import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import {
   makeClassicTheme,
@@ -12,12 +13,51 @@ import {
 import { inputSchema, type Input } from "../FictionalConflictGlobe.schema";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
 
+/** The steps of the type scale that the labels stand for. */
+export const TYPE_STEPS = ["3xs", "xs", "md", "6xl"] as const;
+
 /** Draws the preset under every theme the globe tests use. */
 export const globeStage = makePresetStage<Input>({
   presetId: "fictional-conflict-globe",
   Preset: FictionalConflictGlobe,
   inputSchema,
   themes: [
+    ...makeStockTextExtremes({ fontSizeSteps: TYPE_STEPS }),
+    ...[12, 20].map((size) => {
+      return {
+        name: `every-step-at-${size}`,
+        themeId: "classic",
+        patches: [
+          {
+            fontSizes: Object.fromEntries(
+              TYPE_STEPS.map((step) => {
+                return [step, `${size}px`];
+              }),
+            ),
+          },
+        ],
+      };
+    }),
+    // Letters further apart than their own height, and as far as a font with
+    // measured glyphs leaves a label its lines.
+    ...[
+      { themeId: "classic", letterSpacing: 1.5 },
+      { themeId: "inter-studio", letterSpacing: 0.6 },
+    ].map(({ themeId, letterSpacing }) => {
+      return {
+        name: `loosest-tracking-${themeId}`,
+        themeId,
+        patches: [
+          {
+            other: {
+              video: {
+                semantic: { text: { graphic: { data: { letterSpacing } } } },
+              },
+            },
+          },
+        ],
+      };
+    }),
     makeClassicTheme({
       name: "zero-tempo-and-stagger",
       semantic: { motion: { tempo: 0, staggerScale: 0 } },
@@ -80,6 +120,12 @@ export const GLOBE_INPUTS = {
     [0, 166],
     [-6, 165],
     [-12, 166],
+  ]),
+  // One that starts in view, and two that come into view at one place.
+  arrivingTogether: _makeCases([
+    [30, 20],
+    [10, 158],
+    [10, 158],
   ]),
   // Two pairs whose marks almost touch.
   closePairs: _makeCases([

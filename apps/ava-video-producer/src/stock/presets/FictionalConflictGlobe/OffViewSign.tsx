@@ -1,31 +1,39 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { CASE_ROOMS, OFF_VIEW } from "./caseRooms.constants";
+import { useQuietColor } from "./useQuietColor";
+import type { ThemedType } from "./useThemedType";
 import type { ReactNode } from "react";
 
 type Props = {
   /** The place of the case in the list. */
   index: number;
   x: number;
+  /** Its baseline at the usual size. */
   y: number;
+  type: ThemedType;
 };
 
-const SIGN = { width: 260, fontSize: 12, maxLines: 1 } as const;
-
 /** Says in a `CaseRow` that its case is on the other side of the globe. */
-export function OffViewSign({ index, x, y }: Readonly<Props>): ReactNode {
-  const { color } = GraphicThemeHooks.useGraphicTokens();
+export function OffViewSign({
+  index,
+  x,
+  y,
+  type: { fontSize, drop },
+}: Readonly<Props>): ReactNode {
+  const color = useQuietColor();
   return (
-    <FitText
-      {...SIGN}
-      text="Off view"
+    <LabelInRoom
+      width={CASE_ROOMS.sign.width}
+      maxLines={CASE_ROOMS.sign.maxLines}
+      text={OFF_VIEW}
       fit={{
         slotId: `incidents.${index}.offView`,
         fieldPath: ["incidents", index],
       }}
-      x={x}
-      y={y}
-      color={color.textMuted}
-      normalizeWhitespace
+      {...{ x, color, fontSize }}
+      y={y + drop}
+      // It ends with its line, so its letters stay on that line.
+      bottom={y + drop + fontSize / 4}
     />
   );
 }

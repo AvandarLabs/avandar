@@ -1,9 +1,10 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CaseAccent } from "./CaseAccent";
 import { CaseChip } from "./CaseChip";
 import { CaseLink } from "./CaseLink";
 import { CaseMark } from "./CaseMark";
-import { CaseRow } from "./CaseRow";
+import { CaseRows } from "./CaseRows";
 import { GlobeCopy } from "./GlobeCopy";
 import { GlobeSurface } from "./GlobeSurface/GlobeSurface";
 import { useGlobeCases } from "./useGlobeCases";
@@ -25,12 +26,15 @@ function _getOpeningOpacity({
   frame,
   motion,
 }: Readonly<{ frame: number; motion: VideoMotion }>): number {
-  return getSteadyProgress({
-    frame,
-    from: OPENING.before,
-    to: Math.min(OPENING.before + motion.hero, OPENING.end),
-    easing: motion.reveal.easing,
-  });
+  // Between two frames nothing of it shows early either.
+  return frame < OPENING.before + 1
+    ? 0
+    : getSteadyProgress({
+        frame,
+        from: OPENING.before,
+        to: Math.min(OPENING.before + motion.hero, OPENING.end),
+        easing: motion.reveal.easing,
+      });
 }
 
 /**
@@ -48,6 +52,9 @@ export function FictionalConflictGlobe({
   const chips = cases.flatMap(({ side, ...rest }) => {
     return side ? [{ ...rest, side }] : [];
   });
+  const marks = cases.filter(({ place }) => {
+    return place.isFront;
+  });
   return (
     <g
       opacity={_getOpeningOpacity({ frame, motion })}
@@ -58,9 +65,12 @@ export function FictionalConflictGlobe({
       {chips.map(({ incident: { id }, place, side }) => {
         return <CaseLink key={id} {...{ id, place, side }} />;
       })}
-      {cases.map(({ incident: { id }, place: { x, y, isFront }, accent }) => {
-        return isFront ? (
-          <CaseMark key={id} {...{ id, x, y, color, accent }} />
+      {marks.map(({ incident: { id }, place: { x, y } }) => {
+        return <CaseMark key={id} {...{ id, x, y, color }} />;
+      })}
+      {marks.map(({ incident: { id }, place: { x, y }, accent }) => {
+        return accent > 0 ? (
+          <CaseAccent key={id} {...{ id, x, y, accent }} />
         ) : undefined;
       })}
       {chips.map(({ incident: { id }, place, side, index, accent }) => {
@@ -68,14 +78,7 @@ export function FictionalConflictGlobe({
           <CaseChip key={id} {...{ id, place, side, index, color, accent }} />
         );
       })}
-      {(input.showLabels ? cases : []).map(({ place, ...rest }) => {
-        return (
-          <CaseRow
-            key={rest.incident.id}
-            {...{ ...rest, isFront: place.isFront, color }}
-          />
-        );
-      })}
+      {input.showLabels ? <CaseRows {...{ cases, color }} /> : undefined}
     </g>
   );
 }

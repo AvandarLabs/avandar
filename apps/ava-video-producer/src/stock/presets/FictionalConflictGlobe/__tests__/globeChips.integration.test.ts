@@ -11,6 +11,7 @@ import {
   type Box,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   getDataValues,
   getLongitudeFromMarkup,
@@ -24,6 +25,11 @@ import type { Input } from "../FictionalConflictGlobe.schema";
 
 const { draw } = globeStage;
 const HOLD = 150;
+
+/** The same cases without the grid, which only makes many frames slow. */
+function _withoutGrid(input: Input): Input {
+  return { ...input, showGraticule: false };
+}
 
 function _getInkOf({
   ink,
@@ -98,7 +104,7 @@ function _checkFrame({
   const ink = getPaintedInkFromMarkup(markup);
   const marks = getMarksFromMarkup(markup);
   const chipIds = getDataValues(markup, "data-chip");
-  if (input !== GLOBE_INPUTS.crowdedLimb) {
+  if (input.incidents !== GLOBE_INPUTS.crowdedLimb.incidents) {
     assert.deepEqual(chipIds, marks.map(prop("id")), where);
   }
   const chips = marks.flatMap((mark) => {
@@ -167,10 +173,29 @@ test("a chip and a link name each front mark in the held view", () => {
 test("a chip and a link name each front mark all through the sweep", () => {
   const { withoutLabels: _withoutLabels, ...labeled } = GLOBE_INPUTS;
   Object.values(labeled).forEach((input) => {
-    Array.from({ length: 27 }, (_, index) => {
-      return 30 + index * 3;
+    // Steps of three quarters meet every phase between two frames.
+    Array.from({ length: 105 }, (_, index) => {
+      return 30 + index * 0.75;
     }).forEach((frame) => {
-      _checkFrame({ input, frame });
+      _checkFrame({ input: _withoutGrid(input), frame });
+    });
+  });
+});
+
+test("no front mark is ever without its chip between two frames", () => {
+  const {
+    withoutLabels: _withoutLabels,
+    crowdedLimb: _crowdedLimb,
+    ...labeled
+  } = GLOBE_INPUTS;
+  Object.entries(labeled).forEach(([name, input]) => {
+    getQuarterFrames({ from: 30, to: 108 }).forEach((frame) => {
+      const markup = draw({ frame, input: _withoutGrid(input) });
+      assert.deepEqual(
+        getDataValues(markup, "data-chip"),
+        getMarksFromMarkup(markup).map(prop("id")),
+        `${name} f${frame}`,
+      );
     });
   });
 });

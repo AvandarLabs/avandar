@@ -1,5 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { useThemedType } from "./useThemedType";
 import type { Input } from "./FictionalConflictGlobe.schema";
 import type { ReactNode } from "react";
 
@@ -12,31 +12,29 @@ const CAPTION = {
   fit: { slotId: "scenarioCaption", fieldPath: ["scenarioCaption"] },
   x: 50,
   width: 540,
-  fontSize: 16,
   maxLines: 3,
 } as const;
 const COUNT = {
+  ...TITLE,
   fit: { slotId: "incidents.count", fieldPath: ["incidents"] },
   x: 616,
-  y: TITLE.y,
   width: 30,
-  fontSize: 24,
   maxLines: 1,
 } as const;
 const SCOPE = {
   ...TITLE,
+  text: "Fictional situations",
   fit: { slotId: "incidents.scope", fieldPath: ["incidents"] },
   x: 650,
   width: 260,
-  fontSize: 14,
   maxLines: 2,
 } as const;
 const KEY = {
   fit: { slotId: "markerMeaning", fieldPath: ["markerMeaning"] },
   x: 50,
   y: 550,
+  bottom: 594,
   width: 720,
-  fontSize: 16,
   maxLines: 2,
 } as const;
 
@@ -46,21 +44,30 @@ const KEY = {
  * reads as a count of the marks in view.
  */
 export function GlobeCopy({ input }: Readonly<Props>): ReactNode {
+  const caption = { ...CAPTION, text: input.scenarioCaption };
+  const count = { ...COUNT, text: String(input.incidents.length) };
+  const key = { ...KEY, text: input.markerMeaning };
+  const captionType = useThemedType({ step: "md", rooms: [caption] });
+  const countType = useThemedType({ step: "6xl", rooms: [count] });
+  const scopeType = useThemedType({ step: "xs", rooms: [SCOPE] });
+  const keyType = useThemedType({ step: "md", rooms: [key] });
+  const labels = [
+    { label: caption, type: captionType },
+    { label: count, type: countType },
+    { label: SCOPE, type: scopeType },
+    { label: key, type: keyType },
+  ];
   return (
     <g>
-      <LabelInRoom {...CAPTION} text={input.scenarioCaption} />
-      <FitText
-        {...COUNT}
-        text={String(input.incidents.length)}
-        normalizeWhitespace
-      />
-      <LabelInRoom {...SCOPE} text="Fictional situations" />
-      <FitText
-        {...KEY}
-        text={input.markerMeaning}
-        breakLongWords
-        normalizeWhitespace
-      />
+      {labels.map(({ label, type: { fontSize, drop } }) => {
+        return (
+          <LabelInRoom
+            key={label.fit.slotId}
+            {...{ ...label, fontSize }}
+            y={label.y + drop}
+          />
+        );
+      })}
     </g>
   );
 }

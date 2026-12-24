@@ -116,37 +116,58 @@ function _isClear({
   );
 }
 
+/**
+ * The places of all cases in one view and in the one after it. The same view
+ * twice for the last one.
+ */
+type Span = readonly [readonly GlobePlace[], readonly GlobePlace[]];
+
 type CaseOptions = Readonly<{
-  views: ReadonlyArray<readonly GlobePlace[]>;
+  spans: readonly Span[];
   /** The case that is being placed. */
   index: number;
-  /** The sides of the cases before it, in every view. */
+  /** The sides of the cases before it, in every span. */
   placed: ReadonlyArray<ReadonlyArray<ChipSide | undefined>>;
 }>;
 
-/** Whether one case can have its chip on one side in one view. */
+/** Whether a case faces the viewer at some time between two views. */
+function _isInView({
+  span,
+  index,
+}: Readonly<{ span: Span; index: number }>): boolean {
+  return span.some((places) => {
+    return places[index].isFront;
+  });
+}
+
+/**
+ * Whether one case can have its chip on one side from one view to the next.
+ * It must be clear at both, so that it is clear at any time between them.
+ */
 function _isFree({
-  views,
+  spans,
   index,
   placed,
   view,
   side,
 }: CaseOptions & Readonly<{ view: number; side: ChipSide }>): boolean {
-  const places = views[view];
+  const span = spans[view];
   return (
-    places[index].isFront &&
-    _isClear({
-      place: places[index],
-      side,
-      others: places.filter((other, position) => {
-        return position !== index && other.isFront;
-      }),
-      chips: placed.flatMap((sides, position) => {
-        const taken = sides[view];
-        return taken
-          ? [_getChip({ place: places[position], side: taken })]
-          : [];
-      }),
+    _isInView({ span, index }) &&
+    span.every((places) => {
+      return _isClear({
+        place: places[index],
+        side,
+        others: places.filter((_other, position) => {
+          return position !== index && _isInView({ span, index: position });
+        }),
+        chips: placed.flatMap((sides, position) => {
+          const taken = sides[view];
+          return taken
+            ? [_getChip({ place: places[position], side: taken })]
+            : [];
+        }),
+      });
     })
   );
 }
@@ -155,21 +176,21 @@ function _isFree({
 function _getBestSide(
   options: CaseOptions & Readonly<{ view: number }>,
 ): ChipSide | undefined {
-  const { views, view } = options;
+  const { spans, view } = options;
   const free = SIDES.map((side) => {
-    const blocked = views.findIndex((_places, later) => {
+    const blocked = spans.findIndex((_span, later) => {
       return later >= view && !_isFree({ ...options, view: later, side });
     });
-    return { side, until: blocked < 0 ? views.length : blocked };
+    return { side, until: blocked < 0 ? spans.length : blocked };
   });
   const longest = Math.max(...free.map(prop("until")));
   return longest > view ? free.find(propEq("until", longest))?.side : undefined;
 }
 
-/** One case's side in every view, given the chips placed before it. */
+/** One case's side in every span, given the chips placed before it. */
 function _getSidesOfCase(options: CaseOptions): Array<ChipSide | undefined> {
-  return options.views.reduce<Array<ChipSide | undefined>>(
-    (sides, _places, view) => {
+  return options.spans.reduce<Array<ChipSide | undefined>>(
+    (sides, _span, view) => {
       const current = view > 0 ? sides[view - 1] : undefined;
       const isKept =
         current !== undefined && _isFree({ ...options, view, side: current });
@@ -185,14 +206,17 @@ function _getSidesOfCase(options: CaseOptions): Array<ChipSide | undefined> {
  * first in a fixed order of those that do as well. It keeps that side until
  * something gets in its way, so it never jitters. A case is left out while it
  * is off view and where no side is clear. The first index is the case, the
- * second the view.
+ * second the view. A side holds from its view on until the next one.
  */
 export function getChipSides(
   views: ReadonlyArray<readonly GlobePlace[]>,
 ): Array<Array<ChipSide | undefined>> {
+  const spans = views.map((places, view): Span => {
+    return [places, views[view + 1] ?? places];
+  });
   return views[0].reduce<Array<Array<ChipSide | undefined>>>(
     (placed, _place, index) => {
-      return [...placed, _getSidesOfCase({ views, index, placed })];
+      return [...placed, _getSidesOfCase({ spans, index, placed })];
     },
     [],
   );

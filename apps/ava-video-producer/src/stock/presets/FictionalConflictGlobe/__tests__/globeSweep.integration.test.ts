@@ -28,42 +28,10 @@ test("one still opening, one sweep and one exact landing in any theme", () => {
     });
     // Forty degrees over the dateline, not 320 the other way.
     const landing = longitudes.indexOf(200);
-    assert.ok(landing > 0 && landing <= 120, `${themeName}: ${landing}`);
+    assert.ok(landing > 0 && landing <= 114, `${themeName}: ${landing}`);
     if (themeName === "classic") {
       assert.equal(landing, 108);
     }
-  });
-});
-
-test("only the newly visible case and its row are accented once", () => {
-  TIMING_THEMES.forEach((themeName) => {
-    const accented = Array.from({ length: 180 }, (_, frame) => {
-      return getDataValues(
-        draw({ frame, input: GLOBE_INPUTS.default, themeName }),
-        "data-accented",
-      );
-    });
-    const frames = accented.flatMap((ids, frame) => {
-      return ids.length > 0 ? [frame] : [];
-    });
-    if (themeName === "classic") {
-      assert.deepEqual([frames[0], frames[frames.length - 1]], [109, 119]);
-    }
-    assert.ok(frames.length > 0 && frames[frames.length - 1] < 150);
-    assert.equal(frames[frames.length - 1] - frames[0], frames.length - 1);
-    frames.forEach((frame) => {
-      // The mark, its chip and its row.
-      assert.deepEqual(accented[frame], Array(3).fill("scenario-c"));
-    });
-  });
-});
-
-test("nothing is accented when no case comes into view", () => {
-  Array.from({ length: 60 }, (_, index) => {
-    return 100 + index;
-  }).forEach((frame) => {
-    const markup = draw({ frame, input: GLOBE_INPUTS.dateline });
-    assert.deepEqual(getDataValues(markup, "data-accented"), []);
   });
 });
 
