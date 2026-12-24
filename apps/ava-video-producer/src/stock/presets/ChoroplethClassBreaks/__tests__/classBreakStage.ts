@@ -41,6 +41,15 @@ export const CLASS_BREAK_INPUTS = {
     zones: _makeZones([3.99, 4, 4.01, 4, null]),
     schemes: _makeSchemes([4.02, 3.98]),
   },
+  /** Borders with more decimals than their way needs. */
+  decimals: {
+    ...DEFAULT_INPUT,
+    zones: _makeZones([12.5, 50, 88, null]),
+    schemes: [
+      { label: "Two thirds", breaks: [0, 66.67, 100] },
+      { label: "One third", breaks: [0, 33.33, 100] },
+    ],
+  },
   /** One zone with data, on the last end of the scale. */
   oneValue: { ...DEFAULT_INPUT, zones: _makeZones([null, 10, null, null]) },
 } satisfies Record<string, Input>;

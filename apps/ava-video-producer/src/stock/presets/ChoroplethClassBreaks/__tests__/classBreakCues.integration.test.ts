@@ -59,13 +59,13 @@ test("the border is at 5 to f47, at 4 on f84 and at 3 from f101", () => {
     assert.deepEqual(
       rows,
       [
-        [12, 5, "5"],
-        [46, 5, "5"],
-        [47, 5, "5"],
-        [84, 4, "4"],
-        [101, 3, "3"],
-        [102, 3, "3"],
-        [165, 3, "3"],
+        [12, 5, "5.0"],
+        [46, 5, "5.0"],
+        [47, 5, "5.0"],
+        [84, 4, "4.0"],
+        [101, 3, "3.0"],
+        [102, 3, "3.0"],
+        [165, 3, "3.0"],
       ],
       themeName,
     );
@@ -150,12 +150,12 @@ test("on the way up B stays high at 4 and is low as soon as it is over", () => {
   const input = CLASS_BREAK_INPUTS.rising;
   timingThemes.forEach((themeName) => {
     const at = _read({ frame: 84, input, themeName });
-    assert.equal(at.number, "4", themeName);
+    assert.equal(at.number, "4.0", themeName);
     assert.equal(at.classes[1], "high", themeName);
     const over = _read({ frame: 84.25, input, themeName });
     assert.ok(over.border > 4 && Number(over.number) > 4, themeName);
     assert.equal(over.classes[1], "low", themeName);
-    assert.equal(_read({ frame: 165, input, themeName }).number, "5");
+    assert.equal(_read({ frame: 165, input, themeName }).number, "5.0");
   });
 });
 
@@ -164,12 +164,83 @@ test("values close to the border can be told from it by its number", () => {
   const numbers = getQuarterFrames({ from: 47, to: 101 }).map((frame) => {
     return _read({ frame, input }).number;
   });
-  assert.equal(numbers[0], "4.02");
-  assert.equal(numbers[numbers.length - 1], "3.98");
+  assert.equal(numbers[0], "4.020");
+  assert.equal(numbers[numbers.length - 1], "3.980");
   assert.ok(new Set(numbers).size > 12);
   numbers.forEach((number) => {
     assert.ok(number.length <= 8, number);
   });
+});
+
+test("the number keeps its decimals and never turns back on its way", () => {
+  const ends = {
+    default: ["5.0", "3.0"],
+    rising: ["3.0", "5.0"],
+    closeValues: ["4.020", "3.980"],
+    decimals: ["66.67", "33.33"],
+    changed: ["4", "4"],
+  };
+  (Object.keys(ends) as Array<keyof typeof ends>).forEach((name) => {
+    const input = CLASS_BREAK_INPUTS[name];
+    const numbers = getQuarterFrames({ from: 46, to: 102 }).map((frame) => {
+      return _read({ frame, input }).number;
+    });
+    assert.deepEqual([numbers[0], numbers[numbers.length - 1]], ends[name]);
+    const getNumDecimals = (number: string): number => {
+      return number.split(".")[1]?.length ?? 0;
+    };
+    const [from, to] = ends[name].map(Number);
+    numbers.slice(1).forEach((number, index) => {
+      const before = numbers[index];
+      const where = `${name} f${46.25 + index / 4} ${before} ${number}`;
+      assert.equal(getNumDecimals(number), getNumDecimals(before), where);
+      const step = Number(number) - Number(before);
+      assert.ok(step * Math.sign(to - from) >= 0, where);
+    });
+  });
+});
+
+test("borders with endless decimals are rounded on their own side", () => {
+  const input = {
+    ...CLASS_BREAK_INPUTS.decimals,
+    zones: [100 / 3, 200 / 3, 50].map((value, index) => {
+      return { id: String(index), label: `Zone ${index}`, value };
+    }),
+    schemes: [
+      { label: "Two thirds", breaks: [0, 200 / 3, 100] },
+      { label: "One third", breaks: [0, 100 / 3, 100] },
+    ],
+  };
+  getQuarterFrames({ from: 46, to: 102 }).forEach((frame) => {
+    const { border, number } = _read({ frame, input });
+    assert.match(number, /^\d\d\.\d{4}$/u);
+    assert.ok(Math.abs(Number(number) - border) < 0.0002, `f${frame}`);
+    input.zones.forEach(({ value }) => {
+      assert.equal(
+        _getClass({ value, border: Number(number) }),
+        _getClass({ value, border }),
+        `f${frame} ${number}`,
+      );
+    });
+  });
+});
+
+test("two close values on a long way get enough decimals between them", () => {
+  const input = {
+    ...CLASS_BREAK_INPUTS.default,
+    zones: [4, 4.01, 9].map((value, index) => {
+      return { id: String(index), label: `Zone ${index}`, value };
+    }),
+  };
+  for (let frame = 80; frame <= 86; frame += 0.05) {
+    const { number, classes } = _read({ frame, input });
+    const where = `f${frame} ${number}`;
+    assert.match(number, /^\d\.\d{3}$/u, where);
+    const expected = input.zones.map(({ value }) => {
+      return _getClass({ value, border: Number(number) });
+    });
+    assert.deepEqual(classes, expected, where);
+  }
 });
 
 test("the number is on a value only while the border is on it", () => {
