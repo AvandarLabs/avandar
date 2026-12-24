@@ -208,6 +208,11 @@ class ModelNameTests(unittest.TestCase):
         self.assertIn('`model="opus"`, `effort="high"`', routing)
         self.assertIn("Never use max effort", routing)
 
+    def test_a_lower_controller_effort_never_lowers_a_subagent(self) -> None:
+        routing = " ".join(section(CONTRACT.read_text(encoding="utf-8"), "Subagent model and effort").split())
+        self.assertIn("never lowers a role's effort to match the session's", routing)
+        self.assertNotIn("use the session's", routing)
+
     def test_open_questions_run_two_effort_steps_above_the_controller(self) -> None:
         routing = " ".join(section(CONTRACT.read_text(encoding="utf-8"), "Subagent model and effort").split())
         self.assertIn("two effort steps above the controller's effort", routing)
