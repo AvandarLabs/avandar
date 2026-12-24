@@ -77,8 +77,8 @@ contracts/      the review directory and its files, the guide and viewed
                 state, explainer threads, chat reports, the optional PDF
                 profile, the prose rules every artifact follows, and the
                 controller and its subagents
-roles/          the briefs of the author, reviser, and thread writer
-                subagents
+roles/          the briefs of the author, reviser, thread writer, and
+                open-questions subagents
 walkthrough/    the walkthrough's contract, one file per part, and one file
                 per review pass for the subagent that runs it
 references/     a worked pipeline explanation and worked screenshot examples

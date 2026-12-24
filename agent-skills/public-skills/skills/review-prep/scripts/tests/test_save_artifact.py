@@ -300,6 +300,18 @@ class SaveArtifactTests(unittest.TestCase):
     def test_a_quoted_open_questions_heading_is_not_a_section(self) -> None:
         self.assertEqual(self.save_walkthrough("## 4. The format\n\n```markdown\n## 8. Open questions\n\n1. Why three?\n```\n")[0], 0)
 
+    def test_check_validates_a_draft_and_writes_nothing(self) -> None:
+        dated = "# Title\n\n<small>Prepared December 11, 2026</small>\n\n"
+        cases = {
+            dated + "## 3. Decisions\n\n- **Retry three times.** Not forever.\n": 0,
+            dated + "## 8. Open questions\n\n1. Why three?\n": 1,
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                code, _, stderr = self.run_save("--comparison", "develop", "--check", "walkthrough.md", self.source("w.md", text))
+                self.assertEqual(code, expected, stderr)
+                self.assertEqual(self.state_files(), [])
+
     def test_stdin_is_read_for_a_dash_source(self) -> None:
         code, _, _ = self.run_save("--comparison", "develop", "summary.md", "-", stdin_text="- Adds a guide.\n")
         self.assertEqual(code, 0)
@@ -316,6 +328,7 @@ class SaveArtifactTests(unittest.TestCase):
             ("--comparison", "develop", "notes.md", "x"),
             ("--comparison", "develop", "summary.md"),
             ("--comparison", "develop", "--assets-dir", "summary.md"),
+            ("--comparison", "develop", "--assets-dir", "--check"),
             ("summary.md", "x"),
         ):
             with self.subTest(args=args):

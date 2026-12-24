@@ -102,12 +102,9 @@ Beyond the joins, check and fix:
   with the verified claim it stood for, or remove it.
 - **Decisions**, for a rejected alternative that is real and a stated reason
   that is true.
-- **Open questions**, when there are any, per
-  [Open questions](structure.md#open-questions): remove one that the code or a
-  stated decision already answers, and check that each recommendation's reason
-  is true, each alternative is real, and each action is what that option
-  takes. An option marked as needing no action is what the code already does.
-  Having no open questions is not a gap.
+- **Open questions** are written after this pass, by the
+  [`open-questions` role](../roles/open-questions.md), per
+  [Open questions](structure.md#open-questions), so add none.
 - **Deliberately not handled**, for whether each gap is still a gap.
 
 Its remit stops at accuracy. A diagram label, caption, or diagram key row that
@@ -116,7 +113,6 @@ restructure a section, retitle a heading that is merely dull, or touch a
 diagram for legibility: those are the style check's, and doing them here costs the controller
 the ability to tell a correction from a preference. Where a rationale is
 unrecoverable from the code, it says so in the text rather than inventing one.
-It never adds an open question, because it cannot know what the author has
-already decided. A correction it writes follows
+A correction it writes follows
 [Writing for a reader new to this code](../contracts/prose.md#writing-for-a-reader-new-to-this-code),
 so fixing a claim never brings back vernacular the clarity pass grounded.

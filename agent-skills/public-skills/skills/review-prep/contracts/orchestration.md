@@ -41,7 +41,7 @@ its own judgment:
 | Run the skill's scripts | `dispatch-record.py`, `mark-glossary-terms.py`, `list-changed-units.py`, `prepared-date.py --update`, `save-artifact.py`, `render-pdf.py`, `review-summary.py` |
 | Write dispatch inputs | The intent brief and the decision files |
 | Decide | Accept, correct, reject, or restore each reported item |
-| Publish | Copy the linked captures, save the draft and render the PDF per step 12 of [Walkthrough](../modes/walkthrough.md). Append accepted explainers per [Prepare](../modes/prepare.md#writing-the-walkthrough) |
+| Publish | Copy the linked captures, save the draft and render the PDF per step 13 of [Walkthrough](../modes/walkthrough.md). Append accepted explainers per [Prepare](../modes/prepare.md#writing-the-walkthrough) |
 | Clean up | Stop an app a role reported leaving running |
 | Report | The navigation summary, the walkthrough report, the dispatch table |
 
@@ -64,6 +64,7 @@ completion notice, never with a polling loop.
 | `clarity` | reader | `walkthrough/pass-clarity.md` | Nothing. Proposals and glossary rows in its report |
 | `reviser` | author | `roles/reviser.md` | The controller's decisions, captures, the glossary, the plan check |
 | `content-review` | verifier | `walkthrough/pass-content-review.md` | Accuracy corrections, each with its evidence |
+| `open-questions` | author | `roles/open-questions.md` | The reviewer's open questions, or nothing when none is genuine |
 | `style` | reader | `walkthrough/pass-style-check.md` | Style-only edits |
 | `thread-writer` | author | `roles/thread-writer.md` | Explainer threads, and a correction to a walkthrough this round wrote |
 
@@ -87,7 +88,8 @@ does not pick the model: each role's model and effort come from
 Every dispatch MUST pass an explicit model and effort. Never let a subagent
 inherit the controller's settings: the controller may be running a
 high-cost model at max effort, and every dispatch would silently multiply
-that cost. Never use max effort for any dispatch, an escalation included.
+that cost. Never use max effort for any dispatch, an escalation included, with
+one exception: `open-questions` on Muse Code, as below.
 
 Resolve each dispatch's settings in this order:
 
@@ -113,18 +115,29 @@ Resolve each dispatch's settings in this order:
 The `author`, `reviser`, and `thread-writer` roles have no row above: launch
 them on the controller's own model, named explicitly, at `high` effort.
 
+The `open-questions` role has no row either, because it has to reason above the
+controller. Launch it on the controller's own model, named explicitly, **two
+effort steps above the controller's effort**, capped one level below max. **On
+Muse Code the cap is max,** because only max there reasons close to the level
+of other frontier models. From `medium` that is `xhigh`. From `high` or above
+it is `xhigh`, and `max` on Muse Code. When you cannot see the session's
+effort, use the cap.
+
 - **Never swap in a stronger model on your own judgment.**
 - **The effort scale is the launcher's own.** A step is one level on it,
-  capped one level below max. When you can see the session's own effort and
-  it is lower than the setting above, use the session's. Where the launcher
-  encodes effort in the model's id, the same model's variant at that effort
-  counts as setting the effort, not as another model.
+  capped one level below max, or at max for `open-questions` on Muse Code.
+  When you can see the session's own effort and it is lower than the setting
+  above, use the session's, except for `open-questions`, which is meant to sit
+  above the session. Where the launcher encodes effort in the model's id, the
+  same model's variant at that effort counts as setting the effort, not as
+  another model.
 - **A launcher without a setting** launches with what it has. Pass what you
   actually used to `dispatch-record.py start` as `--launch-model` and
   `--launch-effort`, leaving out a setting the launcher does not have, and
   record a model you did not choose as `inherit`. Without an effort setting,
-  or at a setting already one level below max, an escalation is only a fresh
-  attempt: say so in the report.
+  or at a setting already at its cap, an escalation is only a fresh attempt:
+  say so in the report. Without an effort setting, also say that
+  `open-questions` could not be raised above the controller.
 - **Never claim a model the runtime did not confirm.** A launch setting is a
   request, and the report says "requested", not "ran on".
 
@@ -204,7 +217,7 @@ dispatch, in at most 40 lines in `<scratch>/intent.md`, labeled as unverified
 session knowledge: what the change is for in product terms, each decision
 made with the alternative rejected and why, what was deliberately left out,
 what the user wants a reviewer to look at, and any choice the user has left to
-the reviewer, with the recommended answer and the alternatives. When the
+the reviewer, with what the user said about it. When the
 session knows nothing beyond the code, say so in the author's brief in place of
 the path.
 
@@ -212,6 +225,7 @@ the path.
 | --- | --- | --- |
 | `author` | The intent brief, which artifacts to write, whether a guide existed when the round started, whether a walkthrough is being regenerated, and the pass tier | |
 | `background`, `clarity`, `content-review` | Nothing more | The intent brief, the plan, another role's report |
+| `open-questions` | The intent brief, the plan, and the candidates: each choice the author's report or your `Q` decisions named as possibly still open. A later dispatch also gets the question to finish or correct | Another role's report |
 | `style` | The plan. On a confirmation, the sections that changed | The intent brief, another role's report |
 | `reviser` | The decision file, the report it refers to, the plan, the intent brief, the app notes, and for `restore` rows the pre-content-review snapshot | |
 | `thread-writer` | The intent brief, whether this round wrote the walkthrough, and the `pendingThreads` path from `start` | |
@@ -249,10 +263,11 @@ then write one row per reported item into a new decision file:
 | R2 | restore | | The correction contradicts the measured result |
 ```
 
-- **Ids** are the ones the passes give: `B` for a background unit left out,
+- **Ids** are the ones the roles give: `B` for a background unit left out,
   `P`, `H`, `Q`, and `U` for the clarity pass's proposals, heading changes,
   questions, and UI elements it could not picture, `R` for a content review
-  change, and `S` for a style check item outside its remit.
+  change, `O` for an item `open-questions` reports outside its authority, and
+  `S` for a style check item outside its remit.
 - **`accept`** applies the item as reported. **`correct`** states what must be
   true and leaves the wording to the reviser. **`reject`** drops it.
   **`restore`** puts back, word for word, the pre-pass text of a change the
@@ -264,14 +279,16 @@ then write one row per reported item into a new decision file:
   reviser checks every `[adds fact]` against the code.
 - **`Q`:** accept when the code or the intent brief answers it, and the
   reviser writes the answer. When neither does, correct it to say so in the
-  text, because a rationale the code does not hold is never invented. Turn it
-  into an open question only when it passes the test in
-  [Open questions](../walkthrough/structure.md#open-questions), and give the
-  recommendation and the alternatives, each with its action, in the
-  instruction.
+  text, because a rationale the code does not hold is never invented. When the
+  choice itself looks still open, also name it as a candidate for
+  `open-questions`. Never write an open question, a recommendation, or an
+  alternative yourself, in a decision row or anywhere else: the
+  [`open-questions` role](../roles/open-questions.md) is their only writer, per
+  [Open questions](../walkthrough/structure.md#open-questions).
 - **`U` and `S`:** accept a missing capture or a missing plan answer unless
-  the capture is genuinely blocked. For an unfinished open question, write a
-  `correct` row that supplies what is missing or removes the question.
+  the capture is genuinely blocked. An unfinished open question is not a
+  reviser row: dispatch `open-questions` again with the item that names it.
+- **`O`:** accept what the code supports, for the reviser to apply.
 - **`R`:** read every change and its evidence. The subagent read the code more
   recently, you know what the change was for, and neither alone is a good
   judge of a disputed claim.
@@ -295,7 +312,8 @@ A check that fails makes the outcome `failed`, whatever the subagent said.
 | `clarity` | The record shows the draft unchanged, which `finish` enforces, and the report has its five parts with ids |
 | `reviser` | `mark-glossary-terms.py <draft> --check` passes, and the report gives a result for every decision id |
 | `content-review` | Every reported change has an `R` id, the text before and after, and its evidence |
-| `style` | `mark-glossary-terms.py <draft> --check` passes, and the report gives the preview's page count and path |
+| `open-questions` | `mark-glossary-terms.py <draft> --check` and `save-artifact.py --comparison <comparison> --check walkthrough.md <draft>` pass, and the report gives the question count, zero included, and what it did with each candidate |
+| `style` | `mark-glossary-terms.py <draft> --check` and `save-artifact.py --comparison <comparison> --check walkthrough.md <draft>` pass, and the report gives the preview's page count and path |
 | `thread-writer` | `list-changed-units.py <comparison> --threads <reviewDir>/threads.json --pending-threads <pendingThreads>` succeeds, every remaining unit has a reported exemption, and `mark-glossary-terms.py <draft> --check` passes when it changed the draft |
 
 ## When a dispatch fails
@@ -318,7 +336,8 @@ round without that phase. When the stop comes after the style check finished,
 publish the draft as it stands, because every failed dispatch was restored and
 every finished one passed its check, and name in the report the sections no
 style run has seen. A phase left out is named in the report, for example
-"the walkthrough has not been style-checked".
+"the walkthrough has not been style-checked". A round that goes on without
+`open-questions` still runs the style check, and asks the reviewer nothing.
 
 ## No inline fallback
 
@@ -337,15 +356,17 @@ to run without stopping for prompts does not.
 | "I know why that decision was made, I will add the sentence" | Put it in the intent brief or a `correct` row |
 | "I will read the whole draft to be sure" | Read the report. Read specific lines only for a disputed item |
 | "A stronger model would do this better" | Use the route. A different model comes from the user |
+| "I can already see what to ask the reviewer" | Name it as a candidate. `open-questions` writes the question and its options |
 
 ## The record
 
 `dispatch-record.py` keeps the round's record in the scratch directory. It
 refuses a second open dispatch, a fourth attempt in a row, a fifteenth
-dispatch, a pass before its predecessor (the content review waits for a
+dispatch, a dispatch before its predecessor (the content review waits for a
 reviser that finished after the clarity pass, or in the small pass tier for
-the author), a background or clarity pass in a small-tier round, a reused
-agent id, a clarity
+the author; `open-questions` waits for the content review; and the style check
+waits for `open-questions` until that role has failed every attempt), a
+background or clarity pass in a small-tier round, a reused agent id, a clarity
 pass that edited the draft, and a style confirmation that is not owed or has
 already run. End the report's dispatch section with its output:
 

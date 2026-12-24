@@ -15,6 +15,8 @@ SKILL_DIR = SCRIPTS_DIR.parent
 STRUCTURE = SKILL_DIR / "walkthrough" / "structure.md"
 MENTION_RE = re.compile(r"open questions?\b|questions for the reviewer", re.IGNORECASE)
 FENCE_RE = re.compile(r"^ *```markdown\n(.*?)^ *```$", re.MULTILINE | re.DOTALL)
+OTHER_WRITERS = ("roles/author.md", "roles/reviser.md", "roles/thread-writer.md")
+NEVER_RE = re.compile(r"\bnever\b[^.]*\bopen question", re.IGNORECASE)
 
 sys.path.insert(0, str(SCRIPTS_DIR))
 _spec = importlib.util.spec_from_file_location("save_artifact_contract", SCRIPTS_DIR / "save-artifact.py")
@@ -56,6 +58,23 @@ class DefinitionTests(unittest.TestCase):
         for label in save_artifact.ACTION_LABELS:
             with self.subTest(label=label):
                 self.assertIn(f"`**{label}**`", definition())
+
+
+class OneWriterTests(unittest.TestCase):
+    def test_the_definition_names_the_only_writer(self) -> None:
+        self.assertIn("Only the [`open-questions` role](../roles/open-questions.md) writes", one_line(definition()))
+
+    def test_every_other_writing_role_is_told_never_to_write_one(self) -> None:
+        for name in OTHER_WRITERS:
+            with self.subTest(name=name):
+                self.assertRegex(one_line(read(name)), NEVER_RE)
+
+    def test_the_controller_never_writes_one(self) -> None:
+        contract = one_line(read("contracts/orchestration.md"))
+        self.assertIn("Never write an open question, a recommendation, or an alternative yourself", contract)
+
+    def test_no_question_is_a_complete_result_for_the_writer(self) -> None:
+        self.assertIn("a round that ends with no question is complete", one_line(read("roles/open-questions.md")))
 
 
 class NoBiasTests(unittest.TestCase):

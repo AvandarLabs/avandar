@@ -37,7 +37,10 @@ It works in this order:
    cite the corrected section. Only after acceptance does the controller republish
    the corrected draft and append the batch. When the
    walkthrough predates this round, describe the code as it is, leave the
-   walkthrough alone, and report the discrepancy.
+   walkthrough alone, and report the discrepancy. Never add, change, or remove
+   an open question, per
+   [Open questions](../walkthrough/structure.md#open-questions): report a wrong
+   claim in one instead.
 
 It returns the thread count, every unit the lister still lists with its
 exemption, whether it changed the draft and which sections, and each

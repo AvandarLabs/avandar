@@ -52,7 +52,8 @@ OUTCOMES = ("done", "blocked", "failed")
 MODES = ("prepare", "walkthrough")
 STYLE_DONE_COPY = "style-done.md"
 EXAMPLES = """roles:
-  author, background, clarity, reviser, content-review, style, thread-writer
+  author, background, clarity, reviser, content-review, open-questions, style,
+  thread-writer
 
 examples:
   python3 dispatch-record.py begin --record /tmp/round/dispatch-record.json --mode prepare --pass-tier full --draft /tmp/round/walkthrough.md

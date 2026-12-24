@@ -7,9 +7,9 @@ Read-only with respect to source.
 
 Writing a walkthrough is a controller round, per
 [`contracts/orchestration.md`](../contracts/orchestration.md). The controller
-runs steps 1 and 9 to 13. The `author` runs steps 2 to 8 in its own
+runs steps 1 and 9 to 14. The `author` runs steps 2 to 8 in its own
 subagent, per [`roles/author.md`](../roles/author.md), and the review passes
-each run in theirs.
+and `open-questions` each run in theirs.
 
 **The author's contract.** The author reads these in full before step 2.
 Together they are the contract the draft is written to. The controller does
@@ -78,10 +78,11 @@ not read them:
    leave the app running and write the app notes, because a later role may
    owe another capture and starts without your session.
 6. Where a decision's rationale is not recoverable from the code or the intent
-   brief, say so in the decision rather than inventing one. Ask the reviewer a
-   question only when it passes the test in
-   [Open questions](../walkthrough/structure.md#open-questions). A draft with
-   none is complete.
+   brief, say so in the decision rather than inventing one. Write no open
+   question: the [`open-questions` role](../roles/open-questions.md) does,
+   after the content review, per
+   [Open questions](../walkthrough/structure.md#open-questions). Report each
+   choice that may still be open, as a candidate for it.
 7. Write the draft at the draft path the brief names, in the form the plan
    chose, opening with the
    [prepared-date line](../walkthrough/structure.md#prepared-date) and then the
@@ -150,7 +151,16 @@ not read them:
     `restore` rows and the snapshot's path. Otherwise run
     `python3 <skill-dir>/scripts/mark-glossary-terms.py <draft-path>` yourself
     and go on.
-12. **Style check,** always the last pass. Dispatch it per
+12. **Open questions.** Dispatch the `open-questions` role per
+    [`roles/open-questions.md`](../roles/open-questions.md), with the inputs
+    [What each role is told](../contracts/orchestration.md#what-each-role-is-told)
+    lists, at the effort
+    [Subagent model and effort](../contracts/orchestration.md#subagent-model-and-effort)
+    gives it. Dispatch it in either pass tier, with or without candidates:
+    whether there is anything to ask is its call, per
+    [Open questions](../walkthrough/structure.md#open-questions). Decide on
+    each `O` item it reports, and dispatch a reviser with the ones you accept.
+13. **Style check,** always the last pass. Dispatch it per
     [Dispatching a review pass](#dispatching-a-review-pass) with
     [`walkthrough/pass-style-check.md`](../walkthrough/pass-style-check.md).
     It applies the closing checks, loops on the rendered PDF until every
@@ -160,11 +170,12 @@ not read them:
     items outside its remit, such as a Background figure that splits across
     two pages, a missing or bare capture under check 6, or a plan answer under
     check 11 that is missing from the draft, decide them and dispatch a
-    reviser with their decision file. Then run
+    reviser with their decision file. An unfinished open question goes to a new
+    `open-questions` dispatch instead. Then run
     [The style confirmation](#the-style-confirmation) when the record says one
     is owed. Only a capture that is genuinely blocked stays out, with its
     one-sentence reason in the document. A coverage gap or a judgment call it
-    reports goes into the step 13 report instead.
+    reports goes into the step 14 report instead.
 
     Then publish. If the draft links local captures, run
     `python3 <skill-dir>/scripts/save-artifact.py --comparison <comparison> --assets-dir`,
@@ -181,7 +192,7 @@ not read them:
     After that succeeds, run
     `python3 <skill-dir>/scripts/render-pdf.py --comparison <comparison>` to
     render the published walkthrough, and stop the app the app notes name.
-13. **Report** from the subagents' returns, without reading the walkthrough:
+14. **Report** from the subagents' returns, without reading the walkthrough:
     the plan's path, the form it chose and why, and every answer it cut. Then
     report the walkthrough's size beside the diff's in one line, so a
     walkthrough out of proportion to its change is visible: its words (from
@@ -194,7 +205,8 @@ not read them:
     section count (from `grep -c '^## ' <draft-path>`), which units the
     background context pass (or the author, in the small pass tier) included,
     what the clarity pass proposed and what you rejected (full pass tier
-    only), what the content review changed and what you rejected, what the
+    only), what the content review changed and what you rejected, how many open
+    questions `open-questions` asked and which candidates it dropped, what the
     style check changed and whether its confirmation ran, the captures added
     and any left out as blocked, any section the deletion test shortened or
     removed, and any phase that did not complete.
@@ -236,6 +248,10 @@ not choose the words.
 | 2 | Clarity (full pass tier only) | Can an engineer new to this code follow it? | Nothing. It reports proposals and the glossary; the controller decides and a reviser applies them |
 | 3 | Content review | Is every claim true of the code? | Edits claims, reporting each change with its evidence. A reviser restores any the controller rejects |
 | 4 | Style check | Does the document meet the walkthrough contract? | Edits style only. Always last |
+
+Between the content review and the style check, step 12 dispatches the
+`open-questions` role in either pass tier. It is not a review pass: it decides
+what to ask the reviewer and writes it.
 
 The background section and the glossary are new claims about the code, and the
 clarity rewrites restate existing claims in new words, so the content review
@@ -306,12 +322,12 @@ follows checks the result against the code.
 ## The style confirmation
 
 The style check stays the last pass. When the draft changed after it, because
-a reviser applied the items it reported, dispatch the style check once more as
-a confirmation run. `dispatch-record.py start` knows it is the confirmation,
+a reviser or `open-questions` acted on the items it reported, dispatch the
+style check once more as a confirmation run. `dispatch-record.py start` knows it is the confirmation,
 refuses it when nothing changed, and prints the sections that changed; pass
 those to the style check. It renders the whole document and applies its other
 closing checks to those sections only.
 
 Run at most one confirmation per round. Anything it still reports goes into
-the step 13 report as open, not into another loop: `start` refuses a second
+the step 14 report as open, not into another loop: `start` refuses a second
 confirmation.

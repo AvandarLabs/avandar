@@ -90,6 +90,7 @@ class RecordCase(unittest.TestCase):
         self.run_role("clarity")
         self.run_role("reviser", edit=self.draft.read_text(encoding="utf-8") + "\n## Appendix B. Glossary\n\n| Term | Meaning |\n")
         self.run_role("content-review")
+        self.run_role("open-questions")
         self.run_role("style")
 
 
@@ -140,7 +141,7 @@ class StartTests(RecordCase):
 
     def test_each_pass_waits_for_its_predecessor(self) -> None:
         self.begin()
-        steps = (("background", "author"), ("clarity", "background"), ("content-review", "clarity"), ("content-review", "reviser"), ("style", "content-review"))
+        steps = (("background", "author"), ("clarity", "background"), ("content-review", "clarity"), ("content-review", "reviser"), ("open-questions", "content-review"), ("style", "open-questions"))
         for role, predecessor in steps:
             with self.subTest(role=role, predecessor=predecessor):
                 self.assertIn(predecessor, self.refuse_start(role))
@@ -178,11 +179,31 @@ class SmallPassTierTests(RecordCase):
         self.assertIn("author", self.refuse_start("content-review"))
         self.run_role("author", edit=DRAFT)
         self.run_role("content-review")
-        self.assertEqual(self.start("style")["attempt"], 1)
+        self.assertEqual(self.start("open-questions")["attempt"], 1)
 
     def test_the_summary_names_the_pass_tier(self) -> None:
         self.begin(pass_tier="small")
         self.assertIn("Pass tier: small.", self.summary())
+
+
+class OpenQuestionsDispatchTests(RecordCase):
+    def test_it_runs_between_the_content_review_and_the_style_check(self) -> None:
+        self.begin(pass_tier="small")
+        self.run_role("author", edit=DRAFT)
+        self.assertIn("content-review", self.refuse_start("open-questions"))
+        self.run_role("content-review")
+        self.assertIn("open-questions", self.refuse_start("style"))
+        self.run_role("open-questions")
+        self.assertEqual(self.start("style")["attempt"], 1)
+
+    def test_the_style_check_goes_on_once_every_attempt_has_failed(self) -> None:
+        self.begin(pass_tier="small")
+        self.run_role("author", edit=DRAFT)
+        self.run_role("content-review")
+        for _ in range(dispatch_rules.MAX_ATTEMPTS):
+            self.assertIn("open-questions", self.refuse_start("style"))
+            self.run_role("open-questions", outcome="failed")
+        self.assertEqual(self.start("style")["attempt"], 1)
 
 
 class RetryTests(RecordCase):
