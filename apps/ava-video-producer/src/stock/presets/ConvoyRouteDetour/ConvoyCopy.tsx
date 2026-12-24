@@ -2,7 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { ConvoyCaptionSlots } from "./ConvoyCaptionSlots/ConvoyCaptionSlots";
 import { ConvoyOrdinal } from "./ConvoyOrdinal";
 import { ConvoyRouteLabels } from "./ConvoyRouteLabels/ConvoyRouteLabels";
-import { useConvoyTypes } from "./useConvoyTypes";
+import { CONVOY_ROOMS, useConvoyTypes } from "./useConvoyTypes";
 import type { Input } from "./ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";
 
@@ -24,7 +24,8 @@ export function ConvoyCopy({ input, accent }: Readonly<Props>): ReactNode {
             slotId={`locationOrdinals.${index}`}
             fieldPath={["locations"]}
             x={40 + index * 300}
-            y={95}
+            // On the line of the name beside it.
+            y={CONVOY_ROOMS.rail.y + types.rail.drop}
             ordinal={index + 1}
           />
         );

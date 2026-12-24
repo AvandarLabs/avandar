@@ -9,6 +9,9 @@ import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ConvoyJourney } from "../getConvoyJourneyFromInputAndFrame";
 import type { ReactNode } from "react";
 
+/** The most of its strength the alternate has before it is taken. */
+const QUIET_SHARE = 1 / 3;
+
 type Props = {
   input: Input;
   accent: string;
@@ -45,7 +48,7 @@ export function ConvoyMap({
         })}
         strokeOpacity={Motion.mix({
           t: alternate,
-          from: alpha.ghost,
+          from: Math.min(alpha.ghost, QUIET_SHARE),
           to: 1,
         })}
       />

@@ -9,12 +9,7 @@ import {
   type Box,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import {
-  CONVOY_INPUTS,
-  convoyStage,
-  NUMBER_THEMES,
-  PAINT_THEMES,
-} from "./convoyStage";
+import { CONVOY_INPUTS, convoyStage, PAINT_THEMES } from "./convoyStage";
 import type { Input } from "../ConvoyRouteDetour.schema";
 
 const { draw, getTheme } = convoyStage;
@@ -28,8 +23,8 @@ type Point = Readonly<{ x: number; y: number }>;
 function _getOrdinals(markup: string): Box[] {
   return getDrawnStockPaintFromMarkup(markup)
     .texts.filter(({ text, y }) => {
-      // The legend counts the same places on a line of its own.
-      return /^[123]$/u.test(text ?? "") && y !== 95;
+      // The legend above the map counts the same places.
+      return /^[123]$/u.test(text ?? "") && y > 150;
     })
     .map(getLetterBoxFromDrawnText);
 }
@@ -92,7 +87,7 @@ function _getKeeper({
 }
 
 test("three numbers stand apart from each other, both roads and the marks", () => {
-  NUMBER_THEMES.forEach((themeName) => {
+  PAINT_THEMES.forEach((themeName) => {
     Object.entries(CONVOY_INPUTS).forEach(([name, input]) => {
       const road = _getRoadPoints(input);
       const markup = draw({ frame: 28, input, themeName });

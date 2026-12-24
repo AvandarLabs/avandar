@@ -241,7 +241,7 @@ export function getLandmarkPlaces({
   fontSize,
 }: Readonly<{
   input: Input;
-  /** The size of the numbers, which only the theme limits. */
+  /** The size of the numbers. */
   fontSize: number;
 }>): LandmarkPlaces {
   const { places, closure, passed, isOffRoads } = _getMap(input);

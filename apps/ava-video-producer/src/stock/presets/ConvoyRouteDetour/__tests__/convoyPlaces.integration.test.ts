@@ -7,12 +7,7 @@ import {
   getPaintedInkFromMarkup,
   isOverlapping,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import {
-  CONVOY_INPUTS,
-  convoyStage,
-  NUMBER_THEMES,
-  PAINT_THEMES,
-} from "./convoyStage";
+import { CONVOY_INPUTS, convoyStage, PAINT_THEMES } from "./convoyStage";
 
 const { draw } = convoyStage;
 const VEHICLES = ["truck", "cargo-bike"] as const;
@@ -71,6 +66,32 @@ test("pins and legend count the places in the order of the journey", () => {
   });
 });
 
+test("each number in the legend stands on the line of its name", () => {
+  PAINT_THEMES.forEach((themeName) => {
+    const { texts } = getDrawnStockPaintFromMarkup(
+      draw({ frame: 150, input: CONVOY_INPUTS.default, themeName }),
+    );
+    const { depotLabel, junctionLabel, destinationLabel } =
+      CONVOY_INPUTS.default.locations;
+    [depotLabel, junctionLabel, destinationLabel].forEach((label, index) => {
+      const name = texts.find((text) => {
+        return text.label === label;
+      });
+      assert.ok(name, `${themeName}: ${label}`);
+      assert.ok(
+        texts.some(({ text, x, y }) => {
+          return (
+            text === String(index + 1) &&
+            x < name.x &&
+            Math.abs(y - name.y) < 0.01
+          );
+        }),
+        `${themeName}: ${index + 1} beside ${label}`,
+      );
+    });
+  });
+});
+
 test("the closure is the same on every frame after the opening", () => {
   const getClosure = (frame: number) => {
     const markup = draw({ frame, input: CONVOY_INPUTS.default });
@@ -89,7 +110,7 @@ test("words run into nothing under any theme", () => {
   ["default", "cargoBike", "dense", "crossing", "mirrored", "falling"].forEach(
     (name) => {
       const input = CONVOY_INPUTS[name as keyof typeof CONVOY_INPUTS];
-      NUMBER_THEMES.forEach((themeName) => {
+      PAINT_THEMES.forEach((themeName) => {
         [28, 60, 150].forEach((frame) => {
           const markup = draw({ frame, input, themeName });
           const letters = getDrawnStockPaintFromMarkup(markup)

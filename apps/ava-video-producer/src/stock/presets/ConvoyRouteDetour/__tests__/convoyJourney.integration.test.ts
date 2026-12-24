@@ -8,6 +8,7 @@ import {
   getGatePath,
   getVehicleBodyFromMarkup,
   getVehicleFromMarkup,
+  PAINT_THEMES,
   TIMING_THEMES,
 } from "./convoyStage";
 import type { Input } from "../ConvoyRouteDetour.schema";
@@ -114,6 +115,16 @@ test("the alternate stays subordinate until the truck reaches the junction", () 
         getAlternateOpacity(journey[contact].markup) / active > 0.35,
         `${themeName} f${contact}: active on contact`,
       );
+    });
+  });
+});
+
+test("no theme draws the alternate at over 35 percent before contact", () => {
+  PAINT_THEMES.forEach((themeName) => {
+    [28, 54, 84, 84.75].forEach((frame) => {
+      const markup = draw({ frame, input: CONVOY_INPUTS.default, themeName });
+      const share = getAlternateOpacity(markup);
+      assert.ok(share > 0 && share <= 0.35, `${themeName} f${frame}: ${share}`);
     });
   });
 });

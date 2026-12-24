@@ -59,6 +59,29 @@ export const convoyStage = makePresetStage<Input>({
         ],
       };
     }),
+    // Numbers and names larger than the graphic, in every font.
+    ...["classic", "avandar", "inter-studio"].map((themeId) => {
+      return {
+        name: `every-step-of-${themeId}-at-96`,
+        themeId,
+        patches: [
+          {
+            fontSizes: Object.fromEntries(
+              TYPE_STEPS.map((step) => {
+                return [step, "96px"];
+              }),
+            ),
+          },
+        ],
+      };
+    }),
+    // A quiet line that a theme draws almost whole, and one drawn whole.
+    ...[0.8, 1].map((ghost) => {
+      return makeClassicTheme({
+        name: `ghost-${ghost}`,
+        semantic: { alpha: { ghost } },
+      });
+    }),
     makeClassicTheme({
       name: "zero-tempo-and-stagger",
       semantic: { motion: { tempo: 0, staggerScale: 0 } },
@@ -85,15 +108,6 @@ export const TIMING_THEMES = _getDistinctThemes(({ semantic }) => {
 /** One theme for every way a theme can paint a settled frame. */
 export const PAINT_THEMES = _getDistinctThemes(({ semantic, atomic }) => {
   return { semantic: { ...semantic, motion: undefined }, atomic };
-});
-
-/**
- * The themes whose numbers have room on the map and in its legend. Only the
- * theme limits the size of a number, and the largest one here is as tall as
- * the way from one road to the next.
- */
-export const NUMBER_THEMES = PAINT_THEMES.filter((name) => {
-  return !name.endsWith("-at-96");
 });
 
 function _getFixture(id: string): Input {
@@ -245,10 +259,15 @@ export function getVehicleBodyFromMarkup(markup: string): number[][] {
   });
 }
 
-/** The opacity of the alternate road's line, with its surrounding groups. */
+/**
+ * The opacity of the alternate road's line. A hand-drawn one has it on the
+ * group right around its path.
+ */
 export function getAlternateOpacity(markup: string): number {
-  const [tag = ""] = markup.match(/<[^>]*data-road="detour"[^>]*>/) ?? [];
-  const [, value = "1"] = tag.match(/stroke-opacity="([^"]*)"/) ?? [];
+  const [tags = ""] =
+    markup.match(/(<g[^>]*data-rough-shape[^>]*>)?<[^>]*data-road="detour"/) ??
+    [];
+  const [, value = "1"] = tags.match(/stroke-opacity="([^"]*)"/) ?? [];
   return Number(value);
 }
 

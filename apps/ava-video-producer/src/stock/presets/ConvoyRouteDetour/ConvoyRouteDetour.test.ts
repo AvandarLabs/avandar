@@ -307,7 +307,7 @@ test("Classic convoy routes accept the last canvas baseline and reject the next 
   });
 });
 
-test("Classic Convoy admits and paints unbounded rail and landmark ordinals", () => {
+test("Classic Convoy admits any ordinal size and paints what has room", () => {
   const request = { preset: "convoy-route-detour" } as const;
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
@@ -333,10 +333,10 @@ test("Classic Convoy admits and paints unbounded rail and landmark ordinals", ()
       children: createElement(StockGraphic, { ...request, frame: 150 }),
     }),
   );
-  assert.match(markup, /<text x="640" y="95"[^>]*font-size="2000">3<\/text>/u);
+  assert.match(markup, /<text x="640" y="95"[^>]*font-size="20\.5\d*">3<\/text>/u);
   assert.match(
     markup,
-    /<text x="800" y="364"[^>]*font-size="2000" text-anchor="middle">3<\/text>/u,
+    /<text x="800" y="364"[^>]*font-size="20\.5\d*" text-anchor="middle">3<\/text>/u,
   );
   const report = getStockRequestTextFitReport({ request, theme });
   assert.equal(report.ok, true, JSON.stringify(report.issues));

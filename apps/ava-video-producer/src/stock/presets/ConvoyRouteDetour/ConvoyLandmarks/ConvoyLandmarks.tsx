@@ -5,6 +5,7 @@ import { ConvoyOrdinal } from "../ConvoyOrdinal";
 import { getStagePoint } from "../getConvoyPath";
 import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
 import { useConvoyStrokes } from "../useConvoyStrokes";
+import { useOrdinalSize } from "../useOrdinalSize";
 import { ArrivalGate } from "./ArrivalGate";
 import { getLandmarkPlaces } from "./getLandmarkPlaces";
 import type { Input } from "../ConvoyRouteDetour.schema";
@@ -26,7 +27,7 @@ export function ConvoyLandmarks({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const strokes = useConvoyStrokes();
-  const { fontSize } = tokens.text.graphic.value;
+  const fontSize = useOrdinalSize();
   // Seeking through the graphic never moves a landmark, so they are placed
   // once for all frames.
   const { ordinals, keeper } = useMemo(() => {
