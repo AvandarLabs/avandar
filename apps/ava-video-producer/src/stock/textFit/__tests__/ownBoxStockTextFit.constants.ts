@@ -176,5 +176,5 @@ export const REJECTED_FIXTURES: Partial<
   "pdf-grid-reconstruction": ["dense"],
   "prose-measurement-ledger": [],
   "utterance-to-model-draft": [],
-  "proportional-symbol-area": ["inter-studio:minimum"],
+  "proportional-symbol-area": [],
 };
