@@ -93,6 +93,7 @@ export const tiltedWindowSchema = z.strictObject({
         atFrame: frame.optional(),
         durationInFrames: positiveFrames.max(60).optional(),
         labelsAtFrame: frame.optional(),
+        bounded: z.boolean().optional(),
       }),
       z.strictObject({
         kind: z.literal("flip-split"),
@@ -144,6 +145,7 @@ export const tiltedWindowSchema = z.strictObject({
       ...windowSource,
       box: z.strictObject(region),
       atFrame: frame,
+      bounded: z.boolean().optional(),
     })
     .optional(),
   chrome: z.enum(["titlebar", "none"]).optional(),

@@ -298,6 +298,12 @@ export type TiltedWindowSceneProps = SceneBase & {
         durationInFrames?: number;
         /** The frame the labels appear. Default two after `atFrame`. */
         labelsAtFrame?: number;
+        /**
+         * Keeps the windows from meeting: they only move forward and never
+         * pass their places, also on a theme curve that backs off or swings
+         * past. By default the theme's curve is drawn as it is.
+         */
+        bounded?: boolean;
       }
     | FlipSplitEntrance
     | { kind: "none"; atFrame?: number }
@@ -315,7 +321,12 @@ export type TiltedWindowSceneProps = SceneBase & {
   /** A camera on the primary window only; the headline never moves. */
   camera?: WindowCameraKey[];
   /** A small second window in the same plane, such as a desktop app. */
-  secondary?: WindowSource & { box: NormalizedRect; atFrame: number };
+  secondary?: WindowSource & {
+    box: NormalizedRect;
+    atFrame: number;
+    /** The same as for `from-sides`: it only moves toward its place. */
+    bounded?: boolean;
+  };
   chrome?: "titlebar" | "none";
   /**
    * Small muted note at the bottom left, for example **Fictional

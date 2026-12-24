@@ -54,20 +54,14 @@
           {
             "kind": "image",
             "src": "avandar/screens/map-map-cases.png",
-            "objectPosition": {
-              "x": 0.5,
-              "y": 0.95
-            },
+            "fit": "contain",
             "atFrame": 105,
             "swap": "slide"
           },
           {
             "kind": "image",
             "src": "avandar/screens/map-map-facilities.png",
-            "objectPosition": {
-              "x": 0.5,
-              "y": 0.95
-            },
+            "fit": "contain",
             "atFrame": 160,
             "swap": "cut"
           }
@@ -159,7 +153,8 @@
             "width": 0.515,
             "height": 0.43
           },
-          "atFrame": 50
+          "atFrame": 50,
+          "bounded": true
         },
         "footnote": "Fictional demonstration data"
       }

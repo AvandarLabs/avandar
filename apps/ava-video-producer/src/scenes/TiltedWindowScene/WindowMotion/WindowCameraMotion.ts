@@ -13,8 +13,7 @@ import type {
 
 /**
  * The window's rect and how much of its tilt (0 to 1) applies during a
- * pull-back: the full canvas before `atFrame`, its box once landed. It only
- * draws back, so no curve a theme names pushes the picture past the canvas.
+ * pull-back: the full canvas before `atFrame`, its box once landed.
  */
 function _getPullBack({
   frame,
@@ -27,12 +26,12 @@ function _getPullBack({
   tilt: number;
 } {
   const { motion } = stage;
-  const progress = getSteadyProgress({
+  const progress = motion.ramp(
     frame,
-    from: enter.atFrame,
-    to: enter.atFrame + (enter.durationInFrames ?? motion.hero),
-    easing: enter.ease === "inOut" ? motion.travel.easing : motion.rise.easing,
-  });
+    enter.atFrame,
+    enter.durationInFrames ?? motion.hero,
+    enter.ease === "inOut" ? motion.travel.easing : motion.rise.easing,
+  );
   return {
     rect: {
       x: Motion.mix({

@@ -57,10 +57,11 @@ const RECORD = {
 /** The font size of the field names in the captured record, in its pixels. */
 const FIELD_NAME_SIZE = 12;
 const PICTURE_HEIGHT = 900;
-/** The map provider's credit and the note beside it, in both captured maps. */
-const MAP_CREDIT = {
-  start: { x: 0.557, y: 0.9667 },
-  end: { x: 0.9855, y: 0.98 },
+/** What both captured maps have to show, from the first to the last letter. */
+const MAP_PARTS = {
+  title: { start: { x: 0.176, y: 0.075 }, end: { x: 0.327, y: 0.097 } },
+  savedState: { start: { x: 0.335, y: 0.075 }, end: { x: 0.414, y: 0.097 } },
+  credit: { start: { x: 0.557, y: 0.9667 }, end: { x: 0.9855, y: 0.98 } },
 };
 
 /** The outline around a part of a window's picture. */
@@ -176,14 +177,20 @@ test("the second map replaces the first at once, and the push keeps its frames",
   assert.equal(read(229).lens, "scale(1.2000)");
 });
 
-test("both maps show their provider's whole credit, pushed in or not", () => {
+test("both maps show their own title, saved state and credit, pushed in or not", () => {
   const frames = [118, 159, 160, 172, 181, 190, 229];
-  drawFrames({ plan, frames }).forEach((root, frame) => {
-    const [window] = getWindows(root);
-    [MAP_CREDIT.start, MAP_CREDIT.end].forEach((at) => {
-      assert.ok(isInsideContent({ window, at, clearance: 8 }), `f${frame}`);
-      const { x, y } = getPaintedPicturePoint({ window, at });
-      assert.ok(x > 0 && x < 1920 && y > 0 && y < 1080, `f${frame}`);
+  BUILT_IN_THEME_IDS.forEach((themeId) => {
+    const source = makeSource({ themeId });
+    drawFrames({ plan, frames, source }).forEach((root, frame) => {
+      const [window] = getWindows(root);
+      Object.entries(MAP_PARTS).forEach(([part, { start, end }]) => {
+        [start, end].forEach((at) => {
+          const label = `${themeId}: ${part} at f${frame}`;
+          assert.ok(isInsideContent({ window, at, clearance: 8 }), label);
+          const { x, y } = getPaintedPicturePoint({ window, at });
+          assert.ok(x > 0 && x < 1920 && y > 0 && y < 1080, label);
+        });
+      });
     });
   });
 });

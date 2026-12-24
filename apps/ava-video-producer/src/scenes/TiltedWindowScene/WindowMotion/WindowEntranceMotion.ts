@@ -1,5 +1,4 @@
 import { Motion } from "../../../motion";
-import { getSteadyProgress } from "../../../stock/primitives/getSteadyProgress/getSteadyProgress";
 import { SteppedColumnWipe } from "../../../storyboard/StoryFilm/SteppedColumnWipe/SteppedColumnWipe";
 import { WindowReadingMotion } from "./WindowReadingMotion";
 import type {
@@ -18,8 +17,7 @@ const REVEAL_COLUMNS = 4;
 /**
  * A window whipping in from beyond the right edge: it decelerates into its
  * box over `durationInFrames` (the sheet duration by default) while its tilt
- * settles from the steeper entry angle. It sets out at once and never passes
- * its box, whatever curve the theme names.
+ * settles from the steeper entry angle.
  */
 function _getWhipEntrance({
   frame,
@@ -30,12 +28,12 @@ function _getWhipEntrance({
   stage = WindowReadingMotion.getClassicWindowStage(),
 }: Readonly<GetWhipEntranceOptions>): WindowPose {
   const { motion, tilt } = stage;
-  const progress = getSteadyProgress({
+  const progress = motion.ramp(
     frame,
-    from: at,
-    to: at + (durationInFrames ?? motion.sheet),
-    easing: motion.entrance.easing,
-  });
+    at,
+    durationInFrames ?? motion.sheet,
+    motion.entrance.easing,
+  );
   return {
     ...WindowReadingMotion.getRestingPose(stage),
     translateX: Motion.mix({
@@ -59,8 +57,7 @@ function _getWhipEntrance({
  * One window of a pair sliding in from its own outer edge: the left window
  * (`side` 0) from beyond the left edge, the right one from beyond the right
  * edge, decelerating into its box with horizontal blur over
- * `durationInFrames` (the panel duration by default). No curve a theme names
- * takes a window past its box, so the two never meet.
+ * `durationInFrames` (the panel duration by default).
  */
 function _getSideEntrance({
   frame,
@@ -72,12 +69,12 @@ function _getSideEntrance({
   stage = WindowReadingMotion.getClassicWindowStage(),
 }: Readonly<GetSideEntranceOptions>): WindowPose {
   const { motion } = stage;
-  const progress = getSteadyProgress({
+  const progress = motion.ramp(
     frame,
-    from: at,
-    to: at + (durationInFrames ?? motion.panel),
-    easing: motion.entrance.easing,
-  });
+    at,
+    durationInFrames ?? motion.panel,
+    motion.entrance.easing,
+  );
   const start =
     side === 0
       ? -(box.x + box.width * 1.1)

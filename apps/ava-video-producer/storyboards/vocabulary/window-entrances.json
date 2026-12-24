@@ -111,7 +111,8 @@
           "kind": "from-sides",
           "atFrame": 0,
           "durationInFrames": 20,
-          "labelsAtFrame": 20
+          "labelsAtFrame": 20,
+          "bounded": true
         },
         "pair": [
           {

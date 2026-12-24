@@ -15,7 +15,6 @@ import {
   getCornersFromBox,
   getQuad,
   getSharedArea,
-  getWindowRect,
 } from "./windowPlaces.fixtures";
 import { STOPPED_ROW, THEME_ROWS } from "./windowThemeRows.fixtures";
 
@@ -139,31 +138,6 @@ test("the inset is on the canvas one frame after its cue and never passes its pl
       );
     });
     assert.equal(lefts.at(-1), lefts[frames.indexOf(298)], `${row}: at rest`);
-  });
-});
-
-test("the pull-back only draws back and the map only slides on", () => {
-  const pull = getFrameRange({ from: 126, to: 154, step: 0.5 });
-  const slide = getFrameRange({ from: 105, to: 113, step: 0.5 });
-  THEME_ROWS.forEach(({ name: row, source }) => {
-    const drawn = drawFrames({ plan: entrances, frames: pull, source });
-    pull.reduce(
-      (before, frame) => {
-        const rect = getWindowRect(getWindows(drawn.get(frame)!)[0]);
-        assert.ok(rect.width <= before.width + 0.01, `${row}: f${frame}`);
-        assert.ok(rect.x >= before.x - 0.01, `${row}: f${frame}`);
-        return rect;
-      },
-      getWindowRect(getWindows(drawn.get(126)!)[0]),
-    );
-    const maps = drawFrames({ plan: tour, frames: slide, source });
-    slide.reduce((before, frame) => {
-      const map = getWindows(maps.get(frame)!).at(-1)!;
-      const left = _getLeft(map);
-      assert.ok(left <= before + 0.01, `${row}: runs back at f${frame}`);
-      assert.ok(frame < 106 || _getPaintedArea(map) > 0, `${row}: f${frame}`);
-      return left;
-    }, Infinity);
   });
 });
 

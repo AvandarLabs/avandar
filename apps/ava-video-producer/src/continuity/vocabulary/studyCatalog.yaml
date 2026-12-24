@@ -846,6 +846,11 @@
       description:
         The part of the still to show, in fractions of the picture, so small interface
         text can fill the window.
+    - path: props.secondary.bounded
+      label: Bounded arrival
+      description:
+        Set true to move the second window only forward and never past its place, also
+        under a theme curve that backs off or swings past.
     - path: props.windowBox
       label: Window box
       description: Default leaves room above and below; tall reaches near the frame edges.
@@ -1049,6 +1054,11 @@
     - path: props.enter.labelsAtFrame
       label: Pair labels
       description: The frame both window labels appear.
+    - path: props.enter.bounded
+      label: Bounded sides
+      description:
+        Set true so two windows from both sides never pass their places or meet, also
+        under a theme curve that backs off or swings past.
     - path: props.showPairMetrics
       label: Pair numbers
       description:
