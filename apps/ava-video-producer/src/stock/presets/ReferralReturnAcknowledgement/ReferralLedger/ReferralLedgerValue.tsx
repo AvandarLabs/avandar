@@ -7,8 +7,10 @@ import type { ReactNode } from "react";
 
 type Props = {
   state: string;
-  value: string | number;
+  value: string;
   x: number;
+  y: number;
+  width: number;
   envelopeTexts: readonly string[];
 };
 
@@ -17,6 +19,8 @@ export function ReferralLedgerValue({
   state,
   value,
   x,
+  y,
+  width,
   envelopeTexts,
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
@@ -26,10 +30,10 @@ export function ReferralLedgerValue({
     item: collector?.item ?? "referral-return-acknowledgement",
     tokenPath: "text.graphic.data",
     role,
-    text: String(value),
+    text: value,
     x,
-    y: 454,
-    width: 135,
+    y,
+    width,
     fontSize: 18,
     maxLines: 1,
     normalizeWhitespace: true,

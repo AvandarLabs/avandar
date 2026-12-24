@@ -3,9 +3,10 @@ name:
   message: Close the referral loop
 description:
   id: motionAtlas.referral-return-acknowledgement.description
-  message: People move from a referring clinic to a receiving service, while an
-    acknowledgement travels back independently. Attendance and a closed communication
-    loop remain visibly distinct.
+  message:
+    People go from a referring clinic to a receiving service and stay there.
+    Only a message comes back, on a track of its own, so attendance and a closed
+    communication loop remain visibly distinct.
 category:
   id: motionAtlas.referral-return-acknowledgement.category
   message: People and return communication
@@ -18,12 +19,12 @@ intent:
 creativeDirection:
   id: motionAtlas.referral-return-acknowledgement.creativeDirection
   message:
-    Frames 12..40 reveal the referring clinic with three people and three matching
-    referral slips. Frames 41..113 let only attended people cross to the receiving
-    service, then send a returned acknowledgement slip back for only the supplied
-    completed loop. Frames 114..167 hold one returned loop, one
-    attended-but-unacknowledged case, and one waiting case in their physical locations;
-    fade to ground by frame 179.
+    Frames 12..39 reveal both services, one row for each referral, and an empty return
+    pocket at the referring clinic in every row. Frames 40..78 take only attended people
+    across, one arrival after another. After a pause, frames 80..111 send only the
+    supplied acknowledgements back along their own tracks into their pockets. Every
+    state mark and quantity changes on the frame of its arrival. Frames 112..167 hold
+    the result; fade to ground by frame 179.
 distinction:
   id: motionAtlas.referral-return-acknowledgement.distinction
   message:
@@ -94,28 +95,31 @@ notFor:
       durations, or personal medical information are depicted.
 motionBeats:
   - startFrame: 12
-    endFrame: 40
+    endFrame: 39
     description:
       id: motionAtlas.referral-return-acknowledgement.motionBeats.0
-      message: Reveal the supplied setting and identities.
-  - startFrame: 41
-    endFrame: 113
+      message: Reveal both services, every referral and its empty return pocket.
+  - startFrame: 40
+    endFrame: 78
     description:
       id: motionAtlas.referral-return-acknowledgement.motionBeats.1
       message:
-        Frames 12..40 reveal the referring clinic with three people and three matching
-        referral slips. Frames 41..113 let only attended people cross to the receiving
-        service, then send a returned acknowledgement slip back for only the supplied
-        completed loop. Frames 114..167 hold one returned loop, one
-        attended-but-unacknowledged case, and one waiting case in their physical
-        locations; fade to ground by frame 179.
-  - startFrame: 114
-    endFrame: 167
+        Attended people cross to the receiving service one after another. Each arrival
+        opens their referral in its row and in the ledger.
+  - startFrame: 79
+    endFrame: 111
     description:
       id: motionAtlas.referral-return-acknowledgement.motionBeats.2
-      message: Hold the supplied final records and separate derived quantities.
+      message:
+        After a pause, the supplied acknowledgements return on their own tracks. Each
+        one closes its referral as it fills its pocket.
+  - startFrame: 112
+    endFrame: 167
+    description:
+      id: motionAtlas.referral-return-acknowledgement.motionBeats.3
+      message: Hold the final places, states and separate derived quantities.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.referral-return-acknowledgement.motionBeats.3
+      id: motionAtlas.referral-return-acknowledgement.motionBeats.4
       message: Return to the opaque ground through the shared envelope.

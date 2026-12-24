@@ -1,78 +1,82 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { getTypeStyleWithRoom } from "../../../primitives/LabelInRoom/getTypeStyleWithRoom";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
-import { getReferralLaneStateFromFrame } from "../getReferralLaneStateFromFrame";
-import { referralReturnAcknowledgementContract } from "../ReferralReturnAcknowledgement.contract";
-import type { TextFitCollector } from "../../../textFit/textFit.types";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { ReferralState } from "../getReferralLaneStateFromFrame";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-type State = ReturnType<typeof getReferralLaneStateFromFrame>["state"];
-type Props = Parameters<typeof getReferralLaneStateFromFrame>[0] & {
-  accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+type Props = {
+  referral: Input["referrals"][number];
+  index: number;
+  copy: Input["copy"];
+  state: ReferralState;
   y: number;
-  state: State;
+  accent: string;
 };
 
-function _getCaption({
-  options,
+/** The states a referral's own facts lead it through. */
+function _getReachableStates({
+  attended,
+  acknowledged,
+}: Readonly<Input["referrals"][number]>): ReferralState[] {
+  return [
+    "waiting",
+    ...(attended ? (["attendedOpen"] as const) : []),
+    ...(acknowledged ? (["closed"] as const) : []),
+  ];
+}
+
+/**
+ * Names a referral's state under its row, in a graphic without a ledger. It
+ * also measures the captions of its other states, so a short-lived one that
+ * does not fit is refused before anything is drawn.
+ */
+export function ReferralStateCaption({
+  referral,
+  index,
+  copy,
   state,
-}: Readonly<{ options: Readonly<Props>; state: State }>): ComponentProps<
-  typeof FitText
-> {
-  return {
-    text: options.input.copy[state],
-    fit: {
-      slotId: `referrals.${options.index}.stateCaption.${state}`,
-      fieldPath: ["copy", state],
-    },
-    x: 370,
-    y: options.y - 12,
-    width: 220,
-    fontSize: 12,
-    maxLines: 4,
-    breakLongWords: true,
-    normalizeWhitespace: true,
-    color: state === "closed" ? options.accent : options.tokens.color.textMuted,
-  };
-}
-
-function _reportReachableStates({
-  collector,
-  options,
-}: Readonly<{ collector: TextFitCollector; options: Readonly<Props> }>): void {
-  // A lane's caption is fixed, so each displayed state needs one witness.
-  const states = new Set(
-    Array.from(
-      { length: referralReturnAcknowledgementContract.loopFrames },
-      (_, frame) => {
-        return getReferralLaneStateFromFrame({ ...options, frame }).state;
-      },
-    ),
-  );
-  states.forEach((state) => {
-    const { fit: hint, ...caption } = _getCaption({ options, state });
-    collector.report(
-      getWrappedSlotFromHint({
-        ...caption,
-        hint,
-        item: collector.item,
-        tokenPath: "text.graphic.data",
-        role: options.tokens.text.graphic.data,
-        breakLongWords: true,
-        normalizeWhitespace: true,
-      }),
-    );
-  });
-}
-
-/** Paints a referral lane's status and registers its short-lived captions. */
-export function ReferralStateCaption(options: Readonly<Props>): ReactNode {
+  y,
+  accent,
+}: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
-  if (collector && options.frame === 0) {
-    _reportReachableStates({ collector, options });
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const getSlot = (shown: ReferralState): WrappedTextSlot => {
+    const slot = getWrappedSlotFromHint({
+      text: copy[shown],
+      hint: {
+        slotId: `referrals.${index}.stateCaption.${shown}`,
+        fieldPath: ["copy", shown],
+      },
+      x: 118,
+      y,
+      width: 470,
+      fontSize: 12,
+      maxLines: 2,
+      breakLongWords: true,
+      normalizeWhitespace: true,
+      item: collector?.item ?? "stock-graphic",
+      tokenPath: "text.graphic.data",
+      role: tokens.text.graphic.data,
+    });
+    return { ...slot, role: getTypeStyleWithRoom({ slot, bottom: y + 19 }) };
+  };
+  const fitted = measureSlotForPaint({ collector, slot: getSlot(state) });
+  if (collector) {
+    _getReachableStates(referral).forEach((other) => {
+      if (other !== state) {
+        measureSlotForPaint({ collector, slot: getSlot(other) });
+      }
+    });
   }
-  return <FitText {..._getCaption({ options, state: options.state })} />;
+  return (
+    <PaintedFitText
+      fitted={fitted}
+      color={state === "closed" ? accent : tokens.color.textMuted}
+    />
+  );
 }
