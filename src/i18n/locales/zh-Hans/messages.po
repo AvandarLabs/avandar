@@ -1237,7 +1237,7 @@ msgid "Symbol area is proportional to the value, not radius, so a value ten "
 "times larger draws a symbol about three times wider."
 msgstr "符号面积与数值成正比，而不是半径。因此，数值大 10 倍时，符号宽度约为 3 倍。"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Dataset failed to process"
 msgstr "数据集处理失败"
 
@@ -1465,7 +1465,7 @@ msgstr "气泡图"
 msgid "Restart tutorial"
 msgstr "重新开始教程"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "\"{displayName}\" finished processing and is ready to use."
 msgstr "\"{displayName}\" 处理完成，准备使用。"
 
@@ -1535,7 +1535,7 @@ msgstr "在聊天中设计案例类型"
 msgid "Choose a default status."
 msgstr "选择默认状态。"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Detected column types for 1 column in \"{displayName}\" differed from "
 "the import preview and have been overwritten with the actual values."
 msgstr "在 \"{displayName}\" 中检测到 1 列的列类型与导入预览不同，已被实际值覆盖。"
@@ -6198,7 +6198,7 @@ msgstr "正在准备离线模型"
 msgid "URL template"
 msgstr "URL 模板"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Detected column types for {changedCount} columns in \"{displayName}\" "
 "differed from the import preview and have been overwritten with the "
 "actual values."
@@ -6665,7 +6665,7 @@ msgstr "在仪表板上应用每个全局过滤器。"
 msgid "Collapse"
 msgstr "折叠"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "\"{displayName}\" could not be parsed."
 msgstr "\"{displayName}\" 无法解析。"
 
@@ -10429,7 +10429,7 @@ msgstr "归属"
 msgid "New places dataset name"
 msgstr "新地点数据集名称"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Column types updated"
 msgstr "列类型已更新"
 
@@ -11256,6 +11256,7 @@ msgid "Values being converted"
 msgstr "正在转换的值"
 
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
+#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
 msgid "Data processing failed"
 msgstr "数据处理失败"
 
@@ -13532,7 +13533,7 @@ msgstr "合并前"
 msgid "The source requires a login to download this dataset."
 msgstr "该来源需要登录才能下载此数据集。"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Dataset ready"
 msgstr "数据集已准备好"
 

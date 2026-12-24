@@ -1303,7 +1303,7 @@ msgstr "El área del símbolo es proporcional al valor, no al radio; por lo "
 "tanto, un valor diez veces mayor dibuja un símbolo aproximadamente tres "
 "veces más ancho."
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Dataset failed to process"
 msgstr "El conjunto de datos no se pudo procesar."
 
@@ -1544,7 +1544,7 @@ msgstr "Gráfico de burbujas"
 msgid "Restart tutorial"
 msgstr "Reiniciar tutorial"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "\"{displayName}\" finished processing and is ready to use."
 msgstr "\"{displayName}\" ha terminado de procesarse y está listo para usar."
 
@@ -1617,7 +1617,7 @@ msgstr "Diseñe tipos de caso en el chat"
 msgid "Choose a default status."
 msgstr "Elija un estado predeterminado."
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Detected column types for 1 column in \"{displayName}\" differed from "
 "the import preview and have been overwritten with the actual values."
 msgstr "Los tipos de columna detectados para 1 columna en \"{displayName}\" "
@@ -6510,7 +6510,7 @@ msgstr "Preparando modelos sin conexión"
 msgid "URL template"
 msgstr "Plantilla de URL"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Detected column types for {changedCount} columns in \"{displayName}\" "
 "differed from the import preview and have been overwritten with the "
 "actual values."
@@ -7000,7 +7000,7 @@ msgstr "Aplicar cada filtro global en el panel."
 msgid "Collapse"
 msgstr "Colapsar"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "\"{displayName}\" could not be parsed."
 msgstr "\"{displayName}\" no se pudo analizar."
 
@@ -10920,7 +10920,7 @@ msgstr "Atribución"
 msgid "New places dataset name"
 msgstr "Nuevo nombre para el conjunto de datos de lugares"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Column types updated"
 msgstr "Tipos de columna actualizados"
 
@@ -11795,6 +11795,7 @@ msgid "Values being converted"
 msgstr "Valores que se están convirtiendo"
 
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
+#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
 msgid "Data processing failed"
 msgstr "El procesamiento de datos falló"
 
@@ -14192,7 +14193,7 @@ msgid "The source requires a login to download this dataset."
 msgstr "La fuente requiere iniciar sesión para descargar este conjunto de "
 "datos."
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Dataset ready"
 msgstr "Conjunto de datos listo"
 
