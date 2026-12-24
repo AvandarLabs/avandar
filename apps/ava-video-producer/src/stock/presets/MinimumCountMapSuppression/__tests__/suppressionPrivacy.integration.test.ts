@@ -32,20 +32,28 @@ function _getWithFirstCount({
       return _getWithFirstCount({ input, count });
     });
     ["classic", "inter-studio", "rough-lines"].forEach((themeName) => {
-      FRAMES.forEach((frame) => {
-        const [first, ...others] = inputs.map((variant) => {
+      const numDrawn = FRAMES.filter((frame) => {
+        const sides = inputs.map((variant) => {
           return getPublicMarkup(draw({ frame, input: variant, themeName }));
         });
-        others.forEach((markup) => {
-          assert.equal(markup, first, `${themeName} f${frame}`);
-        });
-        getWordsFromMarkup(first).forEach(({ label }) => {
-          assert.doesNotMatch(label, /[124]/, `f${frame} ${label}`);
-        });
-        assert.doesNotMatch(first, /(count|label)="[124]"/, `f${frame}`);
-      });
+        // Whatever could tell a count would differ from one count to another:
+        // a word, an attribute, a color or a place.
+        assert.equal(new Set(sides).size, 1, `${themeName} f${frame}`);
+        return getWordsFromMarkup(sides[0]).length > 0;
+      }).length;
+      // There is a public side to look at, for most of the film.
+      assert.ok(numDrawn > 90, `${themeName} ${numDrawn}`);
     });
   });
+});
+
+test("the public side does change with a count that is released", () => {
+  const { default: input } = SUPPRESSION_INPUTS;
+  const [first, second] = [5, 8].map((count) => {
+    const variant = _getWithFirstCount({ input, count });
+    return getPublicMarkup(draw({ frame: 150, input: variant }));
+  });
+  assert.notEqual(first, second);
 });
 
 test("nothing at all tells it while local counts are hidden", () => {
