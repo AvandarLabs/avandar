@@ -37,7 +37,7 @@ export function LeaseLifetime({ lifetime }: Readonly<Props>): ReactNode {
         <text
           x={52}
           y={151}
-          fontSize={valueStyle.fontSize}
+          fontSize={Math.min(valueStyle.fontSize, (UNIT.y - 134) / 0.84)}
           fill={tokens.color.textMuted}
           fontFamily={valueStyle.fontFamily}
           fontWeight={valueStyle.fontWeight}
