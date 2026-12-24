@@ -1,4 +1,3 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getRulerXFromValue } from "./getRulerXFromValue";
 import { RehearsalHeading, type RowRule } from "./RehearsalHeading";
 import { RehearsalPointer } from "./RehearsalPointer";
@@ -9,6 +8,7 @@ import {
 } from "./RehearsalReadout";
 import { RehearsalRuler } from "./RehearsalRuler";
 import { RehearsalUnit } from "./RehearsalUnit";
+import { useFixedColor } from "./useFixedColor";
 import type { RestingValues } from "./getReadoutTextsFromValue";
 import type { RehearsalState } from "./getRehearsalStateFromInputAndFrame";
 import type { ReactNode } from "react";
@@ -46,7 +46,7 @@ export function RehearsalRow({
   showsBaseline,
   rule,
 }: Readonly<Props>): ReactNode {
-  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const fixedColor = useFixedColor();
   const isAway = state.isAway && !isFixed;
   return (
     <>
@@ -55,7 +55,7 @@ export function RehearsalRow({
         {...{ outputId, value, y, showsBaseline }}
         x={getRulerXFromValue({ value, min, max })}
         baselineX={getRulerXFromValue({ value: resting.baseline, min, max })}
-        color={isFixed ? color.inactive : accent}
+        color={isFixed ? fixedColor : accent}
         stress={isFixed ? 0 : state.stress}
       />
       <RehearsalReadout
