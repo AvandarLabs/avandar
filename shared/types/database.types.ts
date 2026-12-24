@@ -194,6 +194,139 @@ export type Database = {
           },
         ]
       }
+      background_jobs: {
+        Row: {
+          attempt_count: number
+          created_at: string
+          created_by: string
+          dataset_id: string | null
+          error_code: string | null
+          finished_at: string | null
+          heartbeat_at: string | null
+          id: string
+          job_type: Database["public"]["Enums"]["background_jobs__type"]
+          progress_current: number
+          progress_total: number
+          result: Json | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["background_jobs__status"]
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          created_at?: string
+          created_by: string
+          dataset_id?: string | null
+          error_code?: string | null
+          finished_at?: string | null
+          heartbeat_at?: string | null
+          id?: string
+          job_type: Database["public"]["Enums"]["background_jobs__type"]
+          progress_current?: number
+          progress_total?: number
+          result?: Json | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["background_jobs__status"]
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          attempt_count?: number
+          created_at?: string
+          created_by?: string
+          dataset_id?: string | null
+          error_code?: string | null
+          finished_at?: string | null
+          heartbeat_at?: string | null
+          id?: string
+          job_type?: Database["public"]["Enums"]["background_jobs__type"]
+          progress_current?: number
+          progress_total?: number
+          result?: Json | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["background_jobs__status"]
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "background_jobs_dataset_id_workspace_id_fkey"
+            columns: ["dataset_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "background_jobs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      background_jobs__claims: {
+        Row: {
+          claim_id: string
+          created_at: string
+          job_id: string
+          updated_at: string
+        }
+        Insert: {
+          claim_id: string
+          created_at?: string
+          job_id: string
+          updated_at?: string
+        }
+        Update: {
+          claim_id?: string
+          created_at?: string
+          job_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "background_jobs__claims_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "background_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      background_jobs__payloads: {
+        Row: {
+          created_at: string
+          job_id: string
+          payload: Json
+          state: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          job_id: string
+          payload: Json
+          state?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          payload?: Json
+          state?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "background_jobs__payloads_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "background_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comment_gadget_refs: {
         Row: {
           comment_id: string
@@ -1897,6 +2030,151 @@ export type Database = {
           },
         ]
       }
+      datasets__geocoded_addresses: {
+        Row: {
+          address_key: string
+          address_text: string
+          confidence: number | null
+          created_at: string
+          dataset_id: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          matched_label: string | null
+          matched_level: number | null
+          precision:
+            | Database["public"]["Enums"]["datasets__geocoded_addresses__precision"]
+            | null
+          source: Database["public"]["Enums"]["datasets__geocoded_addresses__source"]
+          status: Database["public"]["Enums"]["datasets__geocoded_addresses__status"]
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          address_key: string
+          address_text: string
+          confidence?: number | null
+          created_at?: string
+          dataset_id: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          matched_label?: string | null
+          matched_level?: number | null
+          precision?:
+            | Database["public"]["Enums"]["datasets__geocoded_addresses__precision"]
+            | null
+          source: Database["public"]["Enums"]["datasets__geocoded_addresses__source"]
+          status: Database["public"]["Enums"]["datasets__geocoded_addresses__status"]
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          address_key?: string
+          address_text?: string
+          confidence?: number | null
+          created_at?: string
+          dataset_id?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          matched_label?: string | null
+          matched_level?: number | null
+          precision?:
+            | Database["public"]["Enums"]["datasets__geocoded_addresses__precision"]
+            | null
+          source?: Database["public"]["Enums"]["datasets__geocoded_addresses__source"]
+          status?: Database["public"]["Enums"]["datasets__geocoded_addresses__status"]
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "datasets__geocoded_addresses_dataset_id_workspace_id_fkey"
+            columns: ["dataset_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id", "workspace_id"]
+          },
+        ]
+      }
+      datasets__geocoding_bindings: {
+        Row: {
+          address_column_ids: string[]
+          consented_at: string
+          consented_by: string
+          country_code: string
+          created_at: string
+          dataset_id: string
+          id: string
+          language: string
+          latitude_column_id: string
+          longitude_column_id: string
+          match_column_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          address_column_ids: string[]
+          consented_at: string
+          consented_by: string
+          country_code: string
+          created_at?: string
+          dataset_id: string
+          id?: string
+          language: string
+          latitude_column_id: string
+          longitude_column_id: string
+          match_column_id: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          address_column_ids?: string[]
+          consented_at?: string
+          consented_by?: string
+          country_code?: string
+          created_at?: string
+          dataset_id?: string
+          id?: string
+          language?: string
+          latitude_column_id?: string
+          longitude_column_id?: string
+          match_column_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "datasets__geocoding_bindings_dataset_id_workspace_id_fkey"
+            columns: ["dataset_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "datasets__geocoding_bindings_latitude_column_id_dataset_id_fkey"
+            columns: ["latitude_column_id", "dataset_id"]
+            isOneToOne: false
+            referencedRelation: "dataset_columns"
+            referencedColumns: ["id", "dataset_id"]
+          },
+          {
+            foreignKeyName: "datasets__geocoding_bindings_longitude_column_id_dataset_i_fkey"
+            columns: ["longitude_column_id", "dataset_id"]
+            isOneToOne: false
+            referencedRelation: "dataset_columns"
+            referencedColumns: ["id", "dataset_id"]
+          },
+          {
+            foreignKeyName: "datasets__geocoding_bindings_match_column_id_dataset_id_fkey"
+            columns: ["match_column_id", "dataset_id"]
+            isOneToOne: false
+            referencedRelation: "dataset_columns"
+            referencedColumns: ["id", "dataset_id"]
+          },
+        ]
+      }
       datasets__google_sheets: {
         Row: {
           created_at: string
@@ -3499,12 +3777,80 @@ export type Database = {
         }
         Relationships: []
       }
+      workspaces__geocoding_usage: {
+        Row: {
+          created_at: string
+          lookup_count: number
+          updated_at: string
+          usage_date: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          lookup_count?: number
+          updated_at?: string
+          usage_date: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          lookup_count?: number
+          updated_at?: string
+          usage_date?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspaces__geocoding_usage_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       auth_hook__before_user_created: { Args: { event: Json }; Returns: Json }
+      background_jobs__claim_next: {
+        Args: never
+        Returns: {
+          claim_id: string
+          job: Database["public"]["Tables"]["background_jobs"]["Row"]
+          payload: Json
+          state: Json
+        }[]
+      }
+      background_jobs__finish: {
+        Args: {
+          p_claim_id: string
+          p_error_code?: string
+          p_job_id: string
+          p_result?: Json
+          p_status: Database["public"]["Enums"]["background_jobs__status"]
+        }
+        Returns: undefined
+      }
+      background_jobs__heartbeat: {
+        Args: {
+          p_claim_id: string
+          p_job_id: string
+          p_progress_current: number
+          p_progress_total: number
+        }
+        Returns: boolean
+      }
+      background_jobs__release: {
+        Args: { p_claim_id: string; p_job_id: string; p_state: Json }
+        Returns: undefined
+      }
+      background_jobs__save_state: {
+        Args: { p_claim_id: string; p_job_id: string; p_state: Json }
+        Returns: undefined
+      }
       crosswalks__authorize: {
         Args: { p_crosswalk_id: string }
         Returns: string
@@ -3927,6 +4273,34 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["datasets__duckdb_data_type"]
       }
+      datasets__geocoding_bindings__add_location_columns: {
+        Args: { p_dataset_id: string; p_workspace_id: string }
+        Returns: string[]
+      }
+      datasets__geocoding_bindings__authorize_editor: {
+        Args: { p_dataset_id: string }
+        Returns: string
+      }
+      datasets__geocoding_bindings__caller_can_edit_dataset: {
+        Args: { p_dataset_id: string }
+        Returns: boolean
+      }
+      datasets__geocoding_bindings__check_address_columns: {
+        Args: { p_address_column_ids: string[]; p_dataset_id: string }
+        Returns: undefined
+      }
+      datasets__geocoding_bindings__check_settings: {
+        Args: {
+          p_address_column_ids: string[]
+          p_country_code: string
+          p_language: string
+        }
+        Returns: undefined
+      }
+      datasets__geocoding_bindings__get_free_column_name: {
+        Args: { p_base_name: string; p_dataset_id: string }
+        Returns: string
+      }
       datasets__is_postgres_table: {
         Args: { p_dataset_id: string }
         Returns: boolean
@@ -3985,6 +4359,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      rpc_background_jobs__cancel: {
+        Args: { p_job_id: string }
+        Returns: undefined
       }
       rpc_concept_statuses__save: {
         Args: {
@@ -4639,9 +5017,77 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      rpc_datasets__clear_manual_location: {
+        Args: { p_address_key: string; p_dataset_id: string }
+        Returns: undefined
+      }
       rpc_datasets__get_editable_ids: {
         Args: { p_workspace_id: string }
         Returns: string[]
+      }
+      rpc_datasets__save_geocoding_binding: {
+        Args: {
+          p_address_column_ids: string[]
+          p_country_code: string
+          p_dataset_id: string
+          p_language: string
+        }
+        Returns: {
+          address_column_ids: string[]
+          consented_at: string
+          consented_by: string
+          country_code: string
+          created_at: string
+          dataset_id: string
+          id: string
+          language: string
+          latitude_column_id: string
+          longitude_column_id: string
+          match_column_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "datasets__geocoding_bindings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      rpc_datasets__set_manual_location: {
+        Args: {
+          p_address_key: string
+          p_address_text: string
+          p_dataset_id: string
+          p_latitude: number
+          p_longitude: number
+          p_matched_label: string
+        }
+        Returns: {
+          address_key: string
+          address_text: string
+          confidence: number | null
+          created_at: string
+          dataset_id: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+          matched_label: string | null
+          matched_level: number | null
+          precision:
+            | Database["public"]["Enums"]["datasets__geocoded_addresses__precision"]
+            | null
+          source: Database["public"]["Enums"]["datasets__geocoded_addresses__source"]
+          status: Database["public"]["Enums"]["datasets__geocoded_addresses__status"]
+          updated_at: string
+          workspace_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "datasets__geocoded_addresses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       rpc_gadgets__search: {
         Args: { p_limit?: number; p_query: string; p_workspace_id: string }
@@ -4764,6 +5210,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      rpc_workspaces__get_geocoding_allowance: {
+        Args: { p_workspace_id: string }
+        Returns: {
+          monthly_allowance: number
+          remaining: number
+          used_this_month: number
+        }[]
+      }
       rpc_workspaces__is_slug_available: {
         Args: { p_workspace_slug: string }
         Returns: boolean
@@ -4874,6 +5328,10 @@ export type Database = {
         Returns: boolean
       }
       util__email_domain: { Args: { p_email: string }; Returns: string }
+      util__geocoding_monthly_allowance: {
+        Args: { p_workspace_id: string }
+        Returns: number
+      }
       util__get_auth_user_app_role: {
         Args: {
           p_app: Database["public"]["Enums"]["app_type"]
@@ -4975,6 +5433,10 @@ export type Database = {
         Args: { p_workspace_id: string }
         Returns: number
       }
+      workspaces__geocoding_usage__used_this_month: {
+        Args: { p_workspace_id: string }
+        Returns: number
+      }
     }
     Enums: {
       activity_events__kind:
@@ -4998,6 +5460,13 @@ export type Database = {
         | "count"
         | "max"
         | "min"
+      background_jobs__status:
+        | "queued"
+        | "running"
+        | "succeeded"
+        | "failed"
+        | "cancelled"
+      background_jobs__type: "geocode_dataset"
       comment_reactions__kind:
         | "like"
         | "celebrate"
@@ -5091,6 +5560,13 @@ export type Database = {
         | "UNION"
         | "JSON"
         | "GEOMETRY"
+      datasets__geocoded_addresses__precision:
+        | "address"
+        | "street"
+        | "district"
+        | "region"
+      datasets__geocoded_addresses__source: "provider" | "manual"
+      datasets__geocoded_addresses__status: "found" | "not_found"
       datasets__pdf_detection_mode: "tagged" | "lattice" | "stream" | "manual"
       datasets__pdf_output_mode: "natural" | "observations"
       datasets__pdf_region_shape:
@@ -5319,6 +5795,14 @@ export const Constants = {
         "max",
         "min",
       ],
+      background_jobs__status: [
+        "queued",
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled",
+      ],
+      background_jobs__type: ["geocode_dataset"],
       comment_reactions__kind: [
         "like",
         "celebrate",
@@ -5421,6 +5905,14 @@ export const Constants = {
         "JSON",
         "GEOMETRY",
       ],
+      datasets__geocoded_addresses__precision: [
+        "address",
+        "street",
+        "district",
+        "region",
+      ],
+      datasets__geocoded_addresses__source: ["provider", "manual"],
+      datasets__geocoded_addresses__status: ["found", "not_found"],
       datasets__pdf_detection_mode: ["tagged", "lattice", "stream", "manual"],
       datasets__pdf_output_mode: ["natural", "observations"],
       datasets__pdf_region_shape: [

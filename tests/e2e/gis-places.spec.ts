@@ -3,6 +3,11 @@ import { signInWithEmailPassword } from "./helpers/auth";
 import { deleteDatasetAndShares } from "./helpers/datasetSharingCleanup";
 import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
 import {
+  mockAddressSearch,
+  verifyAddressSearchPreviewAndCancel,
+  GEOCODE_CANDIDATES,
+} from "./helpers/gisAddressSearchHelpers";
+import {
   expectFeatureCount,
   layerRow,
   readLayerSourceId,
@@ -19,13 +24,7 @@ import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
 import type { Locator, Page } from "@playwright/test";
 
 const MAP_NAME = "E2E GIS places";
-const GEOCODE_CANDIDATE = {
-  label: "350 West 46th Street, New York, NY 10036, United States of America",
-  latitude: 40.7603,
-  longitude: -73.9885,
-  confidence: 0.95,
-};
-
+const [GEOCODE_CANDIDATE, SECOND_GEOCODE_CANDIDATE] = GEOCODE_CANDIDATES;
 type PlacesSession = {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
@@ -286,42 +285,47 @@ test(
   async ({ page, e2eWorkerDb }) => {
     let session: PlacesSession | undefined;
     try {
-      // CI holds no Geoapify key, so the search never leaves the browser.
-      await page.route("**/functions/v1/geocode/search", async (route) => {
-        if (route.request().method() !== "POST") {
-          await route.fallback();
-          return;
-        }
-        await route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({ candidates: [GEOCODE_CANDIDATE] }),
-        });
-      });
+      const postBodies = await mockAddressSearch(page);
+      const expectedBody = { text: "350 W 46th St", lang: "en" };
       session = await _seedMap(e2eWorkerDb);
       await _openSeededMap({ page, e2eWorkerDb });
       await _createPlacesDataset({ page, datasetName: session.datasetName });
-
-      await page
-        .getByRole("textbox", { name: "Search an address" })
-        .fill("350 W 46th St");
-      await expect(
-        page.getByRole("link", { name: "© OpenStreetMap contributors" }),
-      ).toBeVisible({ timeout: MEDIUM_WAIT });
-      await page.getByRole("button", { name: GEOCODE_CANDIDATE.label }).click();
-      await expect(page.getByRole("textbox", { name: "Address" })).toHaveValue(
-        GEOCODE_CANDIDATE.label,
-      );
+      await verifyAddressSearchPreviewAndCancel({
+        page,
+        mapRegion: _mapRegion(page),
+        datasetName: session.datasetName,
+        postBodies,
+        expectedBody,
+      });
+      const dialog = page.getByRole("dialog", { name: "Add a place" });
+      const addPlace = page.getByRole("button", { name: "Add a place" });
+      const input = dialog.getByRole("textbox", { name: "Search an address" });
+      const chooseSecond = dialog.getByRole("button", {
+        name: `${GEOCODE_CANDIDATE.label}, match 2`,
+      });
+      await addPlace.click();
+      await input.fill("350 W 46th St");
+      await expect(chooseSecond).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Search", exact: true }).click();
+      await chooseSecond.click();
+      expect(postBodies).toEqual([expectedBody, expectedBody, expectedBody]);
       await _savePlace({ page, placeName: "Restaurant, W 46th St" });
       await expectFeatureCount({
         page,
         layerName: session.datasetName,
         featureCount: 1,
       });
-
-      expect(await _readStoredSql(session)).toContain(
-        `'${GEOCODE_CANDIDATE.label}'`,
-      );
+      await _clickOnlyPlace({ page, layerName: session.datasetName });
+      await page.getByRole("button", { name: "Edit place" }).click();
+      const editDialog = page.getByRole("dialog", { name: "Edit place" });
+      await expect(
+        editDialog.getByRole("textbox", { name: "Address" }),
+      ).toHaveValue(GEOCODE_CANDIDATE.label);
+      await expect(
+        editDialog.getByText(
+          `Location: ${SECOND_GEOCODE_CANDIDATE.latitude.toFixed(5)}, ${SECOND_GEOCODE_CANDIDATE.longitude.toFixed(5)}`,
+        ),
+      ).toBeVisible();
     } finally {
       await _cleanUp(session);
     }

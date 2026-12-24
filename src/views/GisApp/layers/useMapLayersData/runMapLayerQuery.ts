@@ -120,6 +120,7 @@ async function _runSpatialLayer(
       jitterSalt: options.context.jitterSalt,
     }),
     diagnostics: parsed.diagnostics,
+    categoryValueName: plan.categoryValueName,
   };
 }
 

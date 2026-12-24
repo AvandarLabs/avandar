@@ -49,6 +49,12 @@ describe("syncable-tables manifest", () => {
     expect(isExcluded("plugin_content_imports")).toBe(true);
   });
 
+  it("mirrors location settings and found locations, but not lookup usage", () => {
+    expect(isSyncable("datasets__geocoding_bindings")).toBe(true);
+    expect(isSyncable("datasets__geocoded_addresses")).toBe(true);
+    expect(isExcluded("workspaces__geocoding_usage")).toBe(true);
+  });
+
   it("isSyncable returns false for excluded tables", () => {
     EXCLUDED_TABLES.forEach((tableName) => {
       expect(isSyncable(tableName)).toBe(false);
