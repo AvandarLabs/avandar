@@ -2,6 +2,7 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useQuietFill } from "./useQuietFill";
+import { useSettledStroke } from "./useSettledStroke";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { getWorkPartitionFromInput } from "./getWorkPartitionFromInput";
 import type { ReactNode } from "react";
@@ -35,6 +36,19 @@ function _getTintOpacity({
   });
 }
 
+/** Where a piece is while the gutters open. */
+function _getBox({
+  piece: { x, y, width, height, shiftX, shiftY },
+  separation,
+}: Readonly<Pick<Props, "piece" | "separation">>) {
+  return {
+    x: x + shiftX * separation,
+    y: y + shiftY * separation,
+    width,
+    height,
+  };
+}
+
 /** A piece of the slab from the moment it is cut out, at its exact share. */
 export function WorkPiece({
   frame,
@@ -48,15 +62,11 @@ export function WorkPiece({
   const { wash } = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const quietFill = useQuietFill();
+  const strokeWidth = useSettledStroke();
   if (frame < sealedAt) {
     return undefined;
   }
-  const box = {
-    x: piece.x + piece.shiftX * separation,
-    y: piece.y + piece.shiftY * separation,
-    width: piece.width,
-    height: piece.height,
-  };
+  const box = _getBox({ piece, separation });
   return (
     <g
       data-piece={piece.id}
@@ -74,6 +84,7 @@ export function WorkPiece({
           fill={color}
           fillOpacity={wash(PIECE_TINT)}
           stroke={color}
+          strokeWidth={strokeWidth}
           strokeOpacity={alpha.ghost * separation}
         />
       </g>

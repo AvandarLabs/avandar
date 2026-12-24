@@ -184,6 +184,24 @@ test("the title and the total stand from the start and never move", () => {
   });
 });
 
+test("the settled pieces are outlined with the theme's own line", () => {
+  const getWidths = (themeName: string) => {
+    const markup = draw({ frame: 150, input: WORK_INPUTS.default, themeName });
+    return [...markup.matchAll(/<rect[^>]*data-piece-id="[^>]*>/g)].map(
+      ([attributes]) => {
+        // SVG draws a line without a width 1 wide.
+        return Number(/ stroke-width="([^"]*)"/.exec(attributes)?.[1] ?? 1);
+      },
+    );
+  };
+  const [plain, heavy] = ["classic", "heavy-lines"].map(getWidths);
+  assert.ok(plain.length > 0);
+  plain.forEach((width, index) => {
+    assert.equal(width, 1);
+    assert.ok(heavy[index] > width, `${heavy[index]}`);
+  });
+});
+
 test("values off leaves every name and piece where it was", () => {
   const getPlaces = (input: Input) => {
     const markup = draw({ frame: 150, input });

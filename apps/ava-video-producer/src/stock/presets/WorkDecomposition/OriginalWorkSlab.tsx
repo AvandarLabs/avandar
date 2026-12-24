@@ -1,6 +1,7 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useQuietFill } from "./useQuietFill";
+import { useSettledStroke } from "./useSettledStroke";
 import { WORK_SLAB } from "./WorkSlabGeometry.constants";
 import type { ReactNode } from "react";
 
@@ -17,6 +18,7 @@ export function OriginalWorkSlab({
 }: Readonly<Props>): ReactNode {
   const { alpha } = GraphicThemeHooks.useGraphicTokens();
   const quietFill = useQuietFill();
+  const strokeWidth = useSettledStroke();
   if (separation === 1) {
     return undefined;
   }
@@ -31,6 +33,7 @@ export function OriginalWorkSlab({
       // The pieces carry the fill with them once they leave each other.
       fill={separation > 0 ? "none" : quietFill.fill}
       stroke={accent}
+      strokeWidth={strokeWidth}
       strokeOpacity={alpha.ghost * (1 - separation)}
     />
   );
