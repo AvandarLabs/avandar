@@ -120,15 +120,15 @@ function _rowState({
       _effectiveOpacity(path) > 0
     );
   });
-  const edge = paths.find((path) => {
-    return path.getAttribute("d")?.startsWith(`M362,${y} `);
-  });
+  const edge = fragment.querySelector(`path[d^="M362,${y} "]`);
+  const offset = edge?.getAttribute("stroke-dashoffset");
+  assert.ok(!edge || offset, `the row ${row} edge states no dash offset`);
   return {
     ring,
     check,
     targetAccent: _portFill({ fragment, cx: 598, y }) === ROW_ACCENTS[row],
     sourceAccent: _portFill({ fragment, cx: 362, y }) === ROW_ACCENTS[row],
-    dashOffset: Number(edge?.getAttribute("stroke-dashoffset") ?? 1),
+    dashOffset: edge ? Number(offset) : undefined,
     edgeOpacity: Number(edge?.getAttribute("opacity") ?? 0),
   };
 }
@@ -248,15 +248,14 @@ test("slow and fast tempo move the painted contact and the gate together", () =>
   cases.forEach(({ source, contacts }) => {
     contacts.forEach((contact, row) => {
       const renderAt = (frame: number) => {
-        return _rowState({
-          fragment: JSDOM.fragment(_render({ frame, source })),
-          row,
-        });
+        const fragment = JSDOM.fragment(_render({ frame, source }));
+        return _rowState({ fragment, row });
       };
       const before = renderAt(contact - 1);
       assert.equal(before.ring, false, `row ${row} before f${contact}`);
       assert.equal(before.targetAccent, false);
-      assert.ok(before.dashOffset > 0);
+      assert.ok(before.dashOffset !== undefined, `no edge before f${contact}`);
+      assert.ok(before.dashOffset > 0 && before.dashOffset < 1);
       const at = renderAt(contact);
       assert.equal(at.ring, true, `row ${row} at f${contact}`);
       assert.equal(at.check, true);
