@@ -3,7 +3,7 @@ import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFrom
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EventDot } from "./EventDot";
-import { useBusLines } from "./useBusLines";
+import { useEventRoute } from "./useEventRoute";
 import type { BusIngress } from "./busSchedule";
 import type { ReactNode } from "react";
 
@@ -26,9 +26,7 @@ export function IngressMark({ frame, ingress, centerX }: Props): ReactNode {
     name: "Packet",
     props: {},
   });
-  const { eventClearance, stems } = useBusLines();
-  const top = stems.producers.top + eventClearance;
-  const bottom = stems.producers.bottom - eventClearance;
+  const { top, bottom } = useEventRoute(centerX);
   const radius = Math.min(LARGEST_RADIUS, packet.radius * RADIUS_SCALE);
   const progress = getSteadyProgress({
     frame,

@@ -12,15 +12,10 @@ const HEAVIEST_LINE = 5;
 /** The most of a gap a card's outline may take from its stem. */
 const WIDEST_OUTLINE = 16;
 
-/** How far `SteadyRect` lets a hand-drawn outline stray off its box. */
-const HAND_DRAWN_STRAY = 1.5;
-
 /** Line widths, and where each stem meets what it connects. */
 export type BusLines = Readonly<{
   lineWidth: number;
   capsuleStroke: number;
-  /** Bare canvas an event leaves to the outlines, which may be hand-drawn. */
-  eventClearance: number;
   /** The painted edges a stem runs between, from top to bottom. */
   stems: Readonly<Record<BusSide, Readonly<{ top: number; bottom: number }>>>;
 }>;
@@ -28,10 +23,11 @@ export type BusLines = Readonly<{
 /**
  * The one place that knows the painted edges of the bus and its cards, outlines
  * included. The bus, the stems and the traveling events all read it, so they
- * meet under every theme.
+ * meet under every theme. An event also follows the wobble of a hand-drawn
+ * outline, see `useEventRoute`.
  */
 export function useBusLines(): BusLines {
-  const { sketch, stroke } = GraphicThemeHooks.useGraphicTokens();
+  const { stroke } = GraphicThemeHooks.useGraphicTokens();
   const panel = GraphicThemeHooks.useGraphicProps({ name: "Panel", props: {} });
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const capsuleStroke = Math.min(HEAVIEST_LINE, shapes.stroke(stroke.hairline));
@@ -41,7 +37,6 @@ export function useBusLines(): BusLines {
   );
   return {
     capsuleStroke,
-    eventClearance: sketch.box.roughness > 0 ? HAND_DRAWN_STRAY : 0,
     lineWidth: Math.min(HEAVIEST_LINE, shapes.stroke(stroke.default)),
     stems: {
       producers: {

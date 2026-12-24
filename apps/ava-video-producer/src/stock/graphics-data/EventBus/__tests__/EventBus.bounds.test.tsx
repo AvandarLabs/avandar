@@ -10,8 +10,10 @@ import {
 } from "../../DataPipeline/__tests__/stockBounds";
 import {
   getQuarterFrames,
+  makeClassicExtreme,
   THEME_ROWS,
 } from "../../DataPipeline/__tests__/stockDrawing";
+import { getOutlinesFromElement } from "../../SourceMerge/__tests__/paintOutlines";
 import { BUS_INPUTS, readBus } from "./busDrawing";
 
 /** How far a hand-drawn outline strays, on top of half its width. */
@@ -30,26 +32,66 @@ const TRIPS = [
   ];
 });
 
-test("an event and its halo stay between the card and the bus", () => {
-  THEME_ROWS.forEach((extreme) => {
+/** The painted edge of a box straight above or below the middle of an event. */
+function _getEdgeAt({
+  shape,
+  x,
+  side,
+}: Readonly<{ shape: Element; x: number; side: "top" | "bottom" }>): number {
+  const lines = shape.matches("rect")
+    ? [shape]
+    : Array.from(shape.querySelectorAll('path[stroke]:not([stroke="none"])'));
+  const crossings = lines.flatMap((line) => {
+    const half = Number(line.getAttribute("stroke-width")) / 2;
+    const outlines = getOutlinesFromElement({
+      element: line,
+      offset: { x: 0, y: 0 },
+    });
+    return outlines.flatMap(({ points }) => {
+      return points.slice(1).flatMap((end, index) => {
+        const start = points[index];
+        const isCrossed = start.x !== end.x && (start.x - x) * (end.x - x) <= 0;
+        const share = (x - start.x) / (end.x - start.x);
+        const y = start.y + share * (end.y - start.y);
+        return isCrossed ? [side === "top" ? y - half : y + half] : [];
+      });
+    });
+  });
+  return side === "top" ? Math.min(...crossings) : Math.max(...crossings);
+}
+
+/** Hand-drawn themes whose lines wander elsewhere than the shared rows. */
+const SEEDED_ROWS = [1, 3, 7, 11].map((seed) => {
+  const profile = { roughness: 3, bowing: 10, seed, randomness: 10 };
+  return makeClassicExtreme(`wildest-seed-${seed}`, {
+    sketch: { shape: profile, box: profile },
+    stroke: { scale: 3 },
+  });
+});
+
+test("an event leaves its card and lands on the bus as they are drawn", () => {
+  [...THEME_ROWS, ...SEEDED_ROWS].forEach((extreme) => {
     TRIPS.forEach((frames, index) => {
       frames.forEach((frame) => {
         const drawing = readBus({ frame, extreme });
-        const mark = drawing.ink(drawing.all("[data-bus-ingress]")[0])!;
-        const bus = drawing.ink(drawing.all("[data-bus-capsule]")[0])!;
-        const [box] = drawing.all(
+        const [group] = drawing.all("[data-bus-ingress]");
+        const mark = drawing.ink(group)!;
+        const x = (mark.left + mark.right) / 2;
+        const [capsule] = drawing.all("[data-bus-capsule]");
+        const [card] = drawing.all(
           `[data-bus-endpoint="producers.${index}"] :is(rect, [data-rough-box])`,
         );
-        const card = drawing.ink(box)!;
+        const bus = _getEdgeAt({ shape: capsule, x, side: "top" });
+        const port = _getEdgeAt({ shape: card, x, side: "bottom" });
         const label = `${extreme.name} f${frame}`;
-        assert.ok(
-          mark.bottom <= bus.top + 0.001,
-          `${label}: ${mark.bottom - bus.top} into the bus`,
-        );
-        assert.ok(
-          mark.top >= card.bottom - 0.001,
-          `${label}: ${card.bottom - mark.top} into the card`,
-        );
+        assert.ok(mark.bottom <= bus + 0.05, `${label}: ${mark.bottom - bus}`);
+        assert.ok(mark.top >= port - 0.05, `${label}: ${port - mark.top}`);
+        if (frame === frames.at(-1)) {
+          assert.ok(bus - mark.bottom < 0.05, `${label}: short of the bus`);
+        }
+        if (frame === frames[0]) {
+          assert.ok(mark.top - port < 0.05, `${label}: off its card`);
+        }
       });
     });
   });
