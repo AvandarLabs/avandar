@@ -4,8 +4,9 @@ name:
 description:
   id: motionAtlas.chart-focus-edit.description
   message:
-    An already complete chart sheds visual clutter and brings a selected category
-    into focus while every supplied value and the common scale remain unchanged.
+    A complete chart becomes easier to read. Its names and values move to their
+    bars, then the other bars soften and a pointer names the selected category. Every
+    bar and the common scale stay as they are.
 category:
   id: motionAtlas.chart-focus-edit.category
   message: Editorial attention
@@ -15,11 +16,14 @@ useWhen:
 creativeDirection:
   id: motionAtlas.chart-focus-edit.creativeDirection
   message:
-    Frames 12-40 show the complete bars, labels, and a light plotting grid. Between
-    frames 40-112, minor grid lines recede, label tabs move to direct reading positions
-    when requested, and nonfocused marks soften without changing length. A small context
-    heading settles beside the selected mark. Hold the cleaner chart through frame 166
-    before the standard exit.
+    Frames 12-45 show the whole chart under the first heading, with names in an outer
+    lane and values in a rail on the right. In frames 46-72, unless the treatment is
+    focus, names move sideways to the zero line and values to the ends of their bars,
+    while the minor grid lines step back. From frame 73 the second heading takes the
+    place of the first. Unless the treatment is direct-labels, the other bars soften
+    until frame 106 and a pointer with the category's name stands over the selected bar.
+    Bars, zero line and maximum never move, and names and values never soften. Hold
+    from frame 107 to the standard exit.
 intent:
   id: motionAtlas.chart-focus-edit.intent
   message: Show that visual emphasis can improve reading while preserving the data.
@@ -83,19 +87,28 @@ notFor:
     message: Grid removal must retain a readable zero baseline and scale endpoints.
 motionBeats:
   - startFrame: 12
-    endFrame: 40
+    endFrame: 45
     description:
       id: motionAtlas.chart-focus-edit.motionBeats.0
-      message: Show complete bars, labels and the common plotting scale.
-  - startFrame: 40
-    endFrame: 112
+      message:
+        Show the whole chart under the first heading, with names in an outer lane
+        and values in a rail on the right.
+  - startFrame: 46
+    endFrame: 72
     description:
       id: motionAtlas.chart-focus-edit.motionBeats.1
       message:
-        Recede minor grid lines and apply selected label and focus treatments without
-        changing values.
-  - startFrame: 112
-    endFrame: 166
+        Move names to the zero line and values to the ends of their bars, unless
+        the treatment is focus.
+  - startFrame: 73
+    endFrame: 106
     description:
       id: motionAtlas.chart-focus-edit.motionBeats.2
-      message: Hold refined presentation on the unchanged zero-based scale.
+      message:
+        Show the second heading, soften the other bars and point at the selected
+        one. Direct labels alone only change the heading.
+  - startFrame: 107
+    endFrame: 166
+    description:
+      id: motionAtlas.chart-focus-edit.motionBeats.3
+      message: Hold the refined chart on its unchanged scale.
