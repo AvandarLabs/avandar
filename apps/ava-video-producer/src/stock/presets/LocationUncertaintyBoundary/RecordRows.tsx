@@ -1,4 +1,6 @@
-import { AssignmentRow } from "./AssignmentRow/AssignmentRow";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
+import { getRecordRoom } from "./getRecordRoom";
+import { RecordRow } from "./RecordRow";
 import type { getAssignmentsFromLocations } from "./getAssignmentsFromLocations";
 import type { ReactNode } from "react";
 
@@ -8,23 +10,27 @@ type Props = {
   frame: number;
   accent: string;
 };
-/** Each record owns exactly one definite or unresolved accounting marker. */
-export function AssignmentRows({
+
+/** Every record once, with a cell for the one district it surely lies in. */
+export function RecordRows({
   assignments,
   focusedLocationId,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const type = useRoomyType({
+    step: "xs",
+    rooms: assignments.map(({ label }, index) => {
+      return getRecordRoom({ label, index });
+    }),
+  });
   return (
     <g>
       {assignments.map((location, index) => {
         return (
-          <AssignmentRow
+          <RecordRow
             key={location.id}
-            location={location}
-            index={index}
-            frame={frame}
-            accent={accent}
+            {...{ location, index, frame, accent, type }}
             isFocused={location.id === focusedLocationId}
           />
         );

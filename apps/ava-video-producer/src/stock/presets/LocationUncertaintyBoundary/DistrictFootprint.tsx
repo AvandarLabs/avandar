@@ -1,58 +1,58 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  ANSWER_CELL,
+  DISTRICT_ROWS,
+  getMapPointFromPosition,
+} from "./mapPlaces";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   district: Input["districts"][number];
   index: number;
-  frame: number;
-  isPossible: boolean;
-  accent: string;
+  /** Its color, the same on the map and in the lists. */
+  color: string;
 };
-/** Polygon boundaries connect to the corresponding lifted legend key. */
+
+/** A district on the map, with a line to its name in the list. */
 export function DistrictFootprint({
-  district,
+  district: { id, polygon },
   index,
-  frame,
-  isPossible,
-  accent,
+  color,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const connectorY =
-    120 +
-    index * 40 -
-    (isPossible ? 8 * motion.ramp(frame, 60, motion.scale(36)) : 0);
+  const { wash } = GraphicThemeHooks.useGraphicShapeScales();
+  const strokeWidth = useCappedStroke("hairline");
+  const corners = polygon.map(getMapPointFromPosition);
+  const rowY =
+    DISTRICT_ROWS.y + index * DISTRICT_ROWS.pitch + ANSWER_CELL.height / 2;
   return (
     <g>
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M${district.polygon
-            .map(([x, y]) => {
-              return `${50 + x * 3.6},${140 + y * 3.6}`;
-            })
-            .join(" ")}Z`,
-        }}
-        profile={tokens.sketch.shape}
-        data-district={district.id}
-        fill={index % 2 ? tokens.color.accentAlt : accent}
-        fillOpacity={scales.wash(tokens.alpha.wash)}
-        stroke={tokens.color.line}
+      <path
+        data-district={id}
+        d={`M${corners.join(" ")}Z`}
+        fill={color}
+        fillOpacity={wash(tokens.alpha.wash)}
       />
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M${50 + district.polygon[0][0] * 3.6} ${140 + district.polygon[0][1] * 3.6} L430 ${connectorY} H474`,
-        }}
+      <SteadyShape
+        shape={{ kind: "path", d: `M${corners.join(" ")}Z` }}
         profile={tokens.sketch.shape}
-        data-district-connector={district.id}
-        fill="none"
         stroke={tokens.color.inactive}
-        strokeWidth={scales.stroke(0.8)}
+        strokeWidth={strokeWidth}
       />
+      <g data-district-connector={id}>
+        <SteadyShape
+          shape={{
+            kind: "path",
+            d: `M${corners[0].join(" ")} L430 ${rowY} H${DISTRICT_ROWS.x - 6}`,
+          }}
+          profile={tokens.sketch.shape}
+          stroke={tokens.color.inactive}
+          strokeWidth={strokeWidth}
+        />
+      </g>
     </g>
   );
 }

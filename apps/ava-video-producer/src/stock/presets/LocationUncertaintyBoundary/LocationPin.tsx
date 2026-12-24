@@ -1,56 +1,52 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getMapPointFromPosition, RECORD_ROWS } from "./mapPlaces";
+import { useMapInk } from "./useMapInk";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   location: Input["locations"][number];
   index: number;
-  x: number;
-  y: number;
   isFocused: boolean;
   accent: string;
 };
 const CONNECTOR_WIDTH = 0.8;
+
 /**
- * A persistent ring and stronger keyed connector identify the explained record.
+ * The point given for a record, with a line to its row. The point that is
+ * explained is larger, has a ring, and a heavier line.
  */
 export function LocationPin({
-  location,
+  location: { id, x, y },
   index,
-  x,
-  y,
   isFocused,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { color, sketch, stroke } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const ink = useMapInk();
+  const [cx, cy] = getMapPointFromPosition([x, y]);
+  const rowY = RECORD_ROWS.y + 13 + index * RECORD_ROWS.pitch;
   return (
     <g>
-      <SketchedShape
-        shape={{ kind: "circle", cx: x, cy: y, r: isFocused ? 5 : 3 }}
-        profile={tokens.sketch.shape}
-        data-nominal-pin={location.id}
-        fill={isFocused ? accent : tokens.color.text}
-        stroke={isFocused ? tokens.color.text : "none"}
-        strokeWidth={isFocused ? scales.stroke(tokens.stroke.default) : 0}
-      />
-      <SketchedShape
-        shape={{ kind: "path", d: `M${x} ${y} L420 ${328 + index * 31} H440` }}
-        profile={tokens.sketch.shape}
-        data-location-connector={location.id}
-        fill="none"
-        stroke={isFocused ? accent : tokens.color.inactive}
+      <SteadyShape
+        shape={{ kind: "path", d: `M${cx} ${cy} L420 ${rowY} H440` }}
+        profile={sketch.shape}
+        data-location-connector={id}
+        stroke={isFocused ? accent : color.inactive}
         strokeWidth={scales.stroke(
-          isFocused ? tokens.stroke.default : CONNECTOR_WIDTH,
+          isFocused ? stroke.default : CONNECTOR_WIDTH,
         )}
       />
-      <LabelSlots
-        fits={[
-          { slotId: `locations.${index}.pin`, fieldPath: ["locations", index] },
-        ]}
-        labels={[[String(index + 1), 444, 332 + index * 31, 24, 12, 1]]}
+      <SketchedShape
+        shape={{ kind: "circle", cx, cy, r: isFocused ? 5 : 3 }}
+        profile={sketch.shape}
+        data-nominal-pin={id}
+        fill={isFocused ? accent : ink}
+        stroke={isFocused ? ink : "none"}
+        strokeWidth={isFocused ? scales.stroke(stroke.default) : 0}
       />
     </g>
   );
