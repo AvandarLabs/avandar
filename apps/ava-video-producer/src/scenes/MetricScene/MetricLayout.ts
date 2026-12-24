@@ -20,26 +20,82 @@ function _createMetricRolesFromText(
   };
 }
 
+/** The smallest number a metric card shows, in pixels. */
+const MIN_NUMBER_SIZE = 48;
+
+type MetricCopy = Readonly<
+  Pick<
+    MetricSceneProps,
+    "label" | "value" | "from" | "unit" | "precision" | "detail" | "settled"
+  >
+>;
+
+/**
+ * The stack with its number small enough for letters a theme sets wide apart.
+ * The stack only estimates the widths of some fonts, and those estimates leave
+ * letter spacing out.
+ */
+function _fitNumberSpacing({
+  fitted,
+  props,
+  width,
+  text,
+}: Readonly<{
+  fitted: MetricContentFit;
+  props: MetricCopy;
+  width: number;
+  text: ResolvedVideoSemantic["text"];
+}>): MetricContentFit {
+  const { figure: role, unit: unitRole } = _createMetricRolesFromText(text);
+  const { numberSize, unitSize } = fitted;
+  const spacing = role?.letterSpacing ?? 0;
+  const isMeasured = Boolean(
+    TextLayout.measureTextRun({ text: "0", fontSize: numberSize, role }),
+  );
+  if (isMeasured || spacing <= 0) {
+    return fitted;
+  }
+  const { from = 0, value, precision = 0, unit } = props;
+  const { figureWidth, widestText } = TextLayout.getCounterRangeEnvelope({
+    from,
+    to: value,
+    precision,
+    fontSize: numberSize,
+    role,
+  });
+  const unitWidth = unit
+    ? fitted.unitGap +
+      TextLayout.measureTextWidth({
+        text: unit,
+        fontSize: unitSize,
+        role: unitRole,
+      })
+    : 0;
+  const room = width - fitted.paddingX * 2 - 2 - unitWidth;
+  const widthPerPixel = figureWidth / numberSize + spacing * widestText.length;
+  const roomySize = Math.max(MIN_NUMBER_SIZE, Math.floor(room / widthPerPixel));
+  // The row keeps its height, so nothing else in the stack changes.
+  return { ...fitted, numberSize: Math.min(numberSize, roomySize) };
+}
+
 function _fitContent({
   props,
   bounds,
   text,
 }: Readonly<{
-  props: Readonly<
-    Pick<
-      MetricSceneProps,
-      "label" | "value" | "from" | "unit" | "precision" | "detail"
-    >
-  >;
+  props: MetricCopy;
   bounds: Readonly<Pick<Rect, "width" | "height">>;
   text: ResolvedVideoSemantic["text"];
 }>): MetricContentFit {
-  return TextLayout.fitMetricContent({
+  const fitted = TextLayout.fitMetricContent({
     ...props,
     width: bounds.width,
     height: bounds.height,
     roles: _createMetricRolesFromText(text),
   });
+  return props.settled
+    ? _fitNumberSpacing({ fitted, props, width: bounds.width, text })
+    : fitted;
 }
 
 function _fitCopyField({

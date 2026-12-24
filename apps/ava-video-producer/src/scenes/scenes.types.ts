@@ -92,6 +92,11 @@ export type MetricSceneProps = SceneBase & {
   detail?: string;
   countAtFrame?: number;
   countDurationInFrames?: number;
+  /**
+   * The card, label, number and detail stand complete on the first frame,
+   * without the rise and fade, and only the number moves once it counts.
+   */
+  settled?: boolean;
 };
 /** Text, emphasis, and staged reveal settings used by TypographyScene. */
 export type TypographySceneProps = SceneBase & {
@@ -104,7 +109,10 @@ export type TypographySceneProps = SceneBase & {
   wordStaggerFrames?: number;
   /** How the lines arrive. Default `word-mask`. */
   revealMode?: TextRevealMode;
-  /** Frames between lines for the line-by-line modes. Default 3. */
+  /**
+   * Frames between lines for the line-by-line modes. Default 3. At 0 all
+   * lines arrive together.
+   */
   lineStaggerFrames?: number;
   /**
    * A public-relative image drawn above the lines, `size` px tall. It

@@ -354,12 +354,15 @@
     - outgoing drift
     - act break
   creativeDirection:
-    Open on a dark statement, then let eight columns rise left to right half a frame
-    apart onto a light field. Drop six columns from the top, right to left, onto a tilted
-    Explorer window whose camera starts a slow push. Close with twelve columns staggered a
-    frame and a half apart while that push keeps playing underneath, the outgoing shot
-    drifting left and blurring as the columns cover it. Each handover is short and crisp,
-    and the last one is the slow, layered exception.
+    Hold a dark statement still, then let eight columns rise left to right half a frame
+    apart onto a light field, whose words stand complete on the frame the last column
+    closes (f80). Drop six columns from the top, right to left, onto a tilted Explorer
+    window with its headline complete at f164, and keep it still to be read. Its camera
+    starts a slow push at f264. Close with twelve columns staggered a frame and a half
+    apart from f270 while that push keeps playing underneath, the outgoing shot drifting
+    left and blurring as the columns cover it. The last statement is complete at f294.
+    The columns are the only thing that moves when a wipe starts, and the last wipe is the
+    slow, layered exception.
   avoid:
     Two shots share a layout that a dissolve or cut would carry better, or the columns
     would slice through text the viewer is still reading.
@@ -391,6 +394,17 @@
     - path: transitionInFrames
       label: Wipe length
       description: The whole handover, including every column's stagger and rise.
+    - path: props.revealAtFrame
+      label: Words arrive
+      description:
+        The frame a statement stands complete. Set it to the wipe length, so no column
+        ever slices through a word.
+    - path: props.lineStaggerFrames
+      label: Line stagger
+      description: At 0 every line of a statement arrives on the same frame.
+    - path: props.headlines[].settled
+      label: Complete headline
+      description: The window's headline and note stand complete on their frame.
 - id: field-colour-cut
   title: Field-colour cut
   category: transitions
@@ -413,10 +427,11 @@
     - light field
     - rhythm
   creativeDirection:
-    Cut from a dark field naming the entities, to a single large word on the accent
-    field, to a light field where a fictional district count runs up. Every cut is
-    instant and each shot starts its own reveal on its first frames, so the colour change
-    carries the beat and nothing crossfades.
+    Cut from a dark field naming the entities, to two large words on the accent field
+    (f60), to a light field with a fictional district count (f120). The words of each
+    field are complete on its first frame, so colour and meaning change together and
+    nothing crossfades. The count waits ten frames, then only the number runs, from f130
+    to f160, and holds.
   avoid:
     The cuts would come faster than the viewer can read each field, or adjacent shots
     need a spatial relationship a cut would break.
@@ -437,6 +452,14 @@
       description:
         cut marks the hard cut as deliberate, so the frame gate accepts the jump in
         field brightness on that frame. It needs transitionInFrames set to 0.
+    - path: props.settled
+      label: Complete metric
+      description:
+        The card, name, number and note stand complete on the first frame. Without it
+        they enter one after another, the note after the count.
+    - path: props.countAtFrame
+      label: Count start
+      description: The frame the number starts to run. Leave time to read the card first.
 - id: fly-through
   title: Fly-through into colour
   category: transitions

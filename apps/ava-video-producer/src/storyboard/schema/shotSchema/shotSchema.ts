@@ -101,6 +101,7 @@ const metric = z.strictObject({
   detail: detail.optional(),
   countAtFrame: frame.optional(),
   countDurationInFrames: positiveFrames.optional(),
+  settled: z.boolean().optional(),
 });
 const typography = z.strictObject({
   ...headingWithReveal,
@@ -111,7 +112,7 @@ const typography = z.strictObject({
   revealAtFrame: frame.optional(),
   wordStaggerFrames: z.number().int().min(2).max(12).optional(),
   revealMode: z.enum(["word-mask", "line-fade", "wipe", "cut"]).optional(),
-  lineStaggerFrames: z.number().int().min(1).max(12).optional(),
+  lineStaggerFrames: z.number().int().min(0).max(12).optional(),
   icon: z
     .strictObject({
       src: assetPathSchema,
