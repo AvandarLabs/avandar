@@ -1,6 +1,9 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GUTTER } from "./WorkSlabGeometry.constants";
 import type { getWorkPartitionFromInput } from "./getWorkPartitionFromInput";
+import type { WorkSchedule } from "./getWorkSchedule";
 import type { Input } from "./WorkDecomposition.schema";
 import type { ReactNode } from "react";
 
@@ -9,43 +12,73 @@ type Props = {
   pieces: ReturnType<typeof getWorkPartitionFromInput>;
   layout: Input["partitionLayout"];
   accent: string;
+  schedule: WorkSchedule;
+  separation: number;
 };
-/** The cue the cuts fade out on, after every cut has drawn. */
-const FADE_OUT_AT = 86;
-/** Ruled boundaries traverse the still-continuous slab before separation. */
+
+/** A cut in the middle of the gutter that opens around it. */
+function _getCutLine({
+  piece: { x, y, width, height, shiftX, shiftY },
+  isUpright,
+  progress,
+  separation,
+}: Readonly<{
+  piece: Props["pieces"][number];
+  isUpright: boolean;
+  progress: number;
+  separation: number;
+}>) {
+  const past = (GUTTER / 2) * separation;
+  const x1 = x + shiftX * separation + (isUpright ? width + past : 0);
+  const y1 = y + shiftY * separation + (isUpright ? 0 : height + past);
+  return {
+    kind: "line",
+    x1,
+    y1,
+    x2: x1 + (isUpright ? 0 : width * progress),
+    y2: y1 + (isUpright ? height * progress : 0),
+  } as const;
+}
+
+/** Each cut across the rest of the slab, which turns into its gutter. */
 export function WorkCutLines({
   frame,
   pieces,
   layout,
   accent,
+  schedule: { cuts },
+  separation,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { sketch, stroke } = GraphicThemeHooks.useGraphicTokens();
+  const { drawOn } = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  if (separation === 1) {
+    return undefined;
+  }
   return (
-    <g opacity={1 - motion.ramp(frame, FADE_OUT_AT, motion.scale(38))}>
-      {pieces.slice(0, -1).map((piece, index) => {
-        const vertical = layout === "strips" || index % 2 === 0;
-        const cutAt = 38 + index * motion.scaleStagger(3);
-        // Every cut finishes on the fade-out cue, so a later cut draws faster.
-        const progress = motion.ramp(frame, cutAt, FADE_OUT_AT - cutAt);
-        const x = piece.x + (vertical ? piece.width : 0),
-          y = piece.y + (vertical ? 0 : piece.height);
+    <g opacity={1 - separation}>
+      {cuts.map(({ start, end }, index) => {
+        if (frame < start) {
+          return undefined;
+        }
+        const piece = pieces[index];
+        const isUpright = layout === "strips" || index % 2 === 0;
+        const progress = getSteadyProgress({
+          frame,
+          from: start,
+          to: end,
+          easing: drawOn.easing,
+        });
         return (
-          <SketchedShape
-            key={piece.id}
-            shape={{
-              kind: "line",
-              x1: x,
-              y1: y,
-              x2: x + (vertical ? 0 : piece.width * progress),
-              y2: y + (vertical ? piece.height * progress : 0),
-            }}
-            profile={tokens.sketch.shape}
-            data-cut-index={index}
-            stroke={accent}
-            strokeWidth={scales.stroke(tokens.stroke.default)}
-          />
+          <g key={piece.id} data-cut={index} data-cut-progress={progress}>
+            <SteadyShape
+              shape={_getCutLine({ piece, isUpright, progress, separation })}
+              profile={sketch.shape}
+              data-cut-index={index}
+              stroke={accent}
+              strokeWidth={Math.min(scales.stroke(stroke.default), GUTTER)}
+            />
+          </g>
         );
       })}
     </g>
