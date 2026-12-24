@@ -2,8 +2,8 @@ import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselin
 import { getLastLineDepthFromLayout } from "../../primitives/LabelInRoom/getLastLineDepthFromLayout";
 import { getLetterReachFromLayout } from "../../primitives/LabelInRoom/getLetterReachFromLayout";
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
+import { useThemedRoom, type ThemedRoom } from "./useThemedRoom";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { LabelRoom } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
 
 /** A measured label and the height of what it paints. */
 export type SizedLabel = {
@@ -21,9 +21,9 @@ export type SizedLabel = {
 export function useSizedLabel({
   maxHeight,
   ...room
-}: Readonly<Omit<LabelRoom, "bottom"> & { maxHeight: number }>): SizedLabel {
+}: Readonly<Omit<ThemedRoom, "bottom"> & { maxHeight: number }>): SizedLabel {
   const bottom = room.y - room.fontSize + maxHeight;
-  const fitted = useLabelInRoom({ ...room, bottom });
+  const fitted = useLabelInRoom(useThemedRoom({ ...room, bottom }));
   if (!fitted || room.text.trim() === "") {
     return { fitted, height: 0, ascent: 0 };
   }

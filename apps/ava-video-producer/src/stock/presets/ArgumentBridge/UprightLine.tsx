@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { FIRST_LENGTH } from "./argumentLayout.constants";
 import { BridgeLine } from "./BridgeLine";
 import type { ReactNode } from "react";
 
@@ -12,6 +13,8 @@ type Props = {
   width: number;
   /** How far up it has grown, from 0 to 1. */
   progress: number;
+  /** What shows of it at 0, over whatever it grows from. */
+  firstLength?: number;
   isSuggested: boolean;
 };
 
@@ -27,9 +30,14 @@ export function UprightLine({
   top,
   width,
   progress,
+  firstLength = 0,
   isSuggested,
 }: Readonly<Props>): ReactNode {
-  const shownTop = Motion.mix({ t: progress, from: bottom, to: top });
+  const shownTop = Motion.mix({
+    t: progress,
+    from: bottom - firstLength,
+    to: top,
+  });
   return (
     <BridgeLine
       id={id}
@@ -38,6 +46,8 @@ export function UprightLine({
       to={{ x, y: top }}
       width={width}
       isSuggested={isSuggested}
+      // A dash and not a gap shows first.
+      dashCenter={firstLength - FIRST_LENGTH / 2}
       shown={{
         x: x - MARGIN,
         y: shownTop,

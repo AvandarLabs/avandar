@@ -15,6 +15,7 @@ import {
 } from "./argumentSchedule";
 import { getCueOpacity } from "./getCueOpacity";
 import { SupportPost } from "./SupportPost";
+import { useBorderedBox } from "./useBorderedBox";
 import { useSizedLabel, type SizedLabel } from "./useSizedLabel";
 import type { Input } from "./ArgumentBridge.schema";
 import type { ArgumentLayout } from "./useArgumentLayout";
@@ -41,7 +42,13 @@ function useReason({
   text,
   index,
   card,
-}: Readonly<{ text: string; index: number; card: Card }>): SizedLabel {
+  border,
+}: Readonly<{
+  text: string;
+  index: number;
+  card: Card;
+  border: number;
+}>): SizedLabel {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const { x: left, y: top, width, height, rx: radius } = card;
   return useSizedLabel({
@@ -57,7 +64,8 @@ function useReason({
     fit: {
       slotId: `premises.${index}.text`,
       fieldPath: ["premises", index, "text"],
-      container: { left, top, width, height, radius, stroke: 0.5 },
+      // The border grows inward from half a unit outside the card.
+      container: { left, top, width, height, radius, stroke: border - 0.5 },
       unsupportedGeometry: sketch.box.roughness ? "rough-shape" : undefined,
     },
   });
@@ -111,17 +119,19 @@ export function PremiseCard({
 }: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const card = useCard({ index, count, layout });
+  const box = useBorderedBox(card);
   const center = card.x + card.width / 2;
   const { fitted, height, ascent } = useReason({
     text: premise.text,
     index,
     card,
+    border: box.strokeWidth,
   });
   return (
     <g data-premise={premise.id}>
       <g opacity={useArrivalOpacity({ frame, index })}>
         <g data-premise-card={premise.id}>
-          <SteadyRect {...card} fill={color.surface} stroke={color.line} />
+          <SteadyRect {...box} fill={color.surface} stroke={color.line} />
         </g>
         <PaintedFitText
           fitted={fitted}

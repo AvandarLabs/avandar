@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CENTER_X, STUB_GAP } from "./argumentLayout.constants";
+import { CENTER_X, FIRST_LENGTH, STUB_GAP } from "./argumentLayout.constants";
 import {
   CONNECTIVE_CUE,
   CONNECTIVE_READ_BY,
@@ -45,6 +45,7 @@ export function ArgumentConnective({
             bottom={layout.railY}
             top={layout.connective.bottom + STUB_GAP}
             width={layout.lineWidth}
+            firstLength={layout.railWidth / 2 + FIRST_LENGTH}
             progress={getSteadyProgress({
               frame,
               from: STUB_CUE - 1,

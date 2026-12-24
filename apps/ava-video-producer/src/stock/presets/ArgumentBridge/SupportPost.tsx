@@ -1,5 +1,6 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { FIRST_LENGTH } from "./argumentLayout.constants";
 import { POSTS_UP_BY, RAIL_CUE } from "./argumentSchedule";
 import { UprightLine } from "./UprightLine";
 import type { ArgumentLayout } from "./useArgumentLayout";
@@ -37,6 +38,7 @@ export function SupportPost({
         bottom={layout.cardTop}
         top={layout.railY}
         width={layout.lineWidth}
+        firstLength={FIRST_LENGTH}
         progress={getSteadyProgress({
           frame,
           from: RAIL_CUE - 1,

@@ -34,5 +34,10 @@ export const CONCLUSION_RISE = 8;
  * theme's heaviest lines stop before those.
  */
 export const MAX_RAIL_WIDTH = 10;
+/**
+ * How much of a post or a stub shows on its first frame, past the card or the
+ * rail it grows from, so that its cue is seen.
+ */
+export const FIRST_LENGTH = 5;
 /** The widest a post, a stub or a bracket is drawn. */
 export const MAX_LINE_WIDTH = 8;
