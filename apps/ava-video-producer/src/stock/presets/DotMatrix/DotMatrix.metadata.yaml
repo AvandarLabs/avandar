@@ -3,7 +3,9 @@ name:
   message: Cohort matrix
 description:
   id: motionAtlas.dot-matrix.description
-  message: Individual dots build a compact grouped population.
+  message:
+    A whole cohort stands as one dot for each example, and the selected share fills in
+    while the number counts it.
 category:
   id: motionAtlas.dot-matrix.category
   message: Charts
@@ -28,7 +30,10 @@ prompt:
     before making product claims.
 creativeDirection:
   id: motionAtlas.dot-matrix.creativeDirection
-  message: Individual dots build a compact grouped population.
+  message:
+    The population and its total come first and never change. Selected dots fill one at a
+    time, spread over the whole grid, and the number is always the number of filled
+    dots. The legend waits for the final count.
 goodFor:
   - id: motionAtlas.dot-matrix.goodFor.0
     message: Explain a supplied count or proportion with discrete units and a clear denominator.
@@ -52,7 +57,33 @@ notFor:
     message:
       Only the fixed authored layout and declared collection bounds are supported. No
       measured relationships are inferred.
-motionBeats: []
+motionBeats:
+  - startFrame: 12
+    endFrame: 33
+    description:
+      id: motionAtlas.dot-matrix.motionBeats.0
+      message:
+        Every example appears as a neutral dot, with the total beside them.
+  - startFrame: 34
+    endFrame: 93
+    description:
+      id: motionAtlas.dot-matrix.motionBeats.1
+      message:
+        Selected dots fill one at a time across the grid, and the number counts them.
+  - startFrame: 94
+    endFrame: 111
+    description:
+      id: motionAtlas.dot-matrix.motionBeats.2
+      message:
+        The final count is in place and the legend names every group.
+  - startFrame: 112
+    endFrame: 167
+    description:
+      id: motionAtlas.dot-matrix.motionBeats.3
+      message:
+        The share holds with its total and its legend.
 distinction:
   id: motionAtlas.dot-matrix.distinction
-  message: Individual dots build a compact grouped population.
+  message:
+    Counts a share of a fixed population dot by dot, with no suggestion of how the
+    examples were chosen.

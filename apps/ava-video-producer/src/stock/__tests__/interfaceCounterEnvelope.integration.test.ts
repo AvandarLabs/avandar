@@ -137,7 +137,8 @@ function _assertPaintedCounter({
 }: Readonly<{ preset: CounterPreset; source: VideoThemeSource }>): void {
   const { minimum, maximum } =
     preset === "dot-matrix"
-      ? { minimum: -64, maximum: 128 }
+      ? // The count follows the filled dots, so no curve takes it out of range.
+        { minimum: 0, maximum: 64 }
       : { minimum: 0, maximum: 100 };
   const count = maximum - minimum + 1;
   const unit = preset === "dot-matrix" ? "" : "%";

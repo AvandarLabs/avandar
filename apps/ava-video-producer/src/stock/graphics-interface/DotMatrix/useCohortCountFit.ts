@@ -1,7 +1,6 @@
 import { getCachedTextCalculation } from "../../../textMetrics/getCachedTextCalculation";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { getEffectiveStockTextStyle } from "../../graphics-common/getEffectiveStockTextStyle";
-import { getChartCounterRange } from "../../presets/legacy/getChartCounterRange";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -70,7 +69,11 @@ function checkCounter({
   return result.ok && result.value;
 }
 
-/** Measures every rounded count of the themed reveal for CohortCount. */
+/**
+ * Measures every number `CohortCount` shows on its way from 0 to the selected
+ * total, on every frame, so a count that would not fit is known before it
+ * starts.
+ */
 export function useCohortCountFit(
   selected: number,
   total: number,
@@ -88,7 +91,6 @@ export function useCohortCountFit(
     fontSizes: theme.mantine.fontSizes,
     size: COUNT_SIZE,
   });
-  const { minimum, maximum } = getChartCounterRange({ theme, to: total });
   const slot = getSingleLineSlotFromHint({
     ...style,
     item: "dot-matrix",
@@ -100,6 +102,11 @@ export function useCohortCountFit(
   });
   const fits =
     measureSlotForPaint({ collector, slot }) !== undefined &&
-    checkCounter({ collector, slot: { ...slot, text: "" }, minimum, maximum });
+    checkCounter({
+      collector,
+      slot: { ...slot, text: "" },
+      minimum: 0,
+      maximum: total,
+    });
   return fits ? { ...hint, skip: true } : undefined;
 }

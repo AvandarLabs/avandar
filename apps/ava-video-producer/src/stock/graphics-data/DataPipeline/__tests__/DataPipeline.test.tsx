@@ -19,9 +19,7 @@ function _getCard(
   options: Readonly<{ drawing: StockDrawing; stage: number }>,
 ): InkBox {
   const { drawing, stage } = options;
-  return drawing.ink(
-    drawing.all(`[data-pipeline-stage="${stage}"] rect`)[0],
-  )!;
+  return drawing.ink(drawing.all(`[data-pipeline-stage="${stage}"] rect`)[0])!;
 }
 
 function _getDot(drawing: StockDrawing): InkBox {

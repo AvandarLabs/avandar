@@ -1,7 +1,7 @@
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { DotMatrixInput } from "../../presets/DotMatrix/DotMatrix.schema";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { getCohortGeometryFromInput } from "./getCohortGeometryFromInput";
+import type { Cohort } from "./getCohortGeometryFromInput";
 
 /** Rendering data shared within DotMatrix. */
 export type Props = GraphicProps & { input: DotMatrixInput };
@@ -14,5 +14,5 @@ export type Drawing = Props & {
   sketch: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["sketch"];
   shapes: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  cohort: ReturnType<typeof getCohortGeometryFromInput>;
+  cohort: Cohort;
 };

@@ -62,6 +62,16 @@ export const THEME_ROWS: readonly StockThemeExtreme[] = [
   makeClassicExtreme("anticipating-reveal", {
     motion: { reveal: { easing: ANTICIPATING, duration: 60 } },
   }),
+  makeClassicExtreme("long-steps", {
+    motion: Object.fromEntries([
+      ...["press", "chip", "panel", "hero"].map((step) => {
+        return [step, 40];
+      }),
+      ...["entrance", "exit", "reveal"].map((step) => {
+        return [step, { duration: 40 }];
+      }),
+    ]),
+  }),
   makeClassicExtreme("heaviest-lines", { stroke: { default: 12, scale: 3 } }),
   makeClassicExtreme("slow-and-wide", {
     motion: { tempo: 0.8, staggerScale: 3 },
