@@ -1,49 +1,47 @@
 import { Motion } from "../../../motion";
+import {
+  getHandoverTravel,
+  type getHandoverSchedule,
+} from "./getHandoverSchedule";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { Input } from "./RecipientConfirmedHandover.schema";
-/** Inputs for getHandoverPositionFromInputAndFrame. */
-type GetHandoverPositionOptions = {
-  input: Input;
+
+type GetHandoverPositionFromInputAndFrameOptions = {
   frame: number;
   contentIndex: number;
   unitIndex: number;
+  selection: ReturnType<typeof getHandoverSchedule>[number] | undefined;
   motion: VideoMotion;
 };
-/**
- * Each chosen unit follows the recipient's one-at-a-time pull across the mat.
- */
+
+/** Samples one offered unit's trip from the shelf to the basket. */
 export function getHandoverPositionFromInputAndFrame({
-  input,
   frame,
   contentIndex,
   unitIndex,
+  selection,
   motion,
-}: Readonly<GetHandoverPositionOptions>): {
+}: Readonly<GetHandoverPositionFromInputAndFrameOptions>): {
   x: number;
   y: number;
   travel: number;
 } {
-  const content = input.contents[contentIndex];
-  const ordinal =
-    input.contents.slice(0, contentIndex).reduce((sum, item) => {
-      return sum + item.selectedUnits;
-    }, 0) + unitIndex;
-  const travel =
-    unitIndex < content.selectedUnits
-      ? motion.ramp(
-          frame,
-          34 + ordinal * motion.scaleStagger(14),
-          motion.scale(10),
-          motion.travel.easing,
-        )
-      : 0;
+  const shelfX = 205 + unitIndex * 37;
+  const rowY = 184 + contentIndex * 78;
+  if (!selection) {
+    return { x: shelfX, y: rowY, travel: 0 };
+  }
+  const travel = getHandoverTravel({
+    frame,
+    from: selection.move,
+    to: selection.dock,
+    easing: motion.travel.easing,
+  });
+  const lift = Math.min(1, travel / 0.18);
+  const across = Math.max(0, Math.min(1, (travel - 0.18) / 0.64));
+  const lower = Math.max(0, (travel - 0.82) / 0.18);
   return {
-    x: Motion.mix({
-      t: travel,
-      from: 205 + unitIndex * 32,
-      to: 542 + unitIndex * 32,
-    }),
-    y: 190 + contentIndex * 80,
+    x: Motion.mix({ t: across, from: shelfX, to: 638 - unitIndex * 32 }),
+    y: rowY - 38 * (lift - lower),
     travel,
   };
 }

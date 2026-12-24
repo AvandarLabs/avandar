@@ -1,75 +1,49 @@
-import { propEq } from "@avandar/utils";
-import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getHandoverPositionFromInputAndFrame } from "./getHandoverPositionFromInputAndFrame";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { HANDOVER_LABEL_SIZE } from "./handoverLabels.constants";
 import { HandoverReceiptCount } from "./HandoverReceiptCount";
-import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  frame: number;
-  accent: string;
+  content: Input["contents"][number];
+  received: number;
   index: number;
   container: TextFitContainer;
+  ink: string;
+  countInk: string;
 };
-/** How many selected units of a good have completed their pull. */
-function _countReceivedUnits({
-  input,
-  frame,
-  index,
-  motion,
-}: Readonly<
-  Pick<Props, "input" | "frame" | "index"> & { motion: VideoMotion }
->): number {
-  return Array.from(
-    { length: input.contents[index].selectedUnits },
-    (_, unitIndex) => {
-      return getHandoverPositionFromInputAndFrame({
-        input,
-        frame,
-        contentIndex: index,
-        unitIndex,
-        motion,
-      });
-    },
-  ).filter(propEq("travel", 1)).length;
-}
-/**
- * Receipt numbers count only the units that have completed their physical pull.
- */
+
+/** Matches one receipt label with the quantity that has physically docked. */
 export function HandoverReceiptRow({
-  input,
-  frame,
-  accent,
+  content,
+  received,
   index,
   container,
+  ink,
+  countInk,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const content = input.contents[index];
-  const received = _countReceivedUnits({ input, frame, index, motion });
+  const y = 152 + index * 54;
   return (
     <g data-receipt={content.id} data-selected={received}>
-      <FitText
+      <LabelInRoom
         fit={{
           slotId: `receipt.rows.${index}.label`,
           fieldPath: ["contents", index, "label"],
           container,
         }}
         text={content.label}
-        x={718}
-        y={180 + index * 80}
-        width={190}
-        fontSize={12}
-        maxLines={3}
-        normalizeWhitespace
-        breakLongWords
+        x={705}
+        y={y}
+        width={164}
+        bottom={y + 32}
+        fontSize={HANDOVER_LABEL_SIZE}
+        maxLines={4}
+        color={ink}
       />
       <HandoverReceiptCount
         selectedUnits={content.selectedUnits}
-        {...{ index, received, container, accent }}
+        {...{ index, received, container, y, ink: countInk }}
       />
     </g>
   );

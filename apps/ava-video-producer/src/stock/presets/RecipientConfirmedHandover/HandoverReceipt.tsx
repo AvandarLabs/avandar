@@ -1,48 +1,136 @@
-import { StockRect } from "../../primitives/StockRect";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  getClearColor,
+  LEAST_CONTRAST,
+} from "../AidCargoModeHandoff/cargoLook/getClearColor";
+import { getOpaqueColor } from "../AidCargoModeHandoff/cargoLook/getOpaqueColor";
 import { HandoverAcknowledgement } from "./HandoverAcknowledgement/HandoverAcknowledgement";
+import { HANDOVER_LABEL_SIZE } from "./handoverLabels.constants";
+import { HandoverMasterReceipt } from "./HandoverMasterReceipt";
+import { HandoverReceiptCopy } from "./HandoverReceiptCopy";
 import { HandoverReceiptHeading } from "./HandoverReceiptHeading";
 import { HandoverReceiptRow } from "./HandoverReceiptRow";
+import type { HandoverReceiptLook } from "./HandoverMasterReceipt";
 import type { Input } from "./RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
+type Props = {
+  input: Input;
+  frame: number;
+  accent: string;
+  received: readonly number[];
+  confirmedAt: number;
+};
 
-function _createReceiptContainer(radius: number) {
-  return { left: 704, top: 90, width: 226, height: 467, radius, stroke: 0.5 };
-}
-/**
- * Receipt rows fill only after their actual physical units reach the basket.
- */
-export function HandoverReceipt(props: Readonly<Props>): ReactNode {
-  const { input, frame, accent } = props;
+const COPY_FRAME = 128;
+
+function useReceiptLook(accent: string): HandoverReceiptLook {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { mantine } = GraphicThemeHooks.useGraphicTheme();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const container = _createReceiptContainer(scales.corner(5));
+  const paper = getOpaqueColor({
+    color: tokens.color.surface,
+    behind: tokens.color.ground,
+  });
+  const ink = getClearColor({
+    candidates: [tokens.color.text, mantine.black, mantine.white],
+    grounds: [paper],
+    least: LEAST_CONTRAST.text,
+  });
+  const countInk = getClearColor({
+    candidates: [accent, ink],
+    grounds: [paper],
+    least: LEAST_CONTRAST.text,
+  });
+  const strokeWidth = Math.min(6, scales.stroke(tokens.stroke.default));
+  const container = {
+    left: 690,
+    top: 72,
+    width: 240,
+    height: 367,
+    radius: scales.corner(tokens.corner.cell),
+    stroke: strokeWidth / 2,
+  };
+  return {
+    paper,
+    ink,
+    countInk,
+    strokeWidth,
+    container,
+    line: tokens.color.line,
+  };
+}
+
+function HandoverReceiptCopies({
+  input,
+  received,
+  paper,
+  ink,
+  strokeWidth,
+  left,
+}: Readonly<
+  Pick<Props, "input" | "received"> & {
+    paper: string;
+    ink: string;
+    strokeWidth: number;
+    left: number;
+  }
+>): ReactNode {
+  return (["teamCopy", "recipientCopy"] as const).map((field, index) => {
+    const x = left + index * 124;
+    return (
+      <g key={field} data-receipt-copy={field}>
+        <LabelInRoom
+          fit={{
+            slotId: `receiptLabels.${field}`,
+            fieldPath: ["receiptLabels", field],
+          }}
+          text={input.receiptLabels[field]}
+          x={x + 4}
+          y={450}
+          width={120}
+          bottom={503}
+          fontSize={HANDOVER_LABEL_SIZE}
+          maxLines={5}
+        />
+        <HandoverReceiptCopy
+          {...{ input, x, received, paper, ink, strokeWidth }}
+        />
+      </g>
+    );
+  });
+}
+
+/** Shows one live receipt and, after confirmation, its two identical copies. */
+export function HandoverReceipt({
+  input,
+  frame,
+  accent,
+  received,
+  confirmedAt,
+}: Readonly<Props>): ReactNode {
+  const look = useReceiptLook(accent);
+  const { paper, countInk, strokeWidth, container } = look;
   return (
     <g>
-      <StockRect
-        x={container.left}
-        y={container.top}
-        width={container.width}
-        height={container.height}
-        rx={container.radius}
-        fill={tokens.color.surface}
-        stroke={tokens.color.line}
+      <HandoverMasterReceipt
+        look={look}
+        {...{ input, frame, received, confirmedAt }}
       />
-      <HandoverReceiptHeading
-        heading={input.receiptLabels.heading}
-        container={container}
-      />
-      {input.contents.map((content, index) => {
-        return (
-          <HandoverReceiptRow
-            key={content.id}
-            {...{ input, frame, accent, index, container }}
-          />
-        );
-      })}
-      <HandoverAcknowledgement {...{ input, frame, accent, container }} />
+      {frame >= COPY_FRAME ? (
+        <HandoverReceiptCopies
+          {...{
+            input,
+            received,
+            paper,
+            ink: countInk,
+            strokeWidth,
+            left: container.left,
+          }}
+        />
+      ) : null}
     </g>
   );
 }

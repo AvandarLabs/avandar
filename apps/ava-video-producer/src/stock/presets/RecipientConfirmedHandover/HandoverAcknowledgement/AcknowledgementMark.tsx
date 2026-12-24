@@ -4,12 +4,13 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { type Props as HandoverAcknowledgementSharedProps } from "./HandoverAcknowledgementShared.types";
 import type { ReactNode } from "react";
 
-type Props = Omit<HandoverAcknowledgementSharedProps, "frame">;
+type Props = Omit<HandoverAcknowledgementSharedProps, "frame" | "confirmedAt">;
 
 /** The recipient's initials, or a tick when no initials are authored. */
 export function AcknowledgementMark({
   input,
   accent,
+  ink,
   container,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -19,9 +20,10 @@ export function AcknowledgementMark({
       <FitText
         fit={{ slotId: "initialsText", fieldPath: ["initialsText"], container }}
         text={input.initialsText}
-        x={860}
-        y={552}
-        width={60}
+        x={875}
+        y={413}
+        color={ink}
+        width={48}
         fontSize={14}
         maxLines={1}
         normalizeWhitespace
@@ -31,10 +33,10 @@ export function AcknowledgementMark({
   }
   return (
     <SketchedShape
-      shape={{ kind: "path", d: "M875 542 l9 8 l17 -18" }}
+      shape={{ kind: "path", d: "M888 403 l7 7 l15 -16" }}
       profile={tokens.sketch.shape}
       stroke={accent}
-      strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+      strokeWidth={Math.min(6, scales.stroke(tokens.stroke.emphasis))}
       fill="none"
     />
   );
