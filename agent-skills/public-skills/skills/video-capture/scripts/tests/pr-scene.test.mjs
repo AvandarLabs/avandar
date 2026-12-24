@@ -5,11 +5,18 @@ import record from "../../examples/pr-scene.mjs";
 async function _doNothing() {}
 
 /**
- * Creates a segment whose page is a fake app. Ticking a task updates the
- * header when `isCountFixed`, and the Clear completed button is there when
- * `hasClearButton`. Adds what the scene does to `log`.
+ * Creates a segment whose page is a fake app. The header reads `startCount`
+ * until a tick updates it, which happens when `isCountFixed`. The Clear
+ * completed button is there when `hasClearButton`. Adds the scene's clicks and
+ * caption badges to `log`.
  */
-function _createFakeShot({ name, isCountFixed, hasClearButton, log }) {
+function _createFakeShot({
+  name,
+  startCount = "2 open",
+  isCountFixed,
+  hasClearButton,
+  log,
+}) {
   let isTicked = false;
   let isCleared = false;
   const locators = {
@@ -19,7 +26,7 @@ function _createFakeShot({ name, isCountFixed, hasClearButton, log }) {
     },
     status: {
       textContent: async () => {
-        return isTicked && isCountFixed ? "1 open" : "2 open";
+        return isTicked && isCountFixed ? "1 open" : startCount;
       },
     },
     button: { count: async () => (hasClearButton ? 1 : 0) },
@@ -28,16 +35,17 @@ function _createFakeShot({ name, isCountFixed, hasClearButton, log }) {
   return {
     page: {
       goto: _doNothing,
-      getByRole: (role) => locators[role],
+      getByRole: (role, { name: accessibleName }) => {
+        return { ...locators[role], role, accessibleName };
+      },
       getByText: () => ({}),
     },
     start: () => {},
     hold: _doNothing,
-    click: async (locator) => {
-      const isTask = locator === locators.checkbox;
-      isTicked ||= isTask;
-      isCleared ||= !isTask;
-      log.push({ name, clicked: isTask ? "task" : "clear" });
+    click: async ({ role, accessibleName }) => {
+      isTicked ||= role === "checkbox";
+      isCleared ||= role === "button";
+      log.push({ name, clicked: accessibleName });
     },
     gate: async (label, check) => {
       const { ok, detail } = await check();
@@ -80,9 +88,9 @@ describe("the pr example", () => {
     assert.equal(error, null);
     const clicks = log.filter((entry) => entry.clicked);
     assert.deepEqual(clicks, [
-      { name: "before", clicked: "task" },
-      { name: "after", clicked: "task" },
-      { name: "after", clicked: "clear" },
+      { name: "before", clicked: "Done: Book the venue" },
+      { name: "after", clicked: "Done: Book the venue" },
+      { name: "after", clicked: "Clear completed" },
     ]);
   });
 
@@ -107,6 +115,13 @@ describe("the pr example", () => {
       before: { hasClearButton: true },
     });
     assert.match(error?.message ?? "", /^before.*Clear completed/);
+  });
+
+  it("fails when the new version said 1 open before the tick", async () => {
+    const { error } = await _recordAgainstFakeApps({
+      after: { startCount: "1 open" },
+    });
+    assert.match(error?.message ?? "", /^after.*ticked=false.*1 open/);
   });
 
   it("fails when the new version is still broken", async () => {

@@ -46,6 +46,29 @@ describe("a caption in pr mode", () => {
     );
   });
 
+  it("has its color on both its edge and its badge", () => {
+    const page = runOverlayInFakePage(buildOverlayScript("pr"));
+    page.overlay.caption("The header says 2 open.", "Before");
+    const [caption] = page.getNodes("caption");
+    const classNames = [...caption.className.split(" "), "vc-step"];
+    const { textContent: css } = page
+      .getHost()
+      .shadow.children.find((node) => node.tagName.toLowerCase() === "style");
+    // The fake page applies no CSS, so match the rules that use the color to
+    // the caption by class.
+    const coloredProperties = css
+      .split("\n")
+      .filter((rule) => rule.includes("var(--vc-badge"))
+      .filter((rule) => {
+        const [selector] = rule.split("{");
+        return selector
+          .match(/[\w-]+/g)
+          .every((className) => classNames.includes(className));
+      })
+      .map((rule) => rule.match(/([a-z]+):[^:;]*var\(--vc-badge/)[1]);
+    assert.deepEqual(coloredProperties, ["border", "background"]);
+  });
+
   it("gets its color however the badge is capitalized", () => {
     assert.equal(getBadgeColor({ mode: "pr", step: "NOW WORKS" }), "#2f9e44");
   });

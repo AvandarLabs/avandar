@@ -21,13 +21,6 @@ export default async function record(capture) {
   await _recordAfter(capture);
 }
 
-async function _openTeamTasks({ capture, name, url }) {
-  const shot = await capture.segment(name);
-  await shot.page.goto(url);
-  await shot.page.getByRole("list", { name: "Tasks" }).waitFor();
-  return shot;
-}
-
 function _getLocators({ page }) {
   return {
     openCount: page.getByRole("status", { name: "Open tasks" }),
@@ -36,26 +29,58 @@ function _getLocators({ page }) {
   };
 }
 
-/** Both versions go through here, so they get the same data and steps. */
+async function _gateCount({ shot, label, shouldBeTicked, expected }) {
+  const { openCount, venueCheckbox } = _getLocators(shot);
+  await shot.gate(label, async () => {
+    const isTicked = await venueCheckbox.isChecked();
+    const text = await openCount.textContent();
+    return {
+      ok: isTicked === shouldBeTicked && text === expected,
+      detail: `ticked=${isTicked}, header reads "${text}"`,
+    };
+  });
+}
+
+async function _gateCountAfterTick({ shot, expected }) {
+  await _gateCount({
+    shot,
+    label: `the header says ${expected} after the tick`,
+    shouldBeTicked: true,
+    expected,
+  });
+}
+
+/**
+ * Opens one version of the app for `_recordBefore` or `_recordAfter`, and
+ * gates that both start from the same two open tasks.
+ */
+async function _openTeamTasks({ capture, name, url }) {
+  const shot = await capture.segment(name);
+  await shot.page.goto(url);
+  await shot.page.getByRole("list", { name: "Tasks" }).waitFor();
+  await _gateCount({
+    shot,
+    label: "starts with two open tasks",
+    shouldBeTicked: false,
+    expected: "2 open",
+  });
+  return shot;
+}
+
+/**
+ * Ticks the venue task. `_recordBefore` and `_showCountIsRight` both use it,
+ * so the two versions are compared after the same step.
+ */
 async function _tickVenueTask(shot) {
   await shot.hold(2);
   await shot.click(_getLocators(shot).venueCheckbox);
   await shot.hold(1.5);
 }
 
-async function _gateCountAfterTick({ shot, expected }) {
-  const { openCount, venueCheckbox } = _getLocators(shot);
-  await shot.gate(`the header says ${expected} after the tick`, async () => {
-    const isTicked = await venueCheckbox.isChecked();
-    const text = await openCount.textContent();
-    return {
-      ok: isTicked && text === expected,
-      detail: `ticked=${isTicked}, header reads "${text}"`,
-    };
-  });
-}
-
-/** Points at the count in the same place on both sides, so they compare. */
+/**
+ * Points at the count in the same place for `_recordBefore` and
+ * `_showCountIsRight`, so a viewer can compare the two versions.
+ */
 async function _showCount({ shot, label, tone }) {
   const { openCount } = _getLocators(shot);
   await shot.box(openCount, label, { tone, side: "left" });
@@ -77,8 +102,11 @@ async function _recordBefore(capture) {
   const { clearButton } = _getLocators(shot);
   // The new side badges this button New, which is a claim about this version.
   await shot.gate("there is no Clear completed button", async () => {
-    const count = await clearButton.count();
-    return { ok: count === 0, detail: `Clear completed buttons: ${count}` };
+    const numClearButtons = await clearButton.count();
+    return {
+      ok: numClearButtons === 0,
+      detail: `Clear completed buttons: ${numClearButtons}`,
+    };
   });
   shot.start();
 
@@ -137,8 +165,11 @@ async function _showClearCompleted(shot) {
   await shot.hold(2.5);
   await shot.click(clearButton);
   await shot.gate("the finished task is gone", async () => {
-    const count = await venueCheckbox.count();
-    return { ok: count === 0, detail: `finished tasks left: ${count}` };
+    const numFinishedTasks = await venueCheckbox.count();
+    return {
+      ok: numFinishedTasks === 0,
+      detail: `finished tasks left: ${numFinishedTasks}`,
+    };
   });
   await shot.hold(3);
 }

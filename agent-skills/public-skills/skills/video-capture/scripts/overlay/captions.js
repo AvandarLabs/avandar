@@ -29,9 +29,9 @@ function _applyPlacement({ captionNode, placement, animate }) {
 }
 
 /**
- * The color of each step badge in `pr` mode, in lower case. It tells a viewer
- * whether they are looking at the old version or at the change, the way a diff
- * does. `_renderCaption` gives the caption's edge the same color.
+ * The colors of the `pr` badges that say which side of the change is on
+ * screen, keyed by badge text in lower case: red for the old version, green or
+ * blue for the change, like a diff. Read by `_getBadgeColor`.
  */
 const PR_BADGE_COLORS = {
   before: TONES.problem,
@@ -40,7 +40,10 @@ const PR_BADGE_COLORS = {
   new: TONES.info,
 };
 
-/** Returns the color of a `pr` badge, or null for any other badge or mode. */
+/**
+ * Returns the color `_renderCaption` gives a `pr` badge and its caption's edge,
+ * or null for any other badge or mode, which keeps its own look.
+ */
 function _getBadgeColor(step) {
   return VIDEO_CAPTURE_MODE === "pr" && step
     ? (PR_BADGE_COLORS[step.trim().toLowerCase()] ?? null)
