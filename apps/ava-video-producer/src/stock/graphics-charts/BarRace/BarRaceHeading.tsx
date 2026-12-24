@@ -4,10 +4,10 @@ import { Pill } from "../../graphics-common/Pill";
 import { Text } from "../../graphics-common/Text";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
 import { HEADING_SIZE } from "./BarRace.constants";
-import type { BarRaceHeadingData } from "./BarRace.types";
+import type { Props as BarRaceProps } from "./BarRace.types";
 import type { ReactNode } from "react";
 
-type Props = BarRaceHeadingData;
+type Props = Pick<BarRaceProps, "input" | "accent">;
 
 /** Renders the bar race heading layer for BarRace. */
 export function BarRaceHeading(options: Readonly<Props>): ReactNode {

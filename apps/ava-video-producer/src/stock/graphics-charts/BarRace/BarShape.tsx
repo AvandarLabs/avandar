@@ -1,34 +1,53 @@
-import { StockRect } from "../../primitives/StockRect";
-import { BAR_CORNER } from "./BarRace.constants";
-import type { BarShapeData } from "./BarRace.types";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BarBody } from "./BarBody";
+import { BarGround } from "./BarGround";
+import { BarHatch } from "./BarHatch";
+import { BAR_CORNER, PLOT } from "./BarRace.constants";
+import type { BarDrawing } from "./raceGeometry/getRaceDrawing";
 import type { ReactNode } from "react";
 
-type Props = BarShapeData;
+type Props = {
+  id: string;
+  barIndex: number;
+  drawing: BarDrawing;
+  color: string;
+  tickWidth: number;
+};
 
-/** Renders the bar shape layer for BarRace. */
-export function BarShape(options: Readonly<Props>): ReactNode {
+/**
+ * One bar with its fill, wash, hatch, outline and end tick. A single mask
+ * holds all of them inside the ground that belongs to this bar.
+ */
+export function BarShape({
+  id,
+  barIndex,
+  drawing,
+  color,
+  tickWidth,
+}: Readonly<Props>): ReactNode {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const corner = GraphicThemeHooks.useGraphicShapeScales().corner(BAR_CORNER);
+  const { value, box } = drawing;
+  const tickX = Math.max(PLOT.left, box.right - tickWidth / 2);
+  const [groundId, hatchId] = [`${id}-ground`, `${id}-hatch`];
   return (
-    <>
-      <rect
-        x={205}
-        y={options.y}
-        width={Math.max(0.01, options.value * 6)}
-        height={43}
-        rx={options.shapes.corner(BAR_CORNER)}
-        fill={options.barColor}
-        fillOpacity={options.atomic.opacity["85"]}
+    <g mask={`url(#${groundId})`} data-bar={barIndex} data-bar-value={value}>
+      <BarGround id={groundId} drawing={drawing} />
+      <BarHatch id={hatchId} y={box.top} {...{ barIndex }} />
+      {value > 0 ? <BarBody {...{ drawing, color, hatchId }} /> : null}
+      <SteadyShape
+        shape={{
+          kind: "line",
+          x1: tickX,
+          y1: box.top + corner,
+          x2: tickX,
+          y2: box.bottom - corner,
+        }}
+        profile={sketch.shape}
+        stroke={color}
+        strokeWidth={tickWidth}
       />
-      <StockRect
-        x={205}
-        y={options.y}
-        width={Math.max(0.01, options.value * 6)}
-        height={43}
-        rx={options.shapes.corner(BAR_CORNER)}
-        fill={options.barColor}
-        fillOpacity={options.shapes.wash(options.alpha.tint)}
-        stroke={options.barColor}
-        strokeWidth={options.hairline}
-      />
-    </>
+    </g>
   );
 }

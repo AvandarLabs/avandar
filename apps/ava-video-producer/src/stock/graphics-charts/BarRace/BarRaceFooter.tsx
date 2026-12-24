@@ -1,4 +1,3 @@
-import { Motion } from "../../../motion";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Text } from "../../graphics-common/Text";
@@ -8,10 +7,12 @@ import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TextFitHint } from "../../textFit/textFit.types";
-import type { BarRaceFooterData } from "./BarRace.types";
 import type { ReactNode } from "react";
 
-type Props = BarRaceFooterData;
+type Props = {
+  /** How far the race has come, from 0 to 1. */
+  t: number;
+};
 type PeriodField = "periodTransition" | "periodFinal";
 const PERIOD_POSITION = { x: 896, y: 580, anchor: "end" } as const;
 
@@ -49,10 +50,13 @@ function UnpaintedPeriodLabel({
   return null;
 }
 
-/** Renders the bar race footer layer for BarRace. */
-export function BarRaceFooter(options: Readonly<Props>): ReactNode {
-  const period = Math.round(Motion.mix({ t: options.t, from: 1, to: 2 }));
-  const isTransition = period === 1;
+/**
+ * The note on the figures, and the period in one place throughout. Only the
+ * settled second period is called that.
+ */
+export function BarRaceFooter({ t }: Readonly<Props>): ReactNode {
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const isTransition = t < 1;
   const current = _createPeriodLabel(
     isTransition ? "periodTransition" : "periodFinal",
   );
@@ -61,7 +65,7 @@ export function BarRaceFooter(options: Readonly<Props>): ReactNode {
   );
   return (
     <>
-      <Text role="data" x={64} y={580} fill={options.color.textMuted}>
+      <Text role="data" x={64} y={580} fill={color.textMuted}>
         {getStockDisplayCopyFromDescriptor({
           descriptor:
             LEGACY_DISPLAY_COPY["bar-race"].illustrativeValuesFixed0100Scale,
