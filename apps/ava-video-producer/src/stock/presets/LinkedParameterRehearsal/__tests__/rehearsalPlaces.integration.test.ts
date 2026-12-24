@@ -80,13 +80,10 @@ test("a rule starts under its own heading and stands nearer to its row than the 
 
 test("no words run into each other, a line or a pointer, in any theme", () => {
   _forEachPicture(({ input, themeName, name }) => {
-    [30, 60, 93, 122, 150].forEach((frame) => {
+    [30, 60, 85, 93, 122, 150].forEach((frame) => {
       const markup = draw({ frame, input, themeName });
       const letters = getLettersFromMarkup(markup);
-      const rules = _getRuleTexts(input);
-      const inks = getPaintedInkFromMarkup(markup).filter(({ data }) => {
-        return data["data-rule-ground"] === undefined;
-      });
+      const inks = getPaintedInkFromMarkup(markup);
       letters.forEach((box, index) => {
         const where = `${name} f${frame} ${JSON.stringify(box)}`;
         assert.ok(box.left >= 0 && box.right <= 960, where);
@@ -98,13 +95,8 @@ test("no words run into each other, a line or a pointer, in any theme", () => {
           );
         });
         inks.forEach((ink) => {
-          // A long rule has its own ground over the lines behind it.
-          const isBehind =
-            rules.includes(box.label) &&
-            ink.data["data-coupling-id"] !== undefined &&
-            markup.includes("data-rule-ground");
           assert.ok(
-            isBehind || !isOverlapping(box, ink),
+            !isOverlapping(box, ink),
             `${where} ${JSON.stringify(ink)}`,
           );
         });
@@ -137,15 +129,50 @@ test("no coupling crosses another on its way to its pointer", () => {
   });
 });
 
+/** The couplings of a frame by output, without anything else. */
+function _getCouplingPaths(markup: string): string[] {
+  return [
+    ...markup.matchAll(/<g data-coupling-id="[^"]*">.*?d="([^"]*)"/g),
+  ].map(([, path]) => {
+    return path;
+  });
+}
+
+test("a coupling only opens where a rule passes, and is whole without it", () => {
+  Object.entries(REHEARSAL_INPUTS).forEach(([name, input]) => {
+    const [shown, hidden] = [true, false].map((showRules) => {
+      return _getCouplingPaths(
+        draw({ frame: 90, input: { ...input, showRules } }),
+      );
+    });
+    assert.deepEqual(
+      shown.map((path) => {
+        return path.replaceAll(/ V[\d.]+ M[\d.]+ [\d.]+(?= V)/g, "");
+      }),
+      hidden,
+      name,
+    );
+    hidden.forEach((path) => {
+      assert.equal(path.split("M").length, 2, name);
+    });
+    const isOpen = shown.some((path, index) => {
+      return path !== hidden[index];
+    });
+    const hasLongRules = ["dense", "adjacentTicks", "longRules"].includes(name);
+    assert.equal(isOpen, hasLongRules, name);
+  });
+});
+
 test("turning rules off leaves every other mark where it was", () => {
   _forEachPicture(({ input, themeName, name }) => {
     const [shown, hidden] = [true, false].map((showRules) => {
       return draw({ frame: 90, input: { ...input, showRules }, themeName });
     });
-    assert.equal(
-      shown.replaceAll(/<g data-rule="[^"]*">.*?<\/text><\/g>/g, ""),
-      hidden,
-      name,
-    );
+    const withoutCouplings = [shown, hidden].map((markup) => {
+      return markup
+        .replaceAll(/<g data-rule="[^"]*">.*?<\/text><\/g>/g, "")
+        .replaceAll(/<g data-coupling-id="[^"]*">.*?<\/g>/g, "");
+    });
+    assert.equal(withoutCouplings[0], withoutCouplings[1], name);
   });
 });

@@ -4,7 +4,7 @@ import {
   END_LABEL,
   END_ROOM,
   getRiseFromLabel,
-} from "./getLongRuleDyFromOutput";
+} from "./getRulePlaceFromOutput";
 import { RULER } from "./rehearsalLayout.constants";
 import type { LanePath } from "./RehearsalReadout";
 import type { ReactNode } from "react";
@@ -33,10 +33,7 @@ export function RehearsalEndLabel({
   const room =
     lane[0] === "source"
       ? {
-          y:
-            y +
-            OVER.last -
-            (getRiseFromLabel({ role, text, ...END_LABEL }) ?? 0),
+          y: y + OVER.last - getRiseFromLabel({ role, text, ...END_LABEL }),
           bottom: y + OVER.bottom,
         }
       : { y: y + END_ROOM.y, bottom: y + END_ROOM.bottom };

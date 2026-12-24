@@ -1,5 +1,5 @@
-import { getLongRuleDyFromOutput } from "./getLongRuleDyFromOutput";
 import { getOutputValuesFromSource } from "./getOutputValuesFromSource";
+import { getRulePlaceFromOutput } from "./getRulePlaceFromOutput";
 import { getRulerXFromValue } from "./getRulerXFromValue";
 import { getRuleText } from "./getRuleText";
 import { ROWS } from "./rehearsalLayout.constants";
@@ -87,7 +87,7 @@ function _getOutputRow({
           outputId: output.id,
           index,
           text: getRuleText({ output, source }),
-          longRuleDy: getLongRuleDyFromOutput({ output, source, role }),
+          place: getRulePlaceFromOutput({ output, source, role }),
         }
       : undefined,
   };

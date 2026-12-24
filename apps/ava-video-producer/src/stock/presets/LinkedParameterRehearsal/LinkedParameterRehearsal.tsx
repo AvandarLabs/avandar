@@ -1,5 +1,6 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getCouplingGapsFromRows } from "./getCouplingGapsFromRows";
 import {
   getRehearsalStateFromInputAndFrame,
   getRowOpacityFromFrame,
@@ -63,6 +64,7 @@ export function LinkedParameterRehearsal({
               id={outputId}
               {...{ index, pointerX, accent }}
               sourceX={rows[0].pointerX}
+              gaps={getCouplingGapsFromRows({ rows, index })}
             />
           </g>
         );

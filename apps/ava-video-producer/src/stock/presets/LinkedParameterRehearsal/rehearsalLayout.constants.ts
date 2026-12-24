@@ -16,6 +16,18 @@ export const ROWS = {
   /** From one output's ruler to the next one. */
   step: 90,
 };
+/**
+ * Where the first coupling turns down to its output. Each next one turns a
+ * step higher and a step further left, so it goes around the ones before it.
+ */
+export const TURN = {
+  /** How far left the first one goes. */
+  x: 366,
+  /** The height it goes left at. */
+  y: 216,
+  /** From one coupling to the next, both ways. */
+  step: 6,
+};
 /** The column of headings and rules left of the rulers. */
 export const HEADINGS = {
   /** Its left edge. */
@@ -23,6 +35,8 @@ export const HEADINGS = {
   /** The width a heading breaks at. */
   width: 270,
 };
+/** The room a coupling leaves beside the end of a rule. */
+export const RULE_SIDE = 4;
 /** The column of units and readouts right of the rulers. */
 export const READOUTS = {
   /** Its left edge. */

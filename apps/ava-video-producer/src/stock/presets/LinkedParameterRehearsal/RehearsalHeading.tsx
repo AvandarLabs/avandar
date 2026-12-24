@@ -1,8 +1,9 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
+import { NAME, NAME_ROOM } from "./getRulePlaceFromOutput";
 import { HEADINGS } from "./rehearsalLayout.constants";
 import { RehearsalRule } from "./RehearsalRule";
+import type { RulePlace } from "./getRulePlaceFromOutput";
 import type { LanePath } from "./RehearsalReadout";
 import type { ReactNode } from "react";
 
@@ -11,8 +12,7 @@ export type RowRule = {
   outputId: string;
   index: number;
   text: string;
-  /** Under the ruler, or undefined for right under the heading. */
-  longRuleDy: number | undefined;
+  place: RulePlace;
 };
 
 type Props = {
@@ -22,13 +22,6 @@ type Props = {
   /** Undefined for the source, and where rules are hidden. */
   rule: RowRule | undefined;
 };
-
-/** It starts over the ruler and stays in its row. */
-const FIRST_BASELINE = -14;
-const NAME = { ...HEADINGS, fontSize: 14, maxLines: 3 } as const;
-const NAME_BOTTOM = 25.4;
-/** From a heading's last baseline to its rule. */
-const RULE_STEP = 17;
 
 /** What a ruler stands for and the rule it follows. */
 export function RehearsalHeading({
@@ -43,28 +36,15 @@ export function RehearsalHeading({
       slotId: [...lane, "label"].join("."),
       fieldPath: [...lane, "label"],
     },
-    y: y + FIRST_BASELINE,
-    bottom: y + NAME_BOTTOM,
+    x: HEADINGS.x,
+    y: y + NAME_ROOM.y,
+    bottom: y + NAME_ROOM.bottom,
     ...NAME,
   });
-  const nameEnd =
-    y + FIRST_BASELINE + (name === undefined ? 0 : getLastBaselineRise(name));
   return (
     <>
       <PaintedFitText fitted={name} />
-      {rule ? (
-        <RehearsalRule
-          outputId={rule.outputId}
-          index={rule.index}
-          text={rule.text}
-          y={
-            rule.longRuleDy === undefined
-              ? nameEnd + RULE_STEP
-              : y + rule.longRuleDy
-          }
-          isLong={rule.longRuleDy !== undefined}
-        />
-      ) : undefined}
+      {rule ? <RehearsalRule {...rule} y={y + rule.place.dy} /> : undefined}
     </>
   );
 }

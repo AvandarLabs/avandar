@@ -25,7 +25,6 @@ RULE_LAYOUT_INPUTS.forEach(({ name, input }) => {
   _assertRenderedGeometryInputTheCompleteAuthoredRuleMustBe({ input, name });
   test(`hiding rules leaves every other rendered element unchanged: ${name}`, () => {
     const visible = render({ frame: 150, input: input });
-    // A rule stands on its own ground, which goes with it.
     const rules = [...visible.matchAll(/<g data-rule="[^"]*">.*?<\/g>/g)];
     assert.equal(rules.length, input.outputs.length);
     const withoutRules = rules.reduce((markup, [element]) => {
@@ -33,7 +32,10 @@ RULE_LAYOUT_INPUTS.forEach(({ name, input }) => {
     }, visible);
     assert.equal(
       render({ frame: 150, input: { ...input, showRules: false } }),
-      withoutRules,
+      // A coupling is whole where no rule passes it.
+      withoutRules.replaceAll(/<g data-coupling-id=.*?<\/g>/g, (coupling) => {
+        return coupling.replaceAll(/ V[\d.]+ M[\d.]+ [\d.]+(?= V)/g, "");
+      }),
     );
   });
 });
