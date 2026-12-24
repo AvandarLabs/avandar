@@ -31,6 +31,7 @@
     "test:pipeline-server": "pnpm --filter @avandar/pipeline-server test",
     "test:job-server": "pnpm --filter @avandar/job-server test",
     "test:review-skills": "bash agent-skills/tests/review-skills/run-tests.sh",
+    "test:video-capture": "node --test agent-skills/public-skills/skills/video-capture/scripts/tests/*.test.mjs",
     "test:frontend": "node scripts/test-runners/runFrontendTests.ts",
     "test:executed": "vitest run --config vitest.executed.config.ts",
     "test:hooks": "pnpm --filter @avandar/hooks test",
