@@ -8,12 +8,13 @@ import {
   type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { PLACED_CASES } from "./cargoCases";
-import { LABEL_INPUTS } from "./cargoInputs";
+import { INPUTS, LABEL_INPUTS } from "./cargoInputs";
 import {
   getInkByData,
   getReceiverBox,
   getWordsBox,
   readFrame,
+  themeNames,
   type CargoFrame,
 } from "./cargoStage";
 import type { Input } from "../AidCargoModeHandoff.schema";
@@ -130,7 +131,21 @@ function _assertCarriersNamed({
   });
 }
 
-/** The receiving label is right over the person who receives the load. */
+/** How much of the width of some words is over a thing, however far above. */
+function _getWidthOver({
+  words,
+  thing,
+}: Readonly<{ words: Box; thing: Box }>): number {
+  const left = Math.max(words.left, thing.left);
+  const right = Math.min(words.right, thing.right);
+  return Math.max(0, right - left);
+}
+
+/**
+ * The receiving label is right over the person who receives the load, both
+ * ways: the person is under the words, and the words are not over the last
+ * carrier instead.
+ */
 function _assertReceiverNamed({
   drawn,
   label,
@@ -138,8 +153,26 @@ function _assertReceiverNamed({
 }: Readonly<{ drawn: CargoFrame; label: string; at: string }>): void {
   const receiver = getReceiverBox(drawn);
   const words = getWordsBox({ texts: drawn.texts, label });
-  const isOver = words.left < receiver.right && words.right > receiver.left;
-  assert.ok(isOver, `the receiving label is beside the receiver ${at}`);
+  const last = drawn.carriers[drawn.carriers.length - 1].box;
+  const [overReceiver, overCarrier] = [receiver, last].map((thing) => {
+    return _getWidthOver({ words, thing });
+  });
+  const narrower = Math.min(
+    words.right - words.left,
+    receiver.right - receiver.left,
+  );
+  const share = overReceiver / narrower;
+  assert.ok(share >= 0.9, `${share} of the receiver is under its label ${at}`);
+  assert.ok(
+    overCarrier < overReceiver,
+    `the receiving label is ${overCarrier} over the last carrier ${at}`,
+  );
+  const middle = (words.left + words.right) / 2;
+  const beside = middle - (receiver.left + receiver.right) / 2;
+  assert.ok(
+    Math.abs(beside) <= 20,
+    `the receiving label is ${beside} off ${at}`,
+  );
   const gap = receiver.top - words.bottom;
   assert.ok(gap >= 4 && gap <= 48, `the receiving label is ${gap} off ${at}`);
 }
@@ -167,26 +200,40 @@ PLACED_CASES.forEach(({ name, themeName, input }) => {
   });
 });
 
-test("labels of any length stay whole", () => {
+/** The lines that the receiving label is painted in. */
+function _getReceivingLines({
+  themeName,
+  input,
+}: Readonly<{ themeName?: string; input: Input }>): string[] {
+  const { texts } = readFrame({ frame: 150, themeName, input });
+  const text = texts.find(({ label }) => {
+    return label === input.receivingLabel;
+  });
+  assert.ok(text, "the receiving label is not on screen");
+  return text.lines.map((line) => {
+    return line.text ?? "";
+  });
+}
+
+test("labels of any length lose no letter", () => {
   Object.entries(LABEL_INPUTS).forEach(([name, input]) => {
-    const { texts } = readFrame({ frame: 150, input });
-    const drawn = texts
-      .find(({ label }) => {
-        return label === input.receivingLabel;
-      })!
-      .lines.map(({ text }) => {
-        return text;
-      });
-    const words = input.receivingLabel.split(" ");
-    assert.equal(drawn.join("").replaceAll(" ", ""), words.join(""), name);
-    // A word is only broken when it is wider than the widest room there is.
-    if (
-      words.every((word) => {
-        return word.length <= 12;
-      })
-    ) {
-      const lines = drawn.join(" ").split(/\s+/);
-      assert.deepEqual(lines, words, name);
-    }
+    const letters = _getReceivingLines({ input }).join("");
+    assert.equal(
+      letters.replaceAll(" ", ""),
+      input.receivingLabel.replaceAll(" ", ""),
+      name,
+    );
+  });
+});
+
+themeNames.forEach((themeName) => {
+  test(`words of a usual length are never broken: ${themeName}`, () => {
+    ["default", "whole words"].forEach((name) => {
+      const input = INPUTS[name];
+      const words = _getReceivingLines({ themeName, input })
+        .join(" ")
+        .split(/\s+/);
+      assert.deepEqual(words, input.receivingLabel.split(" "), name);
+    });
   });
 });

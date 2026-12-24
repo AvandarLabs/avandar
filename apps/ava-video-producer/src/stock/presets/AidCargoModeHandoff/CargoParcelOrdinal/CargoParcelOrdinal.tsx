@@ -1,5 +1,7 @@
 import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useCargoFaces } from "../cargoLook/useCargoFaces";
+import { useNumberColor } from "../cargoLook/useNumberColor";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -26,6 +28,8 @@ export function CargoParcelOrdinal({
 }: Readonly<Props>): ReactNode {
   const { text, color } = GraphicThemeHooks.useGraphicTokens();
   const { fontFamily, fontWeight, fontSize, fontId } = text.graphic.value;
+  const { surface } = useCargoFaces();
+  const fill = useNumberColor({ color: color.text, grounds: [surface] });
   return (
     <MeasuredSvgText
       role="value"
@@ -42,7 +46,7 @@ export function CargoParcelOrdinal({
         fontFamily={fontFamily}
         fontWeight={fontWeight}
         fontSize={fontId === "arial" ? Math.min(fontSize, LARGEST) : fontSize}
-        fill={color.text}
+        fill={fill}
         textAnchor="middle"
       >
         {index + 1}

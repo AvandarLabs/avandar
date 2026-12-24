@@ -63,6 +63,11 @@ const STAGE = makePresetStage<Input>({
       name: "thinnest-lines",
       semantic: { stroke: { scale: 0.25 } },
     }),
+    // Cards of the other brightness than the ground and the words on it.
+    makeClassicTheme({
+      name: "light-cards",
+      semantic: { color: { surface: "#eef2f5" } },
+    }),
     // Past the tempo's own range, where nothing may get out of order.
     makeClassicTheme({
       name: "tempo-0.5",
@@ -172,8 +177,8 @@ function _getGroups({
   });
 }
 
-function _readFrame(options: Readonly<StageOptions<Input>>): CargoFrame {
-  const markup = draw(options);
+/** Finds everything that moves in the markup of one frame. */
+export function getCargoFrameFromMarkup(markup: string): CargoFrame {
   const ink = getPaintedInkFromMarkup(markup);
   const parcels = _getGroups({ markup, name: "data-parcel" });
   const carriers = _getGroups({ markup, name: "data-carrier" });
@@ -223,7 +228,8 @@ export function readFrame(options: Readonly<StageOptions<Input>>): CargoFrame {
   if (_clip.input !== input || _clip.themeName !== themeName) {
     _clip = { input, themeName, frames: new Map() };
   }
-  const drawn = _clip.frames.get(frame) ?? _readFrame(options);
+  const drawn =
+    _clip.frames.get(frame) ?? getCargoFrameFromMarkup(draw(options));
   _clip.frames.set(frame, drawn);
   return drawn;
 }

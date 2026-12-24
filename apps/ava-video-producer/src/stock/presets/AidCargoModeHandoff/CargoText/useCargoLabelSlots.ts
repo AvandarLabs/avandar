@@ -6,6 +6,7 @@ import {
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCargoLayoutFromRoom } from "./getCargoLayoutFromRoom";
+import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { CargoLabelRoom, CargoLabelSize } from "./cargoLabel.types";
 
@@ -16,7 +17,15 @@ type Options = Readonly<{
    * The last one is used when none has room for whole words.
    */
   places: ReadonlyArray<readonly CargoLabelRoom[]>;
+  /**
+   * Whether letters move closer than the theme sets them before a word is
+   * broken.
+   */
+  canTighten?: boolean;
 }>;
+
+/** What is left of the theme's letter spacing, from most of it to none. */
+const TIGHTER = [0.8, 0.6, 0.4, 0.2, 0];
 
 /** From the theme's size down to the usual one, or only a smaller one. */
 function _getSizes({
@@ -32,6 +41,24 @@ function _getSizes({
   return grown.length > 0 ? grown : [allowed[0] ?? FIT_TEXT_SIZES[0]];
 }
 
+/** The theme's type style, and the same with letters closer and closer. */
+function _getRoles({
+  role,
+  canTighten,
+}: Readonly<{
+  role: ResolvedTypeStyle;
+  canTighten: boolean;
+}>): ResolvedTypeStyle[] {
+  const { letterSpacing = 0 } = role;
+  const shares = canTighten && letterSpacing > 0 ? TIGHTER : [];
+  return [
+    role,
+    ...shares.map((share) => {
+      return { ...role, letterSpacing: share * letterSpacing };
+    }),
+  ];
+}
+
 /**
  * What to measure and paint for some labels that belong together, all at one
  * type size: the theme's size for them, as far as every one of them has the
@@ -41,18 +68,23 @@ function _getSizes({
 export function useCargoLabelSlots({
   size: { step, usual },
   places,
+  canTighten = false,
 }: Options): WrappedTextSlot[] {
-  const { data: role } = GraphicThemeHooks.useGraphicTokens().text.graphic;
+  const { data } = GraphicThemeHooks.useGraphicTokens().text.graphic;
   const themeSize = GraphicThemeHooks.useGraphicFontSize(step);
   const item = useTextFitCollector()?.item ?? "stock-graphic";
-  const attempts = _getSizes({ themeSize, usual }).flatMap((fontSize) => {
-    return places.map((rooms) => {
-      return rooms.map((room) => {
-        return { room, fontSize, role, item };
+  const [attempts, ...tighter] = _getRoles({ role: data, canTighten }).map(
+    (role) => {
+      return _getSizes({ themeSize, usual }).flatMap((fontSize) => {
+        return places.map((rooms) => {
+          return rooms.map((room) => {
+            return { room, fontSize, role, item };
+          });
+        });
       });
-    });
-  });
-  const roomy = attempts.find((labels) => {
+    },
+  );
+  const roomy = [attempts, ...tighter].flat().find((labels) => {
     return labels.every((label) => {
       return getCargoLayoutFromRoom(label).isRoomy;
     });

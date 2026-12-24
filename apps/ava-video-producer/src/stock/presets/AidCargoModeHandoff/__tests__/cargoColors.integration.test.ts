@@ -6,23 +6,26 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeScope } from "../../../../videoTheme/VideoThemeScope/VideoThemeScope";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
-import {
-  getPaintedInkFromMarkup,
-  type Ink,
-} from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { getClearColor } from "../cargoLook/getClearColor";
 import { getOpaqueColor } from "../cargoLook/getOpaqueColor";
 import { INPUTS } from "./cargoInputs";
 import {
   BUILT_IN_THEMES,
+  getCargoFrameFromMarkup,
   getInkByData,
   getTheme,
   readFrame,
+  type CargoFrame,
 } from "./cargoStage";
+import { getNumbersOnParcels } from "./getNumbersOnParcels";
+import type { Ink } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 
 type Colors = Readonly<Record<string, unknown>>;
 
 /** The contrast from which WCAG 2 calls a shape that means something clear. */
 const CLEAR = 3;
+/** The same for text. */
+const READABLE = 4.5;
 const HIDDEN = "#ffffff00";
 const [GROUND, SURFACE] = ["#0b1219", "#101e28"];
 
@@ -70,6 +73,21 @@ const THEMES: ReadonlyArray<
     behind: ["#ffffff", "#000000"],
   },
   {
+    name: "light cards",
+    color: { surface: "#eef2f5" },
+    behind: [GROUND, "#eef2f5"],
+  },
+  {
+    name: "white words on white cards",
+    color: { surface: "#ffffff", text: "#ffffff" },
+    behind: [GROUND, "#ffffff"],
+  },
+  {
+    name: "cards in a middle grey",
+    color: { surface: "#777777" },
+    behind: [GROUND, "#777777"],
+  },
+  {
     name: "a ground painted in another color",
     color: { groundFill: "#728794" },
     behind: ["#728794", SURFACE],
@@ -82,10 +100,10 @@ const THEMES: ReadonlyArray<
 ];
 
 /** One frame as a film shows it, with the theme's own accent. */
-function _drawInk({
+function _drawFrame({
   frame,
   color,
-}: Readonly<{ frame: number; color: Colors }>): Ink[] {
+}: Readonly<{ frame: number; color: Colors }>): CargoFrame {
   const markup = renderToStaticMarkup(
     createElement(VideoThemeScope, {
       patches: [{ other: { video: { semantic: { color } } } }],
@@ -97,7 +115,10 @@ function _drawInk({
       }),
     }),
   );
-  return getPaintedInkFromMarkup(markup);
+  // Every text without a name of its own would be read as the whole graphic's.
+  return getCargoFrameFromMarkup(
+    markup.replace(/(<svg[^>]*) aria-label="[^"]*"/, "$1"),
+  );
 }
 
 /** What holds parcels, or tells where they go, on some frame. */
@@ -156,7 +177,7 @@ THEMES.forEach(({ name: themeName, color, behind }) => {
   test(`what holds a parcel can be seen: ${themeName}`, () => {
     const inkByFrame = new Map(
       [24, 48, 100, 150].map((frame) => {
-        return [frame, _drawInk({ frame, color })];
+        return [frame, _drawFrame({ frame, color }).ink];
       }),
     );
     const lost = HOLDERS.flatMap(({ part, frame, name }) => {
@@ -173,18 +194,61 @@ THEMES.forEach(({ name: themeName, color, behind }) => {
   });
 });
 
+THEMES.forEach(({ name: themeName, color, behind }) => {
+  test(`every number can be read: ${themeName}`, () => {
+    const { surface = SURFACE } = color;
+    const grounds = behind.filter((painted) => {
+      return painted !== surface;
+    });
+    const faint = [24, 48, 100, 150].flatMap((frame) => {
+      const drawn = _drawFrame({ frame, color });
+      const legend = drawn.texts.filter(({ label, top }) => {
+        return /^\d$/.test(label) && top >= 420;
+      });
+      assert.equal(legend.length, drawn.parcels.length);
+      return [
+        ...getNumbersOnParcels(drawn).map(({ id, face, contrast }) => {
+          assert.equal(face.color, surface, `the face of ${id} on f${frame}`);
+          return { name: `on ${id}`, contrast };
+        }),
+        ...legend.map(({ label, attributes: { fill } }) => {
+          const contrasts = grounds.map((ground) => {
+            return getPaintedContrast({ fill, opacity: 1, ground });
+          });
+          return { name: `${label} below`, contrast: Math.min(...contrasts) };
+        }),
+      ].flatMap(({ name, contrast }) => {
+        return contrast >= READABLE
+          ? []
+          : `${name} on f${frame}: ${contrast.toFixed(2)}`;
+      });
+    });
+    assert.deepEqual(faint, []);
+  });
+});
+
+test("the most clear color is taken where none is clear enough", () => {
+  const color = getClearColor({
+    candidates: ["#000000", "#808080", "#ffffff"],
+    grounds: ["#000000", "#ffffff"],
+    least: CLEAR * 2,
+  });
+  assert.equal(color, "#808080");
+});
+
 BUILT_IN_THEMES.forEach((themeName) => {
   test(`a color that can be seen stays as the theme has it: ${themeName}`, () => {
-    const { inactive, surface, ground } = getTheme(themeName).semantic.color;
+    const { inactive, surface, ground, text } =
+      getTheme(themeName).semantic.color;
     const face = getOpaqueColor({ color: surface, behind: ground });
     [48, 100].forEach((frame) => {
-      const { equipment } = readFrame({
-        frame,
-        themeName,
-        input: INPUTS["full load"],
+      const input = INPUTS["full load"];
+      const drawn = readFrame({ frame, themeName, input });
+      getNumbersOnParcels(drawn).forEach(({ id, color }) => {
+        assert.equal(color, text, `the number on ${id}`);
       });
       const colors = new Set(
-        equipment.map(({ color }) => {
+        drawn.equipment.map(({ color }) => {
           return color;
         }),
       );

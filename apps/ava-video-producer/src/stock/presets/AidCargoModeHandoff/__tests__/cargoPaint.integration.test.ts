@@ -4,11 +4,9 @@ import test from "node:test";
 import { propEq } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { assertFollowsSentinelTheme } from "../../PrivateCaseConversation/__tests__/assertFollowsSentinelTheme";
-import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
 import {
   getDistance,
   isInside,
-  type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { INPUTS } from "./cargoInputs";
 import {
@@ -20,10 +18,7 @@ import {
   readFrame,
   themeNames,
 } from "./cargoStage";
-
-function _getArea({ left, right, top, bottom }: Readonly<Box>): number {
-  return (right - left) * (bottom - top);
-}
+import { getNumbersOnParcels } from "./getNumbersOnParcels";
 
 /** The least contrast of a number on its parcel. */
 const READABLE = 4.5;
@@ -34,27 +29,9 @@ themeNames.forEach((themeName) => {
     // In front of the carriers, on the cart and on a deck.
     [48, 100, 150].forEach((frame) => {
       const drawn = readFrame({ frame, themeName, input });
-      const numbers = drawn.texts.filter(({ label, top }) => {
-        return /^\d$/.test(label) && top < 420;
-      });
-      assert.equal(numbers.length, input.parcels.length);
-      drawn.parcels.forEach(({ id }, index) => {
-        const own = getInkByData({
-          ink: drawn.ink,
-          name: "data-parcel",
-          value: id,
-        });
-        const face = own.reduce((largest, part) => {
-          return _getArea(part) > _getArea(largest) ? part : largest;
-        });
+      getNumbersOnParcels(drawn).forEach(({ id, face, contrast }) => {
         assert.equal(toRgba(face.color).a, 1, `${id} lets something through`);
         assert.equal(face.opacity, 1, `${id} lets something through`);
-        const { fill } = numbers[index].attributes;
-        const contrast = getPaintedContrast({
-          fill,
-          opacity: 1,
-          ground: face.color,
-        });
         assert.ok(contrast >= READABLE, `${contrast} of ${id} on f${frame}`);
       });
     });
