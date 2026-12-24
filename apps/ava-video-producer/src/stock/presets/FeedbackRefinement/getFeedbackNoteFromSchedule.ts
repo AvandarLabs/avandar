@@ -55,15 +55,6 @@ function _getTrailPoint({
   return { x: x * width, y: y * height };
 }
 
-type GetFeedbackNoteFromScheduleOptions = {
-  frame: number;
-  round: number;
-  cardX: number;
-  hasTrail: boolean;
-  schedule: FeedbackSchedule;
-  motion: VideoMotion;
-};
-
 type Options = {
   frame: number;
   round: number;
@@ -73,25 +64,13 @@ type Options = {
   motion: VideoMotion;
 };
 
-/** The note on its card, from just before the review until the card is back. */
-function _getAttachedNote({
-  frame,
-  round,
-  cardX,
-  schedule: { trips, noteFrames },
-  motion,
-}: Readonly<Options>): FeedbackNotePose {
-  const { review } = trips[round];
+/** The whole note on its card, from the review until the card is back. */
+function _getAttachedNote(cardX: number): FeedbackNotePose {
   return {
     x: cardX + ATTACHED.dx,
     y: ATTACHED.y,
     width: ATTACHED.width,
-    opacity: getSteadyProgress({
-      frame,
-      from: review - noteFrames,
-      to: review,
-      easing: motion.reveal.easing,
-    }),
+    opacity: 1,
     isAttached: true,
     archived: 0,
   };
@@ -146,20 +125,21 @@ function _getArchivedNote({
 }
 
 /**
- * Finds a round's note, or undefined while it is not there. It fades in
- * where it hangs from the card, comes back with it, and then goes to its own
- * slot or fades out.
+ * Finds a round's note, or undefined while it is not there. The
+ * reviewer gives it on the frame the card reaches them, so it stands there at
+ * once. It comes back with the card, and then goes to its own slot or fades
+ * out.
  */
 export function getFeedbackNoteFromSchedule(
   options: Readonly<Options>,
 ): FeedbackNotePose | undefined {
-  const { frame, round, hasTrail, schedule } = options;
+  const { frame, round, cardX, hasTrail, schedule } = options;
   const { review, commit } = schedule.trips[round];
-  if (frame <= review - schedule.noteFrames) {
+  if (frame < review) {
     return undefined;
   }
   if (frame < commit) {
-    return _getAttachedNote(options);
+    return _getAttachedNote(cardX);
   }
   return hasTrail ? _getArchivedNote(options) : _getDismissedNote(options);
 }

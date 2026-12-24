@@ -5,7 +5,7 @@ import type { Input } from "./FeedbackRefinement.schema";
 export type FeedbackTrip = {
   /** The last frame the card rests at the author. */
   start: number;
-  /** The frame it reaches the reviewer and its note is readable. */
+  /** The frame it reaches the reviewer, on which its note is there. */
   review: number;
   /** The frame it is back, on which the whole copy changes. */
   commit: number;
@@ -18,8 +18,6 @@ export type FeedbackSchedule = {
   done: number;
   /** The frame the closing caption is fully readable. */
   captionReadable: number;
-  /** How long a note takes to appear before its review. */
-  noteFrames: number;
   /** How long a note takes from the card to its slot in the trail. */
   archiveFrames: number;
   /** How long a note takes to fade once the card is back, without a trail. */
@@ -37,7 +35,7 @@ const DOUBLE = {
   done: 144,
 };
 /** The longest each answer to a contact may take. */
-const MOST_FRAMES = { note: 12, archive: 12, dismiss: 6, caption: 12 };
+const MOST_FRAMES = { archive: 12, dismiss: 6, caption: 12 };
 /** How long a returned note takes to its slot before the theme scales it. */
 const ARCHIVE_FRAMES = 12;
 
@@ -56,7 +54,6 @@ export function getFeedbackSchedule({
   return {
     ...cues,
     captionReadable: cues.done + MOST_FRAMES.caption,
-    noteFrames: Math.min(motion.whip, MOST_FRAMES.note),
     archiveFrames: Math.min(motion.scale(ARCHIVE_FRAMES), MOST_FRAMES.archive),
     dismissFrames: Math.min(motion.chip, MOST_FRAMES.dismiss),
   };

@@ -17,14 +17,14 @@ type Props = GraphicProps & {
 };
 
 /** The study fades in from its first cue and stands before the card leaves. */
-const INTRO = { cue: 12, frames: 20 };
+const INTRO = { cue: 12, frames: 16, mostFrames: 20 };
 
 function useIntroOpacity(frame: number): number {
   const { scale, reveal } = GraphicThemeHooks.useGraphicMotion();
   return getSteadyProgress({
     frame,
     from: INTRO.cue,
-    to: INTRO.cue + Math.min(scale(INTRO.frames), INTRO.frames),
+    to: INTRO.cue + Math.min(scale(INTRO.frames), INTRO.mostFrames),
     easing: reveal.easing,
   });
 }

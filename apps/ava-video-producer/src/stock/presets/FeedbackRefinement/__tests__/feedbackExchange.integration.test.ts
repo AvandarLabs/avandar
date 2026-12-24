@@ -96,7 +96,7 @@ test("the card touches each station on its cue and never backs up", () => {
   });
 });
 
-test("a note is readable at the review and stays on the card until it is back", () => {
+test("a note is not there before the review, stands on it, and stays on the card until it is back", () => {
   _forEachExchange({
     exchanges: [single, twoRounds],
     check: ({ input, themeName }) => {
@@ -111,8 +111,13 @@ test("a note is readable at the review and stays on the card until it is back", 
             };
           };
           const where = `${themeName} round ${round}`;
-          assert.equal(read(start).note, undefined, where);
-          assert.equal(read(review - 13).note, undefined, where);
+          getQuarterFrames({ from: start, to: review - 0.25 }).forEach(
+            (frame) => {
+              const { note, hasTether } = read(frame);
+              assert.equal(note, undefined, `${where} f${frame}`);
+              assert.ok(!hasTether, `${where} f${frame}`);
+            },
+          );
           getQuarterFrames({ from: review, to: commit - 0.25 }).forEach(
             (frame) => {
               const { note, hasTether, x } = read(frame);
