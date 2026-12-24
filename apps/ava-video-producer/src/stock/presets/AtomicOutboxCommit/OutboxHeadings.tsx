@@ -1,5 +1,5 @@
-import { PickerLabel } from "../GroupedValuePicker/PickerLabel";
-import { usePickerType } from "../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { OUTBOX_CARD, OUTBOX_LEFT } from "./outboxLayout.constants";
 import type { Input } from "./AtomicOutboxCommit.schema";
 import type { ReactNode } from "react";
@@ -20,20 +20,20 @@ export function OutboxHeadings({
   const recordRoom = { ...RECORD, text: recordLabel };
   const localRoom = { ...HALF, x: OUTBOX_LEFT.local, text: local };
   const outboxRoom = { ...HALF, x: OUTBOX_LEFT.journal, text: outbox };
-  const contextType = usePickerType({ step: "xl", rooms: [contextRoom] });
-  const recordType = usePickerType({ step: "md", rooms: [recordRoom] });
-  const halfType = usePickerType({
+  const contextType = useRoomyType({ step: "xl", rooms: [contextRoom] });
+  const recordType = useRoomyType({ step: "md", rooms: [recordRoom] });
+  const halfType = useRoomyType({
     step: "md",
     rooms: [localRoom, outboxRoom],
   });
   return (
     <>
-      <PickerLabel
+      <RoomyLabel
         {...contextRoom}
         type={contextType}
         fit={{ slotId: "copy.context", fieldPath: ["copy", "context"] }}
       />
-      <PickerLabel
+      <RoomyLabel
         {...recordRoom}
         type={recordType}
         fit={{
@@ -41,12 +41,12 @@ export function OutboxHeadings({
           fieldPath: ["change", "recordLabel"],
         }}
       />
-      <PickerLabel
+      <RoomyLabel
         {...localRoom}
         type={halfType}
         fit={{ slotId: "labels.local", fieldPath: ["labels", "local"] }}
       />
-      <PickerLabel
+      <RoomyLabel
         {...outboxRoom}
         type={halfType}
         fit={{ slotId: "labels.outbox", fieldPath: ["labels", "outbox"] }}

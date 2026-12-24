@@ -1,5 +1,5 @@
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { OUTBOX_CARD } from "../outboxLayout.constants";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { OutboxSide } from "../outboxLayout.constants";
@@ -23,9 +23,9 @@ export function OutboxDraftCaption({
     width: OUTBOX_CARD.wordsWidth,
     maxLines: 3,
   };
-  const type = usePickerType({ step: "3xs", rooms: [room] });
+  const type = useRoomyType({ step: "3xs", rooms: [room] });
   return (
-    <PickerLabel
+    <RoomyLabel
       {...room}
       x={box.left + OUTBOX_CARD.inset}
       type={type}

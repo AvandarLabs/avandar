@@ -1,10 +1,10 @@
 import { prop } from "@avandar/utils";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PICKER_BAY } from "../getPickerGroupsFromInput";
 import { PICKER_CUES } from "../pickerCues.constants";
 import { PickerModeGroupsLabels } from "../PickerModeGroupsLabels/PickerModeGroupsLabels";
-import { usePickerStroke } from "../usePickerStroke";
 import { PickerBayMarks } from "./PickerBayMarks";
 import type { PickerBoard } from "../getPickerBoardFromInput";
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";
@@ -41,8 +41,8 @@ export function PickerFrequencyBay(props: Readonly<Props>): ReactNode {
   const { frame, accent, group, contacts } = props;
   const { color, corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const edge = usePickerStroke("hairline");
-  const emphasis = usePickerStroke("emphasis");
+  const edge = useCappedStroke("hairline");
+  const emphasis = useCappedStroke("emphasis");
   const radius = scales.corner(corner.chip);
   const { x, y, height } = group;
   const { width } = PICKER_BAY;

@@ -1,5 +1,5 @@
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
@@ -29,7 +29,7 @@ export function HumanWords({
     const place = { y: top + ROOM.y, bottom: top + ROOM.bottom };
     return { field, x, room: { ...ROOM, ...place, text: record[field] } };
   });
-  const type = usePickerType({
+  const type = useRoomyType({
     step: "3xs",
     rooms: words.map(({ room }) => {
       return room;
@@ -39,7 +39,7 @@ export function HumanWords({
     const slotId = `records.${index}.${field}`;
     const fieldPath = ["records", index, field];
     return (
-      <PickerLabel
+      <RoomyLabel
         key={field}
         {...room}
         {...{ x, type }}

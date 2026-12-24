@@ -1,13 +1,13 @@
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PickerFadeIn } from "../../GroupedValuePicker/PickerFadeIn";
 import { REFRESH_CUES } from "../refreshCues.constants";
 import {
   REFRESH_CASE,
   REFRESH_RAIL,
   REFRESH_ROW,
 } from "../refreshLayout.constants";
-import { getRefreshStepCue } from "./getRefreshStepCue";
 import type { RefreshKind, RefreshStep } from "../getRefreshPlanFromInput";
 import type { ReactNode } from "react";
 
@@ -51,11 +51,11 @@ export function RefreshPlanMark({
   const needed = APPEAR.frames;
   const y = REFRESH_ROW.top + index * REFRESH_ROW.pitch + Y;
   return (
-    <PickerFadeIn
+    <CueFadeIn
       data-planned={kind}
       transform={`translate(${X} ${y})`}
       frame={frame}
-      cue={getRefreshStepCue({ cue, end, index, numSteps, needed, stagger })}
+      cue={getStepCue({ cue, end, index, numSteps, needed, stagger })}
       last={end}
       step="reveal"
     >
@@ -66,6 +66,6 @@ export function RefreshPlanMark({
         strokeOpacity={kind === "same" ? alpha.guide : undefined}
         strokeWidth={Math.min(scales.stroke(stroke.default), HEAVIEST)}
       />
-    </PickerFadeIn>
+    </CueFadeIn>
   );
 }

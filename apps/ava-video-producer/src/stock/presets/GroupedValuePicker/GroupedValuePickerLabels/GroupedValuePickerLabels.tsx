@@ -1,10 +1,13 @@
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { getPickerSelectLabel } from "../getPickerSelectLabel";
 import { PICKER_CUES } from "../pickerCues.constants";
-import { PickerFadeIn } from "../PickerFadeIn";
-import { PickerLabel } from "../PickerLabel";
-import { usePickerType } from "../usePickerType";
+import type {
+  LabelRoom,
+  RoomyType,
+} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { TextFitHint } from "../../../textFit/textFit.types";
-import type { PickerRoom, PickerType } from "../getPickerLabelLayout";
 import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -22,8 +25,8 @@ const RULE = { x: 48, y: 120, bottom: 150, width: 390, maxLines: 2 };
 const POLICY = { x: 490, y: 120, bottom: 150, width: 422, maxLines: 2 };
 
 type HeaderLabel = {
-  room: PickerRoom & { x: number };
-  type: PickerType;
+  room: LabelRoom & { x: number };
+  type: RoomyType;
   fit: TextFitHint;
 };
 
@@ -36,9 +39,9 @@ function useHeaderLabels(input: Readonly<Input>): HeaderLabel[] {
     ...POLICY,
     text: getPickerSelectLabel({ input, path: "nullPolicy" }),
   };
-  const entityType = usePickerType({ step: "xl", rooms: [entity] });
-  const fieldType = usePickerType({ step: "md", rooms: [field] });
-  const ruleType = usePickerType({ step: "xs", rooms: [rule, policy] });
+  const entityType = useRoomyType({ step: "xl", rooms: [entity] });
+  const fieldType = useRoomyType({ step: "md", rooms: [field] });
+  const ruleType = useRoomyType({ step: "xs", rooms: [rule, policy] });
   return [
     { room: entity, type: entityType, fieldPath: ["labels", "entity"] },
     { room: field, type: fieldType, fieldPath: ["labels", "field"] },
@@ -55,15 +58,15 @@ export function GroupedValuePickerLabels({
   frame,
 }: Readonly<Props>): ReactNode {
   return (
-    <PickerFadeIn
+    <CueFadeIn
       frame={frame}
       cue={PICKER_CUES.opening}
       last={PICKER_CUES.openingEnd}
       step="reveal"
     >
       {useHeaderLabels(input).map(({ room, type, fit }) => {
-        return <PickerLabel key={fit.slotId} {...room} {...{ type, fit }} />;
+        return <RoomyLabel key={fit.slotId} {...room} {...{ type, fit }} />;
       })}
-    </PickerFadeIn>
+    </CueFadeIn>
   );
 }

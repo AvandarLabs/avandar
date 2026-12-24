@@ -1,6 +1,6 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePickerStroke } from "../../GroupedValuePicker/usePickerStroke";
 import { REFRESH_CASE, REFRESH_ROW } from "../refreshLayout.constants";
 import { RefreshPencil } from "../RefreshPencil";
 import { HumanOwnedRecordFields } from "./HumanOwnedRecordFields";
@@ -32,7 +32,7 @@ export function RefreshCase({
 }: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const strokeWidth = usePickerStroke("hairline");
+  const strokeWidth = useCappedStroke("hairline");
   const { record, index, source, kind } = step;
   const top = REFRESH_ROW.top + index * REFRESH_ROW.pitch;
   const label = (isApplied ? source?.label : undefined) ?? record.label;

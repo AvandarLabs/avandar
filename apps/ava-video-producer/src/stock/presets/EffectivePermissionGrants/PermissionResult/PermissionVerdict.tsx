@@ -1,5 +1,5 @@
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { PERMISSION_CUES } from "../permissionCues.constants";
 import {
   getPermissionLineY,
@@ -31,9 +31,9 @@ export function PermissionVerdict({
     maxLines: ROOM.maxLines,
     text: labels[verdict],
   };
-  const type = usePickerType({ step: "xl", rooms: [room] });
+  const type = useRoomyType({ step: "xl", rooms: [room] });
   return frame < PERMISSION_CUES.verdict ? null : (
-    <PickerLabel
+    <RoomyLabel
       {...room}
       type={type}
       fit={{ slotId: `labels.${verdict}`, fieldPath: ["labels", verdict] }}

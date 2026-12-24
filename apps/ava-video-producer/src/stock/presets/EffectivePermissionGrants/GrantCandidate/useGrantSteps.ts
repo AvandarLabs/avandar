@@ -1,6 +1,6 @@
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
+import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerCueProgress } from "../../GroupedValuePicker/getPickerCueProgress";
-import { getRefreshStepCue } from "../../StatePreservingSourceRefresh/RefreshPlan/getRefreshStepCue";
 import { PERMISSION_CUES } from "../permissionCues.constants";
 import {
   getPermissionLineY,
@@ -38,7 +38,7 @@ function useGrantCues({
 }: Readonly<{ index: number; numSteps: number }>) {
   const { scaleStagger } = GraphicThemeHooks.useGraphicMotion();
   const getCue = (step: keyof typeof SPREAD): number => {
-    return getRefreshStepCue({
+    return getStepCue({
       cue: PERMISSION_CUES[step],
       end: PERMISSION_CUES[`${step}End`],
       index,
@@ -67,7 +67,7 @@ export function useGrantSteps({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const numSteps = plan.grants.length;
   const { enter, rise, judge } = useGrantCues({ index, numSteps });
-  const height = getPickerCueProgress({
+  const height = getCueProgress({
     frame,
     cue: rise,
     frames: motion.scale(FRAMES.rise),
@@ -84,7 +84,7 @@ export function useGrantSteps({
       frame >= Math.min(judge + motion.press.duration, judgeEnd),
     y: lowest + (getPermissionLineY(grant.role) - lowest) * height,
     hiding: isHidden
-      ? getPickerCueProgress({
+      ? getCueProgress({
           frame,
           cue: trace,
           frames: motion.scale(FRAMES.hide),

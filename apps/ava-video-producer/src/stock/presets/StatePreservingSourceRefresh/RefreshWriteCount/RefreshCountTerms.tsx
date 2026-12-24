@@ -1,5 +1,5 @@
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import type { RefreshStep } from "../getRefreshPlanFromInput";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
@@ -27,7 +27,7 @@ export function RefreshCountTerms({ input, plan }: Readonly<Props>): ReactNode {
     const text = `${count} ${input.labels[label]}`;
     return count > 0 ? [{ label, room: { ...ROOM, text } }] : [];
   });
-  const type = usePickerType({
+  const type = useRoomyType({
     step: "3xs",
     rooms: terms.map(({ room }) => {
       return room;
@@ -36,7 +36,7 @@ export function RefreshCountTerms({ input, plan }: Readonly<Props>): ReactNode {
   return terms.map(({ label, room }, index) => {
     const fieldPath = ["labels", label];
     return (
-      <PickerLabel
+      <RoomyLabel
         key={label}
         {...room}
         x={FIRST_X + index * PITCH}

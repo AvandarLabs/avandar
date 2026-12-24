@@ -1,5 +1,5 @@
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import type { Input } from "../AtomicOutboxCommit.schema";
 import type { OutboxState } from "../getOutboxStateFromInput";
 import type { ReactNode } from "react";
@@ -15,9 +15,9 @@ export function OutboxOutcomeWords({
 }: Readonly<Props>): ReactNode {
   const outcome = isCommitted ? "committed" : "aborted";
   const room = { ...ROOM, text: labels[outcome] };
-  const type = usePickerType({ step: "2xl", rooms: [room] });
+  const type = useRoomyType({ step: "2xl", rooms: [room] });
   return (
-    <PickerLabel
+    <RoomyLabel
       {...room}
       type={type}
       fit={{ slotId: `labels.${outcome}`, fieldPath: ["labels", outcome] }}

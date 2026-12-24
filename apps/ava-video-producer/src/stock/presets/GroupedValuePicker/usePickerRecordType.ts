@@ -2,11 +2,14 @@ import {
   FIT_TEXT_SIZES,
   getTextLinesFromLayout,
 } from "../../primitives/FitText/wrapTextToLines";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerLabelLayout } from "./getPickerLabelLayout";
-import { usePickerType } from "./usePickerType";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type { PickerRoom, PickerType } from "./getPickerLabelLayout";
+import type {
+  LabelRoom,
+  RoomyType,
+} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./GroupedValuePicker.schema";
 
 /** The line of a value in the shortest copy there is. */
@@ -42,13 +45,13 @@ export function getPickerValueRoom({
   input: Input;
   value: number | null;
   role: ResolvedTypeStyle;
-}>): PickerRoom {
+}>): LabelRoom {
   const text = value === null ? input.labels.missing : String(value);
   if (!isPickerRecordLeftOut({ input, value })) {
     return { ...VALUE_ROOM, text };
   }
   const { width, maxLines } = SHORT_VALUE_ROOM;
-  const layout = getPickerLabelLayout({
+  const layout = getRoomyLabelLayout({
     role: { ...role, letterSpacing: undefined },
     text,
     width,
@@ -63,9 +66,9 @@ export function getPickerValueRoom({
 }
 
 /** One size for the values in their tiles and on their copies. */
-export function usePickerRecordType(input: Readonly<Input>): PickerType {
+export function usePickerRecordType(input: Readonly<Input>): RoomyType {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  return usePickerType({
+  return useRoomyType({
     step: "3xs",
     rooms: input.observations.flatMap(({ value }) => {
       return [

@@ -1,6 +1,6 @@
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerCardInk } from "../../GroupedValuePicker/usePickerCardInk";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { OUTBOX_CARD } from "../outboxLayout.constants";
 import { OutboxLiteral } from "../OutboxLiteral";
 import type {
@@ -27,7 +27,7 @@ export function OutboxCardWords({
   value,
   identifier,
 }: Readonly<Props>): ReactNode {
-  const color = usePickerCardInk("elevated");
+  const color = useCardInk("elevated");
   const x = box.left + OUTBOX_CARD.inset;
   const room = {
     text: heading.text,
@@ -36,11 +36,11 @@ export function OutboxCardWords({
     width: OUTBOX_CARD.wordsWidth,
     maxLines: 3,
   };
-  const type = usePickerType({ step: "3xs", rooms: [room] });
+  const type = useRoomyType({ step: "3xs", rooms: [room] });
   const literal = { x, color, container: box };
   return (
     <>
-      <PickerLabel
+      <RoomyLabel
         {...room}
         x={x}
         type={type}

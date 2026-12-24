@@ -1,3 +1,4 @@
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLeadingGroups } from "./getPickerBoardFromInput";
 import {
@@ -5,7 +6,6 @@ import {
   getPickerTripsFromInput,
 } from "./getPickerTripsFromInput";
 import { PICKER_CUES } from "./pickerCues.constants";
-import { PickerFadeIn } from "./PickerFadeIn";
 import { PickerFrequencyBay } from "./PickerFrequencyBay/PickerFrequencyBay";
 import { PickerOrderLabels } from "./PickerOrderLabels";
 import type { PickerBoard } from "./getPickerBoardFromInput";
@@ -55,7 +55,7 @@ export function PickerModeGroups({
   const trips = getPickerTripsFromInput({ input, groups, motion });
   const leading = getLeadingGroups(groups);
   return (
-    <PickerFadeIn
+    <CueFadeIn
       frame={frame}
       cue={PICKER_CUES.board}
       last={PICKER_CUES.openingEnd}
@@ -79,6 +79,6 @@ export function PickerModeGroups({
           bottom={Math.max(board.bottom, getPickerLanesBottom(trips.length))}
         />
       ) : null}
-    </PickerFadeIn>
+    </CueFadeIn>
   );
 }

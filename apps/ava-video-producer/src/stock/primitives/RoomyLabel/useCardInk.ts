@@ -2,8 +2,8 @@ import { toRgba } from "@mantine/core";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 
-/** The cards of this graphic, by the theme color they are filled with. */
-export type PickerCard = "surface" | "elevated" | "copy";
+/** The cards of a graphic, by the theme color they are filled with. */
+export type LabelCard = "surface" | "elevated" | "copy";
 
 /** The contrast from which WCAG 2 calls text readable. */
 const READABLE = 4.5;
@@ -22,10 +22,10 @@ function _getColorOver({
 }
 
 /**
- * The fill of a copy. It passes over tiles, bays and their edges, so none of
- * them may show through it, whatever the theme makes of its cards.
+ * The fill of a copy that moves over other cards and their edges. None of them
+ * may show through it, whatever the theme makes of its cards.
  */
-export function usePickerCopyFill(): string {
+export function useCopyFill(): string {
   const { elevated, surface, ground } =
     GraphicThemeHooks.useGraphicTokens().color;
   return toRgba(elevated).a === 1
@@ -41,12 +41,10 @@ export function usePickerCopyFill(): string {
  * one is lost on the card, the color of the theme that stands out most from
  * it. A theme may have light cards on a dark ground.
  */
-export function usePickerCardInk(
-  card: PickerCard | undefined,
-): string | undefined {
+export function useCardInk(card: LabelCard | undefined): string | undefined {
   const { black, white } = GraphicThemeHooks.useGraphicTheme().mantine;
   const { color, text } = GraphicThemeHooks.useGraphicTokens();
-  const copyFill = usePickerCopyFill();
+  const copyFill = useCopyFill();
   if (!card) {
     return undefined;
   }

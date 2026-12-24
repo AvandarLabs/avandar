@@ -1,5 +1,5 @@
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { getPickerCueProgress } from "../getPickerCueProgress";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";
@@ -25,7 +25,7 @@ export function PickerCountSteps({
           return (
             <g
               key={observation.id}
-              opacity={getPickerCueProgress({
+              opacity={getCueProgress({
                 frame,
                 cue: 97,
                 frames: motion.press.duration,

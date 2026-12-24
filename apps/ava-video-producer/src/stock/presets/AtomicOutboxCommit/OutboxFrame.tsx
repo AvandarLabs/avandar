@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePickerStroke } from "../GroupedValuePicker/usePickerStroke";
 import { OUTBOX_FRAME } from "./outboxLayout.constants";
 import type { ReactNode } from "react";
 
@@ -13,7 +13,7 @@ export function OutboxFrame(): ReactNode {
   const { color, corner, sketch } = GraphicThemeHooks.useGraphicTokens();
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const strokeWidth = usePickerStroke("hairline");
+  const strokeWidth = useCappedStroke("hairline");
   const { left, top, width, height, middle } = OUTBOX_FRAME;
   return (
     <>

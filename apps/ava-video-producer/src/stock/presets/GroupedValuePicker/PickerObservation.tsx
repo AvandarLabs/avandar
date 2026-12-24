@@ -1,13 +1,13 @@
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerCueProgress } from "./getPickerCueProgress";
 import { PICKER_CUES } from "./pickerCues.constants";
 import { PickerObservationFlowArrow } from "./PickerObservationFlowArrow";
 import { PickerObservationIdentityLines } from "./PickerObservationIdentityLines";
 import { PickerObservationTile } from "./PickerObservationTile";
 import { PickerObservationValue } from "./PickerObservationValue";
-import { usePickerStroke } from "./usePickerStroke";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { TextFitContainer } from "../../textFit/textFit.types";
-import type { PickerType } from "./getPickerLabelLayout";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -17,7 +17,7 @@ type Props = {
   frame: number;
   accent: string;
   /** The size of the values, in their records and on their copies. */
-  type: PickerType;
+  type: RoomyType;
 };
 /** Frames each source tile takes to fade in, and the first of them. */
 const TILE = { cue: 13, frames: 30, mostSpread: 10 };
@@ -39,7 +39,7 @@ export function PickerObservation(props: Readonly<Props>): ReactNode {
     x = 48 + index * 144;
   const selected =
     input.rule === "first" && index === 0 && frame >= PICKER_CUES.copies;
-  const strokeWidth = usePickerStroke(selected ? "emphasis" : "hairline");
+  const strokeWidth = useCappedStroke(selected ? "emphasis" : "hairline");
   const container = _createTileContainer({ x, stroke: strokeWidth / 2 });
   const step = Math.min(
     motion.stagger.list || 0,
@@ -50,7 +50,7 @@ export function PickerObservation(props: Readonly<Props>): ReactNode {
   return (
     <g
       data-picker-observation={observation.id}
-      opacity={getPickerCueProgress({
+      opacity={getCueProgress({
         frame,
         cue: TILE.cue + index * step,
         frames: motion.scale(TILE.frames),

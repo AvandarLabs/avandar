@@ -1,7 +1,7 @@
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerCueProgress } from "../../GroupedValuePicker/getPickerCueProgress";
-import { usePickerStroke } from "../../GroupedValuePicker/usePickerStroke";
 import { REFRESH_CUES } from "../refreshCues.constants";
 import { REFRESH_RAIL, REFRESH_ROW } from "../refreshLayout.constants";
 import type { RefreshStep } from "../getRefreshPlanFromInput";
@@ -16,14 +16,14 @@ type Props = {
 function useEmphasis(frame: number): number {
   const { reveal, exit } = GraphicThemeHooks.useGraphicMotion();
   const { plan, planEnd, calm, calmEnd } = REFRESH_CUES;
-  const appeared = getPickerCueProgress({
+  const appeared = getCueProgress({
     frame,
     cue: plan,
     frames: reveal.duration,
     last: planEnd,
     easing: reveal.easing,
   });
-  const calmed = getPickerCueProgress({
+  const calmed = getCueProgress({
     frame,
     cue: calm,
     frames: exit.duration,
@@ -47,7 +47,7 @@ export function RefreshSourceEdge({
     width: REFRESH_RAIL.width,
     height: REFRESH_ROW.height,
     rx: scales.corner(corner.chip),
-    strokeWidth: usePickerStroke("hairline"),
+    strokeWidth: useCappedStroke("hairline"),
   };
   return (
     <>

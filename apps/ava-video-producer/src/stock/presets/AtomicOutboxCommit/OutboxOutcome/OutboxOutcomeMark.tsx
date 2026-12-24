@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePickerStroke } from "../../GroupedValuePicker/usePickerStroke";
 import { OUTBOX_FRAME } from "../outboxLayout.constants";
 import type { OutboxState } from "../getOutboxStateFromInput";
 import type { ReactNode } from "react";
@@ -22,7 +22,7 @@ export function OutboxOutcomeMark({
   accent,
 }: Readonly<Props>): ReactNode {
   const { color, sketch, text } = GraphicThemeHooks.useGraphicTokens();
-  const strokeWidth = Math.min(usePickerStroke("emphasis"), HEAVIEST);
+  const strokeWidth = Math.min(useCappedStroke("emphasis"), HEAVIEST);
   const line = { profile: sketch.shape, strokeWidth };
   const place = `translate(${OUTBOX_FRAME.middle} ${Y})`;
   const ink = text.graphic.data.color;

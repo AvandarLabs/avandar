@@ -1,6 +1,6 @@
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerCardInk } from "../../GroupedValuePicker/usePickerCardInk";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import {
   REFRESH_CASE,
   REFRESH_INSET,
@@ -8,9 +8,9 @@ import {
 } from "../refreshLayout.constants";
 import { RefreshLiteral } from "../RefreshLiteral";
 import type {
-  PickerRoom,
-  PickerType,
-} from "../../GroupedValuePicker/getPickerLabelLayout";
+  LabelRoom,
+  RoomyType,
+} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { RefreshStep } from "../getRefreshPlanFromInput";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
@@ -30,9 +30,9 @@ const NOTE = { y: 62, bottom: 96, width: 332, maxLines: 3 };
 
 type CaseRooms = {
   /** The name before the refresh and after it, in the same place. */
-  names: [PickerRoom, PickerRoom];
-  note: PickerRoom & { field: "missing" | "unchanged" };
-  type: PickerType;
+  names: [LabelRoom, LabelRoom];
+  note: LabelRoom & { field: "missing" | "unchanged" };
+  type: RoomyType;
 };
 
 /** Where the words of a case stand. All of them have one size. */
@@ -51,7 +51,7 @@ function useCaseRooms({
   const field = kind === "missing" ? "missing" : "unchanged";
   const noted = { ...note, field, text: labels[field] } as const;
   // Both names decide on the size, so the change moves nothing.
-  const type = usePickerType({ step: "3xs", rooms: [...names, noted] });
+  const type = useRoomyType({ step: "3xs", rooms: [...names, noted] });
   return { names, note: noted, type };
 }
 
@@ -85,12 +85,12 @@ export function RefreshCaseWords({
         value={record.id}
         x={X}
         y={top + ID_Y}
-        color={usePickerCardInk("surface")}
+        color={useCardInk("surface")}
         fit={getFit({ name: "id", fieldPath: ["records", index, "id"] })}
       />
-      <PickerLabel {...names[isRenamed ? 1 : 0]} {...common} fit={nameFit} />
+      <RoomyLabel {...names[isRenamed ? 1 : 0]} {...common} fit={nameFit} />
       {isApplied && kind !== "changed" ? (
-        <PickerLabel
+        <RoomyLabel
           {...note}
           {...common}
           fit={getFit({ name: "outcome", fieldPath: ["labels", note.field] })}

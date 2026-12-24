@@ -1,9 +1,9 @@
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
 import { RefreshPencil } from "../RefreshPencil";
 import { RefreshCountTerms } from "./RefreshCountTerms";
 import type { RefreshStep } from "../getRefreshPlanFromInput";
@@ -33,7 +33,7 @@ export function RefreshWriteCount({
   }).length;
   const count = isApplied ? writes : 0;
   const text = String(count);
-  const { fontSize, drop } = usePickerType({
+  const { fontSize, drop } = useRoomyType({
     step: "md",
     rooms: [{ ...NUMBER, text, bottom: NUMBER_BOTTOM }],
   });

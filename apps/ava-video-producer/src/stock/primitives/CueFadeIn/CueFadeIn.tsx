@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerCueProgress } from "./getPickerCueProgress";
+import { getCueProgress } from "./getCueProgress";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Omit<ComponentProps<"g">, "opacity" | "from"> & {
@@ -13,8 +13,8 @@ type Props = Omit<ComponentProps<"g">, "opacity" | "from"> & {
   [data: `data-${string}`]: string | number | boolean | undefined;
 };
 
-/** Parts of the graphic that appear together on a cue, and not before it. */
-export function PickerFadeIn({
+/** Parts of a graphic that appear together on a cue, and not before it. */
+export function CueFadeIn({
   frame,
   cue,
   last,
@@ -27,7 +27,7 @@ export function PickerFadeIn({
   return frame < cue ? null : (
     <g
       {...group}
-      opacity={getPickerCueProgress({ frame, cue, frames, last, easing })}
+      opacity={getCueProgress({ frame, cue, frames, last, easing })}
     />
   );
 }

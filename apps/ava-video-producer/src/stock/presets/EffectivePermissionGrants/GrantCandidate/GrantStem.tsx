@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePickerStroke } from "../../GroupedValuePicker/usePickerStroke";
 import {
   PERMISSION_LINES,
   PERMISSION_SLOTS,
@@ -29,7 +29,7 @@ export function GrantStem({
   isJudged,
 }: Readonly<Props>): ReactNode {
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const strokeWidth = usePickerStroke("hairline");
+  const strokeWidth = useCappedStroke("hairline");
   const { lowest, pitch } = PERMISSION_LINES;
   const isCut = isJudged && reasons.length > 0;
   const top = y + (isCut ? pitch : PERMISSION_SLOTS.radius);

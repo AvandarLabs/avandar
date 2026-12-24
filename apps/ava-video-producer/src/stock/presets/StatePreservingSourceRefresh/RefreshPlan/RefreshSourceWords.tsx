@@ -1,6 +1,6 @@
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerCardInk } from "../../GroupedValuePicker/usePickerCardInk";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import {
   REFRESH_INSET,
   REFRESH_RAIL,
@@ -36,7 +36,7 @@ export function RefreshSourceWords({
     bottom: top + NAME.bottom,
     width: width - 2 * REFRESH_INSET,
   };
-  const type = usePickerType({ step: "3xs", rooms: [name] });
+  const type = useRoomyType({ step: "3xs", rooms: [name] });
   const slot = `sourceRows.${sourceIndex}`;
   return (
     <>
@@ -44,14 +44,14 @@ export function RefreshSourceWords({
         value={id}
         x={X}
         y={top + ID_Y}
-        color={usePickerCardInk("surface")}
+        color={useCardInk("surface")}
         fit={{
           slotId: `${slot}.id`,
           fieldPath: ["sourceRows", sourceIndex, "id"],
           container,
         }}
       />
-      <PickerLabel
+      <RoomyLabel
         {...name}
         x={X}
         card="surface"

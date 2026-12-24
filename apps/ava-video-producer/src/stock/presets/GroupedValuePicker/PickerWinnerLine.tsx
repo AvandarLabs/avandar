@@ -1,11 +1,11 @@
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import { getRoutePointFromProgress } from "../../primitives/RoutePath/getRoutePointFromProgress";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getWinnerPort } from "./getPickerBoardFromInput";
-import { getPickerCueProgress } from "./getPickerCueProgress";
 import { PICKER_CUES } from "./pickerCues.constants";
 import { PICKER_RESULT_BOX } from "./PickerDerivedResult/PickerDerivedResult.constants";
-import { usePickerStroke } from "./usePickerStroke";
 import type { PickerValueGroup } from "./getPickerGroupsFromInput";
 import type { ReactNode } from "react";
 
@@ -65,14 +65,14 @@ export function PickerWinnerLine({
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const { drawOn } = GraphicThemeHooks.useGraphicMotion();
-  const strokeWidth = usePickerStroke("default");
+  const strokeWidth = useCappedStroke("default");
   if (frame < PICKER_CUES.trace) {
     return null;
   }
   const { left, top, width } = PICKER_RESULT_BOX;
   const port = getWinnerPort(groups);
   const { x, y } = { x: left + width / 2, y: top - strokeWidth };
-  const progress = getPickerCueProgress({
+  const progress = getCueProgress({
     frame,
     cue: PICKER_CUES.trace,
     frames: drawOn.duration,

@@ -1,6 +1,6 @@
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { PickerLabel } from "../PickerLabel";
-import { usePickerCardInk } from "../usePickerCardInk";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
 import type { PickerModeResultLayout } from "./usePickerModeResultLayout";
 import type { ReactNode } from "react";
 
@@ -16,7 +16,7 @@ export function PickerModeResultValue({
   isMissing,
 }: Readonly<Props>): ReactNode {
   const { rooms, left, unitX, nameType, valueType, container } = layout;
-  const ink = usePickerCardInk("elevated");
+  const ink = useCardInk("elevated");
   const labels = [
     { slot: "kind", x: left, type: nameType, fieldPath: ["rule"] },
     {
@@ -34,7 +34,7 @@ export function PickerModeResultValue({
         .map(({ slot, x, type, fieldPath }) => {
           const slotId = `derivedResult.${slot === "result" ? "value" : slot}`;
           return (
-            <PickerLabel
+            <RoomyLabel
               key={slot}
               {...rooms[slot]}
               {...{ x, type }}

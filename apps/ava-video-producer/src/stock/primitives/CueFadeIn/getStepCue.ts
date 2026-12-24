@@ -1,4 +1,4 @@
-type GetRefreshStepCueOptions = {
+type GetStepCueOptions = {
   cue: number;
   end: number;
   index: number;
@@ -10,17 +10,17 @@ type GetRefreshStepCueOptions = {
 };
 
 /**
- * The frame on which one of several cases answers a cue, from the first case
- * down. The last one still has the time it needs before the end.
+ * The frame on which one of several parts answers a cue, from the first part
+ * on. The last one still has the time it needs before the end.
  */
-export function getRefreshStepCue({
+export function getStepCue({
   cue,
   end,
   index,
   numSteps,
   needed,
   stagger,
-}: Readonly<GetRefreshStepCueOptions>): number {
+}: Readonly<GetStepCueOptions>): number {
   const mostStagger = Math.max(0, end - needed - cue) / (numSteps - 1);
   return cue + index * Math.min(stagger || 0, mostStagger);
 }

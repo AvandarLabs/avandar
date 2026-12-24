@@ -1,6 +1,6 @@
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPickedValueFromInput } from "./getPickedValueFromInput";
-import { getPickerCueProgress } from "./getPickerCueProgress";
 import { GroupedValuePickerLabels } from "./GroupedValuePickerLabels/GroupedValuePickerLabels";
 import { PickerCalculation } from "./PickerCalculation/PickerCalculation";
 import { PickerDerivedResult } from "./PickerDerivedResult/PickerDerivedResult";
@@ -40,7 +40,7 @@ function _getPickerResultCopy({
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 }>): PickerResultCopy {
   const value = getPickedValueFromInput(input),
-    attachment = getPickerCueProgress({
+    attachment = getCueProgress({
       frame,
       cue: ATTACH.cue,
       frames: motion.scale(ATTACH.frames),

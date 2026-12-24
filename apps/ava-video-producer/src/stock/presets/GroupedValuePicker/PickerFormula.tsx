@@ -1,6 +1,6 @@
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerCueProgress } from "./getPickerCueProgress";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -32,7 +32,7 @@ export function PickerFormula({ input, frame }: Readonly<Props>): ReactNode {
             : `${input.rule}(${numeric.join(", ")})`;
   return (
     <g
-      opacity={getPickerCueProgress({
+      opacity={getCueProgress({
         frame,
         cue: FORMULA.cue,
         frames: motion.scale(FORMULA.frames),

@@ -1,5 +1,5 @@
-import { PickerLabel } from "../GroupedValuePicker/PickerLabel";
-import { usePickerType } from "../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { RESTRICTION_MESSAGE } from "./EffectivePermissionGrants.controls";
 import type { Input } from "./EffectivePermissionGrants.schema";
 import type { ReactNode } from "react";
@@ -21,17 +21,17 @@ export function PermissionSceneHeadings({
   input: { labels, restricted },
 }: Readonly<Props>): ReactNode {
   const resource = { ...RESOURCE, text: labels.resource };
-  const resourceType = usePickerType({ step: "2xl", rooms: [resource] });
-  const restrictionType = usePickerType({ step: "xs", rooms: [RESTRICTION] });
+  const resourceType = useRoomyType({ step: "2xl", rooms: [resource] });
+  const restrictionType = useRoomyType({ step: "xs", rooms: [RESTRICTION] });
   return (
     <g>
-      <PickerLabel
+      <RoomyLabel
         {...resource}
         type={resourceType}
         fit={{ slotId: "labels.resource", fieldPath: ["labels", "resource"] }}
       />
       {restricted ? (
-        <PickerLabel
+        <RoomyLabel
           {...RESTRICTION}
           type={restrictionType}
           fit={{ slotId: "restricted.label", fieldPath: ["restricted"] }}

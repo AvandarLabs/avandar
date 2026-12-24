@@ -1,10 +1,10 @@
 import { FIT_TEXT_SIZES } from "../../../primitives/FitText/wrapTextToLines";
 import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import { useLabelInRoom } from "../../../primitives/LabelInRoom/useLabelInRoom";
+import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerLabelLayout } from "../getPickerLabelLayout";
-import { usePickerStroke } from "../usePickerStroke";
-import { usePickerType } from "../usePickerType";
 import {
   PICKER_RESULT_BOX,
   RESULT_COLUMN,
@@ -12,8 +12,11 @@ import {
   RESULT_TITLE_ROOM,
 } from "./PickerDerivedResult.constants";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  LabelRoom,
+  RoomyType,
+} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
-import type { PickerRoom, PickerType } from "../getPickerLabelLayout";
 import type { Input } from "../GroupedValuePicker.schema";
 
 /** The words of the field that takes the most frequent value. */
@@ -50,7 +53,7 @@ function _getRooms({
     /** Whether the unit is too long to stand beside its name. */
     isStacked: boolean;
   }
->): Record<RoomName, PickerRoom> {
+>): Record<RoomName, LabelRoom> {
   const { text, width, stackedY } = UNIT_NAME;
   return {
     title: { ...RESULT_TITLE_ROOM, text: input.labels.result, width: WIDTH },
@@ -77,12 +80,12 @@ function _getRooms({
 
 /** Where the words of the field stand, and how large the theme sets them. */
 export type PickerModeResultLayout = {
-  rooms: Record<RoomName, PickerRoom>;
+  rooms: Record<RoomName, LabelRoom>;
   /** The left edge of every word but a unit that stands beside its name. */
   left: number;
   unitX: number;
-  nameType: PickerType;
-  valueType: PickerType;
+  nameType: RoomyType;
+  valueType: RoomyType;
   unitName: StockTextLayout | undefined;
   container: TextFitContainer;
 };
@@ -93,14 +96,14 @@ function useResultContainer(): TextFitContainer {
   return {
     ...PICKER_RESULT_BOX,
     radius: scales.corner(RESULT_CORNER),
-    stroke: usePickerStroke("hairline") / 2,
+    stroke: useCappedStroke("hairline") / 2,
   };
 }
 
 /** Whether a unit is too long to stand beside its name. */
 function useIsUnitStacked(unit: string): boolean {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const beside = getPickerLabelLayout({
+  const beside = getRoomyLabelLayout({
     role: { ...role, letterSpacing: undefined },
     text: unit,
     width: WIDTH - UNIT_NAME.width,
@@ -118,7 +121,7 @@ export function usePickerModeResultLayout(
   const isStacked = useIsUnitStacked(words.unit);
   const rooms = _getRooms({ ...words, isStacked });
   const { title, kind, unitName: nameRoom, unit } = rooms;
-  const nameType = usePickerType({
+  const nameType = useRoomyType({
     step: "xs",
     rooms: words.value === null ? [title, kind] : [title, kind, nameRoom, unit],
   });
@@ -141,7 +144,7 @@ export function usePickerModeResultLayout(
     left: LEFT,
     unitX: isStacked ? LEFT : LEFT + UNIT_NAME.space + nameWidth,
     nameType,
-    valueType: usePickerType({ step: "2xl", rooms: [rooms.result] }),
+    valueType: useRoomyType({ step: "2xl", rooms: [rooms.result] }),
     unitName,
     container,
   };

@@ -1,5 +1,5 @@
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import {
   getPermissionLineY,
   PERMISSION_SLOTS,
@@ -32,7 +32,7 @@ export function GrantReasons({
   candidate: { grant, index, x, reasons },
   plan,
 }: Readonly<Props>): ReactNode {
-  const type = usePickerType({
+  const type = useRoomyType({
     step: "3xs",
     rooms: plan.grants.flatMap((other) => {
       return other.reasons.map((reason, place) => {
@@ -45,7 +45,7 @@ export function GrantReasons({
   return reasons.map((reason, place) => {
     const { y, bottom, maxLines } = PLACES[place];
     return (
-      <PickerLabel
+      <RoomyLabel
         key={reason}
         text={PERMISSION_WORDS[reason]}
         x={x - PERMISSION_SLOTS.width / 2}

@@ -1,17 +1,17 @@
+import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import {
   FIT_TEXT_SIZES,
   type FitTextSize,
   getTextLinesFromLayout,
-} from "../../primitives/FitText/wrapTextToLines";
-import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
-import { getLastLineDepthFromLayout } from "../../primitives/LabelInRoom/getLastLineDepthFromLayout";
-import { getRoomyLabelSlot } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
-import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
+} from "../FitText/wrapTextToLines";
+import { getLastBaselineRise } from "../LabelInRoom/getLastBaselineRise";
+import { getLastLineDepthFromLayout } from "../LabelInRoom/getLastLineDepthFromLayout";
+import { getRoomyLabelSlot } from "../LabelInRoom/getRoomyLabelSlot";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
 /** The room of a label, from its usual first baseline down. */
-export type PickerRoom = {
+export type LabelRoom = {
   text: string;
   width: number;
   maxLines: number;
@@ -20,7 +20,7 @@ export type PickerRoom = {
 };
 
 /** The size of some labels, and how much lower they start for it. */
-export type PickerType = {
+export type RoomyType = {
   fontSize: FitTextSize;
   /** Larger letters start lower, so their tops stay in place. */
   drop: number;
@@ -30,7 +30,7 @@ export type PickerType = {
 const MOST_LINES = 8;
 
 /** The supported sizes up to the theme's own, the largest first. */
-export function getPickerSizes(themeSize: number): FitTextSize[] {
+export function getRoomySizes(themeSize: number): FitTextSize[] {
   const sizes = FIT_TEXT_SIZES.filter((size) => {
     return size <= themeSize;
   });
@@ -38,13 +38,13 @@ export function getPickerSizes(themeSize: number): FitTextSize[] {
 }
 
 /** A label as the theme sets it in a column, or undefined if it cannot be. */
-export function getPickerLabelLayout({
+export function getRoomyLabelLayout({
   role,
   fontSize,
   ...room
 }: Readonly<
-  Pick<PickerRoom, "text" | "width"> &
-    Partial<Pick<PickerRoom, "maxLines">> & {
+  Pick<LabelRoom, "text" | "width"> &
+    Partial<Pick<LabelRoom, "maxLines">> & {
       role: ResolvedTypeStyle;
       fontSize: FitTextSize;
     }
@@ -58,7 +58,7 @@ export function getPickerLabelLayout({
       x: 0,
       y: fontSize,
       bottom: Infinity,
-      item: "grouped-value-picker",
+      item: "roomy-label",
       fit: { slotId: "themed-type", fieldPath: [] },
     }),
   );
@@ -71,11 +71,11 @@ function _isFitting({
   role,
   type: { fontSize, drop },
 }: Readonly<{
-  room: PickerRoom;
+  room: LabelRoom;
   role: ResolvedTypeStyle;
-  type: PickerType;
+  type: RoomyType;
 }>): boolean {
-  const layout = getPickerLabelLayout({ ...room, role, fontSize });
+  const layout = getRoomyLabelLayout({ ...room, role, fontSize });
   if (!layout) {
     return false;
   }
@@ -94,7 +94,7 @@ function _isFitting({
  * The size of labels that belong together. A theme's larger step is followed
  * as far as whole words fit every room, and a smaller one always.
  */
-export function getPickerTypeFromRooms({
+export function getRoomyTypeFromRooms({
   role,
   themeSize,
   usualSize,
@@ -103,9 +103,9 @@ export function getPickerTypeFromRooms({
   role: ResolvedTypeStyle;
   themeSize: number;
   usualSize: number;
-  rooms: readonly PickerRoom[];
-}>): PickerType {
-  const types = getPickerSizes(themeSize).map((fontSize) => {
+  rooms: readonly LabelRoom[];
+}>): RoomyType {
+  const types = getRoomySizes(themeSize).map((fontSize) => {
     return { fontSize, drop: Math.max(0, fontSize - usualSize) };
   });
   return (

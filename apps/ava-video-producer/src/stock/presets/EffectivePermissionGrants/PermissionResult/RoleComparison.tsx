@@ -1,7 +1,7 @@
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PickerFadeIn } from "../../GroupedValuePicker/PickerFadeIn";
-import { usePickerStroke } from "../../GroupedValuePicker/usePickerStroke";
 import { PERMISSION_CUES } from "../permissionCues.constants";
 import {
   getPermissionLineY,
@@ -27,12 +27,12 @@ export function RoleComparison({
   frame,
 }: Readonly<Props>): ReactNode {
   const { sketch, text } = GraphicThemeHooks.useGraphicTokens();
-  const strokeWidth = Math.min(usePickerStroke("default"), HEAVIEST);
+  const strokeWidth = Math.min(useCappedStroke("default"), HEAVIEST);
   const left = PERMISSION_RESULT.x + PERMISSION_RESULT.radius + CLEAR;
   const right = PERMISSION_REQUIRED.left - CLEAR;
   const [fromY, toY] = [effective, required].map(getPermissionLineY);
   return (
-    <PickerFadeIn
+    <CueFadeIn
       data-comparison={required}
       frame={frame}
       cue={PERMISSION_CUES.compare}
@@ -48,6 +48,6 @@ export function RoleComparison({
         stroke={text.graphic.data.color}
         strokeWidth={strokeWidth}
       />
-    </PickerFadeIn>
+    </CueFadeIn>
   );
 }

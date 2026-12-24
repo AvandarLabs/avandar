@@ -1,4 +1,4 @@
-import { PickerFadeIn } from "../../GroupedValuePicker/PickerFadeIn";
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { PERMISSION_CUES } from "../permissionCues.constants";
 import { GrantName } from "./GrantName";
 import { GrantReasons } from "./GrantReasons";
@@ -32,7 +32,7 @@ export function GrantCandidate({
   const isJudged = frame >= judge;
   return (
     <g data-grant-id={grant.id} data-grant-excluded={reasons.length > 0}>
-      <PickerFadeIn
+      <CueFadeIn
         frame={frame}
         cue={enter}
         last={PERMISSION_CUES.enterEnd}
@@ -45,7 +45,7 @@ export function GrantCandidate({
               <GrantToken {...{ grant, x: candidate.x, y, accent }} />
             )}
             <GrantName {...{ candidate, plan }} />
-            <PickerFadeIn
+            <CueFadeIn
               data-grant-gate={reasons.length > 0 ? grant.id : undefined}
               frame={frame}
               cue={judge}
@@ -54,10 +54,10 @@ export function GrantCandidate({
             >
               <GrantSign {...{ candidate, y, accent }} />
               <GrantReasons {...{ candidate, plan }} />
-            </PickerFadeIn>
+            </CueFadeIn>
           </g>
         )}
-      </PickerFadeIn>
+      </CueFadeIn>
     </g>
   );
 }

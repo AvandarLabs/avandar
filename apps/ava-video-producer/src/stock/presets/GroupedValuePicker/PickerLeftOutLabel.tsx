@@ -1,11 +1,11 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { FIT_TEXT_SIZES } from "../../primitives/FitText/wrapTextToLines";
 import { getRoomyLabelSlot } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
+import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPickerSelectLabel } from "./getPickerSelectLabel";
-import { usePickerCardInk } from "./usePickerCardInk";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";
@@ -34,7 +34,7 @@ export function PickerLeftOutLabel({
   container,
 }: Readonly<Props>): ReactNode {
   const { data } = GraphicThemeHooks.useGraphicTokens().text.graphic;
-  const ink = usePickerCardInk("surface");
+  const ink = useCardInk("surface");
   const collector = useTextFitCollector();
   const { letterSpacing = 0 } = data;
   const slot = getRoomyLabelSlot({

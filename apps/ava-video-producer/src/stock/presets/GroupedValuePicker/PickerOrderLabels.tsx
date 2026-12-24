@@ -1,7 +1,7 @@
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { PICKER_CUES } from "./pickerCues.constants";
-import { PickerFadeIn } from "./PickerFadeIn";
-import { PickerLabel } from "./PickerLabel";
-import { usePickerType } from "./usePickerType";
 import type { PickerValueGroup } from "./getPickerGroupsFromInput";
 import type { ReactNode } from "react";
 
@@ -38,31 +38,31 @@ export function PickerOrderLabels({
   const tieText = leading.slice(0, 2).map(_getValueText).join(" < ");
   const tie = { ...TIE, text: tieText, y, bottom: LOWEST };
   const isTied = leading.length > 1;
-  const type = usePickerType({
+  const type = useRoomyType({
     step: "xs",
     rooms: isTied ? [order, tie] : [order],
   });
   return (
     <>
-      <PickerLabel
+      <RoomyLabel
         {...order}
         type={type}
         fit={{ slotId: "groups.order", fieldPath: ["rule"] }}
       />
       {isTied ? (
-        <PickerFadeIn
+        <CueFadeIn
           data-mode-tie="true"
           frame={frame}
           cue={PICKER_CUES.tie}
           last={PICKER_CUES.tieEnd}
           step="exit"
         >
-          <PickerLabel
+          <RoomyLabel
             {...tie}
             type={type}
             fit={{ slotId: "groups.tie", fieldPath: ["observations"] }}
           />
-        </PickerFadeIn>
+        </CueFadeIn>
       ) : null}
     </>
   );

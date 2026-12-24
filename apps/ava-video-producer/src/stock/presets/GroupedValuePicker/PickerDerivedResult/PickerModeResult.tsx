@@ -1,9 +1,9 @@
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PICKER_CUES } from "../pickerCues.constants";
-import { PickerFadeIn } from "../PickerFadeIn";
-import { PickerLabel } from "../PickerLabel";
-import { usePickerStroke } from "../usePickerStroke";
 import { PICKER_RESULT_BOX } from "./PickerDerivedResult.constants";
 import { PickerModeResultValue } from "./PickerModeResultValue";
 import { usePickerModeResultLayout } from "./usePickerModeResultLayout";
@@ -35,14 +35,14 @@ const FIELD_CUES = {
 export function PickerModeResult(props: Readonly<Props>): ReactNode {
   const { input, frame, accent, value, unit } = props;
   const { elevated } = GraphicThemeHooks.useGraphicTokens().color;
-  const strokeWidth = usePickerStroke("hairline");
+  const strokeWidth = useCappedStroke("hairline");
   const layout = usePickerModeResultLayout(props);
   const { left, top, width, height } = PICKER_RESULT_BOX;
   const isCrossed =
     input.showCalculation && input.observations.length > MOST_CLEAR_RECORDS;
   return (
     <>
-      <PickerFadeIn
+      <CueFadeIn
         {...(isCrossed ? FIELD_CUES.crossed : FIELD_CUES.clear)}
         frame={frame}
         step="reveal"
@@ -56,15 +56,15 @@ export function PickerModeResult(props: Readonly<Props>): ReactNode {
           fill={elevated}
           stroke={accent}
         />
-        <PickerLabel
+        <RoomyLabel
           {...layout.rooms.title}
           card="elevated"
           x={layout.left}
           type={layout.nameType}
           fit={{ ...TITLE_FIT, container: layout.container }}
         />
-      </PickerFadeIn>
-      <PickerFadeIn
+      </CueFadeIn>
+      <CueFadeIn
         data-exact-result={value === null ? "null" : value}
         data-result-unit={value === null ? "" : unit}
         cue={PICKER_CUES.value}
@@ -73,7 +73,7 @@ export function PickerModeResult(props: Readonly<Props>): ReactNode {
         step="exit"
       >
         <PickerModeResultValue layout={layout} isMissing={value === null} />
-      </PickerFadeIn>
+      </CueFadeIn>
     </>
   );
 }

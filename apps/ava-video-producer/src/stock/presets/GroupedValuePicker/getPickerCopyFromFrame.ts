@@ -1,9 +1,9 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
-import { getPickerCueProgress } from "./getPickerCueProgress";
 import { getPickerTripsFromInput } from "./getPickerTripsFromInput";
 import { PICKER_CUES } from "./pickerCues.constants";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -46,7 +46,7 @@ function _getPickerCopyOpacityFromFrame({
   motion,
   isMode,
 }: Readonly<{ frame: number; motion: VideoMotion; isMode: boolean }>): number {
-  const appeared = getPickerCueProgress({
+  const appeared = getCueProgress({
     frame,
     cue: PICKER_CUES.copies,
     frames: motion.scale(APPEAR_FRAMES),

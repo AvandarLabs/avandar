@@ -1,6 +1,6 @@
 import { Motion } from "../../../../motion";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { usePickerStroke } from "../usePickerStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import {
   PICKER_RESULT_BOX,
   RESULT_CORNER,
@@ -73,7 +73,7 @@ function _getUnitLabel({
 /** Displays the exact aggregate, missing value, and unit. */
 export function PickerDerivedResult(props: Readonly<Props>): ReactNode {
   const { input, accent, tokens, scales, value, attachment, unit } = props;
-  const strokeWidth = usePickerStroke("hairline");
+  const strokeWidth = useCappedStroke("hairline");
   const offset = Motion.mix({ t: attachment, from: 25, to: 0 });
   const container = _createResultContainer({
     offset,

@@ -1,7 +1,7 @@
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PickerFadeIn } from "../../GroupedValuePicker/PickerFadeIn";
 import { REFRESH_CUES } from "../refreshCues.constants";
-import { getRefreshStepCue } from "./getRefreshStepCue";
 import { RefreshSourceEdge } from "./RefreshSourceEdge";
 import { RefreshSourceWords } from "./RefreshSourceWords";
 import type { RefreshStep } from "../getRefreshPlanFromInput";
@@ -32,10 +32,10 @@ export function RefreshSourceRow({
   const needed = APPEAR.frames;
   const place = { [source ? "data-source-row" : "data-source-gap"]: record.id };
   return (
-    <PickerFadeIn
+    <CueFadeIn
       {...place}
       frame={frame}
-      cue={getRefreshStepCue({ cue, end, index, numSteps, needed, stagger })}
+      cue={getStepCue({ cue, end, index, numSteps, needed, stagger })}
       last={end}
       step="reveal"
     >
@@ -43,6 +43,6 @@ export function RefreshSourceRow({
       {source ? (
         <RefreshSourceWords {...{ index, source, sourceIndex }} />
       ) : null}
-    </PickerFadeIn>
+    </CueFadeIn>
   );
 }

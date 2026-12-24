@@ -1,11 +1,14 @@
 import { isDefined } from "@avandar/utils";
 import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
 import {
+  getRoomyLabelLayout,
+  getRoomySizes,
+} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import {
   getPickerGroupsFromInput,
   PICKER_BAY,
   type PickerValueGroup,
 } from "./getPickerGroupsFromInput";
-import { getPickerLabelLayout, getPickerSizes } from "./getPickerLabelLayout";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Input } from "./GroupedValuePicker.schema";
@@ -60,7 +63,7 @@ export function getPickerWordsHeight({
   text: string;
   fontSize: FitTextSize;
 }>): number | undefined {
-  const layout = getPickerLabelLayout({
+  const layout = getRoomyLabelLayout({
     role,
     text,
     fontSize,
@@ -119,8 +122,8 @@ function _getWordSizes({
   titleSize,
   wordSize,
 }: Readonly<Pick<BoardOptions, "titleSize" | "wordSize">>): WordSizes[] {
-  const titleSizes = getPickerSizes(titleSize);
-  const wordSizes = getPickerSizes(wordSize);
+  const titleSizes = getRoomySizes(titleSize);
+  const wordSizes = getRoomySizes(wordSize);
   const length = Math.max(titleSizes.length, wordSizes.length);
   return Array.from({ length }, (_, step) => {
     return {

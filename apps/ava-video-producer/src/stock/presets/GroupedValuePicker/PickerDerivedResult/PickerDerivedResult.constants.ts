@@ -1,4 +1,4 @@
-import type { PickerRoom } from "../getPickerLabelLayout";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 
 type ResultBox = {
   /** The left edge on the stage. */
@@ -25,7 +25,7 @@ export const PICKER_RESULT_BOX: ResultBox = {
 export const RESULT_CORNER = 6;
 
 /** The words of the field start and end this far from its sides. */
-export const RESULT_COLUMN: Pick<PickerRoom, "width"> & {
+export const RESULT_COLUMN: Pick<LabelRoom, "width"> & {
   /** The left edge of the words. */
   x: number;
 } = {
@@ -36,12 +36,11 @@ export const RESULT_COLUMN: Pick<PickerRoom, "width"> & {
 };
 
 /** The room of the field's name. */
-export const RESULT_TITLE_ROOM: Pick<PickerRoom, "y" | "bottom" | "maxLines"> =
-  {
-    /** The first baseline. */
-    y: 365,
-    /** The end of the last line. */
-    bottom: 389,
-    /** The most lines a name gets. */
-    maxLines: 3,
-  };
+export const RESULT_TITLE_ROOM: Pick<LabelRoom, "y" | "bottom" | "maxLines"> = {
+  /** The first baseline. */
+  y: 365,
+  /** The end of the last line. */
+  bottom: 389,
+  /** The most lines a name gets. */
+  maxLines: 3,
+};

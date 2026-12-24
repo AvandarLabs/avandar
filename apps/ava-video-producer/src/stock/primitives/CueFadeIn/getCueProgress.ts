@@ -1,9 +1,9 @@
-import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { getSteadyProgress } from "../getSteadyProgress/getSteadyProgress";
 
 /** How long before its cue a fade sets out, so that the cue frame shows it. */
 const LEAD = 0.25;
 
-type GetPickerCueProgressOptions = {
+type GetCueProgressOptions = {
   frame: number;
   cue: number;
   /** How long it takes, already scaled by the theme's tempo. */
@@ -18,13 +18,13 @@ type GetPickerCueProgressOptions = {
  * quarter frame before the cue, the cue frame itself already shows a first
  * trace, and it is complete by `last` whatever tempo and curve a theme names.
  */
-export function getPickerCueProgress({
+export function getCueProgress({
   frame,
   cue,
   frames,
   last,
   easing,
-}: Readonly<GetPickerCueProgressOptions>): number {
+}: Readonly<GetCueProgressOptions>): number {
   return getSteadyProgress({
     frame,
     from: cue - LEAD,

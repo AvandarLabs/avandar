@@ -1,5 +1,5 @@
+import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePickerStroke } from "../GroupedValuePicker/usePickerStroke";
 import {
   OUTBOX_CARD,
   OUTBOX_DRAFT,
@@ -22,7 +22,7 @@ export function useOutboxCardBox({
 }>): TextFitContainer {
   const { corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const stroke = Math.min(usePickerStroke("default"), HEAVIEST);
+  const stroke = Math.min(useCappedStroke("default"), HEAVIEST);
   const { top, height } = kind === "lasting" ? OUTBOX_LASTING : OUTBOX_DRAFT;
   return {
     left: OUTBOX_LEFT[side],

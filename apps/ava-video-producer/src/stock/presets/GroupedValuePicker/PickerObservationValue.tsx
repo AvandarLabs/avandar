@@ -1,15 +1,15 @@
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PICKER_CUES } from "./pickerCues.constants";
-import { PickerFadeIn } from "./PickerFadeIn";
-import { PickerLabel } from "./PickerLabel";
 import { PickerLeftOutLabel } from "./PickerLeftOutLabel";
 import {
   getPickerValueRoom,
   isPickerRecordLeftOut,
 } from "./usePickerRecordType";
-import { usePickerType } from "./usePickerType";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { TextFitContainer } from "../../textFit/textFit.types";
-import type { PickerType } from "./getPickerLabelLayout";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -20,7 +20,7 @@ type Props = {
   index: number;
   container: TextFitContainer;
   /** The size of the values, in their records and on their copies. */
-  type: PickerType;
+  type: RoomyType;
 };
 
 /** The sign for a missing value, in the corner across from the record's ID. */
@@ -40,7 +40,7 @@ const SIGN_X = 116;
 export function PickerObservationValue(props: Readonly<Props>): ReactNode {
   const { input, frame, x, index, container, type } = props;
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const signType = usePickerType({ step: "md", rooms: [MISSING_SIGN] });
+  const signType = useRoomyType({ step: "md", rooms: [MISSING_SIGN] });
   const { value, id } = input.observations[index];
   const valuePath = ["observations", index, "value"];
   const slot = `observations.${index}`;
@@ -49,7 +49,7 @@ export function PickerObservationValue(props: Readonly<Props>): ReactNode {
   return (
     <>
       {isMissing ? (
-        <PickerLabel
+        <RoomyLabel
           {...MISSING_SIGN}
           card="surface"
           x={x + SIGN_X}
@@ -61,7 +61,7 @@ export function PickerObservationValue(props: Readonly<Props>): ReactNode {
           }}
         />
       ) : null}
-      <PickerLabel
+      <RoomyLabel
         {...getPickerValueRoom({ input, value, role })}
         card="surface"
         x={x + VALUE_X}
@@ -69,7 +69,7 @@ export function PickerObservationValue(props: Readonly<Props>): ReactNode {
         fit={{ slotId: `${slot}.value`, fieldPath, container }}
       />
       {isPickerRecordLeftOut({ input, value }) ? (
-        <PickerFadeIn
+        <CueFadeIn
           data-left-out={id}
           frame={frame}
           cue={PICKER_CUES.leftOut}
@@ -77,7 +77,7 @@ export function PickerObservationValue(props: Readonly<Props>): ReactNode {
           step="entrance"
         >
           <PickerLeftOutLabel {...{ input, x, index, container }} />
-        </PickerFadeIn>
+        </CueFadeIn>
       ) : null}
     </>
   );

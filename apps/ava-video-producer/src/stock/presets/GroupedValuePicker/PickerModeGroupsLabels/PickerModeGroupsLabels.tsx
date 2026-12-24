@@ -1,4 +1,6 @@
 import { propEq } from "@avandar/utils";
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   FOOT_WIDTH,
@@ -9,13 +11,11 @@ import {
 } from "../getPickerBoardFromInput";
 import { PICKER_BAY } from "../getPickerGroupsFromInput";
 import { PICKER_CUES } from "../pickerCues.constants";
-import { PickerFadeIn } from "../PickerFadeIn";
-import { PickerLabel } from "../PickerLabel";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelCard } from "../../../primitives/RoomyLabel/useCardInk";
 import type { PickerBoard } from "../getPickerBoardFromInput";
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";
-import type { PickerRoom } from "../getPickerLabelLayout";
 import type { Input } from "../GroupedValuePicker.schema";
-import type { PickerCard } from "../usePickerCardInk";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -43,10 +43,10 @@ const COUNT_FIT = {
 };
 
 type FootRooms = {
-  title: PickerRoom;
-  words: PickerRoom;
+  title: LabelRoom;
+  words: LabelRoom;
   /** What both have in common. */
-  shared: { x: number; card: PickerCard };
+  shared: { x: number; card: LabelCard };
 };
 
 /** The rooms of the words under the copies: the value, then its count. */
@@ -98,34 +98,34 @@ export function PickerModeGroupsLabels(props: Readonly<Props>): ReactNode {
   const fieldPath = value === null ? ["labels", "missing"] : valuePath;
   return (
     <>
-      <PickerFadeIn
+      <CueFadeIn
         frame={frame}
         cue={lastContact}
         last={PICKER_CUES.tie}
         step="press"
       >
-        <PickerLabel
+        <RoomyLabel
           {...title}
           {...shared}
           type={{ fontSize: board.titleSize, drop: 0 }}
           fit={{ slotId: `groups.${index}.label`, fieldPath, container }}
         />
-      </PickerFadeIn>
+      </CueFadeIn>
       {isWinner ? (
-        <PickerFadeIn
+        <CueFadeIn
           data-winning-count={group.count}
           frame={frame}
           cue={PICKER_CUES.winner}
           last={PICKER_CUES.winnerEnd}
           step="exit"
         >
-          <PickerLabel
+          <RoomyLabel
             {...words}
             {...shared}
             type={{ fontSize: board.wordSize, drop: 0 }}
             fit={{ ...COUNT_FIT, container }}
           />
-        </PickerFadeIn>
+        </CueFadeIn>
       ) : null}
     </>
   );

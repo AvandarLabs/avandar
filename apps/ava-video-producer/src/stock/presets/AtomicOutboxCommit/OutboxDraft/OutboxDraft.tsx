@@ -1,6 +1,6 @@
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerCueProgress } from "../../GroupedValuePicker/getPickerCueProgress";
-import { PickerFadeIn } from "../../GroupedValuePicker/PickerFadeIn";
 import { OutboxCard } from "../OutboxCard";
 import { OUTBOX_CUES } from "../outboxCues.constants";
 import { useOutboxCardBox } from "../useOutboxCardBox";
@@ -41,7 +41,7 @@ export function OutboxDraft({
   const { write, outcome, clearEnd } = OUTBOX_CUES;
   const delay = Math.min(motion.scaleStagger(SPREAD) || 0, LATEST.second);
   const cue = side === "local" ? write : write + delay;
-  const cleared = getPickerCueProgress({
+  const cleared = getCueProgress({
     frame,
     cue: outcome,
     frames: motion.scale(CLEAR_FRAMES),
@@ -49,7 +49,7 @@ export function OutboxDraft({
     easing: motion.reveal.easing,
   });
   return cleared === 1 ? null : (
-    <PickerFadeIn
+    <CueFadeIn
       data-provisional-half={side}
       data-correlation-id={input.change.id}
       frame={frame}
@@ -70,6 +70,6 @@ export function OutboxDraft({
       {isResolved ? undefined : (
         <OutboxDraftWords {...{ input, side, box, cue, frame }} />
       )}
-    </PickerFadeIn>
+    </CueFadeIn>
   );
 }

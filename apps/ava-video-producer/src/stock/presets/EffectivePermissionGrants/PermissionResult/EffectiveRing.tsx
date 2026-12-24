@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePickerStroke } from "../../GroupedValuePicker/usePickerStroke";
 import {
   PERMISSION_LINES,
   PERMISSION_RESULT,
@@ -26,8 +26,8 @@ export function EffectiveRing({
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const [ring, thin] = [
-    usePickerStroke("emphasis"),
-    usePickerStroke("hairline"),
+    useCappedStroke("emphasis"),
+    useCappedStroke("hairline"),
   ];
   const { x, waiting, radius } = PERMISSION_RESULT;
   const cy = useRingY({ effective, frame });

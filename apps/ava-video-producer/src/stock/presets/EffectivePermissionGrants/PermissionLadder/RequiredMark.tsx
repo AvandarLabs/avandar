@@ -1,8 +1,8 @@
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerStroke } from "../../GroupedValuePicker/usePickerStroke";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
 import {
   getPermissionLineY,
   PERMISSION_REQUIRED,
@@ -19,7 +19,7 @@ const ROOM = { above: 11, bottom: 4 };
 /** A pointed mark that stays at the role the action needs, and its word. */
 export function RequiredMark({ required }: Readonly<Props>): ReactNode {
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const strokeWidth = usePickerStroke("hairline");
+  const strokeWidth = useCappedStroke("hairline");
   const { left, width, reach, wordsLeft, wordsWidth } = PERMISSION_REQUIRED;
   const lineY = getPermissionLineY(required);
   const room = {
@@ -44,9 +44,9 @@ export function RequiredMark({ required }: Readonly<Props>): ReactNode {
           fill={color.highlight}
         />
       </g>
-      <PickerLabel
+      <RoomyLabel
         {...room}
-        type={usePickerType({ step: "3xs", rooms: [room] })}
+        type={useRoomyType({ step: "3xs", rooms: [room] })}
         fit={{ slotId: "requiredRole.label", fieldPath: ["requiredRole"] }}
       />
     </>

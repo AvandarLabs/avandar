@@ -1,12 +1,12 @@
 import { FIT_TEXT_SIZES } from "../../primitives/FitText/wrapTextToLines";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useCopyFill } from "../../primitives/RoomyLabel/useCardInk";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPickerCopyFromFrame } from "./getPickerCopyFromFrame";
-import { PickerLabel } from "./PickerLabel";
-import { usePickerCopyFill } from "./usePickerCardInk";
-import { usePickerStroke } from "./usePickerStroke";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { PickerValueGroup } from "./getPickerGroupsFromInput";
-import type { PickerType } from "./getPickerLabelLayout";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
@@ -17,7 +17,7 @@ type Props = {
   accent: string;
   groups: readonly PickerValueGroup[];
   /** The size of the values, in their records and on their copies. */
-  type: PickerType;
+  type: RoomyType;
 };
 /** A value copy's corner before the corner style scales it. */
 const COPY_CORNER = 3;
@@ -27,17 +27,17 @@ const INSET = 3;
 const TEXT_WIDTH = COPY_WIDTH - 2 * INSET;
 const MISSING_COPY_WIDTH = 20;
 /** The sign for a missing value fills its small card. */
-const SIGN_TYPE: PickerType = {
+const SIGN_TYPE: RoomyType = {
   fontSize: FIT_TEXT_SIZES[0],
   drop: 0,
 };
 /** A complete source value becomes a readable stack or calculation operand. */
 export function PickerValueCopy(props: Readonly<Props>): ReactNode {
   const { input, index, frame, groups } = props;
-  const fill = usePickerCopyFill();
+  const fill = useCopyFill();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const strokeWidth = usePickerStroke("hairline");
+  const strokeWidth = useCappedStroke("hairline");
   const copy = getPickerCopyFromFrame({ input, index, frame, groups, motion });
   if (!copy) {
     return null;
@@ -58,7 +58,7 @@ export function PickerValueCopy(props: Readonly<Props>): ReactNode {
         rx={radius}
         stroke={props.accent}
       />
-      <PickerLabel
+      <RoomyLabel
         {...{ text, x, y }}
         card="copy"
         width={TEXT_WIDTH}

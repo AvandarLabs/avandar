@@ -1,5 +1,5 @@
-import { PickerLabel } from "../GroupedValuePicker/PickerLabel";
-import { usePickerType } from "../GroupedValuePicker/usePickerType";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { RefreshStateHeading } from "./RefreshStateHeading";
 import type { Input } from "./StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
@@ -25,22 +25,22 @@ export function RefreshHeadings({
   const derived = { ...DERIVED, text: labels.derived };
   const human = { ...HUMAN, text: labels.human };
   const context = { ...CONTEXT, text: copy.context };
-  const sideType = usePickerType({ step: "xs", rooms: [derived, human] });
-  const contextType = usePickerType({ step: "xs", rooms: [context] });
+  const sideType = useRoomyType({ step: "xs", rooms: [derived, human] });
+  const contextType = useRoomyType({ step: "xs", rooms: [context] });
   return (
     <g>
       <RefreshStateHeading {...{ copy, ...state }} />
-      <PickerLabel
+      <RoomyLabel
         {...derived}
         type={sideType}
         fit={{ slotId: "labels.derived", fieldPath: ["labels", "derived"] }}
       />
-      <PickerLabel
+      <RoomyLabel
         {...human}
         type={sideType}
         fit={{ slotId: "labels.human", fieldPath: ["labels", "human"] }}
       />
-      <PickerLabel
+      <RoomyLabel
         {...context}
         type={contextType}
         fit={{ slotId: "copy.context", fieldPath: ["copy", "context"] }}

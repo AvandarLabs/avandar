@@ -1,6 +1,6 @@
-import { PickerFadeIn } from "../../GroupedValuePicker/PickerFadeIn";
-import { PickerLabel } from "../../GroupedValuePicker/PickerLabel";
-import { usePickerType } from "../../GroupedValuePicker/usePickerType";
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { PERMISSION_CUES } from "../permissionCues.constants";
 import { PERMISSION_RESULT } from "../permissionLayout.constants";
 import { PERMISSION_WORDS } from "../permissionWords.constants";
@@ -33,27 +33,27 @@ export function EffectiveWords({
   const { climb, compare, compareEnd, climbEnd } = PERMISSION_CUES;
   const isNone = effective === "none";
   const role = { ...ROLE, text: labels[effective] };
-  const headingType = usePickerType({ step: "3xs", rooms: [HEADING] });
-  const roleType = usePickerType({ step: "md", rooms: [role] });
+  const headingType = useRoomyType({ step: "3xs", rooms: [HEADING] });
+  const roleType = useRoomyType({ step: "md", rooms: [role] });
   return (
     <>
-      <PickerLabel
+      <RoomyLabel
         {...HEADING}
         type={headingType}
         fit={{ slotId: "effective.label", fieldPath: ["grants"] }}
       />
-      <PickerFadeIn
+      <CueFadeIn
         frame={frame}
         cue={isNone ? climb : compare}
         last={isNone ? climbEnd : compareEnd}
         step="press"
       >
-        <PickerLabel
+        <RoomyLabel
           {...role}
           type={roleType}
           fit={{ slotId: "result.label", fieldPath: ["labels", effective] }}
         />
-      </PickerFadeIn>
+      </CueFadeIn>
     </>
   );
 }

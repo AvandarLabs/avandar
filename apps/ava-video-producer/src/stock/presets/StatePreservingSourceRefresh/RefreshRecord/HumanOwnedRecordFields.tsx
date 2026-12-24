@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePickerStroke } from "../../GroupedValuePicker/usePickerStroke";
 import { HumanWords } from "./HumanWords";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
@@ -28,8 +28,8 @@ export function HumanOwnedRecordFields({
 }: Readonly<Props>): ReactNode {
   const { color, corner, sketch } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const edge = usePickerStroke("hairline");
-  const strokeWidth = usePickerStroke("default");
+  const edge = useCappedStroke("hairline");
+  const strokeWidth = useCappedStroke("default");
   const radius = scales.corner(corner.chip);
   const container = { ...PANEL, top: top + MARGIN, radius, stroke: edge / 2 };
   const { left, width, height } = PANEL;

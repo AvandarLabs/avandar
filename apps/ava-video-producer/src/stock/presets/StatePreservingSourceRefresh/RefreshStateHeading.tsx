@@ -1,9 +1,9 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePickerType } from "../GroupedValuePicker/usePickerType";
 import type { Input } from "./StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
 
@@ -22,7 +22,7 @@ export function RefreshStateHeading({
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const { letterSpacing = 0 } = role;
-  const { fontSize, drop } = usePickerType({
+  const { fontSize, drop } = useRoomyType({
     step: "xs",
     rooms: [copy.before, copy.after].map((text) => {
       // Letters set apart take up width that larger ones would need.

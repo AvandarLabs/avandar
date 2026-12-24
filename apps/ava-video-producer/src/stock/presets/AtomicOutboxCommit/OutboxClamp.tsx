@@ -1,7 +1,7 @@
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerCueProgress } from "../GroupedValuePicker/getPickerCueProgress";
-import { usePickerStroke } from "../GroupedValuePicker/usePickerStroke";
 import { OUTBOX_CUES } from "./outboxCues.constants";
 import { OUTBOX_FRAME } from "./outboxLayout.constants";
 import type { ReactNode } from "react";
@@ -26,9 +26,9 @@ export function OutboxClamp({ frame }: Readonly<Props>): ReactNode {
   const line = {
     profile: sketch.shape,
     stroke: text.graphic.data.color,
-    strokeWidth: Math.min(usePickerStroke("emphasis"), HEAVIEST),
+    strokeWidth: Math.min(useCappedStroke("emphasis"), HEAVIEST),
   };
-  const progress = getPickerCueProgress({
+  const progress = getCueProgress({
     frame,
     cue: OUTBOX_CUES.clamp,
     frames: scale(FRAMES),

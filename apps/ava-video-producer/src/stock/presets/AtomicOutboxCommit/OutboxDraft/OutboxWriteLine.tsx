@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { usePickerStroke } from "../../GroupedValuePicker/usePickerStroke";
 import { OUTBOX_CARD } from "../outboxLayout.constants";
 import type { ReactNode } from "react";
 
@@ -17,7 +17,7 @@ const HEAVIEST = 3;
 /** The line under a draft's value, drawn as the value is written. */
 export function OutboxWriteLine({ x, y, writing }: Readonly<Props>): ReactNode {
   const { alpha, color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const strokeWidth = Math.min(usePickerStroke("default"), HEAVIEST);
+  const strokeWidth = Math.min(useCappedStroke("default"), HEAVIEST);
   return (
     <g data-write-line="true">
       <SteadyShape

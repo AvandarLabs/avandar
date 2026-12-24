@@ -1,5 +1,5 @@
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerCueProgress } from "../../GroupedValuePicker/getPickerCueProgress";
 import { OUTBOX_CUES } from "../outboxCues.constants";
 import { OUTBOX_CARD } from "../outboxLayout.constants";
 import { OutboxLiteral } from "../OutboxLiteral";
@@ -34,7 +34,7 @@ export function OutboxDraftWords({
   frame,
 }: Readonly<Props>): ReactNode {
   const { scale, travel } = GraphicThemeHooks.useGraphicMotion();
-  const writing = getPickerCueProgress({
+  const writing = getCueProgress({
     frame,
     cue,
     frames: scale(FRAMES),
