@@ -21,7 +21,8 @@ type Props = {
 
 /**
  * The plots in their true proportions. Outlines, numbers and the building
- * never move, and only the inner lines do.
+ * never move, and only the inner lines do. The numbers come last, so that no
+ * line ever crosses one.
  */
 export function PlotMap({
   input,
@@ -53,15 +54,15 @@ export function PlotMap({
           })
         : undefined}
       <PlotOutlines {...{ plots, frame, accent }} />
-      {frame < SETBACK_CUES.plots ? undefined : (
-        <PlotNumbers {...{ plots, accent }} />
-      )}
       <BuildingOnMap
         {...{ frame, accent }}
         structure={input.structure}
         placement={input.placement}
       />
       {hasSetOut ? <InnerLines {...{ plots, distance }} /> : undefined}
+      {frame < SETBACK_CUES.plots ? undefined : (
+        <PlotNumbers {...{ plots, accent }} />
+      )}
     </g>
   );
 }

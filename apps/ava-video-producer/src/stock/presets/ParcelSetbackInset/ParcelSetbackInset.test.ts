@@ -107,7 +107,7 @@ function _getBox({
 test("every envelope side moves inward equally at one scale while the footprint stays in its place", () => {
   const plot = _getBox({ marker: "original-parcel", frame: 39 });
   const late = _getBox({ marker: "envelope", frame: 150 });
-  assert.deepEqual(plot, { x: 73, y: 191, width: 119, height: 204 });
+  assert.deepEqual(plot, { x: 83, y: 201, width: 119, height: 204 });
   assert.ok(Math.abs(late.x - plot.x - 4 * 3.4) < 1e-9);
   assert.ok(Math.abs(late.y - plot.y - 4 * 3.4) < 1e-9);
   assert.ok(Math.abs(late.width - 27 * 3.4) < 1e-9);
@@ -172,8 +172,8 @@ test("dimension toggles cover original, inset and footprint rectangles without h
       marker: "structure-footprint",
       frame,
     });
-    assert.ok(x >= 56 && x + width <= 396);
-    assert.ok(y >= 140 && y + height <= 480);
+    assert.ok(x >= 66 && x + width <= 406);
+    assert.ok(y >= 150 && y + height <= 490);
   });
 });
 

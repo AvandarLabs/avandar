@@ -27,6 +27,34 @@ const dense: Input = JSON.parse(
 );
 const [plot] = defaultInput.parcels;
 
+/**
+ * Three plots at these places and sizes, left, top, width and height, with the
+ * usual distance and the building in the middle of the last one.
+ */
+function _getInputFromBoxes(
+  boxes: ReadonlyArray<readonly [number, number, number, number]>,
+): Input {
+  const [x, y, width, height] = boxes[boxes.length - 1];
+  return {
+    ...defaultInput,
+    parcels: boxes.map(([left, top, across, down], index) => {
+      return {
+        id: String(index),
+        label: `Plot ${index + 1}`,
+        x: left,
+        y: top,
+        width: across,
+        height: down,
+      };
+    }),
+    placement: {
+      parcelId: String(boxes.length - 1),
+      centerX: x + width / 2,
+      centerY: y + height / 2,
+    },
+  };
+}
+
 /** Inputs by the story each one tells. */
 export const SETBACK_INPUTS = {
   default: defaultInput,
@@ -75,4 +103,28 @@ export const SETBACK_INPUTS = {
     placement: { parcelId: "1", centerX: 40, centerY: 40 },
     structure: { ...dense.structure, width: 50, height: 50 },
   },
+  /** The first plot has a plot or the end of the map on every side. */
+  enclosed: _getInputFromBoxes([
+    [0, 0, 50, 50],
+    [50, 0, 50, 50],
+    [0, 50, 80, 50],
+  ]),
+  /** The same with a narrow way between the plots. */
+  enclosedApart: _getInputFromBoxes([
+    [2, 2, 46, 46],
+    [52, 2, 46, 46],
+    [2, 52, 80, 46],
+  ]),
+  /** The second plot lies under a wide one, at the left end of the map. */
+  enclosedBelow: _getInputFromBoxes([
+    [0, 0, 80, 40],
+    [0, 40, 40, 60],
+    [40, 40, 40, 60],
+  ]),
+  /** The smallest plot between two that reach beyond it at both ends. */
+  slit: _getInputFromBoxes([
+    [0, 10, 47, 80],
+    [47, 48, 5, 5],
+    [52, 10, 48, 80],
+  ]),
 } satisfies Record<string, Input>;

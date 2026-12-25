@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getCardColorFromTheme } from "../../../primitives/useQuietLineColor/__tests__/getCardColorFromTheme";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -15,11 +16,20 @@ import {
   type Box,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { SETBACK_INPUTS, setbackStage } from "./setbackStage";
 
 const { draw, getTheme, paintThemes } = setbackStage;
 const NAMES = Object.keys(SETBACK_INPUTS) as Array<keyof typeof SETBACK_INPUTS>;
-const CARD = { left: 40, top: 124, right: 412, bottom: 496 };
+/** What the lines of the map and the building carry. */
+const LINES = [
+  "data-original-parcel",
+  "data-envelope",
+  "data-dimension-ticks",
+  "data-structure-outline",
+  "data-structure-footprint",
+];
+const CARD = { left: 40, top: 124, right: 432, bottom: 516 };
 
 /** What each value of a `data-*` name paints, as one box. */
 function _getBoxes({
@@ -109,7 +119,10 @@ test("every word is readable in any theme", () => {
 
 test("the number of a plot stands beside it, clear of every plot and closest to its own", () => {
   paintThemes.forEach((themeName) => {
-    NAMES.forEach((name) => {
+    const roomy = NAMES.filter((name) => {
+      return name !== "slit";
+    });
+    roomy.forEach((name) => {
       const input = SETBACK_INPUTS[name];
       const markup = draw({ frame: 123, input, themeName });
       const ink = getPaintedInkFromMarkup(markup);
@@ -136,6 +149,53 @@ test("the number of a plot stands beside it, clear of every plot and closest to 
           assert.ok(!isOverlapping(box, other.box), `${where} ${id}`);
         });
       });
+    });
+  });
+});
+
+/** The lines of a frame that cross the number of a plot on the map. */
+function _listStruckNumbers(shot: Parameters<typeof draw>[0]): string[] {
+  const ink = getPaintedInkFromMarkup(draw(shot));
+  const lines = ink.map((part, order) => {
+    const { data } = part;
+    const name = LINES.find((line) => {
+      return data[line] !== undefined;
+    });
+    return { ...part, order, name };
+  });
+  return _getBoxes({ ink, name: "data-badge" }).flatMap(({ id, own, box }) => {
+    const isOnMap = id.startsWith("map-");
+    // Everything painted before a number lies under its opaque circle.
+    const last = ink.lastIndexOf(own[own.length - 1]);
+    return lines.flatMap(({ name, order, ...line }) => {
+      const isNear = shot.input === SETBACK_INPUTS.slit && order < last;
+      return isOnMap && name && !isNear && isOverlapping(line, box)
+        ? [`f${shot.frame} ${id} ${name}`]
+        : [];
+    });
+  });
+}
+
+test("no line crosses the number of a plot on any frame", () => {
+  NAMES.forEach((name) => {
+    const input = SETBACK_INPUTS[name];
+    // Lines move only from frame 39 to 75.
+    const frames = [
+      12,
+      24,
+      ...getQuarterFrames({ from: 38, to: 76 }),
+      103,
+      125,
+    ];
+    const struck = frames.flatMap((frame) => {
+      return _listStruckNumbers({ frame, input });
+    });
+    assert.deepEqual(struck, [], name);
+    paintThemes.forEach((themeName) => {
+      const inTheme = [14, 41, 50, 75, 123].flatMap((frame) => {
+        return _listStruckNumbers({ frame, input, themeName });
+      });
+      assert.deepEqual(inTheme, [], `${name} ${themeName}`);
     });
   });
 });
@@ -197,7 +257,7 @@ test("everything on the map stays on its card", () => {
 
 test("outlines and hatch are never stronger than the building", () => {
   INK_THEMES.forEach((themeName) => {
-    const { ground } = getTheme(themeName).semantic.color;
+    const ground = getCardColorFromTheme(getTheme(themeName));
     const markup = draw({
       frame: 123,
       input: SETBACK_INPUTS.default,

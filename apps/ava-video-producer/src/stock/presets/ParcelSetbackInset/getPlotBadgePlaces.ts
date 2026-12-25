@@ -1,7 +1,8 @@
-import { BADGE, MAP } from "./setbackPlaces.constants";
+import { BADGE } from "./setbackPlaces.constants";
 import type { Box } from "./getMapBoxFromRect";
 
 type Point = { x: number; y: number };
+type Option = { point: Point; margin: number };
 
 /** From one place that is tried beside a plot to the next. */
 const STEP = 4;
@@ -50,48 +51,63 @@ function _getPlacesAround({ x, y, width, height }: Box): Point[] {
   ];
 }
 
-function _isOnCard({ x, y }: Point): boolean {
-  const { card } = MAP;
-  return (
-    Math.min(x - card.x, card.x + card.width - x) >= BADGE.cardRoom &&
-    Math.min(y - card.y, card.y + card.height - y) >= BADGE.cardRoom
-  );
+/** The places beside a box, and how much room each leaves to other boxes. */
+function _getOptions({
+  own,
+  boxes,
+}: Readonly<{ own: Box; boxes: readonly Box[] }>): Option[] {
+  const others = boxes.filter((box) => {
+    return box !== own;
+  });
+  return _getPlacesAround(own).map((point) => {
+    const distances = others.map((box) => {
+      return _getDistance({ point, box });
+    });
+    return { point, margin: Math.min(...distances) - BADGE.room };
+  });
+}
+
+function _getNumClear(options: readonly Option[]): number {
+  return options.filter(({ margin }) => {
+    return margin >= 0;
+  }).length;
 }
 
 /**
  * The middle of each plot's number, beside the plot and closer to it than to
  * any other one. It covers no plot, so that lines and hatch stay visible.
+ *
+ * A narrow plot between two close neighbors may have no such place. Then its
+ * number takes the place that reaches the least into them, and is painted
+ * over their lines. The plots with the fewest places choose first.
  */
 export function getPlotBadgePlaces(boxes: readonly Box[]): Point[] {
-  return boxes.reduce<Point[]>((placed, own) => {
-    const others = boxes.filter((box) => {
-      return box !== own;
-    });
-    const getMargin = (point: Point): number => {
-      const distances = others.map((box) => {
-        return _getDistance({ point, box });
+  const plots = boxes.map((own) => {
+    const options = _getOptions({ own, boxes });
+    return { own, options, numClear: _getNumClear(options) };
+  });
+  const inOrder = [...plots].sort((first, second) => {
+    return first.numClear - second.numClear;
+  });
+  const places = inOrder.reduce<ReadonlyMap<Box, Point>>(
+    (placed, { own, options }) => {
+      const free = options.filter(({ point }) => {
+        return [...placed.values()].every(({ x, y }) => {
+          return Math.hypot(x - point.x, y - point.y) >= BADGE.apart;
+        });
       });
-      return Math.min(...distances) - BADGE.room;
-    };
-    const free = _getPlacesAround(own).filter((point) => {
-      return (
-        _isOnCard(point) &&
-        getMargin(point) >= 0 &&
-        placed.every(({ x, y }) => {
-          return Math.hypot(x - point.x, y - point.y) >= 2 * BADGE.cardRoom;
-        })
-      );
-    });
-    const [first, ...rest] = free;
-    const place =
-      free.find((point) => {
-        return getMargin(point) >= MARGIN;
-      }) ??
-      // Between close neighbors the place farthest from them is the clearest.
-      rest.reduce<Point | undefined>((best, point) => {
-        return best && getMargin(point) > getMargin(best) ? point : best;
-      }, first);
-    const inside = { x: own.x + BADGE.room, y: own.y + BADGE.room };
-    return [...placed, place ?? inside];
-  }, []);
+      const clearest = free.reduce((best, option) => {
+        return option.margin > best.margin ? option : best;
+      });
+      const { point } =
+        free.find(({ margin }) => {
+          return margin >= MARGIN;
+        }) ?? clearest;
+      return new Map([...placed, [own, point]]);
+    },
+    new Map(),
+  );
+  return boxes.map((box) => {
+    return places.get(box)!;
+  });
 }
