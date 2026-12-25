@@ -69,6 +69,13 @@ export type GraphSceneProps = SceneBase & {
   edges: GraphEdge[];
   traversal?: TraversalBeat[];
   revealAtFrame?: number;
+  /**
+   * How packets look and what goes with them. `dot`, the default, is a small
+   * plain dot. `ringed` is a larger one with a rim and a tail, on a graph that
+   * makes room for it: labels stand beside their lines, parallel lines keep
+   * apart, and each arrival lights up on the card that gets the packet.
+   */
+  packetStyle?: "dot" | "ringed";
 };
 /** A labeled step in a flowchart. */
 export type FlowStep = { id: string; label: string; detail?: string };

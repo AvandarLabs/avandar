@@ -9,6 +9,7 @@ import type {
 } from "../../../videoTheme/videoThemeHelpers";
 import type { Rect } from "../../layout/SceneGeometry";
 import type { GraphNode, GraphSceneProps } from "../../scenes.types";
+import type { RingedGraph } from "../ringed/ringedGraph.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -25,6 +26,9 @@ type Props = {
   index: number;
   rects: Map<string, Rect>;
   nodeBorderWidth: number;
+  staggerFrames: number;
+  entranceFrame: number;
+  ringed: RingedGraph | undefined;
 };
 /** Fits the label and optional detail into one measured graph card. */
 function _getGraphNodeCopyFromNode({

@@ -1219,8 +1219,8 @@
   category: entrances-and-reveals
   kind: scene
   description:
-    An editorial diagram with item lists inside corner-tick frames and parallel arrowless
-    edges carrying packets both ways.
+    Two parts of a system send packets to each other on parallel lines, one at a time.
+    Then one result goes on to a third card, and every arrival is marked on its card.
   frames: 210
   path: vocabulary/graph-packets
   family: vocabulary
@@ -1231,22 +1231,32 @@
   tags:
     - graph diagram
     - travelling packets
+    - arrival marks
     - parallel edges
     - arrowless edges
     - node items
     - corner ticks
   creativeDirection:
     Wipe the heading in, then stage three cards - fictional sources, the workspace with
-    its entities, and a dashboard card. Draw three parallel plain lines between the first
-    two, send packets across them, one travelling back, then send a final packet along the
-    arrowed edge to the dashboard. Label the whole diagram as illustrative.
+    its entities, and a dashboard card - and let every word stand before the first packet
+    leaves. Send one packet to the workspace, one back to the sources and one more to the
+    workspace, each on its own plain line and each after the one before has arrived. Then
+    send a final packet along the arrowed edge to the dashboard and hold its arrival. Label
+    the whole diagram as illustrative.
   avoid:
     The packets would read as measured telemetry, or the cards need automatic layout
     rather than authored positions.
   controls:
     - path: props.edges[].packets
       label: Packets
-      description: Each window sends a dot along the edge, forward or in reverse.
+      description:
+        Each window sends a packet along the edge, forward or in reverse. It arrives on
+        the last frame of its window.
+    - path: props.packetStyle
+      label: Packet style
+      description:
+        ringed draws larger packets with a rim and a short tail, marks each arrival on its
+        card and sets labels beside their lines. dot draws small plain dots.
     - path: props.edges[].offset
       label: Parallel offset
       description: Shift edges between the same cards sideways so they run in parallel.

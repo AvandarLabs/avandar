@@ -77,6 +77,7 @@ const graph = z.strictObject({
   edges: z.array(edgeSchema).max(40),
   traversal: z.array(z.strictObject({ nodeId: id, atFrame: frame })).optional(),
   revealAtFrame: frame.optional(),
+  packetStyle: z.enum(["dot", "ringed"]).optional(),
 });
 const flowchart = z.strictObject({
   ...heading,
