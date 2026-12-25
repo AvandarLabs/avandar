@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getPeopleFromMarkup } from "../../../primitives/PersonGlyph/__tests__/getPeopleFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -24,9 +25,9 @@ import {
 } from "./consentStage";
 
 const { getTheme, paintThemes } = consentStage;
+/** The head of a person, seen from their shoulder. */
+const HEAD = { y: -14, radius: 7 };
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
-/** The receipts keep the room they always had, so only their box is checked. */
-const RECEIPTS_TOP = 520;
 
 CONSENT_NAMES.forEach((name) => {
   test(`no words run into words, lines or the edge in any theme: ${name}`, () => {
@@ -34,11 +35,11 @@ CONSENT_NAMES.forEach((name) => {
     paintThemes.forEach((themeName) => {
       [30, 45, 68, 150].forEach((frame) => {
         const markup = drawConsent({ frame, input, themeName });
-        const clashes = listWordClashes({ markup }).filter((clash) => {
-          const [, top] = /" [\d.-]+ ([\d.-]+)/.exec(clash)!;
-          return Number(top) < RECEIPTS_TOP;
-        });
-        assert.deepEqual(clashes, [], `${name} ${themeName} f${frame}`);
+        assert.deepEqual(
+          listWordClashes({ markup }),
+          [],
+          `${name} ${themeName} f${frame}`,
+        );
       });
     });
   });
@@ -147,14 +148,51 @@ test("nobody walks through a card, a hold place, a link or a word", () => {
 test("every word is readable on its own card in any theme", () => {
   INK_THEMES.forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
-    [30, 45, 68, 150].forEach((frame) => {
-      const faint = listFaintWords({
-        markup: drawConsent({ frame, themeName }),
-        ground,
-      }).filter(({ top }) => {
-        return top < RECEIPTS_TOP;
+    (["default", "dense"] as const).forEach((name) => {
+      const input = CONSENT_INPUTS[name];
+      // The words of a slip fade while it turns, in dense until f59.
+      const frames =
+        name === "dense" ? [30, 68, 118, 150] : [30, 45, 68, 118, 150];
+      frames.forEach((frame) => {
+        const markup = drawConsent({ frame, input, themeName });
+        input.priorRecords.forEach(({ summary }) => {
+          assert.ok(markup.includes(summary), "the receipts are painted");
+        });
+        assert.deepEqual(
+          listFaintWords({ markup, ground }),
+          [],
+          `${name} ${themeName} f${frame}`,
+        );
       });
-      assert.deepEqual(faint, [], `${themeName} f${frame}`);
+    });
+  });
+});
+
+test("an arm at work goes around its own head", () => {
+  CONSENT_NAMES.forEach((name) => {
+    const input = CONSENT_INPUTS[name];
+    ["classic", "slow-tempo"].forEach((themeName) => {
+      getQuarterFrames({ from: 35, to: 118 }).forEach((frame) => {
+        const markup = drawConsent({ frame, input, themeName });
+        getPeopleFromMarkup(markup).forEach(({ addedArms }, index) => {
+          addedArms.forEach((arm) => {
+            const nearest = Math.min(
+              ...arm.slice(1).flatMap((to, corner) => {
+                return Array.from({ length: 41 }, (_, step) => {
+                  const from = arm[corner];
+                  const x = from.x + (step / 40) * (to.x - from.x);
+                  const y = from.y + (step / 40) * (to.y - from.y);
+                  return Math.hypot(x, y - HEAD.y);
+                });
+              }),
+            );
+            assert.ok(
+              nearest >= HEAD.radius + 2,
+              `${name} ${themeName} f${frame} #${index} ${nearest}`,
+            );
+          });
+        });
+      });
     });
   });
 });
