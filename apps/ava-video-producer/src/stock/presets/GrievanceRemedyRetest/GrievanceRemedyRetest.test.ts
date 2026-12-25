@@ -209,7 +209,7 @@ test("the repair hand follows the replacement part and the participant places th
     assert.ok(
       markup
         .split('data-complaint-marker="retained"')[1]
-        .startsWith(`><circle cx="${x - 14}" cy="${y}"`),
+        .startsWith(`><circle cx="${x}" cy="${y - 14}"`),
     );
   });
 });

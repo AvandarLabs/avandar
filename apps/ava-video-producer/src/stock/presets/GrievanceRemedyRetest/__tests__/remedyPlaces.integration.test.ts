@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getPeopleFromMarkup } from "../../../primitives/PersonGlyph/__tests__/getPeopleFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -18,6 +19,8 @@ import { REMEDY_INPUTS, REMEDY_NAMES, remedyStage } from "./remedyStage";
 
 const { drawShot, getMarkedBox, getMarkedInk, getTheme, paintThemes } =
   remedyStage;
+/** The head of a person, seen from their shoulder. */
+const HEAD = { y: -14, radius: 7 };
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
 /** Everything that words stand beside. */
 const PARTS = [
@@ -88,6 +91,35 @@ test("nobody stands in the object, and the two never touch each other", () => {
           assert.ok(!isOverlapping(arm, getPerson("worker")), where);
           workerArms.forEach((other) => {
             assert.ok(!isOverlapping(arm, other), where);
+          });
+        });
+      });
+    });
+  });
+});
+
+test("an arm at work stays off its own head", () => {
+  REMEDY_NAMES.forEach((name) => {
+    const input = REMEDY_INPUTS[name];
+    ["classic", "slow-tempo"].forEach((themeName) => {
+      getQuarterFrames({ from: 8, to: 150 }).forEach((frame) => {
+        const markup = drawShot({ frame, input, themeName });
+        getPeopleFromMarkup(markup).forEach(({ addedArms }, index) => {
+          addedArms.forEach((arm) => {
+            const nearest = Math.min(
+              ...arm.slice(1).flatMap((to, corner) => {
+                return Array.from({ length: 41 }, (_, step) => {
+                  const from = arm[corner];
+                  const x = from.x + (step / 40) * (to.x - from.x);
+                  const y = from.y + (step / 40) * (to.y - from.y);
+                  return Math.hypot(x, y - HEAD.y);
+                });
+              }),
+            );
+            assert.ok(
+              nearest >= HEAD.radius + 2,
+              `${name} ${themeName} f${frame} #${index} ${nearest}`,
+            );
           });
         });
       });
