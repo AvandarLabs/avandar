@@ -1,5 +1,7 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EXPERIMENT_PLACES } from "../experimentPlaces.constants";
+import { getEndLabelWidth } from "./getEndLabelWidth";
 import type { Input } from "../SharedExperimentPredictions.schema";
 import type { ExperimentType } from "../useExperimentType";
 import type { ReactNode } from "react";
@@ -12,7 +14,7 @@ const ZERO = { x: ruler.x - 11, y: ruler.y + 16, width: 18 };
 const MAXIMUM = {
   x: ruler.x + ruler.width + 9,
   y: ruler.y + 4,
-  width: 70,
+  room: 70,
   bottom: ruler.y + 76,
 };
 const ORIGIN = { x: ZERO.x - 22, width: 376, bottom: ruler.y + 46 };
@@ -22,6 +24,8 @@ export function RulerLabels({
   input: { labels, track },
   type: { name, value },
 }: Readonly<Props>): ReactNode {
+  const { data: role } = GraphicThemeHooks.useGraphicTokens().text.graphic;
+  const maximum = `${track.maximum} ${track.unit}`;
   return (
     <g data-track-labels="true">
       <LabelInRoom
@@ -44,9 +48,15 @@ export function RulerLabels({
         fit={{ slotId: "track.zero", fieldPath: ["track"] }}
       />
       <LabelInRoom
-        {...MAXIMUM}
+        x={MAXIMUM.x}
         y={MAXIMUM.y + value.drop}
-        text={`${track.maximum} ${track.unit}`}
+        width={getEndLabelWidth({
+          text: maximum,
+          fontSize: value.fontSize,
+          role,
+          room: MAXIMUM.room,
+        })}
+        text={maximum}
         fontSize={value.fontSize}
         maxLines={5}
         bottom={MAXIMUM.bottom}
