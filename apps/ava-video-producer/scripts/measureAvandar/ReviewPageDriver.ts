@@ -100,11 +100,11 @@ export const ReviewPageDriver = {
         (window as ReviewWindow).review.setFeature(value);
       }, feature);
     }
-    await page.locator(".avandar-film").waitFor({ state: "visible" });
+    await page.locator(".avandarFilm").waitFor({ state: "visible" });
     await page.evaluate(() => {
       return document.fonts.ready;
     });
-    const rect = await page.locator(".avandar-film").boundingBox();
+    const rect = await page.locator(".avandarFilm").boundingBox();
     if (!rect || rect.width !== STAGE.width || rect.height !== STAGE.height) {
       throw new Error("Review stage must be exactly 1600 by 840.");
     }

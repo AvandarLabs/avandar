@@ -1,6 +1,7 @@
 /*
- * Draws the two studies whose transitions move only the diagrams, and measures
- * their artwork in stage pixels. Import it after the Remotion test hooks.
+ * Draws the studies whose transitions hand a stage body over, and measures
+ * their diagrams in stage pixels. A product beat is drawn as a stand-in that
+ * names its frame. Import it after the Remotion test hooks.
  */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,11 +10,11 @@ import {
   getDrawnStockPaintFromMarkup,
 } from "../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { MotionSettings } from "../../../motion-components/MotionSettings/MotionSettings";
-import { StockGraphic } from "../../../stock/StockGraphic/StockGraphic";
 import { storyboardSchema } from "../../../storyboard/schema/schema";
 import { makeResolvedVideoThemeFromLibrary } from "../../../videoTheme/makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { ContinuityGraphicObjects } from "../../camera/ContinuityGraphicObjects";
 import { getReleasedContentFromBeat } from "../../ContinuityBeatView/getReleasedContentFromBeat";
 import { ContinuityThemePlans } from "../../ContinuityThemePlans/ContinuityThemePlans";
 import { ContinuityTimeline } from "../../ContinuityTimeline/ContinuityTimeline";
@@ -102,8 +103,11 @@ function _changeDiagram({
   camera?: readonly object[];
 }>): object {
   const { content } = beat;
+  if (!input && !camera) {
+    return beat;
+  }
   if (content.kind !== "stock") {
-    throw new Error("The study's beats are stock diagrams");
+    throw new Error("Only a stock diagram has an input and a camera");
   }
   const { request } = content;
   return {
@@ -150,7 +154,7 @@ function _parseStudy({
     shots: [
       {
         ...storyboard.shots[0],
-        durationInFrames: 480 - overlap,
+        durationInFrames: outgoing.duration + incoming.duration - overlap,
         props: { ...plan, cameraMotion, beats },
       },
     ],
@@ -233,7 +237,16 @@ export function makeSceneElement({
   return createElement(VideoThemeProvider, {
     source,
     element: "none",
-    children: createElement(ContinuityScene, { plan, frame }),
+    children: createElement(ContinuityScene, {
+      plan,
+      frame,
+      productScene: ({ feature, frame: productFrame }) => {
+        return createElement("div", {
+          "data-product-scene": feature,
+          "data-product-frame": productFrame,
+        });
+      },
+    }),
   });
 }
 
@@ -251,15 +264,9 @@ export function drawDiagram({
     createElement(VideoThemeProvider, {
       source,
       element: "none",
-      children: createElement(StockGraphic, {
-        ...content.request,
-        frame: ContinuityTimeline.sampleStockFrame({
-          frame: beatFrame,
-          settleFrame: content.settleFrame,
-          clock: content.clock,
-        }),
-        width: 960,
-        height: 600,
+      children: createElement(ContinuityGraphicObjects, {
+        content,
+        frame: beatFrame,
       }),
     }),
   );

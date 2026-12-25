@@ -2,7 +2,7 @@ import { Center, Flex, ScrollArea } from "@mantine/core";
 import { IndividualSelectionEmptyState } from "@/views/IndividualManagerApp/IndividualSelectionEmptyState/IndividualSelectionEmptyState";
 import { CaseRecordSidebar } from "./CaseRecordSidebar/CaseRecordSidebar";
 import { caseType, record, fields } from "./CasesScreen.constants";
-import { RecordDetail } from "./RecordDetail";
+import { RECORD_OPENS_AT, RecordDetail } from "./RecordDetail";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; height: number };
@@ -11,7 +11,7 @@ export function CaseRecordBrowser({
   frame,
   height,
 }: Readonly<Props>): ReactNode {
-  const selected = frame >= 358;
+  const selected = frame >= RECORD_OPENS_AT;
   return (
     <Flex align="stretch" h="100%">
       <CaseRecordSidebar selected={selected} />

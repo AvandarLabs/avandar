@@ -780,7 +780,7 @@
   title: Record to relationships
   category: compositions
   description: Begin with an actual record, then expand into the relationships that explain its fields.
-  frames: 756
+  frames: 450
   path: explainers/study-record-to-relationships
   family: vocabulary
   sourceFilm: product-to-ontology
@@ -794,26 +794,43 @@
     - source mapping
     - conceptual provenance
   creativeDirection:
-    Begin with an 18-second scripted Case inspection so the record and
-    related-observation fixture values are readable before the explanation changes. A 24-frame
-    dissolve introduces a conceptual route from Record through Field, Mapping, and Source to Value,
-    with brief camera travel between held details. Finish on the wide graph for an analytical,
-    traceable explanation of the field structure.
-  avoid: The graph introduces relationships that are not supported by the record or declared fixtures.
+    Open on the scripted case list, click one case, and hold its details long enough to
+    read one derived value and the case ID under it. Before the picture changes, name the case on a
+    tag that then stands still to the end. A 24-frame dissolve takes the interface and its words away
+    before the words of the diagram come. The route then walks from the case through the field and its
+    rule to each related observation, and ends on the sum the interface showed. Hold the finished
+    route with its summary, the value and the tag.
+  avoid:
+    The graph introduces relationships that are not supported by the record or declared fixtures, or
+    the route leaves out an observation the value counts.
   controls:
     - path: beats[].content.segment
       label: Record interval
       description: Begin with the relevant visible record state.
+    - path: beats[].token.anchor
+      label: Record tag
+      description:
+        Name the record on both beats in the same place, clear of the interface's text and of the
+        diagram.
+    - path: beats[].token.appearBefore
+      label: Record tag arrival
+      description: Bring the tag in shortly before the first beat ends, so it is read before the picture changes.
     - path: beats[].transition.frames
       label: Explanation reveal
       description: Use a short transition into the relationship explanation after the record has been read.
+    - path: beats[].transition.ink
+      label: Word handoff
+      description: End the interface's words before the diagram's words start, so the two are never read together.
     - path: beats[].content.request
       label: Relationship explanation
       description: Provide complete stock inputs that agree with the displayed record.
+    - path: beats[].content.presentation
+      label: Route summary
+      description: Defer it to show the whole route once its last step is done. Leave it out for a summary that grows.
     - path: beats[].content.camera
-      label: Camera route
+      label: Camera push
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
+        Push in gently at most, and keep every node and its words inside the picture.
         Coordinates use the 960 by 600 diagram stage.
 - id: controls-and-meaning
   title: Controls and their meaning

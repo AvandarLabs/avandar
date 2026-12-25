@@ -16,6 +16,10 @@ import {
 } from "./bodyTransitionSchemas";
 import { anchorSchema, diagramSchema } from "./diagramSchemas";
 import { stockClockSchema } from "./stockClockSchema";
+import {
+  stockPresentationSchema,
+  validateBeatPresentation,
+} from "./stockPresentationSchema";
 import { validateBeatCamera } from "./validateBeatCamera";
 import { validateBeatClock } from "./validateBeatClock";
 import { validateBeatDiagrams } from "./validateBeatDiagrams";
@@ -157,6 +161,7 @@ const stockBeatSchema = z.strictObject({
   request: stockRequestSchema,
   settleFrame: frame.min(120).max(165).default(150),
   clock: stockClockSchema.optional(),
+  presentation: stockPresentationSchema.optional(),
   camera: cameraTrackSchema.optional(),
   cameraOptions: MotionSettings.motionOptionsSchema.optional(),
   flight: objectFlightSchema.optional(),
@@ -309,6 +314,7 @@ function _validateContinuityPlan(
     }
     validateBeatCamera({ beat, issue });
     validateBeatClock({ beat, issue });
+    validateBeatPresentation({ beat, issue });
     validateBeatProduct({ beat: contentBeat, issue });
     validateBeatTransition({
       beat,

@@ -14,6 +14,7 @@ import { nodeTraversalInputSchema } from "../../../presets/NodeTraversal/NodeTra
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getTraversalScheduleFromRoute } from "../getTraversalScheduleFromRoute";
 import { NodeTraversal } from "../NodeTraversal";
+import { TraversalPresentationContext } from "../TraversalPresentationContext";
 import { mountInDom } from "./mountInDom";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
@@ -280,25 +281,16 @@ test("the schedule keeps minimum travel and dwell and docks the default at fixed
   assert.equal(dense.at(-1)?.dockFrame, 134);
 });
 
-test("deferred summary and hold props keep the walk at the held dock", () => {
-  const held = renderToStaticMarkup(
-    createElement(NodeTraversal, {
-      input: NODE_TRAVERSAL_DEFAULT_INPUT,
-      frame: 150,
-      accent: "#9fefca",
-      id: "held",
-      routeSummaryMode: "deferred",
-      holdFrame: 62,
-    }),
-  );
-  assert.deepEqual(_marker(held), [310, 424]);
+test("a deferred summary appears whole at the last dock", () => {
   const deferredEarly = renderToStaticMarkup(
-    createElement(NodeTraversal, {
-      input: NODE_TRAVERSAL_DEFAULT_INPUT,
-      frame: 90,
-      accent: "#9fefca",
-      id: "deferred",
-      routeSummaryMode: "deferred",
+    createElement(TraversalPresentationContext, {
+      value: { routeSummary: "deferred" },
+      children: createElement(NodeTraversal, {
+        input: NODE_TRAVERSAL_DEFAULT_INPUT,
+        frame: 90,
+        accent: "#9fefca",
+        id: "deferred",
+      }),
     }),
   );
   const summaryGroup = deferredEarly.match(
@@ -307,12 +299,14 @@ test("deferred summary and hold props keep the walk at the held dock", () => {
   assert.ok(summaryGroup, "deferred summary group");
   assert.equal(Number(summaryGroup[2]), 0);
   const deferredDone = renderToStaticMarkup(
-    createElement(NodeTraversal, {
-      input: NODE_TRAVERSAL_DEFAULT_INPUT,
-      frame: 150,
-      accent: "#9fefca",
-      id: "deferred-done",
-      routeSummaryMode: "deferred",
+    createElement(TraversalPresentationContext, {
+      value: { routeSummary: "deferred" },
+      children: createElement(NodeTraversal, {
+        input: NODE_TRAVERSAL_DEFAULT_INPUT,
+        frame: 150,
+        accent: "#9fefca",
+        id: "deferred-done",
+      }),
     }),
   );
   assert.equal(_summary(deferredDone), DEFAULT_LABELS.join(" → "));

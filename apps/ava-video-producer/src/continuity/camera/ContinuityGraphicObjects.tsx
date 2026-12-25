@@ -1,4 +1,5 @@
 import { SvgObjectDeparture } from "../../motion-components/SvgObjectDeparture";
+import { TraversalPresentationContext } from "../../stock/graphics-networks/NodeTraversal/TraversalPresentationContext";
 import { StockGraphic } from "../../stock/StockGraphic/StockGraphic";
 import { useContinuityAppearance } from "../ContinuityAppearanceContext/useContinuityAppearance";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
@@ -17,7 +18,8 @@ type Props = {
 /**
  * Isolate one graphic object so it can exit while its surroundings stay in
  * place. The stock graphic inherits the composition's theme and adds its
- * preset override.
+ * preset override. A diagram the film presents in its own way learns so from
+ * the beat, not from its request.
  */
 export function ContinuityGraphicObjects({ content, frame }: Props): ReactNode {
   const { cameraMotion } = useContinuityAppearance();
@@ -32,11 +34,16 @@ export function ContinuityGraphicObjects({ content, frame }: Props): ReactNode {
     width: 960,
     height: 600,
   };
-  return !flight || frame < flight.at ? (
-    <StockGraphic {...props} />
-  ) : (
-    <SvgObjectDeparture frame={frame} flight={flight}>
-      <StockGraphic {...props} />
-    </SvgObjectDeparture>
+  const graphic = <StockGraphic {...props} />;
+  return (
+    <TraversalPresentationContext value={content.presentation ?? {}}>
+      {!flight || frame < flight.at ? (
+        graphic
+      ) : (
+        <SvgObjectDeparture frame={frame} flight={flight}>
+          {graphic}
+        </SvgObjectDeparture>
+      )}
+    </TraversalPresentationContext>
   );
 }

@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import { Motion } from "../../../motion";
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Eyebrow } from "../../graphics-common/Eyebrow";
@@ -10,6 +11,7 @@ import { EDGE_CUE, TRAVERSAL_ARRIVAL_CUE } from "./NodeTraversal.constants";
 import { TraversalEdges } from "./TraversalEdges";
 import { TraversalMarker } from "./TraversalMarker";
 import { TraversalNodes } from "./TraversalNodes";
+import { TraversalPresentationContext } from "./TraversalPresentationContext";
 import { TraversalRoute } from "./TraversalRoute";
 import { TraversalRouteArrowheads } from "./TraversalRouteArrowheads";
 import { getEdgeKey, useTraversalLayout } from "./useTraversalLayout";
@@ -30,7 +32,7 @@ function _getSummary({
   isComplete,
 }: Readonly<{
   input: Props["input"];
-  mode: NonNullable<Props["routeSummaryMode"]>;
+  mode: "prefix" | "deferred" | "hidden";
   prefixCount: number;
   isComplete: boolean;
 }>): Summary | undefined {
@@ -95,19 +97,13 @@ function _getHopReadyFrames({
   });
 }
 
-function useTraversalWalk({
-  input,
-  frame,
-  routeSummaryMode,
-  holdFrame,
-}: Readonly<Props>) {
+function useTraversalWalk({ input, frame }: Readonly<Props>) {
+  const { routeSummary = "prefix" } = useContext(TraversalPresentationContext);
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const node = GraphicThemeHooks.useGraphicProps({ name: "Node", props: {} });
   const edge = GraphicThemeHooks.useGraphicProps({ name: "Edge", props: {} });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const effectiveFrame =
-    holdFrame === undefined ? frame : Math.min(frame, holdFrame);
   const trim =
     node.radiusLg + node.ringSpread + scales.stroke(node.strokeWidth) / 2;
   const { schedule, state } = _getScheduleAndState({
@@ -115,16 +111,16 @@ function useTraversalWalk({
     motion,
     edge,
     trim,
-    frame: effectiveFrame,
+    frame,
   });
   const markerOpacity = _getMarkerOpacity({
-    frame: effectiveFrame,
+    frame,
     nodeIndex: input.route[state.prefixCount - 1],
     motion,
   });
   const summary = _getSummary({
     input,
-    mode: routeSummaryMode ?? (input.showRouteLabel ? "prefix" : "hidden"),
+    mode: input.showRouteLabel ? routeSummary : "hidden",
     prefixCount: state.prefixCount,
     isComplete: state.prefixCount >= input.route.length,
   });
@@ -134,7 +130,7 @@ function useTraversalWalk({
     reserveLabel: summary?.reserveLabel,
   });
   const walk = { color, motion, node, scales, layout, schedule, state };
-  return { ...walk, markerOpacity, summary, effectiveFrame };
+  return { ...walk, markerOpacity, summary };
 }
 
 type GetScheduleAndStateOptions = {
@@ -192,8 +188,8 @@ function _renderWalkLayers({
   props,
   walk,
 }: Readonly<{ props: Readonly<Props>; walk: Walk }>): ReactNode {
-  const { input, accent } = props;
-  const { effectiveFrame: frame, motion, color, state, layout } = walk;
+  const { input, accent, frame } = props;
+  const { motion, color, state, layout } = walk;
   const shared = { frame, accent, motion };
   const dockedHops = walk.schedule.filter((hop) => {
     return frame >= hop.dockFrame;

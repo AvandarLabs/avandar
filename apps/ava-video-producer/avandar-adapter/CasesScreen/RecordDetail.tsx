@@ -2,6 +2,7 @@ import { Container, Group, Stack, Title } from "@mantine/core";
 import { RichTextComposer } from "@/components/RichText/RichTextComposer/RichTextComposer";
 import { CaseDetailsRail } from "@/views/IndividualManagerApp/SingleIndividualView/CaseDetailsRail";
 import { Motion } from "../../src/motion";
+import css from "./RecordDetail.module.css";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { CaseDetailsRow } from "@/views/IndividualManagerApp/SingleIndividualView/CaseDetailsRail";
 import type { ReactNode } from "react";
@@ -15,6 +16,8 @@ type Props = {
     sourceName: string;
   }>;
 };
+/** The body frame on which the clicked case opens. */
+export const RECORD_OPENS_AT = 358;
 /** Resolves immediately: the video never posts an update. */
 function _ignoreSubmit(): Promise<boolean> {
   return Promise.resolve(false);
@@ -42,7 +45,8 @@ export function RecordDetail({ frame, caseLabel, fields }: Props): ReactNode {
         gap="lg"
         style={Motion.enter({
           frame,
-          at: 358,
+          // One step ahead, so the case is on screen on the frame it opens.
+          at: RECORD_OPENS_AT - 1,
           opts: { y: 10 },
         })}
       >
@@ -60,7 +64,9 @@ export function RecordDetail({ frame, caseLabel, fields }: Props): ReactNode {
               onSubmit={_ignoreSubmit}
             />
           </Stack>
-          <CaseDetailsRail attributes={attributes} />
+          <div className={css.recordDetailFacts}>
+            <CaseDetailsRail attributes={attributes} />
+          </div>
         </Group>
       </Stack>
     </Container>

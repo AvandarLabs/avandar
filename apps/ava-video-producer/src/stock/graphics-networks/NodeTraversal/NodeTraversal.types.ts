@@ -4,21 +4,9 @@ import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThe
 import type { TraversalHop } from "./getTraversalScheduleFromRoute";
 import type { TraversalLayout } from "./useTraversalLayout";
 
-/** How the route summary follows the walk. */
-export type TraversalRouteSummaryMode = "prefix" | "deferred" | "hidden";
-
-/**
- * Rendering data shared within NodeTraversal.
- *
- * The optional summary mode and hold frame serve films that mount this
- * renderer directly, for example a study that holds the walk at one dock.
- * A stock request omits both, so the summary follows the authored
- * `showRouteLabel` as a growing prefix and nothing is held.
- */
+/** Rendering data shared within NodeTraversal. */
 export type Props = GraphicProps & {
   input: NodeTraversalInput;
-  routeSummaryMode?: TraversalRouteSummaryMode;
-  holdFrame?: number;
 };
 /** Rendering data shared within NodeTraversal. */
 export type TraversalEdgesData = {
