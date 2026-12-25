@@ -277,6 +277,21 @@ test("the complaint is put at the resident's side and stays there", () => {
   });
 });
 
+test("the hand holds the complaint by its edge, so its sign stays clear", () => {
+  timingThemes.forEach((themeName) => {
+    getQuarterFrames({ from: 24.25, to: 38 }).forEach((frame) => {
+      const shot = { frame, themeName };
+      const hand = _getHand({ ...shot, name: "data-complaint-hand" });
+      const marker = getMarkedBox({ ...shot, name: "data-complaint-marker" });
+      if (hand && marker) {
+        const middle = _getMiddle(marker);
+        const distance = Math.hypot(hand.x - middle.x, hand.y - middle.y);
+        assert.ok(distance >= 10, `${themeName} f${frame} ${distance}`);
+      }
+    });
+  });
+});
+
 test("a solved complaint steps back, and an open one does not", () => {
   const { highlight } = getTheme("classic").semantic.color;
   const getColors = (input: Input): string[] => {

@@ -23,6 +23,8 @@ import type { Input } from "./GrievanceRemedyRetest.schema";
 const RESULT_FRAME = 108;
 /** The frame the resident answers on. */
 const ANSWER_FRAME = 120;
+/** How far beside the middle of the complaint the hand holds it. */
+const GRIP = 14;
 /** How far beside the answer's shape the hand stops. */
 const ANSWER_REACH = 20;
 
@@ -136,9 +138,11 @@ function _getComplaint({
 }: Reading): { marker: Point | undefined; hand: Point | undefined } {
   const rest = getRestingHand({ shoulder: RESIDENT, side: "left" });
   const put = read(complaint.put);
+  const grip = { x: COMPLAINT.x + GRIP, y: COMPLAINT.y };
+  const carried = _mix({ t: put, from: rest, to: grip });
   const marker =
     showComplaintMarker && put > 0
-      ? _mix({ t: put, from: rest, to: COMPLAINT })
+      ? { x: carried.x - GRIP, y: carried.y }
       : undefined;
   return {
     marker,
@@ -147,7 +151,7 @@ function _getComplaint({
       _getReach({
         progress: put - read(complaint.back),
         rest,
-        target: COMPLAINT,
+        target: grip,
       }),
   };
 }

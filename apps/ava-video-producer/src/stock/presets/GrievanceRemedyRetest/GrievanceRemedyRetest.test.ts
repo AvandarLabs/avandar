@@ -198,6 +198,7 @@ test("the repair hand follows the replacement part and the participant places th
       ),
     );
   });
+  // The hand is on the marker's edge, so that it does not cover the sign.
   [25, 28, 32].forEach((frame) => {
     const markup = _render({ frame });
     const [x, y] = _getPoint({
@@ -208,7 +209,7 @@ test("the repair hand follows the replacement part and the participant places th
     assert.ok(
       markup
         .split('data-complaint-marker="retained"')[1]
-        .startsWith(`><circle cx="${x}" cy="${y}"`),
+        .startsWith(`><circle cx="${x - 14}" cy="${y}"`),
     );
   });
 });
