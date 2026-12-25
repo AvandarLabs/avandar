@@ -16,6 +16,7 @@ const REACHING_PRESETS: StockPresetId[] = [
   "carbon-storage-accounting",
   "chosen-service-access",
   "community-coordination-table",
+  "component-material-return",
   "expertise-role-exchange",
   "fraction-material-translation",
   "grievance-remedy-retest",
