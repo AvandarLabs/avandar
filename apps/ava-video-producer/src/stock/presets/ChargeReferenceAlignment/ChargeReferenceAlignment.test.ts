@@ -85,6 +85,13 @@ import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/reg
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
 import { chargeReferenceAlignmentContract } from "./ChargeReferenceAlignment.contract";
 
+function _isDifferent({ invoice, reference }: Readonly<Input>): boolean {
+  return (
+    invoice.quantity * invoice.unitPriceMinor !==
+    reference.quantity * reference.unitPriceMinor
+  );
+}
+
 function _getVisibleTexts({
   input,
   frame,
@@ -107,16 +114,20 @@ function _getVisibleTexts({
     input.copy.payer,
     input.copy.period,
     input.copy.quantity,
-    input.copy.review,
     input.copy.example,
     input.reference.sourceLabel,
-    input.money.currencyLabel,
     ...keys.flatMap((key) => {
       return [input.invoice[key], input.reference[key]];
     }),
-    isMatched ? input.copy.matched : input.copy.unmatched,
-    ...(isMatched && input.showDifference && frame >= 71
+    ...(frame >= 77
+      ? [isMatched ? input.copy.matched : input.copy.unmatched]
+      : []),
+    ...(frame >= 78 ? [input.money.currencyLabel] : []),
+    ...(isMatched && input.showDifference && frame >= 115
       ? [input.copy.difference]
+      : []),
+    ...(isMatched && frame >= 115 && _isDifferent(input)
+      ? [input.copy.review]
       : []),
   ];
 }
@@ -353,7 +364,7 @@ test("wrapped source captions clear actual context windows and currency clears a
   });
   const currency = texts.find(propEq("label", input.money.currencyLabel))!;
   const amount = texts.find((text) => {
-    return text.x === 60 && text.y === 430;
+    return text.label === "50000.00";
   })!;
-  assert.ok(currency.bottom + 4 <= amount.top);
+  assert.ok(currency.right + 4 <= amount.left);
 });

@@ -1,56 +1,57 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BRACKET, getBarWidth, getLaneTop, LANES } from "./chargePlaces";
 import type { Input } from "./ChargeReferenceAlignment.schema";
-import type { getComparisonFromInput } from "./getComparisonFromInput";
+import type { ChargeComparison } from "./getComparisonFromInput";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  comparison: ReturnType<typeof getComparisonFromInput>;
-  progress: number;
-  precision: number;
-  accent: string;
-};
+type Props = { comparison: ChargeComparison; focus: Input["focus"] };
+
 /**
- * Signed eligible difference with a bracket between the exact total endpoints.
+ * Where the arm of a bar starts. It runs down from the bar itself, unless the
+ * other bar and its words are in the way.
  */
+function _getArmTop({
+  index,
+  isLonger,
+  focus,
+}: Readonly<{
+  index: number;
+  isLonger: boolean;
+  focus: Input["focus"];
+}>): number {
+  const lane = isLonger ? index : 1;
+  return getLaneTop(lane) + LANES.heights[focus] + BRACKET.clearance;
+}
+
+/** What one amount has over the other, from the end of one bar to the other. */
 export function DifferenceBracket({
-  input,
-  comparison,
-  progress,
-  precision,
-  accent,
+  comparison: { billed, reference, domain },
+  focus,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const strokeWidth = useCappedStroke("default");
+  const [first, second] = [
+    { total: billed, isLonger: billed > reference },
+    { total: reference, isLonger: reference > billed },
+  ].map(({ total, isLonger }, index) => {
+    return {
+      x: LANES.zeroX + getBarWidth({ total, domain }),
+      top: _getArmTop({ index, isLonger, focus }),
+    };
+  });
   return (
-    <g opacity={progress} data-difference-minor={comparison.difference}>
-      <SketchedShape
+    <g data-difference-bracket="">
+      <SteadyShape
         shape={{
           kind: "path",
-          d: `M${290 + (comparison.reference / comparison.domain) * 600 * progress} 490 v8 H${290 + (comparison.billed / comparison.domain) * 600 * progress} v-8`,
+          d: `M${first.x} ${first.top} V${BRACKET.y} H${second.x} V${second.top}`,
         }}
-        profile={tokens.sketch.shape}
-        data-difference-bracket=""
-        stroke={accent}
+        profile={sketch.shape}
         fill="none"
-      />
-      <LabelSlots
-        fits={[
-          { slotId: "copy.difference", fieldPath: ["copy", "difference"] },
-          { slotId: "comparison.difference", fieldPath: ["money"] },
-        ]}
-        labels={[
-          [input.copy.difference, 60, 525, 520, 14, 1],
-          [
-            `${comparison.difference! > 0 ? "+" : ""}${(comparison.difference! / input.money.minorUnitsPerUnit).toFixed(precision)}`,
-            620,
-            525,
-            270,
-            16,
-            1,
-          ],
-        ]}
+        stroke={color.highlight}
+        strokeWidth={strokeWidth}
       />
     </g>
   );
