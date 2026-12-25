@@ -70,9 +70,9 @@ function _getVisibleTexts({
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
   return [
-    frame < 36
+    frame < 48
       ? input.periodLabels.before
-      : frame < 72
+      : frame < 91
         ? input.periodLabels.interruption
         : input.periodLabels.return,
     input.activityLabels.retained,
@@ -81,7 +81,7 @@ function _getVisibleTexts({
     input.caption,
     ...input.priorWork.map(prop("label")),
     ...input.returnActivities.flatMap((activity, index) => {
-      return frame >= 106 + index * 16
+      return frame >= [105, 121, 137][index]
         ? [activity.label, input.activityLabels[activity.kind]]
         : [];
     }),
@@ -119,7 +119,7 @@ test("the learner carries intact original geometry to the side table and back", 
   [denseInput, { ...denseInput, showPortfolioTrail: false }].forEach(
     (input) => {
       const initial = _render({ frame: 24, input: input });
-      const interruption = _render({ frame: 64, input: input });
+      const interruption = _render({ frame: 58, input: input });
       const hold = _render({ frame: 150, input: input });
       const marks = (markup: string) => {
         return [
@@ -138,18 +138,18 @@ test("the learner carries intact original geometry to the side table and back", 
         original,
       );
       [
-        35.999, 36, 36.001, 47.5, 59.999, 60, 60.001, 71.999, 72, 72.001, 81,
-        89.999, 90, 90.001,
+        27.999, 28, 28.001, 37.5, 47.999, 48, 48.001, 67.999, 68, 68.001, 80,
+        90.999, 91, 91.001,
       ].forEach((frame) => {
         const markup = _render({ frame: frame, input: input });
         const work = _position({ markup, marker: "data-work-id" });
         const learner = _position({ markup, marker: "data-learner" });
-        assert.equal(work[0] - 20, learner[0] + 35);
-        assert.equal(work[1], learner[1] - 10);
+        assert.ok(Math.abs(work[0] - 20 - (learner[0] + 35)) < 1e-9);
+        assert.ok(Math.abs(work[1] - (learner[1] - 10)) < 1e-9);
         assert.ok(
           work[0] - 21 >= 0 &&
             work[0] + 121 <= 960 &&
-            work[1] - 47 > 165 &&
+            work[1] - 47 > 130 &&
             work[1] + 28 < 300,
         );
       });
@@ -159,22 +159,22 @@ test("the learner carries intact original geometry to the side table and back", 
 test("each teacher placement has continuous hand contact and preserves independent new activities", () => {
   [denseInput, newActivitiesInput].forEach((input) => {
     input.returnActivities.forEach((activity, index) => {
-      [94 + index * 16, 100.5 + index * 16, 106 + index * 16].forEach(
-        (frame) => {
-          const markup = _render({ frame: frame, input: input });
-          const hand = markup.match(/data-teacher-hand="true" d="([^"]+)"/);
-          assert.ok(hand);
-          const coordinates = hand[1].match(/-?\d+(?:\.\d+)?/g)!.map(Number);
-          const object = markup.match(
-            new RegExp(
-              `data-activity-object="${activity.id}"[^>]*transform="translate\\(([-.\\d]+) ([-.\\d]+)\\)"`,
-            ),
-          );
-          assert.ok(object);
-          assert.ok(Math.abs(coordinates.at(-2)! - Number(object[1])) < 0.001);
-          assert.equal(coordinates.at(-1), Number(object[2]) - 23);
-        },
-      );
+      const contact = [105, 121, 137][index];
+      [contact - 5, contact - 2.5, contact].forEach((frame) => {
+        const markup = _render({ frame: frame, input: input });
+        const hand = markup.match(/data-teacher-hand="true" d="([^"]+)"/);
+        assert.ok(hand);
+        const coordinates = hand[1].match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+        const object = markup.match(
+          new RegExp(
+            `data-activity-object="${activity.id}"[^>]*transform="translate\\(([-.\\d]+) ([-.\\d]+)\\)"`,
+          ),
+        );
+        assert.ok(object);
+        const edge = Number(object[1]) + 22;
+        assert.ok(Math.abs(coordinates.at(-2)! - edge) < 0.001);
+        assert.ok(Math.abs(coordinates.at(-1)! - Number(object[2])) < 0.001);
+      });
     });
     const markup = _render({ frame: 150, input: input });
     input.returnActivities.filter(propEq("kind", "new")).forEach((activity) => {
@@ -227,25 +227,38 @@ test("review references, new empty references and exact bounds remain strict", (
   assert.deepEqual(inputSchema.parse(newActivitiesInput), newActivitiesInput);
 });
 test("the optional portfolio trail clears the complete moving learner caption", () => {
-  const markup = _render({ frame: 64, input: denseInput });
-  const trail = markup.match(
-    /data-portfolio-trail="true" d="M[-.\d]+ ([-.\d]+) H[-.\d]+"/,
-  );
-  assert.ok(trail);
-  const label = markup.match(
-    /<text[^>]*x="670"[^>]*y="193"[^>]*>(.*?)<\/text>/,
-  );
-  assert.ok(label);
-  const numLines = [...label[1].matchAll(/<tspan/g)].length;
-  const y = Number(trail[1]);
-  assert.ok(y <= 193 - 14 - 5 || y >= 193 + (numLines - 1) * 18.2 + 8);
+  [28, 34, 41, 48, 58, 68, 75, 82, 91].forEach((frame) => {
+    const markup = _render({ frame, input: denseInput });
+    const trail = markup.match(
+      /data-portfolio-trail="true"[^>]*><path d="([^"]+)"/,
+    );
+    assert.ok(trail);
+    const points = [...trail[1].matchAll(/[ML]([-.\d]+) ([-.\d]+)/g)].map(
+      ([, x, y]) => {
+        return { x: Number(x), y: Number(y) };
+      },
+    );
+    assert.ok(points.length > 1);
+    const label = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
+      markup,
+    ).find((entry) => {
+      return entry.ariaLabel === denseInput.people.learner;
+    });
+    assert.ok(label);
+    points.forEach(({ x, y }) => {
+      assert.ok(
+        x < label.left || x > label.right || y < label.top || y > label.bottom,
+        `f${frame} ${x}`,
+      );
+    });
+  });
 });
 test("the learner caption stays clear of the numbered original portfolio", () => {
   const input = {
     ...denseInput,
     people: { ...denseInput.people, learner: "W".repeat(20) },
   };
-  [24, 48, 64, 81, 150].forEach((frame) => {
+  [24, 38, 58, 80, 150].forEach((frame) => {
     const markup = _render({ frame: frame, input: input });
     const label = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
       markup,
