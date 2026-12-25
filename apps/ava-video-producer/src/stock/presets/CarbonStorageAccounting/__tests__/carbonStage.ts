@@ -45,6 +45,18 @@ export const CARBON_INPUTS = {
       { ...DEFAULT_INPUT.operatingEmissions[0], tonnesCO2e: 12 },
     ],
   },
+  /** Amounts whose sums are not exact in binary numbers. */
+  decimals: {
+    ...DEFAULT_INPUT,
+    capture: { capturedTonnesCO2: 12.3, releasedTonnesCO2: 1.1 },
+    operatingEmissions: [0.1, 0.2].map((tonnesCO2e, index) => {
+      return {
+        ...DEFAULT_INPUT.operatingEmissions[0],
+        id: `source-${index}`,
+        tonnesCO2e,
+      };
+    }),
+  },
   /** Too little is stored for a pipe or a fill that can be seen. */
   tinyStored: {
     ...DEFAULT_INPUT,

@@ -18,6 +18,27 @@ import {
 } from "./CarbonStorageAccounting.fixtures";
 import { inputSchema, type Input } from "./CarbonStorageAccounting.schema";
 
+/** What each fixture stores, emits and has left, added up by hand. */
+const AMOUNTS: Record<
+  string,
+  { retained: number; emissions: number; net: number }
+> = {
+  default: { retained: 11, emissions: 2, net: 9 },
+  minimum: { retained: 5e-324, emissions: 0, net: 5e-324 },
+  dense: {
+    retained: 0.0000010000000000000002,
+    emissions: 2000.000001,
+    net: -2000,
+  },
+  changed: { retained: 0, emissions: 6, net: -6 },
+  allReleased: { retained: 0, emissions: 0, net: 0 },
+  fractionalNegative: {
+    retained: 0.0000010000000000000002,
+    emissions: 0.0000020000000000000003,
+    net: -0.0000010000000000000002,
+  },
+};
+
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -53,12 +74,8 @@ test("changed authored input emits its physical scene", () => {
 });
 
 test("negative, all-released, tiny positive and zero-operation inputs retain exact physical and signed accounting values", () => {
-  fixtures.forEach(({ input }) => {
-    const retained =
-      input.capture.capturedTonnesCO2 - input.capture.releasedTonnesCO2;
-    const operations = input.operatingEmissions.reduce((sum, row) => {
-      return sum + row.tonnesCO2e;
-    }, 0);
+  fixtures.forEach(({ id, input }) => {
+    const { retained, emissions: operations, net: left } = AMOUNTS[id];
     const markup = _render({ frame: 150, input: input });
     const store = markup.match(/<g data-retained[^>]*>/);
     const emissions = markup.match(/<g data-emissions[^>]*>/);
@@ -79,7 +96,7 @@ test("negative, all-released, tiny positive and zero-operation inputs retain exa
           attributes: net[0],
           name: "data-net",
         }),
-        retained - operations,
+        left,
       );
     }
     const hidden = _render({
@@ -237,14 +254,10 @@ test("full finite signed equation values stay readable above the bracket and bes
     .filter(({ input }) => {
       return input.showNetAccounting;
     })
-    .forEach(({ input }) => {
+    .forEach(({ id, input }) => {
       const markup = _render({ frame: 150, input: input });
-      const retained =
-        input.capture.capturedTonnesCO2 - input.capture.releasedTonnesCO2;
-      const emissions = input.operatingEmissions.reduce((sum, row) => {
-        return sum + row.tonnesCO2e;
-      }, 0);
-      [retained, emissions, retained - emissions].forEach((value, index) => {
+      const { retained, emissions, net } = AMOUNTS[id];
+      [retained, emissions, net].forEach((value, index) => {
         _assertBudgetValueCell({ markup, value, index });
       });
     });

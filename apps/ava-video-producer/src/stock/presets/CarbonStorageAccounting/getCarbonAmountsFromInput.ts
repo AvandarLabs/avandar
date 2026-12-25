@@ -1,3 +1,5 @@
+import { prop } from "@avandar/utils";
+import { getDecimalSum } from "./getDecimalSum";
 import type { Input } from "./CarbonStorageAccounting.schema";
 
 type CarbonAmounts = {
@@ -14,9 +16,8 @@ export function getCarbonAmountsFromInput({
   capture: { capturedTonnesCO2: captured, releasedTonnesCO2: released },
   operatingEmissions,
 }: Readonly<Input>): CarbonAmounts {
-  const retained = captured - released;
-  const emissions = operatingEmissions.reduce((sum, { tonnesCO2e }) => {
-    return sum + tonnesCO2e;
-  }, 0);
-  return { captured, released, retained, emissions, net: retained - emissions };
+  const retained = getDecimalSum([captured, -released]);
+  const emissions = getDecimalSum(operatingEmissions.map(prop("tonnesCO2e")));
+  const net = getDecimalSum([retained, -emissions]);
+  return { captured, released, retained, emissions, net };
 }

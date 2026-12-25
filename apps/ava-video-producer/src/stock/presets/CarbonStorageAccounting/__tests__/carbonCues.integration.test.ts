@@ -216,10 +216,9 @@ test("nothing stored or released has no pipe, and a trace keeps its number", () 
   assert.ok(read("minimum").retained > 0);
   const tiny = read("tinyStored");
   assert.ok(tiny.retained > 0);
-  const stored = String(1000 - 999.9999999);
   assert.equal(
     tiny.figures.filter((figure) => {
-      return figure === stored;
+      return figure === "1e-7";
     }).length,
     2,
   );
@@ -265,4 +264,13 @@ test("the operations change no part of the physical picture", () => {
     figures: _listFigures({ frame: 150, input: CARBON_INPUTS.negativeNet }),
   };
   assert.equal(figures, "-1 1 11 11 12 12 12 = −");
+});
+
+test("sums of decimal amounts have no digits that nobody wrote", () => {
+  assert.equal(12.3 - 1.1, 11.200000000000001);
+  assert.equal(0.1 + 0.2, 0.30000000000000004);
+  assert.equal(
+    _listFigures({ frame: 150, input: CARBON_INPUTS.decimals }),
+    "0.1 0.2 0.3 1.1 10.9 11.2 11.2 12.3 = −",
+  );
 });
