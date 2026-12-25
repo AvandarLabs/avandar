@@ -81,12 +81,25 @@ function _getVisibleTexts({
     ...input.strata.map(prop("label")),
     ...input.sites
       .filter((site) => {
+        const part = input.strata.findIndex(({ id }) => {
+          return id === site.stratumId;
+        });
+        const isRinged = frame >= 46 + part * 16;
         return (
-          input.showUnselectedLabels || input.selectedSiteIds.includes(site.id)
+          input.showUnselectedLabels ||
+          (isRinged && input.selectedSiteIds.includes(site.id))
         );
       })
       .map(prop("label")),
-    ...Object.values(input.copy),
+    input.copy.context,
+    ...(frame >= 104
+      ? [
+          input.copy.selected,
+          input.copy.eligible,
+          input.copy.unsampled,
+          input.copy.unit,
+        ]
+      : []),
   ];
 }
 const EXCLUDED_TEXT_FIELDS: string[] = [
@@ -129,38 +142,15 @@ test("an unsampled stratum keeps every denominator and eligible site visible", (
   assert.equal((hidden.match(/data-site=/g) ?? []).length, 5);
   assert.doesNotMatch(hidden, /aria-label="Site B"/);
 });
-test("selected stems rise above unchanged map anchors", () => {
+test("selected sites are ringed in place while the map stays as it is", () => {
   const early = _render({ frame: 0 });
   const late = _render({ frame: 150 });
-  const raised = SvgAttributes.fromMarker({
-    markup: late,
-    marker: "raised-site",
-  });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: raised, name: "cy" }),
-    210,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: early,
-        marker: "raised-site",
-      }),
-      name: "cy",
-    }),
-    224,
-  );
+  assert.doesNotMatch(early, /data-site-ring|data-stratum-boundary/);
+  assert.equal((late.match(/data-site-ring=/g) ?? []).length, 2);
+  assert.equal((late.match(/data-stratum-boundary=/g) ?? []).length, 2);
   assert.equal(
     SvgAttributes.fromMarker({ markup: early, marker: "site-anchor" }),
     SvgAttributes.fromMarker({ markup: late, marker: "site-anchor" }),
-  );
-  assert.match(
-    SvgAttributes.fromMarker({ markup: early, marker: "stratum-boundary" }),
-    /stroke-opacity="0"/,
-  );
-  assert.match(
-    SvgAttributes.fromMarker({ markup: late, marker: "stratum-boundary" }),
-    /stroke-opacity="1"/,
   );
 });
 test("sampling rejects foreign and boundary sites, missing denominators and overlapping strata", () => {
@@ -199,18 +189,16 @@ test("coincident sites retain distinct fixed keys for alternating selections", (
     selectedSiteIds: ["0", "2", "4", "6", "8", "10"],
   });
   const markup = _render({ frame: 150, input: input });
-  assert.equal((markup.match(/data-site-anchor=/g) ?? []).length, 12);
-  const keys = [...markup.matchAll(/<circle cx="638" cy="([^"]+)" r="9"/g)].map(
-    (match) => {
-      return Number(match[1]);
-    },
-  );
+  assert.equal((markup.match(/data-site-anchor=/g) ?? []).length, 4);
+  assert.equal((markup.match(/data-map-site=/g) ?? []).length, 12);
+  const keys = [
+    ...markup.matchAll(/<circle cx="638" cy="([^"]+)" r="11"/g),
+  ].map((match) => {
+    return Number(match[1]);
+  });
   assert.equal(keys.length, 12);
   keys.slice(1).forEach((y, index) => {
     return assert.ok(y - keys[index] > 19);
-  });
-  [...markup.matchAll(/<path d="M[^"]+ L([\d.]+) 456"/g)].forEach((match) => {
-    return assert.ok(Number(match[1]) <= 430);
   });
 });
 
@@ -236,13 +224,12 @@ test("coincident sites retain distinct fixed keys for alternating selections", (
   });
 });
 
-test("aggregate quantities enter after sampling resolves and count into the hold", () => {
+test("aggregate quantities enter whole after every part had its turn", () => {
   const input = fixtures[2].input;
-  assert.deepEqual(_getSummaryNumbers({ frame: 90, input }), []);
-  const resolving = _getSummaryNumbers({ frame: 116, input }).map(Number);
-  assert.equal(resolving.length, 3);
-  assert.ok(resolving[1] > 0 && resolving[1] < 12);
-  assert.deepEqual(_getSummaryNumbers({ frame: 150, input }), ["8", "12", "4"]);
+  assert.deepEqual(_getSummaryNumbers({ frame: 103, input }), []);
+  [104, 116, 150].forEach((frame) => {
+    assert.deepEqual(_getSummaryNumbers({ frame, input }), ["8", "12", "4"]);
+  });
 });
 
 test("long summary captions, quantities and unit retain separate painted space", () => {

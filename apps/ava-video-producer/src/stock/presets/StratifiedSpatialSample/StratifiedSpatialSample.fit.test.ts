@@ -16,7 +16,6 @@ const theme: VideoThemeSnapshot = {
       other: {
         video: {
           semantic: {
-            motion: { entrance: { easing: [0.3, 1.92, 0.6, 1.92] } },
             text: {
               graphic: { question: { size: "250px", letterSpacing: 2 } },
             },
@@ -32,12 +31,14 @@ const request = {
     ...defaultInput,
     sites: [
       ...defaultInput.sites,
-      { ...defaultInput.sites[0], id: "f", label: "Site F", x: 35, y: 35 },
+      ...["f", "g", "h", "i", "j"].map((id, index) => {
+        return { ...defaultInput.sites[0], id, x: 35, y: 35 + index };
+      }),
     ],
   },
 };
 
-test("preflight rejects an eligible count that overflows between sampled frames", () => {
+test("preflight rejects an eligible count that overflows", () => {
   const fit = getStockRequestTextFitReport({ request, theme });
   assert.equal(fit.ok, false);
   assert.ok(
@@ -54,7 +55,7 @@ test("preflight rejects an eligible count that overflows between sampled frames"
     snapshot: theme,
     overrideIds: [],
   });
-  [120, 124, 125, 127, 130].forEach((frame) => {
+  [104, 120, 150].forEach((frame) => {
     assert.throws(() => {
       return drawStock(request, source, frame);
     }, /counts\.eligible: word-overflow \(field sites\)/);

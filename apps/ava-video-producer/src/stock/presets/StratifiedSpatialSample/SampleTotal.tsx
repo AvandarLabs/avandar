@@ -1,56 +1,70 @@
 import { Text } from "../../graphics-common/Text";
-import { STOCK_LOOP_FRAMES } from "../../registry/legacyStockEntry";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { BadgeOutline } from "./BadgeOutline";
+import type {
+  LabelRoom,
+  RoomyType,
+} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { ReactNode } from "react";
 
-/** How long each aggregate quantity counts up from zero. */
-const COUNT_FRAMES = 28;
-
 type Props = {
-  frame: number;
-  quantity: number;
-  index: number;
-  field: string;
-  name: string;
+  field: "selected" | "eligible" | "unsampled";
+  /** The input field that the count comes from. */
+  path: string;
+  count: number;
+  x: number;
+  accent: string;
+  words: LabelRoom;
+  unit: LabelRoom;
+  types: { words: RoomyType; unit: RoomyType };
 };
 
-/** Fits each count's animated states and paints the current state. */
+/** The room of the mark before the words. */
+const INDENT = 20;
+
+/** One count between its words and its unit, after the mark it stands for. */
 export function SampleTotal({
-  frame,
-  quantity,
-  index,
   field,
-  name,
+  path,
+  count,
+  x,
+  accent,
+  words,
+  unit,
+  types,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const countAt = 108 + index * motion.stagger.list;
-  const duration = motion.scale(COUNT_FRAMES);
-  const getDisplayedQuantity = (pose: number) => {
-    return motion.count(pose, countAt, quantity, duration);
-  };
-  const envelopeTexts = [
-    ...new Set(
-      Array.from({ length: STOCK_LOOP_FRAMES }, (_unused, pose) => {
-        return String(getDisplayedQuantity(pose));
-      }),
-    ),
-  ];
+  const textX = x + INDENT;
   return (
-    <g
-      opacity={motion.ramp(frame, countAt, motion.panel, motion.reveal.easing)}
-    >
+    <g data-total={field}>
+      {field === "eligible" ? undefined : (
+        <BadgeOutline
+          x={x + 8}
+          y={words.y - 4}
+          radius={6.5}
+          accent={accent}
+          isRinged={field === "selected"}
+        />
+      )}
+      <RoomyLabel
+        {...words}
+        x={textX}
+        type={types.words}
+        fit={{ slotId: `copy.${field}`, fieldPath: ["copy", field] }}
+      />
       <Text
-        x={40 + index * 310}
-        y={552}
+        x={textX}
+        y={544}
         role="question"
-        fit={{
-          slotId: `counts.${name}`,
-          fieldPath: [field],
-          envelopeTexts,
-        }}
+        fit={{ slotId: `counts.${field}`, fieldPath: [path] }}
       >
-        {getDisplayedQuantity(frame)}
+        {count}
       </Text>
+      <RoomyLabel
+        {...unit}
+        x={textX}
+        type={types.unit}
+        fit={{ slotId: `copy.unit.${field}`, fieldPath: ["copy", "unit"] }}
+      />
     </g>
   );
 }
