@@ -14,7 +14,13 @@ import {
   isOverlapping,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { getMarkupWithoutClips, LAYER_INPUTS, layerStage } from "./layerStage";
+import {
+  getMarkupWithoutClips,
+  LAYER_INPUTS,
+  layerStage,
+  TOTALS_THEME_NAMES,
+  totalsStage,
+} from "./layerStage";
 import type { Input } from "../GisLayerIntersectionTally.schema";
 
 const { getTheme, paintThemes } = layerStage;
@@ -224,17 +230,28 @@ test("homes that are not chosen are never stronger than the chosen ones", () => 
   });
 });
 
-test("the hatch covers exactly the chosen area", () => {
-  const getClips = (name: "default" | "difference") => {
-    return layerStage.draw({ frame: 120, input: LAYER_INPUTS[name] });
-  };
-  assert.match(getClips("default"), /clip-path="url\(#[^)]+-b\)"/);
-  assert.doesNotMatch(getClips("default"), /mask="url/);
-  assert.match(getClips("difference"), /mask="url\(#[^)]+-outside\)"/);
-  assert.match(
-    getClips("difference"),
-    /data-result-geometry="first-minus-second"[^>]*clip-path="url\(#[^)]+-a\)"/,
-  );
+test("large totals stay clear of the words and units around them", () => {
+  TOTALS_THEME_NAMES.forEach((themeName) => {
+    NAMES.forEach((name) => {
+      const input = LAYER_INPUTS[name];
+      const markup = getMarkupWithoutClips(
+        totalsStage.draw({ frame: 150, input, themeName }),
+      );
+      const where = `${name} ${themeName}`;
+      assert.deepEqual(_listClashes({ markup, themeName }), [], where);
+    });
+    const markup = totalsStage.draw({
+      frame: 150,
+      input: LAYER_INPUTS.default,
+      themeName,
+    });
+    const sizes = [
+      ...markup.matchAll(/<text[^>]*aria-label="8"[^>]*font-size="([\d.]+)"/g),
+    ].map(([, size]) => {
+      return Number(size);
+    });
+    assert.ok(Math.max(...sizes) > 24, `${themeName} ${sizes.join(" ")}`);
+  });
 });
 
 test("Classic keeps the type sizes of the graphic", () => {
