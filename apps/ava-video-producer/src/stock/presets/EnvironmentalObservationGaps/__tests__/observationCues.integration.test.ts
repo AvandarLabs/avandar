@@ -238,3 +238,44 @@ test("the picture is settled from f120 to the loop fade", () => {
     });
   });
 });
+
+test("the sampler walks at a pace that can be followed", () => {
+  // The most units in one frame, more where a way is longer.
+  const paces = {
+    default: 60,
+    changed: 60,
+    measured: 110,
+    separated: 110,
+    reversed: 110,
+  };
+  Object.entries(paces).forEach(([name, fastest]) => {
+    const input = OBSERVATION_INPUTS[name as keyof typeof paces];
+    const places = Array.from({ length: 51 }, (_, step) => {
+      const [, x, y] = drawObservation({ frame: 70 + step, input }).match(
+        /data-team-position[^>]*data-x="([^"]*)" data-y="([^"]*)"/,
+      )!;
+      return { x: Number(x), y: Number(y) };
+    });
+    places.slice(1).forEach(({ x, y }, index) => {
+      const before = places[index];
+      const way = Math.hypot(x - before.x, y - before.y);
+      const where = `${name} f${71 + index} ${way}`;
+      assert.ok(way <= fastest, where);
+    });
+    assert.ok(places[1].x > places[0].x, `${name} sets out at once`);
+  });
+});
+
+test("the sampler stays in its row between two places of one cell", () => {
+  const input = OBSERVATION_INPUTS.changed;
+  const xs = getQuarterFrames({ from: 82, to: 118 }).map((frame) => {
+    const [, x] = drawObservation({ frame, input }).match(
+      /data-team-position[^>]*data-x="([^"]*)"/,
+    )!;
+    return Number(x);
+  });
+  xs.slice(1).forEach((x, index) => {
+    assert.ok(x <= xs[index] + 1e-9, "from right to left");
+  });
+  assert.ok(Math.min(...xs) > 480, "never back beside the map");
+});

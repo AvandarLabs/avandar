@@ -244,3 +244,61 @@ test("words can be read on what they stand on, in light themes too", () => {
     });
   });
 });
+
+test("an area stands next to its own name and far from the next key", () => {
+  const input = OBSERVATION_INPUTS.default;
+  const { copy } = input;
+  paintThemes.forEach((themeName) => {
+    const markup = drawObservation({ frame: 60, input, themeName });
+    const words = getWordsFromMarkup(markup);
+    const keys = getMarkedInk({ markup, name: "data-key" });
+    const nextKeyLeft = Math.max(
+      ...keys.map(({ left }) => {
+        return left;
+      }),
+    );
+    const [amount] = words.filter(({ label }) => {
+      return label === "4";
+    });
+    const unit = words
+      .filter(({ label }) => {
+        return label === copy.areaUnit;
+      })
+      .sort((first, second) => {
+        return first.left - second.left;
+      })[0];
+    // The name may take more than one line.
+    const nameRight = Math.max(
+      ...words
+        .filter(({ label, left, top }) => {
+          return (
+            left < amount.left && top > 410 && copy.observed.includes(label)
+          );
+        })
+        .map(({ right }) => {
+          return right;
+        }),
+    );
+    const gap = amount.left - nameRight;
+    assert.ok(gap > 0 && gap < 30, `${themeName} ${gap}`);
+    assert.ok(unit.left - amount.right < 24, themeName);
+    assert.ok(nextKeyLeft - unit.right > 2 * gap, `${themeName} next key`);
+  });
+});
+
+test("the cloud hides what is under it until it lifts", () => {
+  paintThemes.forEach((themeName) => {
+    const markup = drawObservation({ frame: 35, themeName });
+    const [layer] = markup.match(/<g data-cloud-layer.*?<\/g>/)!;
+    const sheets = [...layer.matchAll(/<rect[^>]*fill-opacity="([^"]*)"/g)];
+    const gaps = sheets.map(([, opacity]) => {
+      return 1 - Number(opacity);
+    });
+    const seen = gaps.reduce((share, gap) => {
+      return share * gap;
+    }, 1);
+    assert.ok(seen < 0.1, `${themeName} ${seen}`);
+    // It gets thinner to its edge, where only the first sheet is.
+    assert.ok(gaps[0] > 0.4 && gaps.length > 2, themeName);
+  });
+});

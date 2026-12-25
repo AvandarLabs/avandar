@@ -15,8 +15,6 @@ export type SamplerPose = {
 };
 
 const { contact, team, visitStep } = OBSERVATION_CUES;
-/** From the first step towards a place to the contact with it. */
-const VISIT_FRAMES = contact - team;
 /** The free strip beside the map, where the sampler changes rows. */
 const LANE = 235;
 /** From the sampler's shoulder to the center of the ring, at scale 1. */
@@ -27,15 +25,11 @@ const REST = { x: 3.3, y: 1.7 };
 /** The space between the tip and the ring it leaves. */
 const GAP = 0.5;
 
-/** The parts of a visit in frames after its start. */
-const PARTS = {
-  /** The arm comes back and the sampler returns to the lane. */
-  leave: [0, 4],
-  /** Along the lane to the next row. */
-  climb: [4, 7],
-  /** Along the bottom of the row to the next place. */
-  approach: [7, 11],
-} as const;
+/** How long the tool stays on a place after the contact. */
+const STAY = 3;
+/** The sampler stands still this long before the contact. */
+const STAND = 1;
+/** How long the arm takes to the place and back, while the sampler walks. */
 const REACH_FRAMES = 3;
 
 /** The visit that is under way, or the last one. */
@@ -46,42 +40,88 @@ function _getVisit({
   contacts: readonly ObservationContact[];
   frame: number;
 }>): number {
-  const visit = Math.floor((frame - team) / visitStep);
+  const visit = Math.floor((frame - contact - STAY) / visitStep) + 1;
   return Math.min(contacts.length - 1, Math.max(0, visit));
 }
 
-/** How far each part of a visit has got. */
+/** How far the walk to a place and the arm have got. */
 function useVisitProgress({
   frame,
-  start,
-}: Readonly<{ frame: number; start: number }>): Record<
-  keyof typeof PARTS | "reach",
+  visit,
+}: Readonly<{ frame: number; visit: number }>): Record<
+  "back" | "walk" | "reach",
   number
 > {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { easing } = motion.travel;
-  const getProgress = ([from, to]: readonly [number, number]) => {
-    const frames = Math.min(motion.scale(to - from), to - from);
-    return getSteadyProgress({
-      frame,
-      from: start + from,
-      to: start + from + frames,
-      easing,
-    });
-  };
+  const arrival = contact + visit * visitStep;
+  const start = visit === 0 ? team : arrival - visitStep + STAY;
+  const walkFrames = arrival - STAND - start;
   const reachFrames = Math.min(motion.scale(REACH_FRAMES), REACH_FRAMES);
   return {
-    leave: getProgress(PARTS.leave),
-    climb: getProgress(PARTS.climb),
-    approach: getProgress(PARTS.approach),
+    back: getSteadyProgress({
+      ...{ frame, easing, from: start, to: start + reachFrames },
+    }),
+    walk: getSteadyProgress({
+      ...{ frame, easing, from: start },
+      to: start + Math.min(motion.scale(walkFrames), walkFrames),
+    }),
     // The tool arrives on the contact frame however fast the theme is.
     reach: getSteadyProgress({
-      frame,
-      from: start + VISIT_FRAMES - reachFrames,
-      to: start + VISIT_FRAMES,
-      easing,
+      ...{ frame, easing, from: arrival - reachFrames, to: arrival },
     }),
   };
+}
+
+function _getStand({ x, y, scale }: ObservationContact): Point {
+  return { x: x - STAND_OFF * scale, y };
+}
+
+/**
+ * The corners of the walk to a place. In one row the sampler goes straight on.
+ * To another row it goes along the lane, so that it crosses no words.
+ */
+function _getWay({
+  previous,
+  place,
+}: Readonly<{
+  previous?: ObservationContact;
+  place: ObservationContact;
+}>): Point[] {
+  const lane = { x: LANE, y: place.y };
+  if (!previous) {
+    return [lane, _getStand(place)];
+  }
+  const corners =
+    previous.y === place.y ? [] : [{ x: LANE, y: previous.y }, lane];
+  return [_getStand(previous), ...corners, _getStand(place)];
+}
+
+/** The point on a way after a part of its length, from 0 to 1. */
+function _getPointFromWay({
+  way,
+  progress,
+}: Readonly<{ way: readonly Point[]; progress: number }>): Point {
+  const lengths = way.slice(1).map(({ x, y }, index) => {
+    return Math.hypot(x - way[index].x, y - way[index].y);
+  });
+  const getLength = (legs: readonly number[]): number => {
+    return legs.reduce((sum, length) => {
+      return sum + length;
+    }, 0);
+  };
+  const walked = progress * getLength(lengths);
+  return lengths.reduce((point, length, leg) => {
+    const left = walked - getLength(lengths.slice(0, leg));
+    const t = length === 0 ? 1 : Math.min(1, left / length);
+    const [from, to] = [way[leg], way[leg + 1]];
+    return left < 0
+      ? point
+      : {
+          x: Motion.mix({ t, from: from.x, to: to.x }),
+          y: Motion.mix({ t, from: from.y, to: to.y }),
+        };
+  }, way[0]);
 }
 
 /** Where the sampler stands on a frame, or undefined without any visit. */
@@ -93,27 +133,17 @@ export function useSamplerPose({
   frame: number;
 }>): SamplerPose | undefined {
   const visit = _getVisit({ contacts, frame });
-  const start = team + visit * visitStep;
-  const progress = useVisitProgress({ frame, start });
+  const { back, walk, reach } = useVisitProgress({ frame, visit });
   const place: ObservationContact | undefined = contacts[visit];
   if (!place) {
     return undefined;
   }
   const { scale, radius } = place;
   const previous: ObservationContact | undefined = contacts[visit - 1];
-  const getStandX = ({ x }: ObservationContact) => {
-    return x - STAND_OFF * scale;
-  };
-  const { leave, climb, approach, reach } = progress;
-  const laneX = previous
-    ? Motion.mix({ t: leave, from: getStandX(previous), to: LANE })
-    : LANE;
-  const body = {
-    x: Motion.mix({ t: approach, from: laneX, to: getStandX(place) }),
-    y: Motion.mix({ t: climb, from: (previous ?? place).y, to: place.y }),
-  };
+  const way = _getWay({ previous, place });
+  const body = _getPointFromWay({ way, progress: walk });
   // While leaving, the arm goes back the way it came.
-  const stretch = previous ? Math.max(reach, 1 - leave) : reach;
+  const stretch = previous ? Math.max(reach, 1 - back) : reach;
   const tool = TOOL_LENGTH * scale;
   const longest = STAND_OFF * scale - radius - GAP - tool;
   const hand = {
