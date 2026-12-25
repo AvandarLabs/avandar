@@ -1,6 +1,6 @@
-import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
+import assert from "node:assert/strict";
 import { assertDestinationKeysClearCompleteMarkup as _assertDestinationKeysClearCompleteMarkup } from "./assertDestinationKeysClearCompleteMarkup";
-import { makeDestinationKeysClearCompleteSegmentsFromX as _makeDestinationKeysClearCompleteSegmentsFromX } from "./makeDestinationKeysClearCompleteSegmentsFromX";
+import { getMarkedInk } from "./stormwaterStage";
 import { _render } from "./StormwaterStorageSpillTestHelpers";
 import type { fixtures } from "../StormwaterStorageSpill.fixtures";
 
@@ -13,25 +13,11 @@ export function assertDestinationKeysClearCompleteOverflowSide({
   input: (typeof fixtures)[number]["input"];
 }>): void {
   const markup = _render({ frame: 150, input: { ...input, overflowSide } });
-  const crest = SvgAttributes.fromMarker({ markup, marker: "crest" });
-  if (
-    SvgAttributes.getNumberFromMarkup({
-      attributes: crest,
-      name: "opacity",
-    }) === 0
-  ) {
-    return;
-  }
-  const path = crest
-    .match(/d="M([\d.]+) ([\d.]+)V([\d.]+)H([\d.]+)V400"/)!
-    .slice(1)
-    .map(Number);
-  const [x, startY, topY, outside] = path;
-  const segments = _makeDestinationKeysClearCompleteSegmentsFromX({
-    x,
-    topY,
-    startY,
-    outside,
-  });
+  const { incomingM3, infiltratedM3, dischargedM3 } = input.event;
+  const segments = getMarkedInk({ markup, name: "data-crest" });
+  const overflow =
+    incomingM3 - infiltratedM3 - dischargedM3 - input.detentionCapacityM3;
+  // Along the bank, down into the trench, and the arrowhead at the end.
+  assert.equal(segments.length, overflow > 0 ? 3 : 0);
   _assertDestinationKeysClearCompleteMarkup({ markup, segments });
 }
