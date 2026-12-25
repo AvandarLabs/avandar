@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { toRgba } from "@mantine/core";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -8,7 +9,10 @@ import {
 } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
+  getOverlap,
+  getPaintedInkFromMarkup,
   getUnion,
+  isInside,
   isOverlapping,
   type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -22,7 +26,19 @@ import {
 } from "./planStage";
 import type { Input } from "../SchemaPlanLocalExecution.schema";
 
-const { getTheme, paintThemes } = planStage;
+const { getTheme, paintThemes, timingThemes } = planStage;
+
+/** The built-in themes, and those that change lines, cards or tempo most. */
+const CROSSING_THEMES = [
+  "classic",
+  "avandar",
+  "figtree-studio",
+  "inter-studio",
+  "thickest-lines",
+  "wildest-lines",
+  "clear-cards",
+  ...timingThemes,
+];
 
 /** One frame of every state in which no card moves. */
 const RESTING_FRAMES = [12, 47, 60, 81, 105, 120, 130, 150];
@@ -96,6 +112,82 @@ test("a moving card passes no row, no words and not the other card", () => {
           });
           assert.equal(struck, undefined, where);
         });
+      });
+    });
+  });
+});
+
+/** The border, the edges of both sides, and the two ways between them. */
+const LINE_NAMES = [
+  "data-network-boundary",
+  "data-local-boundary",
+  "data-remote-boundary",
+  "data-outbound-route",
+  "data-inbound-route",
+];
+/** Anything larger than this both ways is an area and not a line. */
+const WIDEST_LINE = 14;
+
+/**
+ * Every line between the two sides that shows through the words of a card. A
+ * line is hidden where an opaque area that is painted after it covers it.
+ */
+function _listShownLines(shot: PlanShot & { input: Input }): string[] {
+  const { boundaryLabels, columns, request } = shot.input;
+  const moving = [
+    boundaryLabels.inbound,
+    request.planLabel,
+    request.question,
+    ...Object.values(columns),
+  ];
+  const markup = drawPlan(shot);
+  const ink = getPaintedInkFromMarkup(markup);
+  const words = getWordsFromMarkup(markup).filter(({ label }) => {
+    return moving.includes(label);
+  });
+  return ink.flatMap((line, index) => {
+    const isLine =
+      Math.min(line.right - line.left, line.bottom - line.top) <= WIDEST_LINE;
+    const isBetween = LINE_NAMES.some((name) => {
+      return line.data[name] !== undefined;
+    });
+    if (!isLine || !isBetween) {
+      return [];
+    }
+    return words.flatMap((word) => {
+      const struck = getOverlap(word, line);
+      const isHidden =
+        struck &&
+        ink.slice(index + 1).some((cover) => {
+          return (
+            cover.opacity === 1 &&
+            toRgba(cover.color).a === 1 &&
+            isInside(struck, cover)
+          );
+        });
+      return struck && !isHidden
+        ? [`${word.label} at x ${struck.left.toFixed(1)}`]
+        : [];
+    });
+  });
+}
+
+(
+  [
+    { name: "default", themeNames: CROSSING_THEMES },
+    { name: "longWords", themeNames: CROSSING_THEMES },
+    { name: "dense", themeNames: ["classic"] },
+  ] as const
+).forEach(({ name, themeNames }) => {
+  test(`no line shows through the words of a card on its way: ${name}`, () => {
+    themeNames.forEach((themeName) => {
+      [
+        ...getQuarterFrames({ from: 28, to: 42 }),
+        ...getQuarterFrames({ from: 82, to: 105 }),
+      ].forEach((frame) => {
+        const shot = { input: PLAN_INPUTS[name], frame, themeName };
+        const where = `${themeName} ${name} f${frame}`;
+        assert.deepEqual(_listShownLines(shot), [], where);
       });
     });
   });

@@ -33,12 +33,12 @@ export const PLAN_PANELS: Record<"local" | "remote", Box> = {
   remote: { x: 618, y: 95, width: 310, height: 455 },
 };
 
-/** The size of the question with the column names, and of the plan. */
+/** The size of the question card, and of the plan with its description. */
 export const PLAN_CARDS: Record<"question" | "plan", CardSize> = {
   /** The card that goes to the planner. */
   question: { width: 280, height: 186 },
   /** The card that comes back. */
-  plan: { width: 280, height: 90 },
+  plan: { width: 280, height: 162 },
 };
 
 /** Where the cards stand and at what height they cross the border. */
@@ -58,9 +58,9 @@ export const PLAN_PLACES = {
 /** The words about the cards that go over the border. */
 export const PLAN_NOTES: Record<"received" | "description", NoteRoom> = {
   /** About the question, above its place at the planner. */
-  received: { y: 284, bottom: 334, width: 268, maxLines: 3 },
-  /** About the plan, right under it. */
-  description: { y: 222, bottom: 268, width: 268, maxLines: 3 },
+  received: { y: 288, bottom: 334, width: 268, maxLines: 3 },
+  /** About the plan, under it, from the upper edge of the card of both. */
+  description: { y: 114, bottom: 158, width: 256, maxLines: 3 },
 };
 
 /** The rows on the device. */

@@ -1,4 +1,3 @@
-import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useCopyFill } from "../../../primitives/RoomyLabel/useCardInk";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
@@ -16,11 +15,14 @@ type Props = Pick<Input, "boundaryLabels" | "request"> & {
   accent: string;
 };
 
-const PLAN = { x: 12, y: 22, bottom: 84, width: 256, maxLines: 4 };
-/** From the left edge of the plan to its description. */
-const INSET = 10;
+/** From the left edge of the card to all of its words. */
+const INSET = 12;
+const PLAN = { x: INSET, y: 22, bottom: 84, width: 256, maxLines: 4 };
 
-/** The plan and the words about it, which never part. */
+/**
+ * The plan and the words about it on one card, which hides the border and the
+ * edges of both sides from them on its way.
+ */
 export function PlannerPlan({
   boundaryLabels: { inbound },
   request: { planLabel },
@@ -32,36 +34,30 @@ export function PlannerPlan({
   const card = usePlannerCard({ pose, ...PLAN_CARDS.plan });
   const room = { ...PLAN, text: planLabel };
   const type = useRoomyType({ step: "md", rooms: [room] });
+  const { container } = card;
   return (
-    <>
-      <g data-inbound="true" transform={`translate(${pose.x} ${pose.y})`}>
-        <SteadyRect
-          {...{ x: 0, y: 0, fill }}
-          {...card.outline}
-          stroke={accent}
-        />
-        <PlannerCardLabel
-          {...{ room, pose, type, card: "copy" }}
-          fit={{
-            slotId: "inbound.request.planLabel",
-            fieldPath: ["request", "planLabel"],
-            container: card.container,
-          }}
-        />
-      </g>
+    <g data-inbound="true" transform={`translate(${pose.x} ${pose.y})`}>
+      <SteadyRect {...{ x: 0, y: 0, fill }} {...card.outline} stroke={accent} />
+      <PlannerCardLabel
+        {...{ room, pose, type, card: "copy" }}
+        fit={{
+          slotId: "inbound.request.planLabel",
+          fieldPath: ["request", "planLabel"],
+          container,
+        }}
+      />
       <g data-inbound-label="true">
-        <RoomyLabel
-          {...PLAN_NOTES.description}
-          text={inbound}
-          x={pose.x + INSET}
+        <PlannerCardLabel
+          {...{ pose, card: "copy" }}
+          room={{ ...PLAN_NOTES.description, x: INSET, text: inbound }}
           type={noteType}
-          card="surface"
           fit={{
             slotId: "boundaryLabels.inbound",
             fieldPath: ["boundaryLabels", "inbound"],
+            container,
           }}
         />
       </g>
-    </>
+    </g>
   );
 }
