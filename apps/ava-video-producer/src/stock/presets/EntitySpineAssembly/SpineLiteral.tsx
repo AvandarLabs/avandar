@@ -1,41 +1,70 @@
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
+import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { withContainer } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { TextFitContainer } from "../../textFit/textFit.types";
-import type { ComponentProps, ReactNode } from "react";
+import { ClassicSpineLiteral } from "./ClassicSpineLiteral";
+import type { TextFitHint } from "../../textFit/textFit.types";
+import type { ReactNode } from "react";
 
-type Props = Omit<ComponentProps<typeof LiteralDataText>, "slotContext"> & {
-  slotId: string;
-  fieldPath: ReadonlyArray<string | number>;
-  container?: TextFitContainer;
+type Props = {
+  value: string;
+  x: number;
+  y: number;
+  /** The width it has room for. */
+  room: number;
+  color?: string;
+  fit: Required<Pick<TextFitHint, "slotId" | "fieldPath">> &
+    Pick<TextFitHint, "container" | "bounds">;
 };
 
-/** Checks exact data and keeps its whitespace markers at the painted pose. */
+/** The largest letters that the cards have room for. */
+const MOST_SIZE = 12;
+
+/**
+ * An exact value including visible whitespace, measured at its painted
+ * baseline. It is set at the theme's data size, as far as there is room.
+ */
 export function SpineLiteral({
-  slotId,
-  fieldPath,
-  container,
-  ...paint
+  value,
+  x,
+  y,
+  room,
+  color,
+  fit: { container, bounds, ...source },
 }: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const slot = getLiteralDataTextSlot({
-    item: "entity-spine-assembly",
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const themed = getLiteralDataTextSlot({
+    ...source,
     theme,
-    slotId,
-    fieldPath,
-    text: paint.value,
-    x: paint.x,
-    y: paint.y,
-    width: STOCK_TEXT_CANVAS.width,
+    item: "entity-spine-assembly",
+    text: value,
+    x,
+    y,
+    width: bounds?.width ?? STOCK_TEXT_CANVAS.width,
+    availableBounds: bounds,
   });
+  const fontSize = Math.min(themed.fontSize, MOST_SIZE);
+  const role = { ...themed.role, fontSize };
+  const slot = { ...themed, fontSize, role };
   const measured = measureSlotForPaint({
     collector,
-    slot: container ? withContainer({ slot, container: container }) : slot,
+    slot: container ? withContainer({ slot, container }) : slot,
   });
-  return measured ? <LiteralDataText {...paint} /> : null;
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+   * Classic paints exact data at the theme's own size and spacing, whatever
+   * has room, so both are limited here. Measured fonts are painted as they
+   * were measured, and one that does not fit is reported. */
+  if (measured?.profile !== "classic") {
+    return <PaintedLiteralDataText fitted={measured} color={color} />;
+  }
+  return (
+    <ClassicSpineLiteral
+      {...{ measured, value, x, y, room, color }}
+      scale={fontSize / themed.fontSize}
+    />
+  );
 }
