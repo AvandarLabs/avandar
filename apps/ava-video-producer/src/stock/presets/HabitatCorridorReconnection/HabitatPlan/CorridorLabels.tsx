@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { HABITAT_CUES } from "../habitatCues.constants";
 import { LowLabel } from "../LowLabel";
 import { StripLabels } from "./StripLabels";
@@ -29,13 +28,12 @@ export function CorridorLabels({
   const isFromLeft = corridor.fromPatchId === patches[0].id;
   const end = isFromLeft ? SIDES.right : SIDES.left;
   const { decided, rise, travel } = HABITAT_CUES;
-  const step = { frame, step: "reveal" } as const;
   return (
     <>
-      <CueFadeIn {...step} cue={decided} last={decided + 12}>
+      {frame < decided ? undefined : (
         <StripLabels {...{ input, type }} isAtLeft={isFromLeft} />
-      </CueFadeIn>
-      <CueFadeIn {...step} cue={rise} last={rise + 12}>
+      )}
+      {frame < rise ? undefined : (
         <LowLabel
           {...CROSSING}
           x={end.deckX}
@@ -43,15 +41,9 @@ export function CorridorLabels({
           type={type.label}
           fit={{ slotId: "copy.crossing", fieldPath: ["copy", "crossing"] }}
         />
-      </CueFadeIn>
-      {showIllustrativeTraversal ? (
-        <CueFadeIn {...step} cue={travel} last={travel + 12}>
-          <TravelerLabel
-            text={copy.traversal}
-            type={type.label}
-            x={end.belowX}
-          />
-        </CueFadeIn>
+      )}
+      {showIllustrativeTraversal && frame >= travel ? (
+        <TravelerLabel text={copy.traversal} type={type.label} x={end.belowX} />
       ) : undefined}
     </>
   );

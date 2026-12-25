@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { HABITAT_CUES } from "./habitatCues.constants";
@@ -25,7 +24,6 @@ export function HabitatHeader({
   const type = useRoomyType({ step: "3xs", rooms: quiet });
   const stage = { ...STAGE, text: copy[decision.stage] };
   const stageType = useRoomyType({ step: "md", rooms: [stage] });
-  const { decided, laid } = HABITAT_CUES;
   return (
     <>
       {quiet.map(({ field, ...room }) => {
@@ -37,13 +35,13 @@ export function HabitatHeader({
           />
         );
       })}
-      <CueFadeIn {...{ frame }} cue={decided} last={laid} step="reveal">
+      {frame < HABITAT_CUES.decided ? undefined : (
         <RoomyLabel
           {...stage}
           type={stageType}
           fit={{ slotId: "copy.stage", fieldPath: ["copy", decision.stage] }}
         />
-      </CueFadeIn>
+      )}
     </>
   );
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -67,6 +68,37 @@ test("the stage, the name and the size of the strip come with the decision", () 
 
 test("the crossing is named as it rises", () => {
   _assertCue({ text: "Designed crossing", cue: 58 });
+});
+
+test("words and the second band are whole on the frame they come", () => {
+  const getFaintest = (shot: Shot): number => {
+    const ink = getMarkedInk({
+      markup: drawHabitat(shot),
+      name: "data-land-band",
+      value: "after",
+    });
+    assert.ok(ink.length > 0);
+    return Math.min(
+      ...ink.map(({ opacity }) => {
+        return opacity;
+      }),
+    );
+  };
+  timingThemes.forEach((themeName) => {
+    [usual, changed].forEach((input) => {
+      [28, 58, 84, 98].forEach((frame) => {
+        const markup = drawHabitat({ frame, input, themeName });
+        listWordOpacities(markup).forEach(({ label, opacity }) => {
+          const where = `${themeName} f${frame} ${label}`;
+          assert.ok(opacity >= 0.9, `${where} ${opacity}`);
+        });
+      });
+    });
+    const [first, last] = [80, 150].map((frame) => {
+      return getFaintest({ frame, themeName });
+    });
+    assert.ok(first >= 0.9 * last, `${themeName} second band ${first}`);
+  });
 });
 
 test("the hand is on the control when the stage is set", () => {

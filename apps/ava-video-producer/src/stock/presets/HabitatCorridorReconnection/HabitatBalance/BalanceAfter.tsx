@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { HABITAT_CUES } from "../habitatCues.constants";
 import { HABITAT_PLACES } from "../habitatPlaces.constants";
 import { BalanceAreas } from "./BalanceAreas";
@@ -28,25 +27,20 @@ export function BalanceAfter({
   moved,
   type,
 }: Readonly<Props>): ReactNode {
-  const { compare, moved: known, settled } = HABITAT_CUES;
+  const { compare, moved: known } = HABITAT_CUES;
   const areas = patches.map(({ areaHa }) => {
     return areaHa;
   });
-  return (
+  return frame < compare ? undefined : (
     <>
-      <CueFadeIn {...{ frame }} cue={compare} last={known} step="reveal">
-        <LandBand
-          {...{ accent, total }}
-          owner="after"
-          y={HABITAT_PLACES.band.afterY}
-          habitat={habitatBefore + strip * moved}
-        />
-        <MovedLand
-          from={habitatBefore / total}
-          share={(strip * moved) / total}
-        />
-      </CueFadeIn>
-      <CueFadeIn {...{ frame }} cue={known} last={settled} step="reveal">
+      <LandBand
+        {...{ accent, total }}
+        owner="after"
+        y={HABITAT_PLACES.band.afterY}
+        habitat={habitatBefore + strip * moved}
+      />
+      <MovedLand from={habitatBefore / total} share={(strip * moved) / total} />
+      {frame < known ? undefined : (
         <BalanceAreas
           {...{ total }}
           owner="after"
@@ -56,7 +50,7 @@ export function BalanceAfter({
           habitat={habitatAfter}
           other={otherAfter}
         />
-      </CueFadeIn>
+      )}
     </>
   );
 }
