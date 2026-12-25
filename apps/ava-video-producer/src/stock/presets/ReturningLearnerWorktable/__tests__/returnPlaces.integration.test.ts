@@ -115,6 +115,22 @@ test("both people have two arms, on the way and at work", () => {
     });
 });
 
+test("the teacher's arm passes beside their own head", () => {
+  getQuarterFrames({ from: 92, to: 137 }).forEach((frame) => {
+    const markup = drawReturn({ frame, input: changed });
+    const { place } = getPeopleFromMarkup(markup).find((person) => {
+      return person.place.y > 300;
+    })!;
+    const arm = markup.match(/data-teacher-hand="true".*? d="([^"]+)"/s)!;
+    const [x, y, handX, handY] = arm[1].match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+    const head = { height: 14 * place.scaleY, radius: 7 * place.scaleY };
+    const [alongX, alongY] = [handX - x, handY - y];
+    const gap = (head.height * Math.abs(alongX)) / Math.hypot(alongX, alongY);
+    // The lines of the head and the arm are 3 units together.
+    assert.ok(alongY >= 0 || gap >= head.radius + 3, `f${frame} ${gap}`);
+  });
+});
+
 /** The tasks of an input that go back to a sheet. */
 function _getReviews(input: Input): Input["returnActivities"] {
   return input.returnActivities.filter(({ kind }) => {

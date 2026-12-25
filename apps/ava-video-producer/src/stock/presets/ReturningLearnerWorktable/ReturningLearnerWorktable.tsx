@@ -28,7 +28,7 @@ export function ReturningLearnerWorktable({
   const type = useReturnType(input);
   return (
     <g>
-      <ReturnHeader {...{ frame, accent, input, type }} stage={scene.stage} />
+      <ReturnHeader {...{ accent, input, type }} stage={scene.stage} />
       <ReturnTables
         {...{ accent }}
         showPortfolioTrail={input.showPortfolioTrail}

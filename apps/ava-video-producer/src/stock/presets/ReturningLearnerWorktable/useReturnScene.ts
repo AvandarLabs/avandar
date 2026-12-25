@@ -24,7 +24,7 @@ export type ReturnScene = {
 
 const { task, teacher } = RETURN_PLACES;
 /** How high a task is held before it is laid down. */
-const LIFT = 44;
+const LIFT = 22;
 /** Where the hand hangs beside the teacher. */
 const REST = { x: -12, y: 6 };
 /** The frames around a contact on which the teacher's moves meet. */

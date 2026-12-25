@@ -8,7 +8,6 @@ import type { ReturnType } from "../useReturnType";
 import type { ReactNode } from "react";
 
 type Props = {
-  frame: number;
   accent: string;
   input: Input;
   stage: ReturnScene["stage"];
@@ -20,7 +19,6 @@ const CAPTION = { x: 32, y: 588, width: 896, maxLines: 1, bottom: 596 };
 
 /** The period the learner is in, and which sheets of earlier work there are. */
 export function ReturnHeader({
-  frame,
   accent,
   input: { activityLabels, caption, periodLabels, priorWork },
   stage,
@@ -31,7 +29,7 @@ export function ReturnHeader({
   return (
     <>
       <PeriodLabel
-        {...{ frame, stage }}
+        {...{ stage }}
         text={periodLabels[stage]}
         type={type.period}
       />

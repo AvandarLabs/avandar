@@ -12,6 +12,4 @@ export const RETURN_CUES = {
   approach: 92,
   /** Each task touches the table, in the order of the input. */
   contacts: [105, 121, 137],
-  /** Nothing moves from here on. */
-  settled: 138,
 } as const;

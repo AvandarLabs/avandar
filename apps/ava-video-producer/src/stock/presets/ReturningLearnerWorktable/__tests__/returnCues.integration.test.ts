@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import {
   getDistance,
   getUnion,
@@ -173,6 +174,23 @@ test("a review points at its sheet from its contact on, new work never does", ()
   });
 });
 
+test("periods, task words and leaders are whole on the frame they come", () => {
+  timingThemes.forEach((themeName) => {
+    [48, 91, ...CONTACTS].forEach((frame) => {
+      const markup = drawReturn({ frame, input: crossed, themeName });
+      const where = `${themeName} f${frame}`;
+      listWordOpacities(markup).forEach(({ label, opacity }) => {
+        assert.ok(opacity >= 0.9, `${where} ${label} ${opacity}`);
+      });
+      const leaders = getMarkedInk({ markup, name: "data-review-target" });
+      assert.equal(leaders.length > 0, frame >= CONTACTS[0], where);
+      leaders.forEach(({ opacity }) => {
+        assert.ok(opacity >= 0.9, `${where} leader ${opacity}`);
+      });
+    });
+  });
+});
+
 test("the teacher's hand is on each task from the moment it shows", () => {
   timingThemes.forEach((themeName) => {
     CONTACTS.forEach((contact, index) => {
@@ -202,12 +220,12 @@ test("at a slower tempo the teacher walks longer, and is still there in time", (
   assert.ok(isSame(105), "both are done");
 });
 
-test("the picture is settled from f138 to the loop fade", () => {
+test("the picture is settled from f137 to the loop fade", () => {
   RETURN_INPUT_NAMES.forEach((name) => {
     const input = RETURN_INPUTS[name];
     timingThemes.forEach((themeName) => {
-      const settled = drawReturn({ frame: 138, input, themeName });
-      [142, 150].forEach((frame) => {
+      const settled = drawReturn({ frame: 137, input, themeName });
+      [138, 142, 150].forEach((frame) => {
         assert.equal(
           drawReturn({ frame, input, themeName }),
           settled,
