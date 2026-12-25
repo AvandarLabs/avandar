@@ -201,3 +201,27 @@ test("everybody shows two arms apart from the body on every frame", () => {
     });
   });
 });
+
+test("each arm keeps its own hand on every frame", () => {
+  REUNION_INPUT_NAMES.forEach((name) => {
+    const input = REUNION_INPUTS[name];
+    getQuarterFrames({ from: 12, to: 119 }).forEach((frame) => {
+      const markup = drawReunion({ frame, input });
+      const members = markup.split("<g data-member=").slice(1);
+      getPeople({ markup }).forEach(({ id, arms }, index) => {
+        const dots = [
+          ...members[index].matchAll(
+            /<circle[^>]*?cx="([^"]*)"[^>]*?cy="([^"]*)"[^>]*? r="3"/g,
+          ),
+        ].map(([, x, y]) => {
+          return `${Number(x).toFixed(2)} ${Number(y).toFixed(2)}`;
+        });
+        const ends = arms.map((arm) => {
+          const { x, y } = arm[arm.length - 1];
+          return `${x.toFixed(2)} ${y.toFixed(2)}`;
+        });
+        assert.deepEqual(dots.sort(), ends.sort(), `${name} ${id} f${frame}`);
+      });
+    });
+  });
+});

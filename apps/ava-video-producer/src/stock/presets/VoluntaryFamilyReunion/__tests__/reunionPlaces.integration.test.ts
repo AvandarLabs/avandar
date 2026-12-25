@@ -20,6 +20,7 @@ import {
   drawReunion,
   getMarkedInk,
   getPeople,
+  LONG_NAMES,
   REUNION_INPUT_NAMES,
   REUNION_INPUTS,
   reunionStage,
@@ -252,6 +253,27 @@ test("the meeting title steps back behind the cards", () => {
       if (themeName === "classic") {
         assert.ok(title.contrast < Math.min(usual.contrast, 6), where);
       }
+    });
+  });
+});
+
+test("a name keeps its words whole where they have room", () => {
+  const input = REUNION_INPUTS.longNames;
+  ["classic", "avandar"].forEach((themeName) => {
+    [30, 90, 119].forEach((frame) => {
+      const markup = drawReunion({ frame, input, themeName });
+      const lines = [...markup.matchAll(/<tspan[^>]*>([^<]*)/g)];
+      const painted = lines.flatMap(([, line]) => {
+        return line.trim().split(" ");
+      });
+      LONG_NAMES.join(" ")
+        .split(" ")
+        .forEach((word) => {
+          assert.ok(
+            painted.includes(word),
+            `${themeName} f${frame} ${word} is broken`,
+          );
+        });
     });
   });
 });

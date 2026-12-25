@@ -22,6 +22,16 @@ export const reunionStage = makeCardStage<Input>({
   typeSteps: ["3xs", "xs", "md"],
 });
 
+/** Names with words that are nearly as wide as a person has room for. */
+export const LONG_NAMES = [
+  "Uncle Bartholomew",
+  "Grandmother Rosa",
+  "Aunt Maximiliana",
+  "Cousin Alexandria",
+  "Great-aunt Josefina",
+  "Nephew Sebastian",
+];
+
 /** Inputs by what each one shows. */
 export const REUNION_INPUTS = {
   /** Two and one, waving. */
@@ -34,6 +44,18 @@ export const REUNION_INPUTS = {
   changed: CHANGED_INPUT,
   /** Three and three with open arms. */
   openDense: { ...DENSE_INPUT, greeting: "open-arms" },
+  /** Three and three with names of two words, some of them long. */
+  longNames: {
+    ...DENSE_INPUT,
+    groups: DENSE_INPUT.groups.map((group, groupIndex) => {
+      return {
+        ...group,
+        members: group.members.map((member, index) => {
+          return { ...member, label: LONG_NAMES[groupIndex * 3 + index] };
+        }),
+      };
+    }),
+  },
   /** The accepted cards have nothing to say. */
   silent: {
     ...DEFAULT_INPUT,

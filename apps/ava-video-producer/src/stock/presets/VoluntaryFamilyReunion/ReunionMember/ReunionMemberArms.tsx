@@ -8,15 +8,14 @@ import type { ReactNode } from "react";
 type Props = Readonly<{ pose: ReunionPose; accent: string }>;
 
 const SHOULDER = REUNION_PLACES.person - 36;
+const HAND_RADIUS = 3;
 
-/** Both arms and the hand that accepts or greets. */
+/** Both arms, each with its own hand. The right one goes to the check. */
 export function ReunionMemberArms({ pose, accent }: Props): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useCappedStroke("emphasis");
-  const { x, side, isAccepting, rightArm, leftArm } = pose;
-  const [front, back] = side === 1 ? [rightArm, leftArm] : [leftArm, rightArm];
-  const { hand } = isAccepting ? rightArm : front;
-  const d = [front, back]
+  const { x, isAccepting, rightArm, leftArm } = pose;
+  const d = [rightArm, leftArm]
     .map((arm) => {
       return `M${x} ${SHOULDER} L${arm.elbow.x} ${arm.elbow.y} L${arm.hand.x} ${arm.hand.y}`;
     })
@@ -35,9 +34,15 @@ export function ReunionMemberArms({ pose, accent }: Props): ReactNode {
       </g>
       <circle
         data-accepting-hand={isAccepting ? "" : undefined}
-        cx={hand.x}
-        cy={hand.y}
-        r={3}
+        cx={rightArm.hand.x}
+        cy={rightArm.hand.y}
+        r={HAND_RADIUS}
+        fill={accent}
+      />
+      <circle
+        cx={leftArm.hand.x}
+        cy={leftArm.hand.y}
+        r={HAND_RADIUS}
         fill={accent}
       />
     </>
