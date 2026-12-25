@@ -1,4 +1,5 @@
 import { PushdownLabel } from "../PushdownLabel";
+import { getCountText } from "./getCountText";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { Input } from "../PredicatePushdownBoundary.schema";
 import type { PushdownLayout } from "../usePushdownLayout";
@@ -36,7 +37,7 @@ export function PushdownCount({
       {showTotals ? (
         <PushdownLabel
           {...{ ...label, ...counts }}
-          text={`${value} ${metric.rowUnit}`}
+          text={getCountText({ value, unit: metric.rowUnit })}
           fit={{
             slotId: `ledger.${kind}.total`,
             fieldPath: ["metric", "rowUnit"],

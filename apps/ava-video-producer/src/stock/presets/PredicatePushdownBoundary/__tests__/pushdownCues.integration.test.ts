@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getWordContrastsFromMarkup } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
@@ -15,7 +16,7 @@ import {
 } from "./pushdownStage";
 import type { Input } from "../PredicatePushdownBoundary.schema";
 
-const { draw, makeElement, timingThemes } = pushdownStage;
+const { draw, makeElement, paintThemes, timingThemes } = pushdownStage;
 type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
 
 /** The frame of the beat that a film's beat shows the preset on. */
@@ -115,14 +116,38 @@ test("copies land in order on f106 and f118 and never move again", () => {
     });
     const getSeen = (frame: number): string | undefined => {
       const rows = _getWords({ frame, themeName }).filter((word) => {
-        return / records$/u.test(word);
+        return / records?$/u.test(word);
       });
       return rows[2];
     };
     assert.equal(getSeen(105.85), undefined, themeName);
-    assert.equal(getSeen(106), "1 records", themeName);
-    assert.equal(getSeen(117.05), "1 records", themeName);
+    assert.equal(getSeen(106), "1 record", themeName);
+    assert.equal(getSeen(117.05), "1 record", themeName);
     assert.equal(getSeen(118), "2 records", themeName);
+  });
+});
+
+test("the count keeps its size and place as its first copy gets company", () => {
+  // The longer count may need a smaller size than the shorter one.
+  const input = {
+    ...PUSHDOWN_INPUTS.default,
+    metric: { ...PUSHDOWN_INPUTS.default.metric, rowUnit: "case file records" },
+  };
+  [...timingThemes, ...paintThemes].forEach((themeName) => {
+    const [one, two] = [
+      { frame: 112, text: "1 case file record" },
+      { frame: 118, text: "2 case file records" },
+    ].map(({ frame, text }) => {
+      const markup = _draw({ input, frame, themeName });
+      const count = getWordContrastsFromMarkup({ markup, ground: "#000000" })
+        .filter(({ label }) => {
+          return text.startsWith(label);
+        })
+        .at(-1);
+      assert.ok(count, `${themeName} f${frame}`);
+      return { fontSize: count.fontSize, left: count.left, top: count.top };
+    });
+    assert.deepEqual(one, two, themeName);
   });
 });
 
@@ -173,6 +198,9 @@ test("one match lands on f106, also among fractions below zero", () => {
   [106, 118, 150].forEach((frame) => {
     assert.deepEqual(_getValues({ name, input, frame }), ["1"]);
     assert.deepEqual(_getValues({ name: "transfer-row", input, frame }), ["b"]);
+    const words = _getWords({ input, frame });
+    assert.ok(words.includes("1 record"), `f${frame}`);
+    assert.ok(!words.includes("1 records"), `f${frame}`);
   });
 });
 
