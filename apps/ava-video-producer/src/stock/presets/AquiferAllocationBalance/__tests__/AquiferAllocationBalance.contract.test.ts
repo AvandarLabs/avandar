@@ -22,51 +22,55 @@ import {
   _getCircleBounds,
   _getOwnershipGroup,
   _assertOwner,
+  _assertRequestTerm,
   _assertRouteOwnership,
   _assertOwnershipClearance,
 } from "./AquiferAllocationBalanceTestHelpers";
 
-function _assertUnallocatedFlowOwnership({
-  input,
+function _assertRequestTerms({
+  input: { copy, flows, showUnallocatedRequest },
   markup,
 }: Readonly<{ input: Input; markup: string }>): void {
-  if (input.showUnallocatedRequest) {
-    _assertOwner({
-      markup,
-      owner: "unallocated",
-      number: 4,
-      label: input.copy.unallocated,
-      quantity:
-        input.flows.requestedWithdrawalM3 - input.flows.approvedWithdrawalM3,
-    });
-    const bracket = SvgAttributes.fromMarker({
-      markup,
-      marker: "unallocated",
-    });
-    assert.match(bracket, /fill="none"/);
-    const key = SvgAttributes.fromMarker({
-      markup: _getOwnershipGroup({
-        markup,
-        marker: "flow-ownership",
-        owner: "unallocated",
-      }),
-      marker: "ownership-key",
-    });
-    _assertVisibleKeysTieEveryAquiferCxX({ key, bracket });
-    assert.ok(
-      _getCircleBounds(key).right <
-        SvgAttributes.getNumberFromMarkup({
-          attributes: bracket,
-          name: "x",
-        }) -
-          0.5,
-    );
-  } else {
+  const { requestedWithdrawalM3, approvedWithdrawalM3 } = flows;
+  const refused = requestedWithdrawalM3 - approvedWithdrawalM3;
+  _assertRequestTerm({
+    markup,
+    owner: "requested",
+    texts: [copy.requested, String(requestedWithdrawalM3), copy.unit],
+  });
+  _assertRequestTerm({
+    markup,
+    owner: "approved",
+    texts: [copy.approved, "2", String(approvedWithdrawalM3), copy.unit],
+  });
+  if (!showUnallocatedRequest) {
     assert.doesNotMatch(
       markup,
-      /data-(?:flow-ownership|budget-term)="unallocated"/,
+      /data-(?:flow-ownership|request-term)="unallocated"/,
     );
+    return;
   }
+  _assertRequestTerm({
+    markup,
+    owner: "unallocated",
+    texts: [copy.unallocated, "4", String(refused), copy.unit],
+  });
+  const bracket = SvgAttributes.fromMarker({ markup, marker: "unallocated" });
+  assert.match(bracket, /fill="none"/);
+  const key = SvgAttributes.fromMarker({
+    markup: _getOwnershipGroup({
+      markup,
+      marker: "flow-ownership",
+      owner: "unallocated",
+    }),
+    marker: "ownership-key",
+  });
+  _assertVisibleKeysTieEveryAquiferCxX({ key, bracket });
+  assert.ok(
+    _getCircleBounds(key).right <
+      SvgAttributes.getNumberFromMarkup({ attributes: bracket, name: "x" }) -
+        0.5,
+  );
 }
 
 function _getVisibleKeysTieEveryAquiferEmptyCaptionsGeometry(): {
@@ -117,33 +121,39 @@ function _assertVisibleKeysTieEveryAquiferCxX({
 }
 
 function _assertVisibleKeysTieEveryAquiferInput({
-  input,
+  input: { copy, flows },
   markup,
-}: Readonly<{
-  input: Input[][number];
-  markup: ReturnType<typeof _render>;
-}>): void {
+  frame,
+}: Readonly<{ input: Input; markup: string; frame: number }>): void {
   [
     {
       owner: "recharge",
       number: 1,
-      label: input.copy.recharge,
-      quantity: input.flows.rechargeM3,
+      label: copy.recharge,
+      quantity: flows.rechargeM3,
+      sign: "+",
+      cue: 60,
     },
     {
       owner: "approved",
       number: 2,
-      label: input.copy.approved,
-      quantity: input.flows.approvedWithdrawalM3,
+      label: copy.approved,
+      quantity: flows.approvedWithdrawalM3,
+      sign: "-",
+      cue: 94,
     },
     {
       owner: "natural",
       number: 3,
-      label: input.copy.naturalOutflow,
-      quantity: input.flows.naturalOutflowM3,
+      label: copy.naturalOutflow,
+      quantity: flows.naturalOutflowM3,
+      sign: "-",
+      cue: 94,
     },
-  ].forEach((term) => {
-    _assertOwner({ markup, ...term });
+  ].forEach(({ quantity, sign, label, cue, ...term }) => {
+    const amount = `${quantity > 0 ? sign : ""}${quantity}`;
+    const texts = frame < cue ? [label] : [label, amount, copy.unit];
+    _assertOwner({ markup, ...term, texts });
     _assertRouteOwnership({ markup, owner: term.owner });
   });
 }
@@ -266,27 +276,29 @@ test("bounded fractional storage ends at the authored balance without refilling"
       input.flows.rechargeM3 -
       input.flows.naturalOutflowM3 -
       input.flows.approvedWithdrawalM3;
-    [0, 36, 48.5, 66, 72, 72.5, 90, 107.5, 108, 150, 179].forEach((frame) => {
-      const fill = SvgAttributes.fromMarker({
-          markup: _render({ frame: frame, input: input }),
-          marker: "aquifer-fill",
-        }),
-        height = SvgAttributes.getNumberFromMarkup({
-          attributes: fill,
-          name: "height",
-        });
-      assert.ok(height >= 0 && height <= 150);
-      assert.ok(
-        Math.abs(
-          SvgAttributes.getNumberFromMarkup({ attributes: fill, name: "y" }) +
-            height -
-            380,
-        ) < 1e-9,
-      );
-      if (frame >= 108) {
-        assert.equal(height, 150 * (final / input.aquifer.diagramCapacityM3));
-      }
-    });
+    [0, 36, 48.5, 60, 66, 75, 76.5, 90, 111.5, 112, 150, 179].forEach(
+      (frame) => {
+        const fill = SvgAttributes.fromMarker({
+            markup: _render({ frame: frame, input: input }),
+            marker: "aquifer-fill",
+          }),
+          height = SvgAttributes.getNumberFromMarkup({
+            attributes: fill,
+            name: "height",
+          });
+        assert.ok(height >= 0 && height <= 150);
+        assert.ok(
+          Math.abs(
+            SvgAttributes.getNumberFromMarkup({ attributes: fill, name: "y" }) +
+              height -
+              380,
+          ) < 1e-9,
+        );
+        if (frame >= 112) {
+          assert.equal(height, 150 * (final / input.aquifer.diagramCapacityM3));
+        }
+      },
+    );
   });
 });
 
@@ -303,11 +315,7 @@ test("zero approval never turns requested water into an executed path", () => {
   };
   const markup = _render({ frame: 150, input: input });
   assert.doesNotMatch(markup, /data-unallocated|data-flow="requested"/);
-  const pumping = markup.match(/<path[^>]*data-flow="approved"[^>]*>/)![0];
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: pumping, name: "opacity" }),
-    0,
-  );
+  assert.doesNotMatch(markup, /data-flow(?:-tip)?="/);
   assert.match(markup, /aria-label="1000000"/);
 });
 
@@ -319,8 +327,10 @@ test("visible keys tie every aquifer boundary flow and hollow bracket to its cap
     [0, 36, 50, 66, 72, 90, 108, 150, 179].forEach((frame) => {
       const markup = _render({ frame: frame, input: input });
       _assertOwnershipClearance(markup);
-      _assertVisibleKeysTieEveryAquiferInput({ input, markup });
-      _assertUnallocatedFlowOwnership({ input, markup });
+      _assertVisibleKeysTieEveryAquiferInput({ input, markup, frame });
+      if (frame >= 50) {
+        _assertRequestTerms({ input, markup });
+      }
       assert.doesNotMatch(markup, /data-flow="requested"/);
     });
   });
