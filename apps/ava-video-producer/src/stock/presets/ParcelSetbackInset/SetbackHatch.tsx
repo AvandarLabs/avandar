@@ -1,22 +1,34 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
-/** Inputs for SetbackHatch. */
-type Props = { hatchId: string };
-/**
- * The retained perimeter band distinguishes clearance from occupied footprint.
- */
-export function SetbackHatch({ hatchId }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+
+type Props = { hatchId: string; accent: string };
+
+/** The side of the square that the hatch repeats. */
+const TILE = 8;
+/** The heaviest line, so that the hatch never closes into an area. */
+const HEAVIEST = 1.5;
+
+/** The hatch of everything that has to stay free. */
+export function SetbackHatch({ hatchId, accent }: Readonly<Props>): ReactNode {
+  const { alpha, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const strokeWidth = Math.min(useCappedStroke("hairline"), HEAVIEST);
   return (
     <defs>
-      <pattern id={hatchId} width={8} height={8} patternUnits="userSpaceOnUse">
+      <pattern
+        id={hatchId}
+        width={TILE}
+        height={TILE}
+        patternUnits="userSpaceOnUse"
+      >
         <SketchedShape
-          shape={{ kind: "path", d: "M-2 2 L2 -2 M0 8 L8 0 M6 10 L10 6" }}
-          profile={tokens.sketch.shape}
-          stroke={tokens.color.highlight}
-          strokeOpacity={atomic.opacity["45"]}
+          shape={{ kind: "path", d: "M-1 1L1 -1M0 8L8 0M7 9L9 7" }}
+          profile={sketch.shape}
+          stroke={useQuietLineColor(accent)}
+          strokeWidth={strokeWidth}
+          strokeOpacity={alpha.dimmed}
         />
       </pattern>
     </defs>
