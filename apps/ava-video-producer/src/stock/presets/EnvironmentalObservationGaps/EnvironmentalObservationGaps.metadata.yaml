@@ -90,22 +90,38 @@ notFor:
       accuracy.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 15
     description:
       id: motionAtlas.environmental-observation-gaps.motionBeats.0
-      message: Reveal the authored setup.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        Show the metric, its period and the fictional note, with the globe as quiet
+        context.
+  - startFrame: 16
+    endFrame: 55
     description:
       id: motionAtlas.environmental-observation-gaps.motionBeats.1
       message:
-        Reveal the globe as geographic context, then unfold a detached schematic
-        observation tile. A cloud layer lifts to reveal supplied cell readings while
-        missing cells retain their hatch. A field team places the supplied point checks
-        without replacing any whole-cell missing value. Hold the distinction between
-        point sampling and area coverage, then fade.
-  - startFrame: 108
-    endFrame: 167
+        Open the map under its cloud. The cloud lifts and uncovers the cell readings
+        and the hatched cells without one.
+  - startFrame: 56
+    endFrame: 69
     description:
       id: motionAtlas.environmental-observation-gaps.motionBeats.2
-      message: Hold the resolved authored state and complete accounting.
+      message: Count the area with readings and the area without, quietly under the map.
+  - startFrame: 70
+    endFrame: 119
+    description:
+      id: motionAtlas.environmental-observation-gaps.motionBeats.3
+      message:
+        A sampler visits up to three places. On each contact a numbered ring, its
+        value and its name appear together, and the cell under it stays as it was.
+  - startFrame: 120
+    endFrame: 167
+    description:
+      id: motionAtlas.environmental-observation-gaps.motionBeats.4
+      message: Hold the map, the point values and the unchanged areas.
+  - startFrame: 168
+    endFrame: 179
+    description:
+      id: motionAtlas.environmental-observation-gaps.motionBeats.5
+      message: Return to the opaque ground through the shared envelope.
