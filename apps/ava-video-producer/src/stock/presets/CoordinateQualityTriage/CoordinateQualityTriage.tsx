@@ -1,35 +1,40 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { CoordinateRows } from "./CoordinateRows";
-import { TriagePlane } from "./TriagePlane";
+import { CoordinateRows } from "./CoordinateRows/CoordinateRows";
+import { TriageHeadings } from "./TriageHeadings";
+import { TriageMap } from "./TriageMap/TriageMap";
 import { TriageTokens } from "./TriageTokens/TriageTokens";
+import { TriageTotal } from "./TriageTotal/TriageTotal";
+import { TriageTrays } from "./TriageTrays/TriageTrays";
+import { useCoordinateTriage } from "./useCoordinateTriage";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./CoordinateQualityTriage.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/** Numeric and range triage retains the complete input denominator. */
+
+/**
+ * Every supplied row ends in one place: on the map, or in the tray that says
+ * why not. The tallies add up to all rows.
+ */
 export function CoordinateQualityTriage({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const { labels, copy, showValues } = input;
+  const triage = useCoordinateTriage({ rows: input.rows, frame });
+  const { rows, tallies } = triage;
   return (
     <g>
-      <LabelSlots
-        fits={[
-          { slotId: "copy.context", fieldPath: ["copy", "context"] },
-          { slotId: "copy.before", fieldPath: ["copy", "before"] },
-          { slotId: "copy.after", fieldPath: ["copy", "after"] },
-        ]}
-        labels={[
-          [input.copy.context, 40, 34, 880, 16, 2],
-          [input.copy.before, 480, 78, 440, 14, 3],
-          [input.copy.after, 40, 78, 390, 14, 3],
-        ]}
+      <TriageHeadings copy={copy} />
+      <TriageMap
+        label={labels.plotted}
+        count={tallies.plotted}
+        numRows={rows.length}
       />
-      <TriagePlane input={input} frame={frame} />
-      <CoordinateRows input={input} frame={frame} />
-      <TriageTokens input={input} frame={frame} accent={accent} />
+      <TriageTrays triage={triage} labels={labels} />
+      <TriageTotal label={labels.total} count={rows.length} />
+      <CoordinateRows {...{ rows, frame, accent }} hasValues={showValues} />
+      <TriageTokens {...{ rows, frame, accent }} />
     </g>
   );
 }
