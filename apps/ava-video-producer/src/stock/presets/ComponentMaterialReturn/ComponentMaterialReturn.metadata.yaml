@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.component-material-return.description
   message:
-    A returned object opens into identifiable components that follow reuse, repair,
-    recycling or residue routes. Reassembled output and separate material bins reconcile
-    with returned mass plus any replacement inputs.
+    An operator takes a returned device apart, one numbered part after another. Each part
+    keeps its number and mass on its way to the new device, recycling or residue, and
+    parts for repair stop at a repair stand first. The mass of every zone grows as parts
+    land, and all masses add up once the new device is closed.
 category:
   id: motionAtlas.component-material-return.category
   message: Exploded assembly and material destinations
@@ -24,11 +25,12 @@ prompt:
 creativeDirection:
   id: motionAtlas.component-material-return.creativeDirection
   message:
-    Reveal the returned assembly within its stated material boundary. An operator
-    separates its labeled parts into their supplied reuse, repair, recycling and residue
-    destinations. Separately labeled replacement inputs join the recovered parts in the
-    new assembly. Hold the new assembly, recycling and residue with an input-output mass
-    equation, then fade.
+    Show the closed returned device, outside parts on their own rail and every labeled
+    zone on one bench, then lift the lid away. The operator carries one part at a time.
+    Reused parts go straight to the output, parts for repair rest in a stand on the way,
+    and the others go to recycling or residue. Outside parts come last. Each zone counts a
+    part only once it has landed. When nothing moves anymore, close the new device around
+    its parts, show the optional mass equation and hold, then fade.
 intent:
   id: motionAtlas.component-material-return.intent
   message: Show which material returns to use and which material still leaves the loop.
@@ -90,24 +92,27 @@ notFor:
       supplied boundary, not silently discarding mass.
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 30
     description:
       id: motionAtlas.component-material-return.motionBeats.0
-      message: Reveal the supplied quantities and their physical boundary.
-  - startFrame: 36
+      message:
+        Show the returned device, the outside parts and all labeled zones. The lid leaves
+        the device.
+  - startFrame: 31
     endFrame: 108
     description:
       id: motionAtlas.component-material-return.motionBeats.1
       message:
-        Reveal the returned assembly within its stated material boundary. An operator
-        separates its labeled parts into their supplied reuse, repair, recycling and
-        residue destinations. Separately labeled replacement inputs join the recovered
-        parts in the new assembly. Hold the new assembly, recycling and residue with an
-        input-output mass equation, then fade.
-  - startFrame: 108
-    endFrame: 167
+        The operator carries one numbered part after another to its zone, first the
+        returned parts and then the ones from outside. Parts for repair rest in the repair
+        stand on the way. Each zone counts a part when it lands.
+  - startFrame: 109
+    endFrame: 115
     description:
       id: motionAtlas.component-material-return.motionBeats.2
-      message:
-        Hold conserved quantities and visible destinations. The outer envelope returns
-        to ground.
+      message: The new device closes around its parts, and the optional mass equation appears.
+  - startFrame: 116
+    endFrame: 167
+    description:
+      id: motionAtlas.component-material-return.motionBeats.3
+      message: Hold every part, zone and mass, then fade.

@@ -1,47 +1,63 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { MaterialCaptions } from "../MaterialCaptions";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
+import { OpenZones } from "./OpenZones";
+import { OutputShell } from "./OutputShell";
+import { RepairCradle } from "./RepairCradle";
 import { ReturnedShell } from "./ReturnedShell";
 import type { Input } from "../ComponentMaterialReturn.schema";
+import type { MaterialBoard } from "../getMaterialBoardFromInput";
+import type { MaterialMove } from "../getMaterialMovesFromInput";
+import type { MaterialScene } from "../getMaterialSceneFromFrame";
 import type { ReactNode } from "react";
 
 type Props = {
+  accent: string;
+  board: MaterialBoard;
   input: Input;
   frame: number;
-  assembled: number;
+  moves: readonly MaterialMove[];
+  scene: MaterialScene;
+  /** Whether the cradle shows its route by itself, without a name below. */
+  hasMark: boolean;
 };
 
-/**
- * Distinct returned and output silhouettes never suggest a zero-mass assembly.
- */
+/** The bench with every zone on it, and what closes, opens or appears. */
 export function MaterialBoundary({
+  accent,
   input,
-  frame,
-  assembled,
+  moves,
+  scene,
+  hasMark,
+  ...stage
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const open = motion.reveal(frame, 24);
-  const isAppliance = input.assemblyShape === "appliance";
+  const stroke = useQuietLineColor({ accent, on: "ground" });
+  const device = {
+    ...stage,
+    stroke,
+    strokeWidth: useCappedStroke("emphasis"),
+    isAppliance: input.assemblyShape === "appliance",
+  };
+  const line = { stroke, strokeWidth: useCappedStroke("default") };
+  const firstRepair = moves.find(({ rest }) => {
+    return rest;
+  });
+  const assembled = scene.parts.filter((_, index) => {
+    return moves[index].destination === "assembled";
+  });
   return (
     <g>
-      <ReturnedShell
-        frame={frame}
-        assembled={assembled}
-        tokens={tokens}
-        scales={scales}
-        open={open}
-        isAppliance={isAppliance}
-      />
-      <SketchedShape
-        shape={{ kind: "path", d: "M740 290V335H930V290M740 355V400H930V355" }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
-      />
-      <MaterialCaptions input={input} />
+      <OpenZones {...line} board={stage.board} />
+      <ReturnedShell {...device} />
+      {firstRepair?.rest ? (
+        <RepairCradle
+          {...{ ...stage, ...line, hasMark }}
+          cue={firstRepair.grip}
+          last={firstRepair.rest.from}
+        />
+      ) : undefined}
+      {assembled.length > 0 ? (
+        <OutputShell {...device} parts={assembled} />
+      ) : undefined}
     </g>
   );
 }

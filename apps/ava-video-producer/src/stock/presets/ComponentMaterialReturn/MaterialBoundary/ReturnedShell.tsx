@@ -1,53 +1,49 @@
-import { Motion } from "../../../../motion";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { OutputShell } from "./OutputShell";
-import { ReturnedShellDetail } from "./ReturnedShellDetail";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "../ComponentMaterialReturn.schema";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DeviceFoot } from "./DeviceFoot";
+import { ReturnedLid } from "./ReturnedLid";
+import type { MaterialBoard } from "../getMaterialBoardFromInput";
 import type { ReactNode } from "react";
 
-type ParentProps = {
-  input: Input;
-  frame: number;
-  assembled: number;
-};
-
 type Props = {
-  frame: Readonly<ParentProps>["frame"];
-  assembled: Readonly<ParentProps>["assembled"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  open: number;
+  board: MaterialBoard;
+  frame: number;
   isAppliance: boolean;
+  stroke: string;
+  strokeWidth: number;
 };
 
-/** Renders the returned shell in authored paint order. */
-export function ReturnedShell(options: Readonly<Props>): ReactNode {
+/** The walls hold two rows of parts. */
+const NUM_ROWS = 2;
+
+/** The returned device as an open tray, and the lid that leaves it. */
+export function ReturnedShell({
+  board: { floor, halfZone, middles, pitch },
+  frame,
+  isAppliance,
+  ...line
+}: Readonly<Props>): ReactNode {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const [left, right] = [
+    middles.returned - halfZone,
+    middles.returned + halfZone,
+  ];
+  const top = floor - NUM_ROWS * pitch.y;
   return (
-    <>
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M50 290V335H320V290M50 290L${Motion.mix({
-            t: options.open,
-            from: 320,
-            to: 50,
-          })} ${Motion.mix({
-            t: options.open,
-            from: 290,
-            to: 240,
-          })}`,
-        }}
-        profile={options.tokens.sketch.shape}
-        data-returned-shell="physical"
-        fill="none"
-        stroke={options.tokens.color.line}
-        strokeWidth={options.scales.stroke(options.tokens.stroke.emphasis)}
-      />
-      <ReturnedShellDetail isAppliance={options.isAppliance} />
-      {options.assembled > 0 ? (
-        <OutputShell frame={options.frame} isAppliance={options.isAppliance} />
-      ) : undefined}
-    </>
+    <g>
+      <g data-zone="returned" data-returned-shell="physical">
+        <SteadyShape
+          {...line}
+          profile={sketch.shape}
+          fill="none"
+          shape={{
+            kind: "path",
+            d: `M${left} ${top}V${floor}H${right}V${top}`,
+          }}
+        />
+        <DeviceFoot {...{ ...line, left, right, isAppliance }} y={floor} />
+      </g>
+      <ReturnedLid {...{ ...line, frame, left, right, top }} />
+    </g>
   );
 }
