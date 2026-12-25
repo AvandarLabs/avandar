@@ -153,6 +153,33 @@ test("nobody and no neighbor covers a material on any frame", () => {
   });
 });
 
+test("every learner comes along to the shared table", () => {
+  const getOffsets = (frame: number) => {
+    const markup = drawFraction({ frame });
+    return usual.representations.map(({ id: value }) => {
+      const [person, material] = [
+        getMarkedInk({ markup, name: "data-fraction-learner", value }).filter(
+          ({ data }) => {
+            return data["data-material-hand"] === undefined;
+          },
+        ),
+        getMarkedInk({ markup, name: "data-piece-owner", value }),
+      ].map((ink) => {
+        return getUnion(ink)!;
+      });
+      return [person.left - material.left, person.top - material.top].map(
+        (offset) => {
+          return Math.round(offset * 1e3) / 1e3;
+        },
+      );
+    });
+  };
+  const start = getOffsets(85);
+  [86, 91.5, 97.25, 104, 109, 150].forEach((frame) => {
+    assert.deepEqual(getOffsets(frame), start, `f${frame}`);
+  });
+});
+
 test("the desks meet in one shared table and no material leaves its own", () => {
   paintThemes.forEach((themeName) => {
     const markup = drawFraction({ frame: 109, themeName });

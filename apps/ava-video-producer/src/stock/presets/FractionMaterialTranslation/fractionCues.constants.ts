@@ -14,8 +14,6 @@ export const FRACTION_CUES = {
   gather: 86,
   /** They stand at the shared table. */
   gathered: 109,
-  /** A mark shows under each chosen part. */
+  /** A mark shows under each chosen part, and nothing moves from here on. */
   mark: 110,
-  /** Nothing moves from here on. */
-  settled: 122,
 } as const;

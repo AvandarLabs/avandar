@@ -122,7 +122,9 @@ motionBeats:
     endFrame: 109
     description:
       id: motionAtlas.fraction-material-translation.motionBeats.3
-      message: Move the desks with the finished pieces to a shared table, or keep them apart.
+      message:
+        Move the learners with their desks and finished pieces to a shared table, or
+        keep them apart.
   - startFrame: 110
     endFrame: 167
     description:

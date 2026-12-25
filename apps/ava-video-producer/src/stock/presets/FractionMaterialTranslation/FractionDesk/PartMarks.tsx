@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -26,9 +25,8 @@ export function PartMarks({
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useCappedStroke("emphasis");
-  const { mark, settled } = FRACTION_CUES;
-  return (
-    <CueFadeIn {...{ frame }} cue={mark} last={settled} step="reveal">
+  return frame < FRACTION_CUES.mark ? undefined : (
+    <>
       {getPartPlaces(denominator)
         .slice(0, numerator)
         .map(({ center }) => {
@@ -46,6 +44,6 @@ export function PartMarks({
             </g>
           );
         })}
-    </CueFadeIn>
+    </>
   );
 }

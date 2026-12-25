@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -86,6 +87,23 @@ test("each answer waits for the last chosen part", () => {
         4,
         `${themeName} f${frame} shows an answer under each material`,
       );
+    });
+  });
+});
+
+test("answers and marks are whole on the frame they come", () => {
+  timingThemes.forEach((themeName) => {
+    [85, 110].forEach((frame) => {
+      const markup = drawFraction({ frame, themeName });
+      const where = `${themeName} f${frame}`;
+      listWordOpacities(markup).forEach(({ label, opacity }) => {
+        assert.ok(opacity >= 0.9, `${where} ${label} ${opacity}`);
+      });
+      const marks = getMarkedInk({ markup, name: "data-part-mark" });
+      assert.equal(marks.length, frame < 110 ? 0 : 3, where);
+      marks.forEach(({ opacity }) => {
+        assert.ok(opacity >= 0.9, `${where} mark ${opacity}`);
+      });
     });
   });
 });
@@ -335,14 +353,16 @@ test("at a slower tempo the hands let go longer, and are still gone by f109", ()
   assert.ok(isSame(109), "both are done");
 });
 
-test("the picture is settled from f122 to the loop fade", () => {
+test("the picture is settled from f110 to the loop fade", () => {
   timingThemes.forEach((themeName) => {
     FRACTION_INPUT_NAMES.forEach((name) => {
       const input = FRACTION_INPUTS[name];
       const read = (frame: number) => {
         return drawFraction({ frame, input, themeName });
       };
-      assert.equal(read(122), read(150), `${themeName} ${name}`);
+      [110, 111, 122].forEach((frame) => {
+        assert.equal(read(frame), read(150), `${themeName} ${name} f${frame}`);
+      });
       assert.ok(
         getUnion(
           getMarkedInk({

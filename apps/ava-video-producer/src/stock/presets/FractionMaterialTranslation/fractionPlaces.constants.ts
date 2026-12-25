@@ -9,5 +9,5 @@ export const FRACTION_PLACES = {
   /** A desk around the middle of its material. */
   desk: { halfWidth: 120, top: 58, legX: 112, foot: 79 },
   /** The learners stand behind their desks, beside their first part. */
-  learner: { beside: 40, y: 262, size: 64 },
+  learner: { beside: 40, over: 68, size: 64 },
 } as const;

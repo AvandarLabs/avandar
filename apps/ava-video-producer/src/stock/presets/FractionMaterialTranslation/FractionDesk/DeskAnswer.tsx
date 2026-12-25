@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { FRACTION_CUES } from "../fractionCues.constants";
 import type { Input } from "../FractionMaterialTranslation.schema";
@@ -13,8 +12,6 @@ type Props = Pick<
   index: number;
 };
 
-const FADE = 12;
-
 /** The fraction of one material. It shows once all its parts are full. */
 export function DeskAnswer({
   frame,
@@ -22,18 +19,15 @@ export function DeskAnswer({
   index,
   ...line
 }: Readonly<Props>): ReactNode {
-  const { chosen } = FRACTION_CUES;
-  return (
-    <CueFadeIn {...{ frame }} cue={chosen} last={chosen + FADE} step="reveal">
-      <LabelInRoom
-        {...line}
-        text={`${numerator} / ${denominator}`}
-        maxLines={1}
-        fit={{
-          slotId: `representations.${index}.notation`,
-          fieldPath: ["fraction"],
-        }}
-      />
-    </CueFadeIn>
+  return frame < FRACTION_CUES.chosen ? undefined : (
+    <LabelInRoom
+      {...line}
+      text={`${numerator} / ${denominator}`}
+      maxLines={1}
+      fit={{
+        slotId: `representations.${index}.notation`,
+        fieldPath: ["fraction"],
+      }}
+    />
   );
 }

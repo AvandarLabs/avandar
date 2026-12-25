@@ -1,23 +1,21 @@
-import { Motion } from "../../../../motion";
-import { getArmPathFromShoulder } from "../../../primitives/PersonGlyph/getArmPathFromShoulder";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
-import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FRACTION_PLACES } from "../fractionPlaces.constants";
 import { getContactPoint } from "../getContactPoint";
 import { getPartPlaces } from "../getPartPlaces";
 import { LowLabel } from "../LowLabel";
+import { LearnerArm } from "./LearnerArm";
 import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "../FractionMaterialTranslation.schema";
 import type { FractionState } from "../useFractionState";
 import type { ReactNode } from "react";
 
+type Point = { x: number; y: number };
+
 type Props = {
   accent: string;
   denominator: number;
-  /** The middle of the learner's own desk. */
-  deskX: number;
+  /** The middle of the material on the learner's desk. */
+  desk: Point;
   id: string;
   index: number;
   material: Input["representations"][number]["material"];
@@ -26,17 +24,16 @@ type Props = {
   type: RoomyType;
 };
 
-const { desks, learner } = FRACTION_PLACES;
-const { beside, size, y } = learner;
-const NAME = { y: 158, width: 220, bottom: 222 };
-/** Where the left hand hangs, from the shoulder. */
-const REST = { x: -16, y: 10 };
+const { learner } = FRACTION_PLACES;
+const { beside, size, over } = learner;
+/** How far over the middle of the material the name starts and ends. */
+const NAME = { over: 172, width: 220, bottomOver: 108 };
 
 /** A learner under their name, with a hand on the first part. */
 export function DeskLearner({
   accent,
   denominator,
-  deskX,
+  desk,
   id,
   index,
   material,
@@ -44,18 +41,16 @@ export function DeskLearner({
   state: { divided, reach },
   type,
 }: Readonly<Props>): ReactNode {
-  const { sketch } = GraphicThemeHooks.useGraphicTokens();
-  const x = deskX + getPartPlaces(denominator)[0].center + beside;
+  const x = desk.x + getPartPlaces(denominator)[0].center + beside;
+  const shoulder = { x, y: desk.y - over };
   const contact = getContactPoint({ denominator, divided, material });
-  const hand = {
-    x: Motion.mix({ t: reach, from: x + REST.x, to: deskX + contact.x }),
-    y: Motion.mix({ t: reach, from: y + REST.y, to: desks.y + contact.y }),
-  };
-  const arm = { shoulder: { x, y }, hand, size, side: "left" } as const;
   return (
     <>
       <LowLabel
-        {...{ ...NAME, type, x }}
+        {...{ type, x }}
+        y={desk.y - NAME.over}
+        bottom={desk.y - NAME.bottomOver}
+        width={NAME.width}
         anchor="middle"
         text={name}
         fit={{
@@ -64,14 +59,13 @@ export function DeskLearner({
         }}
       />
       <g data-fraction-learner={id}>
-        <PersonGlyph {...{ x, y, size }} color={accent} omittedArms="left" />
+        <PersonGlyph
+          {...{ ...shoulder, size }}
+          color={accent}
+          omittedArms="left"
+        />
         <g data-material-hand={id}>
-          <SteadyShape
-            shape={{ kind: "path", d: getArmPathFromShoulder(arm) }}
-            profile={sketch.shape}
-            stroke={accent}
-            strokeWidth={useCappedStroke("emphasis")}
-          />
+          <LearnerArm {...{ accent, contact, desk, reach, shoulder }} />
         </g>
       </g>
     </>

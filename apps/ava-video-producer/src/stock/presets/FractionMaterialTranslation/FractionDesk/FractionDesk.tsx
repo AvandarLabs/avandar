@@ -25,8 +25,8 @@ type Props = {
 const { desks, shared } = FRACTION_PLACES;
 
 /**
- * One learner and their desk. The desk, the material on it and the words
- * under it move as one, and the learner stays.
+ * One learner and their desk, with the material on it and all their words.
+ * They move as one.
  */
 export function FractionDesk({
   frame,
@@ -41,10 +41,9 @@ export function FractionDesk({
   const { fraction, representations } = input;
   const { id, learnerLabel, material } = representations[index];
   const count = representations.length === 2 ? 2 : 3;
-  const homeX = desks.x[count][index];
   const x = Motion.mix({
     t: gathered,
-    from: homeX,
+    from: desks.x[count][index],
     to: shared.x[count][index],
   });
   const y = Motion.mix({ t: gathered, from: desks.y, to: shared.y });
@@ -53,7 +52,7 @@ export function FractionDesk({
       <DeskLearner
         {...{ accent, id, index, material, state }}
         denominator={fraction.denominator}
-        deskX={homeX}
+        desk={{ x, y }}
         name={learnerLabel}
         type={type.label}
       />
