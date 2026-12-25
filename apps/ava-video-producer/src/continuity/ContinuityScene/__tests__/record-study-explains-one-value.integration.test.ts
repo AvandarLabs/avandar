@@ -139,7 +139,7 @@ THEMES.forEach((themeId) => {
     });
     const [settled] = listRecordTags({ scene, frame: 300 });
     assert.equal(settled.label, RECORD.case_id);
-    listFrames({ from: 201, until: FILM_FRAMES }).forEach((frame) => {
+    listFrames({ from: 200, until: FILM_FRAMES }).forEach((frame) => {
       const tags = listRecordTags({ scene, frame });
       assert.equal(tags.length, 1, `f${frame}: ${tags.length} tags`);
       const [{ opacity, ...tag }] = tags;

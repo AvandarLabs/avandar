@@ -1,3 +1,4 @@
+import { DETAIL_WIDTH } from "./NodeTraversal.constants";
 import { TraversalText } from "./TraversalText";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { NodeLabelPlacement } from "./getLabelPlacementsFromNodes";
@@ -5,7 +6,7 @@ import type { ReactNode } from "react";
 
 const CLASSIC_REFERENCES = {
   label: { fontId: "arial", fontSize: 18, width: 150 },
-  detail: { fontId: "arial", fontSize: 12, width: 170 },
+  detail: { fontId: "arial", fontSize: 12, width: DETAIL_WIDTH },
 } as const;
 
 function getLabelFit({
@@ -40,7 +41,7 @@ export function TraversalNodeLabels({
   label,
   detail,
 }: LabelProps): ReactNode {
-  const { x, labelY, detailY, anchor } = placement;
+  const { x, labelY, detailY, detailSize, anchor } = placement;
   return (
     <>
       <TraversalText
@@ -56,6 +57,7 @@ export function TraversalNodeLabels({
           {...{ frame, index, x, anchor }}
           y={detailY}
           role="detail"
+          fittedSize={detailSize}
           fit={getLabelFit({ index, field: "detail" })}
         >
           {detail}

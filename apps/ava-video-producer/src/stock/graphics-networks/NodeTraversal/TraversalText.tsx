@@ -67,7 +67,7 @@ function usePosedFit({
   const { text } = GraphicThemeHooks.useGraphicTokens();
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const { role = "body", x, y, anchor = "start", size } = paint;
+  const { role = "body", x, y, anchor = "start", size, fittedSize } = paint;
   const roleStyle = text.graphic[role];
   const isCurated = VIDEO_FONT_REGISTRY[roleStyle.fontId].source === "curated";
   if (offset === 0 && isCurated) {
@@ -79,6 +79,7 @@ function usePosedFit({
       codeRole: text.graphic.code,
       fontSizes: theme.mantine.fontSizes,
       size,
+      fittedSize,
     }),
     item: "node-traversal",
     tokenPath: `text.graphic.${role}`,

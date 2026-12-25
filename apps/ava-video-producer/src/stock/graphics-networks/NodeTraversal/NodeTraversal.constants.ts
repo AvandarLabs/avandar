@@ -34,6 +34,8 @@ export const ARROWHEAD_HALF_WIDTH_PER_STROKE = 2;
 export const MIN_RUN_PER_STROKE = 3;
 /** Clear space between a node's text and any edge, node or other text. */
 export const LABEL_CLEARANCE = 3;
+/** The width a node's detail has to itself, whatever type it is set in. */
+export const DETAIL_WIDTH = 170;
 /** Space between a node's perimeter and text that starts or ends beside it. */
 export const LABEL_SIDE_GAP = 8;
 

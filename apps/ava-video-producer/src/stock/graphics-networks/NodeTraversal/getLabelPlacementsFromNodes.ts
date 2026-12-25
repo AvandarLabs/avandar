@@ -27,6 +27,8 @@ export type NodeLabelPlacement = Readonly<{
   x: number;
   labelY: number;
   detailY: number;
+  /** The size the detail is set in, if the node has one. */
+  detailSize?: number;
   anchor: "start" | "middle" | "end";
   boxes: readonly TraversalBox[];
 }>;
@@ -107,11 +109,14 @@ function _withBoxes({
   text,
   ...position
 }: Readonly<
-  Omit<NodeLabelPlacement, "boxes"> & { text: MeasuredNodeLabel }
+  Omit<NodeLabelPlacement, "boxes" | "detailSize"> & {
+    text: MeasuredNodeLabel;
+  }
 >): NodeLabelPlacement {
   const { x, anchor, labelY, detailY } = position;
   return {
     ...position,
+    detailSize: text.detail?.fontSize,
     boxes: [
       _getTextBox({ x, anchor, baseline: labelY, text: text.label }),
       ...(text.detail

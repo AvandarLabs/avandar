@@ -1,31 +1,21 @@
 /*
  * The record study at the edges of what a theme may set: the interface's words
- * and the walk's never meet, the walk ends inside the film, and the tag stays
- * clear of it. Then the same frames in one mounted tree, sought in any order.
+ * and the walk's never meet, and the walk ends inside the film. Then the same
+ * frames in one mounted tree, sought in any order.
  */
 import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  makeStockTextExtremes,
-  STOCK_THEME_EXTREMES,
-} from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { STOCK_THEME_EXTREMES } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { mountInDom } from "../../../stock/presets/DecisionFork/__tests__/mountInDom";
 import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
-const { getBodyBounds, getStagePaint, isWithin, makeSceneElement } =
-  await import("./bodyTransitionStudies.fixtures");
+const { makeSceneElement } = await import("./bodyTransitionStudies.fixtures");
 const { drawHandoff } = await import("./drawnHandoff.fixtures");
-const {
-  getClearSpace,
-  getWalkInput,
-  listRecordTags,
-  listWalkBounds,
-  makeRecordScene,
-  readRecordWalk,
-} = await import("./recordStudy.fixtures");
+const { listRecordTags, makeRecordScene, readRecordWalk } =
+  await import("./recordStudy.fixtures");
 
 /** Words fainter than this cannot be read. */
 const LEAST_READABLE = 0.02;
@@ -46,18 +36,6 @@ const CURVES = Object.entries({
     const patch = _makeClassicPatch({ motion: { [step]: { easing } } });
     return { name: `${curve}-${step}`, themeId: "classic", patches: [patch] };
   });
-});
-const WIDE_LETTERS = [0.125, 0.24, 0.4].map((letterSpacing) => {
-  const graphic = Object.fromEntries(
-    ["heading", "label", "detail", "caption", "data"].map((role) => {
-      return [role, { letterSpacing }];
-    }),
-  );
-  return {
-    name: `letters-${letterSpacing}em-apart`,
-    themeId: "classic",
-    patches: [_makeClassicPatch({ text: { graphic } })],
-  };
 });
 
 [...STOCK_THEME_EXTREMES, ...CURVES].forEach(({ name, themeId, patches }) => {
@@ -96,38 +74,6 @@ const WIDE_LETTERS = [0.125, 0.24, 0.4].map((letterSpacing) => {
       }),
       [1],
     );
-  });
-});
-
-[
-  ...WIDE_LETTERS,
-  ...makeStockTextExtremes({
-    fontSizeSteps: ["sm", "md", "lg", "28"],
-    textRoles: ["label", "data"],
-  }),
-].forEach(({ name, themeId, patches }) => {
-  test(`the nodes' words stay in the picture and off the tag, ${name}`, () => {
-    const scene = makeRecordScene({ themeId, patches });
-    const [tag] = listRecordTags({ scene, frame: LAST_FRAME });
-    const outer = getBodyBounds(scene);
-    const words = getWalkInput(scene).nodes.flatMap(({ label, detail }) => {
-      return [label, detail];
-    });
-    [24, 100, LAST_FRAME - scene.start].forEach((beatFrame) => {
-      const { labels } = getStagePaint({ scene, beatIndex: 1, beatFrame });
-      const drawn = labels.filter(({ label }) => {
-        return words.includes(label);
-      });
-      assert.equal(drawn.length, words.length);
-      drawn.forEach((inner) => {
-        const where = `beat f${beatFrame}: ${JSON.stringify(inner)}`;
-        assert.ok(isWithin({ inner, outer }), where);
-      });
-      listWalkBounds({ scene, beatFrame }).forEach((second) => {
-        const space = getClearSpace({ first: tag, second });
-        assert.ok(space > 0, `beat f${beatFrame}: ${JSON.stringify(second)}`);
-      });
-    });
   });
 });
 

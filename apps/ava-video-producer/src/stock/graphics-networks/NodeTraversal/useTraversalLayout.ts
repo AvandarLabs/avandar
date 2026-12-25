@@ -15,6 +15,7 @@ import {
 } from "./getTrimmedSegmentFromPoints";
 import { LABEL_CLEARANCE, MIN_RUN_PER_STROKE } from "./NodeTraversal.constants";
 import { getClearSpansFromLine } from "./traversalBoxes";
+import { useDetailSize } from "./useDetailSize";
 import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
 import type { TraversalArrowhead } from "./getArrowheadFromSegment";
@@ -163,10 +164,13 @@ function _getWobble({ roughness, randomness }: ResolvedSketchProfile): number {
   return roughness * randomness;
 }
 
-/** Measures one line of node text at the size the theme paints it. */
-function useNodeTextMeasure(): (
+/** Measures one line of node text at the size it is painted. */
+function useNodeTextMeasure(
+  nodes: NodeTraversalInput["nodes"],
+): (
   options: Readonly<{ text: string; role: "label" | "detail" }>,
 ) => MeasuredNodeText {
+  const detailSize = useDetailSize(nodes);
   const { text: textTokens } = GraphicThemeHooks.useGraphicTokens();
   const theme = GraphicThemeHooks.useGraphicTheme();
   return ({ text, role }) => {
@@ -174,6 +178,7 @@ function useNodeTextMeasure(): (
       role: textTokens.graphic[role],
       codeRole: textTokens.graphic.code,
       fontSizes: theme.mantine.fontSizes,
+      fittedSize: role === "detail" ? detailSize : undefined,
     });
     const measured = getStockTextLayoutFromSlot(
       getSingleLineSlotFromHint({
@@ -232,7 +237,7 @@ export function useTraversalLayout({
   const route = GraphicThemeHooks.useGraphicProps({ name: "Route", props: {} });
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const measure = useNodeTextMeasure();
+  const measure = useNodeTextMeasure(input.nodes);
   const reserved = useReservedBoxes(reserveLabel);
   const strokes = {
     edge: scales.stroke(edge.strokeWidth),
