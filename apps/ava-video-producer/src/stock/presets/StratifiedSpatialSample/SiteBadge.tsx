@@ -32,7 +32,10 @@ export function SiteBadge({
       data-site-ring={isRinged && isOnMap ? id : undefined}
       data-site-row-ring={isRinged && !isOnMap ? id : undefined}
     >
-      <BadgeOutline {...{ x, y, freeLine, accent, isRinged }} />
+      <BadgeOutline
+        {...{ x, y, freeLine, accent, isRinged }}
+        on={isOnMap ? "surface" : "ground"}
+      />
       <BadgeNumber {...{ index, x, y }} slot={isOnMap ? "badge" : "key"} />
     </g>
   );

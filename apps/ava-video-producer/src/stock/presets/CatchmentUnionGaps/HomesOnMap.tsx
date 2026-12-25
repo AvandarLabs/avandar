@@ -28,7 +28,7 @@ export function HomesOnMap({
   accent,
   isHatched,
 }: Readonly<Props>): ReactNode {
-  const quiet = useQuietLineColor(accent);
+  const quiet = useQuietLineColor({ accent, on: "surface" });
   const { points, badges, leaders } = useHomePlaces({
     households: [...homes],
     catchments,

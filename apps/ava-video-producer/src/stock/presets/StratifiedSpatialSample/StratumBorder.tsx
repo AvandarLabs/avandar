@@ -18,7 +18,7 @@ export function StratumBorder({
   weight,
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
-  const quiet = useQuietLineColor(accent);
+  const quiet = useQuietLineColor({ accent, on: "surface" });
   const strokeWidth = useCappedStroke(weight);
   return (
     <SteadyShape

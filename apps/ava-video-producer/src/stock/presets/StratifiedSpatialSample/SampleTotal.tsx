@@ -21,6 +21,8 @@ type Props = {
 
 /** The room of the mark before the words. */
 const INDENT = 20;
+/** The mark before the words: how large it is, and what it lies on. */
+const MARK = { radius: 6.5, on: "ground" } as const;
 
 /** One count between its words and its unit, after the mark it stands for. */
 export function SampleTotal({
@@ -40,8 +42,7 @@ export function SampleTotal({
         <BadgeOutline
           x={x + 8}
           y={words.y - 4}
-          radius={6.5}
-          accent={accent}
+          {...{ ...MARK, accent }}
           isRinged={field === "selected"}
         />
       )}

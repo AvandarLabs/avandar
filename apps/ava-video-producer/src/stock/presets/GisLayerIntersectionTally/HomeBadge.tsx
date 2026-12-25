@@ -37,7 +37,7 @@ export function HomeBadge({
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const fill = useCopyFill();
-  const quiet = useQuietLineColor(accent);
+  const quiet = useQuietLineColor({ accent, on: "ground" });
   const { freeLine } = useNumberLayout({ index, y });
   const outlineWidth = Math.min(useCappedStroke("hairline"), freeLine);
   const emphasis = useCappedStroke("emphasis");

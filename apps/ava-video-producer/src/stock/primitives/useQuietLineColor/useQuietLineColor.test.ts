@@ -6,19 +6,22 @@ import { makeVideoThemeSourceFromStockThemeExtreme } from "../../../../tests/hel
 import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
 import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import { useQuietLineColor } from "./useQuietLineColor";
+import { useQuietLineColor, type LineBackground } from "./useQuietLineColor";
 
 const ACCENT = "#4da3ff";
 
-function QuietLine({ accent }: Readonly<{ accent: string }>): ReactNode {
-  return createElement("line", { stroke: useQuietLineColor(accent) });
+type Props = Readonly<{ accent: string; on: LineBackground }>;
+
+function QuietLine(props: Props): ReactNode {
+  return createElement("line", { stroke: useQuietLineColor(props) });
 }
 
 /** The line color under Classic with some of its colors replaced. */
 function _getQuietColor({
   accent = ACCENT,
+  on = "ground",
   color = {},
-}: Readonly<{ accent?: string; color?: Record<string, string> }> = {}) {
+}: Partial<Props> & Readonly<{ color?: Record<string, string> }> = {}) {
   const source = makeVideoThemeSourceFromStockThemeExtreme({
     extreme: {
       name: "quiet-line",
@@ -31,11 +34,11 @@ function _getQuietColor({
     createElement(VideoThemeProvider, {
       source,
       element: "none",
-      children: createElement(QuietLine, { accent }),
+      children: createElement(QuietLine, { accent, on }),
     }),
   );
-  const { ground, inactive, textMuted } =
-    makeResolvedVideoThemeFromSource(source).semantic.color;
+  const resolved = makeResolvedVideoThemeFromSource(source).semantic.color;
+  const { inactive, textMuted } = resolved;
   const stroke = markup.match(/stroke="([^"]*)"/)![1];
   return {
     stroke,
@@ -44,7 +47,7 @@ function _getQuietColor({
     getContrast: (foreground: string) => {
       return TextContrast.getContrastRatioFromColors({
         foreground,
-        background: ground,
+        background: resolved[on],
       });
     },
   };
@@ -73,4 +76,25 @@ test("a bright inactive color never stands out more than the accent", () => {
 test("a line stays visible where the accent itself is faint", () => {
   const { stroke, getContrast } = _getQuietColor({ accent: "#ffffff08" });
   assert.ok(getContrast(stroke) > 1.2);
+});
+
+test("a line on a card is told from the card, and not from the ground", () => {
+  const color = { surface: "#4b5a68", inactive: "#52616f" };
+  const onGround = _getQuietColor({ color });
+  assert.equal(onGround.stroke, onGround.inactive);
+  const onCard = _getQuietColor({ color, on: "surface" });
+  assert.notEqual(onCard.stroke, onCard.inactive);
+  assert.ok(onCard.getContrast(onCard.stroke) >= 1.45);
+  assert.ok(onCard.getContrast(onCard.stroke) <= onCard.getContrast(ACCENT));
+});
+
+test("a card that hides every quiet color gets a line in black or white", () => {
+  ["#ffffff", "#000000"].forEach((surface) => {
+    const { stroke, getContrast } = _getQuietColor({
+      color: { surface, inactive: surface, textMuted: surface },
+      on: "surface",
+    });
+    assert.ok(getContrast(stroke) >= 1.45, `${surface} ${stroke}`);
+    assert.ok(getContrast(stroke) <= getContrast(ACCENT), surface);
+  });
 });

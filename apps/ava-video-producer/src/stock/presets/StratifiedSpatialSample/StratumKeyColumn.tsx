@@ -26,7 +26,7 @@ export function StratumKeyColumn({
   types,
   isDivided,
 }: Readonly<Props>): ReactNode {
-  const quiet = useQuietLineColor(accent);
+  const quiet = useQuietLineColor({ accent, on: "ground" });
   const slot = `strata.${index}`;
   const fieldPath = ["strata", index, "label"];
   return (

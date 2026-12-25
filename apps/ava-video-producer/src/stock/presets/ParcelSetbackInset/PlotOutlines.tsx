@@ -17,7 +17,7 @@ export function PlotOutlines({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const quiet = useQuietLineColor(accent);
+  const quiet = useQuietLineColor({ accent, on: "surface" });
   const strokeWidth = Math.min(useCappedStroke("default"), HEAVIEST);
   return (
     <CueFadeIn

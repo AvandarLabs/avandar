@@ -26,7 +26,7 @@ export function SetbackHatch({ hatchId, accent }: Readonly<Props>): ReactNode {
         <SketchedShape
           shape={{ kind: "path", d: "M-1 1L1 -1M0 8L8 0M7 9L9 7" }}
           profile={sketch.shape}
-          stroke={useQuietLineColor(accent)}
+          stroke={useQuietLineColor({ accent, on: "surface" })}
           strokeWidth={strokeWidth}
           strokeOpacity={alpha.dimmed}
         />

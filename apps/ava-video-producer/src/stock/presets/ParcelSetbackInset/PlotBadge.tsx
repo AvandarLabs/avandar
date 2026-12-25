@@ -35,6 +35,8 @@ export function PlotBadge({
   place,
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const on = place === "map" ? "surface" : "ground";
+  const quiet = useQuietLineColor({ accent, on });
   const strokeWidth = Math.min(useCappedStroke("hairline"), HEAVIEST);
   const room = {
     text: String(index + 1),
@@ -51,7 +53,7 @@ export function PlotBadge({
         shape={{ kind: "circle", cx: x, cy: y, r: BADGE.radius }}
         profile={sketch.shape}
         fill={useCopyFill()}
-        stroke={useQuietLineColor(accent)}
+        stroke={quiet}
         strokeWidth={strokeWidth}
       />
       <LabelInRoom

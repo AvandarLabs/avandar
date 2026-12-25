@@ -36,7 +36,7 @@ export function AreaOutline({
   progress,
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
-  const quiet = useQuietLineColor(accent);
+  const quiet = useQuietLineColor({ accent, on: "surface" });
   const usualWidth = useCappedStroke("default");
   const answerWidth = useCappedStroke("emphasis");
   const quietWidth = useCappedStroke("hairline");

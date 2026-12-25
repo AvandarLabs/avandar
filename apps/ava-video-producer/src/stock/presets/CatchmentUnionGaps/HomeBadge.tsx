@@ -41,7 +41,10 @@ export function HomeBadge({
       data-outside-mark={mark === "outside" ? key : undefined}
       data-uncovered-emphasis={isGapInList ? home.id : undefined}
     >
-      <BadgeOutline {...{ x, y, freeLine, accent, mark, isHatched }} />
+      <BadgeOutline
+        {...{ x, y, freeLine, accent, mark, isHatched }}
+        on={place === "map" ? "surface" : "ground"}
+      />
       <BadgeNumber
         {...{ index, x, y }}
         slot={place === "map" ? "badge" : "index"}

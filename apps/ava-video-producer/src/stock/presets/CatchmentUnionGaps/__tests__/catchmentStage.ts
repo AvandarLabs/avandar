@@ -1,4 +1,5 @@
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
+import { makePresetStage } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { CatchmentUnionGaps } from "../CatchmentUnionGaps";
 import {
   changedInput,
@@ -13,6 +14,46 @@ export const catchmentStage = makeCardStage<Input>({
   Preset: CatchmentUnionGaps,
   inputSchema,
   typeSteps: ["3xs", "xl"],
+});
+
+/**
+ * Themes with the totals' own step at its largest in every letter spacing,
+ * alone and together with the steps of the words around them.
+ */
+const TOTALS_THEMES = [["6xl"], ["3xs", "xs", "6xl"]].flatMap((steps) => {
+  return [0, 0.125, 0.4].map((letterSpacing) => {
+    return {
+      name: `${steps.join("-")}-spaced-${letterSpacing}`,
+      themeId: "classic",
+      patches: [
+        {
+          fontSizes: Object.fromEntries(
+            steps.map((step) => {
+              return [step, "96px"];
+            }),
+          ),
+          other: {
+            video: {
+              semantic: { text: { graphic: { data: { letterSpacing } } } },
+            },
+          },
+        },
+      ],
+    };
+  });
+});
+
+/** The names of the themes with large totals. */
+export const TOTALS_THEME_NAMES = TOTALS_THEMES.map(({ name }) => {
+  return name;
+});
+
+/** Draws the preset under the themes with large totals. */
+export const totalsStage = makePresetStage<Input>({
+  presetId: "catchment-union-gaps",
+  Preset: CatchmentUnionGaps,
+  inputSchema,
+  themes: TOTALS_THEMES,
 });
 
 function _getFixture(id: string): Input {

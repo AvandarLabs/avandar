@@ -10,10 +10,10 @@ const BOX = { x: 42, y: 73, width: 32, height: 14 } as const;
 /** The heaviest line that leaves the hatch between the two visible. */
 const HEAVIEST = 3;
 
-/** A piece of the strip along a plot: outline, hatch and inner line. */
+/** A piece of the map along a plot: outline, hatch and inner line. */
 export function SetbackSwatch({ accent, hatchId }: Readonly<Props>): ReactNode {
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const quiet = useQuietLineColor(accent);
+  const quiet = useQuietLineColor({ accent, on: "surface" });
   const strokeWidth = Math.min(useCappedStroke("default"), HEAVIEST);
   const edges = [
     { x: BOX.x, stroke: quiet },
@@ -21,6 +21,7 @@ export function SetbackSwatch({ accent, hatchId }: Readonly<Props>): ReactNode {
   ];
   return (
     <g data-setback-swatch="">
+      <rect {...BOX} fill={color.surface} />
       <rect {...BOX} fill={`url(#${hatchId})`} />
       {edges.map(({ x, stroke }) => {
         return (

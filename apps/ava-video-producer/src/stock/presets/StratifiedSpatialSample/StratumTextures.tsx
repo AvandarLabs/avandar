@@ -27,7 +27,7 @@ export function StratumTextures({
   identity,
   accent,
 }: Readonly<Props>): ReactNode {
-  const quiet = useQuietLineColor(accent);
+  const quiet = useQuietLineColor({ accent, on: "surface" });
   const { alpha, sketch } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = Math.min(useCappedStroke("hairline"), HEAVIEST);
   return (

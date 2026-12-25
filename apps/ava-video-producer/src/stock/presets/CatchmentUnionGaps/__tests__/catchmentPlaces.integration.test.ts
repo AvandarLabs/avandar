@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getCardColorFromTheme } from "../../../primitives/useQuietLineColor/__tests__/getCardColorFromTheme";
 import { getRefusedFieldsFromRequest } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -20,6 +21,8 @@ import {
   CATCHMENT_INPUTS,
   catchmentStage,
   getMarkupWithoutMask,
+  TOTALS_THEME_NAMES,
+  totalsStage,
 } from "./catchmentStage";
 import type { Input } from "../CatchmentUnionGaps.schema";
 
@@ -132,6 +135,30 @@ NAMES.forEach((name) => {
   });
 });
 
+test("large totals stay clear of the words and units around them", () => {
+  TOTALS_THEME_NAMES.forEach((themeName) => {
+    NAMES.forEach((name) => {
+      const input = CATCHMENT_INPUTS[name];
+      const markup = getMarkupWithoutMask(
+        totalsStage.draw({ frame: 150, input, themeName }),
+      );
+      const where = `${name} ${themeName}`;
+      assert.deepEqual(_listClashes({ markup, themeName }), [], where);
+    });
+    const markup = totalsStage.draw({
+      frame: 150,
+      input: CATCHMENT_INPUTS.default,
+      themeName,
+    });
+    const sizes = [
+      ...markup.matchAll(/<text[^>]*aria-label="4"[^>]*font-size="([\d.]+)"/g),
+    ].map(([, size]) => {
+      return Number(size);
+    });
+    assert.ok(Math.max(...sizes) > 24, `${themeName} ${sizes.join(" ")}`);
+  });
+});
+
 test("every word is readable in any theme", () => {
   INK_THEMES.forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
@@ -238,7 +265,7 @@ test("the two rings around a number stay apart from each other and from it", () 
 
 test("inner outlines and quiet numbers are never stronger than the outer edge", () => {
   INK_THEMES.forEach((themeName) => {
-    const { ground } = getTheme(themeName).semantic.color;
+    const ground = getCardColorFromTheme(getTheme(themeName));
     const markup = draw({
       frame: 165,
       input: CATCHMENT_INPUTS.default,

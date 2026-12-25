@@ -1,6 +1,7 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -16,16 +17,18 @@ type Props = {
 /** The heaviest border, so that the texture inside stays visible. */
 const HEAVIEST = 2;
 
-/** A sample of a stratum's texture, for the key and the list. */
+/** A piece of the map with a stratum's texture, for the key and the list. */
 export function StratumSwatch({
   accent,
   texture,
   ...box
 }: Readonly<Props>): ReactNode {
-  const quiet = useQuietLineColor(accent);
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const quiet = useQuietLineColor({ accent, on: "surface" });
   const strokeWidth = Math.min(useCappedStroke("hairline"), HEAVIEST);
   return (
     <g data-stratum-swatch="">
+      <rect {...box} fill={color.surface} />
       <rect {...box} fill={`url(#${texture})`} />
       <SteadyRect
         {...box}

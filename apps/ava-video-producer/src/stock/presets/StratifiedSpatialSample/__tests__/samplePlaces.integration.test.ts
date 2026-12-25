@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getCardColorFromTheme } from "../../../primitives/useQuietLineColor/__tests__/getCardColorFromTheme";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -193,7 +194,7 @@ test("marks of neighboring rows stay apart", () => {
 
 test("borders, textures and quiet numbers are never stronger than a ring", () => {
   INK_THEMES.forEach((themeName) => {
-    const { ground } = getTheme(themeName).semantic.color;
+    const ground = getCardColorFromTheme(getTheme(themeName));
     const ink = getPaintedInkFromMarkup(
       draw({ frame: 44, input: SAMPLE_INPUTS.default, themeName }),
     );

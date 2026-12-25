@@ -14,7 +14,7 @@ type Props = { leaders: readonly MapBadgeLeader[]; accent: string };
  */
 export function SiteDots({ leaders, accent }: Readonly<Props>): ReactNode {
   const { surface } = GraphicThemeHooks.useGraphicTokens().color;
-  const quiet = useQuietLineColor(accent);
+  const quiet = useQuietLineColor({ accent, on: "surface" });
   const places = leaders.map(({ from, ...line }) => {
     return { ...line, from, key: `${from.x} ${from.y}` };
   });

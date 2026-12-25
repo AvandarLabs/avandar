@@ -54,6 +54,7 @@ export function CatchmentTotal({
             x={x + 8}
             y={words.y - 4}
             radius={6.5}
+            on="ground"
           />
         </g>
       ) : undefined}

@@ -5,6 +5,7 @@ import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLi
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BADGE } from "./catchmentPlaces.constants";
 import { SquareBadge } from "./SquareBadge";
+import type { LineBackground } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import type { HomeMark } from "./getMarkFromHome";
 import type { ReactNode } from "react";
 
@@ -15,6 +16,8 @@ type Props = {
   /** The heaviest line that the number inside leaves free, if there is one. */
   freeLine?: number;
   accent: string;
+  /** What it lies on. */
+  on: LineBackground;
   mark: HomeMark;
   isHatched: boolean;
 };
@@ -34,12 +37,13 @@ export function BadgeOutline({
   radius = BADGE.radius,
   freeLine = Infinity,
   accent,
+  on,
   mark,
   isHatched,
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const fill = useCopyFill();
-  const quiet = useQuietLineColor(accent);
+  const quiet = useQuietLineColor({ accent, on });
   const hairline = useCappedStroke("hairline");
   const emphasis = useCappedStroke("emphasis");
   const thin = Math.min(hairline, HEAVIEST_OUTLINE, freeLine);
