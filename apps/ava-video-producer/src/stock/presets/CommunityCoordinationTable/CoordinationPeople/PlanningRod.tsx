@@ -1,3 +1,5 @@
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ROD_TIP_RADIUS } from "../coordinationPlan/coordinationPlan.constants";
 import type { PersonPose } from "../coordinationMotion/coordinationPose.types";
 import type { ReactNode } from "react";
@@ -21,11 +23,16 @@ export function PlanningRod({
   color,
   strokeWidth,
 }: Readonly<Props>): ReactNode {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const [start, ...joints] = [hand, tip, contact].map(({ x, y }) => {
+    return `${x} ${y}`;
+  });
   return (
     <>
-      <path
+      <SteadyShape
         {...{ [`data-${part}-rod`]: true, strokeWidth }}
-        d={`M${hand.x} ${hand.y} L${tip.x} ${tip.y} L${contact.x} ${contact.y}`}
+        shape={{ kind: "path", d: `M${start} L${joints.join(" L")}` }}
+        profile={sketch.shape}
         fill="none"
         stroke={color}
         strokeLinecap="round"

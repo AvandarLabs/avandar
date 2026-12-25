@@ -1,5 +1,7 @@
 import { getArmPathFromShoulder } from "../../../primitives/PersonGlyph/getArmPathFromShoulder";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PlanningRod } from "./PlanningRod";
 import type { CoordinationLook } from "../coordinationLook/useCoordinationLook";
 import type { PersonPose } from "../coordinationMotion/coordinationPose.types";
@@ -29,6 +31,7 @@ export function RodHolder({
   color,
   lines,
 }: Readonly<Props>): ReactNode {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const arm = getArmPathFromShoulder({
     shoulder,
     hand: rod.hand,
@@ -43,9 +46,10 @@ export function RodHolder({
         size={PERSON_SIZE}
         omittedArms="left"
       />
-      <path
+      <SteadyShape
         {...{ [`data-${part}-arm`]: true }}
-        d={arm}
+        shape={{ kind: "path", d: arm }}
+        profile={sketch.shape}
         fill="none"
         stroke={color}
         strokeWidth={lines.arm}

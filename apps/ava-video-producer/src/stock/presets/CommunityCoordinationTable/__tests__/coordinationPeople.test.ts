@@ -15,7 +15,7 @@ import { drawAction, type DrawnAction } from "./drawAction";
 import {
   getInkOf,
   getMove,
-  getPointsOnPaths,
+  getStretchesOnPaths,
   readCoordinationFrame,
   type Point,
 } from "./readCoordinationFrame";
@@ -53,9 +53,6 @@ test("the handler walks along the near edge without a jump", () => {
   });
 });
 
-/** Half of a rod's width, for the small stretches it is looked at in. */
-const ROD_HALF = 1;
-
 /** What one person covers, with the arm, the rod and both of its ends. */
 function _getPersonBoxes({
   drawn: { ink, markup },
@@ -63,14 +60,7 @@ function _getPersonBoxes({
   part,
 }: Readonly<{ drawn: DrawnAction; person: Point; part: string }>): Box[] {
   // A leaning rod is far from most of the box around it.
-  const rod = getPointsOnPaths(markup, `data-${part}-rod`).map(({ x, y }) => {
-    return {
-      left: x - ROD_HALF,
-      right: x + ROD_HALF,
-      top: y - ROD_HALF,
-      bottom: y + ROD_HALF,
-    };
-  });
+  const rod = getStretchesOnPaths({ markup, name: `data-${part}-rod` });
   const others = ink.filter(({ data, left, right, top }) => {
     const names = Object.keys(data);
     const isOwnPart = names.some((name) => {
@@ -87,20 +77,24 @@ function _getPersonBoxes({
   return [...rod, ...others];
 }
 
-test("the two people never touch each other or what the other one holds", () => {
-  COORDINATION_INPUTS.forEach(({ id, input }) => {
-    drawAction(input).forEach((drawn) => {
-      const { frame, people } = drawn;
-      const [near, far] = ["community", "team"].map((part, index) => {
-        return _getPersonBoxes({ drawn, part, person: people[index] });
-      });
-      assert.ok(near.length > 8 && far.length > 8, `${id} f${frame}`);
-      near.forEach((part) => {
-        far.forEach((other) => {
-          assert.ok(
-            !isOverlapping(part, other),
-            `${id} f${frame}: ${JSON.stringify([part, other])}`,
-          );
+[undefined, "wildest-lines"].forEach((themeName) => {
+  test(`the two people never touch each other or what the other one holds under ${themeName ?? "classic"}`, () => {
+    COORDINATION_INPUTS.filter(({ id }) => {
+      return !themeName || ["dense", "corner-0.15-0.85"].includes(id);
+    }).forEach(({ id, input }) => {
+      drawAction(input, themeName).forEach((drawn) => {
+        const { frame, people } = drawn;
+        const [near, far] = ["community", "team"].map((part, index) => {
+          return _getPersonBoxes({ drawn, part, person: people[index] });
+        });
+        assert.ok(near.length > 8 && far.length > 8, `${id} f${frame}`);
+        near.forEach((part) => {
+          far.forEach((other) => {
+            assert.ok(
+              !isOverlapping(part, other),
+              `${id} f${frame}: ${JSON.stringify([part, other])}`,
+            );
+          });
         });
       });
     });

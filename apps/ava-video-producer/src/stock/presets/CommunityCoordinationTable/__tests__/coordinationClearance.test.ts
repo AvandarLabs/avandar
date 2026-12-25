@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   isInside,
   isOverlapping,
+  type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
   COORDINATION_INPUTS,
@@ -14,7 +15,7 @@ import {
   getInkOf,
   getMove,
   getOthers,
-  getPointsOnPaths,
+  getStretchesOnPaths,
   readCoordinationFrame,
   type CoordinationFrame,
 } from "./readCoordinationFrame";
@@ -35,29 +36,19 @@ const CLOSE_THEMES = [
   "thickest-lines",
 ];
 
+/** Themes in which the outlines of two neighbors may wander together. */
+const HAND_DRAWN_THEMES = ["rough-lines", "wildest-lines"];
+
 /** Every small stretch that the handler's arm, rod and hand cover. */
-function _getReach({ markup, ink }: Readonly<DrawnAction>) {
-  const lines = REACH.flatMap((name) => {
-    const own = getInkOf(ink, name);
-    const reach = Math.max(
-      0,
-      ...getInkOf(ink, name).map(({ left, right, top, bottom }) => {
-        return Math.min(right - left, bottom - top) / 2;
-      }),
-    );
-    return own.length === 0
-      ? []
-      : getPointsOnPaths(markup, name).map(({ x, y }) => {
-          const half = Math.min(2, reach);
-          return {
-            left: x - half,
-            right: x + half,
-            top: y - half,
-            bottom: y + half,
-          };
-        });
-  });
-  return [...lines, ...getInkOf(ink, "data-team-hand")];
+function _getReach({ markup, ink }: Readonly<DrawnAction>): Box[] {
+  return [
+    ...["data-team-arm", "data-team-rod"].flatMap((name) => {
+      const stretches = getStretchesOnPaths({ markup, name });
+      assert.ok(stretches.length > 0, `${name} is painted`);
+      return stretches;
+    }),
+    ...getInkOf(ink, "data-team-hand"),
+  ];
 }
 
 /** Checks the carried marker and what holds it against standing markers. */
@@ -65,10 +56,12 @@ function _assertClearOfStanding({
   input,
   id,
   drawn,
+  isHandDrawn = false,
 }: Readonly<{
   input: Input;
   id: string;
   drawn: readonly DrawnAction[];
+  isHandDrawn?: boolean;
 }>): void {
   const { index } = getMove(input);
   drawn.forEach((frame) => {
@@ -78,7 +71,7 @@ function _assertClearOfStanding({
     getOthers(markers, index).forEach((standing) => {
       const at = `${id} f${frame.frame}`;
       assert.ok(
-        !isOverlapping(carried.box, standing.box),
+        isHandDrawn || !isOverlapping(carried.box, standing.box),
         `${at}: the carried marker strikes marker ${standing.id}`,
       );
       assert.ok(
@@ -97,7 +90,7 @@ test("the carried marker and what holds it never strike a standing marker", () =
   });
 });
 
-CLOSE_THEMES.forEach((themeName) => {
+[...CLOSE_THEMES, ...HAND_DRAWN_THEMES].forEach((themeName) => {
   test(`the way stays clear under ${themeName}`, () => {
     ["four-at-one-place", "occupied-target"].forEach((id) => {
       const input = getCoordinationInput(id);
@@ -105,6 +98,7 @@ CLOSE_THEMES.forEach((themeName) => {
         id,
         input,
         drawn: drawAction(input, themeName),
+        isHandDrawn: HAND_DRAWN_THEMES.includes(themeName),
       });
     });
   });
@@ -172,10 +166,7 @@ test("everything painted stays on the stage and markers stand apart at the end",
           assert.ok(isInside(part, STAGE), `${themeName} ${id} f${frame}`);
         });
         // A hand-drawn outline may wander over the edge it stands for.
-        const straight =
-          themeName.endsWith("rough-lines") || themeName === "wildest-lines"
-            ? []
-            : markers;
+        const straight = HAND_DRAWN_THEMES.includes(themeName) ? [] : markers;
         straight.forEach((marker, index) => {
           straight.slice(index + 1).forEach((other) => {
             assert.ok(

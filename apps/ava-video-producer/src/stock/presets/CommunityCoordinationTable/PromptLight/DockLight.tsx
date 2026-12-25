@@ -36,11 +36,16 @@ export function DockLight({
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return light > 0 ? (
     <g data-prompt-light={placeId} opacity={light}>
+      <circle
+        cx={center.x}
+        cy={center.y}
+        r={PLACE_RADIUS}
+        fill={color}
+        fillOpacity={scales.wash(alpha.tint)}
+      />
       <SteadyShape
         shape={{ kind: "circle", cx: center.x, cy: center.y, r: PLACE_RADIUS }}
         profile={sketch.shape}
-        fill={color}
-        fillOpacity={scales.wash(alpha.tint)}
         stroke={color}
         strokeWidth={look.lines.lit}
       />

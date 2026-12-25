@@ -37,7 +37,11 @@ type RowLayout = Readonly<{
   service: LabelColumn;
 }>;
 
-/** Lays out a request: its place, its card, and the room for its caption. */
+/**
+ * Lays out a request: its place, its card, and the room for its caption. The
+ * card is as high as two lines need. A higher one would push a caption of two
+ * lines into the name of the next place.
+ */
 export function getRequestLayout(index: number): RequestLayout {
   const y = 120 + 108 * index;
   return {

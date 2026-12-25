@@ -5,6 +5,7 @@ import {
   type Box,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { getSegmentsFromPath } from "../../PrivateCaseConversation/__tests__/getSegmentsFromPath";
 import type { Input } from "../CommunityCoordinationTable.schema";
 
 /** A point on the 960 by 600 stage. */
@@ -86,25 +87,53 @@ function _readCircle({
   return { x, y };
 }
 
-/** Points close together along every straight path with a data attribute. */
-export function getPointsOnPaths(markup: string, name: string): Point[] {
+/** Finds a point on a line or a curve from its ends and control points. */
+function _getPointOnSegment({
+  points,
+  share,
+}: Readonly<{ points: readonly Point[]; share: number }>): Point {
+  const [only, ...rest] = points;
+  if (rest.length === 0) {
+    return only;
+  }
+  return _getPointOnSegment({
+    share,
+    points: rest.map((to, index) => {
+      const from = points[index];
+      return {
+        x: from.x + (to.x - from.x) * share,
+        y: from.y + (to.y - from.y) * share,
+      };
+    }),
+  });
+}
+
+/** Small boxes close together along every line with a data attribute. */
+export function getStretchesOnPaths({
+  markup,
+  name,
+}: Readonly<Record<"markup" | "name", string>>): Box[] {
   return [
     ...markup.matchAll(new RegExp(`<path\\b[^>]*\\b${name}\\b[^>]*>`, "g")),
   ].flatMap(([tag]) => {
-    const d = tag.match(/\sd="([^"]+)"/)?.[1] ?? "";
-    const joints = [...d.matchAll(/[ML]([-\d.e]+) ([-\d.e]+)/g)].map(
-      ([, x, y]) => {
-        return { x: Number(x), y: Number(y) };
-      },
-    );
-    return joints.slice(1).flatMap((to, index) => {
-      const from = joints[index];
-      const count = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y));
+    const [d, width] = ["d", "stroke-width"].map((attribute) => {
+      return tag.match(new RegExp(`\\s${attribute}="([^"]+)"`))?.[1];
+    });
+    assert.ok(d && width, `${name} is a line`);
+    const half = Number(width) / 2;
+    return getSegmentsFromPath(d).flatMap(({ points }) => {
+      const end = points[points.length - 1];
+      const count = Math.max(
+        1,
+        Math.ceil(Math.hypot(end.x - points[0].x, end.y - points[0].y)),
+      );
       return Array.from({ length: count + 1 }, (_unused, step) => {
-        const share = count === 0 ? 0 : step / count;
+        const { x, y } = _getPointOnSegment({ points, share: step / count });
         return {
-          x: from.x + (to.x - from.x) * share,
-          y: from.y + (to.y - from.y) * share,
+          left: x - half,
+          right: x + half,
+          top: y - half,
+          bottom: y + half,
         };
       });
     });
