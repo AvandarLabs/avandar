@@ -50,16 +50,36 @@ type TableOptions = {
   input: Input;
   groupIndex: number;
   frame: number;
-  /** How far the chairs have moved up. */
-  chairs: number;
+  /** How long a chair takes to move up. */
+  chairTime: number;
   getProgress: GetProgress;
 };
 
 type Seat = ReturnType<typeof getSeat>;
 
+/**
+ * How far the chair of a reader has moved up. A reader who walks to the side
+ * shelf finds their own chair in place when they sit down.
+ */
+function _getChairProgress({
+  options: { input, groupIndex, chairTime, getProgress },
+  memberIndex,
+}: Readonly<{
+  options: Readonly<TableOptions>;
+  memberIndex: number;
+}>): number {
+  const { startingShelf: shelf } = input;
+  if (shelf === "side" && memberIndex === 0) {
+    const { reach, landed } = getTableCues({ shelf, groupIndex });
+    return getProgress([Math.max(reach, landed - chairTime), landed]);
+  }
+  const { chairs: start } = READING_CUES;
+  return getProgress([start, start + chairTime]);
+}
+
 /** The readers of a group. `first` is the one who fetches the book. */
 function _getReaders({
-  options: { input, groupIndex, chairs },
+  options,
   seats,
   first,
 }: Readonly<{
@@ -67,8 +87,10 @@ function _getReaders({
   seats: readonly Seat[];
   first: Pose;
 }>): ReaderState[] {
+  const { input, groupIndex } = options;
   const { learners, readingGroups, startingShelf: shelf } = input;
   return readingGroups[groupIndex].learnerIds.map((id, memberIndex) => {
+    const chairs = _getChairProgress({ options, memberIndex });
     const seat = seats[memberIndex];
     const y = seat.backY + chairs * (seat.y - seat.backY);
     // Chairs on the left turn clockwise to the book from above, and those on
@@ -127,11 +149,10 @@ export function useReadingState({
     return getSteadyProgress({ frame, from, to, easing });
   };
   const { chairs: start, front } = READING_CUES;
-  const longest = front.landed - start;
-  const chairs = getProgress([
-    start,
-    start + Math.min(longest, motion.scale(DURATION.chairs)),
-  ]);
+  const chairTime = Math.min(
+    front.landed - start,
+    motion.scale(DURATION.chairs),
+  );
   const { lift } = getTableCues({
     shelf: input.startingShelf,
     groupIndex: input.books.length - 1,
@@ -139,7 +160,7 @@ export function useReadingState({
   const fade = Math.min(LONGEST_FADE, motion.scale(DURATION.shelf));
   return {
     tables: input.readingGroups.map((_, groupIndex) => {
-      return _getTable({ input, groupIndex, frame, chairs, getProgress });
+      return _getTable({ input, groupIndex, frame, chairTime, getProgress });
     }),
     shelfOpacity: 1 - getProgress([lift, lift + fade]),
   };

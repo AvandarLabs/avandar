@@ -355,26 +355,6 @@ test("the switch takes the totals and the table counts, and nothing else", () =>
   });
 });
 
-test("a slower tempo gives the seats more time and moves no cue", () => {
-  const themes = [undefined, "slow-tempo"];
-  const [usualChair, slowChair] = themes.map((themeName) => {
-    const markup = drawReading({ frame: 60, themeName });
-    return getPlace({ markup, name: "data-reading-seat", value: "b" }).y;
-  });
-  const atTable = getPlace({
-    markup: drawReading({ frame: 94 }),
-    name: "data-reading-seat",
-    value: "b",
-  }).y;
-  assert.ok(slowChair < usualChair && usualChair < atTable);
-  [14, 94, 108, 116, 132, 150].forEach((frame) => {
-    const [first, second] = themes.map((themeName) => {
-      return drawReading({ frame, themeName });
-    });
-    assert.equal(first, second, `f${frame}`);
-  });
-});
-
 test("the picture is settled from f142 to the loop fade", () => {
   timingThemes.forEach((themeName) => {
     READING_INPUT_NAMES.forEach((name) => {

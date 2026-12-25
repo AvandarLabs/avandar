@@ -25,7 +25,7 @@ export const READING_CUES = {
     opened: 118,
     turn: 126,
   },
-  /** The chairs move up to the tables. */
+  /** The chairs move up, except for those of readers at the side shelf. */
   chairs: 44,
   /** How long a hand takes back from a book. */
   release: 4,
@@ -38,7 +38,7 @@ export type TableCues = {
   /** A hand sets out for the book. */
   reach: number;
   lift: number;
-  /** The book is down, let go of, and its reader is seated. */
+  /** The book is down and its reader seated. The hand lets go from here on. */
   landed: number;
   opening: number;
   /** The book is open: its readers and their count can be named. */

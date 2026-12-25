@@ -115,8 +115,8 @@ motionBeats:
       message:
         Carry the books from the front shelf together and seat their readers
         at 94. Side-shelf readers follow one another every 18 frames, the
-        last one until 105. Chairs move up to the tables and the empty shelf
-        fades.
+        last one until 105, and each sits down in a chair that is in place.
+        All other chairs move up to the tables and the empty shelf fades.
   - startFrame: 94
     endFrame: 115
     description:
