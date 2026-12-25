@@ -1,17 +1,21 @@
 import { prop } from "@avandar/utils";
 import { CONTINUITY_STAGE } from "../../continuityStage";
+import { getHeadingBottom } from "./getHeadingBottom";
 import { getStageCopyFromText } from "./getStageCopyFromText";
 import type {
   ResolvedVideoComponents,
   ResolvedVideoSemantic,
 } from "../../../videoTheme/videoTheme.types";
 import type { ContinuityBeat } from "../../continuitySchema/continuitySchema";
+import type { HeadingPlace } from "./getHeadingBottom";
 import type { StageCopy, StageRow } from "./getStageCopyFromText";
 
 type LayoutOptions = {
   content: Extract<ContinuityBeat["content"], { kind: "thesis" }>;
   thesis: ResolvedVideoComponents["Thesis"];
   stage: ResolvedVideoSemantic["text"]["stage"];
+  /** Where the title above the statement stands. */
+  heading: HeadingPlace;
   /** Roughness of the line under the takeaway. */
   roughness: number;
 };
@@ -43,6 +47,8 @@ const LIBRARY_RANDOMNESS = 5;
 /** Each step a statement gets smaller by until it fits, and its last one. */
 const SHRINK_STEP = 0.02;
 const NUM_SHRINK_STEPS = 45;
+/** The most of the stage's height a title may claim from a statement. */
+const MAX_TITLE_SHARE = 0.25;
 
 /**
  * A line as thick as the letters' strokes, clear of the letters that hang the
@@ -145,16 +151,68 @@ function _makeBlocks({
   return { blocks: [...lines, last], emphasis, mark, markDepth };
 }
 
+/**
+ * How far down a settled statement leaves the stage to its title: one row of
+ * each at the theme's size and a row to spare. A longer title gets smaller to
+ * stay in it, and so does very large type, which would leave the statement
+ * too little.
+ */
+function _getTitleRoom({
+  stage,
+  heading,
+}: Readonly<Pick<LayoutOptions, "stage" | "heading">>): number {
+  const [title, subtitle] = [stage.heading, stage.subtitle].map((role) => {
+    return getStageCopyFromText({
+      text: "g",
+      role,
+      fontSize: role.fontSize,
+      width: CONTINUITY_STAGE.width,
+    });
+  });
+  const bottom = getHeadingBottom({ place: heading, title, subtitle });
+  return Math.min(
+    bottom + subtitle.lineHeight,
+    (heading.inset.top ?? 0) + MAX_TITLE_SHARE * CONTINUITY_STAGE.height,
+  );
+}
+
+/**
+ * Where a stack of rows starts when it is centered in the theme's area. One
+ * that would reach the title is centered in what is left below the title.
+ */
+function _getStackPlace({
+  thesis: {
+    inset: { top: above = 0, bottom: under = 0 },
+  },
+  titleRoom,
+  bottom,
+}: Readonly<
+  Pick<LayoutOptions, "thesis"> & { titleRoom: number; bottom: number }
+>): { top: number; area: number } {
+  const [place, lowerPlace] = [above, Math.max(above, titleRoom)].map(
+    (start) => {
+      const area = CONTINUITY_STAGE.height - under - start;
+      return { top: start + (area - bottom) / 2, area };
+    },
+  );
+  return place.top < titleRoom ? lowerPlace : place;
+}
+
 /** The statement at a share of its size, and whether its area holds it. */
-function _placeAtScale(options: Readonly<ScaledOptions>): {
+function _placeAtScale({
+  titleRoom,
+  ...options
+}: Readonly<ScaledOptions & { titleRoom: number }>): {
   layout: ThesisLayout;
   fits: boolean;
 } {
-  const { x = 0, top: above = 0, bottom: under = 0 } = options.thesis.inset;
   const { blocks, emphasis, mark, markDepth } = _makeBlocks(options);
   const { copies, bottom } = _stackBlocks(blocks);
-  const area = CONTINUITY_STAGE.height - above - under;
-  const top = above + (area - bottom) / 2;
+  const { top, area } = _getStackPlace({
+    thesis: options.thesis,
+    titleRoom,
+    bottom,
+  });
   // The last line hangs out of its row, which alone is centered.
   const overhang = Math.max(
     0,
@@ -170,7 +228,7 @@ function _placeAtScale(options: Readonly<ScaledOptions>): {
   });
   return {
     layout: {
-      left: x,
+      left: options.thesis.inset.x ?? 0,
       lines: placed.slice(0, -1),
       emphasis: placed[placed.length - 1],
       mark,
@@ -182,15 +240,18 @@ function _placeAtScale(options: Readonly<ScaledOptions>): {
 /**
  * Where the stage draws a statement: centered in the theme's area for it, with
  * room for a line under every row of the takeaway. A settled statement, or one
- * that sets its line, gets smaller until its area holds it.
+ * that sets its line, gets smaller until its area holds it. A settled one also
+ * leaves the title its room.
  */
 export function getThesisLayoutFromContent(
   options: Readonly<LayoutOptions>,
 ): ThesisLayout {
   const { settled, underline } = options.content;
+  const titleRoom = settled ? _getTitleRoom(options) : 0;
   const place = (step: number): ThesisLayout => {
     const { layout, fits } = _placeAtScale({
       ...options,
+      titleRoom,
       scale: 1 - step * SHRINK_STEP,
     });
     const isLast = step === NUM_SHRINK_STEPS || !(settled || underline);

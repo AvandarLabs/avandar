@@ -200,50 +200,92 @@ function _getCurvePoints(
   }, []);
 }
 
+/** The drawn sizes of a statement's title and subtitle. */
+export function readHeadingSizes({
+  scene,
+  statement: { root },
+}: Readonly<{ scene: ThesisScene; statement: DrawnStatement }>): number[] {
+  const { heading, subtitle } = scene.theme.semantic.text.stage;
+  return [
+    { element: root.querySelector("h1"), type: heading },
+    { element: root.querySelector("p"), type: subtitle },
+  ].map(({ element, type }) => {
+    return getStyleNumber({ element, name: "font-size" }) ?? type.fontSize;
+  });
+}
+
+/** How high a title or a subtitle is, and how far down it paints. */
+function _readHeadingHeight({
+  scene,
+  element,
+  role,
+}: Readonly<{
+  scene: ThesisScene;
+  element: Element;
+  role: "heading" | "subtitle";
+}>): { height: number; painted: number } {
+  const { layout, text } = scene.theme.semantic;
+  const type = text.stage[role];
+  const fontSize =
+    getStyleNumber({ element, name: "font-size" }) ?? type.fontSize;
+  const tracking =
+    getStyleNumber({ element, name: "letter-spacing" }) ??
+    type.letterSpacing ??
+    0;
+  const measure = (words: string) => {
+    return _measure({
+      scene,
+      role,
+      text: words,
+      fontSize,
+      tracking: tracking * fontSize,
+    });
+  };
+  const numRows = _countRows({
+    width: 1600 - 2 * Number(layout.stage.headingInset.x),
+    text: element.textContent!,
+    measure: (words) => {
+      return measure(words).advance;
+    },
+  });
+  const lineHeight = fontSize * (type.lineHeight ?? 1.2);
+  const { ascender, descender, inkBounds } = measure("gjpqy");
+  const baseline = (lineHeight + ascender - descender) / 2;
+  return {
+    height: numRows * lineHeight,
+    painted: (numRows - 1) * lineHeight + baseline + inkBounds!.yMax,
+  };
+}
+
 /**
- * The area the title and subtitle take, counted in rows that are at least as
- * full as the browser's.
+ * The area the title and subtitle paint, down to the letters that hang low in
+ * the last row. It is counted in rows that are at least as full as the
+ * browser's.
  */
 export function getHeadingInk({
   scene,
   statement: { root },
 }: Readonly<{ scene: ThesisScene; statement: DrawnStatement }>): Ink {
-  const { layout, text } = scene.theme.semantic;
-  const { x, top } = layout.stage.headingInset;
-  const width = 1600 - 2 * Number(x);
-  const heights = (["heading", "subtitle"] as const).map((role) => {
-    const element = root.querySelector(role === "heading" ? "h1" : "p")!;
-    const type = text.stage[role];
-    const fontSize =
-      getStyleNumber({ element, name: "font-size" }) ?? type.fontSize;
-    const tracking =
-      getStyleNumber({ element, name: "letter-spacing" }) ??
-      type.letterSpacing ??
-      0;
-    const rows = _countRows({
-      width,
-      text: element.textContent!,
-      measure: (words) => {
-        return _measure({
-          scene,
-          role,
-          text: words,
-          fontSize,
-          tracking: tracking * fontSize,
-        }).advance;
-      },
-    });
-    return rows * fontSize * (type.lineHeight ?? 1.2);
+  const { x, top } = scene.theme.semantic.layout.stage.headingInset;
+  const [element, below] = [
+    root.querySelector("h1")!,
+    root.querySelector("p")!,
+  ];
+  const title = _readHeadingHeight({ scene, element, role: "heading" });
+  const subtitle = _readHeadingHeight({
+    scene,
+    element: below,
+    role: "subtitle",
   });
   const gap =
-    getStyleNumber({ element: root.querySelector("p"), name: "margin-top" }) ??
+    getStyleNumber({ element: below, name: "margin-top" }) ??
     scene.theme.components.Subtitle.gap;
   return {
     name: "title",
     left: Number(x),
     right: 1600 - Number(x),
     top: Number(top),
-    bottom: Number(top) + heights[0] + gap + heights[1],
+    bottom: Number(top) + title.height + gap + subtitle.painted,
   };
 }
 

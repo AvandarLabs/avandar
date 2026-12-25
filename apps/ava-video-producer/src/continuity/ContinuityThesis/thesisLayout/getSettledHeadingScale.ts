@@ -1,55 +1,57 @@
 import { CONTINUITY_STAGE } from "../../continuityStage";
+import { getHeadingBottom } from "./getHeadingBottom";
 import { getStageCopyFromText } from "./getStageCopyFromText";
-import type {
-  ResolvedVideoComponents,
-  ResolvedVideoSemantic,
-} from "../../../videoTheme/videoTheme.types";
+import type { ResolvedVideoSemantic } from "../../../videoTheme/videoTheme.types";
 import type { ContinuityBeat } from "../../continuitySchema/continuitySchema";
+import type { HeadingPlace } from "./getHeadingBottom";
+import type { ThesisLayout } from "./getThesisLayoutFromContent";
 
 /** Each step a title gets smaller by until it fits, and the last one. */
 const SHRINK_STEP = 0.02;
 const NUM_SHRINK_STEPS = 45;
 
-type GetSettledHeadingScaleOptions = {
-  beat: Pick<ContinuityBeat, "title" | "subtitle">;
-  stage: ResolvedVideoSemantic["text"]["stage"];
-  inset: ResolvedVideoSemantic["layout"]["stage"]["headingInset"];
-  /** Between the title and the subtitle. */
-  gap: number;
-  /** Where the theme's area for the statement starts. */
-  statementTop?: number;
-};
-
 /**
- * The share of its size a settled statement's title and subtitle are drawn at,
- * so that they end above the statement: 1 unless they are too long for that.
+ * The share of its size a settled statement's title and subtitle are drawn at:
+ * 1, unless their letters would come so near the first row of the statement
+ * that the subtitle reads as one of its lines: nearer than its own type size.
  */
 export function getSettledHeadingScale({
   beat: { title, subtitle },
   stage,
-  inset: { x: side = 0, top: above = 0 },
-  gap,
-  statementTop = 0,
-}: Readonly<GetSettledHeadingScaleOptions>): number {
-  const getHeight = (scale: number): number => {
+  place,
+  statement: {
+    lines: [{ rows, baseline }],
+  },
+}: Readonly<{
+  beat: Pick<ContinuityBeat, "title" | "subtitle">;
+  stage: ResolvedVideoSemantic["text"]["stage"];
+  place: HeadingPlace;
+  /** Where the statement below the title stands. */
+  statement: ThesisLayout;
+}>): number {
+  const statementTop = rows[0].top + baseline - rows[0].above;
+  const fitsAt = (scale: number): boolean => {
     const [heading, below] = [
       { text: title, role: stage.heading },
       { text: subtitle, role: stage.subtitle },
     ].map(({ text, role }) => {
-      const { rows, lineHeight } = getStageCopyFromText({
+      return getStageCopyFromText({
         text,
         role,
         fontSize: role.fontSize * scale,
-        width: CONTINUITY_STAGE.width - 2 * side,
+        width: CONTINUITY_STAGE.width - 2 * (place.inset.x ?? 0),
       });
-      return rows.length * lineHeight;
     });
-    return heading + gap + below;
+    const bottom = getHeadingBottom({
+      place,
+      title: heading,
+      subtitle: below,
+    });
+    return bottom + below.fontSize <= statementTop;
   };
   const shrink = (step: number): number => {
     const scale = 1 - step * SHRINK_STEP;
-    return step === NUM_SHRINK_STEPS ||
-      above + getHeight(scale) + gap <= statementTop
+    return step === NUM_SHRINK_STEPS || fitsAt(scale)
       ? scale
       : shrink(step + 1);
   };

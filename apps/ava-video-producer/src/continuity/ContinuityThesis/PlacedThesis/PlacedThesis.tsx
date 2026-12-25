@@ -1,15 +1,10 @@
-import { useMemo } from "react";
 import { useVideoMotion } from "../../../videoTheme/useVideoMotion";
-import {
-  useVideoProps,
-  useVideoTokens,
-} from "../../../videoTheme/videoThemeHelpers";
-import { getThesisLayoutFromContent } from "../thesisLayout/getThesisLayoutFromContent";
+import { useVideoProps } from "../../../videoTheme/videoThemeHelpers";
+import { useThesisLayout } from "../thesisLayout/useThesisLayout";
 import css from "./PlacedThesis.module.css";
 import { PlacedThesisLine } from "./PlacedThesisLine";
 import { UnderlinedTakeaway } from "./UnderlinedTakeaway";
 import type { ContinuityBeat } from "../../continuitySchema/continuitySchema";
-import type { ThesisLayout } from "../thesisLayout/getThesisLayoutFromContent";
 import type { CSSProperties, ReactNode } from "react";
 
 type Props = {
@@ -17,21 +12,6 @@ type Props = {
   frame: number;
   accent: string;
 };
-
-/** Where the statement stands. It is measured again only when it changes. */
-function useThesisLayout(content: Props["content"]): ThesisLayout {
-  const thesis = useVideoProps({ name: "Thesis", props: {} });
-  const { text, sketch } = useVideoTokens();
-  const { roughness } = sketch.annotation;
-  return useMemo(() => {
-    return getThesisLayoutFromContent({
-      content,
-      thesis,
-      stage: text.stage,
-      roughness,
-    });
-  }, [content, thesis, text, roughness]);
-}
 
 /**
  * A statement in measured rows, each at its own place on the stage, with a
@@ -55,7 +35,7 @@ export function PlacedThesis({
           easing: motion.curve(thesis.lineEasing),
         });
   };
-  return (
+  return layout ? (
     <>
       {layout.lines.map((copy, index) => {
         return (
@@ -73,5 +53,5 @@ export function PlacedThesis({
         />
       </div>
     </>
-  );
+  ) : null;
 }

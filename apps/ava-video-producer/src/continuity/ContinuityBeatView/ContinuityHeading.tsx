@@ -7,6 +7,7 @@ import {
   useVideoTokens,
 } from "../../videoTheme/videoThemeHelpers";
 import { getSettledHeadingScale } from "../ContinuityThesis/thesisLayout/getSettledHeadingScale";
+import { useThesisLayout } from "../ContinuityThesis/thesisLayout/useThesisLayout";
 import css from "./ContinuityBeatView.module.css";
 import { getTitleAppearFrame } from "./getTitleAppearFrame";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
@@ -63,26 +64,26 @@ function useHeadingStyle({
 
 /**
  * The share of its size a title is drawn at. The title of a settled statement
- * ends above the statement, however long it is. Every other title keeps its
- * size.
+ * gets smaller when it would run into the statement. Every other title keeps
+ * its size.
  */
-function useHeadingScale(beat: ContinuityBeat): number {
+function useHeadingScale({ content, title, subtitle }: ContinuityBeat): number {
   const { text, layout } = useVideoTokens();
-  const { inset } = useVideoProps({ name: "Thesis", props: {} });
   const { gap } = useVideoProps({ name: "Subtitle", props: {} });
-  const { content, title, subtitle } = beat;
-  const isSettled = content.kind === "thesis" && Boolean(content.settled);
+  const inset = layout.stage.headingInset;
+  const statement = useThesisLayout(
+    content.kind === "thesis" && content.settled ? content : undefined,
+  );
   return useMemo(() => {
-    return isSettled
+    return statement
       ? getSettledHeadingScale({
           beat: { title, subtitle },
           stage: text.stage,
-          inset: layout.stage.headingInset,
-          gap,
-          statementTop: inset.top,
+          place: { inset, gap },
+          statement,
         })
       : 1;
-  }, [isSettled, title, subtitle, text, layout, gap, inset]);
+  }, [statement, title, subtitle, text, inset, gap]);
 }
 
 /** A role in a smaller size, with words that may break to stay on the stage. */

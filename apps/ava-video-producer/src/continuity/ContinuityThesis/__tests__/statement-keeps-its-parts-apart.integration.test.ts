@@ -7,11 +7,8 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerMarkHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { STOCK_THEME_EXTREMES } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
-import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
-import type { ContinuityBeat } from "../../continuitySchema/continuitySchema";
+import type { Copy } from "./thesisCases.fixtures";
 import type { Ink, Row } from "./thesisInk.fixtures";
-import type { ThesisContent, ThesisScene } from "./thesisStudy.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const {
   BUILT_IN_THEME_IDS,
@@ -19,120 +16,11 @@ const {
   makeThesisScene,
   readStatements,
 } = await import("./thesisStudy.fixtures");
-const { getHeadingInk, getMarkInk, getOverlap, readRows } =
-  await import("./thesisInk.fixtures");
+const { getMarkInk, getOverlap } = await import("./thesisInk.fixtures");
+const { COPIES, LONGEST, makeTheme, readFinished, THEMES, WILDEST } =
+  await import("./thesisCases.fixtures");
 const { TextContrast } =
   await import("../../../videoTheme/TextContrast/TextContrast");
-
-type Theme = Readonly<{
-  name: string;
-  themeId?: string;
-  patches: readonly VideoThemePatch[];
-}>;
-type Copy = Readonly<{
-  name: string;
-  content: Partial<ThesisContent>;
-  beat?: Partial<Pick<ContinuityBeat, "title" | "subtitle">>;
-}>;
-
-const LONGEST =
-  "Every quarterly report should jump quickly from a big question to a typographically happy page of plainly given figures.";
-const COPIES: readonly Copy[] = [
-  { name: "the study's words", content: {} },
-  { name: "a long takeaway", content: { emphasis: LONGEST } },
-  {
-    name: "four lines",
-    content: {
-      lines: [
-        "A mission-sized workload.",
-        "A different architectural opportunity.",
-        "Less unnecessary remote work.",
-        "More capability near the team.",
-      ],
-    },
-  },
-  {
-    name: "the longest words everywhere",
-    content: { lines: Array(4).fill(LONGEST), emphasis: LONGEST },
-    beat: { title: LONGEST, subtitle: LONGEST },
-  },
-  {
-    name: "one unbroken word",
-    content: {
-      emphasis: "W".repeat(120),
-      lines: ["W".repeat(120), "漢".repeat(120)],
-    },
-  },
-];
-const ROLES = ["heading", "subtitle", "thesis", "thesisEmphasis"];
-const WILDEST = { roughness: 3, bowing: 10, seed: 5, randomness: 10 };
-
-function _makeTheme({
-  name,
-  semantic,
-}: Readonly<{ name: string; semantic: object }>): Theme {
-  return { name, patches: [{ other: { video: { semantic } } }] };
-}
-
-/** Every stage text role of a statement with the same fields. */
-function _makeTypeTheme({
-  name,
-  fields,
-}: Readonly<{ name: string; fields: object }>): Theme {
-  const stage = Object.fromEntries(
-    ROLES.map((role) => {
-      return [role, fields];
-    }),
-  );
-  return _makeTheme({ name, semantic: { text: { stage } } });
-}
-
-const THEMES: readonly Theme[] = [
-  ...BUILT_IN_THEME_IDS.map((themeId) => {
-    return { name: themeId, themeId, patches: [] };
-  }),
-  ...STOCK_THEME_EXTREMES,
-  ...[36, 40, 96].map((size) => {
-    return _makeTypeTheme({ name: `type at ${size}`, fields: { size } });
-  }),
-  ...[0.125, 0.24, 0.4].map((letterSpacing) => {
-    return _makeTypeTheme({
-      name: `letters ${letterSpacing}em apart`,
-      fields: { letterSpacing },
-    });
-  }),
-  _makeTypeTheme({
-    name: "the largest and widest type",
-    fields: { size: 96, letterSpacing: 0.4 },
-  }),
-  ...[0.8, 3.5].map((lineHeight) => {
-    return _makeTypeTheme({
-      name: `rows ${lineHeight} high`,
-      fields: { lineHeight },
-    });
-  }),
-  _makeTypeTheme({
-    name: "typewriter letters",
-    fields: { family: "courier" },
-  }),
-  _makeTheme({
-    name: "the wildest line",
-    semantic: {
-      sketch: { annotation: WILDEST },
-      stroke: { default: 12, scale: 3 },
-    },
-  }),
-];
-
-/** Both statements of a scene with their lines finished. */
-function _readFinished(scene: ThesisScene): Array<{ title: Ink; rows: Row[] }> {
-  return [190, 400].map((frame) => {
-    const [statement] = readStatements(drawThesisMarkup({ scene, frame }));
-    const rows = readRows({ scene, statement, leads: true });
-    assert.ok(rows.length > 2, `f${frame} places ${rows.length} rows`);
-    return { title: getHeadingInk({ scene, statement }), rows };
-  });
-}
 
 /** Everything a statement paints, and the pairs that lie on each other. */
 function _listCollisions({
@@ -159,7 +47,7 @@ THEMES.forEach(({ name, themeId, patches }) => {
   COPIES.forEach((copy) => {
     test(`${copy.name} and its lines stay apart under ${name}`, () => {
       const scene = makeThesisScene({ ...copy, themeId, patches });
-      _readFinished(scene).forEach(({ title, rows }) => {
+      readFinished(scene).forEach(({ title, rows }) => {
         assert.deepEqual(_listCollisions({ title, rows }), []);
         const { inset } = scene.theme.components.Thesis;
         rows.forEach((row) => {
@@ -178,7 +66,7 @@ test("no word of a long statement is lost", () => {
     const scene = makeThesisScene({ content, beat });
     scene.plan.beats.forEach(({ content: drawn }, index) => {
       assert.ok(drawn.kind === "thesis");
-      const words = _readFinished(scene)[index].rows.map(({ text }) => {
+      const words = readFinished(scene)[index].rows.map(({ text }) => {
         return text;
       });
       assert.equal(
@@ -192,7 +80,7 @@ test("no word of a long statement is lost", () => {
 test("text that fits keeps the theme's size, and longer text gets smaller", () => {
   const read = (copy: Copy) => {
     const scene = makeThesisScene(copy);
-    return _readFinished(scene)[0].rows.map(({ fontSize }) => {
+    return readFinished(scene)[0].rows.map(({ fontSize }) => {
       return fontSize;
     });
   };
@@ -227,7 +115,7 @@ test("every row of a long takeaway gets its line, one after the other", () => {
 
 test("the roughest line strays no farther than it is thick", () => {
   [1, 2, 3, 4, 5, 6, 7, 8].forEach((seed) => {
-    const { patches } = _makeTheme({
+    const { patches } = makeTheme({
       name: "the roughest line",
       semantic: { sketch: { annotation: { ...WILDEST, seed } } },
     });
@@ -238,7 +126,7 @@ test("the roughest line strays no farther than it is thick", () => {
         { components: { Underline: { defaultProps: { seed } } } },
       ],
     });
-    _readFinished(scene)
+    readFinished(scene)
       .flatMap(({ rows }) => {
         return rows;
       })
@@ -262,7 +150,7 @@ test("a line stands as thick as the letters above it", () => {
   BUILT_IN_THEME_IDS.forEach((themeId) => {
     const scene = makeThesisScene({ themeId });
     const { fontId } = scene.theme.semantic.text.stage.thesis;
-    const { mark, fontSize } = _readFinished(scene)[0].rows.at(-1)!;
+    const { mark, fontSize } = readFinished(scene)[0].rows.at(-1)!;
     const upright = uprights[fontId as keyof typeof uprights] * fontSize;
     assert.ok(
       mark!.strokeWidth >= 0.75 * upright && mark!.strokeWidth <= upright,
@@ -283,7 +171,7 @@ test("a line stands as thick as the letters above it", () => {
   test(`the line and the words can be seen with ${name}`, () => {
     BUILT_IN_THEME_IDS.forEach((themeId) => {
       const patches = color
-        ? _makeTheme({ name, semantic: { color } }).patches
+        ? makeTheme({ name, semantic: { color } }).patches
         : [];
       const scene = makeThesisScene({ themeId, patches });
       const { ground } = scene.theme.semantic.color;
