@@ -207,3 +207,40 @@ test("words can be read on what they stand on, in light themes too", () => {
     });
   });
 });
+
+test("the word for the stage stands at the new strip of its site", () => {
+  (["default", "changed", "lateStrips", "zeroAdded"] as const).forEach(
+    (name) => {
+      const input = SHADE_INPUTS[name];
+      const { copy, decision, installations, zones } = input;
+      paintThemes.forEach((themeName) => {
+        const markup = drawShade({ frame: 150, input, themeName });
+        const where = `${themeName} ${name}`;
+        const stages = getWordsFromMarkup(markup).filter(({ label }) => {
+          return label === copy[decision.stage];
+        });
+        zones.forEach(({ id, areaM2, existingShadeM2 }, site) => {
+          const { addedShadeM2 } = installations.find(({ zoneId }) => {
+            return zoneId === id;
+          })!;
+          const [ground] = getMarkedInk({
+            markup,
+            name: "data-ground",
+            value: site,
+          });
+          const left = 285 + (existingShadeM2 / areaM2) * 600;
+          const right = left + (addedShadeM2 / areaM2) * 600;
+          const isAtStrip = stages.some((word) => {
+            const isUnderBar =
+              word.top >= ground.bottom - 2 && word.top < ground.bottom + 30;
+            // Its sample stands 22 units in front of it.
+            return (
+              isUnderBar && word.left - 22 <= right + 1 && word.right >= left
+            );
+          });
+          assert.ok(isAtStrip, `${where} site ${site}`);
+        });
+      });
+    },
+  );
+});

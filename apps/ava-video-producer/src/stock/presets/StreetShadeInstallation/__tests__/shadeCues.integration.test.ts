@@ -260,3 +260,15 @@ test("the picture is settled from f116 to the loop fade", () => {
     });
   });
 });
+
+test("a site that is all shade has nothing left, not a trace of rounding", () => {
+  const input = SHADE_INPUTS.allShaded;
+  assert.ok(30.1 - (10.2 + 19.9) > 0);
+  assert.equal(30.1 + 0.3, 30.400000000000002);
+  assert.equal(
+    _listFigures({ frame: 150, input }),
+    "10.2 19.9 30.1 0 0.1 0 0.1 0.2 = 30.2 + 0.2",
+  );
+  const words = _listWords({ frame: 150, input });
+  assert.ok(words.includes("30.4 m2"));
+});

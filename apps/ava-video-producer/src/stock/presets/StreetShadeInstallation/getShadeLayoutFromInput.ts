@@ -11,8 +11,18 @@ export const SHADE_PLACES = {
   amounts: { x: 285, step: 150, width: 130 },
   /** The box around all rows. `rows` is where the first one starts. */
   panel: { left: 33, right: 927, top: 90, heads: 103, rows: 158 },
-  /** The names of the installations and the word for their stage. */
-  keys: { x: 285, nameWidth: 320, stageX: 645, stageWidth: 238 },
+  /**
+   * The names of the installations and the word for their stage. Each has a
+   * sample `indent` in front of it, and `gap` is the space between the two.
+   */
+  keys: {
+    left: 285,
+    right: 905,
+    nameWidth: 320,
+    stageWidth: 238,
+    indent: 22,
+    gap: 18,
+  },
 } as const;
 
 /** The place of one site: its amounts, its bar and what is installed there. */

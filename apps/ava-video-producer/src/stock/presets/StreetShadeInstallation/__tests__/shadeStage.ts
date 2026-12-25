@@ -59,6 +59,29 @@ export const SHADE_INPUTS = {
       return { ...item, zoneId: "stop", addedShadeM2: index * 0.5 };
     }),
   },
+  /** A site that is all shade in the end, in amounts that are not exact. */
+  allShaded: {
+    ...DEFAULT_INPUT,
+    zones: [
+      { ...DEFAULT_INPUT.zones[0], areaM2: 30.1, existingShadeM2: 10.2 },
+      { ...DEFAULT_INPUT.zones[1], areaM2: 0.3, existingShadeM2: 0.1 },
+    ],
+    installations: [
+      { ...DEFAULT_INPUT.installations[0], addedShadeM2: 19.9 },
+      { ...DEFAULT_INPUT.installations[1], addedShadeM2: 0 },
+    ],
+  },
+  /** New shade at the far end of the first bar, and in the middle of both. */
+  lateStrips: {
+    ...DEFAULT_INPUT,
+    zones: [
+      { ...DEFAULT_INPUT.zones[0], existingShadeM2: 90 },
+      { ...DEFAULT_INPUT.zones[1], existingShadeM2: 55 },
+    ],
+    installations: DEFAULT_INPUT.installations.map((item) => {
+      return { ...item, addedShadeM2: 10 };
+    }),
+  },
   /** Amounts with as many digits as a sum can have. */
   longNumbers: {
     ...DEFAULT_INPUT,

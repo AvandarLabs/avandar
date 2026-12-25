@@ -1,4 +1,5 @@
 import { prop, propEq } from "@avandar/utils";
+import { getDecimalSum } from "./getDecimalSum";
 import { SHADE_PLACES } from "./getShadeLayoutFromInput";
 import type { Input } from "./StreetShadeInstallation.schema";
 
@@ -7,12 +8,6 @@ export type ShadeAmounts = Record<
   "existing" | "added" | "shaded" | "unshaded",
   number
 >;
-
-function _getSum(amounts: readonly number[]): number {
-  return amounts.reduce((sum, amount) => {
-    return sum + amount;
-  }, 0);
-}
 
 /** What each site has, gets and is left with, and all sites together. */
 export function getShadeAmountsFromInput({
@@ -23,22 +18,26 @@ export function getShadeAmountsFromInput({
   total: { area: number; shaded: number; unshaded: number };
 } {
   const sites = zones.map(({ id, areaM2, existingShadeM2 }): ShadeAmounts => {
-    const added = _getSum(
+    const added = getDecimalSum(
       installations.filter(propEq("zoneId", id)).map(prop("addedShadeM2")),
     );
-    const shaded = existingShadeM2 + added;
+    const shaded = getDecimalSum([existingShadeM2, added]);
     return {
       existing: existingShadeM2,
       added,
       shaded,
-      unshaded: areaM2 - shaded,
+      // The input is checked in binary numbers, which hide a tiny excess.
+      unshaded: Math.max(0, getDecimalSum([areaM2, -shaded])),
     };
   });
-  const area = _getSum(zones.map(prop("areaM2")));
-  const shaded =
-    _getSum(zones.map(prop("existingShadeM2"))) +
-    _getSum(installations.map(prop("addedShadeM2")));
-  return { sites, total: { area, shaded, unshaded: area - shaded } };
+  return {
+    sites,
+    total: {
+      area: getDecimalSum(zones.map(prop("areaM2"))),
+      shaded: getDecimalSum(sites.map(prop("shaded"))),
+      unshaded: getDecimalSum(sites.map(prop("unshaded"))),
+    },
+  };
 }
 
 /**
@@ -51,7 +50,7 @@ export function getStripFromInput({
 }: Readonly<{ input: Input; index: number }>): { x: number; width: number } {
   const { zoneId, addedShadeM2 } = installations[index];
   const { areaM2, existingShadeM2 } = zones.find(propEq("id", zoneId))!;
-  const before = _getSum(
+  const before = getDecimalSum(
     installations
       .slice(0, index)
       .filter(propEq("zoneId", zoneId))

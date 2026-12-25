@@ -2,6 +2,7 @@ import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { getShadeAmountsFromInput } from "./getShadeAmountsFromInput";
 import { SHADE_PLACES } from "./getShadeLayoutFromInput";
+import { getTextFromShadeAmount } from "./getTextFromShadeAmount";
 import { SHADE_CUES } from "./shadeCues.constants";
 import { useLabelStacks } from "./useLabelStacks/useLabelStacks";
 import { useQuietInk } from "./useQuietInk";
@@ -27,7 +28,7 @@ function _getTotalStack({
   const sites = zones.length === 1 ? "site" : "sites";
   const rows = [
     [`Total across ${zones.length} ${sites}`],
-    [`${area} ${copy.unit}`],
+    [`${getTextFromShadeAmount(area)} ${copy.unit}`],
   ];
   return { rows, width, y: layout.bottom + 15, bottom: layout.bottom + 38 };
 }
