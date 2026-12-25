@@ -88,24 +88,40 @@ notFor:
       derived.
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 29
     description:
       id: motionAtlas.street-shade-installation.motionBeats.0
-      message: Reveal the supplied quantities and their physical boundary.
-  - startFrame: 36
-    endFrame: 108
+      message:
+        Show each site as one bar for its whole area, with its size and the shade it
+        already has, under the authored reference condition.
+  - startFrame: 30
+    endFrame: 47
     description:
       id: motionAtlas.street-shade-installation.motionBeats.1
       message:
-        Reveal the supplied street zones with their existing shade footprints. At the
-        installation cue, extend awnings or open canopy footprints over the authored
-        nonoverlapping additions. Hold total shaded area against the complete zone area
-        at the supplied reference condition, retaining the unshaded ground, then fade
-        without implying a measured temperature reduction.
-  - startFrame: 108
-    endFrame: 167
+        Light up the sites that get an installation. Name each installation and say
+        whether it is proposed or installed.
+  - startFrame: 48
+    endFrame: 94
     description:
       id: motionAtlas.street-shade-installation.motionBeats.2
       message:
-        Hold conserved quantities and visible destinations. The outer envelope returns
-        to ground.
+        Grow each new strip inside its own share of the bar, dashed for a proposal and
+        solid once installed.
+  - startFrame: 95
+    endFrame: 115
+    description:
+      id: motionAtlas.street-shade-installation.motionBeats.3
+      message:
+        Show the shaded and unshaded amounts of every site, and then the optional
+        total across all sites.
+  - startFrame: 116
+    endFrame: 167
+    description:
+      id: motionAtlas.street-shade-installation.motionBeats.4
+      message: Hold the bars, their amounts and the total.
+  - startFrame: 168
+    endFrame: 179
+    description:
+      id: motionAtlas.street-shade-installation.motionBeats.5
+      message: Return to the opaque ground through the shared envelope.
