@@ -4,9 +4,9 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import mergeStudy from "../../../storyboards/explainers/study-graphic-match.json";
 import { MotionSettings } from "../../motion-components/MotionSettings/MotionSettings";
 import { continuitySchema } from "../continuitySchema/continuitySchema";
+import { PLAIN_DISSOLVE } from "../continuitySchema/plainDissolve.fixtures";
 import { getApertureSubject } from "./getApertureSubject";
 
 /** The area classic leaves for the diagrams, and one that is much lower. */
@@ -23,7 +23,7 @@ function _getSubject({
   zoom: number;
   graphicInset: typeof CLASSIC;
 }>): NonNullable<ReturnType<typeof getApertureSubject>> {
-  const props = structuredClone(mergeStudy.shots[0].props);
+  const props = structuredClone(PLAIN_DISSOLVE);
   const [first, second] = props.beats;
   const camera = [0, 24].map((at) => {
     return { at, x: 480, y: 300, zoom, ease: "glide" };

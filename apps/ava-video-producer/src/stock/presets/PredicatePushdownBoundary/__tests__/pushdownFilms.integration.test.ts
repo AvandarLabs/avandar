@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { ContinuityTimeline } from "../../../../continuity/ContinuityTimeline/ContinuityTimeline";
 import { CameraTrack } from "../../../../motion-components/CameraTrack/CameraTrack";
 import { MotionSettings } from "../../../../motion-components/MotionSettings/MotionSettings";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -21,6 +22,7 @@ type Beat = {
     request?: { preset: string; input: Input };
     camera: CameraKey[];
     settleFrame: number;
+    clock?: { holdFrame: number; releaseAt: number };
   };
 };
 type Shot = {
@@ -33,10 +35,11 @@ type Shot = {
 };
 
 const { draw, getTheme } = pushdownStage;
+/** The films that show the preset, and how often their camera rests on part. */
 const FILMS = [
-  "film-qetl-motion",
-  "study-shared-object-handoff",
-  "study-spatial-continuation",
+  { film: "film-qetl-motion", closeUps: 2 },
+  { film: "study-shared-object-handoff", closeUps: 2 },
+  { film: "study-spatial-continuation", closeUps: 1 },
 ];
 const THEMES = ["classic", "avandar", "figtree-studio", "inter-studio"];
 const STAGE = { width: 1600, height: 840 };
@@ -88,7 +91,11 @@ function _getShot({
     },
     view: { left: x, right: x + width, top, bottom: top + height },
     markup: draw({
-      frame: Math.min(content.settleFrame, 12 + 0.85 * frame),
+      frame: ContinuityTimeline.sampleStockFrame({
+        frame,
+        settleFrame: content.settleFrame,
+        clock: content.clock,
+      }),
       input: content.request.input,
       themeName,
     }),
@@ -96,7 +103,7 @@ function _getShot({
   };
 }
 
-FILMS.forEach((film) => {
+FILMS.forEach(({ film, closeUps }) => {
   test(`the shared button covers no word of the graphic: ${film}`, () => {
     const beat = _getBeat(film);
     assert.ok(beat.token);
@@ -123,7 +130,7 @@ FILMS.forEach((film) => {
         followingKey.zoom === key.zoom
       );
     });
-    assert.equal(holds.length, 2, film);
+    assert.equal(holds.length, closeUps, film);
     THEMES.forEach((themeName) => {
       holds.forEach(({ at }) => {
         const shot = _getShot({ film, beat, frame: at, themeName });

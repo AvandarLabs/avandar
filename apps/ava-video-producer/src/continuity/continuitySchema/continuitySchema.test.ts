@@ -259,6 +259,15 @@ test("a morph keeps its authored title, object and evidence clearances", () => {
   assert.equal(incoming.token?.outlineClearBy, 47);
 });
 
+test("a filled label may clear, box and words, while its beat plays", () => {
+  const clocks = { labelFadeOutBy: 90, outlineClearBy: 90 };
+  const result = _parseMorphStudy({ outgoingToken: clocks });
+  assert.ok(result.success, result.error?.message);
+  const { token } = result.data.beats[0];
+  assert.equal(token?.appearance, "label");
+  assert.equal(token?.outlineClearBy, 90);
+});
+
 [
   {
     name: "a title clearance on a product beat is rejected because it draws no title",
@@ -312,9 +321,14 @@ test("a morph keeps its authored title, object and evidence clearances", () => {
     message: /camera to follow/,
   },
   {
-    name: "an outline clearance on a filled label is rejected",
-    patch: { outgoingToken: { outlineClearBy: 90 } },
-    message: /Only an outline/,
+    name: "a label that clears before its handoff lands is rejected",
+    patch: { incomingToken: { appearance: "label", outlineClearBy: 30 } },
+    message: /must land/,
+  },
+  {
+    name: "a label that clears after its beat is rejected",
+    patch: { outgoingToken: { outlineClearBy: 241 } },
+    message: /clear within its beat/,
   },
   {
     name: "an object carried in from the previous beat cannot appear late",

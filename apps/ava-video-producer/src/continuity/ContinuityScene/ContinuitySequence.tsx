@@ -3,14 +3,16 @@ import { Fragment } from "react";
 import { Sequence } from "remotion";
 import { useVideoTokens } from "../../videoTheme/videoThemeHelpers";
 import { ContinuityBeatView } from "../ContinuityBeatView/ContinuityBeatView";
+import { getBeatInk } from "../ContinuityBeatView/getBeatInk";
 import { getOutlineExitDelay } from "../ContinuityToken/getOutlineExitDelay";
 import { getContinuityBeatTransition } from "./getContinuityBeatTransition";
 import { getTitleClearFrame } from "./getTitleClearFrame";
 import { getTitleLaneEnd } from "./getTitleLaneEnd";
+import { getTitleLaneStart } from "./getTitleLaneStart";
 import type { ProductSceneRenderer } from "../../storyboard/StoryFilm/ShotView";
 import type { ContinuityPlan } from "../continuitySchema/continuitySchema";
 import type { useContinuityScene } from "./useContinuityScene";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<
   ReturnType<typeof useContinuityScene>,
@@ -20,6 +22,26 @@ type Props = Pick<
   frame: number;
   productScene?: ProductSceneRenderer;
 };
+type BeatTiming = Pick<
+  ComponentProps<typeof ContinuityBeatView>,
+  "titleClearAt" | "titleLaneUntil" | "titleLaneFrom" | "ink" | "productDelay"
+>;
+
+/** When a beat's title, words and product come and go around its overlaps. */
+function _getBeatTiming({
+  plan,
+  index,
+}: Readonly<{ plan: ContinuityPlan; index: number }>): BeatTiming {
+  const beat = plan.beats[index];
+  return {
+    titleClearAt: getTitleClearFrame({ plan, index }),
+    titleLaneUntil: index > 0 ? getTitleLaneEnd(beat) : 0,
+    titleLaneFrom: getTitleLaneStart({ plan, index }),
+    ink: getBeatInk({ plan, index }),
+    productDelay: getOutlineExitDelay(beat),
+  };
+}
+
 /**
  * Sequence overlapping beats while retaining their authored transition keys.
  */
@@ -56,9 +78,7 @@ export function ContinuitySequence({
                 <ContinuityBeatView
                   {...{ beat, productScene }}
                   accent={color.accent}
-                  titleClearAt={getTitleClearFrame({ plan, index })}
-                  titleLaneUntil={index > 0 ? getTitleLaneEnd(beat) : 0}
-                  productDelay={getOutlineExitDelay(beat)}
+                  {..._getBeatTiming({ plan, index })}
                 />
               </TransitionSeries.Sequence>
             </Fragment>

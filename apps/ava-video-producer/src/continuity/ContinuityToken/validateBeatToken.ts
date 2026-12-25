@@ -53,9 +53,6 @@ export function validateBeatToken({
     }
   }
   if (outlineClearBy !== undefined) {
-    if (token.appearance !== "outline") {
-      issue("Only an outline can clear while its beat plays");
-    }
     // Both sides move by the same frames when a slower speed stretches the
     // overlap, so comparing them at normal speed also orders them as played.
     if (outlineClearBy <= incoming.frames) {

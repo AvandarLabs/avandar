@@ -17,25 +17,37 @@ type Props = {
   /** Beat frame from which the title is gone. It stays when omitted. */
   titleClearAt?: number;
 };
+/** The frames of an entrance that is already over, in place of its own. */
+const FINISHED_ENTRANCE = { frame: 1, at: 0, duration: 1 };
 
 /** The heading's entrance, and its exit when a clear frame is authored. */
 function useHeadingStyle({
   frame,
   appearAt,
+  isHeld,
   titleClearAt,
 }: Readonly<{
   frame: number;
   appearAt: number;
+  /** The title already stood there before this beat. */
+  isHeld: boolean;
   titleClearAt?: number;
 }>): CSSProperties {
   const heading = useVideoProps({ name: "Heading", props: {} });
   const motion = useVideoMotion();
+  const timing = isHeld
+    ? FINISHED_ENTRANCE
+    : {
+        frame,
+        at: appearAt,
+        duration: motion.scale(heading.entranceDuration),
+      };
   const entrance = Motion.enter({
-    frame,
-    at: appearAt,
+    frame: timing.frame,
+    at: timing.at,
     opts: {
       y: heading.entranceDistance,
-      dur: motion.scale(heading.entranceDuration),
+      dur: timing.duration,
       easing: motion.curve(heading.entranceEasing),
     },
   });
@@ -64,6 +76,7 @@ export function ContinuityHeading({
   const style = useHeadingStyle({
     frame,
     appearAt: getTitleAppearFrame(beat),
+    isHeld: beat.transition.title === "held",
     titleClearAt,
   });
   return (

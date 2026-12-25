@@ -31,3 +31,12 @@
   margin: var(--video-component-subtitle-gap) 0 0;
   text-shadow: var(--video-text-stage-subtitle-text-shadow, none);
 }
+
+/* A filter leaves a label's own opacity alone, which its diagram may use. */
+.continuityBeatViewLabels text {
+  filter: opacity(var(--continuity-beat-ink));
+}
+
+.continuityBeatViewWords {
+  opacity: var(--continuity-beat-ink);
+}

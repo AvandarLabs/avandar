@@ -42,7 +42,11 @@ export type SceneTransitionProps = {
   band?: WipeBand;
   /** Pauses an aperture part of the way open, around one subject. */
   dwell?: ApertureDwell;
+  /** Blurs a spatial move only on this stretch of it, not on all of it. */
+  blurSpan?: BlurSpan;
 };
+/** A stretch of a move, as the shares of it that are done at both ends. */
+export type BlurSpan = Readonly<{ from: number; until: number }>;
 /** An opaque band across a wipe's full height, `width` stage pixels wide. */
 export type WipeBand = Readonly<{ width: number }>;
 /**
@@ -164,6 +168,23 @@ function _getTransitionClipPath({
     })
     .exhaustive();
 }
+/** A spatial move's blur, strongest in the middle of its span or of itself. */
+function _getSpatialBlur({
+  progress,
+  span,
+  settings: { transitionBlur, blurStrength, shutterAngle },
+}: Readonly<{
+  progress: number;
+  span?: BlurSpan;
+  settings: ReturnType<typeof MotionSettings.resolveMotionSettings>;
+}>): string | undefined {
+  const { from, until } = span ?? { from: 0, until: 1 };
+  if (span && (progress <= from || progress >= until)) {
+    return undefined;
+  }
+  const share = Math.sin(((progress - from) / (until - from)) * Math.PI);
+  return `blur(${(share * transitionBlur * blurStrength * shutterAngle) / 180}px)`;
+}
 /**
  * Scene geometry is independent of playback history and uses one native UI
  * instance per scene.
@@ -200,7 +221,7 @@ export function getSceneTransitionStyle({
         : undefined,
     filter:
       kind === "spatial" && motionBlur
-        ? `blur(${(Math.sin(progress * Math.PI) * settings.transitionBlur * settings.blurStrength * settings.shutterAngle) / 180}px)`
+        ? _getSpatialBlur({ progress, span: props.blurSpan, settings })
         : undefined,
   };
 }

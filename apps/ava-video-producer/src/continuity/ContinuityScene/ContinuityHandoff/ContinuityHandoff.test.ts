@@ -8,7 +8,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import mergeStudy from "../../../../storyboards/explainers/study-graphic-match.json";
+import { PLAIN_DISSOLVE } from "../../continuitySchema/plainDissolve.fixtures";
 import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { ContinuityPlan } from "../../continuitySchema/continuitySchema";
@@ -55,7 +55,7 @@ function _makePlan({
   cameraMotion?: boolean;
   camera?: ReadonlyArray<Record<string, unknown>>;
 }>): ContinuityPlan {
-  const props = structuredClone(mergeStudy.shots[0].props);
+  const props = structuredClone(PLAIN_DISSOLVE);
   const [first, second] = props.beats;
   return continuitySchema.parse({
     ...props,

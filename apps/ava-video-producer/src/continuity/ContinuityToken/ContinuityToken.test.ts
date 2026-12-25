@@ -10,6 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import morphStudy from "../../../storyboards/explainers/study-frame-to-interface.json";
 import modelStudy from "../../../storyboards/explainers/study-model-to-workspace.json";
+import spatialStudy from "../../../storyboards/explainers/study-spatial-continuation.json";
 import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
 import type {
   ContinuityAnchor,
@@ -307,6 +308,27 @@ test("an outline or label cleared in one beat stays cleared when the next carrie
   listFrames({ from: 150, until: 260 }).forEach((frame) => {
     assert.equal(_sampleToken({ plan, frame }).labelOpacity, 0, `f${frame}`);
   });
+});
+
+test("a label that carries its box clears both on their cutoff", () => {
+  const plan = continuitySchema.parse(
+    structuredClone(spatialStudy.shots[0].props),
+  );
+  const sample = (frame: number) => {
+    return _sampleToken({ plan, frame });
+  };
+  const { outlineOpacity, labelOpacity } = sample(180);
+  assert.deepEqual([outlineOpacity, labelOpacity], [1, 1]);
+  assert.ok(sample(193).outlineOpacity > 0);
+  listFrames({ from: 195, until: 216 }).forEach((frame) => {
+    const cleared = sample(frame);
+    assert.equal(cleared.outlineOpacity, 0, `f${frame}`);
+    assert.equal(cleared.labelOpacity, 0, `f${frame}`);
+  });
+  // With its words' cutoff alone, the box would stay behind empty.
+  plan.beats[0].token!.outlineClearBy = undefined;
+  assert.equal(sample(195).labelOpacity, 0);
+  assert.equal(sample(195).outlineOpacity, 1);
 });
 
 test("a label leaves on the theme's departure curve and is gone by its cutoff", () => {

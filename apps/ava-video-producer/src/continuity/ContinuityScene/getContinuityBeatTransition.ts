@@ -39,6 +39,16 @@ function _getOutgoingAnchor({
         settings,
       });
 }
+/**
+ * Whether the boundary must never turn back. Diagrams that slide or dissolve
+ * under a title that stands still would leave a gap beside them or flicker.
+ */
+function _isForwardOnly({
+  scope,
+  kind,
+}: ContinuityBeat["transition"]): boolean {
+  return scope === "body" && (kind === "spatial" || kind === "dissolve");
+}
 /** Map an authored beat and theme to the Remotion transition contract. */
 export function getContinuityBeatTransition({
   beat,
@@ -53,6 +63,8 @@ export function getContinuityBeatTransition({
   return makeSceneTransitionSpecFromProps({
     input: {
       durationInFrames: beat.transition.frames,
+      isForwardOnly: _isForwardOnly(beat.transition),
+      blurWindow: beat.transition.blurWindow,
       kind: beat.transition.kind,
       motion: beat.transition.motion,
       origin: subject?.origin ?? beat.transition.origin,

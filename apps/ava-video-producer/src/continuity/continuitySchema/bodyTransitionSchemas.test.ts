@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import morphStudy from "../../../storyboards/explainers/study-frame-to-interface.json";
-import mergeStudy from "../../../storyboards/explainers/study-graphic-match.json";
 import { continuitySchema } from "./continuitySchema";
+import { PLAIN_DISSOLVE } from "./plainDissolve.fixtures";
 
 type Fields = Record<string, unknown>;
 /** Fields to change on a study's two beats. */
@@ -10,7 +10,7 @@ type StudyPatch = Readonly<{ outgoing?: Fields; incoming?: Fields }>;
 
 /** Parses a study of two diagrams, joined by a dissolve, with beats patched. */
 function _parseStudy({ outgoing = {}, incoming = {} }: StudyPatch) {
-  const props = structuredClone(mergeStudy.shots[0].props);
+  const props = structuredClone(PLAIN_DISSOLVE);
   const [first, second] = props.beats;
   return continuitySchema.safeParse({
     ...props,
@@ -43,9 +43,17 @@ const APERTURE = {
 const CLEARED = { titleClearBefore: 0 };
 
 test("a plan without body transitions leaves every option of theirs unset", () => {
-  const { beats } = continuitySchema.parse(mergeStudy.shots[0].props);
+  const { beats } = continuitySchema.parse(PLAIN_DISSOLVE);
   beats.forEach((beat) => {
-    ["scope", "band", "focus", "titleFrom"].forEach((option) => {
+    [
+      "scope",
+      "band",
+      "focus",
+      "titleFrom",
+      "title",
+      "ink",
+      "blurWindow",
+    ].forEach((option) => {
       assert.equal(option in beat.transition, false, `${beat.id} ${option}`);
     });
   });
@@ -218,7 +226,7 @@ test("a product beat has no title to delay", () => {
 
 test("an aperture cannot open on a subject of a product beat", () => {
   const props = structuredClone(morphStudy.shots[0].props);
-  const diagram = structuredClone(mergeStudy.shots[0].props.beats[1]);
+  const diagram = structuredClone(PLAIN_DISSOLVE.beats[1]);
   const [editorial, product] = props.beats;
   const result = continuitySchema.safeParse({
     ...props,
@@ -234,11 +242,152 @@ test("an aperture cannot open on a subject of a product beat", () => {
 
 test("a body transition out of a product beat needs no cleared title", () => {
   const props = structuredClone(morphStudy.shots[0].props);
-  const diagram = structuredClone(mergeStudy.shots[0].props.beats[1]);
+  const diagram = structuredClone(PLAIN_DISSOLVE.beats[1]);
   const [editorial, product] = props.beats;
   const result = continuitySchema.safeParse({
     ...props,
     beats: [editorial, product, { ...diagram, id: "after", transition: WIPE }],
   });
   assert.ok(result.success, result.error?.message);
+});
+
+/** One title over both diagrams, so neither beat has to clear or show one. */
+const SHARED_TITLE = { title: "Describe a case.", subtitle: "In two ways." };
+const HELD = { kind: "dissolve", frames: 24, scope: "body", title: "held" };
+const SPATIAL = { kind: "spatial", frames: 24, scope: "body" };
+
+[
+  {
+    name: "a title held over a dissolve of the diagrams",
+    outgoing: SHARED_TITLE,
+    incoming: SHARED_TITLE,
+    transition: HELD,
+  },
+  {
+    name: "words that leave before the new ones appear",
+    outgoing: {},
+    incoming: {},
+    transition: {
+      kind: "dissolve",
+      frames: 24,
+      ink: { outBy: 0.6, inFrom: 0.625 },
+    },
+  },
+  {
+    name: "words that change on one frame",
+    outgoing: {},
+    incoming: {},
+    transition: {
+      kind: "spatial",
+      frames: 24,
+      ink: { outBy: 0.5, inFrom: 0.5 },
+    },
+  },
+  {
+    name: "a spatial move of the diagrams that is blurred in its middle",
+    outgoing: CLEARED,
+    incoming: {},
+    transition: { ...SPATIAL, blurWindow: 0.5 },
+  },
+  {
+    name: "a spatial move that is blurred all the way",
+    outgoing: {},
+    incoming: {},
+    transition: { kind: "spatial", frames: 24, blurWindow: 1 },
+  },
+].forEach(({ name, outgoing, incoming, transition }) => {
+  test(`${name} is accepted and keeps its authored options`, () => {
+    const result = _parseStudy({
+      outgoing,
+      incoming: { ...incoming, transition },
+    });
+    assert.ok(result.success, result.error?.message);
+    assert.deepEqual(result.data.beats[1].transition, transition);
+  });
+});
+
+[
+  {
+    name: "a held title in a whole-frame transition",
+    outgoing: SHARED_TITLE,
+    incoming: { ...SHARED_TITLE, transition: { ...HELD, scope: undefined } },
+    message: /moves the diagrams alone holds a title/,
+  },
+  {
+    name: "a held title that differs from the one before it",
+    outgoing: SHARED_TITLE,
+    incoming: { ...SHARED_TITLE, title: "Another title.", transition: HELD },
+    message: /same title and subtitle/,
+  },
+  {
+    name: "a held title over another subtitle",
+    outgoing: SHARED_TITLE,
+    incoming: { ...SHARED_TITLE, subtitle: "In three.", transition: HELD },
+    message: /same title and subtitle/,
+  },
+  {
+    name: "a held title that clears first",
+    outgoing: { ...SHARED_TITLE, ...CLEARED },
+    incoming: { ...SHARED_TITLE, transition: HELD },
+    message: /neither clears nor appears/,
+  },
+  {
+    name: "a held title that appears later",
+    outgoing: SHARED_TITLE,
+    incoming: { ...SHARED_TITLE, transition: { ...HELD, titleFrom: 0.5 } },
+    message: /neither clears nor appears/,
+  },
+  {
+    name: "new words that appear before the old ones are gone",
+    outgoing: {},
+    incoming: {
+      transition: {
+        kind: "dissolve",
+        frames: 24,
+        ink: { outBy: 0.6, inFrom: 0.5 },
+      },
+    },
+    message: /before the old ones are gone/,
+  },
+  {
+    name: "words that change across a cut",
+    outgoing: {},
+    incoming: {
+      transition: {
+        kind: "cut",
+        frames: 0,
+        ink: { outBy: 0.5, inFrom: 0.5 },
+      },
+    },
+    message: /need an overlap/,
+  },
+  {
+    name: "a blur window on a dissolve",
+    outgoing: {},
+    incoming: {
+      transition: { kind: "dissolve", frames: 24, blurWindow: 0.5 },
+    },
+    message: /Only a spatial move has a blur/,
+  },
+  {
+    name: "a blur window that blurs nothing",
+    outgoing: {},
+    incoming: { transition: { kind: "spatial", frames: 24, blurWindow: 0 } },
+    message: />0/,
+  },
+  {
+    name: "a blur window longer than the move",
+    outgoing: {},
+    incoming: { transition: { kind: "spatial", frames: 24, blurWindow: 1.5 } },
+    message: /<=1/,
+  },
+].forEach(({ name, outgoing, incoming, message }) => {
+  test(`${name} is rejected`, () => {
+    const result = _parseStudy({ outgoing, incoming });
+    assert.equal(result.success, false);
+    const messages = result.error.issues.map((issue) => {
+      return issue.message;
+    });
+    assert.match(messages.join("; "), message);
+  });
 });

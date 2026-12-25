@@ -8,7 +8,12 @@ import { objectFlightSchema } from "../camera/objectFlight/objectFlight";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { getOutlineExitDelay } from "../ContinuityToken/getOutlineExitDelay";
 import { validateBeatToken } from "../ContinuityToken/validateBeatToken";
-import { apertureFocusSchema, wipeBandSchema } from "./bodyTransitionSchemas";
+import {
+  apertureFocusSchema,
+  blurWindowSchema,
+  inkSchema,
+  wipeBandSchema,
+} from "./bodyTransitionSchemas";
 import { anchorSchema, diagramSchema } from "./diagramSchemas";
 import { stockClockSchema } from "./stockClockSchema";
 import { validateBeatCamera } from "./validateBeatCamera";
@@ -132,6 +137,16 @@ const transition = z.strictObject({
    * overlap. Leave it out for a title that appears with its beat.
    */
   titleFrom: z.number().min(0).lt(1).optional(),
+  /**
+   * Set it to "held" when this beat has the title and subtitle of the previous
+   * one and moves only the diagrams. They are then drawn once and stand still
+   * across the overlap. Leave it out for a title that enters with its beat.
+   */
+  title: z.literal("held").optional(),
+  /** Leave it out for words that change along with their pictures. */
+  ink: inkSchema.optional(),
+  /** Spatial moves only. Leave it out to blur the whole move. */
+  blurWindow: blurWindowSchema.optional(),
   /** Wipes only. Leave it out for a bare edge. */
   band: wipeBandSchema.optional(),
   /** Apertures only. Leave it out to open without a pause. */
@@ -197,7 +212,8 @@ const tokenSchema = z.strictObject({
   labelFadeOutBy: frame.optional(),
   /**
    * Beat frame from which the outline is no longer drawn, in this beat or in
-   * the next ones that carry the object. Set it after the overlap and before
+   * the next ones that carry the object. A label's box and words leave with it.
+   * Set it after the overlap and before
    * the next action in the product, so the outline never surrounds a changed
    * control. Count it at normal speed: when a slower speed stretches the
    * overlap, the outline's exit and the beat's product content both start

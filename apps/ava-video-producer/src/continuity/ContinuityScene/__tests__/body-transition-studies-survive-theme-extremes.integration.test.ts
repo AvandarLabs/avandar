@@ -1,5 +1,5 @@
 /*
- * The two body-only studies at the edges of what a theme may set: one title at
+ * The body-only studies at the edges of what a theme may set: one title at
  * a time, a boundary that never turns back, and a diagram that finishes.
  */
 import "../../../../tests/helpers/registerRemotionTestHooks";
@@ -8,7 +8,9 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 import apertureStudy from "../../../../storyboards/explainers/study-aperture-detail.json";
+import dissolveStudy from "../../../../storyboards/explainers/study-graphic-match.json";
 import wipeStudy from "../../../../storyboards/explainers/study-occlusion-wipe.json";
+import spatialStudy from "../../../../storyboards/explainers/study-spatial-continuation.json";
 import { STOCK_THEME_EXTREMES } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { makeVideoCssVariablesFromTheme } from "../../../videoTheme/makeVideoCssVariablesFromTheme/makeVideoCssVariablesFromTheme";
 import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
@@ -22,6 +24,8 @@ const {
   makeSceneElement,
   makeStudyScene,
 } = await import("./bodyTransitionStudies.fixtures");
+
+const STUDIES = [apertureStudy, wipeStudy, spatialStudy, dissolveStudy];
 
 /** The ring's own curve, run backward and past its end. */
 const RING_EXTREMES = [
@@ -78,7 +82,7 @@ const THEMES: ReadonlyArray<{
 ];
 
 THEMES.forEach(({ name, themeId, patches }) => {
-  [apertureStudy, wipeStudy].forEach((study) => {
+  STUDIES.forEach((study) => {
     test(`${study.id} hands over and finishes under ${name}`, () => {
       const scene = makeStudyScene({ study, themeId, patches });
       const { start, overlap } = scene;
@@ -154,7 +158,7 @@ function _getTitleBottom({ theme }: StudyScene): number {
 }
 
 TITLE_THEMES.forEach(({ name, themeId, graphicInset, patches = [] }) => {
-  [apertureStudy, wipeStudy].forEach((study) => {
+  STUDIES.forEach((study) => {
     test(`${study.id} keeps its diagrams under its titles with ${name}`, () => {
       const inset: VideoThemePatch = {
         other: { video: { semantic: { layout: { stage: { graphicInset } } } } },

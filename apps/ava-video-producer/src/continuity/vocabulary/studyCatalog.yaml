@@ -192,7 +192,9 @@
 - id: spatial-continuation
   title: Spatial continuation
   category: transitions
-  description: Continue across a shared horizontal space. Direction carries the relationship between the scenes.
+  description:
+    Move the view on to the right, from one finished diagram to the next, while the titles above
+    them stand still.
   frames: 456
   path: explainers/study-spatial-continuation
   family: vocabulary
@@ -202,16 +204,18 @@
     - horizontal travel
     - spatial continuity
     - directional transition
+    - still title
     - query subset
     - incremental cache
     - column requests
     - diagram sequence
   creativeDirection:
-    Show which fictional rows cross the source boundary, then continue horizontally
-    into the cache diagram that adds columns requested by a query. The 24-frame spatial transition
-    joins two eight-second beats, with quick camera moves separated by stable detail holds and a
-    return to the wide view. Preserve a clear sense of forward progression while giving the retained
-    rows and requested columns time to read.
+    Let two fictional rows pass a rule at the source and rest beside the query that asked for them.
+    Once they are read, both diagrams travel left together, edge to edge, so the view moves on to the
+    right. Blur only the fastest part of that move. Only the diagrams move. The outgoing title clears
+    first and the incoming one appears whole in a still lane above them. The cache that arrives waits
+    with its first request answered, then reads one missing column and adds it at the right without
+    moving the columns it holds.
   avoid: A travel direction would imply order or causality that the content does not support.
   controls:
     - path: beats[].transition.kind
@@ -220,14 +224,32 @@
     - path: beats[].transition.frames
       label: Travel duration
       description: Give the movement enough time to preserve orientation.
+    - path: beats[].transition.scope
+      label: What travels
+      description: Use body to move only the diagrams under still titles. Leave it out to move the whole frame.
+    - path: beats[].transition.blurWindow
+      label: Blurred part
+      description:
+        Set the part of the move that is blurred, taken around its fastest stretch, so both ends of
+        the move are sharp. Leave it out to blur the whole move.
+    - path: beats[].token.outlineClearBy
+      label: Question leaves
+      description:
+        Clear the box of the shared question before the move. Clear its words by the same frame with
+        labelFadeOutBy, or an empty box stays behind.
+    - path: beats[].content.clock
+      label: Held diagram
+      description:
+        Choose the still a diagram waits on and the beat frame that lets it play on. The next diagram
+        should wait until the move has finished.
     - path: beats[].duration
       label: Reading time
       description: Leave a stable hold before the next spatial move.
     - path: beats[].content.camera
       label: Camera route
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
-        Coordinates use the 960 by 600 diagram stage.
+        Push in just far enough to keep every row and the border in the frame, then hold through the
+        move. Coordinates use the 960 by 600 diagram stage.
 - id: occlusion-wipe
   title: Occlusion wipe
   category: transitions
@@ -290,30 +312,30 @@
   title: Aligned-layout dissolve
   category: transitions
   description:
-    Keep the editorial heading and stage layout aligned while a short opacity overlap
-    changes the explanatory diagrams.
+    Hold one title and one stage rectangle still while a short dissolve replaces a network of
+    names with a table of matching fields.
   frames: 456
   path: explainers/study-graphic-match
   family: vocabulary
   sourceFilm: ontology-motion
-  goodFor:
-    Keep attention within a shared editorial heading and stage layout while changing
-    explanatory content.
+  goodFor: Show one subject in two representations under a single title, without a jump of layout.
   tags:
     - aligned layout
     - cross dissolve
     - opacity overlap
     - stable heading
+    - one set of words
     - entity network
     - schema correspondence
     - gentle transition
   creativeDirection:
-    Introduce the fictional Case network, then dissolve into the source-column
-    mappings while retaining the editorial heading region and stage layout. Use the 24-frame opacity
-    overlap as a brief bridge between eight-second beats, with detail camera holds before returning
-    each diagram to its wide context. Aim for a gentle change of representation whose continuity
-    comes from the stable layout rather than matched object geometry.
-  avoid: Objects require a one-to-one geometric handoff, or the overlap makes diagram labels hard to read.
+    Build the fictional Case network, push in gently while its relationships are named, and return
+    to the wide view before the change. The title and the diagrams' rectangle stay exactly where
+    they are. The shapes of the finished table grow through a 24-frame overlap. The network's words
+    leave first and the table's words appear after them, so two sets are never read at once. Then
+    hold the whole table still. The continuity comes from the shared title and layout, not from
+    matched shapes.
+  avoid: The two diagrams need different titles, or objects need a one-to-one geometric handoff.
   controls:
     - path: beats[].transition.kind
       label: Layout overlap
@@ -322,15 +344,26 @@
         matching individual object geometry.
     - path: beats[].transition.frames
       label: Overlap duration
-      description: Keep the dissolve short enough to avoid layered text.
+      description: Keep the dissolve short. The change of words keeps its place in a longer one.
+    - path: beats[].transition.title
+      label: Held title
+      description: Use held to keep one title still across both beats. They need the same title and subtitle.
+    - path: beats[].transition.ink
+      label: Change of words
+      description:
+        Set the part of the overlap by which the old words are gone and the part from which the new
+        ones appear. The new ones cannot start before the old ones are gone.
+    - path: beats[].content.clock
+      label: Held diagram
+      description: Choose the finished still that the dissolve uncovers.
     - path: beats[].content.settleFrame
       label: Resolved stock state
       description: Choose a resolved source frame instead of its reset phase.
     - path: beats[].content.camera
       label: Camera route
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
-        Coordinates use the 960 by 600 diagram stage.
+        Return to the wide view before the overlap and start the next beat on that same view, so both
+        diagrams use one rectangle. Coordinates use the 960 by 600 diagram stage.
 - id: stepped-column-wipe
   title: Stepped column wipe
   category: transitions

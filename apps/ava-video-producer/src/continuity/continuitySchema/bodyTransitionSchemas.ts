@@ -3,6 +3,28 @@ import { z } from "zod";
 const frame = z.number().int().nonnegative();
 const part = z.number().gt(0).lt(1);
 /**
+ * When words change in an overlap, as parts of it, so that no frame shows two
+ * sets of words on top of each other. Shapes go on with the transition.
+ *
+ * In a diagram only its labels count as words. A product or a statement counts
+ * as words as a whole. A title in its own lane keeps the clock of `titleFrom`.
+ */
+export const inkSchema = z
+  .strictObject({
+    /** All words of the leaving beat are gone after this part. */
+    outBy: z.number().gt(0).max(1),
+    /** The first words of the coming beat start to appear after this part. */
+    inFrom: z.number().min(0).lt(1),
+  })
+  .refine(({ outBy, inFrom }) => {
+    return inFrom >= outBy;
+  }, "New words cannot appear before the old ones are gone");
+/**
+ * The part of a spatial move's time that is blurred, taken from around its
+ * fastest stretch.
+ */
+export const blurWindowSchema = z.number().gt(0).max(1);
+/**
  * An opaque band that crosses the stage with a wipe, `width` stage pixels wide.
  * The seam between the two diagrams runs down its middle, so the band covers
  * the outgoing diagram, then uncovers the incoming one, and no frame shows
