@@ -1,106 +1,69 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./WorkspaceCapacityExtension.schema";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { getTabX } from "./capacityPlaces";
+import { TabCard } from "./TabCard";
+import { getNameRoom, getNumberRoom } from "./tabRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { ReactNode } from "react";
 
 type Props = {
-  resource: Input["existingResources"][number];
-  x: number;
-  y: number;
+  resource: { id: string; label: string };
+  collection: "existingResources" | "requestedResources";
+  /** Which one of its collection it is. */
   index: number;
+  /** The place it has, or is waiting for. */
+  place: number;
+  y: number;
+  isSeated: boolean;
+  isNamed: boolean;
+  types: { number: RoomyType; name: RoomyType };
   accent: string;
-  showLabel: boolean;
-  isExisting?: boolean;
-  requestedIndex?: number;
-  isSeated?: boolean;
 };
 
-function _getResourceTabBox(left: number, top: number, radius: number) {
-  return {
-    left,
-    top,
-    width: 78,
-    height: 132,
-    radius,
-    stroke: 0.5,
-  };
+/** The data marks of a tab that is there, or of one that asks for a place. */
+function _getTabMarks({
+  resource,
+  collection,
+  isSeated,
+}: Readonly<Pick<Props, "resource" | "collection" | "isSeated">>) {
+  return collection === "existingResources"
+    ? { "data-existing-resource": resource.id }
+    : {
+        "data-request-resource": resource.id,
+        "data-request-state": isSeated ? "seated" : "pending",
+      };
 }
 
-function _getResourceBadgeFit({
+/** A resource with the number of its place and, if wanted, its whole name. */
+export function ResourceTab({
+  resource,
   collection,
-  resourceIndex,
-  container,
-}: Readonly<{
-  collection: "existingResources" | "requestedResources";
-  resourceIndex: number;
-  container: ReturnType<typeof _getResourceTabBox>;
-}>) {
-  return [
-    {
-      slotId: `${collection}.${resourceIndex}.index`,
-      fieldPath: [collection, resourceIndex],
-      container,
-    },
-  ];
-}
-
-function _getResourceNameFit({
-  collection,
-  resourceIndex,
-  container,
-}: Readonly<{
-  collection: "existingResources" | "requestedResources";
-  resourceIndex: number;
-  container: ReturnType<typeof _getResourceTabBox>;
-}>) {
-  return [
-    {
-      slotId: `${collection}.${resourceIndex}.label`,
-      fieldPath: [collection, resourceIndex, "label"],
-      container,
-    },
-  ];
-}
-/** Stable resource badge and optional full name within its physical tab. */
-export function ResourceTab(props: Readonly<Props>): ReactNode {
-  const { resource, x, y, index, accent, showLabel, requestedIndex } = props;
-  const { isExisting = false, isSeated = false } = props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const collection = isExisting ? "existingResources" : "requestedResources";
-  const resourceIndex = requestedIndex ?? index;
-  const container = _getResourceTabBox(x, y, scales.corner(6));
+  index,
+  place,
+  isNamed,
+  types,
+  ...pose
+}: Readonly<Props>): ReactNode {
+  const { y, isSeated } = pose;
+  const x = getTabX(place);
+  const card = isSeated ? "surface" : "copy";
+  const path = [collection, index];
   return (
-    <g
-      data-existing-resource={isExisting ? resource.id : undefined}
-      data-request-resource={isExisting ? undefined : resource.id}
-      data-request-state={
-        isExisting ? undefined : isSeated ? "seated" : "pending"
-      }
-    >
-      <StockRect
-        data-resource-tab={resource.id}
-        x={x}
-        y={y}
-        width={container.width}
-        height={container.height}
-        rx={container.radius}
-        fill={tokens.color.surface}
-        stroke={accent}
-        strokeDasharray={
-          !isExisting && !isSeated ? atomic.dash.tight.join(" ") : undefined
-        }
+    <g {..._getTabMarks({ resource, collection, isSeated })}>
+      <TabCard {...{ ...pose, x, id: resource.id }} />
+      <RoomyLabel
+        {...{ ...getNumberRoom({ place, y }), card, type: types.number }}
+        x={x + 10}
+        fit={{ slotId: `${path.join(".")}.index`, fieldPath: path }}
       />
-      <LabelSlots
-        fits={_getResourceBadgeFit({ collection, resourceIndex, container })}
-        labels={[[String(index + 1), x + 10, y + 18, 58, 14, 1]]}
-      />
-      {showLabel ? (
-        <LabelSlots
-          fits={_getResourceNameFit({ collection, resourceIndex, container })}
-          labels={[[resource.label, x + 5, y + 36, 68, 12, 6]]}
+      {isNamed ? (
+        <RoomyLabel
+          {...{ ...getNameRoom({ name: resource.label, y }), card }}
+          type={types.name}
+          x={x + 5}
+          fit={{
+            slotId: `${path.join(".")}.label`,
+            fieldPath: [...path, "label"],
+          }}
         />
       ) : null}
     </g>
