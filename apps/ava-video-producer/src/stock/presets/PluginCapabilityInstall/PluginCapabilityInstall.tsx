@@ -1,6 +1,9 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { CategoryTallies } from "./CategoryTallies";
+import { FittedLabel } from "./FittedLabel";
+import { getInstallStateFromFrame } from "./getInstallStateFromFrame";
+import { INSTALL_CUES } from "./installCues";
+import { ROWS, TOOL_COLUMN } from "./installPlaces";
 import { RetainedRecordStrip } from "./RetainedRecordStrip";
 import { UtilitySocket } from "./UtilitySocket";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -8,46 +11,48 @@ import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
 /** A complete authored utility-installation study. */
 export type Props = GraphicProps & { input: Input };
-/** Optional installation exposes one counting operation over unchanged rows. */
+/**
+ * A tool is added by choice. Only once it sits in its place does it read the
+ * rows, one after another, and count each in its category.
+ */
 export function PluginCapabilityInstall({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
+  const state = getInstallStateFromFrame({ frame, input });
   return (
     <g>
-      <LabelSlots
-        fits={[
-          { slotId: "copy.workspace", fieldPath: ["copy", "workspace"] },
-          { slotId: "copy.records", fieldPath: ["copy", "records"] },
-          {
-            slotId: "utility.fieldLabel",
-            fieldPath: ["utility", "fieldLabel"],
-          },
-          { slotId: "copy.example", fieldPath: ["copy", "example"] },
-        ]}
-        labels={[
-          [input.copy.workspace, 55, 44, 840, 18, 2],
-          [input.copy.records, 55, 92, 390, 12, 3],
-          [input.utility.fieldLabel, 55, 136, 390, 12, 1],
-          [input.copy.example, 55, 586, 840, 12, 1],
-        ]}
+      <FittedLabel
+        text={input.copy.workspace}
+        fieldPath={["copy", "workspace"]}
+        step="xl"
+        {...{ x: ROWS.x + 10, y: 40, bottom: 60, width: 840, maxLines: 2 }}
       />
-      <RetainedRecordStrip input={input} accent={accent} frame={frame} />
-      <UtilitySocket input={input} frame={frame} accent={accent} />
-      <g opacity={motion.ramp(frame, 12, motion.scale(43))}>
-        <LabelSlots
-          fits={[
-            {
-              slotId: "installation.decisionLabel",
-              fieldPath: ["installation", "decisionLabel"],
-            },
-          ]}
-          labels={[[input.installation.decisionLabel, 500, 369, 395, 12, 3]]}
+      <RetainedRecordStrip input={input} accent={accent} state={state} />
+      <CueFadeIn
+        frame={frame}
+        cue={INSTALL_CUES.decided}
+        last={INSTALL_CUES.told}
+        step="reveal"
+      >
+        <FittedLabel
+          text={input.installation.decisionLabel}
+          fieldPath={["installation", "decisionLabel"]}
+          step="xs"
+          {...{ ...TOOL_COLUMN, y: 76, bottom: 109, maxLines: 3 }}
         />
-      </g>
-      <CategoryTallies input={input} frame={frame} accent={accent} />
+      </CueFadeIn>
+      <UtilitySocket {...{ input, frame, accent, state }} />
+      {state.hasResult ? (
+        <CategoryTallies {...{ input, accent, state }} />
+      ) : null}
+      <FittedLabel
+        text={input.copy.example}
+        fieldPath={["copy", "example"]}
+        step="3xs"
+        {...{ x: ROWS.x + 10, y: 583, bottom: 597, width: 840, maxLines: 1 }}
+      />
     </g>
   );
 }
