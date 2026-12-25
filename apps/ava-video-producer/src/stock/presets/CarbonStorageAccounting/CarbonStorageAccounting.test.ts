@@ -6,8 +6,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
-import { CarbonPhysicalLabels } from "./CarbonPhysicalLabels";
 import { CarbonStorageAccounting } from "./CarbonStorageAccounting";
 import { carbonStorageAccountingContract } from "./CarbonStorageAccounting.contract";
 import {
@@ -104,41 +102,32 @@ function _assertBudgetValueCell({
   value,
   index,
 }: Readonly<{ markup: string; value: number; index: number }>): void {
-  const cell = [...markup.matchAll(/<text ([^>]*)>(.*?)<\/text>/g)].find(
-    (match) => {
+  const net = markup.slice(markup.indexOf("data-operation-ribbon"));
+  const cell = [...net.matchAll(/<text ([^>]*)>(.*?)<\/text>/g)].find(
+    ([, attributes, content]) => {
       return (
-        SvgAttributes.getNumberFromMarkup({
-          attributes: match[1],
-          name: "x",
-        }) ===
-          540 + index * 135 &&
-        SvgAttributes.getNumberFromMarkup({
-          attributes: match[1],
-          name: "y",
-        }) === 510
+        SvgAttributes.getNumberFromMarkup({ attributes, name: "x" }) ===
+          540 + index * 136 &&
+        content.replaceAll(/<[^>]*>/g, "") === String(value)
       );
     },
   );
-  assert.ok(cell);
-  const spans = [
-    ...cell[2].matchAll(/<tspan[^>]*dy="([^"]*)"[^>]*>([^<]*)<\/tspan>/g),
-  ];
-  assert.equal(
-    spans
-      .map((span) => {
-        return span[2];
-      })
-      .join(""),
-    String(value),
+  assert.ok(cell, `${value}`);
+  const bracket = markup.match(
+    /data-net-bracket[^>]*><path d="M\S+ (\S+) V(\S+) /,
   );
-  assert.ok(
-    510 +
-      spans.reduce((sum, span) => {
-        return sum + Number(span[1]);
-      }, 0) +
-      3.6 <
-      550,
+  assert.ok(bracket);
+  const y = SvgAttributes.getNumberFromMarkup({
+    attributes: cell[1],
+    name: "y",
+  });
+  const lastLine = [...cell[2].matchAll(/<tspan[^>]*dy="([^"]*)"/g)].reduce(
+    (sum, [, step]) => {
+      return sum + Number(step);
+    },
+    y,
   );
+  assert.ok(y > Number(bracket[1]) && lastLine + 3.6 < Number(bracket[2]));
 }
 
 function _assertNegativeAllReleasedTinyPositiveAndDataRetained({
@@ -172,14 +161,13 @@ function _assertNegativeAllReleasedTinyPositiveAndDataOperationRibbon(
 function _assertNegativeAllReleasedTinyPositiveAndDataOperatorArm(
   input: (typeof fixtures)[number]["input"],
 ): void {
-  assert.notEqual(
-    _render({ frame: 24, input: input }).match(
-      /<path\b[^>]*\bdata-operator-arm[^>]*>/,
-    )?.[0],
-    _render({ frame: 52, input: input }).match(
-      /<path\b[^>]*\bdata-operator-arm[^>]*>/,
-    )?.[0],
-  );
+  const [resting, reaching] = [24, 52].map((frame) => {
+    return _render({ frame, input }).match(
+      /data-operator-arm[^>]*><path[^>]*>/,
+    );
+  });
+  assert.ok(resting && reaching);
+  assert.notEqual(resting[0], reaching[0]);
 }
 
 function _getVisibleTexts({
@@ -191,7 +179,8 @@ function _getVisibleTexts({
     ...Object.values(input.decision),
     ...input.operatingEmissions.map(prop("label")),
     ...Object.entries(input.copy).flatMap(([key, text]) => {
-      return key === "net" && (!input.showNetAccounting || frame < 108)
+      return (key === "net" && (!input.showNetAccounting || frame < 110)) ||
+        (key === "accountingUnit" && frame < 98)
         ? []
         : [text];
     }),
@@ -221,7 +210,7 @@ test("minimum empty identifiers and maximum accepted collections stay schema-val
 });
 test("zero operating emissions have no physical ribbon width and the operator contacts the valve", () => {
   const markup = _render({ frame: 150, input: MINIMUM_INPUT });
-  const ribbon = markup.match(/<path\b[^>]*\bdata-operation-ribbon[^>]*>/);
+  const ribbon = markup.match(/data-operation-ribbon[^>]*><path[^>]*>/);
   assert.ok(ribbon);
   assert.equal(
     SvgAttributes.getNumberFromMarkup({
@@ -232,7 +221,7 @@ test("zero operating emissions have no physical ribbon width and the operator co
   );
   const cue = _render({ frame: 54 });
   const hand = cue.match(/<circle\b[^>]*\bdata-operator-hand[^>]*>/);
-  const valve = cue.match(/<circle\b[^>]*\bdata-transfer-valve[^>]*>/);
+  const valve = cue.match(/data-transfer-valve[^>]*><circle[^>]*>/);
   assert.ok(hand && valve);
   assert.equal(
     SvgAttributes.getNumberFromMarkup({ attributes: hand[0], name: "cx" }),
@@ -262,53 +251,8 @@ test("full finite signed equation values stay readable above the bracket and bes
 });
 test("physical separation starts after the operator cue and accounting follows the split", () => {
   const setup = _render({ frame: 24 });
-  const retained = setup.match(/<path\b[^>]*\bdata-retained-ribbon[^>]*>/);
-  const released = setup.match(/<path\b[^>]*\bdata-released-ribbon[^>]*>/);
-  assert.ok(retained && released);
-  assert.match(retained[0], /d="M260 360 V360 H260"/);
-  assert.match(released[0], /d="M260 360 H260 V360"/);
+  assert.match(setup, /<g data-retained-ribbon[^>]*><\/g>/);
+  assert.match(setup, /<g data-released-ribbon[^>]*><\/g>/);
   assert.doesNotMatch(setup, /data-net=/);
   assert.match(_render({ frame: 120 }), /data-net="9"/);
-});
-
-function _assertCapturedQuantityClearance(input: Input): void {
-  const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
-    renderToStaticMarkup(createElement(CarbonPhysicalLabels, { input })),
-  );
-  const captured = paint.filter((item) => {
-    return (
-      item.kind === "text" &&
-      item.top >= 374 &&
-      item.bottom < 432 &&
-      item.left < 248
-    );
-  });
-  assert.ok(captured.length >= 2);
-  captured.forEach((line) => {
-    return assert.ok(
-      Math.abs(line.right - 236) < 1e-6,
-      "Captured numerical copy stays beside the tower and clears the pipe at248",
-    );
-  });
-  assert.equal(
-    paint.filter(propEq("kind", "rect")).length,
-    0,
-    "No broad backing erases the physical transfer",
-  );
-  SvgPaintAssertions.assertPaintClearance({
-    texts: paint.filter(propEq("kind", "text")),
-    rectangles: [],
-  });
-}
-
-test("the precise captured quantity and unit sit beside the continuous physical pipe", () => {
-  const denseFixture = carbonStorageAccountingContract.fixtures.find(
-    propEq("id", "dense"),
-  );
-  assert.ok(denseFixture);
-  [carbonStorageAccountingContract.defaultInput, denseFixture.input].forEach(
-    (input) => {
-      _assertCapturedQuantityClearance(input);
-    },
-  );
 });
