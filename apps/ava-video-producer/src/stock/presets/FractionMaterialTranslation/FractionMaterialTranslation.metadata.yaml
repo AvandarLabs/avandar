@@ -28,13 +28,13 @@ prompt:
 creativeDirection:
   id: motionAtlas.fraction-material-translation.creativeDirection
   message:
-    "Reveal one learner and work surface per supplied representation facing a
-    shared fraction prompt. Animate only the chosen materials: folded paper divides into
-    equal parts, counters gather into equal units, and shaded-board cells select their
-    authored fraction. Every representation selects the same numerator out of the same
-    denominator. Briefly align corresponding selected parts without merging or ranking
-    learners. Hold the supplied representations and common fraction, then use the shared
-    fade."
+    Show the lesson and its fraction, and up to three learners with an undivided strip
+    of paper, loose counters and a blank board. First divide every material into the
+    same number of equal parts, by folds, in a row and as a grid. Then fill the chosen
+    parts of all materials in one rhythm, and show the fraction under each when its last
+    part is full. Optionally move the desks with the finished pieces to one shared
+    table. Once everything lies still, mark each chosen part from below and hold the
+    comparison.
 intent:
   id: motionAtlas.fraction-material-translation.intent
   message:
@@ -97,29 +97,34 @@ notFor:
       This bounded preset explains fractions only. Every example classroom, learner,
       and lesson is fictional.
 motionBeats:
-  - startFrame: 0
-    endFrame: 35
+  - startFrame: 12
+    endFrame: 29
     description:
       id: motionAtlas.fraction-material-translation.motionBeats.0
-      message: Reveal one learner and surface per chosen material, facing the shared prompt.
-  - startFrame: 36
-    endFrame: 83
+      message:
+        Show the lesson, the learners and their materials, still undivided and without
+        an answer.
+  - startFrame: 30
+    endFrame: 57
     description:
       id: motionAtlas.fraction-material-translation.motionBeats.1
       message:
-        Fold equal paper parts, gather equal counters and shade equal board cells using
-        the same fraction.
-  - startFrame: 84
-    endFrame: 125
+        Divide every material into equal parts, by folds in the paper, by a row of
+        counters and by a grid on the board.
+  - startFrame: 58
+    endFrame: 85
     description:
       id: motionAtlas.fraction-material-translation.motionBeats.2
       message:
-        Briefly align selected part rows and move only the work surfaces into the
-        supplied comparison arrangement.
-  - startFrame: 126
-    endFrame: 179
+        Fill the chosen parts of all materials in one rhythm. The fraction shows under
+        each when the last part is full.
+  - startFrame: 86
+    endFrame: 109
     description:
       id: motionAtlas.fraction-material-translation.motionBeats.3
-      message:
-        Hold distinct learners, materials and the common fraction through the shared
-        fade.
+      message: Move the desks with the finished pieces to a shared table, or keep them apart.
+  - startFrame: 110
+    endFrame: 167
+    description:
+      id: motionAtlas.fraction-material-translation.motionBeats.4
+      message: Mark every chosen part from below and hold the comparison.
