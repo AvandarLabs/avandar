@@ -165,11 +165,9 @@ WORD_THEMES.forEach(({ name, themeId, patches }) => {
     const fresh = new Map<number, string>();
     for (const frame of forward) {
       // Drawn one after another, because all share one current frame.
-      // oxlint-disable-next-line no-await-in-loop
       fresh.set(frame, await drawFresh(makeSceneElement({ scene, frame })));
     }
     for (const frame of [...forward, ...[...forward].reverse(), ...shuffled]) {
-      // oxlint-disable-next-line no-await-in-loop
       const drawn = await draw(makeSceneElement({ scene, frame }));
       assert.equal(drawn, fresh.get(frame), `f${frame}`);
     }
