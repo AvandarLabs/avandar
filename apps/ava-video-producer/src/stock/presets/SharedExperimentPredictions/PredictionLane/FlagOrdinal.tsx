@@ -1,8 +1,9 @@
-import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
-import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
-import { useTextFitCollector } from "../../textFit/useTextFitCollector";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
+import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -50,6 +51,10 @@ export function FlagOrdinal(props: Readonly<Props>): ReactNode {
   });
   const measured = measureSlotForPaint({ collector, slot });
   return (
-    <PaintedFitText fitted={measured} position={{ x: localX, y: localY }} />
+    <PaintedFitText
+      fitted={measured}
+      position={{ x: localX, y: localY }}
+      color={useCardInk("surface")}
+    />
   );
 }

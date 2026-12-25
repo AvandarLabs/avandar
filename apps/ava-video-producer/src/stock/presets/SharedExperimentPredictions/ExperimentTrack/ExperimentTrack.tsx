@@ -1,55 +1,47 @@
 import { Motion } from "../../../../motion";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { TrackLabels } from "../TrackLabels";
-import { ExperimentTrackPanel } from "./ExperimentTrackPanel";
-import { useExperimentTrackPresentation } from "./useExperimentTrackPresentation";
-import type { Input } from "../SharedExperimentPredictions.schema.ts";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { EXPERIMENT_PLACES } from "../experimentPlaces.constants";
+import { getBallPlace } from "../getBallPlace";
+import { ObservedStop } from "./ObservedStop";
+import { Ruler } from "./Ruler";
+import { RulerLabels } from "./RulerLabels";
+import type { Input } from "../SharedExperimentPredictions.schema";
+import type { ExperimentState } from "../useExperimentState";
+import type { ExperimentType } from "../useExperimentType";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
-/**
- * A single released ball stops at the supplied observation after all flags
- * land.
- */
-export function ExperimentTrack(props: Readonly<Props>): ReactNode {
-  const presentation = useExperimentTrackPresentation(props);
+type Props = { input: Input; state: ExperimentState; type: ExperimentType };
 
+const { ballRadius, ruler } = EXPERIMENT_PLACES;
+
+/** The ramp, the ruler and the ball that rolls from one along the other. */
+export function ExperimentTrack({
+  input,
+  state: { descent, roll, observedX, hasStopped },
+  type,
+}: Readonly<Props>): ReactNode {
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const lineWidth = useCappedStroke("default");
+  const ball = getBallPlace({
+    descent,
+    lineWidth,
+    rolledX: Motion.mix({ t: roll, from: ruler.x, to: observedX }),
+  });
   return (
-    <g>
-      <ExperimentTrackPanel {...presentation} />
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: "M400 480 L450 500 H880 M450 495 V507 M880 495 V507",
-        }}
-        profile={presentation.tokens.sketch.shape}
-        fill="none"
-        stroke={presentation.tokens.color.inactive}
-        strokeWidth={presentation.scales.stroke(
-          presentation.tokens.stroke.default,
-        )}
-      />
+    <>
+      <Ruler maximum={input.track.maximum} />
       <circle
-        data-ball-distance={presentation.roll * props.input.observationDistance}
-        cx={presentation.ballX}
-        cy={Motion.mix({ t: presentation.descent, from: 470, to: 490 })}
-        r={7}
-        fill={presentation.tokens.color.highlight}
+        data-ball-distance={roll * input.observationDistance}
+        cx={ball.x}
+        cy={ball.y}
+        r={ballRadius}
+        fill={color.highlight}
       />
-      {props.frame >= 108 ? (
-        <g data-observation-distance={props.input.observationDistance}>
-          <SketchedShape
-            shape={{
-              kind: "path",
-              d: `M${presentation.observedX} 472 l6 6 l-6 6 l-6 -6 Z`,
-            }}
-            profile={presentation.tokens.sketch.shape}
-            fill={props.accent}
-            stroke={props.accent}
-          />
-        </g>
+      <RulerLabels {...{ input, type }} />
+      {hasStopped ? (
+        <ObservedStop {...{ input, observedX, type }} />
       ) : undefined}
-      <TrackLabels input={props.input} />{" "}
-    </g>
+    </>
   );
 }
