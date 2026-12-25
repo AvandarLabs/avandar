@@ -338,7 +338,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.gis-layer-intersection-tally.controls.showLayerOutlines.help",
       message:
-        "Retain original layer outlines during the result hold. Boolean; result boundary and denominator remain visible.",
+        "Keep both layer outlines after the totals appear. Off, they leave then; the hatched area keeps its border and the totals stay.",
     },
   },
 ];

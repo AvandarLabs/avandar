@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.gis-layer-intersection-tally.description
   message:
-    Two schematic geographic layers settle onto the same coordinate plane. Their
-    intersection or difference isolates the supplied population records that satisfy the
-    chosen spatial rule.
+    Two outlined map layers slide onto the same ground. The area that the rule
+    picks, their overlap or the first without the second, is hatched, and the
+    homes in it are ringed on the map and in a list and counted against all
+    homes.
 category:
   id: motionAtlas.gis-layer-intersection-tally.category
   message: geographic set operations
@@ -18,17 +19,19 @@ useWhen:
 prompt:
   id: motionAtlas.gis-layer-intersection-tally.prompt
   message:
-    Begin with offset translucent map sheets and stationary household markers.
-    Register the sheets, hatch the resulting geometry, then lift only qualifying markers
-    into a counting bracket while retaining their map positions. Hold the selected
-    quantity over the full supplied denominator.
+    Begin with two layer outlines set apart, a key for both, and numbered homes
+    that all look alike and never move. Slide the outlines onto each other,
+    hatch the area that the rule picks, then ring the homes in it on the map and
+    in the list on the same frame, each with the amount it adds. End on the
+    chosen total beside the total of all homes.
 creativeDirection:
   id: motionAtlas.gis-layer-intersection-tally.creativeDirection
   message:
-    Begin with offset translucent map sheets and stationary household markers.
-    Register the sheets, hatch the resulting geometry, then lift only qualifying markers
-    into a counting bracket while retaining their map positions. Hold the selected
-    quantity over the full supplied denominator.
+    Begin with two layer outlines set apart, a key for both, and numbered homes
+    that all look alike and never move. Slide the outlines onto each other,
+    hatch the area that the rule picks, then ring the homes in it on the map and
+    in the list on the same frame, each with the amount it adds. End on the
+    chosen total beside the total of all homes.
 intent:
   id: motionAtlas.gis-layer-intersection-tally.intent
   message:
@@ -91,30 +94,33 @@ motionBeats:
     endFrame: 35
     description:
       id: motionAtlas.GisLayerIntersectionTally.beat.0
-      message: Reveal offset map layers and stationary supplied household coordinate anchors.
+      message:
+        Show two layer outlines set apart, the key to both, and numbered
+        homes that all look alike.
   - startFrame: 36
-    endFrame: 71
+    endFrame: 67
     description:
       id: motionAtlas.GisLayerIntersectionTally.beat.1
-      message: Register the two polygon sheets on the shared schematic plane.
-  - startFrame: 72
-    endFrame: 83
+      message:
+        Slide the outlines onto each other until they lie where the data
+        puts them.
+  - startFrame: 68
+    endFrame: 79
     description:
       id: motionAtlas.GisLayerIntersectionTally.beat.2
       message:
-        Hatch the chosen intersection or ordered difference and retain its inward
-        boundary.
-  - startFrame: 84
-    endFrame: 107
+        Hatch the area that the rule picks and draw its border.
+  - startFrame: 80
+    endFrame: 99
     description:
       id: motionAtlas.GisLayerIntersectionTally.beat.3
       message:
-        Lift qualifying keyed household markers into the counting bracket while
-        retaining their map anchors.
-  - startFrame: 108
+        Ring the homes in that area on the map and in the list at once, each
+        with the amount it adds.
+  - startFrame: 100
     endFrame: 179
     description:
       id: motionAtlas.GisLayerIntersectionTally.beat.4
       message:
-        Hold selected quantity against all supplied records under the same measure
+        Hold the total of the chosen homes beside the total of all homes
         through the shared fade.
