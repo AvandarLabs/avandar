@@ -1,7 +1,7 @@
 import type { StagePoint } from "./coordinationPlan.types";
 
 /** How many equal steps every carried path is divided into. */
-const PATH_STEPS = 160;
+const PATH_STEPS = 320;
 
 /** How many points draw one rounded turn. */
 const TURN_STEPS = 8;

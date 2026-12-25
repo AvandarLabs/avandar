@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   isInside,
   isOverlapping,
   type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { fixtures } from "../CommunityCoordinationTable.fixtures";
 import {
   COORDINATION_INPUTS,
   COORDINATION_STAGE,
@@ -15,6 +17,7 @@ import {
   getInkOf,
   getMove,
   getOthers,
+  getRoomToPlace,
   getStretchesOnPaths,
   readCoordinationFrame,
   type CoordinationFrame,
@@ -99,6 +102,55 @@ test("the carried marker and what holds it never strike a standing marker", () =
         input,
         drawn: drawAction(input, themeName),
         isHandDrawn: HAND_DRAWN_THEMES.includes(themeName),
+      });
+    });
+  });
+});
+
+/** The inputs on which nothing the handler holds may cross any place. */
+const OPEN_INPUTS = [
+  ...fixtures.map(prop("id")),
+  "other-request",
+  "occupied-target",
+];
+
+OPEN_INPUTS.forEach((id) => {
+  test(`the handler's arm, rod and hand cross no place on ${id}`, () => {
+    const input = getCoordinationInput(id);
+    drawAction(input).forEach(({ frame, markup }) => {
+      input.places.forEach((place) => {
+        const room = getRoomToPlace({ markup, place });
+        assert.ok(room >= 0, `f${frame}: ${room} from place "${place.id}"`);
+      });
+    });
+  });
+});
+
+OPEN_INPUTS.forEach((id) => {
+  test(`the handler's rod passes no place letter on ${id}`, () => {
+    drawAction(getCoordinationInput(id)).forEach((drawn) => {
+      const letters = getInkOf(drawn.ink, "data-map-key");
+      assert.ok(letters.length > 0);
+      _getReach(drawn).forEach((part) => {
+        assert.ok(
+          !letters.some((letter) => {
+            return isOverlapping(part, letter);
+          }),
+          `f${drawn.frame}: ${JSON.stringify(part)}`,
+        );
+      });
+    });
+  });
+});
+
+test("the handler's rod never reaches over the far edges of the table", () => {
+  COORDINATION_INPUTS.forEach(({ id, input }) => {
+    drawAction(input).forEach((drawn) => {
+      _getReach(drawn).forEach((part) => {
+        assert.ok(
+          part.top > 135 && part.left > 330 && part.right < 630,
+          `${id} f${drawn.frame}: ${JSON.stringify(part)}`,
+        );
       });
     });
   });

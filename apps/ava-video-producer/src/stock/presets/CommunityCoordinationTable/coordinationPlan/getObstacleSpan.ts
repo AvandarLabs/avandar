@@ -22,13 +22,20 @@ function _getDepth({
  * step stays clear of it, 1 when it never leaves it.
  */
 export function getObstacleSpan({ from, to, obstacle }: Options): number {
+  // Most steps are far away, all on the outer side of one edge.
+  const isBeyond = obstacle.some((plane) => {
+    return (
+      _getDepth({ point: from, plane }) <= 0 &&
+      _getDepth({ point: to, plane }) <= 0
+    );
+  });
+  if (isBeyond) {
+    return 0;
+  }
   const span = obstacle.reduce(
     ({ start, end }, plane) => {
       const depthFrom = _getDepth({ point: from, plane });
       const depthTo = _getDepth({ point: to, plane });
-      if (depthFrom <= 0 && depthTo <= 0) {
-        return { start: 1, end: 0 };
-      }
       const crossing = depthFrom / (depthFrom - depthTo || 1);
       return {
         start: depthFrom <= 0 ? Math.max(start, crossing) : start,

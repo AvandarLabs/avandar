@@ -22,6 +22,17 @@ function _getStandingSlots({
   });
 }
 
+/** Finds on which side of a place's center a slot is: -1 or 1 on each axis. */
+function _getCorner({
+  slot,
+  center,
+}: Readonly<Record<"slot" | "center", StagePoint>>): StagePoint {
+  return {
+    x: Math.sign(slot.x - center.x),
+    y: Math.sign(slot.y - center.y),
+  };
+}
+
 /**
  * Plans the one move of an input before anything is drawn: who moves, the free
  * slot reserved at the target, and a way there past the markers that stay.
@@ -50,10 +61,11 @@ export function getCoordinationPlan({
     from,
     to,
     standing,
+    places: centers,
     otherPlaces: centers.filter((_center, index) => {
       return index !== originIndex && index !== targetIndex;
     }),
-    openSide: movingIndex % 2 === 0 ? -1 : 1,
+    corner: _getCorner({ slot: from, center: centers[originIndex] }),
   });
   return {
     movingIndex,
@@ -65,6 +77,7 @@ export function getCoordinationPlan({
       centers,
       slots: [from, to, ...standing],
       carryPath,
+      grip,
     }),
   };
 }

@@ -29,23 +29,20 @@ export const CUE = {
   /** The handler starts to walk over to the marker. */
   walkIn: 33,
 
-  /** The handler stands under the marker and starts to raise the rod. */
+  /** The handler stands in the marker's lane and starts to raise the rod. */
   standBy: 40,
 
-  /** The rod is all the way up beside the marker. */
-  rodUp: 47,
-
-  /** The rod has hold of the marker, which has not moved yet. */
+  /** The rod is all the way out and holds the marker, which has not moved. */
   hold: 48,
 
   /** The marker is in the air from here on. */
   lift: 49,
 
-  /** The marker touches down, and the row and the header change with it. */
+  /**
+   * The marker touches down, and the row and the header change with it. The rod
+   * lets go of it.
+   */
   contact: 105,
-
-  /** The rod has let go of the marker. */
-  release: 106,
 
   /** The rod is down again, and the handler starts to step aside. */
   rodDown: 111,

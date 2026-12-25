@@ -6,6 +6,9 @@ type Options = Readonly<{
 
   /** What a straight step costs, or Infinity when something is in the way. */
   getStepCost: (step: Readonly<{ from: StagePoint; to: StagePoint }>) => number;
+
+  /** The cost from which on a route is of no use. */
+  limit?: number;
 }>;
 
 /** A route through some of the stops and what it costs in total. */
@@ -20,26 +23,45 @@ type Search = Readonly<{
   settled: ReadonlySet<number>;
 }>;
 
-/** Finds the cheapest stop whose neighbors have not been looked at. */
-function _getNextStop({ routes, settled }: Search): number {
+/** Measures the straight way between two stops, the least a step can cost. */
+function _getDistance({
+  from,
+  to,
+}: Readonly<Record<"from" | "to", StagePoint>>): number {
+  return Math.hypot(to.x - from.x, to.y - from.y);
+}
+
+/** Finds the open stop on what may still become the cheapest way of all. */
+function _getNextStop({
+  routes,
+  settled,
+  remaining,
+}: Search & Readonly<{ remaining: readonly number[] }>): number {
+  const getLeast = (index: number): number => {
+    return routes[index].cost + remaining[index];
+  };
   return routes.reduce((best, { cost }, index) => {
     const isBetter =
       !settled.has(index) &&
       cost < Infinity &&
-      (best < 0 || cost < routes[best].cost);
+      (best < 0 || getLeast(index) < getLeast(best));
     return isBetter ? index : best;
   }, -1);
 }
 
 /**
  * Finds the cheapest way from the first stop to the second through any of the
- * others. Returns undefined when no way is open.
+ * others. Returns undefined when no way is open, or none below the limit.
  */
 export function getShortestRoute({
   stops,
   getStepCost,
+  limit = Infinity,
 }: Options): CarryRoute | undefined {
-  const [start] = stops;
+  const [start, goal] = stops;
+  const remaining = stops.map((stop) => {
+    return _getDistance({ from: stop, to: goal });
+  });
   const initial: Search = {
     routes: stops.map((_stop, index) => {
       return index === 0
@@ -49,8 +71,10 @@ export function getShortestRoute({
     settled: new Set(),
   };
   const { routes } = stops.reduce<Search>((search) => {
-    const nearest = _getNextStop(search);
-    if (nearest < 0 || search.settled.has(1)) {
+    const nearest = search.settled.has(1)
+      ? -1
+      : _getNextStop({ ...search, remaining });
+    if (nearest < 0) {
       return search;
     }
     const reached = search.routes[nearest];
@@ -59,8 +83,10 @@ export function getShortestRoute({
       settled: new Set([...search.settled, nearest]),
       routes: search.routes.map((route, index) => {
         const to = stops[index];
-        const least = reached.cost + Math.hypot(to.x - from.x, to.y - from.y);
-        if (search.settled.has(index) || least >= route.cost) {
+        const least = reached.cost + _getDistance({ from, to });
+        const isHopeless =
+          least >= route.cost || least + remaining[index] >= limit;
+        if (search.settled.has(index) || isHopeless) {
           return route;
         }
         const cost = reached.cost + getStepCost({ from, to });
@@ -70,5 +96,5 @@ export function getShortestRoute({
       }),
     };
   }, initial);
-  return routes[1].cost < Infinity ? routes[1] : undefined;
+  return routes[1].cost < limit ? routes[1] : undefined;
 }

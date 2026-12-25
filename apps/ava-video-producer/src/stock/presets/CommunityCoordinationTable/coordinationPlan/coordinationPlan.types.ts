@@ -8,10 +8,20 @@ export type HalfPlane = Readonly<{ x: number; y: number; limit: number }>;
 export type Obstacle = readonly HalfPlane[];
 
 /**
- * How the planning rod holds the marker: where its tip sits from the marker's
- * center, and how far its foot moves sideways for each unit it comes down.
+ * How the planning rod holds the marker. The hand's rod goes up to a bend, and
+ * from there an arm reaches over to the marker. All spots are seen from the
+ * marker's center, so the whole rod keeps its shape while it carries.
  */
-export type RodGrip = Readonly<{ x: number; y: number; lean: number }>;
+export type RodGrip = Readonly<{
+  /** Where the end of the arm touches the marker. */
+  contact: StagePoint;
+
+  /** Where the rod bends. */
+  bend: StagePoint;
+
+  /** How far the rod's foot moves sideways for each unit it comes down. */
+  lean: number;
+}>;
 
 /** The way the one moving marker goes, with everything it has to pass. */
 export type CoordinationPlan = Readonly<{

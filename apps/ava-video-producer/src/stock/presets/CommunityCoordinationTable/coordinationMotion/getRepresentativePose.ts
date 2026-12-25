@@ -37,5 +37,5 @@ export function getRepresentativePose({
   const share =
     getProgress(CUE.reach, CUE.tap) - getProgress(CUE.letGo, CUE.pointerRests);
   const tip = getMixedPoint({ from: RESTING_TIP, to: tap, share });
-  return { shoulder: SHOULDER, hand: HAND, tip, contact: tip };
+  return { shoulder: SHOULDER, hand: HAND, bend: tip, contact: tip };
 }

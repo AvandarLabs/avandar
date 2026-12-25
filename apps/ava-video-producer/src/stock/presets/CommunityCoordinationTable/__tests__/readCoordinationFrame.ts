@@ -140,6 +140,49 @@ export function getStretchesOnPaths({
   });
 }
 
+/** Reads one end of a rod with the radius it is painted at. */
+function _readTip({
+  markup,
+  name,
+}: Readonly<Record<"markup" | "name", string>>): Point & { radius: number } {
+  const tag = markup.match(new RegExp(`<circle\\b[^>]*\\b${name}\\b[^>]*>`));
+  assert.ok(tag, `${name} is painted`);
+  const radius = Number(tag[0].match(/\sr="([^"]+)"/)?.[1]);
+  return { ..._readCircle({ markup, name }), radius };
+}
+
+/**
+ * Measures the room between the painted outline of a place and the nearest
+ * paint of the handler's arm, rod, fist and hand. Below 0 they cross.
+ */
+export function getRoomToPlace({
+  markup,
+  place,
+}: Readonly<{ markup: string; place: Input["places"][number] }>): number {
+  const [x, y] = [340 + place.x * 270, 160 + place.y * 280];
+  const start = markup.indexOf(`<g data-place="${place.id}">`);
+  assert.ok(start >= 0, `place ${place.id} is painted`);
+  const outline = Number(
+    markup.slice(start).match(/\sstroke-width="([^"]+)"/)?.[1],
+  );
+  const lines = ["data-team-arm", "data-team-rod"].flatMap((name) => {
+    return getStretchesOnPaths({ markup, name }).map((box) => {
+      const middle = {
+        x: (box.left + box.right) / 2,
+        y: (box.top + box.bottom) / 2,
+      };
+      return (
+        Math.hypot(middle.x - x, middle.y - y) - (box.right - box.left) / 2
+      );
+    });
+  });
+  const ends = ["data-team-fist", "data-team-hand"].map((name) => {
+    const tip = _readTip({ markup, name });
+    return Math.hypot(tip.x - x, tip.y - y) - tip.radius;
+  });
+  return Math.min(...lines, ...ends) - 25 - outline / 2;
+}
+
 /** Reads the markers, the rows and the people out of a drawn frame. */
 export function readCoordinationFrame(markup: string): CoordinationFrame {
   const ink = getPaintedInkFromMarkup(markup);

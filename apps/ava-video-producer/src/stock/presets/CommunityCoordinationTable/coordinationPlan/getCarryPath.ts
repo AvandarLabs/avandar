@@ -1,19 +1,21 @@
+import { getPlaceObstacle } from "./getCarryObstacles";
 import {
-  getMarkerObstacles,
-  getPlaceObstacle,
-  getRodObstacles,
-} from "./getCarryObstacles";
+  getHindranceViews,
+  type GetHindrances,
+  type Hindrances,
+  type Nuisance,
+} from "./getHindranceViews";
+import { getLiftedPath } from "./getLiftedPath";
 import { getObstacleCorners, getWidenedObstacle } from "./getObstacleCorners";
 import { getObstacleSpan, isInsideObstacle } from "./getObstacleSpan";
-import { getShortestRoute } from "./getShortestRoute";
-import { getEvenPath, getRoundedRoute } from "./getSmoothPath";
+import { getRodGrips, type PricedGrip } from "./getRodGrips";
+import { getShortestRoute, type CarryRoute } from "./getShortestRoute";
 import type {
   CoordinationPlan,
   Obstacle,
   RodGrip,
   StagePoint,
 } from "./coordinationPlan.types";
-import type { CarryRoute } from "./getShortestRoute";
 
 type Options = Readonly<{
   /** The slot the marker is lifted from. */
@@ -25,33 +27,39 @@ type Options = Readonly<{
   /** The centers of the markers that stay where they are. */
   standing: readonly StagePoint[];
 
+  /** The centers of all places. */
+  places: readonly StagePoint[];
+
   /** The centers of the places the marker has no business with. */
   otherPlaces: readonly StagePoint[];
 
-  /** Which side of the marker has no neighbor at any place. */
-  openSide: -1 | 1;
+  /** Which corner of every place is the marker's: -1 or 1 on each axis. */
+  corner: StagePoint;
 }>;
 
 type CarryPath = Pick<CoordinationPlan, "carryPath" | "grip">;
 
-type SearchOptions = Readonly<
-  Omit<Options, "openSide"> & {
-    /** Whether the rod may be hidden where it meets a standing marker. */
-    mayRodPassBehind: boolean;
-  }
->;
+/** A way to hold the marker that has room at both ends of the move. */
+type SteadyGrip = PricedGrip & Readonly<{ hindrances: Hindrances }>;
 
-/** An area the marker may cross, and what each unit inside it costs. */
-type Nuisance = Readonly<{ obstacle: Obstacle; cost: number }>;
-
+/** A route for one way to hold the marker, and what it keeps clear of. */
 type GrippedRoute = Readonly<{
   grip: RodGrip;
   obstacles: readonly Obstacle[];
   route: CarryRoute;
 }>;
 
+type SearchOptions = Readonly<{
+  options: Options;
+  grips: readonly PricedGrip[];
+  getHindrances: GetHindrances;
+}>;
+
 /** The distances from an obstacle at which a route may turn. */
-const TURN_ROOMS = [0.01, 7, 14] as const;
+const TURN_ROOMS = [0.1, 7] as const;
+
+/** The same for an area that a route may cross but had better not. */
+const WIDE_TURN_ROOM = 1;
 
 /** The room around an obstacle the marker would rather not use. */
 const TIGHT_ROOM = 6;
@@ -59,87 +67,52 @@ const TIGHT_ROOM = 6;
 /** What a turn costs, so a route with fewer turns wins over a jagged one. */
 const TURN_COST = 2;
 
-/** What a less natural grip costs against the one before it. */
-const GRIP_COST = 12;
-
-/** What each unit costs along which the rod is behind a standing marker. */
-const BEHIND_COST = 4;
-
 /** What each unit costs along which the marker covers another place. */
 const PLACE_COST = 1.5;
 
-/** How the rod may lean when an upright one has no way through. */
-const ROD_LEANS = [0.12, 0.25, 0.4] as const;
+/** How many ways to hold the marker are tried out at the most. */
+const MOST_TRIES = 60;
 
-/** How far a bracket holds the marker away from the rod, shortest first. */
-const BRACKET_REACHES = [18, 26, 36] as const;
+/** How many routes are compared when something has to be crossed. */
+const NUM_COMPARED = 4;
 
-/** Where each turn may start to round, from the softest to a sharp one. */
-const TURN_CUTS = [28, 18, 10, 5, 0] as const;
+/** How many plans are remembered. */
+const CACHE_LIMIT = 50;
 
-/** How far the marker rises over its route, highest first. */
-const LIFT_HEIGHTS = [24, 18, 12, 6] as const;
+/** The latest plans by what they were made from. */
+const CACHE = new Map<string, CarryPath>();
 
-/** Which shares of the route stay level before and after the rise. */
-const LEVEL_SHARES = [0, 0.2, 0.35] as const;
-
-/** Lists the grips that hold the marker from one of its sides. */
-function _getSideGrips({
-  openSide,
-  reaches,
+/** Checks whether a point lies in any of some obstacles. */
+function _isBlocked({
+  point,
+  obstacles,
 }: Readonly<{
-  openSide: -1 | 1;
-  reaches: readonly number[];
-}>): readonly RodGrip[] {
-  return reaches.flatMap((reach) => {
-    return [openSide * reach, -openSide * reach].map((x) => {
-      return { x, y: 0, lean: 0 };
-    });
+  point: StagePoint;
+  obstacles: readonly Obstacle[];
+}>): boolean {
+  return obstacles.some((obstacle) => {
+    return isInsideObstacle(point, obstacle);
   });
-}
-
-/** Lists every way the rods of some upright grips may lean. */
-function _getLeaningGrips({
-  openSide,
-  grips,
-}: Readonly<{
-  openSide: -1 | 1;
-  grips: readonly RodGrip[];
-}>): readonly RodGrip[] {
-  return ROD_LEANS.flatMap((size) => {
-    return [openSide * size, -openSide * size].flatMap((lean) => {
-      return grips.map((grip) => {
-        return { ...grip, lean };
-      });
-    });
-  });
-}
-
-/** Lists the grips of an upright rod: below the marker, then at its sides. */
-function _getUprightGrips(openSide: -1 | 1): readonly RodGrip[] {
-  return [
-    { x: 0, y: 13, lean: 0 },
-    ..._getSideGrips({ openSide, reaches: [11.5] }),
-  ];
 }
 
 /** Lists the open points near the obstacles where a route may turn. */
 function _getTurns({
   obstacles,
-  places,
-}: Readonly<
-  Record<"obstacles" | "places", readonly Obstacle[]>
->): readonly StagePoint[] {
-  return [...obstacles, ...places]
-    .flatMap((obstacle) => {
-      return TURN_ROOMS.flatMap((room) => {
-        return getObstacleCorners(getWidenedObstacle(obstacle, room));
+  nuisances,
+}: Omit<Hindrances, "endObstacles">): readonly StagePoint[] {
+  return [
+    ...obstacles.flatMap((obstacle) => {
+      return TURN_ROOMS.map((room) => {
+        return getWidenedObstacle(obstacle, room);
       });
-    })
+    }),
+    ...nuisances.map(({ obstacle }) => {
+      return getWidenedObstacle(obstacle, WIDE_TURN_ROOM);
+    }),
+  ]
+    .flatMap(getObstacleCorners)
     .filter((point) => {
-      return !obstacles.some((obstacle) => {
-        return isInsideObstacle(point, obstacle);
-      });
+      return !_isBlocked({ point, obstacles });
     });
 }
 
@@ -148,11 +121,11 @@ function _getStepCost({
   step,
   obstacles,
   nuisances,
-}: Readonly<{
-  step: Readonly<{ from: StagePoint; to: StagePoint }>;
-  obstacles: readonly Obstacle[];
-  nuisances: readonly Nuisance[];
-}>): number {
+}: Readonly<
+  Omit<Hindrances, "endObstacles"> & {
+    step: Readonly<{ from: StagePoint; to: StagePoint }>;
+  }
+>): number {
   const isBlocked = obstacles.some((obstacle) => {
     return getObstacleSpan({ ...step, obstacle }) > 0;
   });
@@ -165,143 +138,142 @@ function _getStepCost({
   }, length + TURN_COST);
 }
 
-/** Finds the cheapest route for one way of holding the marker. */
+/** Finds the cheapest route for one way to hold the marker, below a limit. */
 function _getRouteForGrip({
-  from,
-  to,
-  standing,
-  otherPlaces,
-  mayRodPassBehind,
-  grip,
-}: Readonly<SearchOptions & { grip: RodGrip }>): Readonly<{
-  obstacles: readonly Obstacle[];
-  route: CarryRoute | undefined;
-}> {
-  const rodObstacles = getRodObstacles({ standing, grip });
-  const obstacles = [
-    ...getMarkerObstacles(standing),
-    ...(mayRodPassBehind ? [] : rodObstacles),
+  options: { from, to, otherPlaces },
+  hindrances: { obstacles, nuisances },
+  limit,
+}: Readonly<{
+  options: Options;
+  hindrances: Hindrances;
+  limit?: number;
+}>): CarryRoute | undefined {
+  const avoided: readonly Nuisance[] = [
+    ...nuisances,
+    ...otherPlaces.map((center) => {
+      return { obstacle: getPlaceObstacle(center), cost: PLACE_COST };
+    }),
   ];
-  const places = otherPlaces.map(getPlaceObstacle);
-  const nuisances: readonly Nuisance[] = [
+  const priced: readonly Nuisance[] = [
+    ...avoided,
     ...obstacles.map((obstacle) => {
       return { obstacle: getWidenedObstacle(obstacle, TIGHT_ROOM), cost: 1 };
     }),
-    ...places.map((obstacle) => {
-      return { obstacle, cost: PLACE_COST };
-    }),
-    ...rodObstacles.map((obstacle) => {
-      return { obstacle, cost: BEHIND_COST };
-    }),
   ];
-  const route = getShortestRoute({
-    stops: [from, to, ..._getTurns({ obstacles, places })],
+  return getShortestRoute({
+    stops: [from, to, ..._getTurns({ obstacles, nuisances: avoided })],
+    limit,
     getStepCost: (step) => {
-      return _getStepCost({ step, obstacles, nuisances });
+      return _getStepCost({ step, obstacles, nuisances: priced });
     },
   });
-  return { obstacles, route };
 }
 
-/** Finds the best of several ways to hold the marker, if any gets through. */
-function _getBestRoute({
+/** Lists the ways to hold the marker that have room where it stands. */
+function _getSteadyGrips({
+  options: { from, to },
   grips,
-  ...options
-}: Readonly<SearchOptions & { grips: readonly RodGrip[] }>):
-  | GrippedRoute
-  | undefined {
-  return grips
-    .flatMap((grip, index) => {
-      const { obstacles, route } = _getRouteForGrip({ ...options, grip });
-      return route
-        ? [
-            {
-              grip,
-              obstacles,
-              route: { ...route, cost: route.cost + index * GRIP_COST },
-            },
-          ]
-        : [];
-    })
-    .reduce<GrippedRoute | undefined>((best, found) => {
-      return best && best.route.cost <= found.route.cost ? best : found;
-    }, undefined);
-}
-
-/** Eases a share between 0 and 1, holding outside that range. */
-function _getEased(share: number): number {
-  const t = Math.min(1, Math.max(0, share));
-  return t * t * (3 - 2 * t);
-}
-
-/** Raises the middle of a path, as a hand lifts something over a table. */
-function _getRaisedPath({
-  path,
-  height,
-  before,
-  after,
-}: Readonly<{
-  path: readonly StagePoint[];
-  height: number;
-  before: number;
-  after: number;
-}>): readonly StagePoint[] {
-  return getEvenPath(
-    path.map((point, index) => {
-      const share = index / (path.length - 1);
-      const rise =
-        _getEased((share - before) / 0.3) *
-        _getEased((1 - after - share) / 0.3);
-      return { x: point.x, y: point.y - height * rise };
-    }),
-  );
-}
-
-/** Rounds and raises a route as far as the obstacles leave room for. */
-function _getPathFromRoute({
-  route,
-  obstacles,
-}: GrippedRoute): readonly StagePoint[] {
-  const isClear = (path: readonly StagePoint[]) => {
-    return !path.some((point) => {
-      return obstacles.some((obstacle) => {
-        return isInsideObstacle(point, obstacle);
-      });
+  getHindrances,
+}: SearchOptions): readonly SteadyGrip[] {
+  return grips.reduce<readonly SteadyGrip[]>((steady, priced) => {
+    if (steady.length === MOST_TRIES) {
+      return steady;
+    }
+    const hindrances = getHindrances(priced.grip);
+    const obstacles = [...hindrances.obstacles, ...hindrances.endObstacles];
+    const isSteady = [from, to].every((point) => {
+      return !_isBlocked({ point, obstacles });
     });
-  };
-  const rounded = TURN_CUTS.map((cut) => {
-    return getEvenPath(getRoundedRoute(route.points, cut));
-  });
-  const level = rounded.find(isClear) ?? rounded[rounded.length - 1];
-  const raised = LIFT_HEIGHTS.flatMap((height) => {
-    return LEVEL_SHARES.flatMap((before) => {
-      return LEVEL_SHARES.map((after) => {
-        return { height, before, after };
-      });
-    });
-  }).find((lift) => {
-    return isClear(_getRaisedPath({ path: level, ...lift }));
-  });
-  return raised ? _getRaisedPath({ path: level, ...raised }) : level;
+    return isSteady ? [...steady, { ...priced, hindrances }] : steady;
+  }, []);
 }
 
 /**
- * Plans how the handler carries one marker between the standing ones. An
- * upright rod comes first, then one that leans or has a bracket. When markers
- * close off both slots from different sides, no rod gets through: it then
- * passes behind a standing marker, while the carried one still keeps clear.
+ * Finds the cheapest of the first few routes, going from the simplest way to
+ * hold the marker to the others.
  */
-export function getCarryPath({ openSide, ...options }: Options): CarryPath {
-  const upright = _getUprightGrips(openSide);
-  const special = [
-    ..._getLeaningGrips({ openSide, grips: upright }),
-    ..._getSideGrips({ openSide, reaches: BRACKET_REACHES }),
-  ];
-  const best =
-    _getBestRoute({ ...options, grips: upright, mayRodPassBehind: false }) ??
-    _getBestRoute({ ...options, grips: special, mayRodPassBehind: false }) ??
-    _getBestRoute({ ...options, grips: upright, mayRodPassBehind: true });
+function _getBestRoute({
+  numCompared,
+  ...search
+}: SearchOptions & Readonly<{ numCompared: number }>):
+  | GrippedRoute
+  | undefined {
+  const { options } = search;
+  return _getSteadyGrips(search).reduce<{
+    best?: GrippedRoute;
+    numFound: number;
+  }>(
+    (found, { grip, price, hindrances }) => {
+      if (found.numFound === numCompared) {
+        return found;
+      }
+      const limit = (found.best?.route.cost ?? Infinity) - price;
+      const route = _getRouteForGrip({ options, hindrances, limit });
+      if (!route) {
+        // Once there is a route, any other try is a comparison.
+        return { ...found, numFound: found.numFound + (found.best ? 1 : 0) };
+      }
+      return {
+        numFound: found.numFound + 1,
+        best: {
+          grip,
+          obstacles: hindrances.obstacles,
+          route: { ...route, cost: route.cost + price },
+        },
+      };
+    },
+    { numFound: 0 },
+  ).best;
+}
+
+/** Plans the way of one marker and how it is held on it. */
+function _planCarryPath(options: Options): CarryPath {
+  const { from, to, otherPlaces } = options;
+  const grips = getRodGrips(options);
+  const best = getHindranceViews(options).reduce<GrippedRoute | undefined>(
+    (found, getHindrances, index) => {
+      // Without anything to cross, the simplest way to hold it is the best.
+      const numCompared = index === 0 ? 1 : NUM_COMPARED;
+      return (
+        found ?? _getBestRoute({ options, grips, getHindrances, numCompared })
+      );
+    },
+    undefined,
+  );
   return best
-    ? { carryPath: _getPathFromRoute(best), grip: best.grip }
-    : { carryPath: [options.from, options.to], grip: upright[0] };
+    ? {
+        carryPath: getLiftedPath({
+          points: best.route.points,
+          obstacles: best.obstacles,
+          otherPlaces,
+        }),
+        grip: best.grip,
+      }
+    : { carryPath: [from, to], grip: grips[0].grip };
+}
+
+/**
+ * Plans how the handler carries one marker between the standing ones. The rod
+ * ends at the corner of the marker that sticks out of its place, so that only
+ * the marker itself crosses the outline of a place. Where places or markers
+ * stand too close together for that, the rod crosses as few outlines as it
+ * can. When markers close off both slots from different sides, it passes behind
+ * a standing marker, while the carried one still keeps clear.
+ *
+ * The latest plans are remembered, because a crowded one takes a while and a
+ * preset that is drawn without a mounted tree asks again on every frame.
+ */
+export function getCarryPath(options: Options): CarryPath {
+  const key = JSON.stringify(options);
+  const known = CACHE.get(key);
+  if (known) {
+    return known;
+  }
+  const oldest = CACHE.keys().next();
+  if (CACHE.size >= CACHE_LIMIT && !oldest.done) {
+    CACHE.delete(oldest.value);
+  }
+  const planned = _planCarryPath(options);
+  CACHE.set(key, planned);
+  return planned;
 }

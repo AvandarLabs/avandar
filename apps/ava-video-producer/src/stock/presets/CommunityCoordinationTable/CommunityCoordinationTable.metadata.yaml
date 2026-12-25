@@ -27,9 +27,10 @@ creativeDirection:
     map, the authored community requests and every team marker at its first place, with
     both people at the near edge. The community representative taps one request card,
     and its key and place light up once. A handler with a long planning rod lifts one
-    marker from a shared place and carries it past the others, without touching them,
-    to a spot kept free for it. The row of that team names no place until the marker
-    lands. On the frame it lands the marker, the row and the header change together.
+    marker from a shared place and carries it around the other markers and places to a
+    spot kept free for it. The rod holds the marker by its outer corner, so it crosses
+    no place unless places stand too close together. The row of that team names no place
+    until the marker lands. On the frame it lands the marker, the row and the header change together.
     Say that a request is still open only with its caption, never with a color, and
     hold the agreed plan without turning the whole map green. Use the shared opaque
     entrance and exit envelope.
@@ -116,8 +117,8 @@ motionBeats:
     description:
       id: motionAtlas.community-coordination-table.motionBeats.2
       message:
-        The handler carries the marker past the others while its row in the list keeps
-        the team and its service but names no place.
+        The handler carries the marker around the other markers and places while its
+        row in the list keeps the team and its service but names no place.
   - startFrame: 105
     endFrame: 115
     description:

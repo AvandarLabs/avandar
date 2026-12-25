@@ -1,5 +1,8 @@
 import { ROD_FOOT_RANGE } from "../coordinationPlan/coordinationPlan.constants";
-import { getRodFromMarker } from "../coordinationPlan/getRodFromMarker";
+import {
+  getRodFromMarker,
+  type HeldRod,
+} from "../coordinationPlan/getRodFromMarker";
 import { CUE } from "./coordinationCues.constants";
 import { getMixedPoint } from "./getMixedPoint";
 import type {
@@ -39,15 +42,51 @@ function _getSideStep({
 }
 
 /**
- * Finds the pose of the handler, who stays at the near edge. The hand is under
- * the marker for as long as the rod holds it, and next to its lane otherwise.
+ * Finds how far a rod is out. It grows out of the fist along the line it is
+ * held on, first up to the bend and then along the arm, so it never sweeps
+ * over anything that the whole rod keeps clear of.
+ */
+function _getExtendedRod({
+  held: { hand, bend, contact },
+  share,
+}: Readonly<{
+  held: HeldRod;
+
+  /** From 0 for a rod at rest to 1 for one that touches the marker. */
+  share: number;
+}>): HeldRod {
+  const upright = Math.hypot(bend.x - hand.x, bend.y - hand.y);
+  const arm = Math.hypot(contact.x - bend.x, contact.y - bend.y);
+  const length = RESTING_LENGTH + (upright + arm - RESTING_LENGTH) * share;
+  const reached = getMixedPoint({
+    from: hand,
+    to: bend,
+    share: Math.min(1, length / upright),
+  });
+  return {
+    hand,
+    bend: reached,
+    contact:
+      length <= upright
+        ? reached
+        : getMixedPoint({
+            from: bend,
+            to: contact,
+            share: Math.min(1, (length - upright) / (arm || 1)),
+          }),
+  };
+}
+
+/**
+ * Finds the pose of the handler, who stays at the near edge. The hand keeps
+ * its place beside the marker for as long as the rod holds it, and waits next
+ * to that place otherwise.
  */
 export function getHandlerPose({
   plan: { carryPath, grip },
   marker,
   getProgress,
 }: Options): PersonPose {
-  const held = getRodFromMarker({ marker, grip });
   const [start, end] = [carryPath[0], carryPath[carryPath.length - 1]].map(
     (slot) => {
       return getRodFromMarker({ marker: slot, grip }).hand.x;
@@ -58,30 +97,24 @@ export function getHandlerPose({
       (1 - getProgress(CUE.walkIn, CUE.standBy)) +
     _getSideStep({ lane: end, distance: STEP_ASIDE }) *
       getProgress(CUE.rodDown, CUE.rest);
-  const raised =
-    getProgress(CUE.standBy, CUE.rodUp) - getProgress(CUE.release, CUE.rodDown);
-  const closed =
-    getProgress(CUE.rodUp, CUE.hold) - getProgress(CUE.contact, CUE.release);
-  const length = Math.hypot(held.tip.x - held.hand.x, held.tip.y - held.hand.y);
-  const resting = RESTING_LENGTH / length;
-  const tip = getMixedPoint({
-    from: held.hand,
-    to: held.tip,
-    share: resting + (1 - resting) * raised,
+  const { hand, bend, contact } = _getExtendedRod({
+    held: getRodFromMarker({ marker, grip }),
+    share:
+      getProgress(CUE.standBy, CUE.hold) -
+      getProgress(CUE.contact, CUE.rodDown),
   });
-  const contact = {
-    x: tip.x + (held.contact.x - held.tip.x) * closed,
-    y: tip.y + (held.contact.y - held.tip.y) * closed,
-  };
-  const [hand, movedTip, movedContact] = [held.hand, tip, contact].map(
+  const [movedHand, movedBend, movedContact] = [hand, bend, contact].map(
     ({ x, y }) => {
       return { x: x + aside, y };
     },
   );
   return {
-    shoulder: { x: hand.x + SHOULDER.right, y: hand.y + SHOULDER.down },
-    hand,
-    tip: movedTip,
+    shoulder: {
+      x: movedHand.x + SHOULDER.right,
+      y: movedHand.y + SHOULDER.down,
+    },
+    hand: movedHand,
+    bend: movedBend,
     contact: movedContact,
   };
 }

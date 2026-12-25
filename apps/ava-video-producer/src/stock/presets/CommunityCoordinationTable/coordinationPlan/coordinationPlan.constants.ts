@@ -34,8 +34,11 @@ export const ROD_TIP_RADIUS = 2;
 /** The height at which the people hold their planning rods. */
 export const ROD_FOOT_Y = 475;
 
-/** How far left and right the handler can stand with the rod. */
+/**
+ * How far left and right the handler can hold the foot of the rod. The left
+ * end leaves room for the representative, and the right end for the last row.
+ */
 export const ROD_FOOT_RANGE: Readonly<{ left: number; right: number }> = {
   left: 360,
-  right: 592,
+  right: 597,
 };

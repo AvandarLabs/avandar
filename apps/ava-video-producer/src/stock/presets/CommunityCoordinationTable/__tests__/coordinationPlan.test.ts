@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
+import { CUE } from "../coordinationMotion/coordinationCues.constants";
+import { getHandlerPose } from "../coordinationMotion/getHandlerPose";
 import { getCoordinationPlan } from "../coordinationPlan/getCoordinationPlan";
-import { COORDINATION_INPUTS } from "./coordinationStage";
+import { COORDINATION_INPUTS, getCoordinationInput } from "./coordinationStage";
 import {
   getMove,
   getOthers,
@@ -218,4 +220,22 @@ test("the same places and teams always give the same plan", () => {
       input.places.some(propEq("id", getMove(input).team.agreedPlaceId)),
     );
   });
+});
+
+test("a straight rod reaches the marker on a curve that ends over its target", () => {
+  const plan = getCoordinationPlan(getCoordinationInput("default"));
+  const { contact } = plan.grip;
+  const [marker] = plan.carryPath;
+  const pose = getHandlerPose({
+    plan: { ...plan, grip: { contact, bend: contact, lean: 0 } },
+    marker,
+    getProgress: (from) => {
+      return from < CUE.lift ? 1 + 1e-9 : 0;
+    },
+  });
+  const distance = Math.hypot(
+    pose.contact.x - marker.x - contact.x,
+    pose.contact.y - marker.y - contact.y,
+  );
+  assert.ok(distance < 0.001, `the end is ${distance} away`);
 });

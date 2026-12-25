@@ -4,7 +4,7 @@ import { ROD_TIP_RADIUS } from "../coordinationPlan/coordinationPlan.constants";
 import type { PersonPose } from "../coordinationMotion/coordinationPose.types";
 import type { ReactNode } from "react";
 
-type Props = Pick<PersonPose, "hand" | "tip" | "contact"> & {
+type Props = Pick<PersonPose, "hand" | "bend" | "contact"> & {
   /** Who holds it, which names its parts. */
   part: "community" | "team";
   color: string;
@@ -17,14 +17,14 @@ const FIST_RADIUS = 2.5;
 /** A long, thin planning rod in a fist, with a round grip at its far end. */
 export function PlanningRod({
   hand,
-  tip,
+  bend,
   contact,
   part,
   color,
   strokeWidth,
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
-  const [start, ...joints] = [hand, tip, contact].map(({ x, y }) => {
+  const [start, ...joints] = [hand, bend, contact].map(({ x, y }) => {
     return `${x} ${y}`;
   });
   return (
