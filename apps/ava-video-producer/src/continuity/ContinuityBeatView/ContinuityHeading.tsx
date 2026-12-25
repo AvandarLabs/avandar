@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Motion } from "../../motion";
 import { StageTheme } from "../../scenes/StageTheme/StageTheme";
 import { useVideoMotion } from "../../videoTheme/useVideoMotion";
@@ -5,6 +6,7 @@ import {
   useVideoProps,
   useVideoTokens,
 } from "../../videoTheme/videoThemeHelpers";
+import { getSettledHeadingScale } from "../ContinuityThesis/thesisLayout/getSettledHeadingScale";
 import css from "./ContinuityBeatView.module.css";
 import { getTitleAppearFrame } from "./getTitleAppearFrame";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
@@ -29,7 +31,7 @@ function useHeadingStyle({
 }: Readonly<{
   frame: number;
   appearAt: number;
-  /** The title already stood there before this beat. */
+  /** The title stands there from the first frame on. */
   isHeld: boolean;
   titleClearAt?: number;
 }>): CSSProperties {
@@ -59,6 +61,46 @@ function useHeadingStyle({
   return { ...entrance, opacity: Number(entrance.opacity) * (1 - cleared) };
 }
 
+/**
+ * The share of its size a title is drawn at. The title of a settled statement
+ * ends above the statement, however long it is. Every other title keeps its
+ * size.
+ */
+function useHeadingScale(beat: ContinuityBeat): number {
+  const { text, layout } = useVideoTokens();
+  const { inset } = useVideoProps({ name: "Thesis", props: {} });
+  const { gap } = useVideoProps({ name: "Subtitle", props: {} });
+  const { content, title, subtitle } = beat;
+  const isSettled = content.kind === "thesis" && Boolean(content.settled);
+  return useMemo(() => {
+    return isSettled
+      ? getSettledHeadingScale({
+          beat: { title, subtitle },
+          stage: text.stage,
+          inset: layout.stage.headingInset,
+          gap,
+          statementTop: inset.top,
+        })
+      : 1;
+  }, [isSettled, title, subtitle, text, layout, gap, inset]);
+}
+
+/** A role in a smaller size, with words that may break to stay on the stage. */
+function _getShrunkStageStyle({
+  role,
+  scale,
+}: Readonly<{
+  role: ReturnType<typeof useVideoTokens>["text"]["stage"]["heading"];
+  scale: number;
+}>): CSSProperties {
+  const fontSize = role.fontSize * scale;
+  return {
+    ...StageTheme.getStageTextStyle({ role, sizePx: fontSize }),
+    fontSize,
+    overflowWrap: "anywhere",
+  };
+}
+
 function _getOptionalStageStyle(
   role: ReturnType<typeof useVideoTokens>["text"]["stage"]["heading"],
 ): CSSProperties | undefined {
@@ -73,16 +115,24 @@ export function ContinuityHeading({
   titleClearAt,
 }: Readonly<Props>): ReactNode {
   const { stage } = useVideoTokens().text;
+  const scale = useHeadingScale(beat);
   const style = useHeadingStyle({
     frame,
     appearAt: getTitleAppearFrame(beat),
-    isHeld: beat.transition.title === "held",
+    isHeld:
+      beat.transition.title === "held" ||
+      (beat.content.kind === "thesis" && Boolean(beat.content.settled)),
     titleClearAt,
   });
+  const getStyle = (role: typeof stage.heading) => {
+    return scale === 1
+      ? _getOptionalStageStyle(role)
+      : _getShrunkStageStyle({ role, scale });
+  };
   return (
     <header className={css.continuityBeatViewHeading} style={style}>
-      <h1 style={_getOptionalStageStyle(stage.heading)}>{beat.title}</h1>
-      <p style={_getOptionalStageStyle(stage.subtitle)}>{beat.subtitle}</p>
+      <h1 style={getStyle(stage.heading)}>{beat.title}</h1>
+      <p style={getStyle(stage.subtitle)}>{beat.subtitle}</p>
     </header>
   );
 }

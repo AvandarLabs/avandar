@@ -702,8 +702,8 @@
   title: A restrained teaching underline
   category: compositing
   description:
-    Underline one takeaway with a fixed seed and frame-driven progress. Keep the rest of
-    the typography still.
+    A short statement stands still to be read. Then one hand-drawn line runs under its
+    takeaway, and nothing else moves.
   frames: 402
   path: explainers/study-teaching-underline
   family: vocabulary
@@ -718,19 +718,33 @@
     - reading pause
     - workload fit
   creativeDirection:
-    Present two short thesis cards about fitting infrastructure to the work,
-    emphasizing one takeaway phrase on each with a deterministic drawn underline. Give each card
-    seven seconds and connect them with an 18-frame dissolve while the supporting typography remains
-    still. Keep the gesture quiet and editorial so the viewer reads the argument before dwelling on
-    its emphasized conclusion.
+    Present two short statements about fitting infrastructure to the work, each with one
+    takeaway in the largest type. Show every word from the first frame and give the viewer about
+    three seconds to read. Then draw a single line under the takeaway from left to right in 21
+    frames, as thick as the letters' strokes and clear of the letters that hang low, and hold it.
+    Give each statement seven seconds. In the 18-frame dissolve between them, let the old words
+    and their line leave together, keep the stage empty for five frames, and only then bring in
+    the new words, so that two statements are never read at once.
   avoid: Several phrases compete for emphasis, or the underline would be mistaken for an interactive link.
   controls:
     - path: beats[].content.emphasis
       label: Takeaway phrase
-      description: Choose the single phrase to receive the underline.
+      description: Choose the single phrase to receive the underline. A phrase of several rows gets a line under each, one after the other.
     - path: beats[].content.lines
       label: Supporting statement
       description: Keep the supporting lines readable and factually bounded.
+    - path: beats[].content.leads
+      label: Largest text
+      description: Set it to emphasis to give the takeaway the largest type. Without it the supporting lines are larger.
+    - path: beats[].content.settled
+      label: Whole from the start
+      description: Show the title and every word from the first frame of the statement. Without it the lines enter one after another.
+    - path: beats[].content.underline
+      label: Drawing length
+      description: Set drawFrames to the number of frames the line takes at normal tempo. It always starts on frame 95 of the statement, and has to be finished well before the statement leaves.
+    - path: beats[].transition.ink
+      label: Change of words
+      description: Set the parts of the overlap by which the old words are gone and after which the new ones appear.
     - path: beats[].duration
       label: Reading hold
       description: Allow time to read the statement after the emphasis resolves.

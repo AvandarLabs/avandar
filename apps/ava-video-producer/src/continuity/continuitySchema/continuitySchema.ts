@@ -20,6 +20,7 @@ import {
   stockPresentationSchema,
   validateBeatPresentation,
 } from "./stockPresentationSchema";
+import { thesisSchema, validateBeatThesis } from "./thesisSchema";
 import { validateBeatCamera } from "./validateBeatCamera";
 import { validateBeatClock } from "./validateBeatClock";
 import { validateBeatDiagrams } from "./validateBeatDiagrams";
@@ -181,11 +182,6 @@ const compositeBeatSchema = z.strictObject({
   source: anchorSchema,
   effect: z.enum(["signal", "bracket", "focus"]),
 });
-const thesis = z.strictObject({
-  kind: z.literal("thesis"),
-  lines: z.array(copy).min(2).max(4),
-  emphasis: copy,
-});
 /**
  * The object a beat shares with its neighbours. The optional frame counts time
  * it against its beat and overlaps rather than the film, so they keep their
@@ -244,7 +240,7 @@ export const continuityBeatSchema = z.strictObject({
     stockBeatSchema,
     product,
     compositeBeatSchema,
-    thesis,
+    thesisSchema,
   ]),
   token: tokenSchema.optional(),
 });
@@ -283,6 +279,7 @@ function _validateBeatTimeline({
         issue,
       };
       validateBeatTitle(presentation);
+      validateBeatThesis(presentation);
       validateBeatToken(presentation);
       validateBodyTransition({
         ...presentation,
