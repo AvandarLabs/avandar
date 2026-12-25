@@ -132,11 +132,20 @@ test("everything painted is on the stage", () => {
   });
 });
 
+/** Every frame on which the operator is on the way. */
+const WORKING = Array.from({ length: 89 }, (_, index) => {
+  return 24 + index;
+});
+
 test("the operator passes no word on the way", () => {
   const crowded = _makeLongest({ input: dense, letter: "@" });
   paintThemes.forEach((themeName) => {
     [usual, allRepaired, crowded].forEach((input) => {
-      [14, 34.5, 41, 51, 88, 97, 110, 150].forEach((frame) => {
+      const frames =
+        themeName === "classic"
+          ? WORKING
+          : [14, 34.5, 41, 51, 88, 97, 110, 150];
+      frames.forEach((frame) => {
         const markup = drawMaterial({ frame, input, themeName });
         const ink = getPaintedInkFromMarkup(markup);
         const words = getWordsFromMarkup(markup);

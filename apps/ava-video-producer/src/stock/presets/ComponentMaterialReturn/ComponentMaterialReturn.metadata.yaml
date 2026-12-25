@@ -6,8 +6,8 @@ description:
   message:
     An operator takes a returned device apart, one numbered part after another. Each part
     keeps its number and mass on its way to the new device, recycling or residue, and
-    parts for repair stop at a repair stand first. The mass of every zone grows as parts
-    land, and all masses add up once the new device is closed.
+    parts for repair stop at a repair stand first. The mass of every destination grows as
+    parts land, and all masses add up once the new device is closed.
 category:
   id: motionAtlas.component-material-return.category
   message: Exploded assembly and material destinations

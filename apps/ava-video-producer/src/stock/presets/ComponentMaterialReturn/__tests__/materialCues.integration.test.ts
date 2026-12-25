@@ -174,7 +174,7 @@ test("each zone counts a part from its own contact on", () => {
   };
   assert.deepEqual(list(31), [undefined, undefined, undefined]);
   assert.deepEqual(list(44), ["4 kg", undefined, undefined]);
-  assert.deepEqual(list(55.75), ["4 kg", undefined, undefined]);
+  assert.deepEqual(list(55.25), ["4 kg", undefined, undefined]);
   assert.deepEqual(list(56), ["6 kg", undefined, undefined]);
   assert.deepEqual(list(71), ["6 kg", "3 kg", undefined]);
   assert.deepEqual(list(84), ["6 kg", "3 kg", "1 kg"]);
@@ -271,7 +271,13 @@ test("the parts in each zone add up to its mass at f116 and f150", () => {
   const expected = [
     { input: usual, output: ["1", "2", "5"], totals: ["8 kg", "3 kg", "1 kg"] },
     { input: changed, output: ["2"], totals: ["2 kg", "3 kg", "5 kg"] },
-    { input: allResidue, output: [], totals: undefined },
+    {
+      input: allResidue,
+      output: [],
+      totals: ["0", "0", "16.5"].map((mass) => {
+        return `${mass} ${allResidue.copy.unit}`;
+      }),
+    },
   ];
   expected.forEach(({ input, output, totals }) => {
     [116, 150].forEach((frame) => {
@@ -288,7 +294,7 @@ test("the parts in each zone add up to its mass at f116 and f150", () => {
       );
       ["assembled", "recycle", "residue"].forEach((zone, index) => {
         const total = _getTotal({ frame, input, zone });
-        assert.ok(!totals || total === totals[index], `${zone} ${total}`);
+        assert.equal(total, totals[index], zone);
       });
     });
   });

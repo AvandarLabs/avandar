@@ -1,5 +1,7 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { BENCH } from "./getMaterialBoardFromInput";
+import { getPointOnRoute } from "./getPointOnRoute";
+import { getCarriedRoute, getEmptyRoute } from "./getRoutesOverBench";
 import { MATERIAL_CUES } from "./materialCues.constants";
 import type {
   MaterialBoard,
@@ -25,43 +27,13 @@ const RESTING_HAND_Y = 132.75;
 /** The most frames the operator takes to step back after the last part. */
 const RETREAT = 10;
 
-function _getLength([from, to]: readonly Point[]): number {
-  return Math.hypot(to.x - from.x, to.y - from.y);
-}
-
-/** The point at a share of a route's length. */
-function _getPointOnRoute({
-  route,
-  progress,
-}: Readonly<{ route: readonly Point[]; progress: number }>): Point {
-  const lengths = route.slice(1).map((point, index) => {
-    return _getLength([route[index], point]);
-  });
-  const total = lengths.reduce((sum, length) => {
-    return sum + length;
-  }, 0);
-  const { point } = lengths.reduce<{ left: number; point: Point }>(
-    ({ left, point: reached }, length, index) => {
-      const [from, to] = [route[index], route[index + 1]];
-      const share = length > 0 ? Math.min(1, left / length) : 1;
-      return left > 0
-        ? {
-            left: left - length,
-            point: {
-              x: from.x + (to.x - from.x) * share,
-              y: from.y + (to.y - from.y) * share,
-            },
-          }
-        : { left, point: reached };
-    },
-    { left: progress * total, point: route[0] },
-  );
-  return progress >= 1 ? route[route.length - 1] : point;
-}
-
-/** Up to the lane, along it, and down again. */
-function _getRouteOverBench([from, to]: readonly Point[]): Point[] {
-  return [from, { x: from.x, y: BENCH.lane }, { x: to.x, y: BENCH.lane }, to];
+/**
+ * The pace of the empty hand, in every theme. It often has a few frames for
+ * the length of the bench, and a curve that rushes in its middle would show
+ * the operator on one side and then on the other.
+ */
+function _keepPace(progress: number): number {
+  return progress;
 }
 
 /** Where something is that travels the legs of a trip one after another. */
@@ -82,7 +54,7 @@ function _getPointOnTrip({
       .at(-1) ?? legs[0];
   const { from, to, route } = leg;
   const progress = getSteadyProgress({ frame, from, to, easing });
-  return _getPointOnRoute({ route, progress });
+  return getPointOnRoute({ route, progress });
 }
 
 /** The way of one part: up, through the cradle if it is repaired, and down. */
@@ -107,17 +79,17 @@ function _getPartLegs({
         {
           from: lift,
           to: rest.from,
-          route: _getRouteOverBench([lifted, cradle]),
+          route: getCarriedRoute([lifted, cradle]),
         },
         {
           from: rest.to,
           to: land,
-          route: _getRouteOverBench([cradle, target]),
+          route: getCarriedRoute([cradle, target]),
         },
       ]
     : [
         start,
-        { from: lift, to: land, route: _getRouteOverBench([lifted, target]) },
+        { from: lift, to: land, route: getCarriedRoute([lifted, target]) },
       ];
 }
 
@@ -141,7 +113,7 @@ function _getHandLegs({
       return {
         from: index > 0 ? moves[index - 1].release : MATERIAL_CUES.approach,
         to: grip,
-        route: _getRouteOverBench([
+        route: getEmptyRoute([
           index > 0 ? getGrip(places[index - 1].target) : resting,
           getGrip(places[index].source),
         ]),
@@ -150,7 +122,7 @@ function _getHandLegs({
     {
       from: last.release,
       to: Math.min(MATERIAL_CUES.close, last.release + RETREAT),
-      route: _getRouteOverBench([
+      route: getEmptyRoute([
         getGrip(places[places.length - 1].target),
         resting,
       ]),
@@ -163,7 +135,7 @@ type GetMaterialSceneFromFrameOptions = {
   board: MaterialBoard;
   moves: readonly MaterialMove[];
   places: readonly MaterialPlace[];
-  /** The theme's curve, followed only where it makes headway. */
+  /** The theme's curve for parts, followed only where it makes headway. */
   easing: (progress: number) => number;
 };
 
@@ -198,7 +170,7 @@ export function getMaterialSceneFromFrame({
       : _getPointOnTrip({
           frame,
           legs: _getHandLegs({ board, moves, places }),
-          easing,
+          easing: _keepPace,
         }),
   };
 }

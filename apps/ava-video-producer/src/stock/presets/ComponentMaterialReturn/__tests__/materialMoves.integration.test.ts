@@ -11,7 +11,7 @@ import {
 import type { Input } from "../ComponentMaterialReturn.schema";
 import type { DrawnPart } from "./materialStage";
 
-const { allRepaired } = MATERIAL_INPUTS;
+const { allRecycled, allRepaired, allResidue, dense } = MATERIAL_INPUTS;
 /** The themes with the heaviest lines and the most unusual curves. */
 const MOVE_THEMES = [
   "classic",
@@ -116,6 +116,20 @@ test("a dense part never crosses more than a short stretch in two frames", () =>
     [source, target].forEach((end) => {
       assert.ok(Math.abs(inCradle.left - end.left) <= 125, `${index + 1}`);
     });
+  });
+});
+
+test("a dense part goes no farther than the zones lie apart", () => {
+  [
+    { input: dense, longest: 150 },
+    { input: allResidue, longest: 120 },
+    { input: allRecycled, longest: 240 },
+  ].forEach(({ input, longest }) => {
+    const [first, last] = _listStates({ frames: [24, 150], input });
+    const ways = first.parts.map(({ left }, index) => {
+      return Math.abs(last.parts[index].left - left);
+    });
+    assert.ok(Math.max(...ways) <= longest + 0.01, `${longest}: ${ways}`);
   });
 });
 

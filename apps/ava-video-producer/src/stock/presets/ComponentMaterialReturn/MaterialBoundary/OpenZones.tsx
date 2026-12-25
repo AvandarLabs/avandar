@@ -8,7 +8,7 @@ type Props = { board: MaterialBoard; stroke: string; strokeWidth: number };
 
 /** The second line of the rail under parts from outside. */
 const RAIL = 5;
-const ZONES = ["residue", "recycle", "assembled", "replacement"] as const;
+const ZONES = ["recycle", "residue", "assembled", "replacement"] as const;
 
 /** A floor for the output, a double one for the rail, and walls for a bin. */
 function _getZonePath({
@@ -32,7 +32,7 @@ export function OpenZones({ board, ...line }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const { middles, halfZone } = board;
   const [left, right] = [
-    middles.residue - halfZone,
+    middles.recycle - halfZone,
     middles.replacement + halfZone,
   ];
   return (

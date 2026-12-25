@@ -1,11 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { getMaterialItemsFromInput } from "./getMaterialItemsFromInput";
-import { getMaterialMovesFromInput } from "./getMaterialMovesFromInput";
 import type { Input } from "./ComponentMaterialReturn.schema";
-import type {
-  MaterialDestination,
-  MaterialMove,
-} from "./getMaterialMovesFromInput";
+import type { MaterialDestination } from "./getMaterialItemsFromInput";
 
 /** A point on the stage. */
 export type Point = { x: number; y: number };
@@ -57,8 +53,8 @@ const ROOMY: MaterialBoard = {
   halfZone: 65,
   wordWidth: 144,
   middles: {
-    residue: 146,
-    recycle: 296,
+    recycle: 146,
+    residue: 296,
     returned: 446,
     cradle: 555,
     assembled: 664,
@@ -75,8 +71,8 @@ const COMPACT: MaterialBoard = {
   halfZone: 49,
   wordWidth: 116,
   middles: {
-    residue: 225,
-    recycle: 345,
+    recycle: 225,
+    residue: 345,
     returned: 465,
     cradle: 536,
     assembled: 615,
@@ -88,25 +84,25 @@ const MOST_ROOMY_PARTS = 4;
 
 /** The parts that end in one zone. */
 function _countLanded({
-  moves,
+  items,
   zone,
 }: Readonly<{
-  moves: readonly MaterialMove[];
+  items: ReadonlyArray<{ destination: MaterialDestination }>;
   zone: MaterialDestination;
 }>): number {
-  return moves.filter(propEq("destination", zone)).length;
+  return items.filter(propEq("destination", zone)).length;
 }
 
 /** The arrangement of the bench that suits an input. */
 export function getMaterialBoardFromInput(
   input: Readonly<Input>,
 ): MaterialBoard {
-  const moves = getMaterialMovesFromInput(input);
+  const items = getMaterialItemsFromInput(input);
   const most = Math.max(
     input.parts.length,
     input.replacementInputs.length,
     ...(["assembled", "recycle", "residue"] as const).map((zone) => {
-      return _countLanded({ moves, zone });
+      return _countLanded({ items, zone });
     }),
   );
   return most > MOST_ROOMY_PARTS ? COMPACT : ROOMY;
@@ -154,11 +150,10 @@ export function getMaterialPlaces({
   board,
   input,
 }: Readonly<{ board: MaterialBoard; input: Input }>): MaterialPlace[] {
-  const moves = getMaterialMovesFromInput(input);
-  return getMaterialItemsFromInput(input).map(({ origin }, index) => {
+  const items = getMaterialItemsFromInput(input);
+  return items.map(({ origin, destination: zone }, index) => {
     const isReturned = origin === "returned";
-    const zone = moves[index].destination;
-    const position = _countLanded({ moves: moves.slice(0, index), zone });
+    const position = _countLanded({ items: items.slice(0, index), zone });
     return {
       source: _getSource({
         board,

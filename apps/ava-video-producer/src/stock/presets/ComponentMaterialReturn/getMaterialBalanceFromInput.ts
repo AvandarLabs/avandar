@@ -3,10 +3,8 @@ import { getMaterialMovesFromInput } from "./getMaterialMovesFromInput";
 import { MATERIAL_CUES } from "./materialCues.constants";
 import type { Input } from "./ComponentMaterialReturn.schema";
 import type { MaterialZoneName } from "./getMaterialBoardFromInput";
-import type {
-  MaterialDestination,
-  MaterialMove,
-} from "./getMaterialMovesFromInput";
+import type { MaterialDestination } from "./getMaterialItemsFromInput";
+import type { MaterialMove } from "./getMaterialMovesFromInput";
 
 /** The mass of each zone once everything is in its place. */
 type MaterialBalance = Record<MaterialZoneName, number>;

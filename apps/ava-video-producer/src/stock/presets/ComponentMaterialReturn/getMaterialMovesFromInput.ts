@@ -1,10 +1,16 @@
 import { Motion } from "../../../motion";
+import {
+  BENCH,
+  getMaterialBoardFromInput,
+  getMaterialPlaces,
+} from "./getMaterialBoardFromInput";
 import { getMaterialItemsFromInput } from "./getMaterialItemsFromInput";
+import { getRouteLength } from "./getPointOnRoute";
+import { getCarriedRoute, getEmptyRoute } from "./getRoutesOverBench";
 import { MATERIAL_CUES } from "./materialCues.constants";
 import type { Input } from "./ComponentMaterialReturn.schema";
-
-/** The places a part may end in. */
-export type MaterialDestination = "assembled" | "recycle" | "residue";
+import type { MaterialPlace } from "./getMaterialBoardFromInput";
+import type { MaterialDestination } from "./getMaterialItemsFromInput";
 
 /** The frames on which one part is handled, and where it goes. */
 export type MaterialMove = {
@@ -49,7 +55,7 @@ const PART_SLOT: { short: Slot; usual: Slot; longest: number } = {
     lift: 2,
     rest: 5,
     leave: 7,
-    landFromRest: 11,
+    landFromRest: 10.5,
     land: 9.5,
   },
   longest: 18,
@@ -92,26 +98,12 @@ function _getSlot({
   };
 }
 
-/** Where each route ends. */
-const DESTINATIONS = {
-  reuse: "assembled",
-  repair: "assembled",
-  replacement: "assembled",
-  recycle: "recycle",
-  residue: "residue",
-} as const;
-
-/**
- * When each part is handled, one after another, the returned ones first. Read
- * by everything that moves or that answers a contact.
- */
-export function getMaterialMovesFromInput(
-  input: Readonly<Input>,
-): MaterialMove[] {
-  const numOutside = input.replacementInputs.length;
-  const slots = [
+/** The frames of every slot, the returned parts first. */
+function _getSlots({ parts, replacementInputs }: Readonly<Input>): Slot[] {
+  const numOutside = replacementInputs.length;
+  return [
     ..._getSlotLengths({
-      count: input.parts.length,
+      count: parts.length,
       budget: numOutside > 0 ? PART_BUDGET.beforeOutside : PART_BUDGET.alone,
       longest: PART_SLOT.longest,
     }).map((frames) => {
@@ -125,17 +117,74 @@ export function getMaterialMovesFromInput(
       return _getSlot({ frames, slots: OUTSIDE_SLOT });
     }),
   ];
-  return getMaterialItemsFromInput(input).map(({ route, massKg }, index) => {
+}
+
+/**
+ * How much faster a part is in the middle of its way than on average, for it
+ * follows the theme's curve. The empty hand keeps one pace.
+ */
+const PEAK = 1.7;
+
+/**
+ * When a part lands in a bin if the way there and the way on to the next part
+ * are to be equally fast. The bins stand at one end of the bench, and the
+ * parts from outside at the other.
+ */
+function _getLandingInBin({
+  lift,
+  nextGrip,
+  place: { source, target },
+  nextPlace,
+}: Readonly<{
+  lift: number;
+  nextGrip: number;
+  place: MaterialPlace;
+  nextPlace: MaterialPlace;
+}>): number {
+  const lifted = { x: source.x, y: BENCH.lane };
+  const there = PEAK * getRouteLength(getCarriedRoute([lifted, target]));
+  const onward = getRouteLength(getEmptyRoute([target, nextPlace.source]));
+  const share = there / (there + onward);
+  return lift + (nextGrip - HOLD - lift) * share;
+}
+
+/**
+ * When each part is handled, one after another, the returned ones first. Read
+ * by everything that moves or that answers a contact.
+ */
+export function getMaterialMovesFromInput(
+  input: Readonly<Input>,
+): MaterialMove[] {
+  const slots = _getSlots(input);
+  const board = getMaterialBoardFromInput(input);
+  const places = getMaterialPlaces({ board, input });
+  return getMaterialItemsFromInput(input).map((item, index) => {
+    const { route, destination, massKg } = item;
     const slot = slots[index];
     const grip = slots.slice(0, index).reduce<number>((frame, { frames }) => {
       return frame + frames;
     }, MATERIAL_CUES.route);
-    const land = grip + (route === "repair" ? slot.landFromRest : slot.land);
+    const lift = grip + slot.lift;
+    const latest = grip + (route === "repair" ? slot.landFromRest : slot.land);
+    const nextPlace = places[index + 1];
+    const isInBin = destination !== "assembled";
+    const land =
+      isInBin && nextPlace
+        ? Math.min(
+            latest,
+            _getLandingInBin({
+              lift,
+              nextGrip: grip + slot.frames,
+              place: places[index],
+              nextPlace,
+            }),
+          )
+        : latest;
     return {
-      destination: DESTINATIONS[route],
+      destination,
       massKg,
       grip,
-      lift: grip + slot.lift,
+      lift,
       rest:
         route === "repair"
           ? { from: grip + slot.rest, to: grip + slot.leave }
