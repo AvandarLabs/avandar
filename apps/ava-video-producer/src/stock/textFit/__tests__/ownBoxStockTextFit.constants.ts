@@ -66,7 +66,7 @@ export const REJECTED_FIXTURES: Partial<
   "boundary-regrouping-effect": [],
   "bounded-location-displacement": [],
   "carbon-storage-accounting": [],
-  "catchment-union-gaps": ["dense"],
+  "catchment-union-gaps": [],
   "chosen-service-access": [],
   "classroom-day-presence": ["dense", "horseshoe-dense", "hidden-impressions"],
   "cluster-epicurve-link": [],

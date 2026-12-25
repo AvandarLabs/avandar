@@ -25,13 +25,6 @@ type KeptRefusal = {
 const BOTH_STUDIO_THEMES = ["figtree-studio", "inter-studio"] as const;
 const KEPT_REFUSALS: readonly KeptRefusal[] = [
   {
-    preset: "catchment-union-gaps",
-    exampleId: "dense",
-    themeIds: BOTH_STUDIO_THEMES,
-    slotIds: ["households.11.index", "households.9.index"],
-    fieldPaths: ["input.households.11", "input.households.9"],
-  },
-  {
     preset: "pipeline-step-splice",
     exampleId: "whitespace",
     themeIds: BOTH_STUDIO_THEMES,

@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.catchment-union-gaps.description
   message:
-    Authored service catchments join into one footprint around a fixed set of
-    households. Overlap loses its duplicate shading while households outside every
-    catchment remain visible as gaps.
+    Service areas join into one common area around homes that never move. A home
+    inside two of them is counted once, and homes outside all of them are marked
+    as gaps.
 category:
   id: motionAtlas.catchment-union-gaps.category
   message: service footprint accounting
@@ -16,15 +16,19 @@ useWhen:
 prompt:
   id: motionAtlas.catchment-union-gaps.prompt
   message:
-    Draw the separate catchment outlines around stationary homes. Where catchments
-    overlap, peel away the second tint and fuse the outer boundary. Finish with covered
-    homes enclosed and uncovered homes ringed, alongside one unique covered share.
+    Draw the areas one after another, each in its own line, around numbered
+    homes that all look alike. On one home that lies in more than one area, let
+    every area answer around its single number. Then fill all areas with one
+    even shade inside one outer edge, mark the homes inside, mark the homes
+    outside in another shape, and end on inside, outside and total.
 creativeDirection:
   id: motionAtlas.catchment-union-gaps.creativeDirection
   message:
-    Draw the separate catchment outlines around stationary homes. Where catchments
-    overlap, peel away the second tint and fuse the outer boundary. Finish with covered
-    homes enclosed and uncovered homes ringed, alongside one unique covered share.
+    Draw the areas one after another, each in its own line, around numbered
+    homes that all look alike. On one home that lies in more than one area, let
+    every area answer around its single number. Then fill all areas with one
+    even shade inside one outer edge, mark the homes inside, mark the homes
+    outside in another shape, and end on inside, outside and total.
 intent:
   id: motionAtlas.catchment-union-gaps.intent
   message: Explain why overlapping service areas do not create additional people served.
@@ -83,19 +87,35 @@ aliases:
     message: coverage gap
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 39
     description:
       id: motionAtlas.catchment-union-gaps.beat.0
-      message: Show separate footprints and every stationary supplied household.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        Draw the areas one after another in their own lines around homes
+        that all look alike.
+  - startFrame: 40
+    endFrame: 55
     description:
       id: motionAtlas.catchment-union-gaps.beat.1
       message:
-        Remove duplicate tint and fuse the outer union boundary from frames 36 through
-        108.
-  - startFrame: 108
-    endFrame: 179
+        Let every area around one home answer in a ring on its single
+        number.
+  - startFrame: 56
+    endFrame: 71
     description:
       id: motionAtlas.catchment-union-gaps.beat.2
-      message: Hold unique covered share, uncovered rings and the complete denominator.
+      message:
+        Fill all areas with one even shade inside one outer edge.
+  - startFrame: 72
+    endFrame: 105
+    description:
+      id: motionAtlas.catchment-union-gaps.beat.3
+      message:
+        Mark the homes inside on the map and in the list, and then the homes
+        outside.
+  - startFrame: 106
+    endFrame: 179
+    description:
+      id: motionAtlas.catchment-union-gaps.beat.4
+      message:
+        Hold the homes inside, outside and in total through the shared fade.
