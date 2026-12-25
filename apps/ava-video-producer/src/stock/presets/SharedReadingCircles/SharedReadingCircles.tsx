@@ -1,53 +1,57 @@
+import { EmptyCircles } from "./EmptyCircles";
 import { ReadingBook } from "./ReadingBook/ReadingBook";
 import { ReadingHeadings } from "./ReadingHeadings";
 import { ReadingLearner } from "./ReadingLearner/ReadingLearner";
+import { ReadingRoster } from "./ReadingRoster";
 import { ReadingShelf } from "./ReadingShelf";
-import { SceneText } from "./SceneText";
-import { useSharedReadingCirclesPresentation } from "./useSharedReadingCirclesPresentation";
+import { ReadingTableLabels } from "./ReadingTableLabels";
+import { useReadingState } from "./useReadingState";
+import { useReadingType } from "./useReadingType";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SharedReadingCircles.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/**
- * Carries a conserved set of books into explicitly authored reading circles.
- */
-export function SharedReadingCircles(props: Readonly<Props>): ReactNode {
-  const presentation = useSharedReadingCirclesPresentation(props);
 
+/**
+ * A few books and many readers: every book goes from the shelf to one table,
+ * and all of its readers sit around that one copy.
+ */
+export function SharedReadingCircles({
+  frame,
+  accent,
+  input,
+}: Readonly<Props>): ReactNode {
+  const state = useReadingState({ frame, input });
+  const type = useReadingType(input);
+  const { tables } = state;
+  const shelf = input.startingShelf;
   return (
     <g>
-      <ReadingHeadings input={props.input} />
-      <ReadingShelf {...presentation} />
-      {props.input.readingGroups.map((group, groupIndex) => {
+      <ReadingHeadings {...{ input, type }} />
+      <ReadingRoster {...{ learners: input.learners, type }} />
+      <ReadingShelf {...{ accent, input, state }} />
+      <EmptyCircles {...{ accent, tables }} />
+      {tables.map((table, groupIndex) => {
         return (
-          <ReadingBook
-            key={group.bookId}
-            input={props.input}
-            groupIndex={groupIndex}
-            frame={props.frame}
-            accent={props.accent}
-          />
+          <g key={table.bookId}>
+            <ReadingBook {...{ accent, groupIndex, shelf, table }} />
+            <ReadingTableLabels
+              {...{ accent, groupIndex, input, table, type }}
+            />
+          </g>
         );
       })}
-      {props.input.learners.map((learner, index) => {
-        return (
-          <ReadingLearner
-            key={learner.id}
-            learner={learner}
-            index={index}
-            input={props.input}
-            frame={props.frame}
-            accent={props.accent}
-          />
-        );
+      {tables.flatMap(({ bookId, readers }) => {
+        return readers.map((reader) => {
+          return (
+            <ReadingLearner
+              key={reader.id}
+              {...{ accent, bookId, reader, shelf }}
+            />
+          );
+        });
       })}
-      <SceneText
-        text={props.input.caption}
-        fieldPath={["caption"]}
-        anchor="middle"
-        slot={[480, 580, 850, 14, 1]}
-      />
     </g>
   );
 }
