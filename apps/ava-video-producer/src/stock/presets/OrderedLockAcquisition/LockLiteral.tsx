@@ -17,31 +17,74 @@ type Props = {
     Pick<TextFitHint, "container" | "bounds">;
 };
 
-/** Measures exact data including visible whitespace at its painted baseline. */
+/** The largest letters that the longest ID has room for. */
+const MOST_SIZE = 12;
+/** The widest line of an ID, on a tray, on a tile and in the list. */
+const MOST_WIDTH = 176;
+
+/** A theme's letter spacing, as far as an ID of this length has room. */
+function _getSpacing({
+  letterSpacing,
+  numLetters,
+  fontSize,
+}: Readonly<{
+  letterSpacing: number | undefined;
+  numLetters: number;
+  fontSize: number;
+}>): number | undefined {
+  // No letter is wider than the type size.
+  const free = MOST_WIDTH / fontSize / Math.max(1, numLetters) - 1;
+  return letterSpacing && Math.min(letterSpacing, Math.max(0, free));
+}
+
+/**
+ * An exact ID including visible whitespace, measured at its painted baseline.
+ * It is set at the theme's data size, as far as there is room for it.
+ */
 export function LockLiteral({
   value,
   x,
   y,
   color,
-  fit,
+  fit: { container, bounds, ...source },
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const theme = GraphicThemeHooks.useGraphicTheme();
-  const { slotId, fieldPath, container, bounds } = fit;
-  const slot = getLiteralDataTextSlot({
+  const themed = getLiteralDataTextSlot({
+    ...source,
     theme,
     item: "ordered-lock-acquisition",
-    slotId,
-    fieldPath,
     text: value,
     x,
     y,
     width: bounds?.width ?? STOCK_TEXT_CANVAS.width,
     availableBounds: bounds,
   });
+  const fontSize = Math.min(themed.fontSize, MOST_SIZE);
+  const letterSpacing = _getSpacing({
+    letterSpacing: themed.role.letterSpacing,
+    numLetters: value.length,
+    fontSize,
+  });
+  const role = { ...themed.role, fontSize, letterSpacing };
+  const slot = { ...themed, fontSize, role };
   const measured = measureSlotForPaint({
     collector,
     slot: container ? withContainer({ slot, container }) : slot,
   });
-  return <PaintedLiteralDataText fitted={measured} color={color} />;
+  const scale = fontSize / themed.fontSize;
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+   * Classic paints exact data at the theme's own size, whatever was measured,
+   * so its rows are scaled. Measured fonts are painted as measured. */
+  return measured?.profile === "classic" && scale < 1 ? (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <PaintedLiteralDataText
+        fitted={measured}
+        position={{ x: 0, y: 0 }}
+        color={color}
+      />
+    </g>
+  ) : (
+    <PaintedLiteralDataText fitted={measured} color={color} />
+  );
 }
