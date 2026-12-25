@@ -155,11 +155,7 @@ test("the two people never run into each other, or out of the picture", () => {
         assert.ok(isInside(learner, STAGE), where);
         assert.ok(isInside(companion, STAGE), where);
         assert.ok(companion.right < learner.left, `${where} apart`);
-        const hands = [
-          ...getMarkedInk({ ...shot, name: "data-locker-hand" }),
-          ...getMarkedInk({ ...shot, name: "data-locker-arm" }),
-        ];
-        hands.forEach((ink) => {
+        getMarkedInk({ ...shot, name: "data-locker-hand" }).forEach((ink) => {
           assert.ok(ink.left > companion.right, `${where} hand`);
         });
         getMarkedInk({ ...shot, name: "data-support-gesture" }).forEach(

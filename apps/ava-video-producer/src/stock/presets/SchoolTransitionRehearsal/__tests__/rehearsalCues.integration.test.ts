@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getArmCounts } from "../../../primitives/PersonGlyph/__tests__/getPeopleFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
+import { getArmsFromMarkup } from "./getArmsFromMarkup";
 import {
   REHEARSAL_INPUTS,
   REHEARSAL_NAMES,
@@ -115,6 +117,40 @@ test("the hand keeps the handle while the door swings, on one arm's length", () 
       const handle = _getHandle(shot);
       const reach = Math.hypot(handle.x - head.x, handle.y - head.y - NECK);
       assert.ok(reach <= ARM_LENGTH, `${where} ${reach}`);
+    });
+  });
+});
+
+test("both people have two arms on every quarter frame, however they are drawn", () => {
+  const themes = [...timingThemes, "avandar", "figtree-studio", "inter-studio"];
+  (["default", "changed"] as const).forEach((name) => {
+    const input = REHEARSAL_INPUTS[name];
+    themes.forEach((themeName) => {
+      getQuarterFrames({ from: 40, to: 116 }).forEach((frame) => {
+        const shot = { frame, input, themeName };
+        const markup = drawShot(shot);
+        const where = `${name} ${themeName} f${frame}`;
+        (["learner", "companion"] as const).forEach((who) => {
+          const { person, numLoose } = getArmsFromMarkup({ markup, who });
+          const total = person.ownArms.length + person.addedArms.length;
+          assert.deepEqual(
+            { total, numLoose, ...getArmCounts(person) },
+            { total: 2, numLoose: 0, clear: 2, apart: 2 },
+            `${where} ${who}`,
+          );
+        });
+        if (frame >= 52 && frame <= 65) {
+          const { person } = getArmsFromMarkup({ markup, who: "learner" });
+          const { x, y, scaleX } = person.place;
+          const hand = person.addedArms[0].at(-1)!;
+          const handle = _getHandle(shot);
+          const miss = Math.hypot(
+            x + hand.x * scaleX - handle.x,
+            y + hand.y * scaleX - handle.y,
+          );
+          assert.ok(miss <= 0.5, `${where} holds the handle`);
+        }
+      });
     });
   });
 });

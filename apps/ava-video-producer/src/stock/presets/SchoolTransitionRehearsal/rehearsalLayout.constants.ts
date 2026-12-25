@@ -62,8 +62,11 @@ export const PLACE_MIDDLES = [390, 730] as const;
 
 /** How far the door is open in the end, in degrees. */
 export const OPEN_ANGLE = 83;
-/** The handle, near the free edge of the shut door. */
-const HANDLE = { fromHinge: 100, y: 374 };
+/**
+ * The handle, near the free edge of the shut door. It is far enough under the
+ * shoulder that a hand which passes the body stays off both hanging arms.
+ */
+const HANDLE = { fromHinge: 100, y: 381 };
 
 /** How wide the door looks from the front at an angle. */
 export function getDoorWidth(angle: number): number {

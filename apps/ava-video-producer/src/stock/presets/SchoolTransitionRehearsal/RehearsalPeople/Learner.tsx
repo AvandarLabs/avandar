@@ -17,26 +17,29 @@ export function Learner({
   accent,
 }: Readonly<Props>): ReactNode {
   const shoulder = { x: learnerX, y: SHOULDER_Y };
-  const elbow = lockerHand && getElbow({ shoulder, hand: lockerHand });
-  // The hand passes the body on its way with the door.
+  const joints = lockerHand && [
+    shoulder,
+    getElbow({ shoulder, hand: lockerHand }),
+    lockerHand,
+  ];
+  // The hand passes the body on its way with the door, and again when it
+  // lets go. On the other side it takes the place of the other arm.
   const replacedArm =
-    elbow &&
+    joints &&
     getReplacedArm({
-      joints: [shoulder, elbow],
+      joints,
       size: PERSON_SIZE,
       side: "right",
     });
   return (
-    <g>
+    <g data-figure="learner">
       <RehearsalPerson
         who="learner"
         x={learnerX}
         color={accent}
         omittedArms={replacedArm}
       />
-      {lockerHand && elbow ? (
-        <LockerArm {...{ shoulder, elbow }} hand={lockerHand} color={accent} />
-      ) : undefined}
+      {joints ? <LockerArm joints={joints} color={accent} /> : undefined}
     </g>
   );
 }

@@ -17,7 +17,7 @@ export function Companion({
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useArmStroke();
   return (
-    <g>
+    <g data-figure="companion">
       <RehearsalPerson
         who="companion"
         x={companionX}

@@ -4,43 +4,30 @@ import { useArmStroke } from "./useArmStroke";
 import type { Point } from "../rehearsalLayout.constants";
 import type { ReactNode } from "react";
 
-type Props = { shoulder: Point; elbow: Point; hand: Point; color: string };
+type Props = {
+  /** The shoulder, the elbow and the hand. */
+  joints: readonly Point[];
+  color: string;
+};
 
-/** The learner's bent arm at the locker: the upper arm and then the forearm. */
-export function LockerArm({
-  shoulder,
-  elbow,
-  hand,
-  color,
-}: Readonly<Props>): ReactNode {
+/** The learner's bent arm at the locker, in one line from shoulder to hand. */
+export function LockerArm({ joints, color }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useArmStroke();
-  const line = {
-    profile: sketch.shape,
-    stroke: color,
-    strokeWidth,
-    strokeLinecap: "round",
-  } as const;
-  const [upperArm, forearm] = [
-    { from: shoulder, to: elbow },
-    { from: elbow, to: hand },
-  ].map(({ from, to }) => {
-    return {
-      kind: "line",
-      x1: from.x,
-      y1: from.y,
-      x2: to.x,
-      y2: to.y,
-    } as const;
+  const hand = joints[joints.length - 1];
+  const corners = joints.map(({ x, y }) => {
+    return `${x} ${y}`;
   });
   return (
-    <g>
-      <g data-locker-arm="">
-        <SteadyShape {...line} shape={upperArm} />
-      </g>
-      <g data-locker-hand="" data-hand-x={hand.x} data-hand-y={hand.y}>
-        <SteadyShape {...line} shape={forearm} />
-      </g>
+    <g data-locker-hand="" data-hand-x={hand.x} data-hand-y={hand.y}>
+      <SteadyShape
+        shape={{ kind: "path", d: `M${corners.join(" L")}` }}
+        profile={sketch.shape}
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </g>
   );
 }
