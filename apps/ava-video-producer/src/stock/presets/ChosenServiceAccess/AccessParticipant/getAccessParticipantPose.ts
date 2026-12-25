@@ -7,6 +7,7 @@ import type {
   ServicePlace,
 } from "../getServiceAccessLayout/getServiceAccessLayout";
 import type { ServiceAccessMoment } from "../getServiceAccessMoment/getServiceAccessMoment";
+import type { ParticipantArmPose } from "./getParticipantArmShape";
 
 /** Where the parts of the participant are on one frame. */
 export type AccessParticipantPose = {
@@ -14,9 +15,9 @@ export type AccessParticipantPose = {
   x: number;
   y: number;
   shoulder: ServicePlace;
-  /** The near hand points and pushes. The far one stays at its work. */
-  nearHand: ServicePlace;
-  farHand: ServicePlace;
+  /** The near arm points and pushes. The far one stays at its work. */
+  nearArm: ParticipantArmPose;
+  farArm: ParticipantArmPose;
   /** The two wheels, and how far the big one has turned, in radians. */
   wheels: { rear: ServicePlace; front: ServicePlace; turn: number };
   feet: readonly [ServicePlace, ServicePlace];
@@ -32,16 +33,24 @@ export const WHEELS = {
 /** How high the person sits over the middle of the big wheel. */
 const SEAT_DROP = 17;
 const SHOULDER_HEIGHT = 41;
-/** How far a pointing arm reaches from the shoulder. */
-const POINTING_REACH = 46;
+/** How far a pointing arm reaches from the shoulder, and how it bends. */
+const POINTING_ARM = { reach: 46, bend: 0.13 };
 /** One push of the wheels, or one step on foot. */
 const STRIDE = { length: 8, speed: 0.7 };
-/** How far a push takes a hand around the wheel for its length. */
-const PUSH_ANGLE = 0.08;
-/** The far hand holds the rim further forward than the near one. */
-const FAR_HAND_ANGLE = 0.85;
+/**
+ * Where a hand holds the rim, as an angle from its top, and how far a push
+ * takes it around for the length of a stride. The near hand stays in front of
+ * the torso and the far one behind it, with both elbows over the wheel, so that
+ * both arms are always in sight.
+ */
+const RIM_HOLDS = {
+  near: { rest: 0.9, push: 0.02 },
+  far: { rest: -0.75, push: 0.045 },
+  bend: -0.38,
+} as const;
 const STANDING_FOOT = 12;
-const RESTING_HAND = { x: 12, height: 29 };
+/** An arm of a person on foot, and how much of a stride it swings along. */
+const HANGING_ARM = { x: 14, height: 29, swing: 0.5, bend: -0.1 };
 
 type PoseOptions = Readonly<{
   mobility: Input["participantMobility"];
@@ -75,7 +84,7 @@ function _getWheels({
   return { rear, front, turn: (x - startX) / WHEELS.rear.radius };
 }
 
-type WorkingHandsOptions = Readonly<{
+type WorkingArmsOptions = Readonly<{
   mobility: Input["participantMobility"];
   x: number;
   y: number;
@@ -83,45 +92,69 @@ type WorkingHandsOptions = Readonly<{
   stride: number;
 }>;
 
-/** Where both hands are while neither of them points. */
-function _getWorkingHands({
+/** Both arms, the near one first, while neither of them points. */
+function _getWorkingArms({
   mobility,
   x,
   y,
   rear,
   stride,
-}: WorkingHandsOptions): [ServicePlace, ServicePlace] {
+}: WorkingArmsOptions): [ParticipantArmPose, ParticipantArmPose] {
   if (mobility === "walking") {
     return [1, -1].map((side) => {
-      return {
-        x: x + side * (RESTING_HAND.x + stride),
-        y: y - RESTING_HAND.height,
+      const hand = {
+        x: x + side * (HANGING_ARM.x + HANGING_ARM.swing * stride),
+        y: y - HANGING_ARM.height,
       };
-    }) as [ServicePlace, ServicePlace];
+      return { hand, bend: HANGING_ARM.bend };
+    }) as [ParticipantArmPose, ParticipantArmPose];
   }
-  const top = -Math.PI / 2 + stride * PUSH_ANGLE;
-  return [top, top + FAR_HAND_ANGLE].map((angle) => {
-    return {
-      x: rear.x + Math.cos(angle) * WHEELS.rear.radius,
-      y: rear.y + Math.sin(angle) * WHEELS.rear.radius,
+  return [RIM_HOLDS.near, RIM_HOLDS.far].map(({ rest, push }) => {
+    const angle = rest + push * stride;
+    const hand = {
+      x: rear.x + Math.sin(angle) * WHEELS.rear.radius,
+      y: rear.y - Math.cos(angle) * WHEELS.rear.radius,
     };
-  }) as [ServicePlace, ServicePlace];
+    return { hand, bend: RIM_HOLDS.bend };
+  }) as [ParticipantArmPose, ParticipantArmPose];
 }
 
-/** The hand of an arm that points at the middle of a door. */
-function _getPointingHand({
+/** An arm that points at the middle of a door. */
+function _getPointingArm({
   shoulder,
   chosen: { x, door },
 }: Readonly<{
   shoulder: ServicePlace;
   chosen: ServiceAccessLayout["chosen"];
-}>): ServicePlace {
+}>): ParticipantArmPose {
   const aim = {
     x: x - shoulder.x,
     y: (door.top + door.threshold) / 2 - shoulder.y,
   };
-  const share = POINTING_REACH / Math.hypot(aim.x, aim.y);
-  return { x: shoulder.x + share * aim.x, y: shoulder.y + share * aim.y };
+  const share = POINTING_ARM.reach / Math.hypot(aim.x, aim.y);
+  return {
+    hand: { x: shoulder.x + share * aim.x, y: shoulder.y + share * aim.y },
+    bend: POINTING_ARM.bend,
+  };
+}
+
+/** An arm on its way from one pose at 0 to another one at 1. */
+function _getArmBetween({
+  from,
+  to,
+  progress,
+}: Readonly<{
+  from: ParticipantArmPose;
+  to: ParticipantArmPose;
+  progress: number;
+}>): ParticipantArmPose {
+  return {
+    hand: {
+      x: Motion.mix({ t: progress, from: from.hand.x, to: to.hand.x }),
+      y: Motion.mix({ t: progress, from: from.hand.y, to: to.hand.y }),
+    },
+    bend: Motion.mix({ t: progress, from: from.bend, to: to.bend }),
+  };
 }
 
 /** Where `AccessParticipant` draws every part of the person on a frame. */
@@ -143,11 +176,10 @@ export function getAccessParticipantPose({
       ? wheels.rear.y + SEAT_DROP
       : getServiceFloorYFromX({ x, floor });
   const shoulder = { x, y: y - SHOULDER_HEIGHT };
-  const [workingHand, farHand] = _getWorkingHands({
+  const [workingArm, farArm] = _getWorkingArms({
     ...{ mobility, x, y, stride },
     rear: wheels.rear,
   });
-  const pointingHand = _getPointingHand({ shoulder, chosen });
   const feet = [-1, 1].map((side) => {
     const footX = x + side * (STANDING_FOOT + stride);
     return { x: footX, y: getServiceFloorYFromX({ x: footX, floor }) };
@@ -156,12 +188,13 @@ export function getAccessParticipantPose({
     x,
     y,
     shoulder,
-    farHand,
+    farArm,
     wheels,
     feet,
-    nearHand: {
-      x: Motion.mix({ t: pointing, from: workingHand.x, to: pointingHand.x }),
-      y: Motion.mix({ t: pointing, from: workingHand.y, to: pointingHand.y }),
-    },
+    nearArm: _getArmBetween({
+      from: workingArm,
+      to: _getPointingArm({ shoulder, chosen }),
+      progress: pointing,
+    }),
   };
 }

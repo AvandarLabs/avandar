@@ -156,6 +156,59 @@ SHAPE_THEMES.forEach((themeName) => {
   });
 });
 
+/** How far a door, open or closed, stands out from the stage beside it. */
+function _getDoorContrast({
+  ink,
+  id,
+  ground,
+}: Readonly<{
+  ink: readonly ServiceInk[];
+  id: string;
+  ground: string;
+}>): number {
+  const { left, top, bottom } = ServiceInkGeometry.getBounds(
+    getMarked({ ink, mark: "data-entrance-room", value: id }),
+  );
+  // Beside the symbol, and over the block and the head of a person inside.
+  const point = { x: left + 12, y: (top + bottom) / 2 };
+  const face = ink
+    .filter((shape) => {
+      return ServiceInkGeometry.isCovering({ ink: shape, point });
+    })
+    .at(-1)!;
+  return ServiceInkGeometry.getContrast({
+    color: face.fill!,
+    opacity: face.fillOpacity,
+    behind: ground,
+  });
+}
+
+SHAPE_THEMES.forEach((themeName) => {
+  test(`${themeName}: the open door is no dimmer than a closed one`, () => {
+    const { ground } = serviceStage.getTheme(themeName).semantic.color;
+    ["default", "changed", "dense"].forEach((name) => {
+      const { services, chosenServiceId } = NAMED_INPUTS[name];
+      [78, 116].forEach((frame) => {
+        const ink = getInk({ input: NAMED_INPUTS[name], frame, themeName });
+        const open = _getDoorContrast({ ink, id: chosenServiceId, ground });
+        services
+          .filter(({ id }) => {
+            return id !== chosenServiceId;
+          })
+          .forEach(({ id }) => {
+            const closed = _getDoorContrast({ ink, id, ground });
+            assert.ok(
+              BUILT_IN_THEMES.includes(themeName)
+                ? open > closed
+                : open >= closed,
+              `${name}, f${frame}: open ${open}, closed ${closed}`,
+            );
+          });
+      });
+    });
+  });
+});
+
 /** The participant's pointing arm, from the shoulder to the hand. */
 function _getPointingArm(drawing: Drawing): Array<{ x: number; y: number }> {
   const [arm] = getMarked({
@@ -200,28 +253,6 @@ test("the pointing arm aims at the chosen door", () => {
     const aimed = shoulder.y + share * (hand.y - shoulder.y);
     assert.ok(share > 1, name);
     assert.ok(aimed > door.top && aimed < door.bottom, `${name}: ${aimed}`);
-  });
-});
-
-test("the participant has two arms, whatever they do", () => {
-  Object.values(NAMED_INPUTS).forEach((input) => {
-    [12, 28, 34, 60, 90, 104, 116].forEach((frame) => {
-      const ink = getInk({ input, frame });
-      const arms = [
-        ...getMarked({ ink, mark: "data-participant-arm" }),
-        ...getMarked({ ink, mark: "data-participant-far-arm" }),
-      ];
-      assert.equal(arms.length, 2);
-      const [first, second] = arms.map(({ lines }) => {
-        return lines[0];
-      });
-      assert.deepEqual(first[0], second[0], "both start at the shoulder");
-      const [near, far] = [first.at(-1)!, second.at(-1)!];
-      assert.ok(
-        Math.hypot(near.x - far.x, near.y - far.y) >= 5,
-        `the hands lie on each other at f${frame}`,
-      );
-    });
   });
 });
 

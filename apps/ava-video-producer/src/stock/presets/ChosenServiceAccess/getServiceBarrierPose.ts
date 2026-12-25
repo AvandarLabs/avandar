@@ -8,14 +8,18 @@ import type {
 /** Where a barrier is, as a path, and the handle it is moved by. */
 export type ServiceBarrierPose = { path: string; handle: ServicePlace };
 
-/** From the hinge of a ramp to its handle. */
-const RAMP_HANDLE = 16;
+/**
+ * The handle of a ramp: how far along it from its hinge, and how far off it.
+ * It stands out on the side that comes to lie underneath, so that wheels and
+ * feet go over the ramp and never over the handle.
+ */
+const RAMP_HANDLE = { along: 14, under: 10 };
 /** The block in front of a level door, and how far it slides. */
 const BLOCK = { left: -30, width: 60, height: 38, slide: 90 };
 /** The block's handle, from its lower left corner. */
 const BLOCK_HANDLE = { x: 50, y: -19 };
 
-/** A stiff ramp that swings from upright down onto the landing. */
+/** A stiff ramp, with its handle, that swings from upright onto the landing. */
 function _getRampPose({
   entrance: { door, approach },
   progress,
@@ -28,16 +32,21 @@ function _getRampPose({
   const [run, rise] = [hinge.x - foot.x, foot.y - hinge.y];
   const length = Math.hypot(run, rise);
   const angle = progress * (Math.PI / 2 + Math.atan2(rise, run));
-  const getPlace = (reach: number): ServicePlace => {
+  const getPlace = ({
+    along,
+    under,
+  }: Readonly<typeof RAMP_HANDLE>): ServicePlace => {
     return {
-      x: hinge.x - reach * Math.sin(angle),
-      y: hinge.y - reach * Math.cos(angle),
+      x: hinge.x - along * Math.sin(angle) - under * Math.cos(angle),
+      y: hinge.y - along * Math.cos(angle) + under * Math.sin(angle),
     };
   };
-  const tip = progress === 1 ? foot : getPlace(length);
+  const tip = progress === 1 ? foot : getPlace({ along: length, under: 0 });
+  const bracket = getPlace({ ...RAMP_HANDLE, under: 0 });
+  const handle = getPlace(RAMP_HANDLE);
   return {
-    path: `M${hinge.x} ${hinge.y} L${tip.x} ${tip.y}`,
-    handle: getPlace(RAMP_HANDLE),
+    path: `M${hinge.x} ${hinge.y} L${tip.x} ${tip.y} M${bracket.x} ${bracket.y} L${handle.x} ${handle.y}`,
+    handle,
   };
 }
 

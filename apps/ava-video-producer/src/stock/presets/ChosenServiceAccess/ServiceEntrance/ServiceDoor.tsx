@@ -1,6 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ServiceDoorLeaf } from "./ServiceDoorLeaf";
+import { useDoorFills } from "./useDoorFills";
 import type { ServiceEntranceLayout } from "../getServiceAccessLayout/getServiceAccessLayout";
 import type { EntranceInk } from "../useEntranceInks/useEntranceInks";
 import type { ReactNode } from "react";
@@ -21,7 +22,8 @@ export function ServiceDoor({
   ink,
   opening,
 }: Readonly<Props>): ReactNode {
-  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const fills = useDoorFills();
   const { id, door } = entrance;
   const { left, right, top, head, threshold } = door;
   return (
@@ -32,7 +34,7 @@ export function ServiceDoor({
         y={top}
         width={right - left}
         height={threshold - top}
-        fill={color.surface}
+        fill={fills.room}
       />
       <ServiceDoorLeaf entrance={entrance} ink={ink} opening={opening} />
       <SteadyShape

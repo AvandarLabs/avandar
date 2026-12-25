@@ -1,11 +1,12 @@
 import { getParticipantArmShape } from "./getParticipantArmShape";
 import { ParticipantLimb } from "./ParticipantLimb";
 import type { ServicePlace } from "../getServiceAccessLayout/getServiceAccessLayout";
+import type { ParticipantArmPose } from "./getParticipantArmShape";
 import type { ReactNode } from "react";
 
 type Props = {
   shoulder: ServicePlace;
-  hand: ServicePlace;
+  arm: ParticipantArmPose;
   accent: string;
   /** The service the arm points at, while it does. */
   pointsAt: string | undefined;
@@ -16,7 +17,7 @@ const HAND_RADIUS = 3;
 /** The arm that points at the chosen door, and then pushes the near wheel. */
 export function ParticipantNearArm({
   shoulder,
-  hand,
+  arm,
   accent,
   pointsAt,
 }: Readonly<Props>): ReactNode {
@@ -26,12 +27,12 @@ export function ParticipantNearArm({
         accent={accent}
         data-participant-arm
         data-choice-point={pointsAt}
-        shape={getParticipantArmShape({ shoulder, hand })}
+        shape={getParticipantArmShape({ shoulder, arm })}
       />
       <circle
         data-participant-hand
-        cx={hand.x}
-        cy={hand.y}
+        cx={arm.hand.x}
+        cy={arm.hand.y}
         r={HAND_RADIUS}
         fill={accent}
       />

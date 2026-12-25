@@ -183,6 +183,8 @@ export const ServiceInkGeometry = {
   getBounds: _getBounds,
   /** The empty room between two shapes. Zero or less is contact. */
   getClearance: _getClearance,
+  /** Whether a filled shape covers a point. */
+  isCovering: _isCovering,
   /** A colour as it looks at an opacity on an opaque one. */
   getMixedColor: _getMixedColor,
   /** The contrast of a painted colour with what is behind it. */

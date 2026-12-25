@@ -2,6 +2,7 @@ import { Motion } from "../../../../motion";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useDoorFills } from "./useDoorFills";
 import type { ServiceEntranceLayout } from "../getServiceAccessLayout/getServiceAccessLayout";
 import type { EntranceInk } from "../useEntranceInks/useEntranceInks";
 import type { ReactNode } from "react";
@@ -26,7 +27,8 @@ export function ServiceDoorLeaf({
   ink,
   opening,
 }: Readonly<Props>): ReactNode {
-  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const fills = useDoorFills();
   const strokeWidth = useCappedStroke("hairline");
   const { left, right, top, threshold } = door;
   const hingeX = right - LEAF_GAP;
@@ -44,7 +46,7 @@ export function ServiceDoorLeaf({
         d: `M${hingeX} ${leafTop} L${leafX} ${leafTop + SWING_DROP * opening} V${threshold} H${hingeX} Z`,
       }}
       profile={sketch.shape}
-      fill={color.elevated}
+      fill={fills.leaf}
       stroke={ink.color}
       strokeOpacity={ink.opacity}
       strokeWidth={strokeWidth}

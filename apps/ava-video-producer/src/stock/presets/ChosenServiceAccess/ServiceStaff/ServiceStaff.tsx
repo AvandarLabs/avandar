@@ -18,13 +18,16 @@ type Props = {
 /** The size the staff member is drawn at, in front of the entrance. */
 const SIZE = 72;
 /** The shoulder: over the ground, and beside the handle it goes along with. */
-const SHOULDER = { height: 37.5, besideHandle: 28 };
+const SHOULDER = { height: 37.5, besideHandle: 50 };
 /** A resting hand, seen from the shoulder: where the glyph has its own. */
 const RESTING_HAND = { x: -15, y: 7.5 };
 /** How far out the elbow of a resting arm is, for the reach of the arm. */
 const RESTING_ELBOW = 0.26;
-/** The upper arm and the forearm, while the hand is on the handle. */
-const WORKING_BONE = 45;
+/**
+ * The upper arm and the forearm, while the hand is on the handle. They are long
+ * enough for the elbow to bend out past the head, however high the handle is.
+ */
+const WORKING_BONE = 51;
 const HAND_RADIUS = 3;
 
 /** The elbow, which bends outward as far as the reach of the arm leaves. */

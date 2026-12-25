@@ -35,9 +35,7 @@ function _isGround({
   const { marks } = shape;
   const isUnfoldedRamp =
     input.accessChange === "unfold-ramp" &&
-    ["data-barrier", "data-barrier-handle"].some((mark) => {
-      return marks[mark] === input.chosenServiceId;
-    });
+    marks["data-barrier"] === input.chosenServiceId;
   return (
     isUnfoldedRamp ||
     GROUND_MARKS.some((mark) => {

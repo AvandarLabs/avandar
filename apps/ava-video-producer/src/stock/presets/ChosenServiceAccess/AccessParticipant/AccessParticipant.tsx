@@ -52,7 +52,7 @@ export function AccessParticipant({
   const pose = getAccessParticipantPose({
     ...{ mobility, layout, moment, frame, wheelStroke },
   });
-  const { x, y, shoulder, nearHand, farHand } = pose;
+  const { x, y, shoulder, nearArm, farArm } = pose;
   return (
     <g
       data-participant-position={moment.entering === 1 ? "inside" : "outside"}
@@ -71,14 +71,14 @@ export function AccessParticipant({
       <ParticipantLimb
         accent={accent}
         data-participant-far-arm
-        shape={getParticipantArmShape({ shoulder, hand: farHand })}
+        shape={getParticipantArmShape({ shoulder, arm: farArm })}
       />
       {mobility === "wheelchair" ? (
         <ParticipantWheels wheels={pose.wheels} accent={accent} />
       ) : undefined}
       <ParticipantNearArm
         shoulder={shoulder}
-        hand={nearHand}
+        arm={nearArm}
         accent={accent}
         pointsAt={moment.isChoosing ? layout.chosen.id : undefined}
       />
