@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { AquiferAmount } from "../AquiferAmount";
 import { AQUIFER_CUES } from "../aquiferCues.constants";
 import { LowLabel } from "../LowLabel";
@@ -31,7 +30,7 @@ export function FlowTerm({
         type={type.label}
         fit={{ slotId: `${owner}.label`, fieldPath: ["copy", labelField] }}
       />
-      <CueFadeIn {...{ frame, cue }} last={cue + 12} step="reveal">
+      {frame < cue ? undefined : (
         <AquiferAmount
           {...{ owner, type: type.amount, unit: copy.unit }}
           fieldPath={["flows", valueField]}
@@ -40,7 +39,7 @@ export function FlowTerm({
           y={amountY}
           width={label.width}
         />
-      </CueFadeIn>
+      )}
     </g>
   );
 }

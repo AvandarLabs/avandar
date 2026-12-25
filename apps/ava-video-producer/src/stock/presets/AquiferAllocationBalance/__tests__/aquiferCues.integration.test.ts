@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getUnion,
@@ -56,6 +57,23 @@ test("each amount waits for the step that makes it true", () => {
           amounts,
           `${themeName} f${frame}`,
         );
+      });
+    });
+  });
+});
+
+test("every amount and the refused share are whole on the frame they come", () => {
+  timingThemes.forEach((themeName) => {
+    [45, 60, 94, 112].forEach((frame) => {
+      const markup = drawAquifer({ frame, themeName });
+      const where = `${themeName} f${frame}`;
+      listWordOpacities(markup).forEach(({ label, opacity }) => {
+        assert.ok(opacity >= 0.9, `${where} ${label} ${opacity}`);
+      });
+      const refused = getMarkedInk({ markup, name: "data-unallocated" });
+      assert.ok(refused.length > 0, where);
+      refused.forEach(({ opacity }) => {
+        assert.ok(opacity >= 0.9, `${where} refused share ${opacity}`);
       });
     });
   });
@@ -252,12 +270,12 @@ test("requested, approved and refused stand together before anything flows", () 
   );
 });
 
-test("the picture is settled from f124 to the loop fade", () => {
+test("the picture is settled from f112 to the loop fade", () => {
   AQUIFER_INPUT_NAMES.forEach((name) => {
     const input = AQUIFER_INPUTS[name];
     timingThemes.forEach((themeName) => {
-      const settled = drawAquifer({ frame: 124, input, themeName });
-      [130.5, 150, 167].forEach((frame) => {
+      const settled = drawAquifer({ frame: 112, input, themeName });
+      [113, 124, 130.5, 150, 167].forEach((frame) => {
         const drawn = drawAquifer({ frame, input, themeName });
         assert.equal(drawn, settled, `${themeName} ${name} f${frame}`);
       });

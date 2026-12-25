@@ -324,11 +324,11 @@ test("visible keys tie every aquifer boundary flow and hollow bracket to its cap
     _getVisibleKeysTieEveryAquiferEmptyCaptionsGeometry();
   [...fixtures.map(prop("input")), emptyCaptions, zero].forEach((input) => {
     inputSchema.parse(input);
-    [0, 36, 50, 66, 72, 90, 108, 150, 179].forEach((frame) => {
+    [0, 36, 45, 50, 66, 72, 90, 108, 150, 179].forEach((frame) => {
       const markup = _render({ frame: frame, input: input });
       _assertOwnershipClearance(markup);
       _assertVisibleKeysTieEveryAquiferInput({ input, markup, frame });
-      if (frame >= 50) {
+      if (frame >= 45) {
         _assertRequestTerms({ input, markup });
       }
       assert.doesNotMatch(markup, /data-flow="requested"/);

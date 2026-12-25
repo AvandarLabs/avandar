@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { AquiferAmount } from "../AquiferAmount";
 import { AQUIFER_CUES } from "../aquiferCues.constants";
 import { AQUIFER_PLACES } from "../aquiferPlaces.constants";
@@ -30,24 +29,22 @@ export function FinalReadout({
   input,
   type,
 }: Readonly<Props>): ReactNode {
-  const { closed, settled } = AQUIFER_CUES;
   const storageM3 = _getFinalStorage(input);
   const levelY = tank.bottom - getWaterHeight({ input, storageM3 });
-  return (
+  return frame < AQUIFER_CUES.closed ? (
+    <FinalSlot />
+  ) : (
     <>
-      {frame < closed ? <FinalSlot /> : undefined}
-      <CueFadeIn {...{ frame }} cue={closed} last={settled} step="reveal">
-        <LevelPointer x={readouts.final.pointerX} y={levelY} />
-        <AquiferAmount
-          {...readouts.final}
-          y={readouts.amountY}
-          type={type.amount}
-          unit={input.copy.unit}
-          owner="final"
-          fieldPath={["flows"]}
-          amount={String(storageM3)}
-        />
-      </CueFadeIn>
+      <LevelPointer x={readouts.final.pointerX} y={levelY} />
+      <AquiferAmount
+        {...readouts.final}
+        y={readouts.amountY}
+        type={type.amount}
+        unit={input.copy.unit}
+        owner="final"
+        fieldPath={["flows"]}
+        amount={String(storageM3)}
+      />
     </>
   );
 }

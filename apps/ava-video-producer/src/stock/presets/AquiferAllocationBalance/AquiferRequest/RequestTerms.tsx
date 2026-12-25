@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { AQUIFER_CUES } from "../aquiferCues.constants";
 import { useQuietInk } from "../useQuietInk";
 import { RequestTerm } from "./RequestTerm";
@@ -21,7 +20,6 @@ export function RequestTerms({
   type,
 }: Readonly<Props>): ReactNode {
   const quietInk = useQuietInk();
-  const { decided, named } = AQUIFER_CUES;
   const term = { type, unit: copy.unit };
   return (
     <>
@@ -32,27 +30,29 @@ export function RequestTerms({
         amount={flows.requestedWithdrawalM3}
         fieldPath={["flows", "requestedWithdrawalM3"]}
       />
-      <CueFadeIn {...{ frame }} cue={decided} last={named} step="reveal">
-        <RequestTerm
-          {...term}
-          owner="approved"
-          number={2}
-          label={copy.approved}
-          amount={flows.approvedWithdrawalM3}
-          fieldPath={["flows", "approvedWithdrawalM3"]}
-        />
-        {showUnallocatedRequest ? (
+      {frame < AQUIFER_CUES.decided ? undefined : (
+        <>
           <RequestTerm
             {...term}
-            owner="unallocated"
-            number={4}
-            label={copy.unallocated}
-            amount={refused}
-            fieldPath={["flows"]}
-            color={quietInk}
+            owner="approved"
+            number={2}
+            label={copy.approved}
+            amount={flows.approvedWithdrawalM3}
+            fieldPath={["flows", "approvedWithdrawalM3"]}
           />
-        ) : undefined}
-      </CueFadeIn>
+          {showUnallocatedRequest ? (
+            <RequestTerm
+              {...term}
+              owner="unallocated"
+              number={4}
+              label={copy.unallocated}
+              amount={refused}
+              fieldPath={["flows"]}
+              color={quietInk}
+            />
+          ) : undefined}
+        </>
+      )}
     </>
   );
 }

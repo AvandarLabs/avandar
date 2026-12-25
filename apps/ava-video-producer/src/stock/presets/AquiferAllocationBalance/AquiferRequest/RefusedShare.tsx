@@ -1,4 +1,3 @@
-import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { AQUIFER_CUES } from "../aquiferCues.constants";
@@ -25,9 +24,10 @@ export function RefusedShare({
   knobY,
   refused,
 }: Readonly<Props>): ReactNode {
-  const { decided, named } = AQUIFER_CUES;
-  return (
-    <CueFadeIn {...{ frame }} cue={decided} last={named} step="reveal">
+  const stroke = useHolderLine();
+  const strokeWidth = useCappedStroke("hairline");
+  return frame < AQUIFER_CUES.decided ? undefined : (
+    <>
       <SteadyRect
         data-unallocated="true"
         data-quantity={refused}
@@ -35,8 +35,7 @@ export function RefusedShare({
         y={top}
         height={refused > 0 ? knobY - top : 0}
         fill="none"
-        stroke={useHolderLine()}
-        strokeWidth={useCappedStroke("hairline")}
+        {...{ stroke, strokeWidth }}
       />
       <g data-flow-ownership="unallocated">
         <AquiferOwnershipKey
@@ -47,6 +46,6 @@ export function RefusedShare({
           fieldPath={["flows", "requestedWithdrawalM3"]}
         />
       </g>
-    </CueFadeIn>
+    </>
   );
 }
