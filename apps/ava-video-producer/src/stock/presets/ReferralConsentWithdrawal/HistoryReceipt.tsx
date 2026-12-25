@@ -1,5 +1,5 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type {
   TextFitContainer,
@@ -51,7 +51,7 @@ export function HistoryReceipt({ record, index }: Readonly<Props>): ReactNode {
   });
   return (
     <g data-record={record.id}>
-      <StockRect
+      <SteadyRect
         x={container.left}
         y={container.top}
         width={container.width}

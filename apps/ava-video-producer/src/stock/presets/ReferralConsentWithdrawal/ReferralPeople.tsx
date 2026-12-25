@@ -1,43 +1,46 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { getReferralHandsFromInputAndFrame } from "./getReferralHandsFromInputAndFrame";
+import { WorkingArm } from "./WorkingArm";
+import type { ConsentScene } from "./useConsentScene";
 import type { ReactNode } from "react";
 
-type Props = { accent: string } & ReturnType<
-  typeof getReferralHandsFromInputAndFrame
->;
+type Props = Pick<ConsentScene, "participant" | "worker"> & { accent: string };
+
 /**
- * The participant and the worker, each without the resting arms that their
- * working hands replace.
+ * The participant beside the slips and the worker beside the contacts. An arm
+ * at work takes the place of the resting one on its side.
  */
 export function ReferralPeople({
+  participant,
+  worker,
   accent,
-  isTurningSlip,
-  numHandledContacts,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  // The worker takes the next contact on the frame they let go of the last.
-  const workingArms =
-    numHandledContacts > 1
-      ? "both"
-      : numHandledContacts === 1
-        ? "right"
-        : undefined;
+  const { accentAlt } = GraphicThemeHooks.useGraphicTokens().color;
   return (
-    <>
-      <PersonGlyph
-        x={200}
-        y={150}
+    <g>
+      <g data-person="participant">
+        <PersonGlyph
+          x={participant.x}
+          y={participant.y}
+          color={accent}
+          omittedArms={participant.hand ? "right" : undefined}
+        />
+      </g>
+      <WorkingArm
+        person={participant}
         color={accent}
-        omittedArms={isTurningSlip ? "right" : undefined}
+        data-participant-hand="turn"
       />
-      <PersonGlyph
-        x={760}
-        y={150}
-        role="worker"
-        color={tokens.color.accentAlt}
-        omittedArms={workingArms}
-      />
-    </>
+      <g data-person="worker">
+        <PersonGlyph
+          x={worker.x}
+          y={worker.y}
+          role="worker"
+          color={accentAlt}
+          omittedArms={worker.hand ? "left" : undefined}
+        />
+      </g>
+      <WorkingArm person={worker} color={accentAlt} data-worker-hand="hold" />
+    </g>
   );
 }
