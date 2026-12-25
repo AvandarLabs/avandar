@@ -107,6 +107,7 @@ particularly for long labels, non-Latin scripts, and dense graphs.
 | `edges[].offset`  | `-1`–`1`, `0`                                                               | Sideways shift of up to half the shorter card, so several edges between the same two cards run in parallel |
 | `edges[].arrow`   | `boolean`, `true`                                                           | `false` draws a plain line, for example under packets travelling both ways                                 |
 | `edges[].packets` | `{atFrame, durationInFrames, direction?: "forward"\|"reverse"}[]`, up to 12 | A `--brand` dot travels the edge with `EASE.inOut` during each window                                      |
+| `packetStyle`     | `"dot"` or `"ringed"`, `"dot"`                                              | `ringed` draws larger packets with a rim and a short tail, marks each arrival on its card, and sets labels beside their lines |
 
 Coordinates describe centers within an inset content area, so a node at 0 or 1
 is still fully visible. Card height is fitted once from the complete copy,
@@ -116,11 +117,13 @@ cards enter. Traversal highlights the current node and draws each traversed
 directed edge; visited edges remain highlighted. Selecting a later node does
 not invent an edge when no matching connector exists.
 
-Layout is authored, not automatic. There is no force-directed layout, edge
-collision avoidance, parallel-edge separation, self-loop drawing, or graph
-camera. Keep nodes apart and connector labels short, then inspect the preview.
-The 12-node limit is a ceiling, not a promise that any 12 authored positions or
-long descriptions will fit.
+Layout is authored, not automatic. There is no force-directed layout,
+self-loop drawing, or graph camera, and edges are not routed around cards.
+With `packetStyle: "ringed"`, labels look for a place clear of cards and lines,
+and edges between the same two cards move apart where their packets would touch.
+With `"dot"`, neither happens. Keep nodes apart and connector labels short,
+then inspect the preview. The 12-node limit is a ceiling, not a promise that
+any 12 authored positions or long descriptions will fit.
 
 ## FlowchartScene
 
