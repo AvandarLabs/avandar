@@ -23,13 +23,18 @@ type MapPublicationFixture = {
 };
 
 /** A saved point map whose metadata belongs to its source and workspace. */
-export function createMapPublicationFixture(): MapPublicationFixture {
+export function createMapPublicationFixture(
+  options: Readonly<{
+    name?: string;
+    columnNames?: readonly [string, string, string];
+  }> = {},
+): MapPublicationFixture {
   const dataset = {
     ...createDataset(),
     workspaceId: DASHBOARD.workspaceId,
-    name: "Clinics",
+    name: options.name ?? "Clinics",
   };
-  const datasetColumns = ["lat", "lon", "notes"].map((name, columnIdx) => {
+  const datasetColumns = (options.columnNames ?? ["lat", "lon", "notes"]).map((name, columnIdx) => {
     return Model.make("DatasetColumn", {
       id: uuid<DatasetColumn.Id>(),
       datasetId: dataset.id,
@@ -38,10 +43,10 @@ export function createMapPublicationFixture(): MapPublicationFixture {
       updatedAt: dataset.updatedAt,
       name,
       originalName: name,
-      originalDataType: name === "notes" ? "VARCHAR" : "DOUBLE",
-      dataType: name === "notes" ? ("varchar" as const) : ("double" as const),
+      originalDataType: columnIdx === 2 ? "VARCHAR" : "DOUBLE",
+      dataType: columnIdx === 2 ? ("varchar" as const) : ("double" as const),
       detectedDataType:
-        name === "notes" ? ("VARCHAR" as const) : ("DOUBLE" as const),
+        columnIdx === 2 ? ("VARCHAR" as const) : ("DOUBLE" as const),
       description: undefined,
       columnIdx,
     });
@@ -90,6 +95,54 @@ export function createMapPublicationFixture(): MapPublicationFixture {
           { type: "Map", props: { id: "Map-2", mapId: map.id } },
         ],
       },
+    },
+  };
+}
+
+/** A point query whose rows depend on a second relation's matching keys. */
+export function createMapLayerWithContributor(
+  options: Readonly<{
+    layer: MapLayer.Standard;
+    tableName: string;
+    kind: "join" | "nested" | "subqueryJoin";
+  }>,
+): MapLayer.Standard {
+  const { layer, tableName, kind } = options;
+  const primaryId = layer.source.dataSource!.id;
+  return {
+    ...layer,
+    popup: { columnIds: [], action: undefined },
+    source: {
+      ...layer.source,
+      ...(kind === "nested"
+        ? {
+            nestedSubquery: {
+              type: "subquery" as const,
+              id: "nested-clinics",
+              alias: "clinics",
+              sql: `SELECT a.* FROM "${primaryId}" a JOIN "${tableName}" b ON a.lat = b.group_id`,
+            },
+          }
+        : {
+            joins: [{
+              id: "eligible-clinics",
+              kind: "inner" as const,
+              target: kind === "join"
+                ? { type: "table" as const, tableName, alias: "eligibility" }
+                : {
+                    type: "subquery" as const,
+                    subqueryId: `SELECT group_id FROM "${tableName}"`,
+                    alias: "eligibility",
+                  },
+              on: [{
+                type: "equality" as const,
+                leftColumn: "lat",
+                leftTable: primaryId,
+                rightColumn: "group_id",
+                rightTable: "eligibility",
+              }],
+            }],
+          }),
     },
   };
 }

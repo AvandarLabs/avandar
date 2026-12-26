@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
+import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
 import {
@@ -9,9 +11,24 @@ import {
 } from "@/clients/maps/MapSnapshot/compileMapSnapshot/__tests__/compileMapSnapshot.testHelpers";
 import {
   createConceptPublicationFixture,
+  createMapLayerWithContributor,
   createMapPublicationFixture,
 } from "./mapPublication.fixtures";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { PublishMap } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+
+function _getBlockers(options: Readonly<{
+  maps: readonly PublishMap[];
+  settings: PublishSettings.T;
+}>): ReturnType<typeof planPublishDatasets>["blockers"] {
+  return planPublishDatasets({
+    ...options,
+    datasets: [],
+    charts: [],
+    pageFilterColumns: [],
+  }).blockers;
+}
 
 const {
   getMapByIdMock,
@@ -61,6 +78,21 @@ vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
 describe("map publication reads", () => {
   const fixture = createMapPublicationFixture();
   const { dashboard, map, dataset, datasetColumns } = fixture;
+  const dynamicMap: typeof map = {
+    ...map,
+    config: { ...map.config, layers: [{
+      ...fixture.layer,
+      source: {
+        ...fixture.layer.source,
+        nestedSubquery: {
+          type: "subquery",
+          id: "dynamic",
+          sql: "SELECT * FROM query_table(table_name)",
+          alias: "clinics",
+        },
+      },
+    }] },
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -166,5 +198,153 @@ describe("map publication reads", () => {
   it("stops planning when workspace metadata cannot be read", async () => {
     getMappingsMock.mockRejectedValue(new Error("Metadata unavailable"));
     await expect(loadPublishMaps({ dashboard, visibility: "public" })).rejects.toThrow("Metadata unavailable");
+  });
+
+  it.each(["join", "nested", "subqueryJoin"] as const)(
+    "checks the second dataset read by a %s against its publication limits",
+    async (kind) => {
+      const contributor = createMapPublicationFixture({
+        name: "Eligibility",
+        columnNames: ["flag", "group_id", "label"],
+      });
+      const layer = createMapLayerWithContributor({
+        layer: fixture.layer,
+        tableName: contributor.dataset.id,
+        kind,
+      });
+      getMapByIdMock.mockResolvedValue({ ...map, config: { ...map.config, layers: [layer] } });
+      getDatasetsMock.mockResolvedValue([dataset, contributor.dataset]);
+      getDatasetColumnsMock.mockResolvedValue([...datasetColumns, ...contributor.datasetColumns]);
+
+      const maps = await loadPublishMaps({ dashboard, visibility: "public" });
+      await createMapSnapshotFromMapId({ mapId: map.id, workspaceId: map.workspaceId });
+
+      expect(getSentSql(runQueryMock).join("\n")).toContain(contributor.dataset.id);
+      expect(maps[0]!.reads).toContainEqual({
+        datasetId: contributor.dataset.id,
+        datasetName: "Eligibility",
+        columnNames: "unknown",
+      });
+      expect(_getBlockers({
+        maps,
+        settings: {
+          version: 1,
+          slices: { [contributor.dataset.id]: { mode: "custom", columns: ["flag"], rowFilters: [] } },
+        },
+      })).toContainEqual({
+        kind: "map_shows_held_back_data",
+        mapName: map.name,
+        datasetId: contributor.dataset.id,
+        datasetName: "Eligibility",
+        reason: "unknown",
+      });
+    },
+  );
+
+  it.each(["join", "nested", "subqueryJoin"] as const)(
+    "checks case-type contributors reached through a %s",
+    async (kind) => {
+      const contributor = createMapPublicationFixture({
+        name: "Eligibility",
+        columnNames: ["flag", "group_id", "label"],
+      });
+      const concept = createConceptPublicationFixture(contributor);
+      const tableName = `concept_${concept.layer.source.dataSource!.id}`;
+      const layer = createMapLayerWithContributor({ layer: fixture.layer, tableName, kind });
+      getMapByIdMock.mockResolvedValue({ ...map, config: { ...map.config, layers: [layer] } });
+      getDatasetsMock.mockResolvedValue([dataset, contributor.dataset]);
+      getDatasetColumnsMock.mockResolvedValue([...datasetColumns, ...contributor.datasetColumns]);
+      getConceptAttributesMock.mockResolvedValue(concept.conceptAttributes);
+      getMappingsMock.mockResolvedValue(concept.datasetColumnMappings);
+
+      const maps = await loadPublishMaps({ dashboard, visibility: "public" });
+      await createMapSnapshotFromMapId({ mapId: map.id, workspaceId: map.workspaceId });
+
+      expect(getSentSql(runQueryMock).join("\n")).toContain(tableName);
+      expect(_getBlockers({
+        maps,
+        settings: {
+          version: 1,
+          slices: { [contributor.dataset.id]: {
+            mode: "custom",
+            columns: ["flag", "group_id", "label"],
+            rowFilters: [{ kind: "range_number", columnName: "flag", min: 2 }],
+          } },
+        },
+      })).toContainEqual({
+        kind: "map_shows_held_back_data",
+        mapName: map.name,
+        datasetId: contributor.dataset.id,
+        datasetName: "Eligibility",
+        reason: "rows",
+      });
+    },
+  );
+
+  it("checks a nonprojected filter using its hydrated column ID and current name", async () => {
+    const columns = datasetColumns.map(QueryColumn.makeFromDatasetColumn);
+    const layer = {
+      ...fixture.layer,
+      popup: { columnIds: [], action: undefined },
+      source: {
+        ...fixture.layer.source,
+        sourceColumns: columns,
+        filters: {
+          type: "group" as const,
+          combinator: "AND" as const,
+          rules: [{ type: "rule" as const, columnId: columns[2]!.id, operator: "=" as const, value: "Open" }],
+        },
+      },
+    };
+    getMapByIdMock.mockResolvedValue({ ...map, config: { ...map.config, layers: [layer] } });
+    getDatasetColumnsMock.mockResolvedValue(datasetColumns.map((column) => {
+      return column.name === "notes" ? { ...column, name: "availability" } : column;
+    }));
+
+    const maps = await loadPublishMaps({ dashboard, visibility: "public" });
+    await createMapSnapshotFromMapId({ mapId: map.id, workspaceId: map.workspaceId });
+
+    expect(getSentSql(runQueryMock).join("\n")).toContain('lower("availability") =');
+    expect(maps[0]!.reads).toEqual([{
+      datasetId: dataset.id,
+      datasetName: dataset.name,
+      columnNames: ["lat", "lon", "availability"],
+    }]);
+    expect(_getBlockers({ maps, settings: {
+      version: 1,
+      slices: { [dataset.id]: { mode: "custom", columns: ["lat", "lon"], rowFilters: [] } },
+    } })).toContainEqual({
+      kind: "map_shows_held_back_data",
+      mapName: map.name,
+      datasetId: dataset.id,
+      datasetName: dataset.name,
+      reason: "columns",
+      columnNames: ["availability"],
+    });
+    expect(_getBlockers({ maps, settings: {
+      version: 1,
+      slices: { [dataset.id]: { mode: "custom", columns: ["lat", "lon", "availability"], rowFilters: [] } },
+    } })).toEqual([]);
+  });
+
+  it("stops public planning for a query with dynamic relation inputs", async () => {
+    getMapByIdMock.mockResolvedValue(dynamicMap);
+    await expect(loadPublishMaps({ dashboard, visibility: "public" })).rejects.toThrow();
+  });
+
+  it("leaves workspace maps live even when their query inputs are dynamic", async () => {
+    getMapByIdMock.mockResolvedValue(dynamicMap);
+    await expect(loadPublishMaps({ dashboard, visibility: "workspace" })).resolves.toEqual([]);
+    expect(getMapByIdMock).not.toHaveBeenCalled();
+  });
+
+  it("allows a known public map when restrictions concern another dataset", async () => {
+    const other = createMapPublicationFixture();
+    getDatasetsMock.mockResolvedValue([dataset, other.dataset]);
+    const maps = await loadPublishMaps({ dashboard, visibility: "public" });
+    expect(_getBlockers({ maps, settings: {
+      version: 1,
+      slices: { [other.dataset.id]: { mode: "custom", columns: ["notes"], rowFilters: [] } },
+    } })).toEqual([]);
   });
 });

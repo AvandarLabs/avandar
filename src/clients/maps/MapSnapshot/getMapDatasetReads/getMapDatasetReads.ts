@@ -1,11 +1,16 @@
 import { Model } from "@avandar/models";
 import { isDefined, prop, propEq } from "@avandar/utils";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { makeFilterColumnFromStructuredQuery } from "$/models/queries/StructuredQuery/structuredQueryToSql/makeFilterColumnFromStructuredQuery";
+import { structuredQueryToSql } from "$/models/queries/StructuredQuery/structuredQueryToSql/structuredQueryToSql";
+import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import { getQueryLayersFromMapLayers } from "@/views/GisApp/layers/getQueryLayersFromMapLayers/getQueryLayersFromMapLayers";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumnMapping } from "$/models/ontology/AttributeMapping/DatasetColumnMapping/DatasetColumnMapping";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
+import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 
 /** A map's dataset dependency for checking publication limits. */
 export type MapDatasetRead = {
@@ -40,6 +45,31 @@ function _getConceptReads(
     });
 }
 
+function _getFilterColumnNames(
+  options: Readonly<{
+    query: StructuredQuery.Partial;
+    group: StructuredQuery.FilterGroup;
+    clause: "where" | "having";
+  }>,
+): (string | undefined)[] {
+  const { query, group, clause } = options;
+  return group.rules.flatMap((rule) => {
+    if (rule.type === "group") {
+      return _getFilterColumnNames({ ...options, group: rule });
+    }
+    const filterColumn = makeFilterColumnFromStructuredQuery({
+      query,
+      clause,
+      columnId: rule.columnId,
+    });
+    const columns = clause === "where" ? query.sourceColumns : query.queryColumns;
+    const column = filterColumn && columns?.find(propEq("id", rule.columnId));
+    return column && Model.isOfModelType(column.baseColumn, "DatasetColumn")
+      ? QueryColumn.getSourceColumnName(column)
+      : undefined;
+  });
+}
+
 function _getDatasetRead(
   layer: Readonly<MapLayer.T>,
 ): MapDatasetRead | undefined {
@@ -47,11 +77,23 @@ function _getDatasetRead(
   if (!dataSource || !Model.isOfModelType(dataSource, "Dataset")) {
     return undefined;
   }
-  const columnNames = queryColumns.map(({ baseColumn }) => {
-    return Model.isOfModelType(baseColumn, "DatasetColumn")
-      ? baseColumn.name
-      : undefined;
-  });
+  const columnNames = [
+    ...queryColumns.map((column) => {
+      return Model.isOfModelType(column.baseColumn, "DatasetColumn")
+        ? QueryColumn.getSourceColumnName(column)
+        : undefined;
+    }),
+    ..._getFilterColumnNames({
+      query: layer.source,
+      group: layer.source.filters,
+      clause: "where",
+    }),
+    ..._getFilterColumnNames({
+      query: layer.source,
+      group: layer.source.having,
+      clause: "having",
+    }),
+  ];
   const isListComplete =
     joins.length === 0 &&
     nestedSubquery === undefined &&
@@ -60,6 +102,26 @@ function _getDatasetRead(
     datasetId: dataSource.id,
     columnNames: isListComplete ? columnNames.filter(isDefined) : "unknown",
   };
+}
+
+function _getCompoundQueryReads(
+  options: Readonly<Omit<MapReadsOptions, "config"> & { layer: MapLayer.T }>,
+): MapDatasetRead[] {
+  const { source } = options.layer;
+  if (source.joins.length === 0 && source.nestedSubquery === undefined) {
+    return [];
+  }
+  const analysis = DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(
+    structuredQueryToSql(source),
+  );
+  if (analysis.kind !== "read" || analysis.internalTableNames.length > 0) {
+    throw new Error("Cannot determine map query dependencies.");
+  }
+  return analysis.relations.flatMap((relation): MapDatasetRead[] => {
+    return relation.kind === "dataset"
+      ? [{ datasetId: relation.id, columnNames: "unknown" }]
+      : _getConceptReads({ ...options, conceptId: relation.id });
+  });
 }
 
 function _getBoundaryRead(
@@ -76,7 +138,8 @@ function _getBoundaryRead(
  * Every dataset a hydrated map reads, once, for checking publication limits.
  * Includes popup and buffer-label fields through the same query-layer
  * expansion as snapshot compilation. Hidden layers count because they can
- * supply spatial filters to visible layers.
+ * supply spatial filters to visible layers. Filter columns use the SQL
+ * compiler's ID resolution. Untraceable compound queries stop planning.
  */
 export function getMapDatasetReads(
   options: Readonly<MapReadsOptions>,
@@ -93,6 +156,7 @@ export function getMapDatasetReads(
           ? _getConceptReads({ ...options, conceptId: dataSource.id })
           : []),
         _getDatasetRead(layer),
+        ..._getCompoundQueryReads({ ...options, layer }),
         _getBoundaryRead(layer),
       ];
     })
