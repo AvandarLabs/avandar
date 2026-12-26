@@ -58,10 +58,12 @@ export function getSignalRoute({
   const [startY, endY] = [_getMiddle(source), _getMiddle(port)];
   const swing = 2 * Math.max(LEAST_BEND, bend);
   const outermost = isLeft ? Math.min(startX, endX) : Math.max(startX, endX);
-  const laneX = Math.min(
-    CONTINUITY_STAGE.width - STAGE_MARGIN,
-    Math.max(STAGE_MARGIN, outermost + side * swing),
-  );
+  // A control or a port inside the margin takes the line there with it, or the
+  // line would have to turn back to reach it.
+  const farthest = CONTINUITY_STAGE.width - STAGE_MARGIN;
+  const laneX = isLeft
+    ? Math.max(Math.min(STAGE_MARGIN, outermost), outermost - swing)
+    : Math.min(Math.max(farthest, outermost), outermost + swing);
   const radius = Math.min(
     swing / 2,
     Math.abs(endY - startY) / 2,

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CONTINUITY_STAGE } from "../../../continuityStage";
 import { getLineFromPath } from "../lineLengthHelpers/lineLengthHelpers";
 import { getSignalRoute } from "./getSignalRoute";
 import type { LinePoint } from "../lineLengthHelpers/lineLengthHelpers";
@@ -83,6 +84,37 @@ test("a line stays on the stage beside a control at its edge", () => {
     port: { ...RIGHT, x: 1536 },
   });
   assert.equal(_getSpan({ line: far, axis: "x" }).most, 1580);
+});
+
+[0, 20, 39].forEach((gap) => {
+  test(`a line to a port ${gap} px from the edge of the stage never doubles back`, () => {
+    const near = _drawRoute({
+      source: { x: 100, y: 100, width: 300, height: 40 },
+      card: { ...CARD, x: gap + 12 },
+      port: { ...LEFT, x: gap },
+    });
+    const far = _drawRoute({
+      source: { x: 1200, y: 100, width: 300, height: 40 },
+      card: { ...CARD, x: CONTINUITY_STAGE.width - gap - 12 - CARD.width },
+      port: { ...RIGHT, x: CONTINUITY_STAGE.width - gap - SIZE.width },
+    });
+    // How far each point is from the edge of the stage beside the port.
+    const nearGaps = near.map(({ x }) => {
+      return x;
+    });
+    const farGaps = far.map(({ x }) => {
+      return CONTINUITY_STAGE.width - x;
+    });
+    [nearGaps, farGaps].forEach((gaps) => {
+      assert.equal(gaps.at(-1), gap);
+      assert.deepEqual(
+        gaps,
+        [...gaps].sort((first, second) => {
+          return second - first;
+        }),
+      );
+    });
+  });
 });
 
 [0, 8, 30, 200].forEach((bend) => {
