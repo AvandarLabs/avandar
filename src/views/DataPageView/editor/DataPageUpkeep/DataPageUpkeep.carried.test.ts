@@ -41,7 +41,7 @@ describe("DataPageUpkeep carried blocks", () => {
     const block = locked.node.attrs.block as DataPageDocument.Block;
     const before = _save(editor);
     const { tr } = editor.state;
-    insertDataPageBlock(tr, { block, position: 0 });
+    expect(insertDataPageBlock(tr, { block, position: 0 })).toBeUndefined();
     editor.view.dispatch(tr);
     expect(_save(editor)).toEqual(before);
     expect(DataPageDocument.getStorageProblems(_save(editor))).toEqual([]);
@@ -62,7 +62,7 @@ describe("DataPageUpkeep carried blocks", () => {
     const editor = _open(page);
     const before = _save(editor);
     const { tr } = editor.state;
-    insertDataPageBlock(tr, { block: row, position: 0 });
+    expect(insertDataPageBlock(tr, { block: row, position: 0 })).toBeUndefined();
     editor.view.dispatch(tr);
     expect(_save(editor)).toEqual(before);
   });
@@ -74,7 +74,7 @@ describe("DataPageUpkeep carried blocks", () => {
       raw: { type: "future", id: "new" },
     };
     const { tr } = editor.state;
-    insertDataPageBlock(tr, { block, position: 0 });
+    expect(insertDataPageBlock(tr, { block, position: 0 })).toBe(0);
     editor.view.dispatch(tr);
     expect(_save(editor).blocks).toContainEqual(block);
     expect(DataPageDocument.getStorageProblems(_save(editor))).toEqual([]);
@@ -91,7 +91,7 @@ describe("DataPageUpkeep carried blocks", () => {
     });
     const { tr } = editor.state;
     tr.setNodeAttribute(0, "spaceAbove", -1);
-    insertDataPageBlock(tr, { block, position: 0 });
+    expect(insertDataPageBlock(tr, { block, position: 0 })).toBeUndefined();
     editor.view.dispatch(tr);
     expect(
       _save(editor).blocks.filter((item) => {
@@ -110,7 +110,7 @@ describe("DataPageUpkeep carried blocks", () => {
       raw: { type: "future", id: "same" },
     };
     const { tr } = editor.state;
-    insertDataPageBlock(tr, { block, position: 0 });
+    expect(insertDataPageBlock(tr, { block, position: 0 })).toBe(0);
     editor.view.dispatch(tr);
     expect(_save(editor).blocks).toEqual([block]);
   });
@@ -125,7 +125,7 @@ describe("DataPageUpkeep carried blocks", () => {
       blocks: [{ type: "paragraph", id: "same", content: [] }, block],
     });
     const { tr } = editor.state;
-    insertDataPageBlock(tr, { block, position: 0 });
+    expect(insertDataPageBlock(tr, { block, position: 0 })).toBeUndefined();
     editor.view.dispatch(tr);
     expect(
       _save(editor).blocks.filter((item) => {
@@ -162,7 +162,7 @@ describe("DataPageUpkeep carried blocks", () => {
     });
     const { tr } = editor.state;
     tr.setNodeAttribute(0, "spaceAbove", 2);
-    insertDataPageBlock(tr, { block, position: 0 });
+    expect(insertDataPageBlock(tr, { block, position: 0 })).toBeUndefined();
     editor.view.dispatch(tr);
     expect(
       _save(editor).blocks.some((item) => {

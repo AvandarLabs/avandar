@@ -1,9 +1,7 @@
-import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, Selection } from "@tiptap/pm/state";
 import { Transform } from "@tiptap/pm/transform";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
-import type { Editor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 
@@ -108,12 +106,13 @@ function _hasLockedInsertionProblem(options: {
  * Adds a block to an open page, selects it, and returns where it landed. It
  * takes the place of a blank line that starts at `position`, and goes below
  * anything else. A block that a column or box cannot hold goes below the whole
- * row or box. The add menu, templates, and duplicating use it.
+ * row or box. The add menu, templates, and duplicating use it. Returns
+ * undefined if insertion would invalidate carried blocks.
  */
 export function insertDataPageBlock(
   tr: Transaction,
   options: Readonly<{ block: DataPageDocument.Block; position: number }>,
-): number {
+): number | undefined {
   const { block, position } = options;
   const { schema } = tr.doc.type;
   const $position = tr.doc.resolve(position);
@@ -134,26 +133,10 @@ export function insertDataPageBlock(
     _hasLockedBlock(node) &&
     _hasLockedInsertionProblem({ doc: tr.doc, start, end, node })
   ) {
-    return position;
+    return undefined;
   }
   tr.replaceWith(start, end, node);
   _selectInserted({ tr, position: start });
   return start;
 }
 
-/**
- * Adds a block at the end of the page, for callers without a place of their
- * own. It is an undo step of its own.
- */
-export function appendDataPageBlock(
-  editor: Editor,
-  block: DataPageDocument.Block,
-): void {
-  const { tr, doc } = editor.state;
-  const lastBlockSize = doc.lastChild?.nodeSize ?? 0;
-  insertDataPageBlock(tr, {
-    block,
-    position: doc.content.size - lastBlockSize,
-  });
-  editor.view.dispatch(closeHistory(tr).scrollIntoView());
-}

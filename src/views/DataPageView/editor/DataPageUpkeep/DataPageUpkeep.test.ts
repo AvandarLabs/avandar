@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { Editor } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
 import { Selection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -12,9 +13,18 @@ import { cleanPastedHtml } from "@/views/DataPageView/editor/cleanPastedHtml/cle
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
 import { insertDataPageBlock } from "@/views/DataPageView/editor/insertDataPageBlock";
-import { replaceDataPage } from "@/views/DataPageView/editor/replaceDataPage";
 import type { Chooser } from "$/models/DataPage/DataPageDocument/fixtures/createChooser";
 import type { Json } from "$/types/database.types";
+
+function _replaceDataPage(editor: Editor, document: DataPageDocument.T): void {
+  const { tr, schema, doc } = editor.state;
+  const page = schema.nodeFromJSON(DataPageEditorAdapter.toEditor(document));
+  tr.replaceWith(0, doc.content.size, page.content);
+  Object.entries(page.attrs).forEach(([name, value]) => { tr.setDocAttribute(name, value); });
+  tr.setSelection(Selection.atStart(tr.doc));
+  editor.view.dispatch(closeHistory(tr));
+  editor.view.dispatch(closeHistory(editor.state.tr));
+}
 
 const RANDOM_PAGE_COUNT = 40;
 const EDITS_PER_PAGE = 25;
@@ -324,7 +334,7 @@ describe("DataPageUpkeep", () => {
   it("puts another page in place of the open one in one undo step", () => {
     const editor = _open(DataPageDocument.makeEmpty());
     const before = _save(editor);
-    replaceDataPage(editor, makeFullDataPage());
+    _replaceDataPage(editor, makeFullDataPage());
     expect(_save(editor).header).toEqual(makeFullDataPage().header);
 
     editor.commands.undo();
@@ -361,7 +371,7 @@ describe("DataPageUpkeep", () => {
 
   it("undoes typing after replacement separately", () => {
     const editor = _open(DataPageDocument.makeEmpty());
-    replaceDataPage(editor, makeFullDataPage());
+    _replaceDataPage(editor, makeFullDataPage());
     const replacement = _save(editor);
     editor.view.dispatch(editor.state.tr.insertText("typed"));
     editor.commands.undo();
