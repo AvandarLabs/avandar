@@ -8,6 +8,8 @@ export type QueryReads =
       columns: readonly string[];
       /** Names the query gives to its results, as `n` in `COUNT(*) AS n`. */
       aliases: readonly string[];
+      /** Source dependencies when column names may also refer to results. */
+      sourceColumns?: readonly string[];
     }
   /** The query selects every column. */
   | { kind: "all" }
@@ -17,15 +19,139 @@ export type QueryReads =
 const PARSER_OPTIONS = { database: "PostgresQL" };
 const PARSER = new Parser();
 
+type SourceScope = {
+  ctes: ReadonlyMap<string, readonly string[]>;
+  derivedTables: ReadonlyMap<string, readonly string[]>;
+  aliases: ReadonlySet<string>;
+  hasBaseTable: boolean;
+};
+
+function _getIdentifierName(value: unknown): string | undefined {
+  if (isString(value)) {
+    return value;
+  }
+  return isPlainObject(value) && isString(value["value"])
+    ? value["value"]
+    : undefined;
+}
+
+function _getColumnRefName(node: unknown): string | undefined {
+  if (!isPlainObject(node) || node["type"] !== "column_ref") {
+    return undefined;
+  }
+  const column = node["column"];
+  return isPlainObject(column)
+    ? _getIdentifierName(column["expr"])
+    : _getIdentifierName(column);
+}
+
 /** The names in a list of columns the parser made. */
 function _getColumnRefNames(columnRefs: unknown): string[] {
   const names: string[] = [];
   traverse(columnRefs, (node) => {
-    if (isPlainObject(node) && isString(node["value"])) {
-      names.push(node["value"]);
+    const name = _getColumnRefName(node);
+    if (name !== undefined) {
+      names.push(name);
     }
   });
   return names;
+}
+
+/** Names a SELECT makes available to an enclosing query. */
+function _getResultNames(node: unknown): string[] {
+  if (!isPlainObject(node) || !Array.isArray(node["columns"])) {
+    return [];
+  }
+  return node["columns"].flatMap((column) => {
+    if (!isPlainObject(column)) {
+      return [];
+    }
+    const name = _getIdentifierName(column["as"]) ?? _getColumnRefName(column["expr"]);
+    return name === undefined ? [] : [name];
+  });
+}
+
+/** Source references in each SELECT, with CTE and result names kept apart. */
+function _getSourceColumns(ast: unknown): string[] {
+  const columns = new Set<string>();
+  const visit = (node: unknown, scope: Readonly<SourceScope>, allowAliases = false): void => {
+    if (Array.isArray(node)) {
+      node.forEach((item) => { visit(item, scope, allowAliases); });
+      return;
+    }
+    if (!isPlainObject(node)) {
+      return;
+    }
+    if (node["type"] === "select") {
+      const ctes = new Map(scope.ctes);
+      if (Array.isArray(node["with"])) {
+        node["with"].forEach((cte) => {
+          if (isPlainObject(cte)) {
+            visit(cte["stmt"], { ...scope, ctes });
+            const name = _getIdentifierName(cte["name"]);
+            if (name !== undefined) {
+              ctes.set(name.toLowerCase(), Array.isArray(cte["columns"])
+                ? _getColumnRefNames(cte["columns"])
+                : _getResultNames(cte["stmt"]));
+            }
+          }
+        });
+      }
+      const derivedTables = new Map<string, readonly string[]>();
+      let hasBaseTable = false;
+      if (Array.isArray(node["from"])) {
+        node["from"].forEach((relation) => {
+          if (!isPlainObject(relation)) {
+            return;
+          }
+          const table = _getIdentifierName(relation["table"]);
+          const name = _getIdentifierName(relation["as"]) ?? table;
+          const expression = relation["expr"];
+          const derivedColumns = isPlainObject(expression) && expression["ast"]
+            ? _getResultNames(expression["ast"])
+            : table === undefined ? undefined : ctes.get(table.toLowerCase());
+          if (derivedColumns !== undefined && name !== undefined) {
+            derivedTables.set(name.toLowerCase(), derivedColumns);
+          } else if (table !== undefined) {
+            hasBaseTable = true;
+          }
+        });
+      }
+      const aliases = new Set<string>();
+      if (Array.isArray(node["columns"])) {
+        node["columns"].forEach((column) => {
+          if (isPlainObject(column) && isString(column["as"])) {
+            aliases.add(column["as"].toLowerCase());
+          }
+        });
+      }
+      const selectScope = { ctes, derivedTables, aliases, hasBaseTable };
+      Object.entries(node).forEach(([key, value]) => {
+        if (key !== "with") {
+          visit(value, selectScope, ["orderby", "groupby", "having", "where"].includes(key));
+        }
+      });
+      return;
+    }
+    const name = _getColumnRefName(node);
+    if (name !== undefined) {
+      const table = _getIdentifierName(node["table"]);
+      const isDerived = table !== undefined
+        ? scope.derivedTables.has(table.toLowerCase())
+        : (!scope.hasBaseTable && scope.derivedTables.size > 0)
+          || Array.from(scope.derivedTables.values()).some((names) => {
+            return names.some((derivedName) => derivedName.toLowerCase() === name.toLowerCase());
+          });
+      const isAlias = table === undefined && allowAliases && scope.aliases.has(name.toLowerCase());
+      if (!isDerived && !isAlias) {
+        columns.add(name);
+      }
+      return;
+    }
+    Object.values(node).forEach((value) => { visit(value, scope, allowAliases); });
+  };
+  visit(ast, { ctes: new Map(), derivedTables: new Map(), aliases: new Set(), hasBaseTable: false });
+  return Array.from(columns);
 }
 
 /**
@@ -98,28 +224,40 @@ function _getUsingColumns(ast: unknown): string[] {
  */
 export function getQueryReads(sqlQuery: string): QueryReads {
   try {
+    const ast = PARSER.astify(sqlQuery, PARSER_OPTIONS);
+    let readsEveryColumn = false;
+    traverse(ast, (node) => {
+      if (isPlainObject(node) && node["type"] === "column_ref" && node["column"] === "*") {
+        readsEveryColumn = true;
+      }
+    });
+    if (readsEveryColumn) {
+      return { kind: "all" };
+    }
+    if (_hasNaturalJoin(ast)) {
+      return { kind: "unknown" };
+    }
+    const referencedColumns = new Set(_getColumnRefNames(ast));
+    const usingColumns = _getUsingColumns(ast);
     const columns = PARSER.columnList(sqlQuery, PARSER_OPTIONS)
       .map((entry) => {
         // An entry is `select::table::column`, and a name can hold `::`.
         return entry.split("::").slice(2).join("::");
       })
       .filter((columnName) => {
-        return columnName.length > 0;
+        return referencedColumns.has(columnName);
       });
-    const readsEveryColumn = columns.some((columnName) => {
-      return columnName === "(.*)" || columnName === "*";
+    const aliases = _getAliases(ast);
+    const hasReferencedAlias = [...columns, ...usingColumns].some((name) => {
+      return aliases.some((alias) => alias.toLowerCase() === name.toLowerCase());
     });
-    if (readsEveryColumn) {
-      return { kind: "all" };
-    }
-    const ast = PARSER.astify(sqlQuery, PARSER_OPTIONS);
-    if (_hasNaturalJoin(ast)) {
-      return { kind: "unknown" };
-    }
     return {
       kind: "columns",
-      columns: Array.from(new Set([...columns, ..._getUsingColumns(ast)])),
-      aliases: _getAliases(ast),
+      columns: Array.from(new Set([...columns, ...usingColumns])),
+      aliases,
+      ...(hasReferencedAlias
+        ? { sourceColumns: Array.from(new Set([..._getSourceColumns(ast), ...usingColumns])) }
+        : {}),
     };
   } catch {
     return { kind: "unknown" };

@@ -184,7 +184,7 @@ function _readsOnlyMissingColumns(
   if (chart.reads.kind !== "columns") {
     return false;
   }
-  const { aliases, columns } = chart.reads;
+  const { aliases, columns, sourceColumns } = chart.reads;
   const chartColumns = datasets
     .filter(({ id }) => {
       return chart.datasetIds.includes(id);
@@ -192,7 +192,7 @@ function _readsOnlyMissingColumns(
     .flatMap(({ availableColumns }) => {
       return availableColumns;
     });
-  const ownColumns = columns.filter((name) => {
+  const ownColumns = sourceColumns ?? columns.filter((name) => {
     return _hasColumn(chartColumns, name) || !_hasColumn(aliases, name);
   });
   return (
@@ -234,7 +234,7 @@ function _planDefaultDataset(
     };
   }
   const readColumns = charts.map(({ reads }) => {
-    return reads.kind === "columns" ? reads.columns : undefined;
+    return reads.kind === "columns" ? (reads.sourceColumns ?? reads.columns) : undefined;
   });
   if (!readColumns.every(isDefined)) {
     return everyColumn;

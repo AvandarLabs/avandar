@@ -68,6 +68,7 @@ describe("getQueryReads", () => {
       kind: "columns",
       columns: expect.arrayContaining(["county"]),
       aliases: ["place", "n"],
+      sourceColumns: ["county"],
     });
   });
 
@@ -99,6 +100,7 @@ describe("getQueryReads", () => {
       kind: "columns",
       columns: ["place", "county"],
       aliases: ["place"],
+      sourceColumns: ["county"],
     });
   });
 
