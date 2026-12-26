@@ -428,4 +428,26 @@ describe("DataPageUpkeep", () => {
     expect(_save(editor).blocks).toEqual([block]);
   });
 
+  it("rejects a carried copy when the replaced blank shares its id", () => {
+    const block: DataPageDocument.Block = { type: "unknown", raw: { type: "future", id: "same" } };
+    const editor = _open({ ...DataPageDocument.makeEmpty(), blocks: [{ type: "paragraph", id: "same", content: [] }, block] });
+    const { tr } = editor.state;
+    insertDataPageBlock(tr, { block, position: 0 });
+    editor.view.dispatch(tr);
+    expect(_save(editor).blocks.filter((item) => item.type === "unknown")).toHaveLength(1);
+  });
+
+  it("rejects a carried gadget filter that conflicts with a page filter", () => {
+    const page = makeFullDataPage();
+    const filter = page.filters[0]!;
+    const block: DataPageDocument.Block = { type: "unknown", raw: { type: "gadget", id: "locked-new", kind: "sample", settings: {}, ownFilters: [filter] } as Json };
+    const editor = _open({ ...page, blocks: [{ type: "paragraph", id: "blank", content: [] }, { type: "gadget", id: "editable", kind: "sample", settings: {}, ownFilters: [filter] }] });
+    const { tr } = editor.state;
+    tr.setNodeAttribute(0, "spaceAbove", 2);
+    insertDataPageBlock(tr, { block, position: 0 });
+    editor.view.dispatch(tr);
+    expect(_save(editor).blocks.some((item) => item.type === "unknown")).toBe(false);
+    expect(DataPageDocument.getStorageProblems(_save(editor))).toEqual([]);
+  });
+
 });

@@ -53,6 +53,31 @@ export function insertDataPageBlock(
     const currentPage = DataPageEditorAdapter.fromEditor(tr.doc.toJSON());
     const speculative = new Transform(tr.doc).replaceWith(start, end, node);
     const candidate = DataPageEditorAdapter.fromEditor(speculative.doc.toJSON());
+    const lockedBlocks: DataPageDocument.Block[] = [];
+    speculative.doc.descendants((child) => {
+      if (child.type.name === "lockedBlock") {
+        lockedBlocks.push(child.attrs.block);
+      }
+    });
+    const lockedIds: string[] = [];
+    const lockedFilterIds = candidate.filters.map(({ id }) => id);
+    let lockedConflict = false;
+    lockedBlocks.forEach((locked) => {
+      const page = { ...DataPageDocument.makeEmpty(), blocks: [locked] };
+      DataPageDocument.getIds(page).forEach((id) => {
+        if (lockedIds.includes(id)) lockedConflict = true;
+        lockedIds.push(id);
+      });
+      const parsed = DataPageDocument.fromJson(DataPageDocument.toJson(page));
+      if (parsed.status === "ready") {
+        DataPageDocument.getGadgetBlocks(parsed.document).forEach(({ ownFilters = [] }) => {
+          ownFilters.forEach(({ id }) => {
+            if (lockedFilterIds.includes(id)) lockedConflict = true;
+            lockedFilterIds.push(id);
+          });
+        });
+      }
+    });
     const beforeIds = DataPageDocument.getIds(currentPage);
     const afterIds = DataPageDocument.getIds(candidate);
     const introducedDuplicate = afterIds.some((id) => {
@@ -63,7 +88,7 @@ export function insertDataPageBlock(
     const newProblem = DataPageDocument.getStorageProblems(candidate).some((problem) => {
       return !previousProblems.has(problem);
     });
-    if (introducedDuplicate || newProblem) {
+    if (lockedConflict || introducedDuplicate || newProblem) {
       return position;
     }
   }
