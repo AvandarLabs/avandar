@@ -276,4 +276,108 @@ describe("AppUpdateWait retries and held state", () => {
     delete document.documentElement.dataset.avaPlatform;
   });
 
+  it("keeps the saved count and blocks registration when a resumed probe fails, then recovers when missing-table returns", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 3, lastTriedAtMs: Date.now() }),
+    );
+    const registerCallback = vi.fn();
+    readMainTableMock.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    AppUpdateWait.runOnceOver(registerCallback);
+    AppUpdateWait.resume();
+    // Second call simulates React StrictMode double effect.
+    AppUpdateWait.resume();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(readMainTableMock).toHaveBeenCalledTimes(1);
+    expect(AppUpdateWait.getStatus()).toBe("idle");
+
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    expect(registerCallback).not.toHaveBeenCalled();
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(4);
+    expect(readMainTableMock).toHaveBeenCalledTimes(2);
+
+    readMainTableMock.mockRejectedValue(MAIN_TABLE_IS_MISSING);
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(AppUpdateWait.getStatus()).toBe("waiting");
+    expect(registerCallback).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(5);
+  });
+
+  it("releases deferred registration once a resumed wait confirms compatibility", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 3, lastTriedAtMs: Date.now() }),
+    );
+    const registerCallback = vi.fn();
+    readMainTableMock.mockRejectedValueOnce(new TypeError("503"));
+
+    AppUpdateWait.runOnceOver(registerCallback);
+    AppUpdateWait.resume();
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+
+    expect(registerCallback).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem("ava:app-update-wait")).toBeNull();
+  });
+
+  it("bounds inconclusive resume retries at 30 tries without resetting the count", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 28, lastTriedAtMs: Date.now() }),
+    );
+    const registerCallback = vi.fn();
+    readMainTableMock.mockRejectedValue(new TypeError("offline"));
+
+    AppUpdateWait.runOnceOver(registerCallback);
+    AppUpdateWait.resume();
+    await vi.advanceTimersByTimeAsync(5 * MINUTE_MS);
+
+    expect(readMainTableMock).toHaveBeenCalledTimes(3);
+    expect(registerCallback).not.toHaveBeenCalled();
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(30);
+  });
+
+  it("keeps a fresh tab on the existing error path when a network error occurs", async () => {
+    readMainTableMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    const registerCallback = vi.fn();
+
+    AppUpdateWait.runOnceOver(registerCallback);
+    AppUpdateWait.resume();
+    await AppUpdateWait.checkForUpdate();
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+
+    expect(registerCallback).toHaveBeenCalledTimes(1);
+    expect(AppUpdateWait.getStatus()).toBe("idle");
+    expect(reloadMock).not.toHaveBeenCalled();
+  });
+
+  it("shares one in-flight main-table probe across concurrent checkForUpdate calls", async () => {
+    let rejectRead: (error: unknown) => void = () => {};
+    readMainTableMock.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        rejectRead = reject;
+      }),
+    );
+
+    const first = AppUpdateWait.checkForUpdate();
+    const second = AppUpdateWait.checkForUpdate();
+    expect(readMainTableMock).toHaveBeenCalledTimes(1);
+
+    rejectRead(MAIN_TABLE_IS_MISSING);
+    await Promise.all([first, second]);
+    expect(AppUpdateWait.getStatus()).toBe("waiting");
+  });
+
 });

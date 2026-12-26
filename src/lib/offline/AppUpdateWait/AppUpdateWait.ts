@@ -1,9 +1,10 @@
-import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import { readSavedWait, saveTryCount, SAVED_WAIT_KEY } from "@/lib/offline/AppUpdateWait/savedWait";
+import { isAppReachable } from "@/lib/offline/AppUpdateWait/isAppReachable";
+import { probeMainTable } from "@/lib/offline/AppUpdateWait/probeMainTable";
 import { isAppUpdateWaitEnabled } from "@/lib/offline/isAppUpdateWaitEnabled/isAppUpdateWaitEnabled";
 import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy";
 import {
   isAppUpdatingError,
-  MAIN_TABLE_NAME,
 } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 
@@ -15,29 +16,12 @@ import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProg
  */
 export type AppUpdateWaitStatus = "idle" | "waiting" | "held" | "stopped";
 
-/** What must survive a reload of this tab. */
-type SavedWait = {
-  tryCount: number;
-  lastTriedAtMs: number;
-};
-
-/** sessionStorage key, so each tab counts its own tries. */
-const SAVED_WAIT_KEY = "ava:app-update-wait";
-
 const FIRST_TRY_DELAY_MS = 5_000;
 const TRY_INTERVAL_MS = 60_000;
-const REACHABILITY_TIMEOUT_MS = 10_000;
-const MAIN_TABLE_PROBE_TIMEOUT_MS = 10_000;
 const CLEANUP_WAIT_TIMEOUT_MS = 10_000;
 const MAX_TRY_COUNT = 30;
 const HELD_TRY_COUNT = 10;
 
-/**
- * A saved wait older than this belongs to an update that has finished. It is
- * longer than one interval because a reloaded page needs time to start and to
- * read the main table again.
- */
-const SAVED_WAIT_MAX_AGE_MS = 3 * TRY_INTERVAL_MS;
 
 let status: AppUpdateWaitStatus = "idle";
 let nextTryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -47,38 +31,20 @@ let probingWork = false;
 let activeTryCount: number | undefined;
 let cleanupInProgress: Promise<void> | undefined;
 const listeners = new Set<() => void>();
+type ResumeState = "unstarted" | "checking" | "inconclusive" | "confirmed";
+let resumeState: ResumeState = "unstarted";
+let resumeRetryTimer: ReturnType<typeof setTimeout> | undefined;
+let resumeCheckInProgress = false;
+let resumeOnlineListenerAttached = false;
+const runOnceOverCallbacks = new Set<() => void>();
+let runOnceOverTimer: ReturnType<typeof setTimeout> | undefined;
+let runOnceOverWindowElapsed = false;
 
 function _setStatus(nextStatus: AppUpdateWaitStatus): void {
   status = nextStatus;
   listeners.forEach((listener) => {
     listener();
   });
-}
-
-function _readSavedWait(): SavedWait | undefined {
-  try {
-    const savedText = sessionStorage.getItem(SAVED_WAIT_KEY);
-    if (savedText === null) {
-      return undefined;
-    }
-    const { tryCount, lastTriedAtMs } = JSON.parse(savedText) as SavedWait;
-    const isCurrent = Date.now() - lastTriedAtMs < SAVED_WAIT_MAX_AGE_MS;
-    return isCurrent ? { tryCount, lastTriedAtMs } : undefined;
-  } catch {
-    // Storage is unavailable or holds something else: count from zero.
-    return undefined;
-  }
-}
-
-/** Whether the count was saved, so that it is still known after a reload. */
-function _saveTryCount(tryCount: number): boolean {
-  try {
-    const savedWait: SavedWait = { tryCount, lastTriedAtMs: Date.now() };
-    sessionStorage.setItem(SAVED_WAIT_KEY, JSON.stringify(savedWait));
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -114,40 +80,6 @@ function _isAutomaticReloadHeld(): boolean {
   return true;
 }
 
-/**
- * Whether a reload would reach the server. Clearing the saved copy without a
- * connection would replace the app with the browser's own offline page. The
- * service worker does not answer `HEAD`, so this always asks the network.
- */
-async function _isAppReachable(): Promise<boolean> {
-  const controller = new AbortController();
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      fetch("/", {
-        method: "HEAD",
-        cache: "no-store",
-        signal: controller.signal,
-      })
-        .then((response) => {
-          return response.ok;
-        })
-        .catch(() => {
-          return false;
-        }),
-      new Promise<boolean>((resolve) => {
-        timeout = setTimeout(() => {
-          controller.abort();
-          resolve(false);
-        }, REACHABILITY_TIMEOUT_MS);
-      }),
-    ]);
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
 
 async function _waitForCleanup(): Promise<boolean> {
   cleanupInProgress ??= clearSavedAppCopy();
@@ -179,7 +111,7 @@ async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
   }
   attemptInProgress = true;
   try {
-    if (!(await _isAppReachable())) {
+    if (!(await isAppReachable())) {
       return;
     }
     if (!manualAttemptRequested && _isAutomaticReloadHeld()) {
@@ -209,7 +141,7 @@ function _scheduleNextTry(delayMs: number): void {
 function _tryAutomatically(): void {
   const tryCount = (activeTryCount ?? 0) + 1;
   activeTryCount = tryCount;
-  if (!_saveTryCount(tryCount)) {
+  if (!saveTryCount(tryCount)) {
     // Without a count, reloading by itself would never end.
     _setStatus("stopped");
     return;
@@ -237,7 +169,8 @@ function _reportError(error: unknown): void {
   if (status !== "idle" || !isAppUpdatingError(error)) {
     return;
   }
-  const tryCount = _readSavedWait()?.tryCount ?? 0;
+  _stopResumeTracking();
+  const tryCount = readSavedWait()?.tryCount ?? 0;
   activeTryCount = tryCount;
   if (tryCount >= MAX_TRY_COUNT) {
     _setStatus("stopped");
@@ -254,32 +187,9 @@ function _reportError(error: unknown): void {
  * the client library reports no error for a `HEAD` without a body.
  */
 async function _assertNotUpdating(): Promise<void> {
-  if (!isAppUpdateWaitEnabled()) {
-    return;
-  }
-  const controller = new AbortController();
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  try {
-    await Promise.race([
-      AvaSupabase.db()
-        .from(MAIN_TABLE_NAME)
-        .select("id")
-        .limit(1)
-        .abortSignal(controller.signal)
-        .throwOnError(),
-      new Promise<void>((resolve) => {
-        timeout = setTimeout(() => {
-          controller.abort();
-          resolve();
-        }, MAIN_TABLE_PROBE_TIMEOUT_MS);
-      }),
-    ]);
-  } catch (error) {
-    if (isAppUpdatingError(error)) {
-      throw error;
-    }
-  } finally {
-    clearTimeout(timeout);
+  const result = await probeMainTable();
+  if (result.kind === "missing") {
+    throw result.error;
   }
 }
 
@@ -291,18 +201,97 @@ async function _checkForUpdate(): Promise<void> {
   }
 }
 
-function _resume(): void {
-  if (!isAppUpdateWaitEnabled()) {
+function _stopResumeTracking(): void {
+  clearTimeout(resumeRetryTimer);
+  if (resumeOnlineListenerAttached) {
+    window.removeEventListener("online", _onResumeOnline);
+    resumeOnlineListenerAttached = false;
+  }
+  clearTimeout(runOnceOverTimer);
+  runOnceOverCallbacks.clear();
+}
+
+function _flushRunOnceOverIfReady(): void {
+  if (status !== "idle" || !runOnceOverWindowElapsed ||
+      (resumeState !== "unstarted" && resumeState !== "confirmed")) {
     return;
   }
-  if (_readSavedWait() !== undefined) {
-    void _checkForUpdate();
+  try {
+    sessionStorage.removeItem(SAVED_WAIT_KEY);
+  } catch {
+    // It expires by its age.
+  }
+  runOnceOverWindowElapsed = false;
+  resumeState = "unstarted";
+  const callbacks = [...runOnceOverCallbacks];
+  runOnceOverCallbacks.clear();
+  callbacks.forEach((callback) => { callback(); });
+}
+
+function _onResumeOnline(): void {
+  void _runResumedProbe({ countMinute: false });
+}
+
+async function _runResumedProbe(options: Readonly<{ countMinute: boolean }>): Promise<void> {
+  if (status !== "idle" || !isAppUpdateWaitEnabled() || resumeCheckInProgress) {
+    return;
+  }
+  resumeCheckInProgress = true;
+  if (options.countMinute) {
+    activeTryCount = (activeTryCount ?? readSavedWait()?.tryCount ?? 0) + 1;
+    saveTryCount(activeTryCount);
+  }
+  let result: Awaited<ReturnType<typeof probeMainTable>>;
+  try {
+    result = await probeMainTable();
+  } finally {
+    resumeCheckInProgress = false;
+  }
+  if (status !== "idle") {
+    _stopResumeTracking();
+    return;
+  }
+  if (result.kind === "missing") {
+    _reportError(result.error);
+  } else if (result.kind === "present") {
+    resumeState = "confirmed";
+    clearTimeout(resumeRetryTimer);
+    window.removeEventListener("online", _onResumeOnline);
+    resumeOnlineListenerAttached = false;
+    _flushRunOnceOverIfReady();
+  } else {
+    resumeState = "inconclusive";
+    saveTryCount(activeTryCount ?? readSavedWait()?.tryCount ?? 0);
+    if (!resumeOnlineListenerAttached) {
+      window.addEventListener("online", _onResumeOnline);
+      resumeOnlineListenerAttached = true;
+    }
+    clearTimeout(resumeRetryTimer);
+    if ((activeTryCount ?? 0) < MAX_TRY_COUNT) {
+      resumeRetryTimer = setTimeout(() => {
+        void _runResumedProbe({ countMinute: true });
+      }, TRY_INTERVAL_MS);
+    }
   }
 }
 
+function _resume(): void {
+  if (!isAppUpdateWaitEnabled() || status !== "idle" || resumeState !== "unstarted") {
+    return;
+  }
+  const savedWait = readSavedWait();
+  if (savedWait === undefined) {
+    return;
+  }
+  activeTryCount = savedWait.tryCount;
+  resumeState = "checking";
+  void _runResumedProbe({ countMinute: false });
+}
+
 function _tryAgain(): void {
+  _stopResumeTracking();
   activeTryCount = 1;
-  _saveTryCount(1);
+  saveTryCount(1);
   _setStatus("waiting");
   _scheduleNextTry(TRY_INTERVAL_MS);
   void _clearSavedCopyAndReload(true);
@@ -319,24 +308,19 @@ function _askWhileUploading(event: BeforeUnloadEvent): void {
 }
 
 function _runOnceOver(callback: () => void): void {
-  if (!isAppUpdateWaitEnabled()) {
+  if (!isAppUpdateWaitEnabled() || readSavedWait() === undefined) {
     callback();
     return;
   }
-  if (_readSavedWait() === undefined) {
-    callback();
+  runOnceOverCallbacks.add(callback);
+  if (runOnceOverWindowElapsed) {
+    _flushRunOnceOverIfReady();
     return;
   }
-  setTimeout(() => {
-    if (status !== "idle") {
-      return;
-    }
-    try {
-      sessionStorage.removeItem(SAVED_WAIT_KEY);
-    } catch {
-      // It expires by its age.
-    }
-    callback();
+  runOnceOverTimer ??= setTimeout(() => {
+    runOnceOverWindowElapsed = true;
+    runOnceOverTimer = undefined;
+    _flushRunOnceOverIfReady();
   }, TRY_INTERVAL_MS);
 }
 
