@@ -50,18 +50,38 @@ function _markBackgroundInert(dialog: HTMLElement): () => void {
   const portal = Array.from(document.body.children).find((child) => {
     return child.contains(dialog);
   });
-  const changed = Array.from(document.body.children).filter(
-    (child): child is HTMLElement => {
-      return child instanceof HTMLElement && child !== portal && !child.inert;
-    },
-  );
-  changed.forEach((child) => {
-    child.inert = true;
+  const changed = new Set<HTMLElement>();
+  const markInert = (node: Node) => {
+    if (node instanceof HTMLElement && node !== portal && !node.inert) {
+      node.inert = true;
+      changed.add(node);
+    }
+  };
+  const syncBodySiblings = () => {
+    Array.from(document.body.children).forEach(markInert);
+  };
+  syncBodySiblings();
+  const observer = new MutationObserver((records) => {
+    records.forEach((record) => {
+      Array.from(record.addedNodes).forEach(markInert);
+    });
   });
+  observer.observe(document.body, { childList: true });
+  const onFocusIn = (event: FocusEvent) => {
+    if (!dialog.isConnected || (event.target instanceof Node && dialog.contains(event.target))) {
+      return;
+    }
+    syncBodySiblings();
+    dialog.focus({ preventScroll: true });
+  };
+  document.addEventListener("focusin", onFocusIn, true);
   return () => {
+    observer.disconnect();
+    document.removeEventListener("focusin", onFocusIn, true);
     changed.forEach((child) => {
       child.inert = false;
     });
+    changed.clear();
   };
 }
 

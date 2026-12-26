@@ -1,3 +1,4 @@
+import { noop } from "@avandar/utils";
 import { Modal } from "@mantine/core";
 // @vitest-environment happy-dom
 import { useHotkeys } from "@mantine/hooks";
@@ -208,5 +209,102 @@ describe("AppUpdateScreen", () => {
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(onSave).not.toHaveBeenCalled();
     expect(dialog).toBeVisible();
+  });
+  it("marks a Mantine modal mounted after AppUpdateScreen inert and keeps focus and Enter out of its autofocus button", async () => {
+    waitMock.status = "held";
+    waitMock.tryAgain.mockImplementation(() => {
+      waitMock.setStatus("waiting");
+    });
+    const onLaterAction = vi.fn();
+    function Harness({ showSecondModal }: Readonly<{ showSecondModal: boolean }>) {
+      return (
+        <>
+          <AppUpdateScreen />
+          {showSecondModal ? (
+            <Modal
+              opened
+              onClose={noop}
+              title="Late modal"
+              transitionProps={{ duration: 0 }}
+            >
+              <button data-autofocus onClick={onLaterAction}>
+                Late action
+              </button>
+            </Modal>
+          ) : null}
+        </>
+      );
+    }
+
+    const { rerender } = render(<Harness showSecondModal={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    const updateDialog = screen.getByRole("dialog", {
+      name: "Avandar is being updated",
+    });
+    expect(document.activeElement).toBe(updateDialog);
+
+    rerender(<Harness showSecondModal />);
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+      });
+    });
+
+    const latePortal = Array.from(document.body.children).find((child) => {
+      return child.textContent?.includes("Late modal");
+    }) as HTMLElement;
+    expect(latePortal.inert).toBe(true);
+    expect(document.activeElement).toBe(updateDialog);
+
+    // Even a synchronous focus attempt on the late button must redirect back.
+    const lateButton = latePortal.querySelector("button")!;
+    lateButton.focus();
+    expect(document.activeElement).toBe(updateDialog);
+
+    fireEvent.keyDown(document.activeElement!, { key: "Tab", code: "Tab" });
+    fireEvent.keyDown(document.activeElement!, {
+      key: "Tab",
+      code: "Tab",
+      shiftKey: true,
+    });
+    expect(document.activeElement).toBe(updateDialog);
+
+    fireEvent.keyDown(document.activeElement!, { key: "Enter", code: "Enter" });
+    expect(onLaterAction).not.toHaveBeenCalled();
+
+    act(() => {
+      waitMock.setStatus("idle");
+    });
+    expect(latePortal.inert).toBe(false);
+  });
+
+  it("preserves elements that were already inert before AppUpdateScreen opened", () => {
+    const preInert = document.createElement("div");
+    preInert.inert = true;
+    document.body.appendChild(preInert);
+    try {
+      waitMock.status = "waiting";
+      render(<AppUpdateScreen />);
+      expect(preInert.inert).toBe(true);
+
+      act(() => {
+        waitMock.setStatus("idle");
+      });
+      expect(preInert.inert).toBe(true);
+    } finally {
+      preInert.remove();
+    }
+  });
+  it("isolates a body sibling added while the update dialog is open", async () => {
+    waitMock.status = "waiting";
+    render(<AppUpdateScreen />);
+    const late = document.createElement("div");
+    document.body.appendChild(late);
+    try {
+      await act(async () => { await Promise.resolve(); });
+      expect(late.inert).toBe(true);
+    } finally {
+      late.remove();
+    }
   });
 });
