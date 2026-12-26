@@ -1,6 +1,6 @@
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { isGadgetReadable } from "@/views/DataPageView/gadgets/isGadgetReadable";
-import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
+import type { DataPageStore, SaveDataPageResult } from "@/views/DataPageView/storage/DataPageStore.types";
 
 type StoredPage = { revision: number; document: unknown };
 
@@ -22,6 +22,27 @@ function _read(key: string): StoredPage | undefined {
     throw new Error("Invalid stored page envelope");
   }
   return { revision: stored.revision, document: stored.document };
+}
+
+let isHandlingPageHide = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => {
+    isHandlingPageHide = true;
+    queueMicrotask(() => { isHandlingPageHide = false; });
+  }, { capture: true });
+}
+
+function _saveSync(options: { key: string; document: DataPageDocument.T; revision: number }): SaveDataPageResult {
+  const { key, document, revision } = options;
+  try {
+    if (revision >= Number.MAX_SAFE_INTEGER) return { status: "failed" };
+    const payload = JSON.stringify({ revision: revision + 1, document: DataPageDocument.toJson(document) });
+    if ((_read(key)?.revision ?? 0) !== revision) return { status: "stale" };
+    localStorage.setItem(key, payload);
+    return { status: "saved", revision: revision + 1 };
+  } catch {
+    return { status: "failed" };
+  }
 }
 
 /**
@@ -48,21 +69,12 @@ export function createBrowserDataPageStore(
           };
     },
     save: async (document, revision) => {
+      const save = () => _saveSync({ key, document, revision });
+      if (isHandlingPageHide || typeof navigator === "undefined" || !navigator.locks) return save();
       try {
-        if ((_read(key)?.revision ?? 0) !== revision) {
-          return { status: "stale" };
-        }
-        if (revision >= Number.MAX_SAFE_INTEGER) {
-          return { status: "failed" };
-        }
-        const page: StoredPage = {
-          revision: revision + 1,
-          document: DataPageDocument.toJson(document),
-        };
-        localStorage.setItem(key, JSON.stringify(page));
-        return { status: "saved", revision: page.revision };
+        return await navigator.locks.request(`avandar:data-page-store:${key}`, save);
       } catch {
-        return { status: "failed" };
+        return save();
       }
     },
   };
