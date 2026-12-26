@@ -1,7 +1,7 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CLEANUP_ROW_GRID, RAIL_CUE, TITLE_CUE } from "./cleanupTiming";
+import { CLEANUP_ROW_GRID, RAIL_CUE, TITLE_CUE } from "./getCleanupEditSpan";
 import type { Props as CellNormalizationProps } from "./CellNormalizationShared/CellNormalizationShared.types";
 import type { ReactNode } from "react";
 

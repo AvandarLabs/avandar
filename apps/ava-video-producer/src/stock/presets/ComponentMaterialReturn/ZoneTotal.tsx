@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
 import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMassText } from "./getMaterialTexts";
+import { getMassText } from "./materialTextHelpers";
 import { SceneLabel } from "./SceneLabel";
 import type {
   MaterialBoard,

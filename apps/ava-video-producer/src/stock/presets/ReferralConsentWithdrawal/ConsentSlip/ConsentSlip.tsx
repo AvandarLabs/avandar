@@ -2,7 +2,7 @@ import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getRowMiddle, SLIP } from "../consentLayout.constants";
+import { getRowMiddle, SLIP } from "../consentLayoutHelpers";
 import { useSlipLabels } from "./useSlipLabels";
 import type { Input } from "../ReferralConsentWithdrawal.schema";
 import type { SlipPose } from "../useConsentScene";

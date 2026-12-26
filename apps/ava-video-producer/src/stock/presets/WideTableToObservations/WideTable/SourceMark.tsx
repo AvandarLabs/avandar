@@ -1,8 +1,8 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { getWideRooms } from "../getWideRooms";
 import { OBSERVATION_CUES } from "../observationCues";
 import { PairMark } from "../PairMark";
-import type { MeasuredCell } from "../getMeasuredCells";
+import { getWideRooms } from "../wideRoomHelpers";
+import type { MeasuredCell } from "../measuredCellHelpers";
 import type { ObservationLayout } from "../observationLayout.types";
 import type { ReactNode } from "react";
 

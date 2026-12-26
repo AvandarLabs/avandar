@@ -2,7 +2,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GridEvidence } from "./GridEvidence/GridEvidence";
-import { PAGE } from "./gridLayout.constants";
+import { PAGE } from "./gridLayoutHelpers";
 import { GridSceneHeadings } from "./GridSceneHeadings";
 import { GridSourceLinks } from "./GridSourceLinks";
 import { ReconstructionGrid } from "./ReconstructionGrid/ReconstructionGrid";

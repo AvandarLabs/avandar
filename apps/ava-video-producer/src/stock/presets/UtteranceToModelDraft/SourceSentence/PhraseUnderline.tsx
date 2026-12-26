@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { UNDERLINE } from "../draftSchedule";
+import { UNDERLINE } from "../getTransfer";
 import { useDrawnShare } from "../useDrawnShare";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
 import type { ReactNode } from "react";

@@ -9,7 +9,7 @@ import { useCoordinationPose } from "./coordinationMotion/useCoordinationPose";
 import { CoordinationPeople } from "./CoordinationPeople/CoordinationPeople";
 import { getCoordinationPlan } from "./coordinationPlan/getCoordinationPlan";
 import { getPlaceCenter } from "./coordinationPlan/getPlaceCenter";
-import { getRailRooms, getRequestLayout } from "./coordinationRails";
+import { getRailRooms, getRequestLayout } from "./coordinationRailHelpers";
 import { PlanCopy } from "./PlanCopy/PlanCopy";
 import { DockLight } from "./PromptLight/DockLight";
 import { KeyLight } from "./PromptLight/KeyLight";

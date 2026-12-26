@@ -2,12 +2,12 @@ import {
   getRoomyTypeFromRooms,
   type LabelRoom,
   type RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   SUBSCRIPTION_PANEL,
   type SubscriptionPlace,
-} from "../subscriptionLayout";
+} from "../subscriptionLayoutHelpers";
 import type { Input } from "../FilterSubscriptionScope.schema";
 
 /** How the two lines of every row are set, from its first baseline down. */

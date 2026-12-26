@@ -1,7 +1,7 @@
-import { COLUMN_LINE_HEIGHT } from "./getFirstFittingTextBox";
 import { getLetterReach } from "./getLetterReach";
+import { COLUMN_LINE_HEIGHT } from "./transferTextBoxHelpers";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type { TextInBox } from "./getFirstFittingTextBox";
+import type { TextInBox } from "./transferTextBoxHelpers";
 
 type Options = TextInBox & {
   /** Where the next thing under the text begins. */

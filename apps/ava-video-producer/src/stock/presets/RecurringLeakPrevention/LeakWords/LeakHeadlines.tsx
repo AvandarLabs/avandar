@@ -1,4 +1,4 @@
-import { isTestNamed, LEAK_CUES } from "../getLeakSchedule";
+import { isTestNamed, LEAK_CUES } from "../leakScheduleHelpers";
 import { getLabelFit } from "./getLabelFit";
 import { StepCaption } from "./StepCaption";
 import { StepWords } from "./StepWords";

@@ -6,7 +6,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { BOUNDARY_CUES } from "../boundaryCues.constants";
 import { GROUP, MOST_LINES, PLAN } from "../boundaryLayout.constants";
 import { getProtectedGroups } from "../getProtectedGroups";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ProtectedLabelPlace } from "../getProtectedLabelPlace";
 import type { Input } from "../ProtectedWorkBoundary.schema";
 import type { ReactNode } from "react";

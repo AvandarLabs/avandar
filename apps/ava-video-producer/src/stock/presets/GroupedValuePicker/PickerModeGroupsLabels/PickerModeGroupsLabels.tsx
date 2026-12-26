@@ -11,7 +11,7 @@ import {
 } from "../getPickerBoardFromInput";
 import { PICKER_BAY } from "../getPickerGroupsFromInput";
 import { PICKER_CUES } from "../pickerCues.constants";
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { LabelCard } from "../../../primitives/RoomyLabel/useCardInk";
 import type { PickerBoard } from "../getPickerBoardFromInput";
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";

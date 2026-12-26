@@ -1,10 +1,10 @@
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { useLabelInRoom } from "../../../primitives/LabelInRoom/useLabelInRoom";
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
-import { CARD, CARD_PADDING } from "../draftLayout";
+import { CARD, CARD_PADDING } from "../draftLayoutHelpers";
 import { CARD_TEXT_WIDTH } from "../useDraftType";
 import type { TextFitHint } from "../../../textFit/textFit.types";
-import type { CardRoom, Point } from "../draftLayout";
+import type { CardRoom, Point } from "../draftLayoutHelpers";
 import type { ReactNode } from "react";
 
 /**

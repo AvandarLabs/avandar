@@ -1,8 +1,8 @@
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BUFFER_CUES } from "../bufferCues.constants";
+import { getCopySchedule, type CopySchedule } from "./copyScheduleHelpers";
 import { getCopyRoute } from "./getCopyRoute";
-import { getCopySchedule, type CopySchedule } from "./getCopySchedule";
 import type { StagePoint } from "../bufferLayout.constants";
 import type { BufferPlace } from "../getBufferPlaces";
 

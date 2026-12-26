@@ -1,9 +1,9 @@
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

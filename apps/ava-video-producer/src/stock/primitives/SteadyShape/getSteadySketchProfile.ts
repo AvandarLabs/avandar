@@ -29,8 +29,10 @@ function _getCoordinates(outline: Readonly<SketchedOutline>): number[] {
  * wobble that suits a small icon throws a large box across the canvas. Read
  * by `SteadyShape` and `SteadyRect`.
  *
- * Every point's offset is proportional to the roughness, so the difference
- * between the full and the half profile is half of the line's stray.
+ * The offset of every point of a straight line is proportional to the
+ * roughness, so the difference between the full and the half profile is half
+ * of the line's stray. An ellipse also keeps a small fixed offset that no
+ * roughness removes and that is not counted here.
  */
 export function getSteadySketchProfile({
   shape,

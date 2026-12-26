@@ -2,7 +2,7 @@ import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CAPACITY_CUES, getSeatingSpan } from "./capacityCues";
-import { getEdgeX, TAB } from "./capacityPlaces";
+import { getEdgeX, TAB } from "./capacityPlaceHelpers";
 import type { Input } from "./WorkspaceCapacityExtension.schema";
 
 /** What a frame shows of the workspace. */

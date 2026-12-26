@@ -3,7 +3,7 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD } from "../recognitionLayout.constants";
+import { CARD } from "../recognitionLayoutHelpers";
 import type { Input } from "../PeerContributionRecognition.schema";
 import type { ReactNode } from "react";
 

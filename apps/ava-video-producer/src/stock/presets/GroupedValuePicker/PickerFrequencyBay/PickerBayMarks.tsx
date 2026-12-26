@@ -1,5 +1,5 @@
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";
-import type { PickerContact } from "../getPickerTripsFromInput";
+import type { PickerContact } from "../pickerTripHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -1,6 +1,6 @@
 import { getSlotCuesFromIndex } from "./getSlotCuesFromIndex";
 import { PART_COLUMNS } from "./samplePlaces.constants";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Site } from "./getSitesFromInput";
 import type { Input } from "./StratifiedSpatialSample.schema";
 

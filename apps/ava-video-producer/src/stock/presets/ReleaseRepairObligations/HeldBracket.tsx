@@ -2,8 +2,8 @@ import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { DECISION_CUE } from "./getReleaseSchedule";
 import { PAGE } from "./releaseLayout.constants";
+import { DECISION_CUE } from "./releaseScheduleHelpers";
 import type { ReactNode } from "react";
 
 /** From the page to the bracket's ends, and from there to its back. */

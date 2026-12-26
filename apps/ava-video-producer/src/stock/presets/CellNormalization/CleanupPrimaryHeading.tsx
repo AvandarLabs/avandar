@@ -1,5 +1,5 @@
 import { CleanupLaneHeading } from "./CleanupLaneHeading";
-import { TITLE_CUE } from "./cleanupTiming";
+import { TITLE_CUE } from "./getCleanupEditSpan";
 import type { Input } from "./CellNormalization.schema";
 import type { ReactNode } from "react";
 

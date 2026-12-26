@@ -5,7 +5,7 @@ import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedSt
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PAIR } from "../stationLayout.constants";
 import { ExactValue } from "./ExactValue";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../ExpectationOverlayCheck.schema";
 import type { ReactNode } from "react";
 

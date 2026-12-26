@@ -8,6 +8,7 @@ import { objectFlightSchema } from "../camera/objectFlight/objectFlight";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { getOutlineExitDelay } from "../ContinuityToken/getOutlineExitDelay";
 import { validateBeatToken } from "../ContinuityToken/validateBeatToken";
+import { validateBeatTitle } from "./beatTitleHelpers";
 import {
   apertureFocusSchema,
   blurWindowSchema,
@@ -16,16 +17,13 @@ import {
 } from "./bodyTransitionSchemas";
 import { anchorSchema, diagramSchema } from "./diagramSchemas";
 import { stockClockSchema } from "./stockClockSchema";
-import {
-  stockPresentationSchema,
-  validateBeatPresentation,
-} from "./stockPresentationSchema";
+import { stockPresentationSchema } from "./stockPresentationSchema";
 import { thesisSchema, validateBeatThesis } from "./thesisSchema";
 import { validateBeatCamera } from "./validateBeatCamera";
 import { validateBeatClock } from "./validateBeatClock";
 import { validateBeatDiagrams } from "./validateBeatDiagrams";
+import { validateBeatPresentation } from "./validateBeatPresentation";
 import { validateBeatProduct } from "./validateBeatProduct";
-import { validateBeatTitle } from "./validateBeatTitle";
 import { validateBeatTransition } from "./validateBeatTransition";
 import { validateBodyTransition } from "./validateBodyTransition";
 

@@ -1,8 +1,8 @@
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import {
   getRoomyTypeFromRooms,
   type LabelRoom,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
-import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CLASS_BREAK_USUAL_SIZE } from "./classBreakPlaces.constants";
 import type { TextFitHint } from "../../textFit/textFit.types";

@@ -1,6 +1,6 @@
 import { getPaintedTextBox } from "../getPaintedTextBox";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { Edges } from "../draftLayout";
+import type { Edges } from "../draftLayoutHelpers";
 
 /** What stays free around the words. */
 const PADDING = 4;

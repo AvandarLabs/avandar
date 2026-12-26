@@ -4,7 +4,7 @@ import {
   getSnapshotRowHeight,
   SNAPSHOT_CARD,
   SNAPSHOT_TOP,
-} from "./snapshotLayout";
+} from "./snapshotLayoutHelpers";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./PublicationSnapshotSlice.schema";
 

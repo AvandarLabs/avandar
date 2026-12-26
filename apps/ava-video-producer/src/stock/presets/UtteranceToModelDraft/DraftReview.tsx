@@ -3,7 +3,7 @@ import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { REVIEW_CUE } from "./draftSchedule";
+import { REVIEW_CUE } from "./getTransfer";
 import type { Input } from "./UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";
 

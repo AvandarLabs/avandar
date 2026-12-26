@@ -8,7 +8,7 @@ import { StationLabel } from "./StationLabel";
 import { STATIONS } from "./stationLayout.constants";
 import { StationPair } from "./StationPair/StationPair";
 import { StationResult } from "./StationResult";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ExpectationOverlayCheck.schema";
 import type { ReactNode } from "react";
 

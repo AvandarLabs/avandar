@@ -6,7 +6,7 @@ import { PICKER_CUES } from "../pickerCues.constants";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { Input } from "../GroupedValuePicker.schema";
 import type { ReactNode } from "react";

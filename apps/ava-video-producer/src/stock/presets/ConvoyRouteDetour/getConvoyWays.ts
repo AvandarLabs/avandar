@@ -1,4 +1,8 @@
-import { getConvoyPath, getStagePoint, type ConvoyPath } from "./getConvoyPath";
+import {
+  getConvoyPath,
+  getStagePoint,
+  type ConvoyPath,
+} from "./convoyPathHelpers";
 import { getConvoyRouteFromRole } from "./getConvoyRouteFromRole";
 import { getSafeApproach } from "./getSafeApproach";
 import type { Input } from "./ConvoyRouteDetour.schema";

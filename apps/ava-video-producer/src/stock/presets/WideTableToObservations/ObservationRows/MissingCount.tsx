@@ -2,7 +2,7 @@ import { getRowRoom } from "../getRowRoom";
 import { CARD_PAD, HEIGHTS } from "../observationLayout.constants";
 import { StageCaption } from "../StageCaption";
 import { getMissingCountLine } from "../WideTableToObservations.controls";
-import type { MissingTally } from "../getMeasuredCells";
+import type { MissingTally } from "../measuredCellHelpers";
 import type { ObservationLayout } from "../observationLayout.types";
 import type { ReactNode } from "react";
 

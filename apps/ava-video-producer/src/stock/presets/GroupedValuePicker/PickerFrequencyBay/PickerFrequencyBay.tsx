@@ -8,8 +8,8 @@ import { PickerModeGroupsLabels } from "../PickerModeGroupsLabels/PickerModeGrou
 import { PickerBayMarks } from "./PickerBayMarks";
 import type { PickerBoard } from "../getPickerBoardFromInput";
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";
-import type { PickerContact } from "../getPickerTripsFromInput";
 import type { Input } from "../GroupedValuePicker.schema";
+import type { PickerContact } from "../pickerTripHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

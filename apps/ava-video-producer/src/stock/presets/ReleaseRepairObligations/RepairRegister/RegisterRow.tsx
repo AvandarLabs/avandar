@@ -1,11 +1,11 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { getRowCue } from "../getReleaseSchedule";
 import { IssueMark } from "../IssueMark/IssueMark";
 import { REGISTER_COLUMNS, REGISTER_MARK_X } from "../releaseLayout.constants";
+import { getRowCue } from "../releaseScheduleHelpers";
 import { RowRule } from "./RowRule";
 import { RowText } from "./RowText";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-import type { NumberedIssue } from "../getVisibleReleaseIssueRowsFromInput";
+import type { NumberedIssue } from "../releaseIssueHelpers";
 import type { Input } from "../ReleaseRepairObligations.schema";
 import type { ReactNode } from "react";
 

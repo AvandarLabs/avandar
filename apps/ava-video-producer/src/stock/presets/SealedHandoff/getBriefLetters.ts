@@ -5,7 +5,7 @@ import {
   LINE_SIZE,
   LINE_X,
   SHEET,
-} from "./briefGeometry";
+} from "./briefGeometryHelpers";
 import { getEnvelopeTextSlot } from "./getEnvelopeTextSlot";
 import {
   getLetterBoxesFromLayout,

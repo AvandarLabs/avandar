@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getStagePoint } from "../getConvoyPath";
+import { getStagePoint } from "../convoyPathHelpers";
 import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";
 

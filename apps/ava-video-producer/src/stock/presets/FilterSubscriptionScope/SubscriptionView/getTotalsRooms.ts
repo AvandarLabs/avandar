@@ -1,8 +1,8 @@
 import {
   SUBSCRIPTION_PANEL,
   type SubscriptionPlace,
-} from "../subscriptionLayout";
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../subscriptionLayoutHelpers";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../FilterSubscriptionScope.schema";
 import type { SubscriptionTotals } from "../getSubscriptionTotals";
 

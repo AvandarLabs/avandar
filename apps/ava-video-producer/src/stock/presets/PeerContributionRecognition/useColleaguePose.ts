@@ -12,7 +12,7 @@ import {
   RESTING_HAND,
   SHOULDERS,
   type Point,
-} from "./recognitionLayout.constants";
+} from "./recognitionLayoutHelpers";
 import { useCardCorner } from "./useCardCorner";
 import type { Input } from "./PeerContributionRecognition.schema";
 

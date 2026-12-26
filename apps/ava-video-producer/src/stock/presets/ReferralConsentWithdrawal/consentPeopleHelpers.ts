@@ -6,7 +6,7 @@ import {
   PARTICIPANT_X,
   SLIP,
   WORKER_GAP,
-} from "./consentLayout.constants";
+} from "./consentLayoutHelpers";
 import type { ConsentSchedule, Span } from "./getConsentSchedule";
 import type { ContactPose, SlipPose } from "./useConsentScene";
 

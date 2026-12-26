@@ -2,7 +2,7 @@ import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
 import { SPINE_ROW_WORDS } from "./spineLayout.constants";
 import { SpineLiteral } from "./SpineLiteral";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./EntitySpineAssembly.schema";
 import type { ReactNode } from "react";

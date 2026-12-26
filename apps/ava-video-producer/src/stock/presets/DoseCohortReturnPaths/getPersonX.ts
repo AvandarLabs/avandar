@@ -1,5 +1,5 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
-import { BASELINE_X, CELL, getColumnX } from "./cohortLayout";
+import { BASELINE_X, CELL, getColumnX } from "./cohortLayoutHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ColumnCues } from "./getCohortSchedule";
 import type { VisitState } from "./getVisitStates";

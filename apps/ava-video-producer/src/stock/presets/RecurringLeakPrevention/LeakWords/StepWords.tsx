@@ -2,7 +2,7 @@ import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import type { TextFitHint } from "../../../textFit/textFit.types";
-import type { FadeIn } from "../getLeakSchedule";
+import type { FadeIn } from "../leakScheduleHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

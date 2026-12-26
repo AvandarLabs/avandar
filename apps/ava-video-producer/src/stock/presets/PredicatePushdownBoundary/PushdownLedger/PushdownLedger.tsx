@@ -2,8 +2,8 @@ import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { PUSHDOWN_CUES } from "../pushdownCues.constants";
 import { PUSHDOWN_SOURCE, PUSHDOWN_TRAY } from "../pushdownPlaces.constants";
 import { PushdownCount } from "./PushdownCount";
-import type { PushdownOutcome } from "../getPushdownOutcome";
 import type { Input } from "../PredicatePushdownBoundary.schema";
+import type { PushdownOutcome } from "../pushdownOutcomeHelpers";
 import type { PushdownLayout } from "../usePushdownLayout";
 import type { ReactNode } from "react";
 

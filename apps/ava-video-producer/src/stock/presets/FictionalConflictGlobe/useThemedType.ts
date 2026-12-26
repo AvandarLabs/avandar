@@ -2,7 +2,7 @@ import { useTypeAtThemeStep } from "../../primitives/RoomyLabel/useTypeAtThemeSt
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The sizes this graphic is laid out for, by step of the type scale. */
 const SIZES = {

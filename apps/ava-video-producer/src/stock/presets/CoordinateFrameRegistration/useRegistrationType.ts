@@ -10,7 +10,7 @@ import { AXES, GRID } from "./registrationPlaces.constants";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./CoordinateFrameRegistration.schema";
 
 /** The labels that share a size. */

@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { EmptySlot } from "./EmptySlot/EmptySlot";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
 type Props = { accent: string; text: string; word: RoomyType };

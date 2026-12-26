@@ -1,5 +1,5 @@
 import { KEY, ROWS } from "../triagePlaces.constants";
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../CoordinateQualityTriage.schema";
 
 /** The rooms of everything a row says. */

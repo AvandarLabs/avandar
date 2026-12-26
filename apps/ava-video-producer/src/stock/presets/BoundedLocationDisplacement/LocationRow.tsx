@@ -2,7 +2,7 @@ import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { MAP_FRAME, ROWS } from "./displacementPlaces.constants";
 import { getLocationRooms } from "./getLocationRooms";
 import { RowSign } from "./RowSign";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { DisplacementCues } from "./getDisplacementCues";
 import type { DisplayPlace } from "./getDisplayPlacesFromLocations";
 import type { DisplacementMap } from "./getMapPoint";

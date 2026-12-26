@@ -1,6 +1,7 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
-import { getEndX, MOST_UNITS } from "../measurementLayout.constants";
+import { getEndX } from "../getEndX";
+import { MOST_UNITS } from "../measurementLayout.constants";
 import { RulerLine } from "./RulerLine";
 import type { Input } from "../PublicWorksMeasurementCheck.schema";
 import type { ReactNode } from "react";

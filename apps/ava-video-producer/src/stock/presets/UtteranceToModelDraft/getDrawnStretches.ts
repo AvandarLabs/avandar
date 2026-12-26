@@ -1,4 +1,4 @@
-import type { Point } from "./draftLayout";
+import type { Point } from "./draftLayoutHelpers";
 
 function _getLength(points: readonly Point[]): number {
   return points.slice(1).reduce((sum, { x, y }, index) => {

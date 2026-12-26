@@ -3,16 +3,16 @@ import { getOpaqueColor } from "../../primitives/getOpaqueColor/getOpaqueColor";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import {
-  getHandoverSchedule,
-  HANDOVER_COMPARE,
-  HANDOVER_OPEN,
-} from "./getHandoverSchedule";
 import { HandoverFurniture } from "./HandoverFurniture";
 import { HandoverGoodsRow } from "./HandoverGoodsRow/HandoverGoodsRow";
 import { HandoverLabels } from "./HandoverLabels";
 import { HandoverReceipt } from "./HandoverReceipt/HandoverReceipt";
 import { HandoverRecipient } from "./HandoverRecipient";
+import {
+  getHandoverSchedule,
+  HANDOVER_COMPARE,
+  HANDOVER_OPEN,
+} from "./handoverScheduleHelpers";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";

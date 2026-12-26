@@ -1,5 +1,5 @@
-import { TAB } from "./capacityPlaces";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { TAB } from "./capacityPlaceHelpers";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The room for the number of a place, on a tab with this top. */
 export function getNumberRoom({

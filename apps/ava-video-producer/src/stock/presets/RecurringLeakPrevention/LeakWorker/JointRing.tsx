@@ -2,8 +2,8 @@ import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LEAK_CUES } from "../getLeakSchedule";
 import { JOINT } from "../leakLayout.constants";
+import { LEAK_CUES } from "../leakScheduleHelpers";
 import type { ReactNode } from "react";
 
 const RADIUS = 32;

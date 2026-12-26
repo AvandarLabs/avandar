@@ -1,6 +1,6 @@
 import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
 import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import {
   FIELD_PADDING,
   type LedgerColumns,

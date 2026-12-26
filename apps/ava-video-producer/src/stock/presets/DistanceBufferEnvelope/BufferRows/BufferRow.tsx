@@ -4,7 +4,7 @@ import { ROWS } from "../bufferLayout.constants";
 import { BufferNumeral } from "../BufferNumeral";
 import { getNameRoom, NAME_WIDTHS } from "../useBufferType";
 import { useNumeralType } from "../useNumeralType";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { BufferPlace } from "../getBufferPlaces";
 import type { ReactNode } from "react";
 

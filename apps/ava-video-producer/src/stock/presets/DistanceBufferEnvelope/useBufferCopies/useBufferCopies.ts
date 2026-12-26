@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { BUFFER_CUES } from "../bufferCues.constants";
-import { getPointOnRoute } from "./getCopySchedule";
+import { getPointOnRoute } from "./copyScheduleHelpers";
 import { useCopyPlan } from "./useCopyPlan";
 import type { StagePoint } from "../bufferLayout.constants";
 import type { BufferPlace } from "../getBufferPlaces";

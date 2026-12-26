@@ -1,5 +1,5 @@
 import { RECORD_ROWS } from "./mapPlaces";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The room for a record's name in its row. */
 export function getRecordRoom({

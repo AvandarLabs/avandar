@@ -6,7 +6,7 @@ import {
   getClearColor,
   getLeastContrast,
   getQuietColor,
-} from "./getClearColor";
+} from "./clearColorHelpers";
 
 /** The colors that belong to one place, wherever it is named. */
 type PlaceLook = {

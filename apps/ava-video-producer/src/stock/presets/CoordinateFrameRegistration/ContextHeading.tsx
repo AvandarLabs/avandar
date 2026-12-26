@@ -3,7 +3,7 @@ import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LABEL_ROOMS } from "./labelRooms.constants";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
 type Props = { x: number; text: string; type: RoomyType };

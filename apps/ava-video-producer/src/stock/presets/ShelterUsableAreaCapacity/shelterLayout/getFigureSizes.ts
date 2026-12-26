@@ -3,7 +3,7 @@ import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPa
 import {
   getRoomyLabelLayout,
   getRoomySizes,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { getRulerParts } from "../AreaRuler/getRulerParts";
 import { getCapacityFromFloorTiles } from "../getCapacityFromFloorTiles";
 import { PLAN_COLUMN, TABLE } from "../shelterPlaces.constants";

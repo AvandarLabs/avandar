@@ -2,7 +2,7 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SERVICE_PART } from "./getServiceLayoutFromInput";
-import type { ServicePoint } from "./serviceWorkerPose";
+import type { ServicePoint } from "./getWorkerFromSteps";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -1,6 +1,6 @@
 import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import { getLiteralDataTextSlot } from "../../../primitives/LiteralDataText/getLiteralDataTextSlot";
-import { getRoomySizes } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomySizes } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { getTextFitInsideOwnBounds } from "../../../textFit/getTextFitInsideOwnBounds";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";

@@ -1,5 +1,5 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Omit<ComponentProps<typeof LabelInRoom>, "fontSize"> & {

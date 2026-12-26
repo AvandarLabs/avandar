@@ -1,5 +1,5 @@
 import { PlannerPlaces } from "./plannerPlaces";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./PersonLedSupportCalendar.schema";
 
 type PlacedRoom = LabelRoom & { x: number };

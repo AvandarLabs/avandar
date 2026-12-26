@@ -1,6 +1,6 @@
 import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getColumnX } from "./cohortLayout";
+import { getColumnX } from "./cohortLayoutHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

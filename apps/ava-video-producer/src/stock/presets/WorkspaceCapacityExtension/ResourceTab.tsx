@@ -1,8 +1,8 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
-import { getTabX } from "./capacityPlaces";
+import { getTabX } from "./capacityPlaceHelpers";
 import { TabCard } from "./TabCard";
-import { getNameRoom, getNumberRoom } from "./tabRooms";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getNameRoom, getNumberRoom } from "./tabRoomHelpers";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -1,6 +1,6 @@
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
-import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCenteredBaseline } from "../reviewLayout.constants";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";

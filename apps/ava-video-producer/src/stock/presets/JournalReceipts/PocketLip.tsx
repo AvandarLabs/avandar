@@ -1,4 +1,4 @@
-import { getPocketFromFoldDirection } from "./pocketGeometry";
+import { getPocketFromFoldDirection } from "./getPocketFromFoldDirection";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
 

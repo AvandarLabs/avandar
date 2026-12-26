@@ -2,7 +2,7 @@ import { isDefined, propEq } from "@avandar/utils";
 import {
   getRoomyLabelLayout,
   getRoomyTypeFromRooms,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getEquationY, getLegendPlace } from "./getLegendPlace";
 import { getMaterialTotalsFromInput } from "./getMaterialBalanceFromInput";
@@ -11,13 +11,13 @@ import {
   getEquationText,
   getLegendText,
   getMassText,
-} from "./getMaterialTexts";
+} from "./materialTextHelpers";
 import { MATERIAL_WORDS, PART_WORDS } from "./materialWords.constants";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ComponentMaterialReturn.schema";
 import type { MaterialBoard } from "./getMaterialBoardFromInput";
 

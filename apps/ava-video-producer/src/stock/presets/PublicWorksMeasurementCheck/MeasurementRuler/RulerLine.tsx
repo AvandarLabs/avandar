@@ -2,7 +2,8 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getEndX, RULER_Y, ZERO_X } from "../measurementLayout.constants";
+import { getEndX } from "../getEndX";
+import { RULER_Y, ZERO_X } from "../measurementLayout.constants";
 import type { ReactNode } from "react";
 
 type Props = {

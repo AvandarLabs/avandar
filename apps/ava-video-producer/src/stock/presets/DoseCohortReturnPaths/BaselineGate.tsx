@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BASELINE_X, CELL, getRowY } from "./cohortLayout";
+import { BASELINE_X, CELL, getRowY } from "./cohortLayoutHelpers";
 import type { ReactNode } from "react";
 
 type Props = { numPeople: number };

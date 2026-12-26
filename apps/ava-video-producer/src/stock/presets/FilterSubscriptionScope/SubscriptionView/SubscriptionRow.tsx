@@ -1,6 +1,6 @@
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
 import { useSetAsideInk } from "../../../primitives/RoomyLabel/useSetAsideInk";
-import { SUBSCRIPTION_PANEL } from "../subscriptionLayout";
+import { SUBSCRIPTION_PANEL } from "../subscriptionLayoutHelpers";
 import { SubscriptionLiteral } from "../SubscriptionLiteral";
 import { ExcludedMark } from "./ExcludedMark";
 import { SubscriptionRowLabel } from "./SubscriptionRowLabel";

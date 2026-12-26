@@ -1,5 +1,5 @@
 import { CohortLabel } from "./CohortLabel";
-import { getRowY } from "./cohortLayout";
+import { getRowY } from "./cohortLayoutHelpers";
 import { CohortRecords } from "./CohortRecords";
 import { CohortTrack } from "./CohortTrack";
 import { getVisitStates } from "./getVisitStates";

@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CELL, getColumnX } from "./cohortLayout";
+import { CELL, getColumnX } from "./cohortLayoutHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

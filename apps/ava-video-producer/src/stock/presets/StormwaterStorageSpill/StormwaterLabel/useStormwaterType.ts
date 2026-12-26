@@ -1,5 +1,5 @@
 import { FIT_TEXT_SIZES } from "../../../primitives/FitText/wrapTextToLines";
-import { getRoomyTypeFromRooms } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyTypeFromRooms } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../StormwaterStorageSpill.schema";

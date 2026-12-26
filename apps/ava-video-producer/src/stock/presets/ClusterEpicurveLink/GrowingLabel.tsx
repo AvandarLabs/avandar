@@ -2,7 +2,7 @@ import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselin
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLabelLayout } from "./getLabelLayout";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 

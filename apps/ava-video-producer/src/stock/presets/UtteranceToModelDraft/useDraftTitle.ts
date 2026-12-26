@@ -4,11 +4,11 @@ import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CAPTION_BAND, type Edges } from "./draftLayout";
+import { CAPTION_BAND, type Edges } from "./draftLayoutHelpers";
 import { getPaintedTextBox } from "./getPaintedTextBox";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { LabelRoom } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./UtteranceToModelDraft.schema";
 
 /** The room of the sentence's title. */

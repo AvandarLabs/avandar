@@ -2,7 +2,7 @@ import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { LABEL_ROOMS } from "../labelRooms.constants";
 import { LIST } from "../registrationPlaces.constants";
 import { getPairText } from "./getPairText";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Landmark } from "../getLandmarksFromInput";
 import type { ReactNode } from "react";
 

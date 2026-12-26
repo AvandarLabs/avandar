@@ -2,7 +2,7 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD, getRowMiddle, SLIP } from "./consentLayout.constants";
+import { CARD, getRowMiddle, SLIP } from "./consentLayoutHelpers";
 import { PermissionKey } from "./PermissionKey";
 import type { ContactPose, SlipPose } from "./useConsentScene";
 import type { ReactNode } from "react";

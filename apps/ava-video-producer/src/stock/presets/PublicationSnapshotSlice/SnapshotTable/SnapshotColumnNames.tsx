@@ -1,5 +1,5 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
-import { getSnapshotColumn } from "../snapshotLayout";
+import { getSnapshotColumn } from "../snapshotLayoutHelpers";
 import { usePublishedSnapshotBox } from "../usePublishedSnapshotBox";
 import { SNAPSHOT_CELL_INSET, SNAPSHOT_MOST_LINES } from "./useSnapshotType";
 import type { Input } from "../PublicationSnapshotSlice.schema";

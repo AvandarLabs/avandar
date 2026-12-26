@@ -3,7 +3,7 @@ import { LEAST_LINE_HEIGHT } from "../../../primitives/LabelInRoom/getLeastBotto
 import {
   getRoomyLabelLayout,
   getRoomySizes,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { CARD } from "../backfillPlaces.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";

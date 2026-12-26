@@ -1,14 +1,14 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getLinkProgress, getRowCue, HEAD_CUE } from "./getGridSchedule";
 import {
   getRowY,
   GRID_WIDTH,
   GRID_X,
   HEAD,
   ROW_HEIGHT,
-} from "./gridLayout.constants";
+} from "./gridLayoutHelpers";
+import { getLinkProgress, getRowCue, HEAD_CUE } from "./gridScheduleHelpers";
 import type { Input } from "./PdfGridReconstruction.schema";
 import type { ReactNode } from "react";
 

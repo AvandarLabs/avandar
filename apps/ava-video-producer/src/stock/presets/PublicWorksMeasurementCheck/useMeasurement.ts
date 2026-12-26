@@ -1,7 +1,8 @@
 import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getEndX, ZERO_X } from "./measurementLayout.constants";
+import { getEndX } from "./getEndX";
+import { ZERO_X } from "./measurementLayout.constants";
 import type { Input } from "./PublicWorksMeasurementCheck.schema";
 
 /** The first frame of the pull, and the most frames it takes. */

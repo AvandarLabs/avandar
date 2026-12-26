@@ -7,7 +7,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { usePushdownStyle } from "../usePushdownStyle";
 import { getCopyPlaceFromFrame } from "./getCopyPlaceFromFrame";
 import { PushdownRowWords } from "./PushdownRowWords";
-import type { PushdownMatch } from "../getPushdownOutcome";
+import type { PushdownMatch } from "../pushdownOutcomeHelpers";
 import type { PushdownRowType } from "./usePushdownRowType";
 import type { ReactNode } from "react";
 

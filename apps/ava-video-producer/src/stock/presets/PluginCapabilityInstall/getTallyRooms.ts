@@ -1,5 +1,5 @@
 import { TALLIES } from "./installPlaces";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The room for the name of a category and for its number. */
 export type TallyRooms = Record<"name" | "count", LabelRoom>;

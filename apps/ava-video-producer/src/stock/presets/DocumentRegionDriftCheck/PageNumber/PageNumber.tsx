@@ -1,6 +1,6 @@
 import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPaintedWidthFromLayout";
-import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SAVED_PAGE_BOUNDS } from "../DocumentPageGeometry.constants";

@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { OpenRequest } from "./OpenRequest";
 import { RequestEntry } from "./RequestEntry";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { CoordinationLook } from "../coordinationLook/useCoordinationLook";
 import type { ReactNode } from "react";

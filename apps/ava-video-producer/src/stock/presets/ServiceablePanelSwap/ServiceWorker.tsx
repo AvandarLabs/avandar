@@ -2,7 +2,7 @@ import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { ServicePoint, ServiceWorkerPose } from "./serviceWorkerPose";
+import type { ServicePoint, ServiceWorkerPose } from "./getWorkerFromSteps";
 import type { ReactNode } from "react";
 
 type Props = { pose: ServiceWorkerPose };

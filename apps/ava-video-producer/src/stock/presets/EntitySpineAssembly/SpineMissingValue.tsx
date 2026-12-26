@@ -1,11 +1,11 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SPINE_ROWS } from "./spineLayout.constants";
 import { useQuietCardInk } from "./useQuietCardInk";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 

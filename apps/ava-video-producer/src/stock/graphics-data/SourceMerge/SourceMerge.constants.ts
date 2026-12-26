@@ -29,11 +29,11 @@ export const DOT_REACH = 2.5;
 /** Path data for the merge junction arrow glyph. */
 export const MERGE_GLYPH =
   "M493 314 L508 329 L523 314 M508 300 V329 M508 329 V344";
-/**
- * The one cue schedule every part of the merge reads. Contacts take the
- * first slots for smaller source counts, the hub confirms in the same
- * window for every count, and the single output launches only after that.
- */
+
+// The one cue schedule every part of the merge reads. Contacts take the
+// first slots for smaller source counts, the hub confirms in the same
+// window for every count, and the single output launches only after that.
+
 /** Frame the first traveling contact leaves its source on. */
 export const TRAVEL_FROM = 38;
 /** Contact frame per source position, in reading order. */

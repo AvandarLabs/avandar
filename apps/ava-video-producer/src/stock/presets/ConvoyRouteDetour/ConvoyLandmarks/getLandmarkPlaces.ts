@@ -1,4 +1,4 @@
-import { getStagePoint } from "../getConvoyPath";
+import { getStagePoint } from "../convoyPathHelpers";
 import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
 import {
   getClosureArea,
@@ -6,9 +6,9 @@ import {
   type ClosurePlace,
 } from "./getClosurePlace";
 import { getVehicleAreas } from "./getVehicleAreas";
-import { findSpot, getAreaAt, isOffRoad, type Area } from "./mapAreas";
+import { findSpot, getAreaAt, isOffRoad, type Area } from "./mapAreaHelpers";
+import type { ConvoyPoint } from "../convoyPathHelpers";
 import type { Input } from "../ConvoyRouteDetour.schema";
-import type { ConvoyPoint } from "../getConvoyPath";
 
 /** Where the marks on the map stand on the stage. */
 export type LandmarkPlaces = {

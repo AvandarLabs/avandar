@@ -1,9 +1,9 @@
 import { useMemo } from "react";
-import { getRoomySizes } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomySizes } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getObservationLayout } from "./getObservationLayout";
 import { makeLabelMeasure } from "./makeLabelMeasure";
-import type { MeasuredCell } from "./getMeasuredCells";
+import type { MeasuredCell } from "./measuredCellHelpers";
 import type { ObservationLayout } from "./observationLayout.types";
 import type { Input } from "./WideTableToObservations.schema";
 

@@ -1,7 +1,7 @@
-import { isTextInsideBox } from "./getFirstFittingTextBox";
+import { isTextInsideBox } from "./transferTextBoxHelpers";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type { TextBox } from "./getFirstFittingTextBox";
 import type { Input } from "./PortableWorkTransfer.schema";
+import type { TextBox } from "./transferTextBoxHelpers";
 
 /** Where a work's name and its ID stand together, on a card or a cover. */
 export type TextArrangement = { label: TextBox; id: TextBox };

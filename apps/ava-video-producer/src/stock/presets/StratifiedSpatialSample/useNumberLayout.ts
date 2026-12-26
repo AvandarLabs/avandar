@@ -1,9 +1,9 @@
 import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BADGE } from "./samplePlaces.constants";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 type NumberLayout = {
   room: LabelRoom;

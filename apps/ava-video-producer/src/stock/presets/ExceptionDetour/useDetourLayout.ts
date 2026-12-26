@@ -7,6 +7,7 @@ import {
   MAX_LINE,
   REFERENCE,
 } from "./detourStage.constants";
+import { getCenterInColumn } from "./getCenterInColumn";
 import { useSizedLabel, type SizedLabel } from "./useSizedLabel";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./ExceptionDetour.schema";
@@ -40,26 +41,39 @@ const RULE = {
   maxLines: 3,
   anchor: "middle",
 } as const;
+
 const BOTTOM = 566;
+
 const LEFT = 32;
+
 const RIGHT = 928;
+
 /** Between the letters of one label and whatever stands next to them. */
 const GAP = 6;
+
 /** Between the case and the tag its leader runs to. */
 const LEADER_REACH = 20;
+
 /** The lowest card that still holds an outcome on 4 lines. */
 const LEAST_CARD_HEIGHT = 92;
+
 /** The column of the case's name beside the card, clear of the branch. */
 const CARD_TAG = { left: 560, width: RIGHT - 560 };
+
 /** The column of the exception's name and condition, left of the switch. */
 const CALLOUT_WIDTH = 250;
+
 /** From the last baseline of the exception's name to the condition. */
 const CALLOUT_STEP = 24;
+
 /** The least gap between the letters of both. */
 const CALLOUT_GAP = 6;
+
 /** Joined emoji are measured far wider than letters and take up to 5 lines. */
 const LABEL = { fontSize: 18, maxLines: 6, anchor: "middle" } as const;
+
 const DETAIL = { fontSize: 16, maxLines: 4 } as const;
+
 /** The room of labels whose own place is found once they are measured. */
 const LOOSE_TOP = 135;
 
@@ -145,21 +159,6 @@ function useMeasuredLabels(input: Readonly<Input>): MeasuredLabels {
     }),
     ...useCalloutLabels(input),
   };
-}
-
-/** Moves a label's middle as little as it takes to stay in a column. */
-export function getCenterInColumn({
-  center,
-  width,
-  left,
-  right,
-}: Readonly<{
-  center: number;
-  width: number;
-  left: number;
-  right: number;
-}>): number {
-  return Math.max(left + width / 2, Math.min(right - width / 2, center));
 }
 
 /**

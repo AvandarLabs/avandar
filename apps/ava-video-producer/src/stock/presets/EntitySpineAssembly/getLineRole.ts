@@ -1,7 +1,7 @@
 import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** A width that any number fits, with what Classic adds to its estimate. */
 export const FIGURES_WIDTH = 184;

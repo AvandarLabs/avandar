@@ -1,6 +1,6 @@
 import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLines";
 import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPaintedWidthFromLayout";
-import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { REUNION_PLACES } from "../reunionPlaces.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";

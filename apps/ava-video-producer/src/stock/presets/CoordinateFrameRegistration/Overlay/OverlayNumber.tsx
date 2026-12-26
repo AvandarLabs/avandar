@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { LABEL_ROOMS } from "../labelRooms.constants";
 import { DIGIT_MIDDLE, GRID } from "../registrationPlaces.constants";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Axis } from "../registrationPlaces.constants";
 import type { ReactNode } from "react";
 

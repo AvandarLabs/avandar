@@ -2,7 +2,7 @@ import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { BoundaryCard } from "../BoundaryCard";
 import { BOUNDARY_CUES } from "../boundaryCues.constants";
 import { WaitingPlace } from "./WaitingPlace";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { getRequestPositionFromInputAndFrame } from "../getRequestPositionFromInputAndFrame";
 import type { Input } from "../ProtectedWorkBoundary.schema";
 import type { ReactNode } from "react";

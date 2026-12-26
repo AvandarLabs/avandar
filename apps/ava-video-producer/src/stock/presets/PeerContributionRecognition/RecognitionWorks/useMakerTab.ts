@@ -1,13 +1,13 @@
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
 import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPaintedWidthFromLayout";
-import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD } from "../recognitionLayout.constants";
+import { CARD } from "../recognitionLayoutHelpers";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The tab on top of a card, as large as the name on it. */
 export type MakerTab = {

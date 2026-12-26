@@ -6,7 +6,7 @@ import { useSubscriptionRowType } from "./useSubscriptionRowType";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../FilterSubscriptionScope.schema";
 import type { SubscriptionTotals } from "../getSubscriptionTotals";
-import type { SubscriptionPlace } from "../subscriptionLayout";
+import type { SubscriptionPlace } from "../subscriptionLayoutHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

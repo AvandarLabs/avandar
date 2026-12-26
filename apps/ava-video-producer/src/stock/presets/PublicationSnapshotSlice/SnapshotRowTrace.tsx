@@ -3,7 +3,7 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getRouteStretches } from "./getRouteStretches";
 import { getSnapshotRowSpan } from "./getSnapshotRowSpan";
-import { getSnapshotRoute } from "./snapshotLayout";
+import { getSnapshotRoute } from "./snapshotLayoutHelpers";
 import { useSnapshotStroke } from "./usePublishedSnapshotBox";
 import type { Input } from "./PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";

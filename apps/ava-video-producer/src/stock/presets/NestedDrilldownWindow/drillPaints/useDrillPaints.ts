@@ -5,7 +5,7 @@ import {
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getInkContrast, getQuietInk } from "./getQuietInk";
+import { getInkContrast, getQuietInk } from "./quietInkHelpers";
 import type { Input } from "../NestedDrilldownWindow.schema";
 
 /** The colors, lines and corners the parts of the graphic share. */

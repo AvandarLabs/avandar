@@ -5,7 +5,7 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CONNECTOR_Y } from "./DataPipeline.constants";
 import { useConnectorSpan } from "./useConnectorSpan";
-import type { StageTransfer } from "./pipelineSchedule";
+import type { StageTransfer } from "./getPipelineStateFromFrame";
 import type { ReactNode } from "react";
 
 type Props = {

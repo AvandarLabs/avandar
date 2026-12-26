@@ -1,5 +1,5 @@
 import { HandoverUnit } from "../HandoverUnit/HandoverUnit";
-import type { getHandoverSchedule } from "../getHandoverSchedule";
+import type { getHandoverSchedule } from "../handoverScheduleHelpers";
 import type { Input } from "../RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 

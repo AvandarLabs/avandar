@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
-import { getLineWordsX, getTravelingRow } from "./getTravelingRow";
 import { getTypeMetrics, GUTTER, HEADING_GAP, STAGE } from "./layout.constants";
 import { measureTravelingWidths } from "./measureTravelingWidths";
+import { getLineWordsX, getTravelingRow } from "./travelingRowHelpers";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { TableLayout } from "./layout.types";
 import type {

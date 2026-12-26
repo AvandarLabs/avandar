@@ -1,8 +1,8 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { getPartLabelRoom, PART_INSET } from "./getPartLabelRoom";
 import { SERVICE_PART } from "./getServiceLayoutFromInput";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
-import type { ServicePoint } from "./serviceWorkerPose";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
+import type { ServicePoint } from "./getWorkerFromSteps";
 import type { ReactNode } from "react";
 
 type Props = {

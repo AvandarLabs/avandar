@@ -2,7 +2,7 @@ import {
   FIT_TEXT_SIZES,
   getTextLinesFromLayout,
 } from "../../primitives/FitText/wrapTextToLines";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ROSTER } from "./clusterPlaces.constants";
 import type { Input } from "./ClusterEpicurveLink.schema";

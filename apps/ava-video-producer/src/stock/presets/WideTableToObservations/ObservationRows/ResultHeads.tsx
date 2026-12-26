@@ -1,6 +1,6 @@
 import { RoomLabel } from "../../../primitives/RoomyLabel/RoomLabel";
-import { getWordsRoom } from "../getWideRooms";
 import { TableCard } from "../TableCard";
+import { getWordsRoom } from "../wideRoomHelpers";
 import { headingMessages } from "../WideTableToObservations.controls";
 import type { ObservationLayout } from "../observationLayout.types";
 import type { ReactNode } from "react";

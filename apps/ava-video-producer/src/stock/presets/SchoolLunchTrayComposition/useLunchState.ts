@@ -2,7 +2,7 @@ import { Motion } from "../../../motion";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getServingFrames, LUNCH_CUES } from "./lunchCues.constants";
+import { getServingFrames, LUNCH_CUES } from "./getServingFrames";
 import { LUNCH_PLACES } from "./lunchPlaces.constants";
 
 /** One component on its way to all trays that get it. */

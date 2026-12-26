@@ -1,6 +1,6 @@
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
-import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../PeerContributionRecognition.schema";

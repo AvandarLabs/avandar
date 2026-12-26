@@ -1,10 +1,10 @@
-import { getFirstFittingTextBox } from "./getFirstFittingTextBox";
 import { getLetterTop } from "./getLetterReach";
 import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
+import { getFirstFittingTextBox } from "./transferTextBoxHelpers";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type { TextBox } from "./getFirstFittingTextBox";
 import type { TransferScene } from "./getTransferSceneFromFrame";
 import type { Input } from "./PortableWorkTransfer.schema";
+import type { TextBox } from "./transferTextBoxHelpers";
 
 type Options = {
   input: Input;

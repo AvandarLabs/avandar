@@ -2,7 +2,7 @@ import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedF
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
 import { WORDS } from "./useClassroomType";
 import type { Point } from "../../graphics-common/graphicCommon.types";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

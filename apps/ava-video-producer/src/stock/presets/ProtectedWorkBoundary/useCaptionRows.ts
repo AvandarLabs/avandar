@@ -1,9 +1,9 @@
 import { prop } from "@avandar/utils";
 import { getLetterReachFromLayout } from "../../primitives/LabelInRoom/getLetterReachFromLayout";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BLOCK, PLAN } from "./boundaryLayout.constants";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ProtectedWorkBoundary.schema";
 
 type Row = { y: number; bottom: number };

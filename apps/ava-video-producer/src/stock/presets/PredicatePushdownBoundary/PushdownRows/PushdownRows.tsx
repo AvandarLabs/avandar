@@ -1,7 +1,7 @@
 import { PushdownCopy } from "./PushdownCopy";
 import { PushdownSourceRow } from "./PushdownSourceRow";
-import type { PushdownOutcome } from "../getPushdownOutcome";
 import type { Input } from "../PredicatePushdownBoundary.schema";
+import type { PushdownOutcome } from "../pushdownOutcomeHelpers";
 import type { PushdownLayout } from "../usePushdownLayout";
 import type { PushdownRowType } from "./usePushdownRowType";
 import type { ReactNode } from "react";

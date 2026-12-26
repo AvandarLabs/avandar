@@ -1,6 +1,6 @@
 import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
 import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
 type Room = Omit<LabelRoom, "text"> & { x: number };

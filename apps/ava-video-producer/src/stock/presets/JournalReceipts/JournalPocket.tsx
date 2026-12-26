@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPocketFromFoldDirection } from "./pocketGeometry";
+import { getPocketFromFoldDirection } from "./getPocketFromFoldDirection";
 import { useJournalLineWidth } from "./useJournalLineWidth";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";

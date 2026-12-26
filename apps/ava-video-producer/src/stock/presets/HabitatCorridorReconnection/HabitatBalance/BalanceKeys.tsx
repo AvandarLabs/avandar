@@ -5,7 +5,7 @@ import { useHolderLine } from "../../../primitives/useHolderLine";
 import { useQuietInk } from "../../../primitives/useQuietInk";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BALANCE_COLUMNS } from "./balanceColumns.constants";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../HabitatCorridorReconnection.schema";
 import type { ReactNode } from "react";
 

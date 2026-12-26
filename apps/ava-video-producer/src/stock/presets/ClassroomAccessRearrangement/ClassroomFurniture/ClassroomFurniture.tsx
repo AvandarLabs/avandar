@@ -7,7 +7,7 @@ import { ClassroomDesks } from "./ClassroomDesks";
 import { ClassroomTable } from "./ClassroomTable";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 import type { Input } from "../ClassroomAccessRearrangement.schema";
-import type { Route } from "../classroomRoutes/makeRouteFromCorners";
+import type { Route } from "../classroomRoutes/classroomRouteHelpers";
 import type { Change, ClassroomSchedule } from "../getClassroomSchedule";
 import type { ReactNode } from "react";
 

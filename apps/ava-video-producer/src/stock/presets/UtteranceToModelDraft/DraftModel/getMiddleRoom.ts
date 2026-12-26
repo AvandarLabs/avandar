@@ -5,11 +5,11 @@ import { getRoomyLabelSlot } from "../../../primitives/LabelInRoom/getRoomyLabel
 import { getSlotWithRoomForSpacing } from "../../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
 import { getTypeStyleWithRoom } from "../../../primitives/LabelInRoom/getTypeStyleWithRoom";
 import { getTextFitInsideOwnBounds } from "../../../textFit/getTextFitInsideOwnBounds";
-import { CARD } from "../draftLayout";
+import { CARD } from "../draftLayoutHelpers";
 import { CARD_TEXT_WIDTH } from "../useDraftType";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { CardRoom } from "../draftLayout";
+import type { CardRoom } from "../draftLayoutHelpers";
 
 /** Half the height of a capital, as a share of the size of the type. */
 const HALF_CAPITAL = 0.36;

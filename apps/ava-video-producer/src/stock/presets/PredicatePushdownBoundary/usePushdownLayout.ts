@@ -1,5 +1,5 @@
 import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   PUSHDOWN_BADGE,

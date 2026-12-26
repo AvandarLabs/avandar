@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getRoomyLabelLayout } from "./getRoomyTypeFromRooms";
-import type { LabelRoom } from "./getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "./roomyLabelHelpers";
+import type { LabelRoom } from "./roomyLabelHelpers";
 
 /**
  * How far right a centered label starts so that its letters are in the middle.

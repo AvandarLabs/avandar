@@ -8,7 +8,7 @@ import {
   getPickerValueRoom,
   isPickerRecordLeftOut,
 } from "./usePickerRecordType";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";

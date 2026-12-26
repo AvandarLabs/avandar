@@ -4,7 +4,7 @@ import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedSt
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MOST_LINES } from "../boundaryLayout.constants";
 import { getDeferredPlace, getMovedPlace } from "../getResultPlace";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ProtectedLabelPlace } from "../getProtectedLabelPlace";
 import type { Input } from "../ProtectedWorkBoundary.schema";
 import type { ReactNode } from "react";

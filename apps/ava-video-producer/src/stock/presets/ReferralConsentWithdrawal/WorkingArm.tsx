@@ -1,7 +1,7 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { ConsentPerson } from "./getConsentPeople";
+import type { ConsentPerson } from "./consentPeopleHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

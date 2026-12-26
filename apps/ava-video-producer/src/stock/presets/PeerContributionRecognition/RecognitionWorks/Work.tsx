@@ -1,6 +1,6 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
-import { CARD, getCardLeft } from "../recognitionLayout.constants";
+import { CARD, getCardLeft } from "../recognitionLayoutHelpers";
 import { useAnswerPaint } from "../useAnswerPaint";
 import { AuthorshipTab } from "./AuthorshipTab";
 import { MakerByline } from "./MakerByline";

@@ -1,7 +1,7 @@
 import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
-import { CHARGE_CUES } from "./chargeCues";
 import { KEY_COLUMN } from "./chargePlaces";
 import { ComparedAmounts } from "./ComparedAmounts";
+import { CHARGE_CUES } from "./getRowCue";
 import { SeparateAmounts } from "./SeparateAmounts";
 import { SignedDifference } from "./SignedDifference";
 import type { Input } from "./ChargeReferenceAlignment.schema";

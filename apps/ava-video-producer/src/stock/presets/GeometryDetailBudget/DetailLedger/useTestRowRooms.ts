@@ -4,7 +4,7 @@ import { getComparisonFromDistance } from "../getComparisonFromDistance";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { DetailTest } from "../getDetailStateFromInput";
 
 /** The words of one test in the list, and the size they have in common. */

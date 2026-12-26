@@ -2,7 +2,7 @@ import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { PART_COLUMNS } from "./samplePlaces.constants";
 import { StratumSwatch } from "./StratumSwatch";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { PartColumn } from "./getPartColumns";
 import type { ReactNode } from "react";
 

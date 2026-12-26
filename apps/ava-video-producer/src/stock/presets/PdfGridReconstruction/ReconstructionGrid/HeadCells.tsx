@@ -8,7 +8,7 @@ import {
   getColumnWidth,
   GRID_X,
   HEAD,
-} from "../gridLayout.constants";
+} from "../gridLayoutHelpers";
 import type { Input } from "../PdfGridReconstruction.schema";
 import type { ReactNode } from "react";
 

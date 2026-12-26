@@ -1,8 +1,8 @@
 import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
 import { getRoutePointFromProgress } from "../../../primitives/RoutePath/getRoutePointFromProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Point } from "../draftLayout";
-import type { Transfer } from "../draftSchedule";
+import type { Point } from "../draftLayoutHelpers";
+import type { Transfer } from "../getTransfer";
 
 /** The most frames a phrase takes to show. */
 const APPEAR_FRAMES = 2;

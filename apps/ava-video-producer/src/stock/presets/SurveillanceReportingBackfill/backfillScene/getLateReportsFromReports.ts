@@ -14,7 +14,7 @@ import {
   getPaceFromCount,
   getTravelFrames,
   isFewReports,
-} from "./getLandingFramesFromMotion";
+} from "./landingFrameHelpers";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Report } from "./getReportsFromInput";
 

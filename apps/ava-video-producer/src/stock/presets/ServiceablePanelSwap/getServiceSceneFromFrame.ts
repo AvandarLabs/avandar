@@ -7,12 +7,12 @@ import {
   SERVICE_PLACES,
   type ServiceLayout,
 } from "./getServiceLayoutFromInput";
-import { SERVICE_CUES } from "./serviceCues.constants";
 import {
   getWorkerFromSteps,
   type ServiceWorkerPose,
   type ServicePoint,
-} from "./serviceWorkerPose";
+} from "./getWorkerFromSteps";
+import { SERVICE_CUES } from "./serviceCues.constants";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ServiceablePanelSwap.schema";
 

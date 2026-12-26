@@ -5,7 +5,7 @@ import { CaseNumber } from "./CaseNumber";
 import { CASE_ROOMS } from "./caseRooms.constants";
 import { OffViewSign } from "./OffViewSign";
 import { useQuietColors } from "./useQuietColors";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./FictionalConflictGlobe.schema";
 import type { ReactNode } from "react";
 

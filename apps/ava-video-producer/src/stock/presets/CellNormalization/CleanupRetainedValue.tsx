@@ -2,7 +2,7 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CellLiteralValue } from "./CellLiteralValue/CellLiteralValue";
 import { CleanupLaneHeading } from "./CleanupLaneHeading";
-import { RAIL_CUE, TITLE_CUE } from "./cleanupTiming";
+import { RAIL_CUE, TITLE_CUE } from "./getCleanupEditSpan";
 import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
 import type { Input } from "./CellNormalization.schema";
 import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";

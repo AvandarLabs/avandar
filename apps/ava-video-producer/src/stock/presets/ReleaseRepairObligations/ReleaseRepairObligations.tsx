@@ -1,11 +1,11 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SETUP_CUE } from "./getReleaseSchedule";
 import { HeldBracket } from "./HeldBracket";
 import { RegisterHeading } from "./RegisterHeading";
 import { ReleaseArtifact } from "./ReleaseArtifact/ReleaseArtifact";
 import { ReleaseDispositionLabel } from "./ReleaseDispositionLabel";
 import { ReleaseRecipientBay } from "./ReleaseRecipientBay";
+import { SETUP_CUE } from "./releaseScheduleHelpers";
 import { RegisterLines } from "./RepairRegister/RegisterLines";
 import { RepairRegister } from "./RepairRegister/RepairRegister";
 import { useReleaseScene } from "./useReleaseScene";

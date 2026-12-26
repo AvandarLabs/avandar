@@ -1,8 +1,8 @@
-import { getRoomyTypeFromRooms } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyTypeFromRooms } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TOTALS } from "../clusterPlaces.constants";
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Total, TotalTypes } from "./clusterTotals.types";
 
 /** The size that figures are laid out for. */

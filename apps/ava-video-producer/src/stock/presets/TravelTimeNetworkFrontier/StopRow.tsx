@@ -4,7 +4,7 @@ import { usePaintedWidth } from "../../primitives/RoomyLabel/usePaintedWidth";
 import { NETWORK_CUES } from "./networkCues.constants";
 import { STOP_ROWS } from "./networkPlaces.constants";
 import { StopSign } from "./StopSign";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { NetworkStop } from "./getNetworkStateFromInput";
 import type { StopRowRooms } from "./getStopRowRooms";
 import type { ReactNode } from "react";

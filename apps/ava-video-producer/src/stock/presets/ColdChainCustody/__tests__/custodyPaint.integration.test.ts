@@ -79,7 +79,7 @@ test("stops that carry are drawn unlike the ones that stand", () => {
   ).map(getGlyph);
   assert.equal(new Set(facilities).size, 1);
   assert.equal(new Set([vehicle, courier, facilities[0]]).size, 3);
-  // The screen both of them used to share with a computer.
+  // Neither carries the screen outline of a computer glyph.
   [vehicle, courier].forEach((glyph) => {
     assert.ok(!glyph.includes("M-22 -17 H22 V12"));
   });

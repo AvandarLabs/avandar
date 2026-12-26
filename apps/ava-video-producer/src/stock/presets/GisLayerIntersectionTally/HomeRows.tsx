@@ -4,7 +4,7 @@ import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { HomeRow } from "./HomeRow";
 import { LAYER_CUES } from "./layerCues.constants";
 import { HOME_ROWS } from "./layerPlaces.constants";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Home } from "./getHomesFromInput";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";

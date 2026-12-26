@@ -3,11 +3,6 @@ import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
-  getLeakSchedule,
-  type LeakSchedule,
-  type Span,
-} from "./getLeakSchedule";
-import {
   HANGING_HAND,
   JOINT,
   READY_HAND,
@@ -18,6 +13,11 @@ import {
   TRAY_START,
   type Point,
 } from "./leakLayout.constants";
+import {
+  getLeakSchedule,
+  type LeakSchedule,
+  type Span,
+} from "./leakScheduleHelpers";
 import type { Input } from "./RecurringLeakPrevention.schema";
 
 /** Everything that moves on one frame, but for the drops and the dashes. */

@@ -19,7 +19,7 @@ import {
   type EnvelopePlace,
 } from "./getEnvelopesFromInput";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { CreditDepths } from "../creditPour/getPourRouteFromSeat";
+import type { CreditDepths } from "../creditPour/pourRouteHelpers";
 import type { Input } from "../PooledDonorAllocation.schema";
 
 /** The theme's timing and curves that the clip is made from. */

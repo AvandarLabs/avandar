@@ -1,10 +1,10 @@
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
-import { getTransfer } from "../draftSchedule";
+import { getTransfer } from "../getTransfer";
 import { PhraseSlip } from "./PhraseSlip";
 import { usePhrasePose } from "./usePhrasePose";
 import { usePhraseWay } from "./usePhraseWay";
-import type { Edges } from "../draftLayout";
+import type { Edges } from "../draftLayoutHelpers";
 import type { DraftItem } from "../getDraftItems";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
 import type { DraftType } from "../useDraftType";

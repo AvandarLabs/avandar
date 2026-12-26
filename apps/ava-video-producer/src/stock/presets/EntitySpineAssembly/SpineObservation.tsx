@@ -5,7 +5,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { LIT_FRAMES } from "./spineCues.constants";
 import { SPINE_RECORDS } from "./spineLayout.constants";
 import { SpineObservationWords } from "./SpineObservationWords";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { SpineRecord } from "./getSpineGroupsFromInput";
 import type { ReactNode } from "react";
 

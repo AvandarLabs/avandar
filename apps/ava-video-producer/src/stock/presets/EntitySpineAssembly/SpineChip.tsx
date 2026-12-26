@@ -5,7 +5,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { FIGURES_WIDTH } from "./getLineRole";
 import { SPINE_CHIPS } from "./spineLayout.constants";
 import { SpineLine } from "./SpineLine";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 

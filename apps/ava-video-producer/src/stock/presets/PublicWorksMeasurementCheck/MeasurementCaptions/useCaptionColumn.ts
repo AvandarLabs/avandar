@@ -8,7 +8,7 @@ import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types"
 import type {
   LabelRoom,
   RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The least free height between two captions. */
 const GAP = 8;

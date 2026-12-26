@@ -5,7 +5,7 @@ import { EntitySpineRow } from "./EntitySpineRow";
 import { SPINE_CUES } from "./spineCues.constants";
 import { SPINE_ROW_WORDS, SPINE_ROWS } from "./spineLayout.constants";
 import { SpineMissingValue } from "./SpineMissingValue";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./EntitySpineAssembly.schema";
 import type { SpineGroup } from "./getSpineGroupsFromInput";
 import type { ReactNode } from "react";

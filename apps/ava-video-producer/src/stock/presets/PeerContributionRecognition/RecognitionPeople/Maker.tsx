@@ -1,7 +1,7 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { RECOGNITION_CUES } from "../getRecognitionSchedule";
-import { PERSON_SIZE, SHOULDERS } from "../recognitionLayout.constants";
+import { PERSON_SIZE, SHOULDERS } from "../recognitionLayoutHelpers";
 import { useAnswerPaint } from "../useAnswerPaint";
 import { PersonName } from "./PersonName";
 import type { Input } from "../PeerContributionRecognition.schema";

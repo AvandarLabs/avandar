@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getWeaveJoint } from "./weaveGeometry";
+import { getWeaveJoint } from "./weaveGeometryHelpers";
 import type { Input } from "./ContributionWeave.schema";
 import type { ReactNode } from "react";
 

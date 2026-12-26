@@ -4,12 +4,16 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CAPTION_BAND, getGuideWay, isBehindTitle } from "../draftLayout";
-import { getTransfer } from "../draftSchedule";
+import {
+  CAPTION_BAND,
+  getGuideWay,
+  isBehindTitle,
+} from "../draftLayoutHelpers";
 import { getDraftItems } from "../getDraftItems";
 import { getPathFromPoints } from "../getPathFromPoints";
+import { getTransfer } from "../getTransfer";
 import { getSentenceStrip } from "../useSentenceParts";
-import type { Edges, Point } from "../draftLayout";
+import type { Edges, Point } from "../draftLayoutHelpers";
 import type { DraftItem } from "../getDraftItems";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
 import type { Input } from "../UtteranceToModelDraft.schema";

@@ -3,7 +3,7 @@ import { getLastLineDepthFromLayout } from "../../../primitives/LabelInRoom/getL
 import {
   getRoomyLabelLayout,
   getRoomySizes,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PRINT } from "../classroomRoom.constants";

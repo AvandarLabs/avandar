@@ -1,4 +1,4 @@
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 
 type ResultBox = {
   /** The left edge on the stage. */

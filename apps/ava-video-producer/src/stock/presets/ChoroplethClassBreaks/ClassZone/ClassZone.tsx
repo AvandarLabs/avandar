@@ -4,7 +4,7 @@ import { useClassBreakStroke } from "../useClassBreakStroke";
 import { useClassPaint } from "../useClassPaint";
 import { ChangedZoneOutline } from "./ChangedZoneOutline";
 import { ZoneWords } from "./ZoneWords";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../ChoroplethClassBreaks.schema";
 import type { ZoneClass } from "../getZoneClass";
 import type { ClassBreak } from "../useClassBreak";

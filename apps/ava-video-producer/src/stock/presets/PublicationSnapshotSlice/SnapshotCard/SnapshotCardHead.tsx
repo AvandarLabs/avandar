@@ -2,7 +2,7 @@ import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { audienceMessages } from "../PublicationSnapshotSlice.controls";
 import { SNAPSHOT_CUES } from "../snapshotCues.constants";
 import { SnapshotLabel } from "../SnapshotLabel";
-import { SNAPSHOT_CARD } from "../snapshotLayout";
+import { SNAPSHOT_CARD } from "../snapshotLayoutHelpers";
 import { usePublishedSnapshotBox } from "../usePublishedSnapshotBox";
 import type { Input } from "../PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";

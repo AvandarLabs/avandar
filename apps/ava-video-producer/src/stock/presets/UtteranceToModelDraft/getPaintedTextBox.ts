@@ -3,7 +3,7 @@ import { getLastLineDepthFromLayout } from "../../primitives/LabelInRoom/getLast
 import { getLetterReachFromLayout } from "../../primitives/LabelInRoom/getLetterReachFromLayout";
 import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { Edges } from "./draftLayout";
+import type { Edges } from "./draftLayoutHelpers";
 
 /** The letters of a measured text, seen from the point it is painted from. */
 export function getPaintedTextBox(fitted: Readonly<StockTextLayout>): Edges {

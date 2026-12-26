@@ -1,4 +1,4 @@
-import { getPointDistance } from "../clusterScene/segmentDistances";
+import { getPointDistance } from "../clusterScene/segmentDistanceHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 
 /** The beginning of a line with corners, up to a share of its length. */

@@ -1,9 +1,9 @@
 import { prop } from "@avandar/utils";
-import { getRoomyTypeFromRooms } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyTypeFromRooms } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SPINE_CHIPS, SPINE_ROWS } from "./spineLayout.constants";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./EntitySpineAssembly.schema";
 import type { SpineGroup } from "./getSpineGroupsFromInput";
 

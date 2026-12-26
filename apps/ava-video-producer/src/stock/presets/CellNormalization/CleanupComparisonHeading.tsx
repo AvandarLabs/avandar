@@ -1,7 +1,7 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CleanupLaneHeading } from "./CleanupLaneHeading";
-import { EXPLANATION_CUE, RAIL_CUE, TITLE_CUE } from "./cleanupTiming";
+import { EXPLANATION_CUE, RAIL_CUE, TITLE_CUE } from "./getCleanupEditSpan";
 import type { Input } from "./CellNormalization.schema";
 import type { ReactNode } from "react";
 

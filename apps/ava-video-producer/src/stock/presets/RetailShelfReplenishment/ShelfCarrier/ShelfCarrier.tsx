@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getCarrierOffset } from "../shopMotion/getShelfUnitPose";
+import { getCarrierOffset } from "../shopMotion/shelfUnitPoseHelpers";
 import { CarrierDrive } from "./CarrierDrive";
 import { CarrierWheel } from "./CarrierWheel";
 import type { Input } from "../RetailShelfReplenishment.schema";

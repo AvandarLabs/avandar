@@ -1,4 +1,4 @@
-import { hasBeatTitle } from "./validateBeatTitle";
+import { hasBeatTitle } from "./beatTitleHelpers";
 import type { ContinuityBeat } from "./continuitySchema";
 /** Check that a title that is held is the one that already stands there. */
 function _validateHeldTitle({

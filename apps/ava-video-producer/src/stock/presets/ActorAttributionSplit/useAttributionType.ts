@@ -3,7 +3,7 @@ import {
   getRoomyLabelLayout,
   getRoomySizes,
   getRoomyTypeFromRooms,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   PERSON,
@@ -13,7 +13,7 @@ import {
   WORD_ROOMS,
 } from "./attributionLayout.constants";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ActorAttributionSplit.schema";
 
 /** The sizes of words that belong together. */

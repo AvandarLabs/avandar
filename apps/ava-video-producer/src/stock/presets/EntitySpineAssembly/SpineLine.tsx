@@ -5,7 +5,7 @@ import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLineRole } from "./getLineRole";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { LabelCard } from "../../primitives/RoomyLabel/useCardInk";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";

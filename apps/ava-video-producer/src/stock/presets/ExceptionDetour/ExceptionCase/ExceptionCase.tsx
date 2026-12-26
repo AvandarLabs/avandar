@@ -9,8 +9,9 @@ import {
   ROUTE_DIMMED_BY,
 } from "../detourSchedule";
 import { CASE_RADIUS } from "../detourStage.constants";
+import { getCenterInColumn } from "../getCenterInColumn";
 import { PlacedText } from "../PlacedText";
-import { getCenterInColumn, type DetourLayout } from "../useDetourLayout";
+import { type DetourLayout } from "../useDetourLayout";
 import { CaseLeader } from "./CaseLeader";
 import type { ReactNode } from "react";
 

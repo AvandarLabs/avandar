@@ -2,7 +2,7 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { TRAY } from "./capacityPlaces";
+import { TRAY } from "./capacityPlaceHelpers";
 import { TrayPlaces } from "./TrayPlaces";
 import type { CapacityState } from "./useCapacityState";
 import type { Input } from "./WorkspaceCapacityExtension.schema";

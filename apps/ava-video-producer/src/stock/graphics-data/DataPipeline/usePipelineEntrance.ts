@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ENTRANCES_END, HEADING_CUE } from "./pipelineSchedule";
+import { ENTRANCES_END, HEADING_CUE } from "./getPipelineStateFromFrame";
 import { STAGE_CUE } from "./PipelineStage/PipelineStage.constants";
 
 /** The latest a card may start and still be seen arriving. */

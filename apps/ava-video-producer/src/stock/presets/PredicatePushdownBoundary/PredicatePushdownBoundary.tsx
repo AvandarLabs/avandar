@@ -1,12 +1,12 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPushdownOutcome } from "./getPushdownOutcome";
 import { PushdownBorder } from "./PushdownBorder";
 import { PUSHDOWN_CUES } from "./pushdownCues.constants";
 import { PushdownHeadings } from "./PushdownHeadings";
 import { PushdownLabel } from "./PushdownLabel";
 import { PushdownLedger } from "./PushdownLedger/PushdownLedger";
+import { getPushdownOutcome } from "./pushdownOutcomeHelpers";
 import { PUSHDOWN_SOURCE } from "./pushdownPlaces.constants";
 import { PushdownPredicate } from "./PushdownPredicate/PushdownPredicate";
 import { PushdownRows } from "./PushdownRows/PushdownRows";

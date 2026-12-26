@@ -1,6 +1,6 @@
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { ValueSlot } from "./ValueSlot";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../ExpectationOverlayCheck.schema";
 import type { ReactNode } from "react";
 

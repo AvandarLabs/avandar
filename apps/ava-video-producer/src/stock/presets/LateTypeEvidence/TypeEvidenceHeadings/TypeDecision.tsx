@@ -3,7 +3,7 @@ import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { EVIDENCE_CUES } from "../evidenceCues.constants";
 import { COLUMN } from "../evidenceLayout.constants";
 import { HEADING_ROOMS } from "../useHeadingType";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../LateTypeEvidence.schema";
 import type { ReactNode } from "react";
 

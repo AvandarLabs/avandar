@@ -3,7 +3,7 @@ import {
   getBandPath,
   getWeaveJoint,
   WEAVE_CUT_CLEARANCE,
-} from "../../weaveGeometry";
+} from "../../weaveGeometryHelpers";
 import type { WeftBandProps } from "./WeftBandAndCrossings.types";
 import type { ReactNode } from "react";
 

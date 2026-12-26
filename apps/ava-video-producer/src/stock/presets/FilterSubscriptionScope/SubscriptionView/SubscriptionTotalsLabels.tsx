@@ -4,7 +4,7 @@ import { SubscriptionLabel } from "../SubscriptionLabel";
 import {
   getSubscriptionPlace,
   SUBSCRIPTION_PANEL,
-} from "../subscriptionLayout";
+} from "../subscriptionLayoutHelpers";
 import { getTotalsRooms } from "./getTotalsRooms";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../FilterSubscriptionScope.schema";

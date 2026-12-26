@@ -1,15 +1,15 @@
 import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ANSWER, getReleaseSchedule } from "./getReleaseSchedule";
-import { isOpenFollowUp } from "./getVisibleReleaseIssueRowsFromInput";
+import { isOpenFollowUp } from "./releaseIssueHelpers";
 import { DOCKED_X, PAGE } from "./releaseLayout.constants";
+import { ANSWER, getReleaseSchedule } from "./releaseScheduleHelpers";
 import {
   MARK_TO_BASELINE,
   usePageLayout,
   type PageWords,
 } from "./usePageLayout";
-import type { NumberedIssue } from "./getVisibleReleaseIssueRowsFromInput";
+import type { NumberedIssue } from "./releaseIssueHelpers";
 import type { Input } from "./ReleaseRepairObligations.schema";
 
 /** An open point in the list, and how high its mark hangs on the page. */

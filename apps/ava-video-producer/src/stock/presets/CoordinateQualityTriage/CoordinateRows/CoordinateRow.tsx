@@ -5,7 +5,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { ROWS } from "../triagePlaces.constants";
 import { RowKey } from "./RowKey";
 import { RowValues } from "./RowValues";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TriagedRow } from "../makeCoordinateTriageFromInputAndFrame";
 import type { RowRooms } from "./getRowRooms";
 import type { ReactNode } from "react";

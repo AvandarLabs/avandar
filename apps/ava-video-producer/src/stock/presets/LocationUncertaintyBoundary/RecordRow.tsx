@@ -5,7 +5,7 @@ import { FocusedRecord } from "./FocusedRecord";
 import { getRecordRoom } from "./getRecordRoom";
 import { RECORD_ROWS } from "./mapPlaces";
 import { RecordNumber } from "./RecordNumber";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { getAssignmentsFromLocations } from "./getAssignmentsFromLocations";
 import type { ReactNode } from "react";
 

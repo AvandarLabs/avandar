@@ -1,7 +1,7 @@
 import { getUncertifiedMotionEasingFromTheme } from "../../../primitives/getUncertifiedMotionEasingFromTheme";
 import { useLabelInRoom } from "../../../primitives/LabelInRoom/useLabelInRoom";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD_ROOMS, type Point } from "../draftLayout";
+import { CARD_ROOMS, type Point } from "../draftLayoutHelpers";
 import {
   SENTENCE_FONT_SIZE,
   type PlacedPhrasePart,

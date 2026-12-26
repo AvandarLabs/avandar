@@ -4,8 +4,8 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { SERVICE_PART } from "./getServiceLayoutFromInput";
 import { ServiceModuleHandle } from "./ServiceModuleHandle";
 import { ServiceModuleLabel } from "./ServiceModuleLabel";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
-import type { ServicePoint } from "./serviceWorkerPose";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
+import type { ServicePoint } from "./getWorkerFromSteps";
 import type { ReactNode } from "react";
 
 type Props = {

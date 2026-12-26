@@ -11,7 +11,7 @@ import {
 } from "./useAliquotTypes";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 
 /** The first baseline of a label, its size, and where its room ends. */

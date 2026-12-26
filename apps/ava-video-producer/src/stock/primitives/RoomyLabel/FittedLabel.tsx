@@ -1,6 +1,6 @@
 import { RoomyLabel } from "./RoomyLabel";
 import { useFittingType, type TypeStep } from "./useFittingType";
-import type { LabelRoom } from "./getRoomyTypeFromRooms";
+import type { LabelRoom } from "./roomyLabelHelpers";
 import type { LabelCard } from "./useCardInk";
 import type { ReactNode } from "react";
 

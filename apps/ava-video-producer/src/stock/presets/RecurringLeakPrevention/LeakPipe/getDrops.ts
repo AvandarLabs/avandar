@@ -1,5 +1,5 @@
-import { DROPS_RESUME, DROPS_STOP } from "../getLeakSchedule";
 import { TRAY } from "../leakLayout.constants";
+import { DROPS_RESUME, DROPS_STOP } from "../leakScheduleHelpers";
 import type { Input } from "../RecurringLeakPrevention.schema";
 
 /** The radius of a drop. */

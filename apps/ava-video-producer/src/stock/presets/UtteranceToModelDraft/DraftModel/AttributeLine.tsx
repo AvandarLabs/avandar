@@ -1,11 +1,11 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getAttributeLine } from "../draftLayout";
-import { ATTRIBUTE_LINE } from "../draftSchedule";
+import { getAttributeLine } from "../draftLayoutHelpers";
 import { getDraftItems } from "../getDraftItems";
 import { getDrawnStretches } from "../getDrawnStretches";
 import { getPathFromPoints } from "../getPathFromPoints";
+import { ATTRIBUTE_LINE } from "../getTransfer";
 import { useDrawnShare } from "../useDrawnShare";
 import type { Input } from "../UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMeasuredCells } from "./getMeasuredCells";
+import { getMeasuredCells } from "./measuredCellHelpers";
 import { OBSERVATION_CUES } from "./observationCues";
 import { STAGE } from "./observationLayout.constants";
 import { ObservationResult } from "./ObservationRows/ObservationResult";

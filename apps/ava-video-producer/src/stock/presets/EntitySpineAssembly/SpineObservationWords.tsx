@@ -2,7 +2,7 @@ import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
 import { FIGURES_WIDTH } from "./getLineRole";
 import { SpineLine } from "./SpineLine";
 import { SpineLiteral } from "./SpineLiteral";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { SpineRecord } from "./getSpineGroupsFromInput";
 import type { ReactNode } from "react";

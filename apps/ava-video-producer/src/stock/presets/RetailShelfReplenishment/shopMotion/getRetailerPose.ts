@@ -3,7 +3,7 @@ import { GRIP } from "../shopLayout/shopLayout.constants";
 import { getPointOnTrack, type TrackLeg } from "./getPointOnTrack";
 import { getRetailerHandLegs } from "./getRetailerHandLegs";
 import { getLoadsFromGoods, SHELF_CUES } from "./getShelfSchedule";
-import { getShelfUnitPose } from "./getShelfUnitPose";
+import { getShelfUnitPose } from "./shelfUnitPoseHelpers";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ShelfUnitCustody } from "../getShelfUnitsFromInputAndFrame";
 import type { Input } from "../RetailShelfReplenishment.schema";

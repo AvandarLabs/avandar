@@ -1,4 +1,4 @@
-import { getRowY, GRID_X, HEAD, ROW_HEIGHT } from "../gridLayout.constants";
+import { getRowY, GRID_X, HEAD, ROW_HEIGHT } from "../gridLayoutHelpers";
 import { EvidenceLine } from "./EvidenceLine";
 import { useGridEvidence, type EvidenceProps } from "./useGridEvidence";
 import type { ReactNode } from "react";

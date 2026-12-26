@@ -1,5 +1,5 @@
-import { getStagePoint, type ConvoyPoint } from "../getConvoyPath";
-import { findSpot, getAreaAt, type Area } from "./mapAreas";
+import { getStagePoint, type ConvoyPoint } from "../convoyPathHelpers";
+import { findSpot, getAreaAt, type Area } from "./mapAreaHelpers";
 
 /** Where the closure stands on its stretch, and its share of its usual size. */
 export type ClosurePlace = ConvoyPoint & { size: number };

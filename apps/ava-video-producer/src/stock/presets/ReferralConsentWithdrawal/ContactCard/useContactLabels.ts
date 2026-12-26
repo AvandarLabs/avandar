@@ -1,4 +1,4 @@
-import { CARD, CARD_PADDING, getRowTop } from "../consentLayout.constants";
+import { CARD, CARD_PADDING, getRowTop } from "../consentLayoutHelpers";
 import { useStackedLabels } from "../useStackedLabels";
 import type { LabelRoom } from "../../../primitives/LabelInRoom/getRoomyLabelSlot";
 import type { TextFitContainer } from "../../../textFit/textFit.types";

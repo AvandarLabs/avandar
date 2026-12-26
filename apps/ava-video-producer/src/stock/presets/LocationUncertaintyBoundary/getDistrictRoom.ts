@@ -1,5 +1,5 @@
 import { DISTRICT_ROWS } from "./mapPlaces";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The room for a district's name between its number and its cell. */
 export function getDistrictRoom({

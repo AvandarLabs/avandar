@@ -1,7 +1,7 @@
 import {
   getRoomyTypeFromRooms,
   type RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   CLASS_BREAK_USUAL_SIZE,

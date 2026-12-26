@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SHEET } from "./briefGeometry";
+import { SHEET } from "./briefGeometryHelpers";
 import { isClearOfFlaps, isOnTray } from "./envelopeGeometry";
 import { getBriefLetters } from "./getBriefLetters";
 import { useEnvelopeLineWidth } from "./useEnvelopeLineWidth";

@@ -1,10 +1,8 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
+import { getPermissionLineY } from "../getPermissionLineY";
 import { PERMISSION_CUES } from "../permissionCues.constants";
-import {
-  getPermissionLineY,
-  PERMISSION_REQUIRED,
-} from "../permissionLayout.constants";
+import { PERMISSION_REQUIRED } from "../permissionLayout.constants";
 import type { Input } from "../EffectivePermissionGrants.schema";
 import type { PermissionPlan } from "../getPermissionPlanFromInput";
 import type { ReactNode } from "react";

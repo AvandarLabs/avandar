@@ -2,8 +2,8 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CONVOY_VEHICLE, getPosedPoint } from "./getPosedPoint";
 import { useConvoyStrokes } from "./useConvoyStrokes";
+import type { ConvoyPose } from "./convoyPathHelpers";
 import type { ConvoyJourney } from "./getConvoyJourneyFromInputAndFrame";
-import type { ConvoyPose } from "./getConvoyPath";
 import type { ReactNode } from "react";
 
 type Props = {

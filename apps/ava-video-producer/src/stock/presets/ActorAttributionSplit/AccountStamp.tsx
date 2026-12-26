@@ -3,7 +3,7 @@ import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStrok
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { STAMP_PADDING } from "./attributionLayout.constants";
 import { CenteredLabel } from "./CenteredLabel";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

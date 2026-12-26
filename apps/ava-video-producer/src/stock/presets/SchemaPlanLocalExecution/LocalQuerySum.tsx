@@ -1,5 +1,5 @@
-import { getRoomyTypeFromRooms } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { getRoomyTypeFromRooms } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { usePanelContainer } from "./usePanelContainer";
 import type { ReactNode } from "react";

@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ClassroomAccessRearrangement.schema";
 
 /** The room of some words, from their first baseline down. */

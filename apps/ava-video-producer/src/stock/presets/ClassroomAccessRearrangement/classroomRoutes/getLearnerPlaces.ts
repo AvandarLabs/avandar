@@ -1,8 +1,8 @@
 import { FLOOR } from "../classroomRoom.constants";
-import { getPointOnRoute, getRouteLength } from "./makeRouteFromCorners";
+import { getPointOnRoute, getRouteLength } from "./classroomRouteHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
+import type { Route } from "./classroomRouteHelpers";
 import type { LearnerRoute } from "./getLearnerRoutes";
-import type { Route } from "./makeRouteFromCorners";
 
 /** A learner's walk, measured in how far the whole group has moved on. */
 type Walk = LearnerRoute & {

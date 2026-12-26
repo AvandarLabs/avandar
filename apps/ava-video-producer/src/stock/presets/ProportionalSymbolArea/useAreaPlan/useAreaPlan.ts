@@ -4,7 +4,7 @@ import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPa
 import {
   getRoomyLabelLayout,
   getRoomySizes,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AREA_MAP, TAG_ROOM } from "../areaPlaces.constants";

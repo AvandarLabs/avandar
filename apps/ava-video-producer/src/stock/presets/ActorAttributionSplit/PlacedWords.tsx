@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { WORD_ROOMS } from "./attributionLayout.constants";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./ActorAttributionSplit.schema";
 import type { ReactNode } from "react";

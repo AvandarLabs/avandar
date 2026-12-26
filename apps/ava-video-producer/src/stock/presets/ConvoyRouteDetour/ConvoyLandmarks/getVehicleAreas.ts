@@ -1,9 +1,9 @@
 import { prop } from "@avandar/utils";
 import { getConvoyWays } from "../getConvoyWays";
 import { CONVOY_VEHICLE, getPosedPoint } from "../getPosedPoint";
+import type { ConvoyPath } from "../convoyPathHelpers";
 import type { Input } from "../ConvoyRouteDetour.schema";
-import type { ConvoyPath } from "../getConvoyPath";
-import type { Area } from "./mapAreas";
+import type { Area } from "./mapAreaHelpers";
 
 /** Half a line and what a hand-drawn one strays, at most. */
 const LINE_REACH = 3.5;

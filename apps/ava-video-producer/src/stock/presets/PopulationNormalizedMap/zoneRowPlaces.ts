@@ -1,5 +1,5 @@
 import { getPopulationRateFromCounts } from "./getPopulationRateFromCounts";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./PopulationNormalizedMap.schema";
 
 /** Columns beside the map: a fraction, and the rate it comes to. */

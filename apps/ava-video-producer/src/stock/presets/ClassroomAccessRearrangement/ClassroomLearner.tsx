@@ -1,7 +1,7 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { LearnerOrdinal } from "./LearnerOrdinal";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ClassroomAccessRearrangement.schema";
 import type { LearnerPlace } from "./classroomRoutes/getLearnerPlaces";
 import type { ReactNode } from "react";

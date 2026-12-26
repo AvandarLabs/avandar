@@ -2,7 +2,7 @@ import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { HOME_ROWS } from "./catchmentPlaces.constants";
 import { HomeBadge } from "./HomeBadge";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Home } from "./getHomesFromInput";
 import type { ReactNode } from "react";
 

@@ -4,7 +4,7 @@ import { CatchmentCount } from "./CatchmentCount";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./CatchmentUnionGaps.schema";
 import type { ReactNode } from "react";
 

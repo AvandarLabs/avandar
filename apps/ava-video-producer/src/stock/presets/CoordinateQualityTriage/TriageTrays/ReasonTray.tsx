@@ -7,7 +7,7 @@ import { TRAY } from "../triagePlaces.constants";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Reason } from "../getTrayPlaces";
 import type { ReactNode } from "react";
 

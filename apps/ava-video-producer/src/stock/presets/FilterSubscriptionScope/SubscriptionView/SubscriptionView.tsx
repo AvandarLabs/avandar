@@ -2,7 +2,7 @@ import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSubscriptionTotals } from "../getSubscriptionTotals";
 import { SUBSCRIPTION_CUES } from "../subscriptionCues.constants";
-import { getSubscriptionPlace } from "../subscriptionLayout";
+import { getSubscriptionPlace } from "../subscriptionLayoutHelpers";
 import { SubscriptionPanel } from "./SubscriptionPanel";
 import { SubscriptionRows } from "./SubscriptionRows";
 import { SubscriptionTotalsLabels } from "./SubscriptionTotalsLabels";

@@ -1,5 +1,5 @@
 import { GRID } from "./groupingPlaces";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 
 /** The room for a square's name, and under it for its records and people. */

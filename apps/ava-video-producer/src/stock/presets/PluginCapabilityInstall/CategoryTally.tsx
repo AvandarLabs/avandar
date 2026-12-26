@@ -1,7 +1,7 @@
 import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
 import { CategoryBar } from "./CategoryBar";
 import { TALLIES, TOOL_COLUMN } from "./installPlaces";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TallyRooms } from "./getTallyRooms";
 import type { ReactNode } from "react";
 

@@ -1,7 +1,7 @@
-import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SubscriptionLabel } from "../SubscriptionLabel";
-import { SUBSCRIPTION_PANEL } from "../subscriptionLayout";
+import { SUBSCRIPTION_PANEL } from "../subscriptionLayoutHelpers";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 

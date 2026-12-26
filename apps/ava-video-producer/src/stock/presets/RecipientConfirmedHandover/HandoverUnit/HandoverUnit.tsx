@@ -2,10 +2,10 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getHandoverPositionFromInputAndFrame } from "../getHandoverPositionFromInputAndFrame";
-import { getShelfSlot } from "../getHandoverSchedule";
+import { getShelfSlot } from "../handoverScheduleHelpers";
 import { HANDOVER_SYMBOLS } from "../handoverSymbols.constants";
 import { UnitCard } from "./UnitCard";
-import type { getHandoverSchedule } from "../getHandoverSchedule";
+import type { getHandoverSchedule } from "../handoverScheduleHelpers";
 import type { Input } from "../RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 

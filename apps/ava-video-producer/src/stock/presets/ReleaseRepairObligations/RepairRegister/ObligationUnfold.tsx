@@ -2,8 +2,8 @@ import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getStea
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getLineSpan } from "../getReleaseSchedule";
 import { FIRST_LANE_X, LANE_GAP, type Point } from "../releaseLayout.constants";
+import { getLineSpan } from "../releaseScheduleHelpers";
 import { getLinePath } from "./getLinePath";
 import { LinePort } from "./LinePort";
 import type { ReactNode } from "react";

@@ -8,7 +8,7 @@ import { getPeriodAmounts } from "./getPeriodAmounts";
 import { LEGEND, REVENUE_LAYOUTS, WORD_ROOMS } from "./revenueLayout.constants";
 import { PARTS } from "./usePartColors";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./TermLimitedRevenueShare.schema";
 
 /** The sizes of words and numbers that belong together. */

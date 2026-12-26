@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { getRoomySizes } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomySizes } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { STORMWATER_CUES } from "../stormwaterCues.constants";
 import { STORMWATER_PLACES } from "../stormwaterPlaces.constants";

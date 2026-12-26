@@ -1,5 +1,5 @@
 import { PLACE_MIDDLES } from "../rehearsalLayout.constants";
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../SchoolTransitionRehearsal.schema";
 
 /** The card of a step. */

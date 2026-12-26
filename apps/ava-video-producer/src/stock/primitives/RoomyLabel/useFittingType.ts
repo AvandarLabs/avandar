@@ -3,7 +3,7 @@ import {
   getRoomyTypeFromRooms,
   type LabelRoom,
   type RoomyType,
-} from "./getRoomyTypeFromRooms";
+} from "./roomyLabelHelpers";
 
 /** The steps of the type scale these labels read. */
 export type TypeStep = "3xs" | "xs" | "md" | "xl";

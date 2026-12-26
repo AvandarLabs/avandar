@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { SETUP_CUE } from "../getReleaseSchedule";
+import { SETUP_CUE } from "../releaseScheduleHelpers";
 import { AttachedReleaseIssue } from "./AttachedReleaseIssue";
 import { PageText } from "./PageText";
 import { ReleaseArtifactSurface } from "./ReleaseArtifactSurface";

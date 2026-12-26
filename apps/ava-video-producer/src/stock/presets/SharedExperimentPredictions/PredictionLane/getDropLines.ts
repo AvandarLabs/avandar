@@ -1,4 +1,5 @@
-import { EXPERIMENT_PLACES, getLaneY } from "../experimentPlaces.constants";
+import { EXPERIMENT_PLACES } from "../experimentPlaces.constants";
+import { getLaneY } from "../getLaneY";
 import type { PredictionWalk } from "../useExperimentState";
 
 const { ballRadius, flag, learner, ruler } = EXPERIMENT_PLACES;

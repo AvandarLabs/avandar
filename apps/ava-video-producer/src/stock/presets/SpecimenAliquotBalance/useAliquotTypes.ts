@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
 import { useThemedType } from "./useThemedType";
 import type { LabelRoom } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 
 /** The type column of a label, without its words, size and place. */

@@ -6,7 +6,7 @@ import { SubscriptionHeadings } from "./SubscriptionHeadings";
 import {
   getSubscriptionEndX,
   getSubscriptionPlace,
-} from "./subscriptionLayout";
+} from "./subscriptionLayoutHelpers";
 import { SubscriptionPill } from "./SubscriptionPill";
 import { SubscriptionEnd } from "./SubscriptionRail/SubscriptionEnd";
 import { SubscriptionRail } from "./SubscriptionRail/SubscriptionRail";

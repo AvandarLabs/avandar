@@ -4,12 +4,12 @@ import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
-import { getPickerTripsFromInput } from "./getPickerTripsFromInput";
 import { PICKER_CUES } from "./pickerCues.constants";
+import { getPickerTripsFromInput } from "./pickerTripHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { PickerValueGroup } from "./getPickerGroupsFromInput";
-import type { PickerTrip } from "./getPickerTripsFromInput";
 import type { Input } from "./GroupedValuePicker.schema";
+import type { PickerTrip } from "./pickerTripHelpers";
 
 type Params = {
   input: Input;

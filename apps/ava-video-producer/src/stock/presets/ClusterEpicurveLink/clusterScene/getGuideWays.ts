@@ -5,7 +5,7 @@ import {
   getPointDistance,
   getSegmentDistance,
   getSegmentsFromPoints,
-} from "./segmentDistances";
+} from "./segmentDistanceHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 import type { PinPlace } from "./findPinPlace";
 import type { CaseLink } from "./getCaseLinksFromInput";

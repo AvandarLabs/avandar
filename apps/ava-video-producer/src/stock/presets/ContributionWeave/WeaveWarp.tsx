@@ -6,7 +6,7 @@ import {
   getShuttleBand,
   getWeaveJoint,
   getWeaveStagger,
-} from "./weaveGeometry";
+} from "./weaveGeometryHelpers";
 import type { Input } from "./ContributionWeave.schema";
 import type { ReactNode } from "react";
 

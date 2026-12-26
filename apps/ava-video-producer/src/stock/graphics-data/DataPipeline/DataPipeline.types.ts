@@ -2,7 +2,7 @@ import type { ResolvedVideoComponents } from "../../../videoTheme/videoTheme.typ
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { DataPipelineInput } from "../../presets/DataPipeline/DataPipeline.schema";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { PipelineState } from "./pipelineSchedule";
+import type { PipelineState } from "./getPipelineStateFromFrame";
 import type { PipelineLayout } from "./usePipelineLayout";
 
 /** Rendering data shared within DataPipeline. */

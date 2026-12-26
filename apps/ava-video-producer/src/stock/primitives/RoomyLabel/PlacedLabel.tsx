@@ -4,7 +4,7 @@ import { getLastLineDepthFromLayout } from "../LabelInRoom/getLastLineDepthFromL
 import { useLabelInRoom } from "../LabelInRoom/useLabelInRoom";
 import { useCardInk } from "./useCardInk";
 import type { TextFitHint } from "../../textFit/textFit.types";
-import type { LabelRoom, RoomyType } from "./getRoomyTypeFromRooms";
+import type { LabelRoom, RoomyType } from "./roomyLabelHelpers";
 import type { LabelCard } from "./useCardInk";
 import type { ReactNode } from "react";
 

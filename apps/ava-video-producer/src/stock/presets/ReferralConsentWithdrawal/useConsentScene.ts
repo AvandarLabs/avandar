@@ -1,12 +1,12 @@
 import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD, getRowTop, SLIP } from "./consentLayout.constants";
+import { CARD, getRowTop, SLIP } from "./consentLayoutHelpers";
 import {
   getParticipantFromScene,
   getWorkerFromScene,
   type ConsentPerson,
-} from "./getConsentPeople";
+} from "./consentPeopleHelpers";
 import { getConsentSchedule, type Span } from "./getConsentSchedule";
 import type { Input } from "./ReferralConsentWithdrawal.schema";
 

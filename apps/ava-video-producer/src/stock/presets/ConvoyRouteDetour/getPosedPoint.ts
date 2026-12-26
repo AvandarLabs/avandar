@@ -1,4 +1,4 @@
-import type { ConvoyPoint, ConvoyPose } from "./getConvoyPath";
+import type { ConvoyPoint, ConvoyPose } from "./convoyPathHelpers";
 
 const OUTLINES: Record<"truck" | "cargo-bike", number[][][]> = {
   truck: [

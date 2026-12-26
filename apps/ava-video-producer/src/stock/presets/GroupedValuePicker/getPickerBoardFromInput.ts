@@ -3,7 +3,7 @@ import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines
 import {
   getRoomyLabelLayout,
   getRoomySizes,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import {
   getPickerGroupsFromInput,
   PICKER_BAY,

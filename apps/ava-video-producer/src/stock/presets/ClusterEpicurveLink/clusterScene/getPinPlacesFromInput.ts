@@ -6,7 +6,7 @@ import {
   type PinPlace,
   type PinSearchGrid,
 } from "./findPinPlace";
-import { getPointDistance } from "./segmentDistances";
+import { getPointDistance } from "./segmentDistanceHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 import type { Input } from "../ClusterEpicurveLink.schema";
 

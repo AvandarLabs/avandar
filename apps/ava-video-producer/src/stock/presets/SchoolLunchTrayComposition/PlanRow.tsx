@@ -5,7 +5,7 @@ import { FoodSymbol } from "./FoodSymbol/FoodSymbol";
 import { LUNCH_PLACES } from "./lunchPlaces.constants";
 import { ServingFrame } from "./ServingFrame";
 import { usePlanName } from "./usePlanName";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
 import type { ReactNode } from "react";
 

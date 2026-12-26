@@ -5,7 +5,7 @@ import { GROUPING_CUES } from "./groupingCues";
 import { TABLES } from "./groupingPlaces";
 import { ZoneFootprint } from "./ZoneFootprint";
 import { ZoneNumbers } from "./ZoneNumbers";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { getGroupingFromCells } from "./getGroupingFromCells";
 import type { ReactNode } from "react";

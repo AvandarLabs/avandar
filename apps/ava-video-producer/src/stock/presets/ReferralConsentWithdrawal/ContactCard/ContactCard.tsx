@@ -2,7 +2,7 @@ import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD, getRowTop } from "../consentLayout.constants";
+import { CARD, getRowTop } from "../consentLayoutHelpers";
 import { useContactLabels } from "./useContactLabels";
 import { useStrictStatus } from "./useStrictStatus";
 import type { Input } from "../ReferralConsentWithdrawal.schema";

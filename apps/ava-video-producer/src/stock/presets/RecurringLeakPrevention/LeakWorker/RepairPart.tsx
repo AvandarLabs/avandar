@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { LEAK_CUES } from "../getLeakSchedule";
+import { LEAK_CUES } from "../leakScheduleHelpers";
 import { ReplacementSeal } from "./ReplacementSeal";
 import { TighteningTool } from "./TighteningTool";
 import type { Input } from "../RecurringLeakPrevention.schema";

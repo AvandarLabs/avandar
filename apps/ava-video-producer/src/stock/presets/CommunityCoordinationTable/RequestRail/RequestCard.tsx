@@ -1,8 +1,8 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getRequestLayout } from "../coordinationRails";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRequestLayout } from "../coordinationRailHelpers";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { CoordinationLook } from "../coordinationLook/useCoordinationLook";
 import type { ReactNode } from "react";

@@ -1,13 +1,13 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { getMissingTally } from "../getMeasuredCells";
 import { getRowRoom } from "../getRowRoom";
+import { getMissingTally } from "../measuredCellHelpers";
 import { OBSERVATION_CUES } from "../observationCues";
 import { StageCaption } from "../StageCaption";
 import { TableCard } from "../TableCard";
 import { MissingCount } from "./MissingCount";
 import { ObservationRow } from "./ObservationRow";
 import { ResultHeads } from "./ResultHeads";
-import type { MeasuredCell } from "../getMeasuredCells";
+import type { MeasuredCell } from "../measuredCellHelpers";
 import type { ObservationLayout } from "../observationLayout.types";
 import type { Input } from "../WideTableToObservations.schema";
 import type { ReactNode } from "react";

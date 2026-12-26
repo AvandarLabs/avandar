@@ -1,4 +1,4 @@
-import { LEAK_CUES } from "../getLeakSchedule";
+import { LEAK_CUES } from "../leakScheduleHelpers";
 import { getLabelFit } from "./getLabelFit";
 import { StepWords } from "./StepWords";
 import type { Input } from "../RecurringLeakPrevention.schema";

@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getRoomyTypeFromRooms } from "./getRoomyTypeFromRooms";
-import type { LabelRoom, RoomyType } from "./getRoomyTypeFromRooms";
+import { getRoomyTypeFromRooms } from "./roomyLabelHelpers";
+import type { LabelRoom, RoomyType } from "./roomyLabelHelpers";
 
 /** The sizes a graphic is laid out for, by step of the type scale. */
 const USUAL_SIZES = { "3xs": 12, xs: 14, md: 16, xl: 18, "2xl": 20 } as const;

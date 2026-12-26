@@ -1,9 +1,9 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
-import { getRowLayout } from "../coordinationRails";
+import { getRowLayout } from "../coordinationRailHelpers";
 import { RowMarker } from "./RowMarker";
 import { RowPlace } from "./RowPlace";
 import { TransitSign } from "./TransitSign";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { CoordinationLook } from "../coordinationLook/useCoordinationLook";
 import type { ReactNode } from "react";

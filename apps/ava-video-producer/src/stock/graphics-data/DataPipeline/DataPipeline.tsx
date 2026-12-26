@@ -1,8 +1,8 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPipelineStateFromFrame } from "./getPipelineStateFromFrame";
 import { PipelineEndpoints } from "./PipelineEndpoints";
 import { PipelineHeading } from "./PipelineHeading";
 import { PipelineProgress } from "./PipelineProgress";
-import { getPipelineStateFromFrame } from "./pipelineSchedule";
 import { PipelineStages } from "./PipelineStages";
 import { usePipelineEntrance } from "./usePipelineEntrance";
 import { usePipelineLayout } from "./usePipelineLayout";

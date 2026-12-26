@@ -4,7 +4,7 @@ import { LockCard, type LabelSource } from "./LockCard";
 import { LOCK_CUES } from "./lockCues.constants";
 import { LOCK_TILE } from "./lockLayout.constants";
 import { LOCK_ROOMS } from "./useLockLabelTypes";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./OrderedLockAcquisition.schema";
 import type { ReactNode } from "react";
 

@@ -1,8 +1,8 @@
 import { Motion } from "../../../motion";
 import { getClosedInteriorEncounterFromSegments } from "./getClosedInteriorEncounterFromSegments";
 import { getConvoyRouteFromRole } from "./getConvoyRouteFromRole";
+import type { ConvoyPoint } from "./convoyPathHelpers";
 import type { Input } from "./ConvoyRouteDetour.schema";
-import type { ConvoyPoint } from "./getConvoyPath";
 
 /**
  * The part of the original road a vehicle can drive, up to a safe stop before

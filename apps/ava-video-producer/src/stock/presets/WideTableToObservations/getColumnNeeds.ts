@@ -7,8 +7,8 @@ import {
 import { headingMessages } from "./WideTableToObservations.controls";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { ColumnNeed } from "./getColumns";
-import type { MeasuredCell } from "./getMeasuredCells";
 import type { LabelMeasure } from "./makeLabelMeasure";
+import type { MeasuredCell } from "./measuredCellHelpers";
 import type { ObservationType } from "./observationLayout.types";
 import type { Input } from "./WideTableToObservations.schema";
 

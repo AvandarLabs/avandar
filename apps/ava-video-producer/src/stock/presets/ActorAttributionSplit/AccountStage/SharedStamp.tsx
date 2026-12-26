@@ -4,7 +4,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { AccountStamp } from "../AccountStamp";
 import { ACCOUNT_CUES } from "../attributionCues.constants";
 import { getStageStamp } from "./getStageStamp";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 

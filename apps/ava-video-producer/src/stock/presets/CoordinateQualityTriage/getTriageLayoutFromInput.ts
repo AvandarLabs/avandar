@@ -5,9 +5,9 @@ import {
   getTraySeatsFromOutcomes,
   type Reason,
 } from "./getTrayPlaces";
-import { getLeaderLanes, getLeaderLine } from "./mapPlaces/getLeaderLanes";
 import { getMapRoute } from "./mapPlaces/getMapRoute";
-import { getClosestSeat, getMapSeats } from "./mapPlaces/getMapSeats";
+import { getLeaderLanes, getLeaderLine } from "./mapPlaces/leaderLineHelpers";
+import { getClosestSeat, getMapSeats } from "./mapPlaces/mapSeatHelpers";
 import { TRIAGE_CUES } from "./triageCues.constants";
 import { CORRIDOR_Y, GUTTER, KEY, MAP, ROWS } from "./triagePlaces.constants";
 import type { Input } from "./CoordinateQualityTriage.schema";

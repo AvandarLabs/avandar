@@ -169,20 +169,19 @@ function _getLatePlan({
 
 /**
  * The dock frame of every hop in the walk, in route occurrence order.
- *
  * `NodeTraversal` reads it to move one marker, grow one trail and append
- * one summary entry, so those three agree on every frame. A four-hop walk
- * keeps its fixed travel and dwell; any other length shares the remaining
- * travel frames by trimmed edge length. Travel waits for each hop's ready
- * frame, and the authored docks stand while every hop still keeps the
- * minimum travel. When a late hop would fall below it, the window starts
- * again at the first hop's ready frame and what remains is shared the
- * same way, so no hop collapses into a jump and the walk still ends on
- * its last dock frame whenever the minimums fit before it.
+ * one summary entry, so those three agree on every frame.
  */
 export function getTraversalScheduleFromRoute(
   options: Readonly<ScheduleOptions>,
 ): TraversalHop[] {
+  // A four-hop walk keeps its fixed travel and dwell. Any other length
+  // shares the remaining travel frames by trimmed edge length. Travel waits
+  // for each hop's ready frame, and the authored docks stand while every hop
+  // keeps the minimum travel. When a late hop would fall below it, the window
+  // starts again at the first hop's ready frame and what remains is shared
+  // the same way, so no hop collapses into a jump and the walk still ends on
+  // its last dock frame whenever the minimums fit before it.
   const lengths = _getTrimmedLengths(options);
   if (lengths.length === 0) {
     return [];

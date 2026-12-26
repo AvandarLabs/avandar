@@ -1,5 +1,5 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./AquiferAllocationBalance.schema";
 
 /** One size for all names of the diagram and one for all of its amounts. */

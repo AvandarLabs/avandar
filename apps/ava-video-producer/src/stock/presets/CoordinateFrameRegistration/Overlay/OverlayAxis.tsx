@@ -10,7 +10,7 @@ import {
 } from "./getOverlayAxis";
 import { OverlayNumber } from "./OverlayNumber";
 import { useNumberWidth } from "./useNumberWidth";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Axis } from "../registrationPlaces.constants";
 import type { ReactNode } from "react";
 

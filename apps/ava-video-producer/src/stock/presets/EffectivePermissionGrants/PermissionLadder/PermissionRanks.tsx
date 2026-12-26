@@ -3,10 +3,8 @@ import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import {
-  getPermissionLineY,
-  PERMISSION_LINES,
-} from "../permissionLayout.constants";
+import { getPermissionLineY } from "../getPermissionLineY";
+import { PERMISSION_LINES } from "../permissionLayout.constants";
 import { PermissionRoles } from "../PermissionRoles";
 import type { Input } from "../EffectivePermissionGrants.schema";
 import type { ReactNode } from "react";

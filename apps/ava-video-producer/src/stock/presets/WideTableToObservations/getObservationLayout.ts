@@ -12,8 +12,8 @@ import {
 } from "./observationLayout.constants";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Column } from "./getColumns";
-import type { MeasuredCell } from "./getMeasuredCells";
 import type { LabelMeasure } from "./makeLabelMeasure";
+import type { MeasuredCell } from "./measuredCellHelpers";
 import type {
   ObservationLayout,
   ObservationType,

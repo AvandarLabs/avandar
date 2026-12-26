@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { StateGlyph } from "./StateGlyph";
 import { RESULT } from "./stationLayout.constants";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ExpectationOverlayCheck.schema";
 import type { CaseState } from "./getCaseState";
 import type { ReactNode } from "react";

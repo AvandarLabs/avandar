@@ -1,7 +1,7 @@
-import { getWideRooms, getWordsRoom } from "../getWideRooms";
 import { PlaceNumber } from "../PlaceNumber";
 import { ValueWords } from "../ValueWords";
-import type { MeasuredCell } from "../getMeasuredCells";
+import { getWideRooms, getWordsRoom } from "../wideRoomHelpers";
+import type { MeasuredCell } from "../measuredCellHelpers";
 import type { ObservationLayout } from "../observationLayout.types";
 import type { Input } from "../WideTableToObservations.schema";
 import type { ReactNode } from "react";

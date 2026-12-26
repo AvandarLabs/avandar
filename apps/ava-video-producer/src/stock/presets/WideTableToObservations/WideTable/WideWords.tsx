@@ -1,9 +1,9 @@
 import { RoomLabel } from "../../../primitives/RoomyLabel/RoomLabel";
-import { getWideRooms, getWordsRoom } from "../getWideRooms";
 import { StageCaption } from "../StageCaption";
+import { getWideRooms, getWordsRoom } from "../wideRoomHelpers";
 import { CellWords } from "./CellWords";
 import { MeasureWords } from "./MeasureWords";
-import type { MeasuredCell } from "../getMeasuredCells";
+import type { MeasuredCell } from "../measuredCellHelpers";
 import type { ObservationLayout } from "../observationLayout.types";
 import type { Input } from "../WideTableToObservations.schema";
 import type { ReactNode } from "react";

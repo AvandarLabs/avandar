@@ -2,7 +2,7 @@ import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { MAP_CUES } from "./mapCues";
 import { ZoneFraction } from "./ZoneFraction";
 import { ROW_COLUMNS } from "./zoneRowPlaces";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { getZoneRowsFromInput } from "./zoneRowPlaces";
 import type { ReactNode } from "react";
 

@@ -112,9 +112,9 @@ function _getHeadingLineCount({ input, role }: Readonly<CountOptions>): number {
  * Measures how many lines each paired-contrast slot wraps to under the
  * current text role, for `getContrastRowLayout` to place the rows before
  * anything draws. A slot that cannot be measured counts at its line
- * budget, so layout stays conservative while the fit check that owns the
- * failure reports it as before. For example, the fallback covers glyphs
- * a curated face does not carry.
+ * budget, so layout stays conservative and the fit check that owns the
+ * failure reports it. For example, the fallback covers glyphs a curated
+ * face does not carry.
  */
 export function getContrastLineCountsFromInput(
   options: Readonly<CountOptions>,

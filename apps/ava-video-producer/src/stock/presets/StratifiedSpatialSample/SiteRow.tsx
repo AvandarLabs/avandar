@@ -5,7 +5,7 @@ import { StratumSwatch } from "./StratumSwatch";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Site } from "./getSitesFromInput";
 import type { ReactNode } from "react";
 

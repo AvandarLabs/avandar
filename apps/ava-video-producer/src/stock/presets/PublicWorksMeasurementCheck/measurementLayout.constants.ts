@@ -2,7 +2,7 @@
 export const ZERO_X = 200;
 
 /** One unit of length on the stage. */
-const UNIT_WIDTH = 65;
+export const UNIT_WIDTH = 65;
 
 /** The most units there is room for. */
 export const MOST_UNITS = 8;
@@ -27,8 +27,3 @@ export const BRACKET_Y = 300;
 
 /** The top of the mark over each end. */
 export const MARK_TOP = 308;
-
-/** Where a length ends on the stage. */
-export function getEndX(length: number): number {
-  return ZERO_X + UNIT_WIDTH * length;
-}

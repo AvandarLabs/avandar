@@ -1,8 +1,8 @@
 import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AmountLane } from "./AmountLane";
-import { CHARGE_CUES } from "./chargeCues";
 import { getBarWidth } from "./chargePlaces";
+import { CHARGE_CUES } from "./getRowCue";
 import { ZeroLine } from "./ZeroLine";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { ChargeComparison } from "./getComparisonFromInput";

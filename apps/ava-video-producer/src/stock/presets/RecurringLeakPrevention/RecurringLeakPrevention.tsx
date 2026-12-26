@@ -1,8 +1,8 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LEAK_CUES } from "./getLeakSchedule";
 import { LeakPipe } from "./LeakPipe/LeakPipe";
 import { PipeWalls } from "./LeakPipe/PipeWalls";
+import { LEAK_CUES } from "./leakScheduleHelpers";
 import { LeakHeadlines } from "./LeakWords/LeakHeadlines";
 import { SetupWords } from "./LeakWords/SetupWords";
 import { CatchTray } from "./LeakWorker/CatchTray";

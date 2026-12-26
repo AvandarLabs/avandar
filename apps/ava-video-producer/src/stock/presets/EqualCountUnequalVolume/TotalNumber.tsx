@@ -1,5 +1,5 @@
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getByteLabelFromBytes } from "./getByteLabelFromBytes";

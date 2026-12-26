@@ -5,7 +5,7 @@ import {
   SUBSCRIPTION_PANEL,
   SUBSCRIPTION_PILL,
   SUBSCRIPTION_RAIL_Y,
-} from "../subscriptionLayout";
+} from "../subscriptionLayoutHelpers";
 import { useSubscriptionStroke } from "../useSubscriptionStroke";
 import { getPulseFromFrame } from "./getPulseFromFrame";
 import { getRoutePart } from "./getRoutePart";

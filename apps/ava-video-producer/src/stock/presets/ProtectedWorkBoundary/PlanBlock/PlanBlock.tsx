@@ -6,7 +6,7 @@ import { BOUNDARY_CUES } from "../boundaryCues.constants";
 import { getCardInBlock } from "../getBlockBox";
 import { BlockBody } from "./BlockBody";
 import { BlockCaptions } from "./BlockCaptions";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../ProtectedWorkBoundary.schema";
 import type { CaptionRows } from "../useCaptionRows";
 import type { ReactNode } from "react";

@@ -3,7 +3,7 @@ import { CELLS, getRowTop, KEY_COLUMN } from "./chargePlaces";
 import { ContextCell } from "./ContextCell";
 import { MismatchNotch } from "./MismatchNotch";
 import { useContextRow } from "./useContextRow";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { CONTEXT_FIELDS } from "./CONTEXT_FIELDS.constants";
 import type { ReactNode } from "react";

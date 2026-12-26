@@ -1,4 +1,4 @@
-import { CARD_ROOMS, type CardRoom } from "../draftLayout";
+import { CARD_ROOMS, type CardRoom } from "../draftLayoutHelpers";
 import { ROLE_COPY_KEYS, type DraftType } from "../useDraftType";
 import { getMiddleRoom } from "./getMiddleRoom";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";

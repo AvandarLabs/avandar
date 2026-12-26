@@ -5,7 +5,7 @@ import { SpineChip } from "./SpineChip";
 import { SPINE_CUES } from "./spineCues.constants";
 import { SPINE_CHIPS, SPINE_ROWS } from "./spineLayout.constants";
 import { useChipPlaces } from "./useChipPlaces";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { SpineGroup } from "./getSpineGroupsFromInput";
 import type { ReactNode } from "react";
 

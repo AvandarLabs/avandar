@@ -1,6 +1,6 @@
 import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Drawing } from "./draftSchedule";
+import type { Drawing } from "./getTransfer";
 
 /** How much of a line is drawn, from 0 to 1, in the pace of the theme. */
 export function useDrawnShare({

@@ -3,7 +3,7 @@ import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import {
   getRoomyLabelLayout,
   getRoomyTypeFromRooms,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CLASS_BREAK_USUAL_SIZE } from "../classBreakPlaces.constants";
 import type { ReactNode } from "react";

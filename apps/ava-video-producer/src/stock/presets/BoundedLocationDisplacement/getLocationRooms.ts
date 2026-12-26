@@ -1,5 +1,5 @@
 import { ROWS } from "./displacementPlaces.constants";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The words that a row has on both sides. */
 export type LocationRooms = { number: LabelRoom; name: LabelRoom };

@@ -1,6 +1,6 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { LUNCH_PLACES } from "./lunchPlaces.constants";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
 
 /** One size each for the title, the tally, all words, and the note. */

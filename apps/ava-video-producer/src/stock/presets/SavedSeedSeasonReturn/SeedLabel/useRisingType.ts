@@ -1,7 +1,7 @@
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLabelRise } from "./getLabelRise";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { MovableRoom } from "./getMovableLabelLayout";
 
 /** The size of a label that grows upward, and how far up it reaches. */

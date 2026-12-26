@@ -1,11 +1,11 @@
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCardRooms } from "../DraftModel/getCardRooms";
-import { getPhraseEnd, getPhraseWay } from "./getPhraseWay";
 import { getSlipBox } from "./getSlipBox";
+import { getPhraseEnd, getPhraseWay } from "./phraseWayHelpers";
 import { usePhraseText } from "./usePhraseText";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
-import type { Edges, Point } from "../draftLayout";
+import type { Edges, Point } from "../draftLayoutHelpers";
 import type { DraftItem } from "../getDraftItems";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
 import type { DraftType } from "../useDraftType";

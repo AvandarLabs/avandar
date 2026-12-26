@@ -1,7 +1,7 @@
 import { getLegendPlace } from "./getLegendPlace";
 import { getMaterialItemsFromInput } from "./getMaterialItemsFromInput";
-import { getLegendText, getMassText } from "./getMaterialTexts";
 import { MaterialRouteMark } from "./MaterialRouteMark";
+import { getLegendText, getMassText } from "./materialTextHelpers";
 import { MATERIAL_WORDS } from "./materialWords.constants";
 import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./ComponentMaterialReturn.schema";

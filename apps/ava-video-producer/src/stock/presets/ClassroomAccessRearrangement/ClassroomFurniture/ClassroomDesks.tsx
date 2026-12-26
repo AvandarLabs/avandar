@@ -8,7 +8,7 @@ import {
   getPointOnRoute,
   getRouteLength,
   makeRouteFromCorners,
-} from "../classroomRoutes/makeRouteFromCorners";
+} from "../classroomRoutes/classroomRouteHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

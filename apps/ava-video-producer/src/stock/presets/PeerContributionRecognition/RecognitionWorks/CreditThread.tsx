@@ -7,7 +7,7 @@ import {
   CREDIT_END,
   getChosenIndex,
   getContactPoint,
-} from "../recognitionLayout.constants";
+} from "../recognitionLayoutHelpers";
 import { useCardCorner } from "../useCardCorner";
 import type { Input } from "../PeerContributionRecognition.schema";
 import type { ReactNode } from "react";

@@ -5,8 +5,8 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SETUP_CUE } from "./getReleaseSchedule";
 import { BAY } from "./releaseLayout.constants";
+import { SETUP_CUE } from "./releaseScheduleHelpers";
 import type { Input } from "./ReleaseRepairObligations.schema";
 import type { ReactNode } from "react";
 

@@ -3,7 +3,7 @@ import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBase
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { useLabelInRoom } from "../../../primitives/LabelInRoom/useLabelInRoom";
 import { ID_LINE, LABEL_ROOMS } from "../labelRooms.constants";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Landmark } from "../getLandmarksFromInput";
 import type { ReactNode } from "react";
 

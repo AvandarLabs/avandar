@@ -10,7 +10,7 @@ import { RefreshLiteral } from "../RefreshLiteral";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { RefreshStep } from "../getRefreshPlanFromInput";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";

@@ -4,7 +4,7 @@ import {
   getRoomyLabelLayout,
   type LabelRoom,
   type RoomyType,
-} from "./getRoomyTypeFromRooms";
+} from "./roomyLabelHelpers";
 
 /** How wide the widest of some labels is painted, its letter spacing too. */
 export function usePaintedWidth({

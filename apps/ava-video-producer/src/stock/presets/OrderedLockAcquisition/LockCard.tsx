@@ -4,7 +4,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LockLiteral } from "./LockLiteral";
 import { useLockCardOutline, type LockBox } from "./useLockCardOutline";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./OrderedLockAcquisition.schema";
 import type { LOCK_ROOMS } from "./useLockLabelTypes";
 import type { ReactNode } from "react";

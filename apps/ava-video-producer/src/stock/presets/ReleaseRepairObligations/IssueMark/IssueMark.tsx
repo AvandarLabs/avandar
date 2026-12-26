@@ -2,7 +2,7 @@ import { IssueMarkShape } from "./IssueMarkShape";
 import { IssueNumber } from "./IssueNumber";
 import { useIssueColor } from "./useIssueColor";
 import { useMarkStroke } from "./useMarkStroke";
-import type { NumberedIssue } from "../getVisibleReleaseIssueRowsFromInput";
+import type { NumberedIssue } from "../releaseIssueHelpers";
 import type { Input } from "../ReleaseRepairObligations.schema";
 import type { ReactNode } from "react";
 

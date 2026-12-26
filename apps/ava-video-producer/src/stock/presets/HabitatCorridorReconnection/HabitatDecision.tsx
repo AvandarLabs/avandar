@@ -1,6 +1,6 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { PlannerControl } from "./PlannerControl";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./HabitatCorridorReconnection.schema";
 import type { ReactNode } from "react";
 

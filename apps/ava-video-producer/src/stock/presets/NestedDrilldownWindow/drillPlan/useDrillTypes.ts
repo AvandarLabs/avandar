@@ -2,7 +2,7 @@ import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLi
 import {
   getRoomyLabelLayout,
   getRoomySizes,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getGroupNameType } from "../GroupName/groupNameType";
@@ -16,7 +16,7 @@ import {
 } from "./drillPlaces.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { GroupNameType } from "../GroupName/groupNameType";
 import type { Input } from "../NestedDrilldownWindow.schema";
 import type { DrillPlan } from "./drillPlan.types";

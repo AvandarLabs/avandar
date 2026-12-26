@@ -6,7 +6,7 @@ import { PickerObservationFlowArrow } from "./PickerObservationFlowArrow";
 import { PickerObservationIdentityLines } from "./PickerObservationIdentityLines";
 import { PickerObservationTile } from "./PickerObservationTile";
 import { PickerObservationValue } from "./PickerObservationValue";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";

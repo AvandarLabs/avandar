@@ -2,7 +2,7 @@ import { getRoomyLabelSlot } from "../../../primitives/LabelInRoom/getRoomyLabel
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD, CARD_PADDING } from "../consentLayout.constants";
+import { CARD, CARD_PADDING } from "../consentLayoutHelpers";
 import type { LabelRoom } from "../../../primitives/LabelInRoom/getRoomyLabelSlot";
 import type { Input } from "../ReferralConsentWithdrawal.schema";
 import type { ContactPose, ContactStatus } from "../useConsentScene";

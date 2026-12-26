@@ -1,14 +1,14 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ChartHeadings } from "./ChartHeadings";
-import { useFocusName } from "./chartLabels/useFocusName";
-import { ChartRows } from "./ChartRow/ChartRows";
-import { ChartScale } from "./ChartScale/ChartScale";
-import { FocusPointer } from "./FocusPointer";
 import {
   getNameBoxFromLabel,
   getNumberBoxesFromLayout,
   getNumberLeftsFromLayout,
-} from "./getChartLabelBoxes";
+} from "./chartLabelBoxHelpers";
+import { useFocusName } from "./chartLabels/useFocusName";
+import { ChartRows } from "./ChartRow/ChartRows";
+import { ChartScale } from "./ChartScale/ChartScale";
+import { FocusPointer } from "./FocusPointer";
 import {
   type ChartLayout,
   getChartLayoutFromInput,

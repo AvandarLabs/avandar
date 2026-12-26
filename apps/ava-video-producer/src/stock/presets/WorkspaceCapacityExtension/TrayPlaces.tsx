@@ -2,7 +2,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PLACES } from "./capacityPlaces";
+import { PLACES } from "./capacityPlaceHelpers";
 import type { CapacityState } from "./useCapacityState";
 import type { ReactNode } from "react";
 

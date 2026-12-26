@@ -1,4 +1,4 @@
-import { CELL, getColumnX } from "./cohortLayout";
+import { CELL, getColumnX } from "./cohortLayoutHelpers";
 import { VisitMark } from "./VisitMark";
 import type { RowCues } from "./getCohortSchedule";
 import type { VisitState } from "./getVisitStates";

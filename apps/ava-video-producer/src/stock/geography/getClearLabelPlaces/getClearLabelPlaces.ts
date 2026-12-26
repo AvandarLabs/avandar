@@ -26,7 +26,7 @@ export type ClearLabelOptions = {
   area: Box;
   /** The distances from the point that are tried, the best one first. */
   reaches: readonly number[];
-  /** From here on a line leads from the point to the label. */
+  /** Beyond this distance a line leads from the point to the label. */
   leaderReach?: number;
 };
 

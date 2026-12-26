@@ -2,7 +2,7 @@ import { Motion } from "../../../motion";
 import {
   getHandoverTravel,
   type getHandoverSchedule,
-} from "./getHandoverSchedule";
+} from "./handoverScheduleHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 type GetHandoverPositionFromInputAndFrameOptions = {

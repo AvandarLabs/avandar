@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPaintedWidthFromLayout } from "../LabelInRoom/getPaintedWidthFromLayout";
-import { getRoomyLabelLayout } from "../RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../RoomyLabel/roomyLabelHelpers";
 import type { LabelStackRoom } from "./getLabelStackRooms";
 
 /**

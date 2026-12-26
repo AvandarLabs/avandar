@@ -52,7 +52,10 @@ function _getSide({
   );
 }
 
-/** Whether two straight lines meet, a mere touch included. */
+/**
+ * Whether two straight lines meet, a mere touch included. Lines that lie on
+ * one straight line count as meeting too, however far apart they are.
+ */
 function _isCrossing(lines: readonly [Segment, Segment]): boolean {
   return lines.every((line, index) => {
     const [first, last] = lines[1 - index].map((point) => {

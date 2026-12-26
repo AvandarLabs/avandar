@@ -2,7 +2,7 @@ import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { PLACE_MIDDLES } from "../rehearsalLayout.constants";
 import { ChoiceLabel } from "./ChoiceLabel";
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../SchoolTransitionRehearsal.schema";
 import type { RehearsalScene } from "../useRehearsalScene";
 import type { ReactNode } from "react";

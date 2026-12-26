@@ -4,7 +4,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { HANDOVER_LABEL_SIZE } from "../handoverLabels.constants";
 import { OfferedUnits } from "./OfferedUnits";
 import { QuantityLine } from "./QuantityLine";
-import type { getHandoverSchedule } from "../getHandoverSchedule";
+import type { getHandoverSchedule } from "../handoverScheduleHelpers";
 import type { Input } from "../RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 

@@ -4,7 +4,7 @@ import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedSt
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PERSON } from "../attributionLayout.constants";
 import { getHeadY } from "../getAttributionPlaces";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 

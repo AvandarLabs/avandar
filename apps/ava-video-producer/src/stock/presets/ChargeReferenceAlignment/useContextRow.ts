@@ -3,8 +3,8 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CHARGE_CUES, getRowCue } from "./chargeCues";
 import { CELLS } from "./chargePlaces";
+import { CHARGE_CUES, getRowCue } from "./getRowCue";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { ContextField } from "./CONTEXT_FIELDS.constants";
 

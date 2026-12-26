@@ -1,8 +1,8 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD, getCardPlace } from "../draftLayout";
-import { getTransfer } from "../draftSchedule";
+import { CARD, getCardPlace } from "../draftLayoutHelpers";
+import { getTransfer } from "../getTransfer";
 import { CardWords } from "./CardWords";
 import type { DraftItem } from "../getDraftItems";
 import type { DraftType } from "../useDraftType";

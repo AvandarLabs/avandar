@@ -4,7 +4,7 @@ import {
   getRoomyLabelLayout,
   getRoomySizes,
   getRoomyTypeFromRooms,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ID_LINE, LABEL_ROOMS } from "../labelRooms.constants";
 import { getPairText } from "./getPairText";
@@ -13,7 +13,7 @@ import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Landmark } from "../getLandmarksFromInput";
 
 /** The size the list is laid out for. */

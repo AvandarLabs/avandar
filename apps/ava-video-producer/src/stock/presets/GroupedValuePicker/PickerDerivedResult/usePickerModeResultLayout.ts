@@ -1,7 +1,7 @@
 import { FIT_TEXT_SIZES } from "../../../primitives/FitText/wrapTextToLines";
 import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import { useLabelInRoom } from "../../../primitives/LabelInRoom/useLabelInRoom";
-import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -15,7 +15,7 @@ import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTe
 import type {
   LabelRoom,
   RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../GroupedValuePicker.schema";
 

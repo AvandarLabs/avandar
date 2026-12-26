@@ -3,7 +3,7 @@ import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFrom
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCarrierPose } from "./getCarrierPose/getCarrierPose";
-import { getTableCues, READING_CUES } from "./readingCues.constants";
+import { getTableCues, READING_CUES } from "./getTableCues";
 import {
   getCarrierSide,
   getSeat,

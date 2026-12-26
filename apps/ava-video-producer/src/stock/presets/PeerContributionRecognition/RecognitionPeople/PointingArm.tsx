@@ -5,7 +5,7 @@ import {
   PERSON_SCALE,
   SHOULDERS,
   type Point,
-} from "../recognitionLayout.constants";
+} from "../recognitionLayoutHelpers";
 import type { ReactNode } from "react";
 
 const HAND_RADIUS = 5;

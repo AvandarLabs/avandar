@@ -7,7 +7,7 @@ import {
   getRoomyLabelLayout,
   getRoomySizes,
   getRoomyTypeFromRooms,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getFieldValue } from "./getFieldValue";
@@ -29,7 +29,7 @@ import { roleMessages } from "./ProseMeasurementLedger.controls";
 import { ProseSemanticRoles } from "./ProseSemanticRoles";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ProseMeasurementLedger.schema";
 import type { ProseSemanticRole } from "./ProseSemanticRoles";
 

@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
-import { SHOULDERS } from "../recognitionLayout.constants";
+import { SHOULDERS } from "../recognitionLayoutHelpers";
 import type { Input } from "../PeerContributionRecognition.schema";
 import type { ReactNode } from "react";
 

@@ -2,8 +2,8 @@ import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LEAK_CUES } from "../getLeakSchedule";
 import { TRAY } from "../leakLayout.constants";
+import { LEAK_CUES } from "../leakScheduleHelpers";
 import type { ReactNode } from "react";
 
 type Props = { trayX: number; frame: number; accent: string };

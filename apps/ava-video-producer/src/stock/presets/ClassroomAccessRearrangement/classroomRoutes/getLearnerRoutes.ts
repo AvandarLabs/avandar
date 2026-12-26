@@ -1,8 +1,8 @@
 import { LANE_X } from "../classroomRoom.constants";
-import { makeRouteFromCorners } from "./makeRouteFromCorners";
+import { makeRouteFromCorners } from "./classroomRouteHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 import type { Input } from "../ClassroomAccessRearrangement.schema";
-import type { Route } from "./makeRouteFromCorners";
+import type { Route } from "./classroomRouteHelpers";
 
 /** One learner's way from the row they wait in to their seat. */
 export type LearnerRoute = {

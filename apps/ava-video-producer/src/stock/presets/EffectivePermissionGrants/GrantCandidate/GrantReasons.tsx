@@ -1,9 +1,7 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
-import {
-  getPermissionLineY,
-  PERMISSION_SLOTS,
-} from "../permissionLayout.constants";
+import { getPermissionLineY } from "../getPermissionLineY";
+import { PERMISSION_SLOTS } from "../permissionLayout.constants";
 import { PERMISSION_WORDS } from "../permissionWords.constants";
 import type { ExclusionReason } from "../getExclusionReasons";
 import type {

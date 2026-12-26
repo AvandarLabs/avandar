@@ -2,7 +2,7 @@ import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { CaptionKeys } from "./CaptionKeys";
 import { useCaptionColumn } from "./useCaptionColumn";
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../PublicWorksMeasurementCheck.schema";
 import type { ReactNode } from "react";
 

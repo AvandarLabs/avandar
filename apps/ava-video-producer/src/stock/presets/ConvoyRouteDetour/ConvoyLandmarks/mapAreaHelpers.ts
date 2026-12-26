@@ -1,4 +1,4 @@
-import type { ConvoyPoint } from "../getConvoyPath";
+import type { ConvoyPoint } from "../convoyPathHelpers";
 
 /** An area of the map that something takes up. */
 export type Area = { left: number; top: number; right: number; bottom: number };

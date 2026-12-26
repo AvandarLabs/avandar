@@ -1,5 +1,5 @@
 import { CohortLabel } from "./CohortLabel";
-import { getColumnX } from "./cohortLayout";
+import { getColumnX } from "./cohortLayoutHelpers";
 import type { ReactNode } from "react";
 
 type Props = { label: string; index: number };

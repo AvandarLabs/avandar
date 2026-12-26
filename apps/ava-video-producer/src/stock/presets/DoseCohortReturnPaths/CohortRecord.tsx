@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CELL, getColumnX } from "./cohortLayout";
+import { CELL, getColumnX } from "./cohortLayoutHelpers";
 import { VisitArch } from "./VisitArch";
 import { VisitMark } from "./VisitMark";
 import type { RowCues } from "./getCohortSchedule";

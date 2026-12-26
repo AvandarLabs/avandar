@@ -4,7 +4,7 @@ import { TABS } from "./volumePlaces";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 
 /** The sizes of all names and of all sizes on the tabs. */

@@ -6,7 +6,7 @@ import { ValueLight } from "./ValueLight";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TriagedRow } from "../makeCoordinateTriageFromInputAndFrame";
 import type { ReactNode } from "react";
 

@@ -1,12 +1,12 @@
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { getLastLineDepthFromLayout } from "../../primitives/LabelInRoom/getLastLineDepthFromLayout";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   getVisibleReleaseIssueRowsFromInput,
   type NumberedIssue,
-} from "./getVisibleReleaseIssueRowsFromInput";
+} from "./releaseIssueHelpers";
 import { PAGE, PAGE_PADDING } from "./releaseLayout.constants";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { TextFitHint } from "../../textFit/textFit.types";

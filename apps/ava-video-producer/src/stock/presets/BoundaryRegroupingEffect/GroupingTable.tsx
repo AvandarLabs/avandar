@@ -7,7 +7,7 @@ import { getTitleRoomFromLabel } from "./getTitleRoomFromLabel";
 import { TABLES } from "./groupingPlaces";
 import { useZoneColors } from "./useZoneColors";
 import { ZoneSummary, type SummaryTypes } from "./ZoneSummary";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";
 

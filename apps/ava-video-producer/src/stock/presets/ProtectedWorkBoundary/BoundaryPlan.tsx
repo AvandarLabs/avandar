@@ -3,7 +3,7 @@ import { BlockAnswer } from "./PlanBlock/BlockAnswer";
 import { PlanBlock } from "./PlanBlock/PlanBlock";
 import { ProtectedBoundaryPattern } from "./ProtectedBoundaryPattern";
 import { useCaptionRows } from "./useCaptionRows";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ProtectedWorkBoundary.schema";
 import type { ReactNode } from "react";
 

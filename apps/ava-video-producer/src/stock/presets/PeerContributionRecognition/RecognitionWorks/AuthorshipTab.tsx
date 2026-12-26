@@ -1,7 +1,7 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD } from "../recognitionLayout.constants";
+import { CARD } from "../recognitionLayoutHelpers";
 import { TAB, type MakerTab } from "./useMakerTab";
 import type { ReactNode } from "react";
 

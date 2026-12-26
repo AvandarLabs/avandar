@@ -1,6 +1,6 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD } from "../recognitionLayout.constants";
+import { CARD } from "../recognitionLayoutHelpers";
 import { useCardCorner } from "../useCardCorner";
 import { WorkArtifact } from "./WorkArtifact";
 import type { Input } from "../PeerContributionRecognition.schema";

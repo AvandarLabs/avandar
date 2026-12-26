@@ -4,7 +4,7 @@ import {
   getDistanceToSegment,
   getPointDistance,
   isCrossing,
-} from "./segmentDistances";
+} from "./segmentDistanceHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 
 /** The pin of one case. */

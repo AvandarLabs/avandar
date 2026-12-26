@@ -5,8 +5,8 @@ import {
   methodMessages,
   reviewMessages,
 } from "../ProseMeasurementLedger.controls";
+import { getNoteRoom, NOTE } from "./getNoteRoom";
 import { LedgerNote } from "./LedgerNote";
-import { getNoteRoom, NOTE } from "./ledgerNotes.constants";
 import type { Input } from "../ProseMeasurementLedger.schema";
 import type { ReactNode } from "react";
 

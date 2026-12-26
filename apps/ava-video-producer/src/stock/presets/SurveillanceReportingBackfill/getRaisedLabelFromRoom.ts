@@ -1,7 +1,7 @@
 import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
-import { getRoomySizes } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomySizes } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { getLabelLayout } from "./getLabelLayout";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";

@@ -1,4 +1,4 @@
-import { PermissionRoles, type PermissionRole } from "./PermissionRoles";
+import { PermissionRoles } from "./PermissionRoles";
 
 /** The line of the lowest role, and from one role to the next. */
 const LOWEST = 440;
@@ -57,8 +57,3 @@ export const PERMISSION_REQUIRED = {
   /** The room for words beside the mark. */
   wordsWidth: 180,
 } as const;
-
-/** The height of a role's line. */
-export function getPermissionLineY(role: PermissionRole): number {
-  return LOWEST - PermissionRoles.rank[role] * PITCH;
-}

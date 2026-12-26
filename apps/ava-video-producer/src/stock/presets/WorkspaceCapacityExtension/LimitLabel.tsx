@@ -1,6 +1,6 @@
 import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
 import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
-import { getEdgeX, TRAY } from "./capacityPlaces";
+import { getEdgeX, TRAY } from "./capacityPlaceHelpers";
 import type { CapacityState } from "./useCapacityState";
 import type { Input } from "./WorkspaceCapacityExtension.schema";
 import type { ReactNode } from "react";

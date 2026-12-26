@@ -4,7 +4,7 @@ import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { PLAN_CARDS, PLAN_NOTES } from "../planLayout.constants";
 import { PlannerCardLabel } from "./PlannerCardLabel";
 import { usePlannerCard } from "./usePlannerCard";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../SchemaPlanLocalExecution.schema";
 import type { ReactNode } from "react";
 

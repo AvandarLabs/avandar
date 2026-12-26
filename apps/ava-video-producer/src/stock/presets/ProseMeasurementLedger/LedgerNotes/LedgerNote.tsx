@@ -2,7 +2,7 @@ import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getNoteRoom, NOTE, NOTE_X } from "./ledgerNotes.constants";
+import { getNoteRoom, NOTE, NOTE_X } from "./getNoteRoom";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { ReactNode } from "react";
 

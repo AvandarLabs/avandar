@@ -1,7 +1,7 @@
 import { useVideoConfig } from "remotion";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
 import { ContinuityHeading } from "../../ContinuityBeatView/ContinuityHeading";
-import { hasBeatTitle } from "../../continuitySchema/validateBeatTitle";
+import { hasBeatTitle } from "../../continuitySchema/beatTitleHelpers";
 import { getApertureSubject } from "../getApertureSubject";
 import { getContinuityBeatTransition } from "../getContinuityBeatTransition";
 import { getTitleClearFrame } from "../getTitleClearFrame";

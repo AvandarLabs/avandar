@@ -1,7 +1,7 @@
 import type { ResolvedVideoComponents } from "../../../../videoTheme/videoTheme.types";
 import type { DataPipelineInput } from "../../../presets/DataPipeline/DataPipeline.schema";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { StageState } from "../pipelineSchedule";
+import type { StageState } from "../getPipelineStateFromFrame";
 import type { StageTextSizes } from "./useStageTextSizes";
 
 /** Rendering data shared within PipelineStage. */

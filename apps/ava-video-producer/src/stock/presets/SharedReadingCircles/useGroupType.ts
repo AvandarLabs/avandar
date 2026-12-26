@@ -1,7 +1,7 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { getReaderNumbers } from "./getReaderNumbers";
 import { getGroupLine } from "./readingPlaces.constants";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./SharedReadingCircles.schema";
 
 const ROOM = { maxLines: 1, y: 0, bottom: 8 };

@@ -2,7 +2,7 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Division } from "../getGridSchedule";
+import type { Division } from "../gridScheduleHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

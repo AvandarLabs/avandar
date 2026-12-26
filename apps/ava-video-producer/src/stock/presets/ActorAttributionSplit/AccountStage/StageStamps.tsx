@@ -5,7 +5,7 @@ import { AccountStamp } from "../AccountStamp";
 import { ACCOUNT_CUES } from "../attributionCues.constants";
 import { getStageStamp } from "./getStageStamp";
 import { SharedStamp } from "./SharedStamp";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 

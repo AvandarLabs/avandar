@@ -2,7 +2,7 @@ import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useConvoyStrokes } from "../useConvoyStrokes";
-import type { ConvoyPoint } from "../getConvoyPath";
+import type { ConvoyPoint } from "../convoyPathHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

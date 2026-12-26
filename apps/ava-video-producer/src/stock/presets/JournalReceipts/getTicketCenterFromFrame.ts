@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { getPocketFromFoldDirection } from "./getPocketFromFoldDirection";
 import { TRAVEL_FRAMES } from "./journalTiming";
-import { getPocketFromFoldDirection } from "./pocketGeometry";
 import { TICKET } from "./ticketGeometry";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { JournalGeometry } from "./getJournalGeometryFromFrame";

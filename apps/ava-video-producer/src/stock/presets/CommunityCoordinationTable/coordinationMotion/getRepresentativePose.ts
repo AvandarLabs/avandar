@@ -1,5 +1,5 @@
 import { mixPoints } from "../../../geometry/mixPoints/mixPoints";
-import { getRequestLayout } from "../coordinationRails";
+import { getRequestLayout } from "../coordinationRailHelpers";
 import { CUE } from "./coordinationCues.constants";
 import type { PersonPose } from "./coordinationPose.types";
 

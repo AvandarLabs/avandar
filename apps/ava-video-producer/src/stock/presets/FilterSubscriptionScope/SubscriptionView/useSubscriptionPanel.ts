@@ -2,7 +2,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import {
   SUBSCRIPTION_PANEL,
   type SubscriptionPlace,
-} from "../subscriptionLayout";
+} from "../subscriptionLayoutHelpers";
 import { useSubscriptionStroke } from "../useSubscriptionStroke";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 

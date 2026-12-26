@@ -1,7 +1,7 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import { CARD, CARD_PADDING, CARD_ROOMS } from "./draftLayout";
+import { CARD, CARD_PADDING, CARD_ROOMS } from "./draftLayoutHelpers";
 import { getDraftItems, type DraftKind } from "./getDraftItems";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./UtteranceToModelDraft.schema";
 
 /** The sizes of the words on every card. */

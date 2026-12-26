@@ -3,7 +3,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { STEP_CARD, type StepRoom } from "./getStepRooms";
 import { StepMark } from "./StepMark";
 import { StepOutline } from "./StepOutline";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { StepState } from "../useRehearsalScene";
 import type { ReactNode } from "react";
 

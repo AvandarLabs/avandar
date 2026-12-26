@@ -4,7 +4,7 @@ import { FRACTION_PLACES } from "../fractionPlaces.constants";
 import { getContactPoint } from "../getContactPoint";
 import { getPartPlaces } from "../getPartPlaces";
 import { LearnerArm } from "./LearnerArm";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../FractionMaterialTranslation.schema";
 import type { FractionState } from "../useFractionState";
 import type { ReactNode } from "react";

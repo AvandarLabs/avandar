@@ -1,6 +1,6 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { ROWS } from "./bufferLayout.constants";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 
 type Room = {

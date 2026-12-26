@@ -3,7 +3,7 @@ import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getStea
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ICON_Y, LABEL_Y, WIDEST_RING } from "./PipelineStage.constants";
-import type { StageState } from "../pipelineSchedule";
+import type { StageState } from "../getPipelineStateFromFrame";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -1,4 +1,4 @@
-import { getLaneY } from "../experimentPlaces.constants";
+import { getLaneY } from "../getLaneY";
 import { DistanceBracket } from "./DistanceBracket";
 import { PredictionActor } from "./PredictionActor";
 import { PredictionDrop } from "./PredictionDrop";

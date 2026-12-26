@@ -1,5 +1,5 @@
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
 
 /** The column of a name, from the left edge of its row. */

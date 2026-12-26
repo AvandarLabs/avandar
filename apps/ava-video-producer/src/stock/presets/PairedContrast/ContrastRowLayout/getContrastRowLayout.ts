@@ -322,18 +322,11 @@ type GetContrastRowLayoutOptions = {
 };
 
 /**
- * Places every criterion row between the panel heading ink and the panel
- * bottom from the fitted line counts, so ContrastRow, its brackets, the
- * focus band, and the footer all read one geometry. Short rows keep the
- * authored pitch; wrapped rows grow one shared pitch into the free panel
- * height, spending the gap to neighbouring ink before the band
- * clearance itself. Clearance and gaps derive from the scaled stroke
- * width, so painted clearance holds at any theme line weight. Each row
- * also carries the
- * bracket box the achieved gap can hold, so bracket paint stays clear
- * of the band and of neighbouring brackets. `clearance` reports the achieved
- * value, which is 12 unless the heading and rows together are taller
- * than the panel can hold at that clearance. Rows never overlap.
+ * Places every criterion row, with its bracket box, between the panel
+ * heading ink and the panel bottom from the fitted line counts, so
+ * ContrastRow, its brackets, the focus band and the footer all read one
+ * geometry. Rows never overlap. `clearance` is the achieved value: 12
+ * unless the heading and rows are taller than the panel holds at 12.
  */
 export function getContrastRowLayout({
   rows,
@@ -342,6 +335,12 @@ export function getContrastRowLayout({
   lineHeight,
   strokeWidth,
 }: Readonly<GetContrastRowLayoutOptions>): ContrastLayout {
+  // Short rows keep the authored pitch. Wrapped rows grow one shared pitch
+  // into the free panel height, spending the gap to neighbouring ink before
+  // the band clearance itself. Clearance and gaps derive from the scaled
+  // stroke width, so painted clearance holds at any theme line weight. Each
+  // bracket box is what the achieved gap can hold, so bracket paint stays
+  // clear of the band and of neighbouring brackets.
   const heights = rows.map((counts) => {
     return _getRowHeight({ counts, lineHeight });
   });

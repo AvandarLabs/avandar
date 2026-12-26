@@ -8,7 +8,7 @@ import {
   GRID_X,
   ROW_HEIGHT,
   type Box,
-} from "../gridLayout.constants";
+} from "../gridLayoutHelpers";
 import { GridLiteralCell } from "../GridLiteralCell";
 import type { Input } from "../PdfGridReconstruction.schema";
 import type { ReactNode } from "react";

@@ -2,10 +2,10 @@ import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaint
 import {
   getRoomyLabelLayout,
   getRoomyTypeFromRooms,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SubscriptionLabel } from "./SubscriptionLabel";
-import { SUBSCRIPTION_STAGE } from "./subscriptionLayout";
+import { SUBSCRIPTION_STAGE } from "./subscriptionLayoutHelpers";
 import type { Input } from "./FilterSubscriptionScope.schema";
 import type { ReactNode } from "react";
 

@@ -3,7 +3,7 @@ import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines
 import {
   getRoomyLabelLayout,
   getRoomySizes,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";

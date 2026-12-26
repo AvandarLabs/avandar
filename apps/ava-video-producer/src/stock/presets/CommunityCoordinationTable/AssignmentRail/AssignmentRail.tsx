@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { AssignmentRow } from "./AssignmentRow";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { CoordinationLook } from "../coordinationLook/useCoordinationLook";
 import type { PlanState } from "../coordinationMotion/coordinationPose.types";

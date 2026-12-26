@@ -9,7 +9,7 @@ import { getLabelLayout } from "../getLabelLayout";
 import { AxisTitle } from "./AxisTitle";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../SurveillanceReportingBackfill.schema";
 import type { ReactNode } from "react";
 

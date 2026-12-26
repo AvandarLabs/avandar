@@ -2,7 +2,7 @@ import { useCopyFill } from "../../primitives/RoomyLabel/useCardInk";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { TAB } from "./capacityPlaces";
+import { TAB } from "./capacityPlaceHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

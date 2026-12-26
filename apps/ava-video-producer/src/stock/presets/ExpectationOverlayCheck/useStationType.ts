@@ -1,6 +1,6 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { CAPTIONS, PAIR, RESULT } from "./stationLayout.constants";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ExpectationOverlayCheck.schema";
 
 /** One size for every word of the cases, whatever the frame shows of them. */

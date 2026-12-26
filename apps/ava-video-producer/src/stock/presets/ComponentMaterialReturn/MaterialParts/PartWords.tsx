@@ -1,4 +1,4 @@
-import { getMassText } from "../getMaterialTexts";
+import { getMassText } from "../materialTextHelpers";
 import { PART_WORDS } from "../materialWords.constants";
 import { SceneLabel } from "../SceneLabel";
 import type { TextFitContainer } from "../../../textFit/textFit.types";

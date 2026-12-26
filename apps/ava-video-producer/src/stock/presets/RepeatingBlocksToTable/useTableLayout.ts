@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { getRoomySizes } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomySizes } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getTravelingLayout } from "./getTravelingLayout";
 import { getWrappedLayout } from "./getWrappedLayout";

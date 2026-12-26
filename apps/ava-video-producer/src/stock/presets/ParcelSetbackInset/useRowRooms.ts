@@ -1,5 +1,5 @@
 import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSizeText } from "./getSizeText";
@@ -7,7 +7,7 @@ import { TABLE } from "./setbackPlaces.constants";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Plot } from "./getPlotsFromInput";
 
 type RowRooms = {

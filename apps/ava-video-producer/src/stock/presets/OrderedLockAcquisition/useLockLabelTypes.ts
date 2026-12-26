@@ -3,7 +3,7 @@ import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./OrderedLockAcquisition.schema";
 
 /** The room of each kind of label, from the upper edge of what it names. */

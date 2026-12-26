@@ -4,7 +4,7 @@ import {
   getSnapshotColumn,
   getSnapshotRowHeight,
   SNAPSHOT_TOP,
-} from "./snapshotLayout";
+} from "./snapshotLayoutHelpers";
 import type { Input } from "./PublicationSnapshotSlice.schema";
 
 type Options = {

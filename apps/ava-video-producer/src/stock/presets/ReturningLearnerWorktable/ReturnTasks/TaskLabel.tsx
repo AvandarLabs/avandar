@@ -4,7 +4,7 @@ import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { useQuietInk } from "../../../primitives/useQuietInk";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RETURN_PLACES } from "../returnPlaces.constants";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../ReturningLearnerWorktable.schema";
 import type { ReactNode } from "react";
 

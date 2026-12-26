@@ -1,11 +1,9 @@
 import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
 import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPermissionLineY } from "../getPermissionLineY";
 import { PERMISSION_CUES } from "../permissionCues.constants";
-import {
-  getPermissionLineY,
-  PERMISSION_LINES,
-} from "../permissionLayout.constants";
+import { PERMISSION_LINES } from "../permissionLayout.constants";
 import type {
   PermissionGrant,
   PermissionPlan,

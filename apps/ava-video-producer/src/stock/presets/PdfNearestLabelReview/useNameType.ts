@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { unresolvedMessage } from "./PdfNearestLabelReview.controls";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./PdfNearestLabelReview.schema";
 
 /** The room of a name from the top of its card, on one line or two. */

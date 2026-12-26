@@ -2,11 +2,11 @@ import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaint
 import {
   getRoomyLabelLayout,
   getRoomyTypeFromRooms,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SUBSCRIPTION_PILL } from "./subscriptionLayout";
+import { SUBSCRIPTION_PILL } from "./subscriptionLayoutHelpers";
 import { SubscriptionLiteral } from "./SubscriptionLiteral";
 import { useSubscriptionStroke } from "./useSubscriptionStroke";
 import type { ReactNode } from "react";

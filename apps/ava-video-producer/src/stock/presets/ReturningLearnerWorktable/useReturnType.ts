@@ -1,5 +1,5 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ReturningLearnerWorktable.schema";
 
 /** One size each for the period, for all names, and for numbers on paper. */

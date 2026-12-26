@@ -5,7 +5,7 @@ import {
   GRID,
   type GridName,
 } from "../registrationPlaces.constants";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
 type Props = { grid: GridName; type: RoomyType };

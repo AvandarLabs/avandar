@@ -1,5 +1,5 @@
 import { CARD_PAD, getSidePad } from "./observationLayout.constants";
-import type { MeasuredCell } from "./getMeasuredCells";
+import type { MeasuredCell } from "./measuredCellHelpers";
 import type { ObservationLayout, Room } from "./observationLayout.types";
 
 /** The room for words on a card. */

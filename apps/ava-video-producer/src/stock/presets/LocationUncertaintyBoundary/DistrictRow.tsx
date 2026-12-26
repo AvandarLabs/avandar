@@ -5,7 +5,7 @@ import { DistrictSwatch } from "./DistrictSwatch";
 import { getDistrictRoom } from "./getDistrictRoom";
 import { ANSWER_CELL, DISTRICT_ROWS } from "./mapPlaces";
 import { PossibilityMark } from "./PossibilityMark";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
 

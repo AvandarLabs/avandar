@@ -1,8 +1,8 @@
 import { Motion } from "../../../../motion";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getBallPlace } from "../ballPlaceHelpers";
 import { EXPERIMENT_PLACES } from "../experimentPlaces.constants";
-import { getBallPlace } from "../getBallPlace";
 import { ObservedStop } from "./ObservedStop";
 import { Ruler } from "./Ruler";
 import { RulerLabels } from "./RulerLabels";

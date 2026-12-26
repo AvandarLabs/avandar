@@ -2,7 +2,7 @@ import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./HabitatCorridorReconnection.schema";
 
 /** One size each for names, for sizes on the plan and for the land balance. */

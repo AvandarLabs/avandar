@@ -1,6 +1,6 @@
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { TRAY } from "../capacityPlaces";
+import { TRAY } from "../capacityPlaceHelpers";
 
 type Tab = {
   id: string;

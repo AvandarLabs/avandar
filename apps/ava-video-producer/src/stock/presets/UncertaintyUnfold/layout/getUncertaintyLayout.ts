@@ -11,7 +11,7 @@ import {
   placeTextAtTop,
   type PlacedAnchorLabel,
   type PlacedReference,
-} from "./placeTexts";
+} from "./textPlacementHelpers";
 import { HEADER, RULER } from "./uncertaintyLayout.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../UncertaintyUnfold.schema";

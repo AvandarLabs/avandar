@@ -6,7 +6,7 @@ import {
   getPourRouteFromSeat,
   type CreditDepths,
   type PourRoute,
-} from "./getPourRouteFromSeat";
+} from "./pourRouteHelpers";
 import type { CreditSeat } from "../fundingPlan/getCreditSeatsFromInput";
 import type { DonorColumn } from "../fundingPlan/getDonorColumnsFromInput";
 

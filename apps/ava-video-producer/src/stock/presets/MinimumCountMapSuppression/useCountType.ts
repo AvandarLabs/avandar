@@ -1,6 +1,6 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { CARD_ROOMS, ONE_LINE } from "./suppressionPlaces.constants";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The widest count a cell can have. */
 const WIDEST = "100";

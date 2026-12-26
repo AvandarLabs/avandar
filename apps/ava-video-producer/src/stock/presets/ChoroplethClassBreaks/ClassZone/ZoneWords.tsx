@@ -1,7 +1,7 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { ClassBreakLabel } from "../ClassBreakLabel";
 import { ZONE_VALUE } from "./useZoneValueType";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../ChoroplethClassBreaks.schema";
 import type { ReactNode } from "react";

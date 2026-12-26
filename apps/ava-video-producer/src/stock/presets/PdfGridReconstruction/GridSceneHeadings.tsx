@@ -1,10 +1,10 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import { HEAD_CUE } from "./getGridSchedule";
-import { GRID_WIDTH, GRID_X } from "./gridLayout.constants";
+import { GRID_WIDTH, GRID_X } from "./gridLayoutHelpers";
+import { HEAD_CUE } from "./gridScheduleHelpers";
 import { inferredLayoutMessage } from "./PdfGridReconstruction.controls";
 import { SetupFadeIn } from "./SetupFadeIn";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./PdfGridReconstruction.schema";
 import type { ReactNode } from "react";
 

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { ContinuityBeat } from "./continuitySchema";
 
 /**
  * How a film presents a stock beat's diagram, where that is the film's choice
@@ -17,17 +16,3 @@ export const stockPresentationSchema: z.ZodObject<
    */
   routeSummary: z.literal("deferred"),
 });
-
-/** Check that a presentation is one the beat's preset can draw. */
-export function validateBeatPresentation({
-  beat: { content },
-  issue,
-}: Readonly<{ beat: ContinuityBeat; issue: (message: string) => void }>): void {
-  if (
-    content.kind === "stock" &&
-    content.presentation &&
-    content.request.preset !== "node-traversal"
-  ) {
-    issue("Only a node-traversal diagram has a route summary to defer");
-  }
-}

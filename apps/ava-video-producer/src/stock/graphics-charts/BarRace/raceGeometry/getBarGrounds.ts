@@ -4,7 +4,7 @@ import {
   getRunsFromBoxes,
   getRunsPastBar,
   isRunAbove,
-} from "./getRunsFromBoxes";
+} from "./barRunHelpers";
 import type { BarBox, BarRun, LeaderLane } from "./raceGeometry.types";
 
 /** The runs from one upright line to the next one. */

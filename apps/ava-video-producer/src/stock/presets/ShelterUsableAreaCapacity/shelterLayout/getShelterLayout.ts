@@ -1,4 +1,4 @@
-import { getRoomySizes } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomySizes } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { getRulerParts } from "../AreaRuler/getRulerParts";
 import { getCapacityFromFloorTiles } from "../getCapacityFromFloorTiles";
 import {

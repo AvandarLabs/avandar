@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 

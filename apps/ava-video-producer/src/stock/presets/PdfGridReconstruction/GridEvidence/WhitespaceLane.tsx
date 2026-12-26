@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Division } from "../getGridSchedule";
-import type { Box } from "../gridLayout.constants";
+import type { Box } from "../gridLayoutHelpers";
+import type { Division } from "../gridScheduleHelpers";
 import type { useGridEvidence } from "./useGridEvidence";
 import type { ReactNode } from "react";
 

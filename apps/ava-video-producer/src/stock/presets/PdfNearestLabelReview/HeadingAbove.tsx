@@ -1,9 +1,9 @@
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import {
   getRoomyLabelLayout,
   type LabelRoom,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
-import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TextFitHint } from "../../textFit/textFit.types";

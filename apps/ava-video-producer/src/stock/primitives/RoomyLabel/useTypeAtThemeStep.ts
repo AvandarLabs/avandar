@@ -1,7 +1,7 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FIT_TEXT_SIZES } from "../FitText/wrapTextToLines";
 import { isLabelRoomFitting } from "../LabelInRoom/isLabelRoomFitting";
-import type { LabelRoom, RoomyType } from "./getRoomyTypeFromRooms";
+import type { LabelRoom, RoomyType } from "./roomyLabelHelpers";
 
 /**
  * The size the theme gives a step of the type scale, for labels that belong

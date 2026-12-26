@@ -2,8 +2,8 @@ import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { getConvoyWays } from "./getConvoyWays";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
+import type { ConvoyPose } from "./convoyPathHelpers";
 import type { Input } from "./ConvoyRouteDetour.schema";
-import type { ConvoyPose } from "./getConvoyPath";
 
 /** The journey at one frame, for everything that answers to it. */
 export type ConvoyJourney = {

@@ -1,5 +1,5 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReturnScene } from "../useReturnScene";
 import type { ReactNode } from "react";
 

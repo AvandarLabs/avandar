@@ -3,7 +3,7 @@ import { getLastBaselineRise } from "./getLastBaselineRise";
 import { getPaintedLabelLayout } from "./getPaintedLabelLayout";
 import { LabelInRoom } from "./LabelInRoom";
 import type { TextFitHint } from "../../textFit/textFit.types";
-import type { RoomyType } from "../RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

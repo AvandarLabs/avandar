@@ -3,7 +3,7 @@ import { LOCK_GRID } from "./lockLayout.constants";
 import { LockOriginalOrder } from "./LockOriginalOrder";
 import { LockRequestTile } from "./LockRequestTile";
 import { LOCK_ROOMS } from "./useLockLabelTypes";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./OrderedLockAcquisition.schema";
 import type { ReactNode } from "react";
 

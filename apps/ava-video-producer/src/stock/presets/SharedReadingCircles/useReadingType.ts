@@ -1,7 +1,7 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { getColumnWidth } from "./readingPlaces.constants";
 import { useGroupType } from "./useGroupType";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./SharedReadingCircles.schema";
 
 /** One size each for the totals, all headings and titles, and small print. */

@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SUBSCRIPTION_CUES } from "../subscriptionCues.constants";
-import { SUBSCRIPTION_PANEL } from "../subscriptionLayout";
+import { SUBSCRIPTION_PANEL } from "../subscriptionLayoutHelpers";
 import { useSubscriptionStroke } from "../useSubscriptionStroke";
 import { RailLine } from "./RailLine";
 import { useOpenEndColor } from "./useOpenEndColor";

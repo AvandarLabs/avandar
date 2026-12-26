@@ -1,10 +1,10 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPathFromRoute } from "../classroomRoutes/makeRouteFromCorners";
+import { getPathFromRoute } from "../classroomRoutes/classroomRouteHelpers";
 import { ApproachMask } from "./ApproachMask";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
-import type { Route } from "../classroomRoutes/makeRouteFromCorners";
+import type { Route } from "../classroomRoutes/classroomRouteHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

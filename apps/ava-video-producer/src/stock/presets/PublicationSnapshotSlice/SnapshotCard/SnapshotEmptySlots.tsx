@@ -5,7 +5,7 @@ import {
   getSnapshotColumn,
   getSnapshotRowHeight,
   SNAPSHOT_TOP,
-} from "../snapshotLayout";
+} from "../snapshotLayoutHelpers";
 import { useSnapshotStroke } from "../usePublishedSnapshotBox";
 import type { Input } from "../PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";

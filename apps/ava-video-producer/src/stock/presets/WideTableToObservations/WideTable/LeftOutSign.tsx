@@ -3,9 +3,9 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getWideRooms, getWordsRoom } from "../getWideRooms";
 import { BOX_PAD, getSignMetrics } from "../observationLayout.constants";
-import type { MeasuredCell } from "../getMeasuredCells";
+import { getWideRooms, getWordsRoom } from "../wideRoomHelpers";
+import type { MeasuredCell } from "../measuredCellHelpers";
 import type { ObservationLayout } from "../observationLayout.types";
 import type { ReactNode } from "react";
 

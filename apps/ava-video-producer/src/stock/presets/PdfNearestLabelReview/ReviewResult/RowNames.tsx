@@ -3,7 +3,7 @@ import { PanelLabel } from "./PanelLabel";
 import { getRowCenter, NAMES } from "./panelRows.constants";
 import type { ReactNode } from "react";
 
-/** The names of the three rows, as the approved study words them. */
+/** The names of the three result rows. */
 const ROW_NAMES = [
   "Reviewed assignment",
   "Source figure",

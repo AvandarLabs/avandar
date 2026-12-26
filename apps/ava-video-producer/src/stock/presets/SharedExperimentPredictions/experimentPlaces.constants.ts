@@ -21,9 +21,3 @@ export const EXPERIMENT_PLACES = {
     value: { x: 195, width: 196 },
   },
 } as const;
-
-/** The middle of a learner's lane. */
-export function getLaneY(index: number): number {
-  const { first, step } = EXPERIMENT_PLACES.lanes;
-  return first + index * step;
-}

@@ -2,7 +2,7 @@ import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SERVICE_CASE, SERVICE_PART } from "../getServiceLayoutFromInput";
-import { LATCH_Y } from "../serviceWorkerPose";
+import { LATCH_Y } from "../getWorkerFromSteps";
 import type { ServiceScene } from "../getServiceSceneFromFrame";
 import type { ReactNode } from "react";
 

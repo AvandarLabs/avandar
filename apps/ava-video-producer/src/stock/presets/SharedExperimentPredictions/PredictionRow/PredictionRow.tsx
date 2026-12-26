@@ -1,5 +1,5 @@
-import { getLaneY } from "../experimentPlaces.constants";
 import { getDecimalDifference } from "../getDecimalDifference";
+import { getLaneY } from "../getLaneY";
 import { LearnerName } from "./LearnerName";
 import { PredictionDifference } from "./PredictionDifference";
 import { PredictionValue } from "./PredictionValue";

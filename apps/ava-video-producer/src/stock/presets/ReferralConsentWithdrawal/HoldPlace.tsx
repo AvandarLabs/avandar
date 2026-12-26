@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD, getRowTop } from "./consentLayout.constants";
+import { CARD, getRowTop } from "./consentLayoutHelpers";
 import type { ContactPose } from "./useConsentScene";
 import type { ReactNode } from "react";
 

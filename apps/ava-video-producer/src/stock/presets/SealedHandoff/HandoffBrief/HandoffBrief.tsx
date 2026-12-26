@@ -7,7 +7,7 @@ import {
   LINE_SIZE,
   LINE_X,
   SHEET,
-} from "../briefGeometry";
+} from "../briefGeometryHelpers";
 import { EnvelopeLabel } from "../EnvelopeLabel";
 import { useEnvelopeLineWidth } from "../useEnvelopeLineWidth";
 import { BriefLinePlaceholder } from "./BriefLinePlaceholder";

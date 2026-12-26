@@ -1,16 +1,16 @@
 import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
-  getStepBack,
-  getTraceProgress,
-  type Division,
-} from "../getGridSchedule";
-import {
   getColumnWidth,
   getRowY,
   GRID_WIDTH,
   HEAD,
-} from "../gridLayout.constants";
+} from "../gridLayoutHelpers";
+import {
+  getStepBack,
+  getTraceProgress,
+  type Division,
+} from "../gridScheduleHelpers";
 import type { Input } from "../PdfGridReconstruction.schema";
 
 /** What every kind of evidence is drawn from. */

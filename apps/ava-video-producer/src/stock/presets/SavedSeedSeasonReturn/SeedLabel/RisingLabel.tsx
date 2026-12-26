@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLabelRise } from "./getLabelRise";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { MovableRoom } from "./getMovableLabelLayout";
 import type { ReactNode } from "react";

@@ -1,11 +1,11 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
-import { getTransferTextSlot } from "./getFirstFittingTextBox";
 import { getTypeStyleWithRoom } from "./getTypeStyleWithRoom";
+import { getTransferTextSlot } from "./transferTextBoxHelpers";
 import { useTransferTextRole } from "./useTransferTextRole";
 import type { TextFitHint } from "../../textFit/textFit.types";
-import type { TextBox } from "./getFirstFittingTextBox";
+import type { TextBox } from "./transferTextBoxHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -3,7 +3,7 @@ import { EXPERIMENT_PLACES } from "./experimentPlaces.constants";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./SharedExperimentPredictions.schema";
 
 /** One size each for the title, the headings, all names and all amounts. */

@@ -3,7 +3,7 @@ import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaint
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
 import { BookKey } from "./ReadingBook/BookKey";
 import { TITLE_KEY_ROOM } from "./useReadingType";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./SharedReadingCircles.schema";
 import type { ReactNode } from "react";
 

@@ -1,5 +1,5 @@
 import { CleanupLaneHeading } from "../CleanupLaneHeading";
-import { EXPLANATION_CUE } from "../cleanupTiming";
+import { EXPLANATION_CUE } from "../getCleanupEditSpan";
 import { type Props } from "./CleanupEditExplanationShared.types";
 import { EditValue } from "./EditValue";
 import type { ReactNode } from "react";

@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CELL } from "./cohortLayout";
+import { CELL } from "./cohortLayoutHelpers";
 import type { ReactNode } from "react";
 
 type Props = { participantId: string; visitId: string; x: number; y: number };

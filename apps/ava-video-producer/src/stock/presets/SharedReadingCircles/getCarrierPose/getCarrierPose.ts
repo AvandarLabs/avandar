@@ -1,7 +1,7 @@
 import { Motion } from "../../../../motion";
-import { READING_CUES } from "../readingCues.constants";
+import { READING_CUES } from "../getTableCues";
 import { getCarrierSide, READING_PLACES } from "../readingPlaces.constants";
-import type { TableCues } from "../readingCues.constants";
+import type { TableCues } from "../getTableCues";
 import type { Input } from "../SharedReadingCircles.schema";
 
 type Point = { x: number; y: number };

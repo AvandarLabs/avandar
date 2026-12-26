@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { useThemedType } from "./useThemedType";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ConvoyRouteDetour.schema";
 
 /** The rooms of the labels, from their usual first baselines. */

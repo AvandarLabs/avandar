@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD_PADDING, getRowTop, SLIP } from "../consentLayout.constants";
+import { CARD_PADDING, getRowTop, SLIP } from "../consentLayoutHelpers";
 import { useStackedLabels } from "../useStackedLabels";
 import { useSlipWitness } from "./useSlipWitness";
 import type { LabelRoom } from "../../../primitives/LabelInRoom/getRoomyLabelSlot";

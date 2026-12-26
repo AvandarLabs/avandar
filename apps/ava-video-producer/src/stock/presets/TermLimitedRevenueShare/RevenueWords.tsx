@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { LEGEND, WORD_ROOMS } from "./revenueLayout.constants";
 import { PARTS, usePartColors } from "./usePartColors";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./TermLimitedRevenueShare.schema";
 import type { RevenueType } from "./useRevenueType";

@@ -1,6 +1,6 @@
 import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
 import { SCALE, WORDS } from "./volumePlaces";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TypeStep } from "../../primitives/RoomyLabel/useFittingType";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";

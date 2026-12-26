@@ -6,7 +6,7 @@ import { DraftCard } from "./DraftCard";
 import { EmptyPlaces } from "./EmptyPlaces";
 import { RelationArrow } from "./RelationArrow";
 import { SourceGuides } from "./SourceGuides";
-import type { Edges } from "../draftLayout";
+import type { Edges } from "../draftLayoutHelpers";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
 import type { Input } from "../UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";

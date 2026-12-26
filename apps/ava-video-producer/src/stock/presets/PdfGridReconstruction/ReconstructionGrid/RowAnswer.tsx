@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getAnswerStrength } from "../getGridSchedule";
-import { GRID_WIDTH, GRID_X } from "../gridLayout.constants";
+import { GRID_WIDTH, GRID_X } from "../gridLayoutHelpers";
+import { getAnswerStrength } from "../gridScheduleHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

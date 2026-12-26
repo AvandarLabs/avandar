@@ -2,14 +2,14 @@ import {
   FIT_TEXT_SIZES,
   getTextLinesFromLayout,
 } from "../../primitives/FitText/wrapTextToLines";
-import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./GroupedValuePicker.schema";
 
 /** The line of a value in the shortest copy there is. */

@@ -3,7 +3,7 @@ import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaint
 import {
   getRoomyLabelLayout,
   getRoomySizes,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 

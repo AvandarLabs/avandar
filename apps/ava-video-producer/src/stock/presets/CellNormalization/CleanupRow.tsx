@@ -3,7 +3,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CleanupCells } from "./CleanupCells";
 import { CleanupRowCopy } from "./CleanupRowCopy";
-import { CLEANUP_ROW_GRID, getCleanupEditSpan } from "./cleanupTiming";
+import { CLEANUP_ROW_GRID, getCleanupEditSpan } from "./getCleanupEditSpan";
 import type { Input } from "./CellNormalization.schema";
 import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
 import type { ReactNode } from "react";

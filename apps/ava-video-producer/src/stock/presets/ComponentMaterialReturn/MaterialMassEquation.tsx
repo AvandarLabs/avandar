@@ -1,7 +1,7 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { getEquationY } from "./getLegendPlace";
-import { getEquationText } from "./getMaterialTexts";
 import { MATERIAL_CUES } from "./materialCues.constants";
+import { getEquationText } from "./materialTextHelpers";
 import { MATERIAL_WORDS } from "./materialWords.constants";
 import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./ComponentMaterialReturn.schema";

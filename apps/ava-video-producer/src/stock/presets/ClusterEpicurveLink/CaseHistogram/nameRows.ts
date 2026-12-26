@@ -3,7 +3,7 @@ import {
   getLeastBottomFromLayout,
   LEAST_LINE_HEIGHT,
 } from "../../../primitives/LabelInRoom/getLeastBottomFromLayout";
-import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { DAY_NAMES, UNKNOWN_NAME } from "../clusterPlaces.constants";
 import { getNameWidth, getNameWidthInColumn } from "./getNameWidth";
 import { getNumBreaks } from "./getNumBreaks";

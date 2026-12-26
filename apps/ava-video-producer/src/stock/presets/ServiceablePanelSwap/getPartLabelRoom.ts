@@ -1,5 +1,5 @@
 import { SERVICE_PART } from "./getServiceLayoutFromInput";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** From the sides of a part to its name. */
 export const PART_INSET = 7;

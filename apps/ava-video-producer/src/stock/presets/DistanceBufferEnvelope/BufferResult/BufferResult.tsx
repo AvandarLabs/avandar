@@ -3,7 +3,7 @@ import { useBufferCopies } from "../useBufferCopies/useBufferCopies";
 import { BufferCount } from "./BufferCount";
 import { ResultCopy } from "./ResultCopy";
 import { WaitingSlots } from "./WaitingSlots";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../DistanceBufferEnvelope.schema";
 import type { BufferPlace } from "../getBufferPlaces";
 import type { BufferInks } from "../useBufferInks";

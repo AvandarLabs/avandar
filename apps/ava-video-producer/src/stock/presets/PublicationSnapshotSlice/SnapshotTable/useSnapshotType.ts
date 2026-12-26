@@ -5,13 +5,13 @@ import {
   getRoomyTypeFromRooms,
   type LabelRoom,
   type RoomyType,
-} from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   getSnapshotColumn,
   getSnapshotRowHeight,
   SNAPSHOT_TOP,
-} from "../snapshotLayout";
+} from "../snapshotLayoutHelpers";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../PublicationSnapshotSlice.schema";
 

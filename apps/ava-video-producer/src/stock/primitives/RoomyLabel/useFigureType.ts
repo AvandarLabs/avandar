@@ -3,7 +3,7 @@ import {
   getRoomyTypeFromRooms,
   type LabelRoom,
   type RoomyType,
-} from "./getRoomyTypeFromRooms";
+} from "./roomyLabelHelpers";
 
 /** The size the totals are laid out for. */
 const USUAL_SIZE = 24;

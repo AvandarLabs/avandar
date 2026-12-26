@@ -1,7 +1,7 @@
 import { useOutcomeColor } from "../TriageKey/useOutcomeColor";
 import { COLUMNS } from "../triagePlaces.constants";
 import { LitValue } from "./LitValue";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TriagedRow } from "../makeCoordinateTriageFromInputAndFrame";
 import type { RowRooms } from "./getRowRooms";
 import type { ReactNode } from "react";

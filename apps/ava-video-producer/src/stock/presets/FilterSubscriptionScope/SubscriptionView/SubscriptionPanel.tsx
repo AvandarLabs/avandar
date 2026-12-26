@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SUBSCRIPTION_PANEL } from "../subscriptionLayout";
+import { SUBSCRIPTION_PANEL } from "../subscriptionLayoutHelpers";
 import { useSubscriptionStroke } from "../useSubscriptionStroke";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";

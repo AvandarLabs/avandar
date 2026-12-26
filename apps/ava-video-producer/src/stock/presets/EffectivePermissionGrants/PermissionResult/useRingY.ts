@@ -1,8 +1,8 @@
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPermissionLineY } from "../getPermissionLineY";
 import { PERMISSION_CUES } from "../permissionCues.constants";
 import {
-  getPermissionLineY,
   PERMISSION_LINES,
   PERMISSION_RESULT,
 } from "../permissionLayout.constants";

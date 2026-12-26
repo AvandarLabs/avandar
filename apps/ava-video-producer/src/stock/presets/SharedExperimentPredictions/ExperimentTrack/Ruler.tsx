@@ -2,8 +2,8 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getRampFootX } from "../ballPlaceHelpers";
 import { EXPERIMENT_PLACES } from "../experimentPlaces.constants";
-import { getRampFootX } from "../getBallPlace";
 import type { ReactNode } from "react";
 
 const { ramp, ruler } = EXPERIMENT_PLACES;

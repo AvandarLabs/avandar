@@ -1,4 +1,4 @@
-import type { Point } from "./draftLayout";
+import type { Point } from "./draftLayoutHelpers";
 
 /** Straight lines from point to point. */
 export function getPathFromPoints(points: readonly Point[]): string {

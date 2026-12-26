@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConvoyOrdinal } from "../ConvoyOrdinal";
-import { getStagePoint } from "../getConvoyPath";
+import { getStagePoint } from "../convoyPathHelpers";
 import { getConvoyRouteFromRole } from "../getConvoyRouteFromRole";
 import { useConvoyStrokes } from "../useConvoyStrokes";
 import { useOrdinalSize } from "../useOrdinalSize";

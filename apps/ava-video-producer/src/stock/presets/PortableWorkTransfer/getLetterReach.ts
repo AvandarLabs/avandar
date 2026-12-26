@@ -1,5 +1,5 @@
-import { getTextAtColumnLineHeight } from "./getFirstFittingTextBox";
-import type { TextInBox } from "./getFirstFittingTextBox";
+import { getTextAtColumnLineHeight } from "./transferTextBoxHelpers";
+import type { TextInBox } from "./transferTextBoxHelpers";
 
 /** How far a text's letters reach past its first and last baselines. */
 type LetterReach = { above: number; below: number; lineCount: number };

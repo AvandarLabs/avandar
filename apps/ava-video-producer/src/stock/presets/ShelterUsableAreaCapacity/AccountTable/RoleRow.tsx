@@ -1,4 +1,4 @@
-import { getRoomySizes } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { getRoomySizes } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { getCapacityFromFloorTiles } from "../getCapacityFromFloorTiles";
 import { SHELTER_CUES } from "../shelterCues.constants";
 import { TABLE } from "../shelterPlaces.constants";

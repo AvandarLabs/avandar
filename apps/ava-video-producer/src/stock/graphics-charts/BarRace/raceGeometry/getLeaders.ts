@@ -1,5 +1,8 @@
 import { LEADER_GAP } from "../BarRace.constants";
-import { getSegmentsOutsideShapes, getStripsFromPoints } from "./shapeMath";
+import {
+  getSegmentsOutsideShapes,
+  getStripsFromPoints,
+} from "./shapeMathUtils";
 import type { RacePoint, RaceSegment, RaceShape } from "./raceGeometry.types";
 
 /** The points a leader turns at, from its bar's end to its callout. */

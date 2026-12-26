@@ -1,4 +1,4 @@
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { PlannerBox } from "./plannerPlaces";
 
 /** From the side of a card to its name. */

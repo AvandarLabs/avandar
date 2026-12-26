@@ -1,5 +1,5 @@
 import { STOP_ROWS } from "./networkPlaces.constants";
-import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { NetworkStop } from "./getNetworkStateFromInput";
 
 /** The words of one row in the list of stops. */

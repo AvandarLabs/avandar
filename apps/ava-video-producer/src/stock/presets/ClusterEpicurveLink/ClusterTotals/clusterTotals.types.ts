@@ -1,4 +1,4 @@
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** One total: its words, its figure, and what is counted. */
 export type Total = {

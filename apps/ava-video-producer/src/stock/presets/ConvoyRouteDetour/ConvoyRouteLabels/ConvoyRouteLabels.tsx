@@ -1,6 +1,6 @@
 import { ConvoyLabel } from "../ConvoyLabel";
 import { CONVOY_ROOMS } from "../useConvoyTypes";
-import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ConvoyRouteDetour.schema";
 import type { ReactNode } from "react";

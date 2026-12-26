@@ -1,12 +1,12 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { isOpenFollowUp } from "../getVisibleReleaseIssueRowsFromInput";
 import { IssueMark } from "../IssueMark/IssueMark";
 import { useIssueColor } from "../IssueMark/useIssueColor";
+import { isOpenFollowUp } from "../releaseIssueHelpers";
 import { MARK_TO_BASELINE, type PageWords } from "../usePageLayout";
 import { PageText } from "./PageText";
-import type { NumberedIssue } from "../getVisibleReleaseIssueRowsFromInput";
+import type { NumberedIssue } from "../releaseIssueHelpers";
 import type { Input } from "../ReleaseRepairObligations.schema";
 import type { ReactNode } from "react";
 

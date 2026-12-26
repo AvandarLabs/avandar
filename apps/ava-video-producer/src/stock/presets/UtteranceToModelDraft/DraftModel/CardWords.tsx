@@ -3,7 +3,7 @@ import { ROLE_COPY_KEYS } from "../useDraftType";
 import { CardLabel } from "./CardLabel";
 import { getCardRooms } from "./getCardRooms";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
-import type { Point } from "../draftLayout";
+import type { Point } from "../draftLayoutHelpers";
 import type { DraftItem } from "../getDraftItems";
 import type { DraftType } from "../useDraftType";
 import type { Input } from "../UtteranceToModelDraft.schema";

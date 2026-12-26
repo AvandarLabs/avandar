@@ -1,4 +1,4 @@
-import type { LabelRoom } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { LabelRoom } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** A note, and how far it stands below the fields. */
 export const NOTE: Record<"width" | "height" | "below", number> = {

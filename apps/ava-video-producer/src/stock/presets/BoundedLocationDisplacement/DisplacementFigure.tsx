@@ -4,7 +4,7 @@ import { MAP_FRAME, ROWS } from "./displacementPlaces.constants";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { DisplacementCues } from "./getDisplacementCues";
 import type { ReactNode } from "react";
 

@@ -4,7 +4,7 @@ import { getProtectedGroups } from "./getProtectedGroups";
 import type {
   LabelRoom,
   RoomyType,
-} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+} from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ProtectedWorkBoundary.schema";
 
 /** Where the rooms of names and kinds meet when both are at their longest. */

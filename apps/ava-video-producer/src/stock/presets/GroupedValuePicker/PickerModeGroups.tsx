@@ -1,17 +1,17 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLeadingGroups } from "./getPickerBoardFromInput";
-import {
-  getPickerLanesBottom,
-  getPickerTripsFromInput,
-} from "./getPickerTripsFromInput";
 import { PICKER_CUES } from "./pickerCues.constants";
 import { PickerFrequencyBay } from "./PickerFrequencyBay/PickerFrequencyBay";
 import { PickerOrderLabels } from "./PickerOrderLabels";
+import {
+  getPickerLanesBottom,
+  getPickerTripsFromInput,
+} from "./pickerTripHelpers";
 import type { PickerBoard } from "./getPickerBoardFromInput";
 import type { PickerValueGroup } from "./getPickerGroupsFromInput";
-import type { PickerContact, PickerTrip } from "./getPickerTripsFromInput";
 import type { Input } from "./GroupedValuePicker.schema";
+import type { PickerContact, PickerTrip } from "./pickerTripHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

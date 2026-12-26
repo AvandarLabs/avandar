@@ -8,8 +8,9 @@ type Props = ComponentProps<typeof SketchedShape> & {
 
 /**
  * A shape drawn smooth or by hand, as its profile asks, that never leaves its
- * place: a hand-drawn line keeps within 1.5 units of its edge and the fill
- * keeps the exact shape. Use it for large shapes and for anything that text or
+ * place: a hand-drawn line keeps within about 1.5 units of its edge, an ellipse
+ * strays by up to 3% of its radius besides, and the fill keeps the exact
+ * shape. Use it for large shapes and for anything that text or
  * another shape stands next to. A small free-standing mark may stay a
  * `SketchedShape`, which wobbles as far as the theme says.
  */

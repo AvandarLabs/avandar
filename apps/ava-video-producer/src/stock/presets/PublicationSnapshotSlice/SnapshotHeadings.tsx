@@ -1,5 +1,5 @@
 import { SnapshotLabel } from "./SnapshotLabel";
-import { SNAPSHOT_CARD, SNAPSHOT_TABLES } from "./snapshotLayout";
+import { SNAPSHOT_CARD, SNAPSHOT_TABLES } from "./snapshotLayoutHelpers";
 import type { Input } from "./PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";
 

@@ -1,5 +1,5 @@
 import { SubscriptionLabel } from "../SubscriptionLabel";
-import { SUBSCRIPTION_PANEL } from "../subscriptionLayout";
+import { SUBSCRIPTION_PANEL } from "../subscriptionLayoutHelpers";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../FilterSubscriptionScope.schema";
 import type { ReactNode } from "react";
