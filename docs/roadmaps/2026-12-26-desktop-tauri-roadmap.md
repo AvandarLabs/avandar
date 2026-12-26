@@ -302,8 +302,8 @@ T32 that touch dashboards, publishing, exports and offline work.
 
 ## Decisions
 
-D1 to D10 and O4 were answered on 2026-12-26 and stand. D12 is open. Work
-starts on the recommendation.
+D1 to D10, D12 and O4 were answered on 2026-12-26 and stand. No decision is
+open.
 
 | ID | Decision | Answer | Other options | Needed before |
 | --- | --- | --- | --- | --- |
@@ -318,7 +318,7 @@ starts on the recommendation.
 | D9 | How do agents test the packaged app? | **WebdriverIO with Tauri's embedded driver, locally until T33.** Playwright for the web layer, computer use for the rest | Only check that it starts. A driver of our own | T01 |
 | **D10** | How do map calculations ship on the Mac? | **Build the map extension into DuckDB.** If neither a static build nor our own signed library works, ask the owner before using the backup: turn off library validation for the confined query helper only, and download DuckDB's own signed map file at first sign-in and with updates | A library signed by our team. The browser engine. Re-signing DuckDB's file, no longer recommended. A server, rejected. [Compared here](../specs/2026-08-11-tauri-desktop-migration-design.md#map-calculations-on-the-mac-d10) | T34 |
 | D11 | Must every downloaded plugin run in the sandbox? | **Withdrawn, not an owner choice.** The approved [plugin design](../specs/2026-11-06-plugin-ecosystem-design.md#decisions) already says that plugins from the Avandar team run inside the app and all others run in the sandbox. Desktop does the same | - | - |
-| **D12** | Where do people get the Windows app? | **Open.** Recommended: the Microsoft Store as the main link, and the same signed app on our site for organizations that block the Store | Only our site: simpler to run, but new downloads show a warning until Microsoft has seen enough of them. A Store-only MSIX package: Microsoft signs it, but Tauri does not make one | U1 |
+| D12 | Where do people get the Windows app? | **The Microsoft Store as the main link, and the same signed app on our site** for organizations that block the Store | Only our site: simpler to run, but new downloads show a warning until Microsoft has seen enough of them. A Store-only MSIX package: Microsoft signs it, but Tauri does not make one | U1 |
 
 These belong to the offline design:
 
@@ -961,7 +961,7 @@ version number (U3). Updates come from GitHub Releases.
 - **In scope:**
   - One Mac disk image for both kinds of Mac. Measure its size. Above 250 MB, make one per kind.
   - Two forms of the Windows installer: the normal one, and one for the Microsoft Store that is silent and
-    downloads nothing. Which one is used is decision D12.
+    downloads nothing. The Store takes the second (D12).
   - Icons, names, version details and third-party licence notices.
   - Signing every program file, and Apple's hardened mode with no exception on the main app.
   - Everything Apple's and Microsoft's services are known to require that can be checked locally.
@@ -1088,7 +1088,7 @@ the exact clicks and commands.
 | # | What the owner gets or does | Notes |
 | --- | --- | --- |
 | 1 | An Apple Developer Program membership | 99 USD a year. A company needs a [D-U-N-S number](https://developer.apple.com/support/D-U-N-S/), which is free and can take about five business days. The legal name is what people see on the Mac |
-| 2 | **Decide how people get the Windows app (D12)** | The Microsoft Store is the clearest way to avoid a warning. If it is chosen, open a [Store developer account](https://developer.microsoft.com/en-us/microsoft-store/register/) |
+| 2 | A Microsoft Store developer account | The Store is the main way to get the Windows app (D12). Open a [Store developer account](https://developer.microsoft.com/en-us/microsoft-store/register/) |
 | 3 | A Windows signing service and its identity check | Needed in both cases. [Microsoft's options](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options): its own Artifact Signing service, or a certificate from another company. Recommended: Artifact Signing. It is open to organizations in the USA, Canada, the EU and the UK, and to individuals in the USA and Canada. The more expensive EV certificates no longer avoid the warning. Check the price and rules on that day |
 | 4 | A "Developer ID Application" certificate from Apple, exported with a password | Only the account holder can create it |
 | 5 | An App Store Connect API key for notarization | The key file, key ID and issuer ID. The file can be downloaded once |
@@ -1133,7 +1133,7 @@ the exact clicks and commands.
 
 | # | Check on each computer |
 | --- | --- |
-| 1 | Download in a browser and install, with the network off for the first opening. On Windows also install from the Store, if D12 chose it. Write down every warning the system shows |
+| 1 | Download in a browser and install, with the network off for the first opening. On Windows also install from the Store. Write down every warning the system shows |
 | 2 | Sign in through the browser with a real account and the real captcha |
 | 3 | Import a file, open a dashboard and a map, export a PDF |
 | 4 | Connect a real Google account and choose a sheet |
@@ -1164,7 +1164,7 @@ the exact clicks and commands.
 | 1 | Say "go" and confirm the version, 0.1.0 | Owner |
 | 2 | Read the privacy notice and terms for local data, logs, crash records and problem reports, and update them if needed | Owner |
 | 3 | Tag the version and approve the protected release | Owner |
-| 4 | Submit the Windows app to the Store, if D12 chose it, and wait for its review | Owner |
+| 4 | Submit the Windows app to the Store and wait for its review | Owner |
 | 5 | Install the public version on one Mac and one Windows PC as a last check | Owner |
 | 6 | Publish the download page and announce it | Owner |
 | 7 | Release 0.1.1, even if small, to prove that the first public version can update | Agent prepares, owner approves |

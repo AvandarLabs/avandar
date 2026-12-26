@@ -475,13 +475,10 @@ The aim was to reach the same goal, as robust and as easy to maintain, with less
 
 ## Choices for the owner
 
-D1 to D10 and O1 to O4 are decided. This is open. Work starts on the recommendation.
+D1 to D10, D12 and O1 to O4 are decided. None is open. The roadmap records each
+answer.
 
-| ID | Question | Recommendation | Needed before | If the owner decides otherwise |
-| --- | --- | --- | --- | --- |
-| D12 | Where do people get the Windows app? | The Microsoft Store as the main link, and the same signed app on our site for organizations that block the Store | U1 | Only our site: no Store account or review, but new downloads show a warning until Microsoft has seen enough of them. No engineering changes, because T29 builds both forms |
-
-**About D12.** Microsoft says that [newly signed apps are flagged](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) until they build a reputation, that the expensive EV certificates no longer avoid this, and that Store apps do not show it. The Store accepts our own installer if it is [signed, silent and complete](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements). So a signing service is needed in both cases. Microsoft signs only the MSIX format itself, which Tauri does not produce.
+**Why the Windows app goes to the Store (D12).** The Store is the main link, and the same signed app is also on our site for organizations that block the Store. Microsoft says that [newly signed apps are flagged](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) until they build a reputation, that the expensive EV certificates no longer avoid this, and that Store apps do not show it. The Store accepts our own installer if it is [signed, silent and complete](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements). So a signing service is needed in both cases. Microsoft signs only the MSIX format itself, which Tauri does not produce.
 
 ## Milestones
 
