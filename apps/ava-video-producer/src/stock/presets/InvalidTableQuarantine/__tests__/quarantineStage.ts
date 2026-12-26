@@ -28,7 +28,7 @@ export type QuarantineFrame = {
   contents: Box | undefined;
   /** Exact values of the table's own rows. */
   rows: string[];
-  /** Every value painted as text, whichever rows it belongs to. */
+  /** Every value painted as text, except in the attempted row. */
   values: string[];
   /** Widths of the bars that stand for values that cannot be read. */
   withheldWidths: number[];
@@ -43,6 +43,8 @@ export type QuarantineFrame = {
   attemptPath: string | undefined;
   /** How strongly the attempt's mark is drawn, from 0 to 1. */
   attemptOpacity: number;
+  /** How strongly the attempted row is drawn, from 0 to 1. */
+  attemptedRowOpacity: number;
 };
 
 const NO_RELOAD = { performed: false, rows: [] };
@@ -156,6 +158,19 @@ export function drawQuarantine(options: Readonly<StageOptions>): string {
   );
 }
 
+const ATTEMPT_START = "<g data-attempted-row=";
+
+/** The attempted row with its line, or nothing while neither is drawn. */
+export function getAttemptMarkup(markup: string): string {
+  const start = markup.indexOf(ATTEMPT_START);
+  return start < 0 ? "" : markup.slice(start, markup.lastIndexOf("</g></svg>"));
+}
+
+/** A frame without the attempted row, which is the last thing painted. */
+export function getMarkupWithoutAttempt(markup: string): string {
+  return markup.split(ATTEMPT_START)[0];
+}
+
 function _getBox(rect: string): Box {
   const [x, y, width, height] = ["x", "y", "width", "height"].map((name) => {
     const value = rect.match(new RegExp(` ${name}="([^"]*)"`))?.[1];
@@ -199,7 +214,10 @@ export function getQuarantineFrameFromMarkup(markup: string): QuarantineFrame {
       markup,
       pattern: /data-table-row="\d+" data-raw-value="([^"]*)"/g,
     }),
-    values: _getMatches({ markup, pattern: /data-literal-value="([^"]*)"/g }),
+    values: _getMatches({
+      markup: getMarkupWithoutAttempt(markup),
+      pattern: /data-literal-value="([^"]*)"/g,
+    }),
     withheldWidths: _getMatches({
       markup,
       pattern: /<rect data-withheld-value[^>]* width="([^"]*)"/g,
@@ -216,6 +234,9 @@ export function getQuarantineFrameFromMarkup(markup: string): QuarantineFrame {
       markup.match(
         /data-attempt-outcome="[^"]*"><path[^>]* opacity="([^"]*)"/,
       )?.[1] ?? 1,
+    ),
+    attemptedRowOpacity: Number(
+      getAttemptMarkup(markup).match(/ opacity="([^"]*)"/)?.[1] ?? 1,
     ),
   };
 }

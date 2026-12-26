@@ -7,8 +7,8 @@ export type QuarantineSpan = { from: number; to: number };
 export type QuarantineSchedule = {
   /** Reads are blocked on its first frame, and the shutter comes down. */
   closing: QuarantineSpan;
-  /** The attempt and its outcome show. */
-  attemptAt: number;
+  /** The attempted row shows on its first frame, and is stopped on its last. */
+  attempt: QuarantineSpan;
   /** The replacement slides in behind the shutter. */
   staging: QuarantineSpan;
   /** Every row is replaced at once. */
@@ -20,10 +20,10 @@ export type QuarantineSchedule = {
 /** Each step's first frame and its length at the standard tempo. */
 const STEPS = {
   closing: { from: 15, length: 13 },
+  attempt: { from: 29, length: 18 },
   staging: { from: 78, length: 33 },
   opening: { from: 122, length: 23 },
 } as const;
-const ATTEMPT_FROM = 29;
 const COMMIT_FROM = 112;
 /** The frame the shutter is gone by, however slow the tempo. */
 const LATEST_REST = 145;
@@ -59,8 +59,8 @@ export function getQuarantineScheduleFromMotion(
     return { from: getCue(step.from), to: getCue(step.from + length) };
   };
   return {
-    closing: getSpan({ step: STEPS.closing, nextFrom: ATTEMPT_FROM }),
-    attemptAt: getCue(ATTEMPT_FROM),
+    closing: getSpan({ step: STEPS.closing, nextFrom: STEPS.attempt.from }),
+    attempt: getSpan({ step: STEPS.attempt, nextFrom: STEPS.staging.from }),
     staging: getSpan({ step: STEPS.staging, nextFrom: COMMIT_FROM }),
     commitAt: getCue(COMMIT_FROM),
     opening: getSpan({ step: STEPS.opening, nextFrom: LATEST_REST }),

@@ -22,14 +22,16 @@ creativeDirection:
     960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. The table
     is readable through frame 14. On frame 15 both labels and the read route turn to
     blocked together, every row shows the same bar instead of its value, and an opaque
-    shutter comes down by frame 28. From frame 29 the authored attempt changes its row
-    behind the shutter and marks its outcome in its own amber place. Frames 78-111
+    shutter comes down by frame 28. From frame 29 the authored attempt shows its
+    replacement value in a dashed amber row under the table. Its line runs to the row
+    it names and is stopped outside the shutter on frame 47, where its outcome is
+    marked in its own amber place. The value never enters the table. Frames 78-111
     stage a full replacement behind the closed shutter. Frame 112 replaces every row at
     once and shows the reload label. The shutter rises during frames 122-145 without
-    closing again while the attempt's mark steps back. On frame 145 the shutter is
+    closing again while the attempt steps back. On frame 145 the shutter is
     clear, and the values, both labels, the route and the reload's check return
     together. Without a reload the shutter stays closed, reads stay blocked and the
-    attempt's mark keeps its full strength. Hold the resolved meaning until the loop
+    attempt keeps its full strength. Hold the resolved meaning until the loop
     returns to the same opaque ground; reset is editorial.
 intent:
   id: motionAtlas.invalid-table-quarantine.intent
@@ -90,8 +92,8 @@ motionBeats:
     description:
       id: motionAtlas.invalid-table-quarantine.motionBeats.1
       message:
-        Mark the authored attempt while the rows stay covered, and stage any
-        replacement behind the shutter.
+        Stop the attempted row outside the cover while the rows stay covered, and
+        stage any replacement behind the shutter.
   - startFrame: 112
     endFrame: 144
     description:

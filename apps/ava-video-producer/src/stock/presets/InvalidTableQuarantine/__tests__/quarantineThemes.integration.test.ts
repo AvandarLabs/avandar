@@ -40,7 +40,7 @@ function _getStates({
 test("the steps keep their cues under classic", () => {
   assert.deepEqual(_getSchedule("classic"), {
     closing: { from: 15, to: 28 },
-    attemptAt: 29,
+    attempt: { from: 29, to: 47 },
     staging: { from: 78, to: 111 },
     commitAt: 112,
     opening: { from: 122, to: 145 },
@@ -50,11 +50,12 @@ test("the steps keep their cues under classic", () => {
 THEME_NAMES.forEach((themeName) => {
   test(`every step waits for the last and the end holds under ${themeName}`, () => {
     const schedule = _getSchedule(themeName);
-    const { closing, attemptAt, staging, commitAt, opening } = schedule;
+    const { closing, attempt, staging, commitAt, opening } = schedule;
     const cues = [
       closing.from,
       closing.to,
-      attemptAt,
+      attempt.from,
+      attempt.to,
       staging.from,
       staging.to,
       commitAt,

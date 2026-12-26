@@ -12,7 +12,7 @@ const MARKS = {
   completeReload: "M690 354 l8 8 l16 -20",
 } as const;
 
-type Props = Pick<QuarantineState, "isAttemptShown" | "opening"> & {
+type Props = Pick<QuarantineState, "attemptReach" | "opening"> & {
   accent: string;
   outcome: Input["attempt"]["outcome"];
   /** Whether the committed replacement can be read. */
@@ -20,14 +20,14 @@ type Props = Pick<QuarantineState, "isAttemptShown" | "opening"> & {
 };
 
 /**
- * Marks how the attempt ended and, apart from it, that the reload is in. The
- * attempt steps back as the reload is uncovered, so that at rest the reload's
- * check is the one that speaks for the table.
+ * Marks how the attempt ended, once it is stopped, and, apart from it, that the
+ * reload is in. The attempt steps back as the reload is uncovered, so that at
+ * rest the reload's check is the one that speaks for the table.
  */
 export function QuarantineAttemptOutcome({
   accent,
   outcome,
-  isAttemptShown,
+  attemptReach,
   opening,
   isReloadReadable,
 }: Readonly<Props>): ReactNode {
@@ -40,7 +40,7 @@ export function QuarantineAttemptOutcome({
   };
   return (
     <>
-      {isAttemptShown ? (
+      {attemptReach === 1 ? (
         <g data-attempt-outcome={outcome}>
           <SteadyShape
             {...line}

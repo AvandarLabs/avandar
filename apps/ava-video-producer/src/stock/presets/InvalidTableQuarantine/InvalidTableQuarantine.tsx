@@ -2,6 +2,7 @@ import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getQuarantineStateFromFrame } from "./getQuarantineStateFromFrame";
 import { InvalidTableQuarantineLabels } from "./InvalidTableQuarantineLabels/InvalidTableQuarantineLabels";
+import { QuarantineAttemptedRow } from "./QuarantineAttemptedRow/QuarantineAttemptedRow";
 import { QuarantineAttemptOutcome } from "./QuarantineAttemptOutcome/QuarantineAttemptOutcome";
 import { QuarantineReadRoute } from "./QuarantineReadRoute/QuarantineReadRoute";
 import { QuarantineShutter } from "./QuarantineShutter/QuarantineShutter";
@@ -17,7 +18,8 @@ export type Props = GraphicProps & {
 
 /**
  * Invalidation withholds every value until a whole replacement is in place
- * and uncovered. The labels, the read route and the rows change together.
+ * and uncovered. The labels, the read route and the rows change together. An
+ * attempted row is shown under the table, stopped outside of its cover.
  */
 export function InvalidTableQuarantine({
   frame,
@@ -49,7 +51,7 @@ export function InvalidTableQuarantine({
       <QuarantineAttemptOutcome
         accent={accent}
         outcome={input.attempt.outcome}
-        isAttemptShown={state.isAttemptShown}
+        attemptReach={state.attemptReach}
         opening={state.opening}
         isReloadReadable={isReadable && isCommitted}
       />
@@ -57,6 +59,7 @@ export function InvalidTableQuarantine({
         {...{ accent, atomic, tokens, scales }}
         readable={isReadable}
       />
+      <QuarantineAttemptedRow {...{ id, state }} attempt={input.attempt} />
     </g>
   );
 }

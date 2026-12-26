@@ -11,6 +11,7 @@ import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { mountSessionInDom } from "../../VaccinationSessionBalance/__tests__/VaccinationSessionBalance.test/mountSessionInDom";
 import {
   drawQuarantine,
+  getMarkupWithoutAttempt,
   getQuarantineFrameFromMarkup,
   INPUTS,
   makeQuarantineElement,
@@ -23,8 +24,8 @@ import type { Input } from "../InvalidTableQuarantine.schema";
 const SMOOTH = ["classic", "avandar", "heavy-lines", "spaced-heavy"];
 /** Forward, backward and scattered seeks across every step. */
 const SEEKS = [
-  0, 14, 15, 21.5, 28, 29, 60, 78, 95.25, 111, 112, 122, 133, 144, 145, 167,
-  144, 121, 100, 77, 29, 20, 10, 150, 40, 179, 112, 14,
+  0, 14, 15, 21.5, 28, 29, 38, 47, 60, 78, 95.25, 111, 112, 122, 133, 144, 145,
+  167, 144, 121, 100, 77, 29, 20, 10, 150, 40, 179, 112, 14,
 ];
 
 /** Copy that still fits when a theme spaces its letters far apart. */
@@ -97,7 +98,7 @@ test("both outcomes of the attempt keep the attempt's color, not the reload's", 
       ...INPUTS.default,
       attempt: { ...INPUTS.default.attempt, outcome },
     };
-    [29, 112, 150].forEach((frame) => {
+    [47, 112, 150].forEach((frame) => {
       const markup = drawQuarantine({ frame, input });
       assert.match(
         markup,
@@ -137,7 +138,9 @@ test("no see-through color of a theme lets anything behind the shutter show", ()
     (["default", "dense", "changed"] as const).forEach((name) => {
       [0, 21, 60, 95, 133, 150].forEach((frame) => {
         const input = INPUTS[name];
-        const markup = drawQuarantine({ frame, input, themeName });
+        const markup = getMarkupWithoutAttempt(
+          drawQuarantine({ frame, input, themeName }),
+        );
         const lines = getHandDrawnInkFromMarkup(markup);
         assert.ok(lines.length > 3, "the theme draws by hand");
         lines.forEach(({ left, top, right, bottom }) => {

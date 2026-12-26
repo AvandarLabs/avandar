@@ -6,9 +6,11 @@ import type { Input } from "./InvalidTableQuarantine.schema";
 
 /** What one frame shows of the table, its shutter and the two outcomes. */
 export type QuarantineState = {
-  /** The table's own rows, with the attempted value while it shows. */
+  /** The table's own rows. The attempted value is never one of them. */
   rows: Input["originalRows"];
   isAttemptShown: boolean;
+  /** How far the attempt has come, from 0 to stopped at the cover at 1. */
+  attemptReach: number;
   /** How far the replacement has slid in, only while it is staged. */
   staging: number | undefined;
   /** Whether the replacement has taken the place of every row. */
@@ -19,26 +21,6 @@ export type QuarantineState = {
   opening: number;
   isReadable: boolean;
 };
-
-/** Keeps the original rows until a whole replacement takes their place. */
-function _getRowsFromInput({
-  input,
-  isAttemptShown,
-  isCommitted,
-}: Readonly<{
-  input: Input;
-  isAttemptShown: boolean;
-  isCommitted: boolean;
-}>): Input["originalRows"] {
-  if (isCommitted) {
-    return input.reload.rows;
-  }
-  return input.originalRows.map((value, index) => {
-    return isAttemptShown && index === input.attempt.rowIndex
-      ? input.attempt.replacement
-      : value;
-  });
-}
 
 /**
  * Blocks reads before the shutter moves, changes rows only behind it, and
@@ -54,10 +36,10 @@ export function getQuarantineStateFromFrame({
   motion: VideoMotion;
 }>): QuarantineState {
   const schedule = getQuarantineScheduleFromMotion(motion);
-  const { closing, staging, opening } = schedule;
+  const { closing, attempt, staging, opening } = schedule;
   const easing = getLandingEasingFromCurve(motion.travel.easing);
   const { performed } = input.reload;
-  const isAttemptShown = input.showAttempt && frame >= schedule.attemptAt;
+  const isAttemptShown = input.showAttempt && frame >= attempt.from;
   const isCommitted = performed && frame >= schedule.commitAt;
   const isStaged = performed && frame >= staging.from && !isCommitted;
   const closed = getForwardProgress({ frame, ...closing, easing });
@@ -65,8 +47,12 @@ export function getQuarantineStateFromFrame({
     ? getForwardProgress({ frame, ...opening, easing })
     : 0;
   return {
-    rows: _getRowsFromInput({ input, isAttemptShown, isCommitted }),
+    // A whole replacement takes the place of every row at once.
+    rows: isCommitted ? input.reload.rows : input.originalRows,
     isAttemptShown,
+    attemptReach: isAttemptShown
+      ? getForwardProgress({ frame, ...attempt, easing })
+      : 0,
     staging: isStaged
       ? getForwardProgress({ frame, ...staging, easing })
       : undefined,

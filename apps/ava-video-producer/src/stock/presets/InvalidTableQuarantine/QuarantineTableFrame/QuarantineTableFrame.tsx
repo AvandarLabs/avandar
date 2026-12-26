@@ -13,12 +13,7 @@ type Props = {
   input: Input;
   state: Pick<
     QuarantineState,
-    | "rows"
-    | "isAttemptShown"
-    | "staging"
-    | "isCommitted"
-    | "cover"
-    | "isReadable"
+    "rows" | "staging" | "isCommitted" | "cover" | "isReadable"
   >;
 };
 
@@ -53,9 +48,6 @@ export function QuarantineTableFrame({
           x={QUARANTINE_LAYOUT.rows.x}
           isReplaced={state.isCommitted}
           isWithheld={!state.isReadable}
-          attemptedRowIndex={
-            state.isAttemptShown ? input.attempt.rowIndex : undefined
-          }
         />
         <QuarantineIncomingSheet
           rows={input.reload.rows}

@@ -105,17 +105,12 @@ NAMES.forEach((name) => {
 });
 
 NAMES.forEach((name) => {
-  test(`${name}: the attempt shows only when enabled, from f29 to the end`, () => {
-    const { showAttempt, originalRows, attempt } = INPUTS[name];
-    const before = _getFrame({ name, frame: 28 });
+  test(`${name}: the attempt's outcome shows only when enabled, from f47 to the end`, () => {
+    const { showAttempt } = INPUTS[name];
+    const before = _getFrame({ name, frame: 46.75 });
     assert.equal(before.attemptPath, undefined);
-    assert.deepEqual(before.rows, originalRows);
-    const during = _getFrame({ name, frame: 29 });
+    const during = _getFrame({ name, frame: 47 });
     assert.equal(during.attemptPath !== undefined, showAttempt);
-    assert.equal(
-      during.rows[attempt.rowIndex],
-      showAttempt ? attempt.replacement : originalRows[attempt.rowIndex],
-    );
     [77, 112, 145, 179].forEach((frame) => {
       const { attemptPath } = _getFrame({ name, frame });
       assert.equal(attemptPath, during.attemptPath, `f${frame}`);
@@ -126,8 +121,13 @@ NAMES.forEach((name) => {
 NAMES.forEach((name) => {
   test(`${name}: the attempt steps back only for a reload that can be read`, () => {
     const { showAttempt, reload } = INPUTS[name];
-    const opacities = getQuarterFrames({ from: 29, to: 179 }).map((frame) => {
-      return { frame, opacity: _getFrame({ name, frame }).attemptOpacity };
+    const opacities = getQuarterFrames({ from: 47, to: 179 }).map((frame) => {
+      const { attemptOpacity, attemptedRowOpacity } = _getFrame({
+        name,
+        frame,
+      });
+      assert.equal(attemptedRowOpacity, attemptOpacity, `f${frame}`);
+      return { frame, opacity: attemptOpacity };
     });
     const rest = showAttempt && reload.performed ? 0.4 : 1;
     opacities.forEach(({ frame, opacity }, index) => {

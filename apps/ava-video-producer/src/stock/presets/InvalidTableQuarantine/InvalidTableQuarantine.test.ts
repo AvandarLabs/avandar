@@ -180,7 +180,7 @@ registerStockDefaultTextAssertions({
   suppliedInputs: FIXTURES.map(prop("input")),
 });
 
-test("closed shutter geometry precedes the first literal row mutation", () => {
+test("the shutter is fully closed before the attempted value shows", () => {
   const closed = _render({ frame: 28, input: DEFAULT_INPUT }),
     mutated = _render({ frame: 29, input: DEFAULT_INPUT });
   assert.equal(
@@ -209,9 +209,11 @@ test("closed shutter geometry precedes the first literal row mutation", () => {
   const replacement = _render({ frame: 112, input: FIXTURES[3].input });
   assert.doesNotMatch(replacement, /data-raw-value="B: 9"/);
   const reopened = _render({ frame: 145, input: FIXTURES[3].input });
+  // The attempted value is painted as well, but outside of the table.
+  const [covered] = replacement.split("<g data-attempted-row=");
   ["", "X: 0", " ", "Z: 8"].forEach((value) => {
-    assert.ok(replacement.includes(`data-raw-value="${value}"`));
-    assert.ok(!replacement.includes(`data-literal-value="${value}"`));
+    assert.ok(covered.includes(`data-raw-value="${value}"`));
+    assert.ok(!covered.includes(`data-literal-value="${value}"`));
     assert.ok(reopened.includes(`data-literal-value="${value}"`));
   });
 });
