@@ -130,6 +130,14 @@ describe("AppUpdateScreen", () => {
     expect(document.activeElement).toBe(retry);
   });
 
+  it("allows the background hotkey while the update screen is idle", () => {
+    const onSave = vi.fn();
+    render(<><BackgroundHotkeys onSave={onSave} /><AppUpdateScreen /></>);
+    const button = screen.getByRole("button", { name: "Background action" });
+    fireEvent.keyDown(button, { key: "s", ctrlKey: true });
+    fireEvent.keyDown(button, { key: "s", metaKey: true });
+    expect(onSave).toHaveBeenCalled();
+  });
   it("suppresses real Mantine hotkeys from the retry button and dialog", () => {
     waitMock.status = "held";
     waitMock.tryAgain.mockImplementation(() => { waitMock.setStatus("waiting"); });
