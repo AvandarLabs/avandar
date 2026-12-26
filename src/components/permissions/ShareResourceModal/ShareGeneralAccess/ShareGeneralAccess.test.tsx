@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NuxStepFactsStore } from "@/components/Nux/NuxTour/NuxStepFactsStore/NuxStepFactsStore";
 import { ShareGeneralAccess } from "@/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess";
 import { render, screen } from "@/test-utils";
+import css from "./GeneralAccessSelect.module.css";
 
 function findComboboxByAriaLabel(label: string): HTMLElement | undefined {
   return screen.getAllByRole("combobox").find((el) => {
@@ -17,6 +18,26 @@ describe("ShareGeneralAccess", () => {
   afterEach(() => {
     NuxStepFactsStore.setGeneralAccessIsWorkspace(false);
   });
+  it.each([
+    ["dashboard", true],
+    ["dataset", false],
+  ] as const)("applies focus styling to %s access", (resourceType, isPublicOptionAvailable) => {
+    render(
+      <ShareGeneralAccess
+        resourceType={resourceType}
+        value="restricted"
+        isOwner
+        isBusy={false}
+        workspaceShareRole={null}
+        isPublicOptionAvailable={isPublicOptionAvailable}
+        publicOptionDisabledReason={undefined}
+        onChange={vi.fn()}
+        onWorkspaceRoleChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("combobox", { name: "General access" })).toHaveClass(css.input);
+  });
+
   it("hides the workspace-role picker when restricted", () => {
     render(
       <ShareGeneralAccess

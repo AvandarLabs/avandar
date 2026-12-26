@@ -14,7 +14,6 @@ type Props = {
   tooltip: string;
   ariaLabel: string;
   describedById: string | undefined;
-  showFocusRing: boolean;
   onChange: (nextValue: GeneralAccessValue) => void;
 };
 
@@ -26,13 +25,12 @@ export function GeneralAccessSelect({
   tooltip,
   ariaLabel,
   describedById,
-  showFocusRing,
   onChange,
 }: Readonly<Props>): ReactNode {
   return (
     <Tooltip label={tooltip} multiline w={320}>
       <Select
-        classNames={showFocusRing ? { input: css.input } : undefined}
+        classNames={{ input: css.input }}
         flex={1}
         disabled={isBusy}
         leftSection={<IconBuilding size={16} aria-hidden />}
