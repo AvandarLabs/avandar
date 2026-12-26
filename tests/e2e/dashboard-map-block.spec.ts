@@ -327,6 +327,7 @@ test.describe("dashboard map block", () => {
       const publishPublicly = dialog.getByRole("button", {
         name: "Publish publicly",
       });
+      const slugAvailable = dialog.getByLabel("Custom URL is available");
       const mapReason = dialog
         .getByText(`The map "${MAP_BLOCK_MAP_NAME}" shows`)
         .filter({ hasText: MAP_BLOCK_DATASET_NAME })
@@ -334,10 +335,12 @@ test.describe("dashboard map block", () => {
 
       await generalAccess.click();
       await publicOption.click();
+      await expect(slugAvailable).toBeVisible({ timeout: MEDIUM_WAIT });
       await expect(mapReason).toBeVisible({ timeout: MEDIUM_WAIT });
       await expect(publishPublicly).toBeDisabled();
 
       await setGeneralAccess(page, "Workspace");
+      await expect(slugAvailable).toBeVisible({ timeout: MEDIUM_WAIT });
       await expect(mapReason).toBeHidden();
       await expect(
         dialog.getByRole("button", { name: "Publish to workspace" }),
@@ -353,6 +356,8 @@ test.describe("dashboard map block", () => {
         })
         .click();
       await dialog.getByRole("radio", { name: "Whole dataset" }).check();
+      await expect(slugAvailable).toBeVisible({ timeout: MEDIUM_WAIT });
+      await expect(publishPublicly).toBeEnabled();
       await publishPublicly.click();
       await expect(dialog).toContainText("This dashboard is public", {
         timeout: LONG_WAIT,

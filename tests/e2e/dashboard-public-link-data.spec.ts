@@ -14,7 +14,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
-import { expect, test } from "./fixtures/e2e.fixture";
+import { chromium } from "@playwright/test";
+import { expect, test as e2eTest } from "./fixtures/e2e.fixture";
 import {
   SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
   SMALL_CALIFORNIA_CSV_PATH,
@@ -30,8 +31,10 @@ import {
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import { installDuckDbExtensionCache } from "./setup/installDuckDbExtensionCache";
+import { stubFeaturebaseSdk } from "./setup/stubFeaturebaseSdk";
+import { stubTurnstileScript } from "./setup/stubTurnstileScript";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
-import type { Browser, Locator, Page } from "@playwright/test";
+import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
 
 const ORIGINAL_COLUMN_NAME = "Admin2";
 const RENAMED_COLUMN_NAME = "County";
@@ -46,6 +49,54 @@ const seededWorld: {
   workspaceId: string | undefined;
   datasetId: string | undefined;
 } = { workspaceId: undefined, datasetId: undefined };
+
+/** Supplies an isolated context with an IndexedDB Parquet cache. */
+async function _withDashboardContext<T>(
+  options: Readonly<{
+    browser: Browser;
+    baseURL: string | undefined;
+    run: (context: BrowserContext) => Promise<T>;
+  }>,
+): Promise<T> {
+  const { browser, baseURL, run } = options;
+  const browserType = browser.browserType();
+  // WebKit stores Parquet blobs in IndexedDB with a persistent profile.
+  const profileDirectory =
+    browserType.name() === "webkit"
+      ? await mkdtemp(join(tmpdir(), "e2e-dashboard-webkit-"))
+      : undefined;
+  const contextOptions = { baseURL, reducedMotion: "reduce" as const };
+  try {
+    const context = profileDirectory
+      ? await browserType.launchPersistentContext(profileDirectory, {
+          ...contextOptions,
+          headless: true,
+        })
+      : await browser.newContext(contextOptions);
+    try {
+      await installDuckDbExtensionCache(context);
+      await stubFeaturebaseSdk(context);
+      await stubTurnstileScript(context);
+      return await run(context);
+    } finally {
+      await context.close();
+    }
+  } finally {
+    if (profileDirectory) {
+      await rm(profileDirectory, { recursive: true, force: true });
+    }
+  }
+}
+
+const test = e2eTest.extend({
+  context: async ({ context, browser, browserName, baseURL }, use) => {
+    if (browserName === "webkit") {
+      await _withDashboardContext({ browser, baseURL, run: use });
+      return;
+    }
+    await use(context);
+  },
+});
 
 /** Lets the sign-in route send the author directly to the requested page. */
 async function _signInAtPath(
@@ -133,63 +184,79 @@ async function _expectPublishedCountySlice(
   }>,
 ): Promise<string> {
   const { browser, baseURL, dashboardId, datasetId } = options;
-  const context = await browser.newContext({ baseURL, reducedMotion: "reduce" });
-  try {
-    await installDuckDbExtensionCache(context);
-    const visitor = await context.newPage();
-    const [response] = await Promise.all([
-      visitor.waitForResponse(
-        (candidate) => {
-          return (
-            candidate.request().method() === "GET" &&
-            new URL(candidate.url()).pathname.endsWith(
-              `/datasets/${datasetId}.parquet`,
-            )
-          );
-        },
-        { timeout: LONG_WAIT },
-      ),
-      visitor.goto(`/d/${dashboardId}`, { waitUntil: "domcontentloaded" }),
-    ]);
-    expect(response.ok()).toBe(true);
-    // Keep the visitor's URL and headers. Playwright's browser response can
-    // have an empty body even when the server sends the complete binary file.
-    const downloaded = await visitor.request.get(response.url(), {
-      headers: await response.request().allHeaders(),
-    });
-    expect(downloaded.ok()).toBe(true);
+  return await _withDashboardContext({
+    browser,
+    baseURL,
+    run: async (context) => {
+      const visitor = await context.newPage();
+      const isDatasetParquet = (url: URL) => {
+        return url.pathname.endsWith(`/datasets/${datasetId}.parquet`);
+      };
+      let parquet: Buffer | undefined;
+      await visitor.route(isDatasetParquet, async (route) => {
+        if (route.request().method() !== "GET") {
+          await route.fallback();
+          return;
+        }
+        const response = await route.fetch();
+        parquet = await response.body();
+        await route.fulfill({ response, body: parquet });
+      });
+      const [response] = await Promise.all([
+        visitor.waitForResponse(
+          (candidate) => {
+            return (
+              candidate.request().method() === "GET" &&
+              isDatasetParquet(new URL(candidate.url()))
+            );
+          },
+          { timeout: LONG_WAIT },
+        ),
+        visitor.goto(`/d/${dashboardId}`, { waitUntil: "domcontentloaded" }),
+      ]);
+      expect(response.ok()).toBe(true);
+      if (parquet === undefined) {
+        throw new Error("The visitor did not receive the dataset parquet.");
+      }
 
-    const directory = await mkdtemp(join(tmpdir(), "e2e-dashboard-snapshot-"));
-    try {
-      const file = join(directory, "snapshot.parquet");
-      await writeFile(file, await downloaded.body());
-      const instance = await DuckDBInstance.create(":memory:");
+      const directory = await mkdtemp(
+        join(tmpdir(), "e2e-dashboard-snapshot-"),
+      );
       try {
-        const connection = await instance.connect();
+        const file = join(directory, "snapshot.parquet");
+        await writeFile(file, parquet);
+        const instance = await DuckDBInstance.create(":memory:");
         try {
-          const reader = await connection.runAndReadAll(
-            "SELECT * FROM read_parquet($1)",
-            [file],
-          );
-          expect(reader.columnNames()).toEqual([RENAMED_COLUMN_NAME]);
-          expect(reader.getRowsJson()).toEqual(
-            Array.from({ length: SELECTED_COUNTY_ROW_COUNT }, () => {
-              return [SELECTED_COUNTY];
-            }),
-          );
+          const connection = await instance.connect();
+          try {
+            const reader = await connection.runAndReadAll(
+              "SELECT * FROM read_parquet($1)",
+              [file],
+            );
+            expect(reader.columnNames()).toEqual([RENAMED_COLUMN_NAME]);
+            expect(reader.getRowsJson()).toEqual(
+              Array.from({ length: SELECTED_COUNTY_ROW_COUNT }, () => {
+                return [SELECTED_COUNTY];
+              }),
+            );
+          } finally {
+            connection.closeSync();
+          }
         } finally {
-          connection.closeSync();
+          instance.closeSync();
         }
       } finally {
-        instance.closeSync();
+        await rm(directory, { recursive: true, force: true });
       }
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
-    return response.url();
-  } finally {
-    await context.close();
-  }
+      await expect(
+        visitor.getByRole("grid").getByRole("gridcell", {
+          name: SELECTED_COUNTY,
+          exact: true,
+        }),
+      ).toHaveCount(SELECTED_COUNTY_ROW_COUNT, { timeout: MEDIUM_WAIT });
+      return response.url();
+    },
+  });
 }
 
 /**
@@ -227,38 +294,51 @@ async function _deletePublishedDashboard(
 }
 
 test.describe("public dashboard link", () => {
-  test.beforeAll(async ({ browser, e2eWorkerDb }, testInfo) => {
+  test.beforeAll(async ({ browser, browserName, e2eWorkerDb }, testInfo) => {
     const admin = createSupabaseAdminClient();
     const { workspaceSlug, primaryUser } = e2eWorkerDb;
-    seededWorld.workspaceId = await getWorkspaceIdBySlug({
+    const workspaceId = await getWorkspaceIdBySlug({
       supabaseAdminClient: admin,
       slug: workspaceSlug,
     });
+    seededWorld.workspaceId = workspaceId;
 
-    const context = await browser.newContext({
-      baseURL: testInfo.project.use.baseURL,
-      reducedMotion: "reduce",
-    });
-    await installDuckDbExtensionCache(context);
+    // Use Chromium for the CSV fixture when the spec runs in WebKit.
+    const fixtureBrowser =
+      browserName === "webkit"
+        ? await chromium.launch({ headless: true })
+        : browser;
     try {
-      const page = await context.newPage();
-      await _signInAtPath({ page, path: `/${workspaceSlug}`, user: primaryUser });
-      await importDatasetViaUi({
-        page,
-        filePath: SMALL_CALIFORNIA_CSV_PATH,
-        expectedRowCount: SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
-        workspaceSlug,
-        onDatasetCreated: (datasetId) => {
-          seededWorld.datasetId = datasetId;
+      await _withDashboardContext({
+        browser: fixtureBrowser,
+        baseURL: testInfo.project.use.baseURL,
+        run: async (context) => {
+          const page = await context.newPage();
+          await _signInAtPath({
+            page,
+            path: `/${workspaceSlug}`,
+            user: primaryUser,
+          });
+          await importDatasetViaUi({
+            page,
+            filePath: SMALL_CALIFORNIA_CSV_PATH,
+            expectedRowCount: SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
+            workspaceSlug,
+            onDatasetCreated: (datasetId) => {
+              seededWorld.datasetId = datasetId;
+            },
+          });
+          await _renameColumn({
+            page,
+            fromName: ORIGINAL_COLUMN_NAME,
+            toName: RENAMED_COLUMN_NAME,
+          });
         },
       });
-      await _renameColumn({
-        page,
-        fromName: ORIGINAL_COLUMN_NAME,
-        toName: RENAMED_COLUMN_NAME,
-      });
     } finally {
-      await context.close();
+      if (fixtureBrowser !== browser) {
+        await fixtureBrowser.close();
+      }
     }
   });
 
@@ -308,45 +388,42 @@ test.describe("public dashboard link", () => {
       });
       await _publishWholeDatasetPublicly({ page, datasetName: dataset.name });
 
-      const visitorContext = await browser.newContext({
+      await _withDashboardContext({
+        browser,
         baseURL: testInfo.project.use.baseURL,
-        reducedMotion: "reduce",
+        run: async (visitorContext) => {
+          const visitorPage = await visitorContext.newPage();
+          await visitorPage.goto(`/d/${dashboardId}`, {
+            waitUntil: "domcontentloaded",
+          });
+          // The dashboard's only tile is the table chart.
+          const chartTable = visitorPage.getByRole("grid");
+          await expect(
+            chartTable.getByRole("columnheader", { name: RENAMED_COLUMN_NAME }),
+          ).toBeVisible({ timeout: LONG_WAIT });
+          await expect(
+            chartTable.getByRole("gridcell", {
+              name: EXPECTED_COUNTIES[0],
+              exact: true,
+            }),
+          ).toBeVisible();
+          await expect(
+            chartTable.getByRole("gridcell", {
+              name: EXPECTED_COUNTIES[1],
+              exact: true,
+            }),
+          ).toBeVisible();
+          await expect(
+            chartTable.getByRole("gridcell", {
+              name: EXPECTED_COUNTIES[2],
+              exact: true,
+            }),
+          ).toBeVisible();
+          await expect(
+            visitorPage.getByText("This query could not run"),
+          ).toHaveCount(0);
+        },
       });
-      await installDuckDbExtensionCache(visitorContext);
-      try {
-        const visitorPage = await visitorContext.newPage();
-        await visitorPage.goto(`/d/${dashboardId}`, {
-          waitUntil: "domcontentloaded",
-        });
-        // The dashboard's only tile is the table chart.
-        const chartTable = visitorPage.getByRole("grid");
-        await expect(
-          chartTable.getByRole("columnheader", { name: RENAMED_COLUMN_NAME }),
-        ).toBeVisible({ timeout: LONG_WAIT });
-        await expect(
-          chartTable.getByRole("gridcell", {
-            name: EXPECTED_COUNTIES[0],
-            exact: true,
-          }),
-        ).toBeVisible();
-        await expect(
-          chartTable.getByRole("gridcell", {
-            name: EXPECTED_COUNTIES[1],
-            exact: true,
-          }),
-        ).toBeVisible();
-        await expect(
-          chartTable.getByRole("gridcell", {
-            name: EXPECTED_COUNTIES[2],
-            exact: true,
-          }),
-        ).toBeVisible();
-        await expect(
-          visitorPage.getByText("This query could not run"),
-        ).toHaveCount(0);
-      } finally {
-        await visitorContext.close();
-      }
     } finally {
       await _deletePublishedDashboard({ admin, dashboardId });
     }
@@ -433,7 +510,6 @@ test.describe("public dashboard link", () => {
       const secondSnapshot = await _expectPublishedCountySlice(visitorOptions);
       expect(secondSnapshot).not.toBe(firstSnapshot);
 
-      const editorState = await page.context().storageState();
       await page.close();
       // Prepare the renamed dataset before loading a new editor session.
       const { data: column } = await admin
@@ -445,26 +521,34 @@ test.describe("public dashboard link", () => {
         .single()
         .throwOnError();
       try {
-        const editor = await browser.newContext({
+        await _withDashboardContext({
+          browser,
           baseURL,
-          storageState: editorState,
+          run: async (editor) => {
+            const reopenedPage = await editor.newPage();
+            await _signInAtPath({
+              page: reopenedPage,
+              path: editorPath,
+              user: primaryUser,
+            });
+            await openShareModal(reopenedPage);
+            const reopenedDialog = reopenedPage.getByRole("dialog", {
+              name: /^Share /,
+            });
+            await expect(
+              reopenedDialog.getByText("This dashboard can't be published yet"),
+            ).toBeVisible();
+            await expect(
+              reopenedDialog.getByText(
+                `"${dataset.name}" no longer has ${RENAMED_COLUMN_NAME}. Under "Advanced options", choose again what to publish.`,
+                { exact: true },
+              ),
+            ).toBeVisible();
+            await expect(
+              reopenedDialog.getByRole("button", { name: "Update & republish" }),
+            ).toBeDisabled();
+          },
         });
-        try {
-          const reopenedPage = await editor.newPage();
-          await reopenedPage.goto(editorPath, { waitUntil: "domcontentloaded" });
-          await openShareModal(reopenedPage);
-          const reopenedDialog = reopenedPage.getByRole("dialog", {
-            name: /^Share /,
-          });
-          await expect(
-            reopenedDialog.getByText("This dashboard can't be published yet"),
-          ).toBeVisible();
-          await expect(
-            reopenedDialog.getByRole("button", { name: "Update & republish" }),
-          ).toBeDisabled();
-        } finally {
-          await editor.close();
-        }
       } finally {
         await admin
           .from("dataset_columns")
