@@ -9,7 +9,9 @@ export function changeTextKind(editor: Editor, kind: TextKind): void {
   editor
     .chain()
     .command(({ tr }) => {
-      leaveLists(tr);
+      if (!leaveLists(tr)) {
+        return false;
+      }
       TextKind.set(tr, kind);
       return true;
     })

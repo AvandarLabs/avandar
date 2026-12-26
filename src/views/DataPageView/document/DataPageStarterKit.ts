@@ -97,7 +97,6 @@ function _limitToPageFormat(extension: AnyExtension): AnyExtension {
             },
             "Shift-Tab": () => {
               return (
-                this.editor.commands.liftListItem(this.name) ||
                 this.editor.commands.command(({ tr }) => {
                   return liftListItemsOneLevel(tr);
                 })

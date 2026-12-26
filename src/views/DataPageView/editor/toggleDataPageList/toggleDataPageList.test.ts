@@ -128,3 +128,176 @@ it("wraps selected lines using the bullet-list shortcut", () => {
     },
   ]);
 });
+
+it.each(["caret", "range", "all"] as const)(
+  "preserves list fields and nesting when switching with %s selection",
+  (selection) => {
+    const editor = open(
+      "<ul><li><p>A</p><ul><li><p>B</p></li></ul></li><li><p>D</p></li></ul>",
+    );
+    editor.view.dispatch(
+      editor.state.tr
+        .setNodeMarkup(0, undefined, { id: "list", align: "center", spaceAbove: 11 })
+        .setMeta("addToHistory", false),
+    );
+    const before = editor.getJSON();
+    if (selection === "all") {
+      editor.commands.selectAll();
+    } else if (selection === "range") {
+      editor.commands.setTextSelection({ from: 3, to: editor.state.doc.content.size - 3 });
+    } else {
+      editor.commands.setTextSelection(3);
+    }
+    editor.commands.toggleOrderedList();
+    expect(editor.getJSON().content?.[0]).toMatchObject({
+      ...before.content?.[0],
+      type: "orderedList",
+      attrs: { id: "list", align: "center", spaceAbove: 11 },
+    });
+    expect(
+      DataPageDocument.getStorageProblems(
+        DataPageEditorAdapter.fromEditor(editor.getJSON()),
+      ),
+    ).toEqual([]);
+    editor.commands.undo();
+    expect(editor.getJSON()).toEqual(before);
+  },
+);
+
+it.each(["B", "C", "D"])(
+  "lifts selected lines from B through %s without lifting A",
+  (end) => {
+    const editor = open(
+      "<ul><li><p>A</p><ul><li><p>B</p></li></ul><ol><li><p>C</p></li></ol></li><li><p>D</p></li></ul>",
+    );
+    let from = 0;
+    let to = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === "B") {
+        from = pos;
+      }
+      if (node.isText && node.text === end) {
+        to = pos + 1;
+      }
+    });
+    editor.commands.setTextSelection({ from, to });
+    const before = editor.getJSON();
+    editor.commands.toggleBulletList();
+    expect(editor.state.doc.textContent).toBe("ABCD");
+    expect(editor.getJSON().content?.[0]?.content?.[0]?.content?.[0]?.content?.[0]?.text).toBe("A");
+    expect(
+      DataPageDocument.getStorageProblems(
+        DataPageEditorAdapter.fromEditor(editor.getJSON()),
+      ),
+    ).toEqual([]);
+    editor.commands.undo();
+    expect(editor.getJSON()).toEqual(before);
+  },
+);
+
+it.each(["B", "C", "D"])(
+  "Shift-Tab lifts B through %s one level without lifting A",
+  (end) => {
+    const editor = open(
+      "<ul><li><p>A</p><ul><li><p>B</p></li></ul><ol><li><p>C</p></li></ol></li><li><p>D</p></li></ul>",
+    );
+    let from = 0;
+    let to = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === "B") {
+        from = pos;
+      }
+      if (node.isText && node.text === end) {
+        to = pos + 1;
+      }
+    });
+    editor.commands.setTextSelection({ from, to });
+    const before = editor.getJSON();
+    editor.view.dom.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true }),
+    );
+    expect(editor.state.doc.textContent).toBe("ABCD");
+    const depths: Record<string, number> = {};
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isTextblock) {
+        depths[node.textContent] = editor.state.doc.resolve(pos + 1).depth;
+      }
+    });
+    expect(depths.A).toBe(3);
+    expect(depths.B).toBe(3);
+    if (end !== "B") {
+      expect(depths.C).toBe(3);
+    }
+    if (end === "D") {
+      expect(depths.D).toBe(1);
+    }
+    expect(
+      DataPageDocument.getStorageProblems(
+        DataPageEditorAdapter.fromEditor(editor.getJSON()),
+      ),
+    ).toEqual([]);
+    editor.commands.undo();
+    expect(editor.getJSON()).toEqual(before);
+  },
+);
+
+it("preserves blank hints and fields when switching a numbered list to bullets", () => {
+  const editor = open(
+    "<ol start='4'><li><p>A</p><ul><li><p>B</p></li></ul></li><li><p></p></li><li><p>D</p></li></ol>",
+  );
+  let blankItem = 0;
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === "listItem" && node.textContent === "") {
+      blankItem = pos;
+    }
+  });
+  editor.view.dispatch(
+    editor.state.tr
+      .setNodeMarkup(0, undefined, { id: "list", align: "center", spaceAbove: 11, start: 4 })
+      .setNodeMarkup(blankItem, undefined, { hint: "Point" })
+      .setMeta("addToHistory", false),
+  );
+  const before = editor.getJSON();
+  editor.commands.selectAll();
+  editor.commands.toggleBulletList();
+  const list = editor.getJSON().content?.[0];
+  expect(list).toMatchObject({
+    type: "bulletList",
+    attrs: { id: "list", align: "center", spaceAbove: 11 },
+    content: before.content?.[0]?.content,
+  });
+  expect(list?.attrs).not.toHaveProperty("start");
+  editor.commands.undo();
+  expect(editor.getJSON()).toEqual(before);
+});
+
+it.each(["B", "C", "D"])(
+  "switches selected child lists through %s without losing lines",
+  (end) => {
+    const editor = open(
+      "<ul><li><p>A</p><ul><li><p>B</p></li></ul><ol><li><p>C</p></li></ol></li><li><p>D</p></li></ul>",
+    );
+    let from = 0;
+    let to = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === "B") {
+        from = pos;
+      }
+      if (node.isText && node.text === end) {
+        to = pos + 1;
+      }
+    });
+    editor.commands.setTextSelection({ from, to });
+    const before = editor.getJSON();
+    editor.commands.toggleOrderedList();
+    expect(editor.state.doc.textContent).toBe("ABCD");
+    expect(editor.getJSON().content?.[0]?.type).toMatch(/List$/);
+    expect(
+      DataPageDocument.getStorageProblems(
+        DataPageEditorAdapter.fromEditor(editor.getJSON()),
+      ),
+    ).toEqual([]);
+    editor.commands.undo();
+    expect(editor.getJSON()).toEqual(before);
+  },
+);
