@@ -30,6 +30,14 @@ describe("createBrowserDataPageStore", () => {
     expect(await store.save(PAGE, 0)).toEqual({ status: "saved", revision: 1 });
   });
 
+  it("refuses revision overflow without changing stored bytes", async () => {
+    const bytes = JSON.stringify({ revision: Number.MAX_SAFE_INTEGER, document: PAGE });
+    localStorage.setItem("a", bytes);
+    const store = createBrowserDataPageStore({ key: "a" });
+    expect(await store.save(PAGE, Number.MAX_SAFE_INTEGER)).toEqual({ status: "failed" });
+    expect(localStorage.getItem("a")).toBe(bytes);
+  });
+
   it("opens an empty page before anything was stored", async () => {
     const page = await createBrowserDataPageStore({ key: "a" }).load();
 

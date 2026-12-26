@@ -69,9 +69,9 @@ describe("createDataPageSaver", () => {
     await vi.advanceTimersByTimeAsync(10000);
     expect(save).toHaveBeenCalledTimes(1);
     saver.resume();
-    await saver.saveNow();
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(10000);
     expect(save).toHaveBeenCalledTimes(3);
+    expect(saver.getSnapshot().status).toBe("saved");
   });
 
   it("saves once, a second after the last change", async () => {

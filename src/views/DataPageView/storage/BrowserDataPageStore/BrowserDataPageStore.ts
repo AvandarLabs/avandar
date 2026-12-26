@@ -52,6 +52,9 @@ export function createBrowserDataPageStore(
         if ((_read(key)?.revision ?? 0) !== revision) {
           return { status: "stale" };
         }
+        if (revision >= Number.MAX_SAFE_INTEGER) {
+          return { status: "failed" };
+        }
         const page: StoredPage = {
           revision: revision + 1,
           document: DataPageDocument.toJson(document),

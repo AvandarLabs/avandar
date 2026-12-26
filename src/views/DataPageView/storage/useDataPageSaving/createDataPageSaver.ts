@@ -196,6 +196,9 @@ export function createDataPageSaver(
     },
     resume: () => {
       state.disposed = false;
+      if (state.hasChanges && state.snapshot.status !== "stale") {
+        _saveAfter({ state, delay: RETRY_DELAY_MS });
+      }
     },
     dispose: () => {
       state.disposed = true;
