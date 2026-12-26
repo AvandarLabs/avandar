@@ -1,4 +1,5 @@
 import { Popover } from "@mantine/core";
+import { useReducedMotion } from "@mantine/hooks";
 import { useRef, useState } from "react";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
@@ -16,6 +17,7 @@ import type { ReactNode } from "react";
  */
 export function TextToolbar(): ReactNode {
   const { editor } = useDataPageEditorSession();
+  const prefersReducedMotion = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
   const [hasFocus, setHasFocus] = useState(false);
   const toolbar = useTextToolbar({ editor, hasFocus });
@@ -36,6 +38,7 @@ export function TextToolbar(): ReactNode {
       closeOnClickOutside={false}
       closeOnEscape={false}
       middlewares={{ flip: true, shift: { padding: 8 } }}
+      transitionProps={prefersReducedMotion ? { duration: 0 } : undefined}
     >
       <Popover.Target>
         <div

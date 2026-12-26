@@ -3,3 +3,8 @@
   pointer-events: none;
   position: absolute;
 }
+
+.panel :is(button, a):focus {
+  outline: 2px solid var(--ava-border-focus);
+  outline-offset: 2px;
+}
