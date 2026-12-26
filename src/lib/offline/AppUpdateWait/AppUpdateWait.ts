@@ -24,6 +24,7 @@ const SAVED_WAIT_KEY = "ava:app-update-wait";
 
 const FIRST_TRY_DELAY_MS = 5_000;
 const TRY_INTERVAL_MS = 60_000;
+const REACHABILITY_TIMEOUT_MS = 10_000;
 const MAX_TRY_COUNT = 30;
 
 /**
@@ -93,11 +94,22 @@ function _isWorkStillRunning(): boolean {
  * service worker does not answer `HEAD`, so this always asks the network.
  */
 async function _isAppReachable(): Promise<boolean> {
+  const controller = new AbortController();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    const response = await fetch("/", { method: "HEAD", cache: "no-store" });
-    return response.ok;
-  } catch {
-    return false;
+    return await Promise.race([
+      fetch("/", { method: "HEAD", cache: "no-store", signal: controller.signal })
+        .then((response) => response.ok)
+        .catch(() => false),
+      new Promise<boolean>((resolve) => {
+        timeout = setTimeout(() => {
+          controller.abort();
+          resolve(false);
+        }, REACHABILITY_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

@@ -378,7 +378,7 @@ describe("AppUpdateWait", () => {
     AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
     await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 30 * MINUTE_MS);
     expect(AppUpdateWait.getStatus()).toBe("stopped");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(30);
     finishFetch();
     await vi.advanceTimersByTimeAsync(0);
     expect(reloadMock).not.toHaveBeenCalled();
@@ -403,7 +403,7 @@ describe("AppUpdateWait", () => {
     await upload;
   });
 
-  it("keeps the manual upload confirmation while a pending attempt crosses a retry interval", async () => {
+  it("keeps the manual upload confirmation while a reachability check is pending", async () => {
     let finishFetch = () => {};
     fetchMock.mockImplementation(() => {
       return new Promise((resolve) => {
@@ -411,7 +411,7 @@ describe("AppUpdateWait", () => {
       });
     });
     AppUpdateWait.tryAgain();
-    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    await vi.advanceTimersByTimeAsync(SECOND_MS);
     const { UploadsInProgress } =
       await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
     let finishUpload = () => {};
@@ -429,4 +429,41 @@ describe("AppUpdateWait", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(reloadMock).toHaveBeenCalledTimes(1);
   });
+  it("retries after a stalled reachability check and ignores its late response", async () => {
+    let finishStalled = () => {};
+    fetchMock.mockImplementationOnce(() => {
+      return new Promise((resolve) => {
+        finishStalled = () => resolve({ ok: true });
+      });
+    });
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS + MINUTE_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    finishStalled();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts a fresh manual round after stalled probes stop the wait", async () => {
+    let finishFirst = () => {};
+    fetchMock.mockImplementationOnce(() => {
+      return new Promise((resolve) => {
+        finishFirst = () => resolve({ ok: true });
+      });
+    });
+    fetchMock.mockImplementation(() => new Promise(() => {}));
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 30 * MINUTE_MS);
+    expect(AppUpdateWait.getStatus()).toBe("stopped");
+    expect(fetchMock.mock.calls[0]![1].signal.aborted).toBe(true);
+    fetchMock.mockResolvedValue({ ok: true });
+    AppUpdateWait.tryAgain();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    finishFirst();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+  });
+
 });
