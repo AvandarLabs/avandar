@@ -13,6 +13,8 @@ import type { AnalyzedDashboardChart } from "@/clients/dashboards/analyzeDashboa
 
 const BARE_ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/u;
 const MAX_DECIMAL_EXPONENT = 400;
+const HUGEINT_BOUND = 1n << 127n;
+const HUGEINT_DOUBLE_BOUND = "170141183460469231731687303715884105728.0";
 const INTEGER_SQL_TYPES =
   "'TINYINT', 'SMALLINT', 'INTEGER', 'BIGINT', 'HUGEINT', 'UTINYINT', 'USMALLINT', 'UINTEGER', 'UBIGINT', 'UHUGEINT'";
 
@@ -120,6 +122,32 @@ function _isExactDouble(plainDecimal: string): boolean {
   return _toPlainDecimal(String(Number(plainDecimal))) === plainDecimal;
 }
 
+function _isHugeIntDecimal(plainDecimal: string): boolean {
+  return (
+    !plainDecimal.includes(".") &&
+    BigInt(plainDecimal) > -HUGEINT_BOUND &&
+    BigInt(plainDecimal) < HUGEINT_BOUND
+  );
+}
+
+function _isExactLargeFloat64Integer(plainDecimal: string): boolean {
+  const num = Number(plainDecimal);
+  if (plainDecimal.includes(".") || !Number.isFinite(num)) {
+    return false;
+  }
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, num, false);
+  const bits = view.getBigUint64(0, false);
+  const exponent = Number((bits >> 52n) & 0x7ffn) - 1023;
+  if (exponent < 52) {
+    return false;
+  }
+  const fraction = bits & ((1n << 52n) - 1n);
+  const integer = ((1n << 52n) | fraction) << BigInt(exponent - 52);
+  const signedInteger = bits >> 63n === 1n ? -integer : integer;
+  return String(signedInteger) === plainDecimal;
+}
+
 function _isInSql({
   expression,
   literals,
@@ -153,6 +181,18 @@ function _getValueFilterSql({
   const text = `CAST(${columnName} AS VARCHAR)`;
   const type = `typeof(${columnName})`;
   const decimals = values.map(_toPlainDecimal).filter(isDefined);
+  const hugeIntDecimals = decimals.filter(_isHugeIntDecimal);
+  const largeFloatIntegers = decimals.filter((value) => {
+    return !_isHugeIntDecimal(value) && _isExactLargeFloat64Integer(value);
+  });
+  const fractionalDoubles = decimals.filter((value) => {
+    return value.includes(".") && _isExactDouble(value);
+  });
+  const encodedValues = values.map((value) => {
+    return `encode(${_formatLiteral(value)})`;
+  });
+  const asDouble = `TRY_CAST(${columnName} AS DOUBLE)`;
+  const inHugeIntRange = `isfinite(${asDouble}) AND trunc(${asDouble}) = ${asDouble} AND abs(${asDouble}) < ${HUGEINT_DOUBLE_BOUND}`;
   const microseconds = values.filter((value) => {
     return !/\.\d{6}\d*[1-9]/u.test(value);
   });
@@ -162,18 +202,31 @@ function _getValueFilterSql({
   const timeValues = microseconds.filter((value) => {
     return /^\s*\d{1,2}:\d{2}/u.test(value);
   });
-  return `${_isInSql({ expression: text, literals: values.map(_formatLiteral) })} OR CASE
+  return `CASE
     WHEN ${type} = 'BOOLEAN' THEN ${_isInSql({
       expression: text,
       literals: values.map((value) => {
         return _formatLiteral(value.trim().toLowerCase());
       }),
     })}
-    WHEN ${type} IN ('FLOAT', 'DOUBLE') THEN ${_isInAsSql({
-      text,
-      sqlType: "DOUBLE",
-      typed: decimals.filter(_isExactDouble),
-    })}
+    WHEN ${type} IN ('FLOAT', 'DOUBLE') THEN CASE
+      WHEN ${inHugeIntRange} THEN ${_isInSql({
+        expression: `CAST(TRY_CAST(${columnName} AS HUGEINT) AS VARCHAR)`,
+        literals: hugeIntDecimals.map(_formatLiteral),
+      })}
+      WHEN isfinite(${asDouble}) AND trunc(${asDouble}) = ${asDouble} THEN ${_isInSql({
+        expression: asDouble,
+        literals: largeFloatIntegers.map((value) => {
+          return `TRY_CAST(${_formatLiteral(value)} AS DOUBLE)`;
+        }),
+      })}
+      WHEN isfinite(${asDouble}) THEN ${_isInAsSql({
+        text,
+        sqlType: "DOUBLE",
+        typed: fractionalDoubles,
+      })}
+      ELSE ${_isInSql({ expression: `encode(${text})`, literals: encodedValues })}
+    END
     WHEN ${type} IN (${INTEGER_SQL_TYPES}) OR starts_with(${type}, 'DECIMAL(') THEN ${_isInSql(
       {
         expression: `regexp_replace(regexp_replace(${text}, '^(-?)\\.', '\\10.'), '\\.0*$|(\\.[0-9]*[1-9])0+$', '\\1')`,
@@ -184,7 +237,7 @@ function _getValueFilterSql({
     WHEN ${type} = 'TIMESTAMP_NS' THEN ${_isInAsSql({ text, sqlType: "TIMESTAMP_NS", typed: nanoseconds })}
     WHEN ${type} = 'TIMESTAMP WITH TIME ZONE' THEN ${_isInAsSql({ text, sqlType: "TIMESTAMPTZ", typed: microseconds })}
     WHEN ${type} = 'TIME' THEN ${_isInAsSql({ text, sqlType: "TIME", typed: timeValues })}
-    ELSE FALSE
+    ELSE ${_isInSql({ expression: `encode(${text})`, literals: encodedValues })}
   END`;
 }
 

@@ -77,7 +77,7 @@ describe("buildSliceSql", () => {
       },
     });
     expect(sql).toContain(
-      "CAST(_ava_slice.\"province\" AS VARCHAR) IN ('Lusaka', 'Copperbelt')",
+      "encode(CAST(_ava_slice.\"province\" AS VARCHAR)) IN (encode('Lusaka'), encode('Copperbelt'))",
     );
     expect(sql).toContain(
       '(_ava_slice."cases" >= 5 AND _ava_slice."cases" <= 1000)',
@@ -89,19 +89,20 @@ describe("buildSliceSql", () => {
   });
 
   it("quotes identifiers and string values in a filter on an unselected column", () => {
-    expect(
-      DashboardSliceBuilder.buildSliceSql({
-        baseSelectExpr: 'SELECT * FROM "ds"',
-        plan: {
-          columns: ['a"b'],
-          rowFilters: [
-            { kind: "enum", columnName: 'c"d', values: ["O'Brien", ""] },
-          ],
-        },
-      }),
-    ).toContain(
-      'SELECT _ava_slice."a""b" FROM (SELECT * FROM "ds") AS _ava_slice WHERE (CAST(_ava_slice."c""d" AS VARCHAR) IN (\'O\'\'Brien\') OR CASE',
+    const sql = DashboardSliceBuilder.buildSliceSql({
+      baseSelectExpr: 'SELECT * FROM "ds"',
+      plan: {
+        columns: ['a"b'],
+        rowFilters: [
+          { kind: "enum", columnName: 'c"d', values: ["O'Brien", ""] },
+        ],
+      },
+    });
+    expect(sql).toContain(
+      'SELECT _ava_slice."a""b" FROM (SELECT * FROM "ds") AS _ava_slice WHERE (CASE',
     );
+    expect(sql).toContain('encode(CAST(_ava_slice."c""d" AS VARCHAR))');
+    expect(sql).toContain("encode('O''Brien')");
   });
 
   it.each<{ label: string; filter: PublishSliceConfig.RowFilter }>([
