@@ -1,4 +1,5 @@
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import { isAppUpdateWaitEnabled } from "@/lib/offline/isAppUpdateWaitEnabled/isAppUpdateWaitEnabled";
 import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy";
 import {
   isAppUpdatingError,
@@ -253,6 +254,9 @@ function _reportError(error: unknown): void {
  * the client library reports no error for a `HEAD` without a body.
  */
 async function _assertNotUpdating(): Promise<void> {
+  if (!isAppUpdateWaitEnabled()) {
+    return;
+  }
   const controller = new AbortController();
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -288,6 +292,9 @@ async function _checkForUpdate(): Promise<void> {
 }
 
 function _resume(): void {
+  if (!isAppUpdateWaitEnabled()) {
+    return;
+  }
   if (_readSavedWait() !== undefined) {
     void _checkForUpdate();
   }
@@ -312,6 +319,10 @@ function _askWhileUploading(event: BeforeUnloadEvent): void {
 }
 
 function _runOnceOver(callback: () => void): void {
+  if (!isAppUpdateWaitEnabled()) {
+    callback();
+    return;
+  }
   if (_readSavedWait() === undefined) {
     callback();
     return;

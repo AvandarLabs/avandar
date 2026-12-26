@@ -260,4 +260,20 @@ describe("AppUpdateWait retries and held state", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(reloadMock).toHaveBeenCalledTimes(1);
   });
+  it.each([
+    ["development", () => { vi.stubEnv("DEV", true); }],
+    ["desktop marker", () => { document.documentElement.dataset.avaPlatform = "desktop"; }],
+    ["early Electrobun", () => { vi.stubGlobal("__electrobunWebviewId", 1); }],
+  ])("does not probe under %s", async (_label, configure) => {
+    configure();
+    readMainTableMock.mockRejectedValue(MAIN_TABLE_IS_MISSING);
+    await AppUpdateWait.assertNotUpdating();
+    await AppUpdateWait.checkForUpdate();
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    expect(readMainTableMock).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(AppUpdateWait.getStatus()).toBe("idle");
+    delete document.documentElement.dataset.avaPlatform;
+  });
+
 });

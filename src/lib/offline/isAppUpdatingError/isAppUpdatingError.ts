@@ -1,4 +1,4 @@
-import { isDesktop } from "$/platform/isDesktop";
+import { isAppUpdateWaitEnabled } from "@/lib/offline/isAppUpdateWaitEnabled/isAppUpdateWaitEnabled";
 import type { Database } from "$/types/database.types";
 
 /** The table this version of the app cannot work without. */
@@ -32,8 +32,7 @@ export function isAppUpdatingError(error: unknown): boolean {
         (error.code === "42P01" &&
           error.message ===
             `relation "public.${MAIN_TABLE_NAME}" does not exist`)) &&
-      !isDesktop() &&
-      !import.meta.env.DEV
+      isAppUpdateWaitEnabled()
     );
   } catch {
     return false;
