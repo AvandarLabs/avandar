@@ -6,7 +6,6 @@ import {
   type Point,
 } from "../ledgerLayout.constants";
 import { roleMessages } from "../ProseMeasurementLedger.controls";
-import { getTextWidth } from "../useFieldType";
 import type { ProseSemanticRole } from "../ProseSemanticRoles";
 import type { FieldType } from "../useFieldType";
 import type { useCardFitHints } from "./useCardFitHints";
@@ -32,11 +31,11 @@ export function CardWords({
   role,
   text,
   box: { x, y },
-  type: { names, number, words, baseline, height },
+  type: { names, number, words, baseline, height, rooms },
   fits,
 }: Readonly<Props>): ReactNode {
   const label = {
-    ...{ x: x + FIELD_PADDING, width: getTextWidth(role) },
+    ...{ x: x + FIELD_PADDING, width: rooms[role] },
     card: "copy",
   } as const;
   const fontSize = role === "value" ? number : words;

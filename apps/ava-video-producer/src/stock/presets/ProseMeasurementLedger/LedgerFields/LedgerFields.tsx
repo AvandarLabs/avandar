@@ -57,13 +57,13 @@ export function LedgerFields({
   const strokeWidth = useCappedStroke("emphasis");
   const transfers = getTransfers(input);
   const group = getGroupTransfer(input);
-  const { height } = type;
+  const { height, columns } = type;
   return (
     <>
-      <EmptyFields {...{ frame, accent, height }} />
+      <EmptyFields {...{ frame, accent, height, columns }} />
       {frame >= group.cue ? (
         <MeasureGroup
-          {...{ height, strokeWidth }}
+          {...{ height, columns, strokeWidth }}
           stroke={accent}
           opacity={getCueProgress({
             ...{ frame, ...group },

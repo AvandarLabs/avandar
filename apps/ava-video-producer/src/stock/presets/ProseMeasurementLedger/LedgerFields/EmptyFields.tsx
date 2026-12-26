@@ -2,7 +2,7 @@ import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { COLUMNS, ROW_Y } from "../ledgerLayout.constants";
+import { type LedgerColumns, ROW_Y } from "../ledgerLayout.constants";
 import { ProseSemanticRoles } from "../ProseSemanticRoles";
 import { SetupFadeIn } from "../SetupFadeIn";
 import { MeasureGroup } from "./MeasureGroup";
@@ -13,20 +13,26 @@ export function EmptyFields({
   frame,
   accent,
   height,
-}: Readonly<{ frame: number; accent: string; height: number }>): ReactNode {
+  columns,
+}: Readonly<{
+  frame: number;
+  accent: string;
+  height: number;
+  columns: LedgerColumns;
+}>): ReactNode {
   const { corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const strokeWidth = useCappedStroke("hairline");
   const stroke = useQuietLineColor({ accent, on: "ground" });
   return (
     <SetupFadeIn frame={frame}>
-      <MeasureGroup {...{ height, stroke, strokeWidth }} />
+      <MeasureGroup {...{ height, columns, stroke, strokeWidth }} />
       {ProseSemanticRoles.values.map((role) => {
         return (
           <SteadyRect
             key={role}
             data-empty-field={role}
-            {...{ ...COLUMNS[role], height, stroke, strokeWidth }}
+            {...{ ...columns[role], height, stroke, strokeWidth }}
             y={ROW_Y}
             rx={scales.corner(corner.chip)}
             fill="none"

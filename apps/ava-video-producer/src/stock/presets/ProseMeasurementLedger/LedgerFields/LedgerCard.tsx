@@ -5,9 +5,9 @@ import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuie
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCardPose } from "../getCardPose";
 import { getFieldValue } from "../getFieldValue";
-import { COLUMNS, type Point } from "../ledgerLayout.constants";
 import { CardWords } from "./CardWords";
 import { useCardFitHints } from "./useCardFitHints";
+import type { Point } from "../ledgerLayout.constants";
 import type { Transfer } from "../ledgerSchedule";
 import type { Input } from "../ProseMeasurementLedger.schema";
 import type { ProseSemanticRole } from "../ProseSemanticRoles";
@@ -39,8 +39,9 @@ export function LedgerCard({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { text, fragmentIndex } = getFieldValue({ input, role });
-  const pose = getCardPose({ frame, role, start, transfer, motion });
-  const { width } = COLUMNS[role];
+  const column = type.columns[role];
+  const pose = getCardPose({ frame, column, start, transfer, motion });
+  const { width } = column;
   const box = { x: pose.x, y: pose.y, width, height: type.height };
   const outline = useQuietLineColor({ accent, on: "ground" });
   const fill = useCopyFill();

@@ -16,11 +16,15 @@ type Column = {
   width: number;
 };
 
+/** Where every field is. */
+export type LedgerColumns = Record<ProseSemanticRole, Column>;
+
 /**
  * The fields side by side in one row, so that every part drops from the
  * sentence into its own column and none has to pass a field below another.
+ * Words too long for them move the borders between them.
  */
-export const COLUMNS: Record<ProseSemanticRole, Column> = {
+export const USUAL_COLUMNS: LedgerColumns = {
   subject: { x: 52, width: 128 },
   qualifier: { x: 197, width: 112 },
   value: { x: 315, width: 192 },
@@ -28,6 +32,15 @@ export const COLUMNS: Record<ProseSemanticRole, Column> = {
   metric: { x: 642, width: 128 },
   period: { x: 780, width: 128 },
 };
+/** The fields from left to right. */
+export const ROW_ORDER: readonly ProseSemanticRole[] = [
+  "subject",
+  "qualifier",
+  "value",
+  "unit",
+  "metric",
+  "period",
+];
 /** The parts that only together say how much it was. */
 export const MEASURE_ROLES: readonly ProseSemanticRole[] = [
   "qualifier",

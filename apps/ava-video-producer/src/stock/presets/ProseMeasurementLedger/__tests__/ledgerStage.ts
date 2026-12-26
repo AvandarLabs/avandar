@@ -48,6 +48,19 @@ function _makePart({
   };
 }
 
+/** A sentence of only the six values, with a blank between them. */
+export function makeValuesInput(
+  values: Readonly<Record<ProseSemanticRole, string>>,
+): Input {
+  return {
+    ...DEFAULT_INPUT,
+    fragments: ProseSemanticRoles.values.map((role) => {
+      const content = values[role];
+      return _makePart({ role, text: `${content} `, content });
+    }),
+  };
+}
+
 /** Inputs by the order of the parts and by how long they are. */
 export const LEDGER_INPUTS = {
   default: DEFAULT_INPUT,
@@ -95,6 +108,15 @@ export const LEDGER_INPUTS = {
       return _makePart({ role, text: `${content}`, content });
     }),
   },
+  /** Long words in every field at once. */
+  longWords: makeValuesInput({
+    subject: "Telecommunications",
+    metric: "disproportionately",
+    qualifier: "approximately",
+    value: "1250.75",
+    unit: "kilowatt-hours",
+    period: "mid-September",
+  }),
 } satisfies Record<string, Input>;
 
 /** The names of the inputs. */

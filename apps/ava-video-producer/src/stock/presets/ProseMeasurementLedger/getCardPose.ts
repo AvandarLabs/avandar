@@ -1,8 +1,8 @@
 import { Motion } from "../../../motion";
 import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
 import {
-  COLUMNS,
   FIELD_PADDING,
+  type LedgerColumns,
   type Point,
   ROW_Y,
 } from "./ledgerLayout.constants";
@@ -24,7 +24,8 @@ export type CardPose = Point & {
 
 type GetCardPoseOptions = {
   frame: number;
-  role: ProseSemanticRole;
+  /** The field the card drops into. */
+  column: LedgerColumns[ProseSemanticRole];
   /** The left side of the word and the height the card shows at. */
   start: Point;
   transfer: Transfer;
@@ -37,12 +38,11 @@ type GetCardPoseOptions = {
  */
 export function getCardPose({
   frame,
-  role,
+  column,
   start: { x, y },
   transfer: { cue, frames },
   motion,
 }: Readonly<GetCardPoseOptions>): CardPose {
-  const column = COLUMNS[role];
   const half = Math.min(frames / 2, motion.scale(frames / 2));
   const { easing } = motion.travel;
   const [along, down] = [cue, cue + half].map((from) => {
