@@ -55,6 +55,18 @@ const CASES: ReadonlyArray<{
   { name: "a sum", rule: "sum", values: KITS, text: "10 kits" },
   { name: "a sum of zero", rule: "sum", values: [3, -3], text: "0 kits" },
   { name: "a sum below zero", rule: "sum", values: [1, -4], text: "-3 kits" },
+  {
+    name: "a sum of decimals",
+    rule: "sum",
+    values: [0.1, 0.2],
+    text: "0.3 kits",
+  },
+  {
+    name: "a sum of decimals that cancel out",
+    rule: "sum",
+    values: [100, -99.9, -0.1],
+    text: "0 kits",
+  },
   { name: "a rounded mean", rule: "mean", values: KITS, text: "≈ 3.33 kits" },
   { name: "an exact mean", rule: "mean", values: [2, 4], text: "3 kits" },
   { name: "the least value", rule: "min", values: KITS, text: "2 kits" },
