@@ -52,7 +52,10 @@ async function _writePageFixture(root: string): Promise<void> {
 }
 
 /** The Vite build that writes the fixture page into `<root>/site`. */
-function _makePageBuildConfigFromRoot(root: string): InlineConfig {
+function _makePageBuildConfig({
+  root,
+  isMinified = false,
+}: Readonly<{ root: string; isMinified?: boolean }>): InlineConfig {
   return {
     configFile: false,
     root,
@@ -62,7 +65,7 @@ function _makePageBuildConfigFromRoot(root: string): InlineConfig {
       createProductBundlePlugin({
         productDirectory: path.join(root, "product"),
         bundlesDirectory: "bundles",
-        isMinified: false,
+        isMinified,
       }),
     ],
     build: {
@@ -85,7 +88,7 @@ async function _buildPage(root: string): Promise<{
 }> {
   await _writePageFixture(root);
   const moduleCode: string[] = [];
-  const config = _makePageBuildConfigFromRoot(root);
+  const config = _makePageBuildConfig({ root });
   const result = await build({
     ...config,
     plugins: [
@@ -126,6 +129,20 @@ test("a page runs the product with the page's own React", async () => {
   }
 });
 
+test("a page runs a minified product with the page's own React", async () => {
+  const root = await createRealTempDirectory("product-plugin-minified-");
+  try {
+    await _writePageFixture(root);
+    await build(_makePageBuildConfig({ root, isMinified: true }));
+    assert.deepEqual(await _runBuiltPage(root), {
+      marker: PRODUCT_MARKER,
+      hasOneReact: true,
+    });
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
 test("the product's source never enters the Rollup module graph", async () => {
   const root = await createRealTempDirectory("product-plugin-graph-");
   try {
@@ -149,7 +166,7 @@ test("the product's source never enters the Rollup module graph", async () => {
 test("a watched page picks up an edited product", async () => {
   const root = await createRealTempDirectory("product-plugin-watch-");
   await _writePageFixture(root);
-  const config = _makePageBuildConfigFromRoot(root);
+  const config = _makePageBuildConfig({ root });
   const watcher = await build({
     ...config,
     build: { ...config.build, watch: { buildDelay: 20 } },
