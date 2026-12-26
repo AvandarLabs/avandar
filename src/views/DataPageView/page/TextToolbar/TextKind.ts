@@ -85,7 +85,11 @@ export const TextKind = {
     const { from, to } = tr.selection;
     _getSelectedLines({ doc: tr.doc, from, to }).forEach(
       ({ node, position }) => {
-        tr.setNodeMarkup(position, type, { ...node.attrs, ...attributes });
+        const $line = tr.doc.resolve(position);
+        const index = $line.index();
+        if ($line.parent.canReplaceWith(index, index + 1, type)) {
+          tr.setNodeMarkup(position, type, { ...node.attrs, ...attributes });
+        }
       },
     );
   },
