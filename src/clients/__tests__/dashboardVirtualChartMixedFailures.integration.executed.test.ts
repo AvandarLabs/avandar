@@ -283,6 +283,39 @@ describe.each(["queryable", "storage"] as const)(
   },
 );
 
+describe("staged publication rollback", () => {
+  it.each([
+    "Staged snapshot cleanup failed.",
+    "Dashboard snapshot transition changed.",
+  ])("reports the dataset choice when rollback fails: %s", async (message) => {
+    _restrictConceptDuringClaim();
+    mocks.abort.mockRejectedValueOnce(new Error(message));
+    const publication = _withWarmNative("queryable");
+    await expect(publication).rejects.toBeInstanceOf(PublishBlockedError);
+    await expect(publication).rejects.toMatchObject({
+      blockers: [
+        {
+          kind: "derived_dataset_needs_choice",
+          datasetId: root.dataset.id,
+          limitedSources: [{ datasetId: secondary.dataset.id }],
+        },
+      ],
+    });
+    expect(mocks.abort).toHaveBeenCalledOnce();
+    expect(mocks.commit).not.toHaveBeenCalled();
+    expect(mocks.notify).not.toHaveBeenCalled();
+  });
+
+  it("reports rollback failure after an upload failure", async () => {
+    mocks.uploadDataset.mockRejectedValue(new Error("storage unavailable"));
+    mocks.abort.mockRejectedValueOnce(new Error("Staged snapshot cleanup failed."));
+    await expect(_withWarmNative("queryable")).rejects.toThrow(
+      "Staged snapshot cleanup failed.",
+    );
+    expect(mocks.abort).toHaveBeenCalledOnce();
+  });
+});
+
 await vi.hoisted(async () => {
   await import("./dashboardVirtualChartCache.mocks");
 });

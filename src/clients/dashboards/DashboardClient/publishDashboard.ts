@@ -21,6 +21,7 @@ import {
   hasMatchingEffectivePlan,
   isDeepEqual,
 } from "@/clients/dashboards/DashboardClient/publishPlanComparison";
+import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
@@ -53,7 +54,6 @@ function _getPublishUpdateModel(
       : {}),
   };
 }
-
 async function _getDashboardForPublish(
   options: Readonly<{
     context: DashboardMutationContext;
@@ -73,7 +73,6 @@ async function _getDashboardForPublish(
   assertIsDefined(recoveredDashboard, { name: "dashboard" });
   return recoveredDashboard;
 }
-
 async function _validatePublishSlug(
   options: Readonly<{
     context: DashboardMutationContext;
@@ -101,7 +100,6 @@ async function _validatePublishSlug(
     );
   }
 }
-
 async function _savePublishSettingsIfProvided(
   options: Readonly<{
     context: DashboardMutationContext;
@@ -120,7 +118,6 @@ async function _savePublishSettingsIfProvided(
   });
   onSaved?.(saved);
 }
-
 async function _resolvePublishSettings({
   context,
   params,
@@ -139,7 +136,6 @@ async function _resolvePublishSettings({
   }
   return settings;
 }
-
 async function _prepareDashboardSnapshots(
   options: Readonly<{
     dashboard: Dashboard.T;
@@ -183,7 +179,6 @@ async function _prepareDashboardSnapshots(
   });
   return { prepared, mapSnapshots };
 }
-
 function _assertFreshReviewedConfig({
   dashboard,
   params,
@@ -201,7 +196,6 @@ function _assertFreshReviewedConfig({
     throw new PublishPreviewStaleError(params.dashboardId);
   }
 }
-
 async function _prepareDashboardForPublish(
   options: Readonly<{
     context: DashboardMutationContext;
@@ -245,7 +239,6 @@ async function _prepareDashboardForPublish(
     );
   return { dashboard, prepared, uploadBucket, mapSnapshots };
 }
-
 async function _stagePublishSnapshot(
   options: Readonly<
     StagePublishSnapshotOptions & {
@@ -279,16 +272,26 @@ async function _stagePublishSnapshot(
       datasetIds: options.prepared.datasetIds,
     });
   } catch (error: unknown) {
-    await abortPublishTransition({
-      context: options.context,
-      dashboard: claimedDashboard,
-      logger: options.logger,
-    });
+    try {
+      await abortPublishTransition({
+        context: options.context,
+        dashboard: claimedDashboard,
+        logger: options.logger,
+      });
+    } catch (abortError: unknown) {
+      if (!(error instanceof PublishBlockedError)) {
+        throw abortError;
+      }
+      options.logger.warn("Staged snapshot rollback failed after publication stopped", {
+        dashboardId: claimedDashboard.id,
+        snapshotRevision: claimedDashboard.snapshotTransitionRevision,
+        error: abortError,
+      });
+    }
     throw error;
   }
   return { claimedDashboard, snapshotRevision };
 }
-
 async function _getPublishOutcomeAfterError(
   options: Readonly<
     PublishCommitOptions & {
@@ -328,7 +331,6 @@ async function _getPublishOutcomeAfterError(
   }
   throw options.error;
 }
-
 async function _commitPublishTransition(
   options: Readonly<
     PublishCommitOptions & { context: DashboardMutationContext }
