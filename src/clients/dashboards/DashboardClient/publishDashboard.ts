@@ -1,4 +1,6 @@
 import { assertIsDefined } from "@avandar/utils";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import {
   prepareMapSnapshots,
   uploadMapSnapshots,
@@ -15,8 +17,6 @@ import {
   recoverTransition,
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
-import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -96,6 +96,56 @@ async function _validatePublishSlug(
   }
 }
 
+async function _savePublishSettingsIfProvided(
+  options: Readonly<{
+    context: DashboardMutationContext;
+    params: PublishDashboardParams;
+    settings: PublishSettings.T;
+  }>,
+): Promise<void> {
+  if (!options.params.publishSettings) {
+    return;
+  }
+  const { expectedUpdatedAt, onSaved } = options.params.publishSettings;
+  const saved = await options.context.savePublishSettings({
+    dashboardId: options.params.dashboardId,
+    settings: options.settings,
+    expectedUpdatedAt,
+  });
+  onSaved?.(saved);
+}
+
+async function _prepareDashboardSnapshots(
+  options: Readonly<{
+    dashboard: Dashboard.T;
+    settings: PublishSettings.T;
+    visibility: PublishDashboardParams["visibility"];
+  }>,
+): Promise<{
+  prepared: PreparedPublishSnapshot;
+  mapSnapshots: MapSnapshot[];
+}> {
+  const { dashboard, settings, visibility } = options;
+  const mapInputs = PublishSettings.hasLimits(settings)
+    ? await loadPublishMapInputs({ dashboard, visibility })
+    : undefined;
+  const prepared = await preparePublishSnapshot({
+    dashboard,
+    settings,
+    maps: mapInputs?.maps ?? [],
+  });
+  // Compiled before the claim, so a map that cannot be published stops the
+  // whole publish with nothing staged and nothing to abort.
+  const mapSnapshots = await prepareMapSnapshots({
+    dashboard,
+    visibility,
+    ...(mapInputs
+      ? { inputsByMapId: mapInputs.inputsByMapId, publishSettings: settings }
+      : {}),
+  });
+  return { prepared, mapSnapshots };
+}
+
 async function _prepareDashboardForPublish(
   options: Readonly<{
     context: DashboardMutationContext;
@@ -117,37 +167,19 @@ async function _prepareDashboardForPublish(
     dashboard,
     params: options.params,
   });
-  const { settings } = options.params.publishSettings ??
+  const { settings } =
+    options.params.publishSettings ??
     (await options.context.getPublishSettings(options.params.dashboardId));
-  const mapInputs = PublishSettings.hasLimits(settings)
-    ? await loadPublishMapInputs({
-        dashboard,
-        visibility: options.params.visibility,
-      })
-    : undefined;
-  const prepared = await preparePublishSnapshot({
+  const { prepared, mapSnapshots } = await _prepareDashboardSnapshots({
     dashboard,
     settings,
-    maps: mapInputs?.maps ?? [],
-  });
-  // Compiled before the claim, so a map that cannot be published stops the
-  // whole publish with nothing staged and nothing to abort.
-  const mapSnapshots = await prepareMapSnapshots({
-    dashboard,
     visibility: options.params.visibility,
-    ...(mapInputs
-      ? { inputsByMapId: mapInputs.inputsByMapId, publishSettings: settings }
-      : {}),
   });
-  if (options.params.publishSettings) {
-    const { expectedUpdatedAt, onSaved } = options.params.publishSettings;
-    const saved = await options.context.savePublishSettings({
-      dashboardId: options.params.dashboardId,
-      settings,
-      expectedUpdatedAt,
-    });
-    onSaved?.(saved);
-  }
+  await _savePublishSettingsIfProvided({
+    context: options.context,
+    params: options.params,
+    settings,
+  });
   const { uploadBucket } =
     DashboardSnapshotTransition.makeSnapshotTransitionPlanFromVisibility(
       options.params.visibility,

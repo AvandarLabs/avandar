@@ -51,7 +51,7 @@ function _getFilterColumnNames(
     group: StructuredQuery.FilterGroup;
     clause: "where" | "having";
   }>,
-): (string | undefined)[] {
+): Array<string | undefined> {
   const { query, group, clause } = options;
   return group.rules.flatMap((rule) => {
     if (rule.type === "group") {
@@ -62,7 +62,8 @@ function _getFilterColumnNames(
       clause,
       columnId: rule.columnId,
     });
-    const columns = clause === "where" ? query.sourceColumns : query.queryColumns;
+    const columns =
+      clause === "where" ? query.sourceColumns : query.queryColumns;
     const column = filterColumn && columns?.find(propEq("id", rule.columnId));
     return column && Model.isOfModelType(column.baseColumn, "DatasetColumn")
       ? QueryColumn.getSourceColumnName(column)

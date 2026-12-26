@@ -1,8 +1,8 @@
 import { isDefined, isPlainObject, isString, traverse } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { match } from "ts-pattern";
-import { collectDataVizNodes } from "@/clients/dashboards/findDashboardTile/findDashboardTile";
 import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads";
+import { collectDataVizNodes } from "@/clients/dashboards/findDashboardTile/findDashboardTile";
 import type {
   PublishChart,
   PublishDatasetPlan,
@@ -84,7 +84,9 @@ function _formatLiteral(value: string): string {
   return `'${value.replace(/'/gu, "''")}'`;
 }
 
-function _rowFilterToSql(filter: Readonly<PublishSliceConfig.RowFilter>): string {
+function _rowFilterToSql(
+  filter: Readonly<PublishSliceConfig.RowFilter>,
+): string {
   const columnName = quoteSqlIdentifier(filter.columnName);
   const clause = match(filter)
     .with({ kind: "enum" }, ({ values }) => {

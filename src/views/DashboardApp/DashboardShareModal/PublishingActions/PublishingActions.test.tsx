@@ -51,7 +51,8 @@ describe("PublishingActions", () => {
   it("describes the disabled action and shows its reason on keyboard focus", async () => {
     // Publishing copies the PERSISTED config to the bucket, so publishing with
     // unsaved edits would ship the previous version without saying so.
-    const reason = "You cannot publish while there are unsaved changes. Save first.";
+    const reason =
+      "You cannot publish while there are unsaved changes. Save first.";
     render(
       <PublishingActions
         actionKind="publish_public"

@@ -9,6 +9,7 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { Json } from "$/types/database.types";
 import type { ServiceClient } from "@avandar/clients";
+import type { UseQueryOptions } from "@tanstack/react-query";
 
 /** Settings and their concurrency token, for a publish or share dialog. */
 export type SavedPublishSettings = {
@@ -25,8 +26,10 @@ type Client = ServiceClient<"PublishSettingsClient"> & {
   savePublishSettings(params: SaveParams): Promise<SavedPublishSettings>;
 };
 
-type SettingsRow = { settings: Json; updated_at: string };
-function readRow(row: SettingsRow): SavedPublishSettings {
+function readRow(row: {
+  settings: Json;
+  updated_at: string;
+}): SavedPublishSettings {
   const result = PublishSettings.fromJson(row.settings);
   if (result.status === "unreadable") {
     throw new PublishSettingsUnreadableError(result.reason);
@@ -34,10 +37,12 @@ function readRow(row: SettingsRow): SavedPublishSettings {
   return { settings: result.settings, updatedAt: row.updated_at };
 }
 
-async function getPublishSettings(
-  dbClient: AvaSupabaseDBClient,
-  { dashboardId }: GetParams,
-): Promise<SavedPublishSettings> {
+async function getPublishSettings({
+  dbClient,
+  dashboardId,
+}: Readonly<
+  GetParams & { dbClient: AvaSupabaseDBClient }
+>): Promise<SavedPublishSettings> {
   const { data, error } = await dbClient
     .from("data_pages__publish_settings")
     .select("settings, updated_at")
@@ -51,10 +56,14 @@ async function getPublishSettings(
     : readRow(data);
 }
 
-async function savePublishSettings(
-  dbClient: AvaSupabaseDBClient,
-  { dashboardId, settings, expectedUpdatedAt }: SaveParams,
-): Promise<SavedPublishSettings> {
+async function savePublishSettings({
+  dbClient,
+  dashboardId,
+  settings,
+  expectedUpdatedAt,
+}: Readonly<
+  SaveParams & { dbClient: AvaSupabaseDBClient }
+>): Promise<SavedPublishSettings> {
   const table = dbClient.from("data_pages__publish_settings");
   const json = settings as Json;
   const { data, error } =
@@ -69,11 +78,14 @@ async function savePublishSettings(
           .eq("updated_at", expectedUpdatedAt)
           .select("settings, updated_at")
           .maybeSingle();
-  if (error?.code === "23505" || (!error && data === null)) {
+  if (error?.code === "23505") {
     throw new PublishSettingsConflictError(dashboardId);
   }
   if (error) {
     throw error;
+  }
+  if (data === null) {
+    throw new PublishSettingsConflictError(dashboardId);
   }
   return readRow(data);
 }
@@ -85,10 +97,10 @@ function createPublishSettingsClient() {
     const client: Client = {
       ...base,
       getPublishSettings: (params) => {
-        return getPublishSettings(dbClient, params);
+        return getPublishSettings({ ...params, dbClient });
       },
       savePublishSettings: (params) => {
-        return savePublishSettings(dbClient, params);
+        return savePublishSettings({ ...params, dbClient });
       },
     };
     const hooks = withQueryHooks(client, {
@@ -98,7 +110,9 @@ function createPublishSettingsClient() {
     return {
       ...hooks,
       useGetPublishSettings: (
-        params: Parameters<typeof hooks.useGetPublishSettings>[0],
+        params: GetParams & {
+          useQueryOptions?: Omit<UseQueryOptions, "queryFn" | "queryKey">;
+        },
       ) => {
         return hooks.useGetPublishSettings({
           ...params,

@@ -1,19 +1,20 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { PublishSettingsClient } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { DashboardPublishingModule } from "@/views/DashboardApp/DashboardShareModal/DashboardPublishingModule/DashboardPublishingModule";
 import { makeShareUrlsFromPublishTarget } from "@/views/DashboardApp/DashboardShareModal/makeShareUrlsFromPublishTarget/makeShareUrlsFromPublishTarget";
 import { makeVanitySlugFromText } from "@/views/DashboardApp/DashboardShareModal/makeVanitySlugFromText/makeVanitySlugFromText";
+import { usePrimaryPublishAction } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePrimaryPublishAction";
 import { usePublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation";
 import { useSlugValidation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/useSlugValidation";
 import { useUnpublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation";
 import { usePublishPlan } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishPlan";
-import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { GeneralAccessValue } from "@/components/permissions/ShareResourceModal/GeneralAccessModule/GeneralAccessModule";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
+import type { GeneralAccessValue } from "@/components/permissions/ShareResourceModal/GeneralAccessModule/GeneralAccessModule";
 import type { PublishActionKind } from "@/views/DashboardApp/DashboardShareModal/DashboardPublishingModule/DashboardPublishingModule";
 import type { SlugValidationState } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/useSlugValidation.types";
 import type { Dispatch, SetStateAction } from "react";
@@ -44,22 +45,6 @@ type DashboardPublishingControl = SlugValidationState & {
   onGeneralAccessChange: (value: GeneralAccessValue) => void;
   onPrimaryAction: () => void;
 };
-
-function _buildSlugUpdate({
-  normalisedSlug,
-  currentSlug,
-}: {
-  normalisedSlug: string;
-  currentSlug: string | undefined;
-}): { action: "set"; value: string } | { action: "clear" } | undefined {
-  if (normalisedSlug) {
-    return { action: "set", value: normalisedSlug };
-  }
-  if (currentSlug) {
-    return { action: "clear" };
-  }
-  return undefined;
-}
 
 type PublishingFormState = {
   currentDashboard: Dashboard.T;
@@ -182,6 +167,115 @@ function usePublishingMutations({
   };
 }
 
+type AssemblePublishingControlOptions = {
+  actionKind: PublishActionKind;
+  form: ReturnType<typeof usePublishingFormState>;
+  mutations: ReturnType<typeof usePublishingMutations>;
+  onPrimaryAction: () => void;
+  preview: PublishPlanPreview;
+  settingsState: ReturnType<typeof usePublishSettingsState>;
+  shareUrls: ReturnType<typeof makeShareUrlsFromPublishTarget>;
+  slugValidation: SlugValidationState;
+};
+
+function _assemblePublishingControl(
+  options: Readonly<AssemblePublishingControlOptions>,
+): DashboardPublishingControl {
+  const { form, mutations, preview, settingsState, slugValidation } = options;
+  return {
+    currentDashboard: form.currentDashboard,
+    targetVisibility: form.targetVisibility,
+    actionKind: options.actionKind,
+    isBusy: mutations.isBusy,
+    shareUrls: options.shareUrls,
+    slugInput: form.slugInput,
+    normalisedSlug: form.normalisedSlug,
+    publishSettings: settingsState.settings,
+    settingsStatus: settingsState.status,
+    publishPlan: preview.plan,
+    chartPublishPlan: preview.chartPlan,
+    sliceDatasets: preview.sliceDatasets,
+    isPublishPlanLoading: preview.isLoading,
+    publishPreviewIssue: preview.issue,
+    onRetryPublishPreview: preview.retry,
+    mapEditorColumnsStatus: preview.mapEditorColumnsStatus,
+    onRetryMapEditorColumns: preview.retryMapEditorColumns,
+    onSlugInputChange: form.setSlugInput,
+    onPublishSettingsChange: settingsState.setEditedSettings,
+    onGeneralAccessChange: (value) => {
+      form.setTargetVisibility(
+        DashboardPublishingModule.getTargetVisibilityFromGeneralAccessValue(
+          value,
+        ),
+      );
+    },
+    onPrimaryAction: options.onPrimaryAction,
+    ...slugValidation,
+  };
+}
+
+function useDashboardPublishDeps(
+  options: Readonly<{
+    dashboard: Dashboard.T;
+    onShareableLimitReached: () => void;
+  }>,
+) {
+  const form = usePublishingFormState(options.dashboard);
+  const { currentDashboard, targetVisibility, normalisedSlug } = form;
+  const settingsState = usePublishSettingsState(currentDashboard.id);
+  const preview = usePublishPlan({
+    dashboard: currentDashboard,
+    targetVisibility,
+    settings: settingsState.settings,
+    savedSettings: settingsState.saved?.settings,
+  });
+  const mutations = usePublishingMutations({
+    form,
+    onPublishSuccess: (params) => {
+      settingsState.setEditedSettings((edited) => {
+        return edited === params.publishSettings?.settings ? undefined : edited;
+      });
+    },
+    onShareableLimitReached: options.onShareableLimitReached,
+  });
+  const slugValidation = useSlugValidation({
+    dashboardId: currentDashboard.id,
+    normalisedSlug,
+    targetVisibility,
+  });
+  const actionKind =
+    DashboardPublishingModule.getPublishActionKindFromVisibilities({
+      visibility: currentDashboard.visibility,
+      targetVisibility,
+    });
+  return {
+    actionKind,
+    form,
+    settingsState,
+    preview,
+    mutations,
+    slugValidation,
+  };
+}
+
+function usePublishShareUrls({
+  currentDashboard,
+  targetVisibility,
+  normalisedSlug,
+}: Readonly<{
+  currentDashboard: Dashboard.T;
+  targetVisibility: Dashboard.Visibility;
+  normalisedSlug: string;
+}>): ReturnType<typeof makeShareUrlsFromPublishTarget> {
+  const workspace = useCurrentWorkspace();
+  return makeShareUrlsFromPublishTarget({
+    workspaceSlug: workspace.slug,
+    dashboardId: currentDashboard.id,
+    slug: normalisedSlug || currentDashboard.slug,
+    visibility: targetVisibility === "public" ? "public" : "workspace",
+  });
+}
+
 /**
  * Owns everything about a dashboard's publication that the share modal needs.
  *
@@ -204,127 +298,39 @@ export function useDashboardPublishingControl(
     onShareableLimitReached: () => void;
   }>,
 ): DashboardPublishingControl {
-  const workspace = useCurrentWorkspace();
-  const form = usePublishingFormState(options.dashboard);
-  const { currentDashboard, targetVisibility, normalisedSlug } = form;
-  const { saved, settings, status, setEditedSettings, onSettingsSaved } =
-    usePublishSettingsState(currentDashboard.id);
   const {
-    plan,
-    chartPlan: chartPublishPlan,
-    sliceDatasets,
-    isLoading: isPublishPlanLoading,
-    issue: publishPreviewIssue,
-    retry: onRetryPublishPreview,
-    mapEditorColumnsStatus,
-    retryMapEditorColumns: onRetryMapEditorColumns,
-  } = usePublishPlan({
-    dashboard: currentDashboard,
-    targetVisibility,
-    settings,
-    savedSettings: saved?.settings,
-  });
-  const actionKind =
-    DashboardPublishingModule.getPublishActionKindFromVisibilities({
-      visibility: currentDashboard.visibility,
-      targetVisibility,
-    });
-  const { publishDashboard, unpublishDashboard, isBusy } =
-    usePublishingMutations({
-      form,
-      onPublishSuccess: (params) => {
-        setEditedSettings((edited) => {
-          return edited === params.publishSettings?.settings ? undefined : edited;
-        });
-      },
-      onShareableLimitReached: options.onShareableLimitReached,
-    });
-  const slugValidation = useSlugValidation({
-    dashboardId: currentDashboard.id,
-    normalisedSlug,
-    targetVisibility,
-  });
-  const { hasPendingSlugCheck, isSlugRejected } = slugValidation;
-  const onPrimaryAction = useCallback(() => {
-    if (targetVisibility === "draft") {
-      if (actionKind === "unpublish") {
-        unpublishDashboard({ dashboardId: currentDashboard.id });
-      }
-      return;
-    }
-    if (
-      isBusy ||
-      isPublishPlanLoading ||
-      !saved ||
-      !settings ||
-      !plan ||
-      plan.blockers.length > 0 ||
-      (normalisedSlug && (hasPendingSlugCheck || isSlugRejected))
-    ) {
-      return;
-    }
-    const slug = _buildSlugUpdate({
-      normalisedSlug,
-      currentSlug: currentDashboard.slug,
-    });
-    publishDashboard({
-      dashboardId: currentDashboard.id,
-      visibility: targetVisibility,
-      ...(slug ? { slug } : {}),
-      publishSettings: {
-        settings,
-        expectedUpdatedAt: saved.updatedAt,
-        onSaved: onSettingsSaved,
-      },
-    });
-  }, [
+    actionKind,
+    form,
+    settingsState,
+    preview,
+    mutations,
+    slugValidation,
+  } = useDashboardPublishDeps(options);
+  const { currentDashboard, targetVisibility, normalisedSlug } = form;
+  const onPrimaryAction = usePrimaryPublishAction({
     actionKind,
     currentDashboard,
-    hasPendingSlugCheck,
-    isBusy,
-    isPublishPlanLoading,
-    isSlugRejected,
-    normalisedSlug,
-    onSettingsSaved,
-    plan,
-    publishDashboard,
-    saved,
-    settings,
-    targetVisibility,
-    unpublishDashboard,
-  ]);
-  const shareUrls = makeShareUrlsFromPublishTarget({
-    workspaceSlug: workspace.slug,
-    dashboardId: currentDashboard.id,
-    slug: normalisedSlug || currentDashboard.slug,
-    visibility: targetVisibility === "public" ? "public" : "workspace",
-  });
-  return {
-    currentDashboard,
-    targetVisibility,
-    actionKind,
-    isBusy,
-    shareUrls,
-    slugInput: form.slugInput,
-    normalisedSlug,
-    publishSettings: settings,
-    settingsStatus: status,
-    publishPlan: plan,
-    chartPublishPlan,
-    sliceDatasets,
-    isPublishPlanLoading,
-    publishPreviewIssue,
-    onRetryPublishPreview,
-    mapEditorColumnsStatus,
-    onRetryMapEditorColumns,
-    onSlugInputChange: form.setSlugInput,
-    onPublishSettingsChange: setEditedSettings,
-    onGeneralAccessChange: (value) => {
-      form.setTargetVisibility(
-        DashboardPublishingModule.getTargetVisibilityFromGeneralAccessValue(value),
-      );
-    },
-    onPrimaryAction,
     ...slugValidation,
-  };
+    isBusy: mutations.isBusy,
+    isPublishPlanLoading: preview.isLoading,
+    normalisedSlug,
+    onSettingsSaved: settingsState.onSettingsSaved,
+    plan: preview.plan,
+    publishDashboard: mutations.publishDashboard,
+    saved: settingsState.saved,
+    settings: settingsState.settings,
+    targetVisibility,
+    unpublishDashboard: mutations.unpublishDashboard,
+  });
+  const shareUrls = usePublishShareUrls(form);
+  return _assemblePublishingControl({
+    actionKind,
+    form,
+    mutations,
+    onPrimaryAction,
+    preview,
+    settingsState,
+    shareUrls,
+    slugValidation,
+  });
 }

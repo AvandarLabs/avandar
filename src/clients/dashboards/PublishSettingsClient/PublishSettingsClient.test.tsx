@@ -4,15 +4,30 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
 const { from, select, eq, insert, update, maybeSingle } = vi.hoisted(() => {
-  return { from: vi.fn(), select: vi.fn(), eq: vi.fn(), insert: vi.fn(), update: vi.fn(), maybeSingle: vi.fn() };
+  return {
+    from: vi.fn(),
+    select: vi.fn(),
+    eq: vi.fn(),
+    insert: vi.fn(),
+    update: vi.fn(),
+    maybeSingle: vi.fn(),
+  };
 });
 vi.mock("$/db/supabase/AvaSupabase", () => {
-  return { AvaSupabase: { db: () => { return { from }; } } };
+  return {
+    AvaSupabase: {
+      db: () => {
+        return { from };
+      },
+    },
+  };
 });
 
 const { PublishSettingsClient } = await import("./PublishSettingsClient");
-const { PublishSettingsConflictError } = await import("./PublishSettingsConflictError");
-const { PublishSettingsUnreadableError } = await import("./PublishSettingsUnreadableError");
+const { PublishSettingsConflictError } =
+  await import("./PublishSettingsConflictError");
+const { PublishSettingsUnreadableError } =
+  await import("./PublishSettingsUnreadableError");
 const dashboardId = "12345678-1234-1234-1234-123456789012" as Dashboard.Id;
 const settings = {
   version: 1 as const,
@@ -40,62 +55,156 @@ describe("PublishSettingsClient", () => {
   });
 
   it("keeps query data fresh and out of persistent cache", async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const { unmount } = renderHook(() => {
-      return PublishSettingsClient.useGetPublishSettings({ dashboardId, useQueryOptions: { staleTime: Infinity, gcTime: Infinity, refetchOnMount: false, meta: { persist: true, context: "share" } } });
-    }, { wrapper: ({ children }) => { return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>; } });
-    await waitFor(() => { expect(maybeSingle).toHaveBeenCalled(); });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { unmount } = renderHook(
+      () => {
+        return PublishSettingsClient.useGetPublishSettings({
+          dashboardId,
+          useQueryOptions: {
+            staleTime: Infinity,
+            gcTime: Infinity,
+            refetchOnMount: false,
+            meta: { persist: true, context: "share" },
+          },
+        });
+      },
+      {
+        wrapper: ({ children }) => {
+          return (
+            <QueryClientProvider client={queryClient}>
+              {children}
+            </QueryClientProvider>
+          );
+        },
+      },
+    );
+    await waitFor(() => {
+      expect(maybeSingle).toHaveBeenCalled();
+    });
     const query = queryClient.getQueryCache().getAll()[0];
-    expect(query.options).toMatchObject({ staleTime: 0, gcTime: 0, refetchOnMount: "always", meta: { persist: false, context: "share" } });
+    expect(query?.options).toMatchObject({
+      staleTime: 0,
+      gcTime: 0,
+      refetchOnMount: "always",
+      meta: { persist: false, context: "share" },
+    });
     unmount();
-    await waitFor(() => { expect(queryClient.getQueryCache().getAll()).toHaveLength(0); });
+    await waitFor(() => {
+      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    });
   });
 
   it("returns empty settings when no row exists", async () => {
-    await expect(PublishSettingsClient.getPublishSettings({ dashboardId })).resolves.toEqual({ settings: { version: 1, slices: {} }, updatedAt: undefined });
+    await expect(
+      PublishSettingsClient.getPublishSettings({ dashboardId }),
+    ).resolves.toEqual({
+      settings: { version: 1, slices: {} },
+      updatedAt: undefined,
+    });
     expect(from).toHaveBeenCalledWith("data_pages__publish_settings");
     expect(eq).toHaveBeenCalledWith("data_page_id", dashboardId);
   });
 
   it("returns stored settings and the exact token", async () => {
-    maybeSingle.mockResolvedValue({ data: { settings, updated_at: token }, error: null });
-    await expect(PublishSettingsClient.getPublishSettings({ dashboardId })).resolves.toEqual({ settings, updatedAt: token });
+    maybeSingle.mockResolvedValue({
+      data: { settings, updated_at: token },
+      error: null,
+    });
+    await expect(
+      PublishSettingsClient.getPublishSettings({ dashboardId }),
+    ).resolves.toEqual({ settings, updatedAt: token });
   });
 
-  it.each([[{ version: 2 }, "newer_version"], [{ version: 1 }, "invalid"]] as const)("rejects unreadable settings", async (value, reason) => {
-    maybeSingle.mockResolvedValue({ data: { settings: value, updated_at: token }, error: null });
-    await expect(PublishSettingsClient.getPublishSettings({ dashboardId })).rejects.toMatchObject({ name: "PublishSettingsUnreadableError", reason });
-    await expect(PublishSettingsClient.getPublishSettings({ dashboardId })).rejects.toBeInstanceOf(PublishSettingsUnreadableError);
+  it.each([
+    [{ version: 2 }, "newer_version"],
+    [{ version: 1 }, "invalid"],
+  ] as const)("rejects unreadable settings", async (value, reason) => {
+    maybeSingle.mockResolvedValue({
+      data: { settings: value, updated_at: token },
+      error: null,
+    });
+    await expect(
+      PublishSettingsClient.getPublishSettings({ dashboardId }),
+    ).rejects.toMatchObject({ name: "PublishSettingsUnreadableError", reason });
+    await expect(
+      PublishSettingsClient.getPublishSettings({ dashboardId }),
+    ).rejects.toBeInstanceOf(PublishSettingsUnreadableError);
   });
 
   it("inserts exact settings for the first save", async () => {
-    maybeSingle.mockResolvedValue({ data: { settings, updated_at: token }, error: null });
-    await expect(PublishSettingsClient.savePublishSettings({ dashboardId, settings, expectedUpdatedAt: undefined })).resolves.toEqual({ settings, updatedAt: token });
-    expect(insert).toHaveBeenCalledWith({ data_page_id: dashboardId, settings });
+    maybeSingle.mockResolvedValue({
+      data: { settings, updated_at: token },
+      error: null,
+    });
+    await expect(
+      PublishSettingsClient.savePublishSettings({
+        dashboardId,
+        settings,
+        expectedUpdatedAt: undefined,
+      }),
+    ).resolves.toEqual({ settings, updatedAt: token });
+    expect(insert).toHaveBeenCalledWith({
+      data_page_id: dashboardId,
+      settings,
+    });
     expect(update).not.toHaveBeenCalled();
   });
 
   it("updates only the row matching the original token", async () => {
-    maybeSingle.mockResolvedValue({ data: { settings, updated_at: token }, error: null });
-    await PublishSettingsClient.savePublishSettings({ dashboardId, settings, expectedUpdatedAt: token });
+    maybeSingle.mockResolvedValue({
+      data: { settings, updated_at: token },
+      error: null,
+    });
+    await PublishSettingsClient.savePublishSettings({
+      dashboardId,
+      settings,
+      expectedUpdatedAt: token,
+    });
     expect(update).toHaveBeenCalledWith({ settings });
-    expect(eq.mock.calls).toEqual([["data_page_id", dashboardId], ["updated_at", token]]);
+    expect(eq.mock.calls).toEqual([
+      ["data_page_id", dashboardId],
+      ["updated_at", token],
+    ]);
     expect(insert).not.toHaveBeenCalled();
   });
 
   it("reports a conflict when an update matches no row", async () => {
-    await expect(PublishSettingsClient.savePublishSettings({ dashboardId, settings, expectedUpdatedAt: token })).rejects.toBeInstanceOf(PublishSettingsConflictError);
+    await expect(
+      PublishSettingsClient.savePublishSettings({
+        dashboardId,
+        settings,
+        expectedUpdatedAt: token,
+      }),
+    ).rejects.toBeInstanceOf(PublishSettingsConflictError);
   });
 
   it("reports a conflict when an insert finds an existing row", async () => {
     maybeSingle.mockResolvedValue({ data: null, error: { code: "23505" } });
-    await expect(PublishSettingsClient.savePublishSettings({ dashboardId, settings, expectedUpdatedAt: undefined })).rejects.toBeInstanceOf(PublishSettingsConflictError);
+    await expect(
+      PublishSettingsClient.savePublishSettings({
+        dashboardId,
+        settings,
+        expectedUpdatedAt: undefined,
+      }),
+    ).rejects.toBeInstanceOf(PublishSettingsConflictError);
   });
 
-  it.each(["get", "save"])("propagates access errors on %s", async (operation) => {
-    const error = { code: "42501", message: "permission denied" };
-    maybeSingle.mockResolvedValue({ data: null, error });
-    const promise = operation === "get" ? PublishSettingsClient.getPublishSettings({ dashboardId }) : PublishSettingsClient.savePublishSettings({ dashboardId, settings, expectedUpdatedAt: token });
-    await expect(promise).rejects.toBe(error);
-  });
+  it.each(["get", "save"])(
+    "propagates access errors on %s",
+    async (operation) => {
+      const error = { code: "42501", message: "permission denied" };
+      maybeSingle.mockResolvedValue({ data: null, error });
+      const promise =
+        operation === "get"
+          ? PublishSettingsClient.getPublishSettings({ dashboardId })
+          : PublishSettingsClient.savePublishSettings({
+              dashboardId,
+              settings,
+              expectedUpdatedAt: token,
+            });
+      await expect(promise).rejects.toBe(error);
+    },
+  );
 });

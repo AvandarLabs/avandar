@@ -46,7 +46,10 @@ describe("DashboardClient.publishDashboard map snapshots", () => {
     await DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "public",
-      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+      publishSettings: {
+        settings: makePublishSettings(),
+        expectedUpdatedAt: undefined,
+      },
     });
 
     expect(prepareMapSnapshotsMock).toHaveBeenCalledWith(
@@ -76,7 +79,10 @@ describe("DashboardClient.publishDashboard map snapshots", () => {
       DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
         visibility: "public",
-        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+        publishSettings: {
+          settings: makePublishSettings(),
+          expectedUpdatedAt: undefined,
+        },
       }),
     ).rejects.toBe(publishError);
 
@@ -93,7 +99,10 @@ describe("DashboardClient.publishDashboard map snapshots", () => {
       DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
         visibility: "public",
-        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+        publishSettings: {
+          settings: makePublishSettings(),
+          expectedUpdatedAt: undefined,
+        },
       }),
     ).rejects.toThrow("upload failed");
 

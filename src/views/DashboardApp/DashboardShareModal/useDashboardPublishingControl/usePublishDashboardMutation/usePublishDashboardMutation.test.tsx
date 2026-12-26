@@ -11,8 +11,8 @@ import { i18n } from "@/i18n/i18n";
 import { notifyError } from "@/utils/notifications/notify";
 import { usePublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
 
 const { logEventMock } = vi.hoisted(() => {
@@ -215,7 +215,7 @@ describe("usePublishDashboardMutation", () => {
         mapName: "Coverage",
         cause: new Error("Internal map request details"),
       }),
-      'We couldn\'t load what the map "Coverage" needs to publish. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don\'t apply to it yet.',
+      "We couldn't load what the map \"Coverage\" needs to publish. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
     ],
     [
       new MapPublishInputError({
@@ -225,14 +225,16 @@ describe("usePublishDashboardMutation", () => {
       "A map could not be prepared for publishing. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
     ],
     [
-      new PublishBlockedError([{
-        kind: "map_shows_held_back_data",
-        datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
-        datasetName: "Cases",
-        mapName: "Coverage",
-        reason: "columns",
-        columnNames: ["county"],
-      }]),
+      new PublishBlockedError([
+        {
+          kind: "map_shows_held_back_data",
+          datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+          datasetName: "Cases",
+          mapName: "Coverage",
+          reason: "columns",
+          columnNames: ["county"],
+        },
+      ]),
       'The map "Coverage" shows county from "Cases", which you chose not to publish. Let the map use a dataset that holds only what may be public, take it off this dashboard, or change what you publish from "Cases". Please try again. The published dashboard has not changed, so your new choices don\'t apply to it yet.',
     ],
     [
@@ -244,15 +246,19 @@ describe("usePublishDashboardMutation", () => {
       "Someone else changed what this dashboard publishes, or your access changed. Close this window, open it again, and check the choices.",
     ],
     [
-      new PublishBlockedError([{
-        kind: "no_columns_selected",
-        datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
-        datasetName: "Cases",
-      }]),
+      new PublishBlockedError([
+        {
+          kind: "no_columns_selected",
+          datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+          datasetName: "Cases",
+        },
+      ]),
       'Choose at least one column to publish from "Cases".',
     ],
   ])("explains a publication failure (%s)", (error, message) => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
     renderHook(
       () => {
         return usePublishDashboardMutation({
@@ -274,22 +280,29 @@ describe("usePublishDashboardMutation", () => {
   });
 
   it("reports only the map guidance when publishing a draft", () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
     renderHook(
-      () => usePublishDashboardMutation({
-        currentDashboard: makeDashboard("draft"),
-        onPublished: vi.fn(),
-        onShareableLimitReached: vi.fn(),
-      }),
+      () => {
+        return usePublishDashboardMutation({
+          currentDashboard: makeDashboard("draft"),
+          onPublished: vi.fn(),
+          onShareableLimitReached: vi.fn(),
+        });
+      },
       { wrapper: TestWrapper },
     );
-    publishOnError?.(new MapPublishInputError({
-      mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
-    }));
+    publishOnError?.(
+      new MapPublishInputError({
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+      }),
+    );
 
     expect(notifyError).toHaveBeenCalledWith({
       title: "Could not publish dashboard",
-      message: "A map could not be prepared for publishing. Open it in Maps to check its layers.",
+      message:
+        "A map could not be prepared for publishing. Open it in Maps to check its layers.",
     });
     consoleError.mockRestore();
   });

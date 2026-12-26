@@ -9,13 +9,30 @@ type Props = {
   publishing: ReturnType<typeof useDashboardPublishingControl>;
 };
 
+function _MapColumnsError({
+  onRetry,
+}: Readonly<{ onRetry: () => void }>): ReactNode {
+  return (
+    <Group>
+      <Text size="sm" c="danger" role="alert">
+        <Trans>We couldn't load the columns for datasets used by maps.</Trans>
+      </Text>
+      <Button variant="light" size="xs" onClick={onRetry}>
+        <Trans>Try again</Trans>
+      </Button>
+    </Group>
+  );
+}
+
 /** Collapsible data-scope and map-layer preview options for publishing. */
 export function PublishingAdvancedOptions({
   publishing,
 }: Readonly<Props>): ReactNode {
   const mapColumnsFailed = publishing.mapEditorColumnsStatus === "failed";
-  const shouldShowEmptyState = !publishing.isPublishPlanLoading &&
-    publishing.mapEditorColumnsStatus !== "loading" && !mapColumnsFailed;
+  const shouldShowEmptyState =
+    !publishing.isPublishPlanLoading &&
+    publishing.mapEditorColumnsStatus !== "loading" &&
+    !mapColumnsFailed;
   return (
     <Accordion defaultValue={null} variant="separated" keepMounted={false}>
       <Accordion.Item value="advanced">
@@ -34,14 +51,7 @@ export function PublishingAdvancedOptions({
               />
             ) : null}
             {mapColumnsFailed ? (
-              <Group>
-                <Text size="sm" c="danger" role="alert">
-                  <Trans>We couldn't load the columns for datasets used by maps.</Trans>
-                </Text>
-                <Button variant="light" size="xs" onClick={publishing.onRetryMapEditorColumns}>
-                  <Trans>Try again</Trans>
-                </Button>
-              </Group>
+              <_MapColumnsError onRetry={publishing.onRetryMapEditorColumns} />
             ) : null}
             {publishing.targetVisibility === "public" ? (
               <PublishMapLayersPreview

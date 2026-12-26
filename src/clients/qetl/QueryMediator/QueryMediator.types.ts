@@ -260,7 +260,7 @@ export type RunLeasedQueryOptions = {
   signal?: AbortSignal;
   /** The caller's stated column sets, overriding inference per dataset. */
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
-  /** Requires virtual sources to execute under this query's concept assertion. */
+  /** Requires virtual sources to execute under this query's assertion. */
   assertConceptRelations?: ConceptRelationAssertion;
   /** The caller's progress callback, passed down to relation loading. */
   onRelationFetched?: RelationFetchedListener;

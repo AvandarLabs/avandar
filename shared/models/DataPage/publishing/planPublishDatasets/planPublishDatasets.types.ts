@@ -74,6 +74,7 @@ export type PublishWarning =
     })
   | (DatasetRef & { kind: "publishes_every_column" });
 
+/** Inputs needed to plan which datasets and columns a publish includes. */
 export type PlanPublishDatasetsOptions = {
   settings: PublishSettings.T;
   datasets: readonly PublishDataset[];
@@ -83,6 +84,7 @@ export type PlanPublishDatasetsOptions = {
   pageFilterColumns: readonly string[];
 };
 
+/** Planned dataset slices, blockers, and warnings for publishing a page. */
 export type PublishDatasetsPlan = {
   datasets: PublishDatasetPlan[];
   blockers: PublishBlocker[];

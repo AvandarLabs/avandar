@@ -2,12 +2,12 @@ import { omit } from "@avandar/utils";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { APIClient } from "@/clients/APIClient";
-import { PublishSettingsClient } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
 import {
   fullDeleteDashboard,
   unpublishDashboard,
 } from "@/clients/dashboards/DashboardClient/unpublishDashboard";
+import { PublishSettingsClient } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
@@ -41,12 +41,12 @@ async function _validateDashboardSlug(
   });
 }
 
-function _createDashboardMutations(
+function _createDashboardMutationContext(
   config: Readonly<DashboardMutationConfig>,
-): DashboardMutations {
+): DashboardMutationContext {
   // The reads are resolved lazily through the exported client so the mutation
   // units never have to import the client they are wired into.
-  const context: DashboardMutationContext = {
+  return {
     ...config,
     getDashboardById: async (dashboardId) => {
       return await DashboardClient.getById({ id: dashboardId });
@@ -61,6 +61,12 @@ function _createDashboardMutations(
       return await DashboardClient.validateDashboardSlug(options);
     },
   };
+}
+
+function _createDashboardMutations(
+  config: Readonly<DashboardMutationConfig>,
+): DashboardMutations {
+  const context = _createDashboardMutationContext(config);
   return {
     publishDashboard: async (
       params: Readonly<PublishDashboardParams>,

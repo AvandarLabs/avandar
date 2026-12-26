@@ -36,6 +36,8 @@ export type IQueryMediator = Module<
     getDuckDbLeaseDatasetIds?: (
       queryDependencies: readonly Dataset.Id[],
     ) => Promise<Dataset.Id[]>;
+    /** Concept spines covered while a guarded query loads virtual datasets. */
+    getDuckDbLeaseConceptIds?: QetlRunnerOptions["getDuckDbLeaseConceptIds"];
     /** Selects the ownership policy for final DuckDB reads. */
     duckDbReadMode?: "public" | "workspace";
     /** Identifies the public snapshot expected to own final read tables. */
@@ -111,6 +113,7 @@ export const QueryMediatorFactory = createModuleFactory("QueryMediator", {
   defaultState: {
     planConceptRelations: undefined,
     getDuckDbLeaseDatasetIds: undefined,
+    getDuckDbLeaseConceptIds: undefined,
     duckDbReadMode: undefined,
     publicSnapshotDuckDbOwner: undefined,
     datasetColumnSource: undefined,

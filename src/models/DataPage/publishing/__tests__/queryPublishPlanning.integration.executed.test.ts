@@ -55,7 +55,10 @@ describe("query results on publication projections", () => {
       sqlQuery: `SELECT county AS name, COUNT(*) AS n FROM "d" GROUP BY name ORDER BY 1`,
       sourceColumns: ["county", "cases", "notes"],
       publishedColumns: ["county"],
-      rows: [["Alpine", "2"], ["Kern", "1"]],
+      rows: [
+        ["Alpine", "2"],
+        ["Kern", "1"],
+      ],
     },
     {
       name: "HAVING uses a result alias when the source has no county field",
@@ -87,20 +90,28 @@ describe("query results on publication projections", () => {
     },
   ])("$name", async ({ sqlQuery, sourceColumns, publishedColumns, rows }) => {
     await withDuckDb(async (connection) => {
-      await connection.run(`CREATE TABLE "d" AS SELECT ${sourceColumns.join(", ")} FROM ${ROWS_SQL}`);
+      await connection.run(
+        `CREATE TABLE "d" AS SELECT ${sourceColumns.join(", ")} FROM ${ROWS_SQL}`,
+      );
       const fullResult = await connection.runAndReadAll(sqlQuery);
-      const fullRows = fullResult.getRows().map((row) => { return row.map(String); });
+      const fullRows = fullResult.getRows().map((row) => {
+        return row.map(String);
+      });
       expect(fullRows).toEqual(rows);
 
       const plan = planPublishDatasets({
         settings: PublishSettings.makeEmpty(),
-        datasets: [{ id: DATASET_ID, name: "Cases", availableColumns: sourceColumns }],
-        charts: [{
-          blockId: "chart-1",
-          name: "Cases by county",
-          datasetIds: [DATASET_ID],
-          reads: getQueryReads(sqlQuery),
-        }],
+        datasets: [
+          { id: DATASET_ID, name: "Cases", availableColumns: sourceColumns },
+        ],
+        charts: [
+          {
+            blockId: "chart-1",
+            name: "Cases by county",
+            datasetIds: [DATASET_ID],
+            reads: getQueryReads(sqlQuery),
+          },
+        ],
         maps: [],
         pageFilterColumns: [],
       });
@@ -110,10 +121,18 @@ describe("query results on publication projections", () => {
         throw new Error("The query must have a dataset plan.");
       }
       const projection = columns === "all" ? "*" : columns.join(", ");
-      await connection.run(`CREATE VIEW "published" AS SELECT ${projection} FROM "d"`);
-      const projectedResult = await connection.runAndReadAll(sqlQuery.replace('"d"', '"published"'));
+      await connection.run(
+        `CREATE VIEW "published" AS SELECT ${projection} FROM "d"`,
+      );
+      const projectedResult = await connection.runAndReadAll(
+        sqlQuery.replace('"d"', '"published"'),
+      );
 
-      expect(projectedResult.getRows().map((row) => { return row.map(String); })).toEqual(fullRows);
+      expect(
+        projectedResult.getRows().map((row) => {
+          return row.map(String);
+        }),
+      ).toEqual(fullRows);
       expect(columns).toEqual(publishedColumns);
       expect(plan.warnings).toEqual([]);
     });

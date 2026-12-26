@@ -9,7 +9,7 @@ export type PublishSliceDataset = {
   columns: readonly DatasetColumn.T[];
   queriedColumns: readonly string[];
   treatAsAllColumns: boolean;
-  /** This row edits restrictions for a map input without its own dataset file. */
+  /** True when editing restrictions for a map input without a dataset file. */
   isMapOnly?: boolean;
 };
 

@@ -148,6 +148,33 @@ function _toLeasedQueryOptions(
   };
 }
 
+async function _getCoordinatedLeaseIds(
+  options: Readonly<{
+    runnerOptions: QetlRunnerOptions;
+    queryOptions: RunQetlQueryOptions;
+    queryDependencies: readonly Dataset.Id[];
+    conceptRelations: readonly ConceptRelationPlan[];
+  }>,
+): Promise<string[]> {
+  const { runnerOptions, queryOptions, queryDependencies, conceptRelations } =
+    options;
+  const leaseDatasetIds = queryOptions.datasetDuckDbLease
+    ? queryDependencies
+    : ((await runnerOptions.getDuckDbLeaseDatasetIds?.(queryDependencies)) ??
+      queryDependencies);
+  // Nested virtual queries reuse this lease and may name any workspace concept.
+  const nestedConceptIds =
+    queryOptions.assertConceptRelations && !queryOptions.datasetDuckDbLease
+      ? ((await runnerOptions.getDuckDbLeaseConceptIds?.()) ?? [])
+      : [];
+  return [
+    ..._getLeaseNames({ datasetIds: leaseDatasetIds, conceptRelations }),
+    ...nestedConceptIds.map((id) => {
+      return getConceptSpineTableNameFromRef({ kind: "concept", id });
+    }),
+  ];
+}
+
 async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
   options: Readonly<{
     runnerOptions: QetlRunnerOptions;
@@ -165,24 +192,14 @@ async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
     datasetIds: namedDatasetIds,
     conceptRelations,
   });
-  const leaseDatasetIds = options.queryOptions.datasetDuckDbLease
-    ? queryDependencies
-    : ((await options.runnerOptions.getDuckDbLeaseDatasetIds?.(
-        queryDependencies,
-      )) ?? queryDependencies);
-  // Nested virtual queries reuse this lease and may name any workspace concept.
-  const nestedConceptIds =
-    options.queryOptions.assertConceptRelations &&
-    !options.queryOptions.datasetDuckDbLease
-      ? (await options.runnerOptions.getDuckDbLeaseConceptIds?.()) ?? []
-      : [];
+  const datasetIds = await _getCoordinatedLeaseIds({
+    runnerOptions: options.runnerOptions,
+    queryOptions: options.queryOptions,
+    queryDependencies,
+    conceptRelations,
+  });
   return DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-    datasetIds: [
-      ..._getLeaseNames({ datasetIds: leaseDatasetIds, conceptRelations }),
-      ...nestedConceptIds.map((id) => {
-        return getConceptSpineTableNameFromRef({ kind: "concept", id });
-      }),
-    ],
+    datasetIds,
     lease: options.queryOptions.datasetDuckDbLease,
     operation: (datasetDuckDbLease) => {
       return _runLeasedQuery<RowObject>({

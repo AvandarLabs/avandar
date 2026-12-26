@@ -50,41 +50,59 @@ describe("map publication dependencies with executed queries", () => {
     vi.clearAllMocks();
   });
 
-  function getBlockers(options: Readonly<{
-    config: AvaMapConfig.T;
-    settings: PublishSettings.T;
-    conceptAttributes?: readonly ConceptAttribute.T[];
-    datasetColumnMappings?: readonly DatasetColumnMapping.T[];
-  }>): ReturnType<typeof planPublishDatasets>["blockers"] {
+  function getBlockers(
+    options: Readonly<{
+      config: AvaMapConfig.T;
+      settings: PublishSettings.T;
+      conceptAttributes?: readonly ConceptAttribute.T[];
+      datasetColumnMappings?: readonly DatasetColumnMapping.T[];
+    }>,
+  ): ReturnType<typeof planPublishDatasets>["blockers"] {
     return planPublishDatasets({
       settings: options.settings,
       datasets: [],
       charts: [],
       pageFilterColumns: [],
-      maps: [{
-        mapId: primary.map.id,
-        name: primary.map.name!,
-        reads: getMapDatasetReads({
-          config: options.config,
-          conceptAttributes: options.conceptAttributes ?? [],
-          datasetColumnMappings: options.datasetColumnMappings ?? [],
-        }).map((read) => {
-          return {
-            ...read,
-            datasetName: datasets.find((dataset) => {
-              return dataset.id === read.datasetId;
-            })!.name,
-          };
-        }),
-      }],
+      maps: [
+        {
+          mapId: primary.map.id,
+          name: primary.map.name!,
+          reads: getMapDatasetReads({
+            config: options.config,
+            conceptAttributes: options.conceptAttributes ?? [],
+            datasetColumnMappings: options.datasetColumnMappings ?? [],
+          }).map((read) => {
+            return {
+              ...read,
+              datasetName: datasets.find((dataset) => {
+                return dataset.id === read.datasetId;
+              })!.name,
+            };
+          }),
+        },
+      ],
     }).blockers;
   }
 
-  async function executeSnapshot(options: Readonly<{
-    config: AvaMapConfig.T;
-    conceptTableName?: string;
-    filterColumnName?: string;
-  }>): Promise<Awaited<ReturnType<typeof compileMapSnapshot>>> {
+  function toNumberRows(
+    rows: ReadonlyArray<Record<string, unknown>>,
+  ): UnknownRow[] {
+    return rows.map((row): UnknownRow => {
+      return Object.fromEntries(
+        Object.entries(row).map(([name, value]) => {
+          return [name, typeof value === "bigint" ? Number(value) : value];
+        }),
+      );
+    });
+  }
+
+  async function executeSnapshot(
+    options: Readonly<{
+      config: AvaMapConfig.T;
+      conceptTableName?: string;
+      filterColumnName?: string;
+    }>,
+  ): Promise<Awaited<ReturnType<typeof compileMapSnapshot>>> {
     return withDuckDb(async (connection) => {
       await connection.run(`CREATE TABLE "${primary.dataset.id}" AS
         SELECT lat::DOUBLE AS lat, lon::DOUBLE AS lon,
@@ -96,14 +114,12 @@ describe("map publication dependencies with executed queries", () => {
         await connection.run(`CREATE VIEW "${options.conceptTableName}" AS
           SELECT flag, group_id, label FROM "${contributor.dataset.id}"`);
       }
-      runQueryMock.mockImplementation(async ({ rawSql }: { rawSql: string }) => {
-        const rows = (await connection.runAndReadAll(rawSql)).getRowObjects();
-        return createQueryResult(rows.map((row): UnknownRow => {
-          return Object.fromEntries(Object.entries(row).map(([name, value]) => {
-            return [name, typeof value === "bigint" ? Number(value) : value];
-          }));
-        }));
-      });
+      runQueryMock.mockImplementation(
+        async ({ rawSql }: { rawSql: string }) => {
+          const rows = (await connection.runAndReadAll(rawSql)).getRowObjects();
+          return createQueryResult(toNumberRows(rows));
+        },
+      );
       return compileMapSnapshot({
         mapId: primary.map.id,
         mapName: primary.map.name!,
@@ -121,57 +137,79 @@ describe("map publication dependencies with executed queries", () => {
     });
   }
 
-  describe.each(["dataset", "concept"] as const)("%s contributor", (sourceKind) => {
-    it.each(["join", "nested", "subqueryJoin"] as const)(
-      "checks the relation controlling snapshot rows through a %s",
-      async (kind) => {
-        const concept = createConceptPublicationFixture(contributor);
-        const conceptTableName = sourceKind === "concept"
-          ? `concept_${concept.layer.source.dataSource!.id}`
-          : undefined;
-        const layer = createMapLayerWithContributor({
-          layer: primary.layer,
-          tableName: conceptTableName ?? contributor.dataset.id,
-          kind,
-        });
-        const { config, issues } = MapSourceHydration.fromMetadata({
-          config: { ...primary.map.config, layers: [layer] },
-          datasetColumns,
-          conceptAttributes: concept.conceptAttributes,
-        });
-        expect(issues).toEqual([]);
-        const snapshot = await executeSnapshot({ config, conceptTableName });
-        expect(snapshot.layers[0]!.featureCollection.features.map((feature) => {
-          return feature.geometry;
-        })).toEqual([{ type: "Point", coordinates: [-73, 40] }]);
+  describe.each(["dataset", "concept"] as const)(
+    "%s contributor",
+    (sourceKind) => {
+      it.each(["join", "nested", "subqueryJoin"] as const)(
+        "checks the relation controlling snapshot rows through a %s",
+        async (kind) => {
+          const concept = createConceptPublicationFixture(contributor);
+          const conceptTableName =
+            sourceKind === "concept"
+              ? `concept_${concept.layer.source.dataSource!.id}`
+              : undefined;
+          const layer = createMapLayerWithContributor({
+            layer: primary.layer,
+            tableName: conceptTableName ?? contributor.dataset.id,
+            kind,
+          });
+          const { config, issues } = MapSourceHydration.fromMetadata({
+            config: { ...primary.map.config, layers: [layer] },
+            datasetColumns,
+            conceptAttributes: concept.conceptAttributes,
+          });
+          expect(issues).toEqual([]);
+          const snapshot = await executeSnapshot({ config, conceptTableName });
+          expect(
+            snapshot.layers[0]!.featureCollection.features.map((feature) => {
+              return feature.geometry;
+            }),
+          ).toEqual([{ type: "Point", coordinates: [-73, 40] }]);
 
-        const readOptions = {
-          config,
-          conceptAttributes: concept.conceptAttributes,
-          datasetColumnMappings: concept.datasetColumnMappings,
-        };
-        expect(getBlockers({ ...readOptions, settings: {
-          version: 1,
-          slices: { [contributor.dataset.id]: {
-            mode: "custom", columns: ["flag"], rowFilters: [],
-          } },
-        } })).toContainEqual({
-          kind: "map_shows_held_back_data",
-          mapName: primary.map.name,
-          datasetId: contributor.dataset.id,
-          datasetName: "Eligibility",
-          reason: "unknown",
-        });
-        expect(getBlockers({ ...readOptions, settings: {
-          version: 1,
-          slices: { [contributor.dataset.id]: { mode: "all_columns" } },
-        } })).toEqual([]);
-      },
-    );
-  });
+          const readOptions = {
+            config,
+            conceptAttributes: concept.conceptAttributes,
+            datasetColumnMappings: concept.datasetColumnMappings,
+          };
+          expect(
+            getBlockers({
+              ...readOptions,
+              settings: {
+                version: 1,
+                slices: {
+                  [contributor.dataset.id]: {
+                    mode: "custom",
+                    columns: ["flag"],
+                    rowFilters: [],
+                  },
+                },
+              },
+            }),
+          ).toContainEqual({
+            kind: "map_shows_held_back_data",
+            mapName: primary.map.name,
+            datasetId: contributor.dataset.id,
+            datasetName: "Eligibility",
+            reason: "unknown",
+          });
+          expect(
+            getBlockers({
+              ...readOptions,
+              settings: {
+                version: 1,
+                slices: { [contributor.dataset.id]: { mode: "all_columns" } },
+              },
+            }),
+          ).toEqual([]);
+        },
+      );
+    },
+  );
 
   it("checks a hydrated nonprojected filter that selects snapshot rows", async () => {
-    const columns = primary.datasetColumns.map(QueryColumn.makeFromDatasetColumn);
+    const columns = primary.datasetColumns.map(
+      QueryColumn.makeFromDatasetColumn,
+    );
     const layer = {
       ...primary.layer,
       popup: { columnIds: [], action: undefined },
@@ -181,12 +219,14 @@ describe("map publication dependencies with executed queries", () => {
         filters: {
           type: "group" as const,
           combinator: "AND" as const,
-          rules: [{
-            type: "rule" as const,
-            columnId: columns[2]!.id,
-            operator: "=" as const,
-            value: "Open",
-          }],
+          rules: [
+            {
+              type: "rule" as const,
+              columnId: columns[2]!.id,
+              operator: "=" as const,
+              value: "Open",
+            },
+          ],
         },
       },
     };
@@ -200,17 +240,32 @@ describe("map publication dependencies with executed queries", () => {
       conceptAttributes: [],
     });
     expect(issues).toEqual([]);
-    const snapshot = await executeSnapshot({ config, filterColumnName: "availability" });
-    expect(snapshot.layers[0]!.featureCollection.features).toHaveLength(1);
-    expect(snapshot.layers[0]!.featureCollection.features[0]!.geometry).toEqual({
-      type: "Point", coordinates: [-73, 40],
+    const snapshot = await executeSnapshot({
+      config,
+      filterColumnName: "availability",
     });
-    expect(getBlockers({ config, settings: {
-      version: 1,
-      slices: { [primary.dataset.id]: {
-        mode: "custom", columns: ["lat", "lon"], rowFilters: [],
-      } },
-    } })).toContainEqual({
+    expect(snapshot.layers[0]!.featureCollection.features).toHaveLength(1);
+    expect(snapshot.layers[0]!.featureCollection.features[0]!.geometry).toEqual(
+      {
+        type: "Point",
+        coordinates: [-73, 40],
+      },
+    );
+    expect(
+      getBlockers({
+        config,
+        settings: {
+          version: 1,
+          slices: {
+            [primary.dataset.id]: {
+              mode: "custom",
+              columns: ["lat", "lon"],
+              rowFilters: [],
+            },
+          },
+        },
+      }),
+    ).toContainEqual({
       kind: "map_shows_held_back_data",
       mapName: primary.map.name,
       datasetId: primary.dataset.id,
@@ -218,11 +273,20 @@ describe("map publication dependencies with executed queries", () => {
       reason: "columns",
       columnNames: ["availability"],
     });
-    expect(getBlockers({ config, settings: {
-      version: 1,
-      slices: { [primary.dataset.id]: {
-        mode: "custom", columns: ["lat", "lon", "availability"], rowFilters: [],
-      } },
-    } })).toEqual([]);
+    expect(
+      getBlockers({
+        config,
+        settings: {
+          version: 1,
+          slices: {
+            [primary.dataset.id]: {
+              mode: "custom",
+              columns: ["lat", "lon", "availability"],
+              rowFilters: [],
+            },
+          },
+        },
+      }),
+    ).toEqual([]);
   });
 });

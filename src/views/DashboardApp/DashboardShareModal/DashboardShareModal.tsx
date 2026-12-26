@@ -76,7 +76,10 @@ function _getPublishBlockedReason(
   const { isOffline, hasUnsavedChanges, isBlockedByLimit, publishing, copy } =
     options;
 
-  const settingsReasons: Record<PublishingControl["settingsStatus"], string | undefined> = {
+  const settingsReasons: Record<
+    PublishingControl["settingsStatus"],
+    string | undefined
+  > = {
     ready: undefined,
     loading: copy.settingsLoading,
     failed: copy.settingsFailed,
@@ -87,18 +90,25 @@ function _getPublishBlockedReason(
     isOffline ? copy.offline : undefined,
     hasUnsavedChanges ? copy.unsavedChanges : undefined,
     isPublishing ? settingsReasons[publishing.settingsStatus] : undefined,
-    isPublishing && publishing.isPublishPlanLoading ? copy.settingsLoading : undefined,
-    isPublishing && (publishing.publishPreviewIssue || publishing.publishPlan?.blockers.length)
+    isPublishing && publishing.isPublishPlanLoading
+      ? copy.settingsLoading
+      : undefined,
+    isPublishing &&
+    (publishing.publishPreviewIssue || publishing.publishPlan?.blockers.length)
       ? copy.publishBlocked
       : undefined,
-    isPublishing && publishing.publishPlan === undefined ? copy.settingsLoading : undefined,
+    isPublishing && publishing.publishPlan === undefined
+      ? copy.settingsLoading
+      : undefined,
     publishing.normalisedSlug && publishing.hasPendingSlugCheck
       ? copy.slugChecking
       : undefined,
     publishing.normalisedSlug && publishing.isSlugRejected
       ? copy.slugRejected
       : undefined,
-  ].find((reason) => reason !== undefined);
+  ].find((reason) => {
+    return reason !== undefined;
+  });
 
   const isBlockedByPlan = otherBlockedReason === undefined && isBlockedByLimit;
 

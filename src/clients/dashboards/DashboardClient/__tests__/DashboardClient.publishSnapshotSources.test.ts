@@ -176,9 +176,21 @@ async function _publishWholeDataset({
       datasets: [_makeDataset(sourceType)],
       datasetIds: [DATASET_ID],
       slices: { [DATASET_ID]: { mode: "all_columns" } },
-      plansByDataset: new Map(hasPlan ? [[DATASET_ID, {
-        datasetId: DATASET_ID, columns: "all", rowFilters: [], usedBy: [],
-      }]] : []),
+      plansByDataset: new Map(
+        hasPlan
+          ? [
+              [
+                DATASET_ID,
+                {
+                  datasetId: DATASET_ID,
+                  columns: "all",
+                  rowFilters: [],
+                  usedBy: [],
+                },
+              ],
+            ]
+          : [],
+      ),
     },
     snapshotRevision: SNAPSHOT_REVISION,
     visibility: "public",
@@ -210,7 +222,9 @@ beforeEach(() => {
 
 describe("publishing a whole-dataset (all_columns) slice", () => {
   it("requires a dataset plan before acquiring or uploading its file", async () => {
-    await expect(_publishWholeDataset({ sourceType: "csv_file", hasPlan: false })).rejects.toThrow(`publish plan for dataset ${DATASET_ID}`);
+    await expect(
+      _publishWholeDataset({ sourceType: "csv_file", hasPlan: false }),
+    ).rejects.toThrow(`publish plan for dataset ${DATASET_ID}`);
 
     expect(downloadDatasetMock).not.toHaveBeenCalled();
     expect(runQueryMock).not.toHaveBeenCalled();

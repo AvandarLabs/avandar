@@ -496,8 +496,8 @@ from
   authenticated,
   service_role;
 
-create trigger tr__dashboards__keep_publish_settings_apart before
-insert or update of config,
+create trigger tr__dashboards__keep_publish_settings_apart before insert or
+update of config,
 snapshot_revision on public.dashboards for each row
 execute function private.dashboards__keep_publish_settings_apart ();
 

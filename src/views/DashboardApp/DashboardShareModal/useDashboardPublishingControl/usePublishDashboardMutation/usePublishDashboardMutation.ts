@@ -2,11 +2,11 @@ import { useLingui } from "@lingui/react/macro";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
-import { getMapPublishErrorMessage } from "@/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { isShareableDashboardLimitError } from "@/utils/isShareableDashboardLimitError/isShareableDashboardLimitError";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
+import { getMapPublishErrorMessage } from "@/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage";
 import { makeDashboardPublishAnalyticsEventFromDashboards } from "@/views/DashboardApp/DashboardShareModal/makeDashboardPublishAnalyticsEventFromDashboards/makeDashboardPublishAnalyticsEventFromDashboards";
 import { getPublishBlockerMessages } from "@/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -20,13 +20,16 @@ function usePublishErrorMessage(
     if (error instanceof PublishSettingsConflictError) {
       return t`Someone else changed what this dashboard publishes, or your access changed. Close this window, open it again, and check the choices.`;
     }
-    const assurance = visibility === "draft"
-      ? undefined
-      : t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`;
+    const assurance =
+      visibility === "draft"
+        ? undefined
+        : t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`;
     if (error instanceof PublishBlockedError) {
-      const guidance = error.blockers.flatMap((blocker) => {
-        return getPublishBlockerMessages(blocker, i18n);
-      }).join(" ");
+      const guidance = error.blockers
+        .flatMap((blocker) => {
+          return getPublishBlockerMessages(blocker, i18n);
+        })
+        .join(" ");
       const hasMapBlocker = error.blockers.some((blocker) => {
         return blocker.kind === "map_shows_held_back_data";
       });
@@ -36,7 +39,9 @@ function usePublishErrorMessage(
     if (mapMessage !== undefined) {
       return assurance ? `${mapMessage} ${assurance}` : mapMessage;
     }
-    return assurance ?? t`Please try again. Your dashboard has not been published.`;
+    return (
+      assurance ?? t`Please try again. Your dashboard has not been published.`
+    );
   };
 }
 
@@ -72,7 +77,10 @@ function _recordDashboardPublished({
 export function usePublishDashboardMutation(
   options: Readonly<{
     currentDashboard: Dashboard.T;
-    onPublished: (updatedDashboard: Dashboard.T, params: PublishDashboardParams) => void;
+    onPublished: (
+      updatedDashboard: Dashboard.T,
+      params: PublishDashboardParams,
+    ) => void;
     /**
      * Called when the database, not the UI gate, is what refused the publish.
      * The caller owns the upgrade modal, so the hook reports the refusal
@@ -83,7 +91,9 @@ export function usePublishDashboardMutation(
 ): ReturnType<typeof DashboardClient.usePublishDashboard> {
   const { t } = useLingui();
   const { currentDashboard, onPublished, onShareableLimitReached } = options;
-  const getPublishErrorMessage = usePublishErrorMessage(currentDashboard.visibility);
+  const getPublishErrorMessage = usePublishErrorMessage(
+    currentDashboard.visibility,
+  );
 
   return DashboardClient.usePublishDashboard({
     onSuccess: (updatedDashboard, params) => {

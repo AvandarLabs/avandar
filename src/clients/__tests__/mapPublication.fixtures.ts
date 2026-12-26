@@ -22,19 +22,14 @@ type MapPublicationFixture = {
   layer: MapLayer.Standard;
 };
 
-/** A saved point map whose metadata belongs to its source and workspace. */
-export function createMapPublicationFixture(
-  options: Readonly<{
-    name?: string;
-    columnNames?: readonly [string, string, string];
-  }> = {},
-): MapPublicationFixture {
-  const dataset = {
-    ...createDataset(),
-    workspaceId: DASHBOARD.workspaceId,
-    name: options.name ?? "Clinics",
-  };
-  const datasetColumns = (options.columnNames ?? ["lat", "lon", "notes"]).map((name, columnIdx) => {
+function _makeDatasetColumns({
+  dataset,
+  columnNames,
+}: Readonly<{
+  dataset: Dataset.T;
+  columnNames: readonly [string, string, string];
+}>): DatasetColumn.T[] {
+  return columnNames.map((name, columnIdx) => {
     return Model.make("DatasetColumn", {
       id: uuid<DatasetColumn.Id>(),
       datasetId: dataset.id,
@@ -50,6 +45,44 @@ export function createMapPublicationFixture(
       description: undefined,
       columnIdx,
     });
+  });
+}
+
+function _makeMap({
+  dataset,
+  layer,
+}: Readonly<{ dataset: Dataset.T; layer: MapLayer.Standard }>): AvaMap.T {
+  return Model.make("AvaMap", {
+    id: uuid<AvaMap.Id>(),
+    name: "Clinics map",
+    workspaceId: dataset.workspaceId,
+    ownerId: dataset.ownerId,
+    ownerProfileId: dataset.ownerProfileId,
+    createdAt: dataset.createdAt,
+    updatedAt: dataset.updatedAt,
+    description: undefined,
+    isPublic: false,
+    isRestricted: false,
+    slug: undefined,
+    config: { ...AvaMapConfig.makeEmpty(), layers: [layer] },
+  });
+}
+
+/** A saved point map whose metadata belongs to its source and workspace. */
+export function createMapPublicationFixture(
+  options: Readonly<{
+    name?: string;
+    columnNames?: readonly [string, string, string];
+  }> = {},
+): MapPublicationFixture {
+  const dataset = {
+    ...createDataset(),
+    workspaceId: DASHBOARD.workspaceId,
+    name: options.name ?? "Clinics",
+  };
+  const datasetColumns = _makeDatasetColumns({
+    dataset,
+    columnNames: options.columnNames ?? ["lat", "lon", "notes"],
   });
   const [latitude, longitude] = datasetColumns.map(
     QueryColumn.makeFromDatasetColumn,
@@ -68,20 +101,7 @@ export function createMapPublicationFixture(
       longitude: longitude!.id,
     },
   };
-  const map: AvaMap.T = Model.make("AvaMap", {
-    id: uuid<AvaMap.Id>(),
-    name: "Clinics map",
-    workspaceId: dataset.workspaceId,
-    ownerId: dataset.ownerId,
-    ownerProfileId: dataset.ownerProfileId,
-    createdAt: dataset.createdAt,
-    updatedAt: dataset.updatedAt,
-    description: undefined,
-    isPublic: false,
-    isRestricted: false,
-    slug: undefined,
-    config: { ...AvaMapConfig.makeEmpty(), layers: [layer] },
-  });
+  const map = _makeMap({ dataset, layer });
   return {
     dataset,
     datasetColumns,
@@ -96,6 +116,38 @@ export function createMapPublicationFixture(
         ],
       },
     },
+  };
+}
+
+function _makeContributorJoin({
+  primaryId,
+  tableName,
+  kind,
+}: Readonly<{
+  primaryId: string;
+  tableName: string;
+  kind: "join" | "subqueryJoin";
+}>) {
+  return {
+    id: "eligible-clinics",
+    kind: "inner" as const,
+    target:
+      kind === "join"
+        ? { type: "table" as const, tableName, alias: "eligibility" }
+        : {
+            type: "subquery" as const,
+            subqueryId: `SELECT group_id FROM "${tableName}"`,
+            alias: "eligibility",
+          },
+    on: [
+      {
+        type: "equality" as const,
+        leftColumn: "lat",
+        leftTable: primaryId,
+        rightColumn: "group_id",
+        rightTable: "eligibility",
+      },
+    ],
   };
 }
 
@@ -123,54 +175,24 @@ export function createMapLayerWithContributor(
               sql: `SELECT a.* FROM "${primaryId}" a JOIN "${tableName}" b ON a.lat = b.group_id`,
             },
           }
-        : {
-            joins: [{
-              id: "eligible-clinics",
-              kind: "inner" as const,
-              target: kind === "join"
-                ? { type: "table" as const, tableName, alias: "eligibility" }
-                : {
-                    type: "subquery" as const,
-                    subqueryId: `SELECT group_id FROM "${tableName}"`,
-                    alias: "eligibility",
-                  },
-              on: [{
-                type: "equality" as const,
-                leftColumn: "lat",
-                leftTable: primaryId,
-                rightColumn: "group_id",
-                rightTable: "eligibility",
-              }],
-            }],
-          }),
+        : { joins: [_makeContributorJoin({ primaryId, tableName, kind })] }),
     },
   };
 }
 
-/** A case type whose fields use complete dataset-column mapping rows. */
-export function createConceptPublicationFixture(
-  fixture: Readonly<MapPublicationFixture>,
-): {
-  layer: MapLayer.Standard;
-  conceptAttributes: ConceptAttribute.T[];
-  datasetColumnMappings: DatasetColumnMapping.T[];
-} {
-  const { dataset, datasetColumns, layer } = fixture;
-  const concept: Concept.T = Model.make("Concept", {
-    id: uuid<Concept.Id>(),
-    workspaceId: dataset.workspaceId,
-    ownerId: dataset.ownerId,
-    name: "Clinics",
-    description: undefined,
-    createdAt: dataset.createdAt,
-    updatedAt: dataset.updatedAt,
-    allowManualCreation: true,
-    defaultStatusId: uuid<Concept.T["defaultStatusId"]>(),
-  });
-  const conceptAttributes = datasetColumns.map((column) => {
+function _makeConceptAttributes({
+  conceptId,
+  dataset,
+  datasetColumns,
+}: Readonly<{
+  conceptId: Concept.Id;
+  dataset: Dataset.T;
+  datasetColumns: readonly DatasetColumn.T[];
+}>): ConceptAttribute.T[] {
+  return datasetColumns.map((column) => {
     return Model.make("ConceptAttribute", {
       id: uuid<ConceptAttribute.Id>(),
-      conceptId: concept.id,
+      conceptId,
       workspaceId: dataset.workspaceId,
       name: column.name,
       description: undefined,
@@ -184,6 +206,37 @@ export function createConceptPublicationFixture(
       isArray: false,
       bucketGrain: undefined,
     });
+  });
+}
+
+function _makeConcept(dataset: Readonly<Dataset.T>): Concept.T {
+  return Model.make("Concept", {
+    id: uuid<Concept.Id>(),
+    workspaceId: dataset.workspaceId,
+    ownerId: dataset.ownerId,
+    name: "Clinics",
+    description: undefined,
+    createdAt: dataset.createdAt,
+    updatedAt: dataset.updatedAt,
+    allowManualCreation: true,
+    defaultStatusId: uuid<Concept.T["defaultStatusId"]>(),
+  });
+}
+
+/** A case type whose fields use complete dataset-column mapping rows. */
+export function createConceptPublicationFixture(
+  fixture: Readonly<MapPublicationFixture>,
+): {
+  layer: MapLayer.Standard;
+  conceptAttributes: ConceptAttribute.T[];
+  datasetColumnMappings: DatasetColumnMapping.T[];
+} {
+  const { dataset, datasetColumns, layer } = fixture;
+  const concept = _makeConcept(dataset);
+  const conceptAttributes = _makeConceptAttributes({
+    conceptId: concept.id,
+    dataset,
+    datasetColumns,
   });
   const [latitude, longitude] =
     QueryColumn.makeFromConceptAttributes(conceptAttributes);

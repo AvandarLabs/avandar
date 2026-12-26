@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
-import { ScrollArea, Stack } from "@mantine/core";
-import { ColumnCheckbox } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckbox";
+import { Stack } from "@mantine/core";
+import { ColumnCheckboxList } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckboxList";
 import { ColumnPickerHeader } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPickerHeader";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { PublishSliceDataset } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.types";
@@ -14,20 +14,39 @@ type Props = {
   slice: Extract<PublishSliceConfig.T, { mode: "custom" }>;
 };
 
+function _getMissingColumns({
+  dataset,
+  sliceColumns,
+}: Readonly<{
+  dataset: PublishSliceDataset;
+  sliceColumns: readonly string[];
+}>): Array<[string, string]> {
+  const availableColumnNames = new Set(
+    dataset.columns.map(({ name }) => {
+      return name.toLowerCase();
+    }),
+  );
+  return Array.from(
+    sliceColumns.reduce((missing, name) => {
+      const normalizedName = name.toLowerCase();
+      if (
+        !availableColumnNames.has(normalizedName) &&
+        !missing.has(normalizedName)
+      ) {
+        missing.set(normalizedName, name);
+      }
+      return missing;
+    }, new Map<string, string>()),
+  );
+}
+
 /** Chooses which of the dataset's columns the published slice carries. */
 export function ColumnPicker(props: Readonly<Props>): ReactNode {
-  const { dataset, queriedColumnNames, selectedColumnNames, setColumns, slice } =
-    props;
-  const availableColumnNames = new Set(dataset.columns.map(({ name }) => {
-    return name.toLowerCase();
-  }));
-  const missingColumns = new Map<string, string>();
-  for (const name of slice.columns) {
-    const normalizedName = name.toLowerCase();
-    if (!availableColumnNames.has(normalizedName) && !missingColumns.has(normalizedName)) {
-      missingColumns.set(normalizedName, name);
-    }
-  }
+  const { dataset, setColumns, slice } = props;
+  const missingColumns = _getMissingColumns({
+    dataset,
+    sliceColumns: slice.columns,
+  });
   return (
     <Stack gap={6}>
       <ColumnPickerHeader
@@ -39,37 +58,7 @@ export function ColumnPicker(props: Readonly<Props>): ReactNode {
           setColumns([...dataset.queriedColumns]);
         }}
       />
-      <ScrollArea.Autosize mah={200}>
-        <Stack gap={2}>
-          {Array.from(missingColumns, ([normalizedName, columnName]) => {
-            return (
-              <ColumnCheckbox
-                key={normalizedName}
-                columnName={columnName}
-                dataType={undefined}
-                isQueried={false}
-                isSelected
-                selectedColumns={slice.columns}
-                setColumns={setColumns}
-              />
-            );
-          })}
-          {dataset.columns.map((column) => {
-            const normalizedName = column.name.toLowerCase();
-            return (
-              <ColumnCheckbox
-                key={column.id}
-                columnName={column.name}
-                dataType={column.dataType}
-                isQueried={queriedColumnNames.has(normalizedName)}
-                isSelected={selectedColumnNames.has(normalizedName)}
-                selectedColumns={slice.columns}
-                setColumns={setColumns}
-              />
-            );
-          })}
-        </Stack>
-      </ScrollArea.Autosize>
+      <ColumnCheckboxList {...props} missingColumns={missingColumns} />
     </Stack>
   );
 }

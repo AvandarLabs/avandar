@@ -180,7 +180,9 @@ describe("createMapSnapshotFromMapId", () => {
   });
 
   it("identifies an unreadable map by error type", async () => {
-    getMapByIdMock.mockRejectedValueOnce(new Error("Internal map query details"));
+    getMapByIdMock.mockRejectedValueOnce(
+      new Error("Internal map query details"),
+    );
 
     await expect(
       createMapSnapshotFromMapId({ mapId: MAP.id, workspaceId: WORKSPACE_ID }),

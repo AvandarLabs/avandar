@@ -12,11 +12,13 @@ type Props = {
   onChange: (updatedSlice: PublishSliceConfig.T) => void;
 };
 
-/** Accordion item configuring the published data slice for one dataset. */
-export function PublishSliceDatasetAccordionItem(
-  props: Readonly<Props>,
-): ReactNode {
-  const { dataset, slice, onChange } = props;
+function _SliceBadge({
+  dataset,
+  slice,
+}: Readonly<{
+  dataset: PublishSliceDataset;
+  slice: PublishSliceConfig.T;
+}>): ReactNode {
   const isCustom = slice.mode === "custom";
   const defaultIncludesAllColumns =
     dataset.treatAsAllColumns ||
@@ -25,6 +27,33 @@ export function PublishSliceDatasetAccordionItem(
   const allColumns =
     slice.mode === "all_columns" ||
     (slice.mode === "queried" && defaultIncludesAllColumns);
+  const color = isCustom
+    ? "blue"
+    : dataset.isMapOnly
+      ? "neutral"
+      : allColumns
+        ? "yellow"
+        : "teal";
+  return (
+    <Badge size="xs" variant="light" color={color}>
+      {isCustom ? (
+        <Trans>Custom</Trans>
+      ) : dataset.isMapOnly ? (
+        <Trans>Maps</Trans>
+      ) : allColumns ? (
+        <Trans>All columns</Trans>
+      ) : (
+        <Trans>Narrowest</Trans>
+      )}
+    </Badge>
+  );
+}
+
+/** Accordion item configuring the published data slice for one dataset. */
+export function PublishSliceDatasetAccordionItem(
+  props: Readonly<Props>,
+): ReactNode {
+  const { dataset, slice, onChange } = props;
   return (
     <Accordion.Item value={dataset.id}>
       <Accordion.Control icon={<IconDatabase size={16} />}>
@@ -32,21 +61,7 @@ export function PublishSliceDatasetAccordionItem(
           <Text fw={500} size="sm">
             {dataset.name}
           </Text>
-          <Badge
-            size="xs"
-            variant="light"
-            color={isCustom ? "blue" : dataset.isMapOnly ? "neutral" : allColumns ? "yellow" : "teal"}
-          >
-            {isCustom ? (
-              <Trans>Custom</Trans>
-            ) : dataset.isMapOnly ? (
-              <Trans>Maps</Trans>
-            ) : allColumns ? (
-              <Trans>All columns</Trans>
-            ) : (
-              <Trans>Narrowest</Trans>
-            )}
-          </Badge>
+          <_SliceBadge dataset={dataset} slice={slice} />
         </Group>
       </Accordion.Control>
       <Accordion.Panel>

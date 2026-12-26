@@ -48,7 +48,11 @@ export function ColumnCheckbox({
         const otherColumns = selectedColumns.filter((name) => {
           return name.toLowerCase() !== normalizedName;
         });
-        setColumns(event.currentTarget.checked ? [...otherColumns, columnName] : otherColumns);
+        setColumns(
+          event.currentTarget.checked
+            ? [...otherColumns, columnName]
+            : otherColumns,
+        );
       }}
     />
   );

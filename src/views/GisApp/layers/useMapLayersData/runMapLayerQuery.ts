@@ -15,8 +15,8 @@ import type {
   MapOverlay,
   SpatialFilterCompileOptions,
 } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
-import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 import type { ConceptRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 
 /** Everything a layer query reads besides the layer itself. */
 export type MapLayerQueryContext = {

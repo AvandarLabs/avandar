@@ -25,12 +25,16 @@ export function CustomSliceEditor({
       return { name: column.name, type: column.dataType };
     },
   );
-  const selectedColumnNames = new Set(slice.columns.map((name) => {
-    return name.toLowerCase();
-  }));
-  const queriedColumnNames = new Set(dataset.queriedColumns.map((name) => {
-    return name.toLowerCase();
-  }));
+  const selectedColumnNames = new Set(
+    slice.columns.map((name) => {
+      return name.toLowerCase();
+    }),
+  );
+  const queriedColumnNames = new Set(
+    dataset.queriedColumns.map((name) => {
+      return name.toLowerCase();
+    }),
+  );
   const setColumns = (columns: readonly string[]): void => {
     onChange({ ...slice, columns: [...columns] });
   };

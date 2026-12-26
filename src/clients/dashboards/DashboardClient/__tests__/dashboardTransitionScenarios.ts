@@ -34,8 +34,8 @@ import {
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
 /** Provides publish choices for the transition scenarios. */
 export function makePublishSettings(): PublishSettings.T {
@@ -43,14 +43,20 @@ export function makePublishSettings(): PublishSettings.T {
     version: 1,
     slices: makeObjectFromEntries(
       DATASET_IDS.map((datasetId, datasetIndex) => {
-        return [datasetId, { mode: datasetIndex === 1 ? "queried" : "all_columns" }];
+        return [
+          datasetId,
+          { mode: datasetIndex === 1 ? "queried" : "all_columns" },
+        ];
       }),
     ),
   };
 }
 
 /** Provides a query-facing catalog column for publication scenarios. */
-export function makePublishColumn(datasetId: Dataset.Id, name: string): DatasetColumn.T {
+export function makePublishColumn(
+  datasetId: Dataset.Id,
+  name: string,
+): DatasetColumn.T {
   return Model.make("DatasetColumn", {
     columnIdx: 0,
     createdAt: "2026-08-14T00:00:00.000Z",
@@ -104,6 +110,23 @@ export function makePersistedDashboard(): Dashboard.T {
   };
 }
 
+function _resetPersistedVisibilityState(): void {
+  Object.assign(persistedVisibilityState, {
+    current: "draft",
+    isDashboardDeleted: false,
+    pending: undefined,
+    snapshotRevision: undefined,
+    pendingSnapshotRevision: undefined,
+    shouldUpdateSnapshotRevision: false,
+    snapshotTransitionKind: undefined,
+    snapshotTransitionPriorRevision: undefined,
+    snapshotTransitionPriorVisibility: undefined,
+    snapshotTransitionRevision: undefined,
+    snapshotTransitionTargetVisibility: undefined,
+    updatedAt: DASHBOARD.updatedAt,
+  });
+}
+
 function _resetTransitionMocks(): void {
   vi.clearAllMocks();
   [
@@ -122,35 +145,30 @@ function _resetTransitionMocks(): void {
     return mock.mockReset();
   });
   operationLog.length = 0;
-  persistedSettingsState.current = { settings: makePublishSettings(), updatedAt: undefined };
+  persistedSettingsState.current = {
+    settings: makePublishSettings(),
+    updatedAt: undefined,
+  };
   getPublishSettingsMock.mockImplementation(async () => {
     return persistedSettingsState.current;
   });
   savePublishSettingsMock.mockImplementation(async ({ settings }) => {
     operationLog.push("saveSettings");
-    persistedSettingsState.current = { settings, updatedAt: "2026-08-14T00:00:02.000Z" };
+    persistedSettingsState.current = {
+      settings,
+      updatedAt: "2026-08-14T00:00:02.000Z",
+    };
     return persistedSettingsState.current;
   });
   loadPublishMapsMock.mockResolvedValue([]);
-  getDatasetColumnsMock.mockResolvedValue(DATASET_IDS.flatMap((datasetId) => {
-    return ["county", "cases", "onset"].map((name) => {
-      return makePublishColumn(datasetId, name);
-    });
-  }));
-  Object.assign(persistedVisibilityState, {
-    current: "draft",
-    isDashboardDeleted: false,
-    pending: undefined,
-    snapshotRevision: undefined,
-    pendingSnapshotRevision: undefined,
-    shouldUpdateSnapshotRevision: false,
-    snapshotTransitionKind: undefined,
-    snapshotTransitionPriorRevision: undefined,
-    snapshotTransitionPriorVisibility: undefined,
-    snapshotTransitionRevision: undefined,
-    snapshotTransitionTargetVisibility: undefined,
-    updatedAt: DASHBOARD.updatedAt,
-  });
+  getDatasetColumnsMock.mockResolvedValue(
+    DATASET_IDS.flatMap((datasetId) => {
+      return ["county", "cases", "onset"].map((name) => {
+        return makePublishColumn(datasetId, name);
+      });
+    }),
+  );
+  _resetPersistedVisibilityState();
 }
 
 function _configureDatabaseMocks(): void {

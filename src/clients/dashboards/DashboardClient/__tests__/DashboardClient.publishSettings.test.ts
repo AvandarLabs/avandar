@@ -1,5 +1,9 @@
 /** Publish settings validation, persistence, and snapshot ordering. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
+import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
+const { WorkspaceQuerySession } =
+  await import("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession");
 import {
   DashboardClient,
   dbThrowOnErrorMock,
@@ -29,9 +33,6 @@ import {
   makePublishSettings,
   setUpDashboardTransitionMocks,
 } from "./dashboardTransitionScenarios";
-import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
-import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
-import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 
@@ -43,7 +44,9 @@ const SETTINGS: PublishSettings.T = {
     [DATASET_ID]: {
       mode: "custom",
       columns: ["county", "cases"],
-      rowFilters: [{ kind: "range_date", columnName: "onset", start: "2026-01-01" }],
+      rowFilters: [
+        { kind: "range_date", columnName: "onset", start: "2026-01-01" },
+      ],
     },
   },
 };
@@ -62,56 +65,106 @@ describe("DashboardClient publish settings", () => {
       operationLog.push("prepareMaps");
       return [];
     });
-    const onSaved = vi.fn(() => { operationLog.push("onSaved"); });
+    const onSaved = vi.fn(() => {
+      operationLog.push("onSaved");
+    });
 
     await DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "public",
-      publishSettings: { settings: SETTINGS, expectedUpdatedAt: "2026-01-01T00:00:00Z", onSaved },
+      publishSettings: {
+        settings: SETTINGS,
+        expectedUpdatedAt: "2026-01-01T00:00:00Z",
+        onSaved,
+      },
     });
 
     expect(operationLog).toEqual([
-      "validate", "readMaps", "prepareMaps", "saveSettings", "onSaved", "update:undefined",
-      ...DATASET_IDS.map(() => { return "upload:published"; }),
-      "reconcile:published", "update:public",
+      "validate",
+      "readMaps",
+      "prepareMaps",
+      "saveSettings",
+      "onSaved",
+      "update:undefined",
+      ...DATASET_IDS.map(() => {
+        return "upload:published";
+      }),
+      "reconcile:published",
+      "update:public",
     ]);
     expect(savePublishSettingsMock).toHaveBeenCalledWith({
-      dashboardId: DASHBOARD_ID, settings: SETTINGS, expectedUpdatedAt: "2026-01-01T00:00:00Z",
+      dashboardId: DASHBOARD_ID,
+      settings: SETTINGS,
+      expectedUpdatedAt: "2026-01-01T00:00:00Z",
     });
-    expect(onSaved).toHaveBeenCalledExactlyOnceWith({ settings: SETTINGS, updatedAt: "2026-08-14T00:00:02.000Z" });
+    expect(onSaved).toHaveBeenCalledExactlyOnceWith({
+      settings: SETTINGS,
+      updatedAt: "2026-08-14T00:00:02.000Z",
+    });
     expect(getPublishSettingsMock).not.toHaveBeenCalled();
-    dbUpdateMock.mock.calls.forEach(([update]) => { expect(update).not.toHaveProperty("config"); });
-  });
-
-  it.each(["draft", "public"] as const)("uses stored columns and row filters when publishing from %s", async (visibility) => {
-    persistedVisibilityState.current = visibility;
-    persistedVisibilityState.snapshotRevision = visibility === "public" ? PREVIOUS_REVISION : undefined;
-    persistedSettingsState.current = { settings: SETTINGS, updatedAt: "2026-01-01T00:00:00Z" };
-    getDatasetsMock.mockResolvedValue(DATASET_IDS.map(makeCsvDataset));
-
-    await DashboardClient.publishDashboard({ dashboardId: DASHBOARD_ID, visibility: "public" });
-
-    expect(getPublishSettingsMock).toHaveBeenCalledExactlyOnceWith({ dashboardId: DASHBOARD_ID });
-    expect(WorkspaceQuerySession.runQuery).toHaveBeenCalledExactlyOnceWith({
-      rawSql: `SELECT "county", "cases" FROM (SELECT * FROM "${DATASET_ID}") AS _ava_slice WHERE ("onset" >= '2026-01-01')`,
-      workspaceId: WORKSPACE_ID,
-      returnType: "parquet",
+    dbUpdateMock.mock.calls.forEach(([update]) => {
+      expect(update).not.toHaveProperty("config");
     });
-    expect(savePublishSettingsMock).not.toHaveBeenCalled();
-    expect(persistedVisibilityState.snapshotRevision).toBe(SNAPSHOT_REVISION);
   });
+
+  it.each(["draft", "public"] as const)(
+    "uses stored columns and row filters when publishing from %s",
+    async (visibility) => {
+      persistedVisibilityState.current = visibility;
+      persistedVisibilityState.snapshotRevision =
+        visibility === "public" ? PREVIOUS_REVISION : undefined;
+      persistedSettingsState.current = {
+        settings: SETTINGS,
+        updatedAt: "2026-01-01T00:00:00Z",
+      };
+      getDatasetsMock.mockResolvedValue(DATASET_IDS.map(makeCsvDataset));
+
+      await DashboardClient.publishDashboard({
+        dashboardId: DASHBOARD_ID,
+        visibility: "public",
+      });
+
+      expect(getPublishSettingsMock).toHaveBeenCalledExactlyOnceWith({
+        dashboardId: DASHBOARD_ID,
+      });
+      expect(WorkspaceQuerySession.runQuery).toHaveBeenCalledExactlyOnceWith({
+        rawSql: `SELECT "county", "cases" FROM (SELECT * FROM "${DATASET_ID}") AS _ava_slice WHERE ("onset" >= '2026-01-01')`,
+        workspaceId: WORKSPACE_ID,
+        returnType: "parquet",
+      });
+      expect(savePublishSettingsMock).not.toHaveBeenCalled();
+      expect(persistedVisibilityState.snapshotRevision).toBe(SNAPSHOT_REVISION);
+    },
+  );
 
   it("reports a missing restricted column before saving, claiming, or uploading", async () => {
     const settings: PublishSettings.T = {
-      version: 1, slices: { [DATASET_ID]: { mode: "custom", columns: ["unavailable"], rowFilters: [] } },
+      version: 1,
+      slices: {
+        [DATASET_ID]: {
+          mode: "custom",
+          columns: ["unavailable"],
+          rowFilters: [],
+        },
+      },
     };
 
-    await expect(DashboardClient.publishDashboard({
-      dashboardId: DASHBOARD_ID, visibility: "public",
-      publishSettings: { settings, expectedUpdatedAt: undefined },
-    })).rejects.toMatchObject({
+    await expect(
+      DashboardClient.publishDashboard({
+        dashboardId: DASHBOARD_ID,
+        visibility: "public",
+        publishSettings: { settings, expectedUpdatedAt: undefined },
+      }),
+    ).rejects.toMatchObject({
       name: "PublishBlockedError",
-      blockers: [{ kind: "missing_columns", datasetId: DATASET_ID, datasetName: `Dataset ${DATASET_ID}`, columnNames: ["unavailable"] }],
+      blockers: [
+        {
+          kind: "missing_columns",
+          datasetId: DATASET_ID,
+          datasetName: `Dataset ${DATASET_ID}`,
+          columnNames: ["unavailable"],
+        },
+      ],
     });
 
     expect(savePublishSettingsMock).not.toHaveBeenCalled();
@@ -122,21 +175,50 @@ describe("DashboardClient publish settings", () => {
   });
 
   it("reports a public map reading a held-back column before writing", async () => {
-    loadPublishMapsMock.mockResolvedValueOnce([{
-      mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
-      name: "Coverage",
-      reads: [{ datasetId: DATASET_ID, datasetName: "Cases", columnNames: ["onset"] }],
-    }]);
-
-    await expect(DashboardClient.publishDashboard({
-      dashboardId: DASHBOARD_ID, visibility: "public",
-      publishSettings: {
-        settings: { version: 1, slices: { [DATASET_ID]: { mode: "custom", columns: ["county"], rowFilters: [] } } },
-        expectedUpdatedAt: undefined,
+    loadPublishMapsMock.mockResolvedValueOnce([
+      {
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+        name: "Coverage",
+        reads: [
+          {
+            datasetId: DATASET_ID,
+            datasetName: "Cases",
+            columnNames: ["onset"],
+          },
+        ],
       },
-    })).rejects.toMatchObject({
+    ]);
+
+    await expect(
+      DashboardClient.publishDashboard({
+        dashboardId: DASHBOARD_ID,
+        visibility: "public",
+        publishSettings: {
+          settings: {
+            version: 1,
+            slices: {
+              [DATASET_ID]: {
+                mode: "custom",
+                columns: ["county"],
+                rowFilters: [],
+              },
+            },
+          },
+          expectedUpdatedAt: undefined,
+        },
+      }),
+    ).rejects.toMatchObject({
       name: "PublishBlockedError",
-      blockers: [{ kind: "map_shows_held_back_data", datasetId: DATASET_ID, datasetName: "Cases", mapName: "Coverage", reason: "columns", columnNames: ["onset"] }],
+      blockers: [
+        {
+          kind: "map_shows_held_back_data",
+          datasetId: DATASET_ID,
+          datasetName: "Cases",
+          mapName: "Coverage",
+          reason: "columns",
+          columnNames: ["onset"],
+        },
+      ],
     });
 
     expect(savePublishSettingsMock).not.toHaveBeenCalled();
@@ -146,19 +228,28 @@ describe("DashboardClient publish settings", () => {
 
   it("publishes limited datasets to the workspace with no public map dependencies", async () => {
     await DashboardClient.publishDashboard({
-      dashboardId: DASHBOARD_ID, visibility: "workspace",
+      dashboardId: DASHBOARD_ID,
+      visibility: "workspace",
       publishSettings: { settings: SETTINGS, expectedUpdatedAt: undefined },
     });
 
-    expect(loadPublishMapsMock).toHaveBeenCalledWith(expect.objectContaining({ visibility: "workspace" }));
+    expect(loadPublishMapsMock).toHaveBeenCalledWith(
+      expect.objectContaining({ visibility: "workspace" }),
+    );
     expect(persistedVisibilityState.current).toBe("workspace");
-    expect(uploadDatasetMock).toHaveBeenCalledWith(expect.objectContaining({ bucket: "published-private" }));
+    expect(uploadDatasetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ bucket: "published-private" }),
+    );
   });
 
   it("does not read map dependencies without custom limits", async () => {
     await DashboardClient.publishDashboard({
-      dashboardId: DASHBOARD_ID, visibility: "public",
-      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+      dashboardId: DASHBOARD_ID,
+      visibility: "public",
+      publishSettings: {
+        settings: makePublishSettings(),
+        expectedUpdatedAt: undefined,
+      },
     });
 
     expect(loadPublishMapsMock).not.toHaveBeenCalled();
@@ -170,40 +261,73 @@ describe("DashboardClient publish settings", () => {
     savePublishSettingsMock.mockRejectedValueOnce(error);
     const onSaved = vi.fn();
 
-    await expect(DashboardClient.publishDashboard({
-      dashboardId: DASHBOARD_ID, visibility: "public",
-      publishSettings: { settings: SETTINGS, expectedUpdatedAt: "stale", onSaved },
-    })).rejects.toBe(error);
+    await expect(
+      DashboardClient.publishDashboard({
+        dashboardId: DASHBOARD_ID,
+        visibility: "public",
+        publishSettings: {
+          settings: SETTINGS,
+          expectedUpdatedAt: "stale",
+          onSaved,
+        },
+      }),
+    ).rejects.toBe(error);
 
     expect(onSaved).not.toHaveBeenCalled();
     expect(dbUpdateMock).not.toHaveBeenCalled();
     expect(uploadDatasetMock).not.toHaveBeenCalled();
-    expect(persistedSettingsState.current.settings).toEqual(makePublishSettings());
+    expect(persistedSettingsState.current.settings).toEqual(
+      makePublishSettings(),
+    );
   });
 
-  it.each(["newer_version", "invalid"] as const)("stops before the claim when stored settings are %s", async (reason) => {
-    const error = new PublishSettingsUnreadableError(reason);
-    getPublishSettingsMock.mockRejectedValueOnce(error);
+  it.each(["newer_version", "invalid"] as const)(
+    "stops before the claim when stored settings are %s",
+    async (reason) => {
+      const error = new PublishSettingsUnreadableError(reason);
+      getPublishSettingsMock.mockRejectedValueOnce(error);
 
-    await expect(DashboardClient.publishDashboard({ dashboardId: DASHBOARD_ID, visibility: "public" })).rejects.toBe(error);
+      await expect(
+        DashboardClient.publishDashboard({
+          dashboardId: DASHBOARD_ID,
+          visibility: "public",
+        }),
+      ).rejects.toBe(error);
 
-    expect(savePublishSettingsMock).not.toHaveBeenCalled();
-    expect(dbUpdateMock).not.toHaveBeenCalled();
-    expect(uploadDatasetMock).not.toHaveBeenCalled();
-  });
+      expect(savePublishSettingsMock).not.toHaveBeenCalled();
+      expect(dbUpdateMock).not.toHaveBeenCalled();
+      expect(uploadDatasetMock).not.toHaveBeenCalled();
+    },
+  );
 
-  it.each(["settings", "datasets", "columns", "maps"] as const)("stops before the claim when the %s lookup fails", async (lookup) => {
-    const error = new Error("Lookup unavailable");
-    const mocks = { settings: getPublishSettingsMock, datasets: getDatasetsMock, columns: getDatasetColumnsMock, maps: loadPublishMapsMock };
-    persistedSettingsState.current = { settings: SETTINGS, updatedAt: undefined };
-    mocks[lookup].mockRejectedValueOnce(error);
+  it.each(["settings", "datasets", "columns", "maps"] as const)(
+    "stops before the claim when the %s lookup fails",
+    async (lookup) => {
+      const error = new Error("Lookup unavailable");
+      const mocks = {
+        settings: getPublishSettingsMock,
+        datasets: getDatasetsMock,
+        columns: getDatasetColumnsMock,
+        maps: loadPublishMapsMock,
+      };
+      persistedSettingsState.current = {
+        settings: SETTINGS,
+        updatedAt: undefined,
+      };
+      mocks[lookup].mockRejectedValueOnce(error);
 
-    await expect(DashboardClient.publishDashboard({ dashboardId: DASHBOARD_ID, visibility: "public" })).rejects.toBe(error);
+      await expect(
+        DashboardClient.publishDashboard({
+          dashboardId: DASHBOARD_ID,
+          visibility: "public",
+        }),
+      ).rejects.toBe(error);
 
-    expect(savePublishSettingsMock).not.toHaveBeenCalled();
-    expect(dbUpdateMock).not.toHaveBeenCalled();
-    expect(uploadDatasetMock).not.toHaveBeenCalled();
-  });
+      expect(savePublishSettingsMock).not.toHaveBeenCalled();
+      expect(dbUpdateMock).not.toHaveBeenCalled();
+      expect(uploadDatasetMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("returns the saved version before an upload failure while retaining the prior publication", async () => {
     persistedVisibilityState.current = "public";
@@ -211,28 +335,54 @@ describe("DashboardClient publish settings", () => {
     uploadDatasetMock.mockRejectedValueOnce(new Error("Upload unavailable"));
     const onSaved = vi.fn();
 
-    await expect(DashboardClient.publishDashboard({
-      dashboardId: DASHBOARD_ID, visibility: "public",
-      publishSettings: { settings: SETTINGS, expectedUpdatedAt: undefined, onSaved },
-    })).rejects.toThrow("Upload unavailable");
+    await expect(
+      DashboardClient.publishDashboard({
+        dashboardId: DASHBOARD_ID,
+        visibility: "public",
+        publishSettings: {
+          settings: SETTINGS,
+          expectedUpdatedAt: undefined,
+          onSaved,
+        },
+      }),
+    ).rejects.toThrow("Upload unavailable");
 
-    expect(onSaved).toHaveBeenCalledExactlyOnceWith({ settings: SETTINGS, updatedAt: "2026-08-14T00:00:02.000Z" });
-    expect(onSaved.mock.invocationCallOrder[0]).toBeLessThan(uploadDatasetMock.mock.invocationCallOrder[0] ?? 0);
-    expect(persistedSettingsState.current).toEqual({ settings: SETTINGS, updatedAt: "2026-08-14T00:00:02.000Z" });
+    expect(onSaved).toHaveBeenCalledExactlyOnceWith({
+      settings: SETTINGS,
+      updatedAt: "2026-08-14T00:00:02.000Z",
+    });
+    expect(onSaved.mock.invocationCallOrder[0]).toBeLessThan(
+      uploadDatasetMock.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(persistedSettingsState.current).toEqual({
+      settings: SETTINGS,
+      updatedAt: "2026-08-14T00:00:02.000Z",
+    });
     expect(persistedVisibilityState.current).toBe("public");
     expect(persistedVisibilityState.snapshotRevision).toBe(PREVIOUS_REVISION);
     expect(persistedVisibilityState.snapshotTransitionKind).toBeUndefined();
-    expect(deleteSnapshotGenerationMock).toHaveBeenCalledExactlyOnceWith({ bucket: "published", dashboardId: DASHBOARD_ID, snapshotRevision: SNAPSHOT_REVISION });
+    expect(deleteSnapshotGenerationMock).toHaveBeenCalledExactlyOnceWith({
+      bucket: "published",
+      dashboardId: DASHBOARD_ID,
+      snapshotRevision: SNAPSHOT_REVISION,
+    });
   });
 
   it("retains saved settings when another publisher owns the claim", async () => {
     dbThrowOnErrorMock.mockResolvedValueOnce({ data: [] });
     const onSaved = vi.fn();
 
-    await expect(DashboardClient.publishDashboard({
-      dashboardId: DASHBOARD_ID, visibility: "public",
-      publishSettings: { settings: SETTINGS, expectedUpdatedAt: undefined, onSaved },
-    })).rejects.toThrow("transition could start");
+    await expect(
+      DashboardClient.publishDashboard({
+        dashboardId: DASHBOARD_ID,
+        visibility: "public",
+        publishSettings: {
+          settings: SETTINGS,
+          expectedUpdatedAt: undefined,
+          onSaved,
+        },
+      }),
+    ).rejects.toThrow("transition could start");
 
     expect(onSaved).toHaveBeenCalledOnce();
     expect(persistedSettingsState.current.settings).toEqual(SETTINGS);

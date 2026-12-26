@@ -40,28 +40,40 @@ function _getSliceFromMode(
   };
 }
 
+function useSliceModeCopy(isMapOnly: boolean | undefined) {
+  const { t } = useLingui();
+  return {
+    descriptions: {
+      queried: isMapOnly
+        ? undefined
+        : t`Publish only the columns your dashboard reads. Narrowest, most private.`,
+      all_columns: isMapOnly
+        ? undefined
+        : t`Publish every column, all rows. Maximum flexibility for viewers, maximum exposure.`,
+      custom: t`Pick columns and add row constraints (enum, number range, date range).`,
+    },
+    labels: {
+      queried: isMapOnly ? t`Default` : t`Only what's queried (recommended)`,
+      custom: t`Custom selection`,
+      all_columns: t`Whole dataset`,
+    } satisfies Record<PublishSliceConfig.T["mode"], string>,
+  };
+}
+
 /** Selects and configures a dataset's publication mode. */
 export function SliceModeEditor({
   dataset,
   slice,
   onChange,
 }: Readonly<Props>): ReactNode {
-  const { t } = useLingui();
-  const descriptions = {
-    queried: dataset.isMapOnly ? undefined : t`Publish only the columns your dashboard reads. Narrowest, most private.`,
-    all_columns: dataset.isMapOnly ? undefined : t`Publish every column, all rows. Maximum flexibility for viewers, maximum exposure.`,
-    custom: t`Pick columns and add row constraints (enum, number range, date range).`,
-  };
-  const labels: Record<PublishSliceConfig.T["mode"], string> = {
-    queried: dataset.isMapOnly ? t`Default` : t`Only what's queried (recommended)`,
-    custom: t`Custom selection`,
-    all_columns: t`Whole dataset`,
-  };
+  const { descriptions, labels } = useSliceModeCopy(dataset.isMapOnly);
   return (
     <Stack gap="md">
       {dataset.isMapOnly ? (
         <Text size="xs" c="dimmed">
-          <Trans>Map settings decide what each map publishes from this dataset.</Trans>
+          <Trans>
+            Map settings decide what each map publishes from this dataset.
+          </Trans>
         </Text>
       ) : null}
       <SliceModeOptions

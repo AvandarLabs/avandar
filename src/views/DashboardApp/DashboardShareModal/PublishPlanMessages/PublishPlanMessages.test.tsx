@@ -1,15 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
+import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { render, screen } from "@/test-utils";
 import { PublishPlanMessages } from "./PublishPlanMessages";
-import type { PublishBlocker, PublishWarning } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type {
+  PublishBlocker,
+  PublishWarning,
+} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 const DATASET_ID = "00000000-0000-4000-8000-000000000001" as Dataset.Id;
 const DATASET = { datasetId: DATASET_ID, datasetName: "Cases" };
-const MAP = { ...DATASET, kind: "map_shows_held_back_data", mapName: "Coverage" } as const;
-const MAP_ACTION = 'Let the map use a dataset that holds only what may be public, take it off this dashboard, or change what you publish from "Cases".';
+const MAP = {
+  ...DATASET,
+  kind: "map_shows_held_back_data",
+  mapName: "Coverage",
+} as const;
+const MAP_ACTION =
+  'Let the map use a dataset that holds only what may be public, take it off this dashboard, or change what you publish from "Cases".';
 
 const BLOCKERS: ReadonlyArray<[PublishBlocker, string]> = [
   [
@@ -25,7 +33,11 @@ const BLOCKERS: ReadonlyArray<[PublishBlocker, string]> = [
     'Finish or remove the filter on "county" in "Cases".',
   ],
   [
-    { ...DATASET, kind: "missing_chart_columns", chartNames: ["Cases by county"] },
+    {
+      ...DATASET,
+      kind: "missing_chart_columns",
+      chartNames: ["Cases by county"],
+    },
     '"Cases by county" reads columns that "Cases" no longer has. Fix the chart or remove it.',
   ],
   [
@@ -44,7 +56,13 @@ const BLOCKERS: ReadonlyArray<[PublishBlocker, string]> = [
 
 const WARNINGS: ReadonlyArray<[PublishWarning, string]> = [
   [
-    { ...DATASET, kind: "held_back_columns", blockId: "chart", chartName: "Cases by county", columnNames: "unknown" },
+    {
+      ...DATASET,
+      kind: "held_back_columns",
+      blockId: "chart",
+      chartName: "Cases by county",
+      columnNames: "unknown",
+    },
     'We couldn\'t check which columns "Cases by county" uses from "Cases". Look at the published dashboard to make sure it works.',
   ],
   [
@@ -54,34 +72,65 @@ const WARNINGS: ReadonlyArray<[PublishWarning, string]> = [
 ];
 
 describe("PublishPlanMessages", () => {
-  it.each(BLOCKERS)("explains a publication blocker (%j)", (blocker, sentence) => {
-    render(<PublishPlanMessages plan={{ datasets: [], blockers: [blocker], warnings: [] }} />);
+  it.each(BLOCKERS)(
+    "explains a publication blocker (%j)",
+    (blocker, sentence) => {
+      render(
+        <PublishPlanMessages
+          plan={{ datasets: [], blockers: [blocker], warnings: [] }}
+        />,
+      );
 
-    expect(screen.getByText("This dashboard can't be published yet")).toBeInTheDocument();
-    expect(screen.getByText(sentence)).toBeInTheDocument();
-    if (blocker.kind === "map_shows_held_back_data") {
-      expect(screen.getByText(MAP_ACTION)).toBeInTheDocument();
-    }
-  });
+      expect(
+        screen.getByText("This dashboard can't be published yet"),
+      ).toBeInTheDocument();
+      expect(screen.getByText(sentence)).toBeInTheDocument();
+      if (blocker.kind === "map_shows_held_back_data") {
+        expect(screen.getByText(MAP_ACTION)).toBeInTheDocument();
+      }
+    },
+  );
 
-  it.each(WARNINGS)("explains a publication warning (%j)", (warning, sentence) => {
-    render(<PublishPlanMessages plan={{ datasets: [], blockers: [], warnings: [warning] }} />);
+  it.each(WARNINGS)(
+    "explains a publication warning (%j)",
+    (warning, sentence) => {
+      render(
+        <PublishPlanMessages
+          plan={{ datasets: [], blockers: [], warnings: [warning] }}
+        />,
+      );
 
-    expect(screen.getByText(sentence)).toBeInTheDocument();
-    const title = warning.kind === "held_back_columns"
-      ? "Some charts use data you are not publishing"
-      : "Every column will be published";
-    expect(screen.getByText(title)).toBeInTheDocument();
-  });
+      expect(screen.getByText(sentence)).toBeInTheDocument();
+      const title =
+        warning.kind === "held_back_columns"
+          ? "Some charts use data you are not publishing"
+          : "Every column will be published";
+      expect(screen.getByText(title)).toBeInTheDocument();
+    },
+  );
 
   it("names each untitled chart that reads a column the dataset no longer has", () => {
     const blocker: PublishBlocker = {
-      ...DATASET, kind: "missing_chart_columns", chartNames: [undefined, "A named chart", undefined],
+      ...DATASET,
+      kind: "missing_chart_columns",
+      chartNames: [undefined, "A named chart", undefined],
     };
-    render(<PublishPlanMessages plan={{ datasets: [], blockers: [blocker], warnings: [] }} />);
+    render(
+      <PublishPlanMessages
+        plan={{ datasets: [], blockers: [blocker], warnings: [] }}
+      />,
+    );
 
-    expect(screen.getAllByText('"Untitled chart" reads columns that "Cases" no longer has. Fix the chart or remove it.')).toHaveLength(2);
-    expect(screen.getByText('"A named chart" reads columns that "Cases" no longer has. Fix the chart or remove it.')).toBeInTheDocument();
+    expect(
+      screen.getAllByText(
+        '"Untitled chart" reads columns that "Cases" no longer has. Fix the chart or remove it.',
+      ),
+    ).toHaveLength(2);
+    expect(
+      screen.getByText(
+        '"A named chart" reads columns that "Cases" no longer has. Fix the chart or remove it.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it("names the chart, dataset and column for a chart with an authored page filter", () => {
@@ -89,29 +138,54 @@ describe("PublishPlanMessages", () => {
       content: [
         {
           type: "Filter",
-          props: { id: "filter", filterId: "county-filter", columnName: "county", defaultValue: "Alpine" },
+          props: {
+            id: "filter",
+            filterId: "county-filter",
+            columnName: "county",
+            defaultValue: "Alpine",
+          },
         },
         {
           type: "DataViz",
           props: {
             id: "cases-chart",
             globalFilterSubscription: { mode: "all", subscribedFilterIds: [] },
-            nlQuery: { rawSql: `SELECT county, cases FROM "${DATASET_ID}"`, prompt: "Cases by county" },
+            nlQuery: {
+              rawSql: `SELECT county, cases FROM "${DATASET_ID}"`,
+              prompt: "Cases by county",
+            },
           },
         },
       ],
     };
     const plan = planPublishDatasets({
-      settings: { version: 1, slices: {
-        [DATASET_ID]: { mode: "custom", columns: ["cases"], rowFilters: [] },
-      } },
-      datasets: [{ id: DATASET_ID, name: "Cases", availableColumns: ["county", "cases"] }],
-      charts: DashboardSliceBuilder.getPublishCharts({ dashboardConfig, allDatasetIds: [DATASET_ID] }),
-      pageFilterColumns: DashboardSliceBuilder.getPageFilterColumns(dashboardConfig),
+      settings: {
+        version: 1,
+        slices: {
+          [DATASET_ID]: { mode: "custom", columns: ["cases"], rowFilters: [] },
+        },
+      },
+      datasets: [
+        {
+          id: DATASET_ID,
+          name: "Cases",
+          availableColumns: ["county", "cases"],
+        },
+      ],
+      charts: DashboardSliceBuilder.getPublishCharts({
+        dashboardConfig,
+        allDatasetIds: [DATASET_ID],
+      }),
+      pageFilterColumns:
+        DashboardSliceBuilder.getPageFilterColumns(dashboardConfig),
       maps: [],
     });
     render(<PublishPlanMessages plan={plan} />);
 
-    expect(screen.getByText('"Cases by county" uses county from "Cases". People who open the published dashboard won\'t see that data.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '"Cases by county" uses county from "Cases". People who open the published dashboard won\'t see that data.',
+      ),
+    ).toBeInTheDocument();
   });
 });

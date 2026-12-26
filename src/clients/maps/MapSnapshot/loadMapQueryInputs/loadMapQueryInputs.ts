@@ -88,9 +88,11 @@ export async function getMapForPublish(
   options: Readonly<{ mapId: AvaMap.Id; workspaceId: Workspace.Id }>,
 ): Promise<AvaMap.T> {
   const { mapId, workspaceId } = options;
-  const avaMap = await AvaMapClient.getById({ id: mapId }).catch((cause: unknown) => {
-    throw new MapPublishInputError({ mapId, cause });
-  });
+  const avaMap = await AvaMapClient.getById({ id: mapId }).catch(
+    (cause: unknown) => {
+      throw new MapPublishInputError({ mapId, cause });
+    },
+  );
   if (!avaMap || avaMap.workspaceId !== workspaceId) {
     throw new MapPublishInputError({ mapId });
   }
@@ -114,7 +116,11 @@ export async function loadMapQueryInputs(
       ConceptAttributeClient.getAll(inWorkspace),
       _getPlacesDatasetIds(avaMap.workspaceId),
     ]).catch((cause: unknown) => {
-      throw new MapPublishInputError({ mapId: avaMap.id, mapName: avaMap.name, cause });
+      throw new MapPublishInputError({
+        mapId: avaMap.id,
+        mapName: avaMap.name,
+        cause,
+      });
     });
   const config = _hydrateMapConfig({
     avaMap,

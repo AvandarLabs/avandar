@@ -191,7 +191,10 @@ describe("DashboardClient.fullDelete", () => {
     const publishPromise = DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "public",
-      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+      publishSettings: {
+        settings: makePublishSettings(),
+        expectedUpdatedAt: undefined,
+      },
     });
     await vi.waitFor(() => {
       expect(deleteSnapshotsMock).toHaveBeenCalledTimes(2);

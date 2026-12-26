@@ -5,7 +5,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
 export type PublishSettingsRead = {
   /** Version of this shape. Raised when an older app must not publish. */
   version: 1;
-  /** What to publish from each dataset. A dataset not listed uses the default. */
+  /** What to publish per dataset; unlisted datasets use the default. */
   slices: Record<Dataset.Id, PublishSliceConfig.T>;
 };
 

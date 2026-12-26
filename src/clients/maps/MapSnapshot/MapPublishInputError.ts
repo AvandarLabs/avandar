@@ -6,12 +6,19 @@ export class MapPublishInputError extends Error {
   readonly mapName: string | undefined;
 
   /** Names the map only when its readable workspace record is available. */
-  constructor({ mapId, mapName, cause }: Readonly<{
+  constructor({
+    mapId,
+    mapName,
+    cause,
+  }: Readonly<{
     mapId: AvaMap.Id;
     mapName?: string;
     cause?: unknown;
   }>) {
-    super(`Cannot publish: map ${mapId} is unavailable or outside this workspace, or its inputs could not be read.`, { cause });
+    super(
+      `Cannot publish: map ${mapId} is unavailable or outside this workspace, or its inputs could not be read.`,
+      { cause },
+    );
     this.name = "MapPublishInputError";
     this.mapId = mapId;
     this.mapName = mapName;

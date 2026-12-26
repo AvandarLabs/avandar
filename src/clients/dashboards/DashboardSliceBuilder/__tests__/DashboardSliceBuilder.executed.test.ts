@@ -3,10 +3,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
+import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { withDuckDb } from "../../../../../tests/integration/queries/executedDuckDb";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
@@ -20,26 +20,84 @@ const ROWS_SQL = `CREATE TABLE "${CASES_ID}" AS SELECT * FROM (VALUES
 
 const QUERIES = [
   { name: "star", rawSql: `SELECT * FROM "${CASES_ID}"`, columns: COLUMNS },
-  { name: "aliasStar", rawSql: `SELECT t.* FROM "${CASES_ID}" t`, columns: COLUMNS },
-  { name: "count", rawSql: `SELECT COUNT(*) AS n FROM "${CASES_ID}"`, columns: COLUMNS },
-  { name: "grouped", rawSql: `SELECT county, COUNT(*) AS n FROM "${CASES_ID}" GROUP BY county ORDER BY n DESC`, columns: ["county"] },
-  { name: "cte", rawSql: `WITH base AS (SELECT county, cases FROM "${CASES_ID}") SELECT county, SUM(cases) AS total FROM base GROUP BY county`, columns: ["county", "cases"] },
-  { name: "cteStar", rawSql: `WITH base AS (SELECT * FROM "${CASES_ID}") SELECT county FROM base`, columns: COLUMNS },
-  { name: "join", rawSql: `SELECT a.county, b.pop FROM "${CASES_ID}" a JOIN "${POPULATION_ID}" b ON a.county = b.name`, columns: ["county"] },
-  { name: "windowed", rawSql: `SELECT county, SUM(cases) OVER (PARTITION BY county ORDER BY onset) AS running FROM "${CASES_ID}"`, columns: ["county", "cases", "onset"] },
-  { name: "qualify", rawSql: `SELECT county, cases FROM "${CASES_ID}" QUALIFY row_number() OVER (PARTITION BY county ORDER BY onset DESC) = 1`, columns: COLUMNS },
-  { name: "months", rawSql: `SELECT strftime(onset, '%Y-%m') AS month, COUNT(*) AS n FROM "${CASES_ID}" GROUP BY ALL`, columns: COLUMNS },
-  { name: "exclude", rawSql: `SELECT * EXCLUDE (notes) FROM "${CASES_ID}"`, columns: COLUMNS },
-  { name: "upperCase", rawSql: `SELECT COUNTY, CASES FROM "${CASES_ID}"`, columns: ["county", "cases"] },
+  {
+    name: "aliasStar",
+    rawSql: `SELECT t.* FROM "${CASES_ID}" t`,
+    columns: COLUMNS,
+  },
+  {
+    name: "count",
+    rawSql: `SELECT COUNT(*) AS n FROM "${CASES_ID}"`,
+    columns: COLUMNS,
+  },
+  {
+    name: "grouped",
+    rawSql: `SELECT county, COUNT(*) AS n FROM "${CASES_ID}" GROUP BY county ORDER BY n DESC`,
+    columns: ["county"],
+  },
+  {
+    name: "cte",
+    rawSql: `WITH base AS (SELECT county, cases FROM "${CASES_ID}") SELECT county, SUM(cases) AS total FROM base GROUP BY county`,
+    columns: ["county", "cases"],
+  },
+  {
+    name: "cteStar",
+    rawSql: `WITH base AS (SELECT * FROM "${CASES_ID}") SELECT county FROM base`,
+    columns: COLUMNS,
+  },
+  {
+    name: "join",
+    rawSql: `SELECT a.county, b.pop FROM "${CASES_ID}" a JOIN "${POPULATION_ID}" b ON a.county = b.name`,
+    columns: ["county"],
+  },
+  {
+    name: "windowed",
+    rawSql: `SELECT county, SUM(cases) OVER (PARTITION BY county ORDER BY onset) AS running FROM "${CASES_ID}"`,
+    columns: ["county", "cases", "onset"],
+  },
+  {
+    name: "qualify",
+    rawSql: `SELECT county, cases FROM "${CASES_ID}" QUALIFY row_number() OVER (PARTITION BY county ORDER BY onset DESC) = 1`,
+    columns: COLUMNS,
+  },
+  {
+    name: "months",
+    rawSql: `SELECT strftime(onset, '%Y-%m') AS month, COUNT(*) AS n FROM "${CASES_ID}" GROUP BY ALL`,
+    columns: COLUMNS,
+  },
+  {
+    name: "exclude",
+    rawSql: `SELECT * EXCLUDE (notes) FROM "${CASES_ID}"`,
+    columns: COLUMNS,
+  },
+  {
+    name: "upperCase",
+    rawSql: `SELECT COUNTY, CASES FROM "${CASES_ID}"`,
+    columns: ["county", "cases"],
+  },
 ];
 
-async function _publishAndRead(options: Readonly<{
-  rawSql: string;
-  slice: PublishSliceConfig.T;
-}>): Promise<{ columns: string[]; rows: unknown[][] }> {
-  const dashboardConfig = {
-    content: [{ type: "DataViz", props: { id: "chart", nlQuery: { rawSql: options.rawSql, prompt: "Cases by county" } } }],
+function _makeDashboardConfig(rawSql: string) {
+  return {
+    content: [
+      {
+        type: "DataViz",
+        props: {
+          id: "chart",
+          nlQuery: { rawSql: rawSql, prompt: "Cases by county" },
+        },
+      },
+    ],
   };
+}
+
+function _planCasesSlice(
+  options: Readonly<{
+    rawSql: string;
+    slice: PublishSliceConfig.T;
+  }>,
+) {
+  const dashboardConfig = _makeDashboardConfig(options.rawSql);
   const charts = DashboardSliceBuilder.getPublishCharts({
     dashboardConfig,
     allDatasetIds: [CASES_ID, POPULATION_ID],
@@ -52,7 +110,11 @@ async function _publishAndRead(options: Readonly<{
     }),
     datasets: [
       { id: CASES_ID, name: "Cases", availableColumns: COLUMNS },
-      { id: POPULATION_ID, name: "Population", availableColumns: ["name", "pop"] },
+      {
+        id: POPULATION_ID,
+        name: "Population",
+        availableColumns: ["name", "pop"],
+      },
     ].filter(({ id }) => {
       return charts.some(({ datasetIds }) => {
         return datasetIds.includes(id);
@@ -60,7 +122,8 @@ async function _publishAndRead(options: Readonly<{
     }),
     charts,
     maps: [],
-    pageFilterColumns: DashboardSliceBuilder.getPageFilterColumns(dashboardConfig),
+    pageFilterColumns:
+      DashboardSliceBuilder.getPageFilterColumns(dashboardConfig),
   });
   expect(plan.blockers).toEqual([]);
   const datasetPlan = plan.datasets.find(({ datasetId }) => {
@@ -69,6 +132,16 @@ async function _publishAndRead(options: Readonly<{
   if (!datasetPlan) {
     throw new Error("The chart must have a cases dataset plan.");
   }
+  return datasetPlan;
+}
+
+async function _publishAndRead(
+  options: Readonly<{
+    rawSql: string;
+    slice: PublishSliceConfig.T;
+  }>,
+): Promise<{ columns: string[]; rows: unknown[][] }> {
+  const datasetPlan = _planCasesSlice(options);
   const sql = DashboardSliceBuilder.buildSliceSql({
     baseSelectExpr: `SELECT * FROM "${CASES_ID}"`,
     plan: datasetPlan,
@@ -79,7 +152,9 @@ async function _publishAndRead(options: Readonly<{
     return await withDuckDb(async (connection) => {
       await connection.run(ROWS_SQL);
       await connection.run(`COPY (${sql}) TO '${file}' (FORMAT PARQUET)`);
-      const reader = await connection.runAndReadAll(`SELECT * FROM read_parquet('${file}')`);
+      const reader = await connection.runAndReadAll(
+        `SELECT * FROM read_parquet('${file}')`,
+      );
       return { columns: reader.columnNames(), rows: reader.getRowsJson() };
     });
   } finally {
@@ -87,45 +162,71 @@ async function _publishAndRead(options: Readonly<{
   }
 }
 
-describe.each(QUERIES)("published file for the query $name", ({ rawSql, columns }) => {
-  it("holds exactly the chosen columns and rows", async () => {
-    expect(await _publishAndRead({
-      rawSql,
+describe.each(QUERIES)(
+  "published file for the query $name",
+  ({ rawSql, columns }) => {
+    it("holds exactly the chosen columns and rows", async () => {
+      expect(
+        await _publishAndRead({
+          rawSql,
+          slice: {
+            mode: "custom",
+            columns: ["county", "cases"],
+            rowFilters: [
+              { kind: "enum", columnName: "county", values: ["Alpine"] },
+              {
+                kind: "range_date",
+                columnName: "onset",
+                start: "2024-01-01",
+                end: "2024-01-31",
+              },
+            ],
+          },
+        }),
+      ).toEqual({ columns: ["county", "cases"], rows: [["Alpine", 5]] });
+    });
+
+    it("holds the default columns with every source row", async () => {
+      const file = await _publishAndRead({
+        rawSql,
+        slice: PublishSliceConfig.DEFAULT,
+      });
+      expect(file.columns).toEqual(columns);
+      const sourceRows: Array<Record<string, string | number | null>> = [
+        { county: "Alpine", cases: 5, onset: "2024-01-10", notes: "a" },
+        { county: "Kern", cases: 9, onset: "2024-02-11", notes: "b" },
+        { county: "Alpine", cases: 40, onset: "2024-03-12", notes: null },
+        { county: null, cases: 7, onset: null, notes: "d" },
+      ];
+      expect(file.rows).toEqual(
+        sourceRows.map((row) => {
+          return columns.map((column) => {
+            return row[column];
+          });
+        }),
+      );
+    });
+  },
+);
+
+it("publishes rows within inclusive numeric bounds", async () => {
+  expect(
+    await _publishAndRead({
+      rawSql: `SELECT * FROM "${CASES_ID}"`,
       slice: {
         mode: "custom",
         columns: ["county", "cases"],
         rowFilters: [
-          { kind: "enum", columnName: "county", values: ["Alpine"] },
-          { kind: "range_date", columnName: "onset", start: "2024-01-01", end: "2024-01-31" },
+          { kind: "range_number", columnName: "cases", min: 5, max: 9 },
         ],
       },
-    })).toEqual({ columns: ["county", "cases"], rows: [["Alpine", 5]] });
+    }),
+  ).toEqual({
+    columns: ["county", "cases"],
+    rows: [
+      ["Alpine", 5],
+      ["Kern", 9],
+      [null, 7],
+    ],
   });
-
-  it("holds the default columns with every source row", async () => {
-    const file = await _publishAndRead({ rawSql, slice: PublishSliceConfig.DEFAULT });
-    expect(file.columns).toEqual(columns);
-    const sourceRows: Array<Record<string, string | number | null>> = [
-      { county: "Alpine", cases: 5, onset: "2024-01-10", notes: "a" },
-      { county: "Kern", cases: 9, onset: "2024-02-11", notes: "b" },
-      { county: "Alpine", cases: 40, onset: "2024-03-12", notes: null },
-      { county: null, cases: 7, onset: null, notes: "d" },
-    ];
-    expect(file.rows).toEqual(sourceRows.map((row) => {
-      return columns.map((column) => {
-        return row[column];
-      });
-    }));
-  });
-});
-
-it("publishes rows within inclusive numeric bounds", async () => {
-  expect(await _publishAndRead({
-    rawSql: `SELECT * FROM "${CASES_ID}"`,
-    slice: {
-      mode: "custom",
-      columns: ["county", "cases"],
-      rowFilters: [{ kind: "range_number", columnName: "cases", min: 5, max: 9 }],
-    },
-  })).toEqual({ columns: ["county", "cases"], rows: [["Alpine", 5], ["Kern", 9], [null, 7]] });
 });

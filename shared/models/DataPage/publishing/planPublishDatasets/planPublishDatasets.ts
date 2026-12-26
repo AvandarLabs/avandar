@@ -1,5 +1,12 @@
 import { isDefined, prop } from "@avandar/utils";
 import { match } from "ts-pattern";
+import {
+  findColumn,
+  getCustomBlockers,
+  getHeldBackColumnsOfChart,
+  getReadColumns,
+  hasColumn,
+} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers.ts";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 import type {
   PlanPublishDatasetsOptions,
@@ -11,10 +18,12 @@ import type {
   PublishMap,
   PublishWarning,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types.ts";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
+import type {
+  CustomSlice,
+  DatasetRef,
+} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers.ts";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings.ts";
 
-type CustomSlice = Extract<PublishSliceConfig.T, { mode: "custom" }>;
-type DatasetRef = { datasetId: Dataset.Id; datasetName: string };
 type OneDatasetPlan = {
   columns: PublishDatasetPlan["columns"];
   rowFilters: PublishDatasetPlan["rowFilters"];
@@ -29,114 +38,27 @@ const EVERYTHING: OneDatasetPlan = {
   warnings: [],
 };
 
-/** The dataset's own spelling of a column. DuckDB ignores case too. */
-function _findColumn(
-  availableColumns: readonly string[],
-  columnName: string,
-): string | undefined {
-  return (
-    availableColumns.find((name) => {
-      return name === columnName;
-    }) ??
-    availableColumns.find((name) => {
-      return name.toLowerCase() === columnName.toLowerCase();
-    })
-  );
-}
-
-function _hasColumn(
-  columnNames: readonly string[],
-  columnName: string,
-): boolean {
-  return _findColumn(columnNames, columnName) !== undefined;
-}
-
-/** Names that can read physical columns, including schema-dependent bindings. */
-function _getReadColumns(
-  reads: Readonly<Extract<PublishChart["reads"], { kind: "columns" }>>,
-): readonly string[] {
-  return [
-    ...(reads.sourceColumns ?? reads.columns),
-    ...(reads.sourcePreferredColumns ?? []),
-  ];
-}
-
-function _isRowFilterComplete(filter: PublishSliceConfig.RowFilter): boolean {
-  return match(filter)
-    .with({ kind: "enum" }, ({ values }) => {
-      return values.some((value) => {
-        return value.length > 0;
-      });
-    })
-    .with({ kind: "range_number" }, ({ min, max }) => {
-      return Number.isFinite(min) || Number.isFinite(max);
-    })
-    .with({ kind: "range_date" }, ({ start, end }) => {
-      return Boolean(start) || Boolean(end);
-    })
-    .exhaustive();
-}
-
-/** The held-back columns a chart uses, or `"unknown"` when nobody can tell. */
-function _getHeldBackColumnsOfChart(
-  chart: PublishChart,
-  heldBackColumns: readonly string[],
-): readonly string[] | "unknown" {
-  if (heldBackColumns.length === 0) {
-    return [];
-  }
-  return match(chart.reads)
-    .with({ kind: "unknown" }, () => {
-      return "unknown" as const;
-    })
-    .with({ kind: "all" }, () => {
-      return heldBackColumns;
-    })
-    .with({ kind: "columns" }, (reads) => {
-      const columns = _getReadColumns(reads);
-      return heldBackColumns.filter((heldBack) => {
-        return _hasColumn(columns, heldBack);
-      });
-    })
-    .exhaustive();
-}
-
-function _getCustomBlockers(
+function _getHeldBackWarnings(
   options: Readonly<{
-    availableColumns: readonly string[];
+    charts: readonly PublishChart[];
     datasetRef: DatasetRef;
-    slice: CustomSlice;
+    heldBackColumns: readonly string[];
   }>,
-): PublishBlocker[] {
-  const { availableColumns, datasetRef, slice } = options;
-  const namedColumns = [
-    ...slice.columns,
-    ...slice.rowFilters.map((filter) => {
-      return filter.columnName;
-    }),
-  ];
-  const columnNames = Array.from(new Set(namedColumns)).filter((name) => {
-    return !_hasColumn(availableColumns, name);
-  });
-  return [
-    ...(slice.columns.length === 0
-      ? [{ ...datasetRef, kind: "no_columns_selected" as const }]
-      : []),
-    ...(columnNames.length > 0
-      ? [{ ...datasetRef, kind: "missing_columns" as const, columnNames }]
-      : []),
-    ...slice.rowFilters
-      .filter((filter) => {
-        return !_isRowFilterComplete(filter);
-      })
-      .map(({ columnName }) => {
-        return {
-          ...datasetRef,
-          kind: "incomplete_row_filter" as const,
-          columnName,
-        };
-      }),
-  ];
+): PublishWarning[] {
+  const { charts, datasetRef, heldBackColumns } = options;
+  return charts
+    .map((chart) => {
+      return {
+        ...datasetRef,
+        kind: "held_back_columns" as const,
+        blockId: chart.blockId,
+        chartName: chart.name,
+        columnNames: getHeldBackColumnsOfChart({ chart, heldBackColumns }),
+      };
+    })
+    .filter(({ columnNames }) => {
+      return columnNames.length > 0;
+    });
 }
 
 /** The author's own columns and rows. They win over what the charts read. */
@@ -152,8 +74,8 @@ function _planCustomDataset(
   const columns = Array.from(
     new Set(
       slice.columns
-        .map((name) => {
-          return _findColumn(availableColumns, name);
+        .map((columnName) => {
+          return findColumn({ availableColumns, columnName });
         })
         .filter(isDefined),
     ),
@@ -167,35 +89,32 @@ function _planCustomDataset(
       return {
         ...filter,
         columnName:
-          _findColumn(availableColumns, filter.columnName) ?? filter.columnName,
+          findColumn({ availableColumns, columnName: filter.columnName }) ??
+          filter.columnName,
       };
     }),
-    blockers: _getCustomBlockers(options),
-    warnings: charts
-      .map((chart) => {
-        return {
-          ...datasetRef,
-          kind: "held_back_columns" as const,
-          blockId: chart.blockId,
-          chartName: chart.name,
-          columnNames: _getHeldBackColumnsOfChart(chart, heldBackColumns),
-        };
-      })
-      .filter(({ columnNames }) => {
-        return columnNames.length > 0;
-      }),
+    blockers: getCustomBlockers(options),
+    warnings: _getHeldBackWarnings({ charts, datasetRef, heldBackColumns }),
   };
 }
 
 /** Whether every column a chart names is in none of its datasets. */
-function _readsOnlyMissingColumns(
-  chart: PublishChart,
-  datasets: readonly PublishDataset[],
-): boolean {
+function _readsOnlyMissingColumns({
+  chart,
+  datasets,
+}: Readonly<{
+  chart: PublishChart;
+  datasets: readonly PublishDataset[];
+}>): boolean {
   if (chart.reads.kind !== "columns") {
     return false;
   }
-  const { aliases, columns, sourceColumns, sourcePreferredColumns = [] } = chart.reads;
+  const {
+    aliases,
+    columns,
+    sourceColumns,
+    sourcePreferredColumns = [],
+  } = chart.reads;
   const chartColumns = datasets
     .filter(({ id }) => {
       return chart.datasetIds.includes(id);
@@ -203,33 +122,39 @@ function _readsOnlyMissingColumns(
     .flatMap(({ availableColumns }) => {
       return availableColumns;
     });
-  const ownColumns = sourceColumns === undefined
-    ? columns.filter((name) => {
-      return _hasColumn(chartColumns, name) || !_hasColumn(aliases, name);
-    })
-    : [
-      ...sourceColumns,
-      ...sourcePreferredColumns.filter((name) => {
-        return _hasColumn(chartColumns, name);
-      }),
-    ];
+  const ownColumns =
+    sourceColumns === undefined
+      ? columns.filter((columnName) => {
+          return (
+            hasColumn({ columnNames: chartColumns, columnName }) ||
+            !hasColumn({ columnNames: aliases, columnName })
+          );
+        })
+      : [
+          ...sourceColumns,
+          ...sourcePreferredColumns.filter((columnName) => {
+            return hasColumn({ columnNames: chartColumns, columnName });
+          }),
+        ];
   return (
     ownColumns.length > 0 &&
-    ownColumns.every((name) => {
-      return !_hasColumn(chartColumns, name);
+    ownColumns.every((columnName) => {
+      return !hasColumn({ columnNames: chartColumns, columnName });
     })
   );
 }
 
+type PlanDefaultDatasetOptions = {
+  availableColumns: readonly string[];
+  charts: readonly PublishChart[];
+  datasetRef: DatasetRef;
+  datasets: readonly PublishDataset[];
+  pageFilterColumns: readonly string[];
+};
+
 /** Nothing chosen: the columns that charts and page filters read. */
 function _planDefaultDataset(
-  options: Readonly<{
-    availableColumns: readonly string[];
-    charts: readonly PublishChart[];
-    datasetRef: DatasetRef;
-    datasets: readonly PublishDataset[];
-    pageFilterColumns: readonly string[];
-  }>,
+  options: Readonly<PlanDefaultDatasetOptions>,
 ): OneDatasetPlan {
   const { availableColumns, charts, datasetRef, datasets } = options;
   const everyColumn: OneDatasetPlan = {
@@ -237,7 +162,7 @@ function _planDefaultDataset(
     warnings: [{ ...datasetRef, kind: "publishes_every_column" }],
   };
   const brokenCharts = charts.filter((chart) => {
-    return _readsOnlyMissingColumns(chart, datasets);
+    return _readsOnlyMissingColumns({ chart, datasets });
   });
   if (brokenCharts.length > 0) {
     return {
@@ -252,14 +177,14 @@ function _planDefaultDataset(
     };
   }
   const readColumns = charts.map(({ reads }) => {
-    return reads.kind === "columns" ? _getReadColumns(reads) : undefined;
+    return reads.kind === "columns" ? getReadColumns(reads) : undefined;
   });
   if (!readColumns.every(isDefined)) {
     return everyColumn;
   }
   const namedColumns = [...readColumns.flat(), ...options.pageFilterColumns];
-  const columns = availableColumns.filter((name) => {
-    return _hasColumn(namedColumns, name);
+  const columns = availableColumns.filter((columnName) => {
+    return hasColumn({ columnNames: namedColumns, columnName });
   });
   if (columns.length === 0) {
     return everyColumn;
@@ -298,12 +223,51 @@ function _getMapBlocker(
   if (read.columnNames === "unknown") {
     return { ...blocker, reason: "unknown" };
   }
-  const columnNames = read.columnNames.filter((name) => {
-    return !_hasColumn(slice.columns, name);
+  const columnNames = read.columnNames.filter((columnName) => {
+    return !hasColumn({ columnNames: slice.columns, columnName });
   });
   return columnNames.length > 0
     ? { ...blocker, reason: "columns", columnNames }
     : undefined;
+}
+
+type PlanOneDatasetOptions = {
+  dataset: PublishDataset;
+  charts: readonly PublishChart[];
+  datasets: readonly PublishDataset[];
+  pageFilterColumns: readonly string[];
+  settings: PublishSettings.T;
+};
+
+function _planOneDataset(options: Readonly<PlanOneDatasetOptions>) {
+  const { dataset, charts, datasets, pageFilterColumns, settings } = options;
+  const slice = settings.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
+  const datasetCharts = charts.filter(({ datasetIds }) => {
+    return datasetIds.includes(dataset.id);
+  });
+  const inputs = {
+    availableColumns: dataset.availableColumns,
+    charts: datasetCharts,
+    datasetRef: { datasetId: dataset.id, datasetName: dataset.name },
+  };
+  const plan = match(slice)
+    .with({ mode: "custom" }, (customSlice) => {
+      return _planCustomDataset({ ...inputs, slice: customSlice });
+    })
+    .with({ mode: "all_columns" }, () => {
+      return EVERYTHING;
+    })
+    .with({ mode: "queried" }, () => {
+      return _planDefaultDataset({ ...inputs, datasets, pageFilterColumns });
+    })
+    .exhaustive();
+  return {
+    ...plan,
+    datasetId: dataset.id,
+    usedBy: datasetCharts.map(({ blockId }) => {
+      return blockId;
+    }),
+  };
 }
 
 /**
@@ -316,33 +280,13 @@ export function planPublishDatasets(
 ): PublishDatasetsPlan {
   const { charts, datasets, maps, pageFilterColumns, settings } = options;
   const plans = datasets.map((dataset) => {
-    const slice = settings.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
-    const datasetCharts = charts.filter(({ datasetIds }) => {
-      return datasetIds.includes(dataset.id);
+    return _planOneDataset({
+      dataset,
+      charts,
+      datasets,
+      pageFilterColumns,
+      settings,
     });
-    const inputs = {
-      availableColumns: dataset.availableColumns,
-      charts: datasetCharts,
-      datasetRef: { datasetId: dataset.id, datasetName: dataset.name },
-    };
-    const plan = match(slice)
-      .with({ mode: "custom" }, (customSlice) => {
-        return _planCustomDataset({ ...inputs, slice: customSlice });
-      })
-      .with({ mode: "all_columns" }, () => {
-        return EVERYTHING;
-      })
-      .with({ mode: "queried" }, () => {
-        return _planDefaultDataset({ ...inputs, datasets, pageFilterColumns });
-      })
-      .exhaustive();
-    return {
-      ...plan,
-      datasetId: dataset.id,
-      usedBy: datasetCharts.map(({ blockId }) => {
-        return blockId;
-      }),
-    };
   });
   const mapBlockers = maps
     .flatMap((map) => {

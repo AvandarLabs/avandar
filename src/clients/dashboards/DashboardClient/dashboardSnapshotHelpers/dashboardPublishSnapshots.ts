@@ -1,17 +1,9 @@
-import {
-  assertIsDefined,
-  makeBucketRecord,
-  prop,
-  propEq,
-  where,
-} from "@avandar/utils";
+import { assertIsDefined, prop, propEq, where } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
-import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
-import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
-import type { PublishDatasetPlan, PublishMap } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
-import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
+import { buildDashboardPublishPlan } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/buildDashboardPublishPlan";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
@@ -25,9 +17,13 @@ import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/Work
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { OpenDatasetParquetStorageClient } from "@/clients/storage/OpenDatasetParquetStorageClient/OpenDatasetParquetStorageClient";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
-import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import { notifyError } from "@/utils/notifications/notify";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type {
+  PublishDatasetPlan,
+  PublishMap,
+} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type {
@@ -272,22 +268,14 @@ export async function preparePublishSnapshot(
             workspace_id: { eq: dashboard.workspaceId },
           },
         });
-  const columnsByDataset = makeBucketRecord(columns, {
-    key: "datasetId",
-    valueKey: "name",
-  });
-  const plan = planPublishDatasets({
+  const plan = buildDashboardPublishPlan({
+    dashboard,
     settings,
     maps,
-    datasets: datasets.map((dataset) => {
-      return { id: dataset.id, name: dataset.name, availableColumns: columnsByDataset[dataset.id] ?? [] };
-    }),
-    charts: DashboardSliceBuilder.getPublishCharts({ dashboardConfig: dashboard.config, allDatasetIds: datasetIds }),
-    pageFilterColumns: DashboardSliceBuilder.getPageFilterColumns(dashboard.config),
+    datasets,
+    datasetIds,
+    columns,
   });
-  if (plan.blockers.length > 0) {
-    throw new PublishBlockedError(plan.blockers);
-  }
   const convertedDatasetIds = await _getConvertedDatasetIds({
     datasetIds,
     workspaceId: dashboard.workspaceId,
@@ -300,7 +288,11 @@ export async function preparePublishSnapshot(
     datasets,
     datasetIds,
     slices: settings.slices,
-    plansByDataset: new Map(plan.datasets.map((dataset) => { return [dataset.datasetId, dataset]; })),
+    plansByDataset: new Map(
+      plan.datasets.map((dataset) => {
+        return [dataset.datasetId, dataset];
+      }),
+    ),
   };
 }
 
@@ -309,11 +301,12 @@ async function _uploadDashboardSnapshots(
 ): Promise<void> {
   const uploadResults = await Promise.allSettled(
     options.datasets.map(async (dataset) => {
-      const slice =
-        options.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
+      const slice = options.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
       try {
         const plan = options.plansByDataset.get(dataset.id);
-        assertIsDefined(plan, { name: `publish plan for dataset ${dataset.id}` });
+        assertIsDefined(plan, {
+          name: `publish plan for dataset ${dataset.id}`,
+        });
         await _uploadDatasetSnapshot({
           plan,
           bucket: options.bucket,

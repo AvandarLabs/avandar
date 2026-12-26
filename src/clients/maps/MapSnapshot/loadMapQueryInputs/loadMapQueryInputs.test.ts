@@ -56,9 +56,11 @@ describe("loadMapQueryInputs", () => {
     expect(inputs.datasetColumns).toEqual(fixture.datasetColumns);
     expect(inputs.conceptAttributes).toEqual(concept.conceptAttributes);
     expect(inputs.placesDatasetIds).toEqual(new Set([fixture.dataset.id]));
-    expect(inputs.config.layers[0]!.source.sourceColumns?.map((column) => {
-      return column.baseColumn.name;
-    })).toEqual(["lat", "lon", "notes"]);
+    expect(
+      inputs.config.layers[0]!.source.sourceColumns?.map((column) => {
+        return column.baseColumn.name;
+      }),
+    ).toEqual(["lat", "lon", "notes"]);
     expect(fixture.map.config.layers[0]!.source.sourceColumns).toBeUndefined();
   });
 

@@ -44,6 +44,7 @@ const VersionSchema = z.looseObject({ version: z.number() });
 
 /** What the author chose to publish from each dataset on a page. */
 export namespace PublishSettings {
+  /** Publish settings for one data page. */
   export type T = PublishSettingsRead;
 
   /** Stored settings, or why this version of the app cannot use them. */

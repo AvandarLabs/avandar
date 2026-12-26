@@ -46,7 +46,10 @@ describe("DashboardClient.publishDashboard failure recovery", () => {
       DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
         visibility: "public",
-        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+        publishSettings: {
+          settings: makePublishSettings(),
+          expectedUpdatedAt: undefined,
+        },
       }),
     ).rejects.toThrow("upload failed");
 
@@ -91,7 +94,10 @@ describe("DashboardClient.publishDashboard failure recovery", () => {
     await DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "workspace",
-      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+      publishSettings: {
+        settings: makePublishSettings(),
+        expectedUpdatedAt: undefined,
+      },
     });
 
     expect(uploadDatasetMock).toHaveBeenCalledTimes(DATASET_IDS.length);
@@ -120,7 +126,10 @@ describe("DashboardClient.publishDashboard failure recovery", () => {
     await DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "public",
-      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+      publishSettings: {
+        settings: makePublishSettings(),
+        expectedUpdatedAt: undefined,
+      },
     });
 
     expect(uploadDatasetMock).toHaveBeenCalledTimes(DATASET_IDS.length);
@@ -137,7 +146,10 @@ describe("DashboardClient.publishDashboard failure recovery", () => {
       DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
         visibility: "public",
-        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+        publishSettings: {
+          settings: makePublishSettings(),
+          expectedUpdatedAt: undefined,
+        },
       }),
     ).rejects.toThrow("update failed");
 
@@ -161,7 +173,10 @@ describe("DashboardClient.publishDashboard failure recovery", () => {
     await DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "public",
-      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+      publishSettings: {
+        settings: makePublishSettings(),
+        expectedUpdatedAt: undefined,
+      },
     });
 
     expect(deleteSnapshotGenerationMock).toHaveBeenCalledWith({
@@ -201,7 +216,10 @@ describe("DashboardClient.publishDashboard failure recovery", () => {
     const recoveryPromise = DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "public",
-      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+      publishSettings: {
+        settings: makePublishSettings(),
+        expectedUpdatedAt: undefined,
+      },
     });
     await vi.waitFor(() => {
       expect(deleteSnapshotGenerationMock).toHaveBeenCalledTimes(1);
@@ -227,7 +245,10 @@ describe("DashboardClient.publishDashboard failure recovery", () => {
       DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
         visibility: "public",
-        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+        publishSettings: {
+          settings: makePublishSettings(),
+          expectedUpdatedAt: undefined,
+        },
       }),
     ).rejects.toThrow("transition could start");
 
@@ -248,7 +269,10 @@ describe("DashboardClient.publishDashboard failure recovery", () => {
     await DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "workspace",
-      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+      publishSettings: {
+        settings: makePublishSettings(),
+        expectedUpdatedAt: undefined,
+      },
     });
 
     expect(dbEqMock).toHaveBeenCalledWith(

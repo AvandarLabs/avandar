@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { createTestDashboard } from "../useDashboardPublishingControl/__tests__/useDashboardPublishingControl.testFixtures";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { render, screen } from "@/test-utils";
+import { createTestDashboard } from "../useDashboardPublishingControl/__tests__/useDashboardPublishingControl.testFixtures";
 import { PublishSliceSection } from "./PublishSliceSection";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
@@ -18,12 +18,22 @@ describe("PublishSliceSection", () => {
       <PublishSliceSection
         dashboard={dashboard}
         publishSettings={settings}
-        sliceDatasets={[{ id: datasetId, name: "Cases", columns: [], queriedColumns: [], treatAsAllColumns: true }]}
+        sliceDatasets={[
+          {
+            id: datasetId,
+            name: "Cases",
+            columns: [],
+            queriedColumns: [],
+            treatAsAllColumns: true,
+          },
+        ]}
         onChange={vi.fn()}
       />,
     );
 
     expect(screen.getByText("Data scope")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cases Custom" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Cases Custom" }),
+    ).toBeInTheDocument();
   });
 });

@@ -2,7 +2,7 @@
 import type {
   PublishSliceConfigRead,
   PublishSliceRowFilter,
-} from "./PublishSliceConfig.types.ts";
+} from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.types.ts";
 
 /** Publish-time dataset selection chosen for one dataset on a page. */
 export namespace PublishSliceConfig {

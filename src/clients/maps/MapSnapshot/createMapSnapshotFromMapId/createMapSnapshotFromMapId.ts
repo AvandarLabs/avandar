@@ -113,13 +113,17 @@ export async function createMapSnapshotFromMapId(
   }>,
 ): Promise<MapSnapshot> {
   const avaMap = options.loadedMap?.avaMap ?? (await getMapForPublish(options));
-  if (avaMap.id !== options.mapId || avaMap.workspaceId !== options.workspaceId) {
+  if (
+    avaMap.id !== options.mapId ||
+    avaMap.workspaceId !== options.workspaceId
+  ) {
     throw new Error(
       `Cannot publish: map ${options.mapId} is unavailable or outside this workspace.`,
     );
   }
   const jitterSalt = await _getJitterSaltForPublish(avaMap);
-  const inputs = options.loadedMap?.inputs ?? (await loadMapQueryInputs(avaMap));
+  const inputs =
+    options.loadedMap?.inputs ?? (await loadMapQueryInputs(avaMap));
   await _assertSpatialAvailable(inputs.config);
   return await compileMapSnapshot({
     mapId: avaMap.id,

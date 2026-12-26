@@ -8,9 +8,9 @@ import { PublicMapSnapshotStorageClient } from "@/clients/storage/PublicMapSnaps
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { LoadedMapQueryInputs } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
+import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type {
   PublishedVisibility,
   SnapshotBucketName,
@@ -32,7 +32,10 @@ function _assertPublishConceptRelations(
   const reads = [...datasetIds].map((datasetId) => {
     const dataset = inputs.datasets.find(propEq("id", datasetId));
     if (!dataset || dataset.workspaceId !== avaMap.workspaceId) {
-      throw new MapPublishInputError({ mapId: avaMap.id, mapName: avaMap.name });
+      throw new MapPublishInputError({
+        mapId: avaMap.id,
+        mapName: avaMap.name,
+      });
     }
     return {
       datasetId,
@@ -85,7 +88,9 @@ export async function prepareMapSnapshots(
         ...(loadedMap ? { loadedMap } : {}),
         ...(loadedMap && publishSettings
           ? {
-              assertConceptRelations: (plans: readonly ConceptRelationPlan[]) => {
+              assertConceptRelations: (
+                plans: readonly ConceptRelationPlan[],
+              ) => {
                 _assertPublishConceptRelations({
                   loadedMap,
                   settings: publishSettings,

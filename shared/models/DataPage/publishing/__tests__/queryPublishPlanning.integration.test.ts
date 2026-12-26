@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads.ts";
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.ts";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings.ts";
-import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 import type { PublishDatasetsPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types.ts";
+import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
 
 const DATASET_ID = "00000000-0000-4000-8000-000000000001" as Dataset.Id;
@@ -20,26 +20,37 @@ const EVERY_COLUMN = {
   datasetName: "Cases",
 };
 
-function _planQuery(options: Readonly<{
-  sqlQuery: string;
-  availableColumns: readonly string[];
-  slice?: PublishSliceConfig.T;
-}>): PublishDatasetsPlan {
+function _planQuery(
+  options: Readonly<{
+    sqlQuery: string;
+    availableColumns: readonly string[];
+    slice?: PublishSliceConfig.T;
+  }>,
+): PublishDatasetsPlan {
   return planPublishDatasets({
-    settings: options.slice === undefined
-      ? PublishSettings.makeEmpty()
-      : PublishSettings.withSlice({
-        settings: PublishSettings.makeEmpty(),
-        datasetId: DATASET_ID,
-        slice: options.slice,
-      }),
-    datasets: [{ id: DATASET_ID, name: "Cases", availableColumns: options.availableColumns }],
-    charts: [{
-      blockId: "chart-1",
-      name: "Total cases",
-      datasetIds: [DATASET_ID],
-      reads: getQueryReads(options.sqlQuery),
-    }],
+    settings:
+      options.slice === undefined
+        ? PublishSettings.makeEmpty()
+        : PublishSettings.withSlice({
+            settings: PublishSettings.makeEmpty(),
+            datasetId: DATASET_ID,
+            slice: options.slice,
+          }),
+    datasets: [
+      {
+        id: DATASET_ID,
+        name: "Cases",
+        availableColumns: options.availableColumns,
+      },
+    ],
+    charts: [
+      {
+        blockId: "chart-1",
+        name: "Total cases",
+        datasetIds: [DATASET_ID],
+        reads: getQueryReads(options.sqlQuery),
+      },
+    ],
     maps: [],
     pageFilterColumns: [],
   });
@@ -79,34 +90,45 @@ describe("query dependencies in publishing", () => {
       selectedColumns: ["county"],
       publishedColumns: ["county", "name"],
     },
-  ])("source columns in $clause", ({ sqlQuery, availableColumns, sourceColumn, selectedColumns, publishedColumns }) => {
-    it("publishes a physical column that shares a result alias", () => {
-      const plan = _planQuery({ sqlQuery, availableColumns });
+  ])(
+    "source columns in $clause",
+    ({
+      sqlQuery,
+      availableColumns,
+      sourceColumn,
+      selectedColumns,
+      publishedColumns,
+    }) => {
+      it("publishes a physical column that shares a result alias", () => {
+        const plan = _planQuery({ sqlQuery, availableColumns });
 
-      expect(plan.blockers).toEqual([]);
-      expect(plan.datasets[0]?.columns).toEqual(publishedColumns);
-      expect(plan.warnings).toEqual([]);
-    });
-
-    it("names a physical dependency outside the author's selection", () => {
-      const plan = _planQuery({
-        sqlQuery,
-        availableColumns,
-        slice: { mode: "custom", columns: selectedColumns, rowFilters: [] },
+        expect(plan.blockers).toEqual([]);
+        expect(plan.datasets[0]?.columns).toEqual(publishedColumns);
+        expect(plan.warnings).toEqual([]);
       });
 
-      expect(plan.blockers).toEqual([]);
-      expect(plan.datasets[0]?.columns).toEqual(selectedColumns);
-      expect(plan.warnings).toEqual([{
-        kind: "held_back_columns",
-        datasetId: DATASET_ID,
-        datasetName: "Cases",
-        blockId: "chart-1",
-        chartName: "Total cases",
-        columnNames: [sourceColumn],
-      }]);
-    });
-  });
+      it("names a physical dependency outside the author's selection", () => {
+        const plan = _planQuery({
+          sqlQuery,
+          availableColumns,
+          slice: { mode: "custom", columns: selectedColumns, rowFilters: [] },
+        });
+
+        expect(plan.blockers).toEqual([]);
+        expect(plan.datasets[0]?.columns).toEqual(selectedColumns);
+        expect(plan.warnings).toEqual([
+          {
+            kind: "held_back_columns",
+            datasetId: DATASET_ID,
+            datasetName: "Cases",
+            blockId: "chart-1",
+            chartName: "Total cases",
+            columnNames: [sourceColumn],
+          },
+        ]);
+      });
+    },
+  );
 
   it.each([
     {
@@ -133,13 +155,16 @@ describe("query dependencies in publishing", () => {
       availableColumns: ["county", "notes"],
       publishedColumns: ["county"],
     },
-  ])("uses an alias in $clause when no physical column has that name", ({ sqlQuery, availableColumns, publishedColumns }) => {
-    const plan = _planQuery({ sqlQuery, availableColumns });
+  ])(
+    "uses an alias in $clause when no physical column has that name",
+    ({ sqlQuery, availableColumns, publishedColumns }) => {
+      const plan = _planQuery({ sqlQuery, availableColumns });
 
-    expect(plan.blockers).toEqual([]);
-    expect(plan.datasets[0]?.columns).toEqual(publishedColumns);
-    expect(plan.warnings).toEqual([]);
-  });
+      expect(plan.blockers).toEqual([]);
+      expect(plan.datasets[0]?.columns).toEqual(publishedColumns);
+      expect(plan.warnings).toEqual([]);
+    },
+  );
 
   it("requires the source dependency when WHERE can only use a result alias", () => {
     const plan = _planQuery({
@@ -191,12 +216,18 @@ describe("query dependencies in publishing", () => {
     `SELECT SUM(cases) AS cases FROM "d"`,
     `SELECT SUM(CASES) AS cases FROM "d"`,
     `WITH totals(cases) AS (SELECT SUM(cases) FROM "d") SELECT cases FROM totals`,
-  ])("requires a physical column even when a result shares its name: %s", (sqlQuery) => {
-    const plan = _planQuery({ sqlQuery, availableColumns: ["county", "notes"] });
+  ])(
+    "requires a physical column even when a result shares its name: %s",
+    (sqlQuery) => {
+      const plan = _planQuery({
+        sqlQuery,
+        availableColumns: ["county", "notes"],
+      });
 
-    expect(plan.blockers).toEqual([MISSING_COLUMNS]);
-    expect(plan.warnings).toEqual([]);
-  });
+      expect(plan.blockers).toEqual([MISSING_COLUMNS]);
+      expect(plan.warnings).toEqual([]);
+    },
+  );
 
   it("publishes a physical column whose aggregate uses the same name", () => {
     const plan = _planQuery({
@@ -260,52 +291,67 @@ describe("query dependencies in publishing", () => {
     expect(plan.warnings).toEqual([EVERY_COLUMN]);
   });
 
-  it.each(["All cases", "cases", "*"])("counts rows with the constant label %s", (label) => {
-    const sqlQuery = `SELECT '${label}' AS label, COUNT(*) AS n FROM "d"`;
-    const plan = _planQuery({ sqlQuery, availableColumns: ["county", "cases", "notes"] });
+  it.each(["All cases", "cases", "*"])(
+    "counts rows with the constant label %s",
+    (label) => {
+      const sqlQuery = `SELECT '${label}' AS label, COUNT(*) AS n FROM "d"`;
+      const plan = _planQuery({
+        sqlQuery,
+        availableColumns: ["county", "cases", "notes"],
+      });
 
-    expect(getQueryReads(sqlQuery)).toMatchObject({
-      kind: "columns",
-      columns: [],
-      aliases: ["label", "n"],
-    });
-    expect(plan.blockers).toEqual([]);
-    expect(plan.datasets[0]?.columns).toBe("all");
-    expect(plan.warnings).toEqual([EVERY_COLUMN]);
-  });
+      expect(getQueryReads(sqlQuery)).toMatchObject({
+        kind: "columns",
+        columns: [],
+        aliases: ["label", "n"],
+      });
+      expect(plan.blockers).toEqual([]);
+      expect(plan.datasets[0]?.columns).toBe("all");
+      expect(plan.warnings).toEqual([EVERY_COLUMN]);
+    },
+  );
 
   it.each([
     `WITH totals(n) AS (SELECT COUNT(*) FROM "d") SELECT n FROM totals`,
     `SELECT n AS n FROM (SELECT COUNT(*) AS n FROM "d") AS totals`,
     `WITH totals AS (SELECT 'All cases' AS label, COUNT(*) AS n FROM "d") SELECT label, n FROM totals`,
   ])("counts rows through a derived result: %s", (sqlQuery) => {
-    const plan = _planQuery({ sqlQuery, availableColumns: ["county", "cases", "notes"] });
+    const plan = _planQuery({
+      sqlQuery,
+      availableColumns: ["county", "cases", "notes"],
+    });
 
     expect(plan.blockers).toEqual([]);
     expect(plan.datasets[0]?.columns).toBe("all");
     expect(plan.warnings).toEqual([EVERY_COLUMN]);
   });
 
-  it.each(["All cases", "*"])("requires the quoted source identifier %s", (columnName) => {
-    const plan = _planQuery({
-      sqlQuery: `SELECT "${columnName}" AS label FROM "d"`,
-      availableColumns: ["county", "notes"],
-    });
+  it.each(["All cases", "*"])(
+    "requires the quoted source identifier %s",
+    (columnName) => {
+      const plan = _planQuery({
+        sqlQuery: `SELECT "${columnName}" AS label FROM "d"`,
+        availableColumns: ["county", "notes"],
+      });
 
-    expect(plan.blockers).toEqual([MISSING_COLUMNS]);
-    expect(plan.warnings).toEqual([]);
-  });
+      expect(plan.blockers).toEqual([MISSING_COLUMNS]);
+      expect(plan.warnings).toEqual([]);
+    },
+  );
 
-  it.each(["All cases", "*"])("publishes the available quoted source identifier %s", (columnName) => {
-    const plan = _planQuery({
-      sqlQuery: `SELECT "${columnName}" AS label FROM "d"`,
-      availableColumns: [columnName, "notes"],
-    });
+  it.each(["All cases", "*"])(
+    "publishes the available quoted source identifier %s",
+    (columnName) => {
+      const plan = _planQuery({
+        sqlQuery: `SELECT "${columnName}" AS label FROM "d"`,
+        availableColumns: [columnName, "notes"],
+      });
 
-    expect(plan.blockers).toEqual([]);
-    expect(plan.datasets[0]?.columns).toEqual([columnName]);
-    expect(plan.warnings).toEqual([]);
-  });
+      expect(plan.blockers).toEqual([]);
+      expect(plan.datasets[0]?.columns).toEqual([columnName]);
+      expect(plan.warnings).toEqual([]);
+    },
+  );
 
   it("keeps a source reference whose name also appears as a string literal", () => {
     const plan = _planQuery({

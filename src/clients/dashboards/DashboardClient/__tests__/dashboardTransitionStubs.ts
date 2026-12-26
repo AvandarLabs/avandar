@@ -19,12 +19,19 @@ vi.mock(
 vi.mock(
   "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder",
   async (importOriginal) => {
-    const actual = await importOriginal<typeof import("@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder")>();
+    const actual =
+      await importOriginal<
+        typeof import("@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder")
+      >();
     return {
       DashboardSliceBuilder: {
         ...actual.DashboardSliceBuilder,
-        getPublishCharts: () => { return []; },
-        getPageFilterColumns: () => { return []; },
+        getPublishCharts: () => {
+          return [];
+        },
+        getPageFilterColumns: () => {
+          return [];
+        },
       },
     };
   },
