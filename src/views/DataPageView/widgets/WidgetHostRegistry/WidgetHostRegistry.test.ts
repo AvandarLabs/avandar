@@ -33,9 +33,11 @@ describe("createWidgetHostRegistry", () => {
       hosts.detach({ id, parent });
     });
 
-    expect(hosts.getSnapshot().map(({ block }) => block.id)).toEqual([
-      "b", "c", "d", "e", "f",
-    ]);
+    expect(
+      hosts.getSnapshot().map(({ block }) => {
+        return block.id;
+      }),
+    ).toEqual(["b", "c", "d", "e", "f"]);
   });
 
   it("moves the same element when a block is redrawn elsewhere", () => {

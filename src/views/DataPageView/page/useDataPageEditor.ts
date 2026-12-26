@@ -28,6 +28,26 @@ function _focusGadget(options: {
   return control !== null && control !== undefined;
 }
 
+function _createEditorSetup(options: {
+  document: DataPageDocument.T;
+  onEnterTitle: () => void;
+}) {
+  const widgetHosts = createWidgetHostRegistry({
+    maxParkedHosts: MAX_PARKED_HOSTS,
+  });
+  return {
+    widgetHosts,
+    content: DataPageEditorAdapter.toEditor(options.document),
+    extensions: createDataPageExtensions({
+      widgetHosts,
+      onEnterTitle: options.onEnterTitle,
+      onEnterGadget: (blockId) => {
+        return _focusGadget({ widgetHosts, blockId });
+      },
+    }),
+  };
+}
+
 /**
  * Opens a page in an editor, along with the registry its live gadgets are in.
  * `DataPageEditor` uses it once per open page. Changing `document` later does
@@ -43,20 +63,7 @@ export function useDataPageEditor(
 ): { editor: Editor; widgetHosts: WidgetHostRegistry } {
   const { ariaLabel, isReadOnly } = options;
   const [setup] = useState(() => {
-    const widgetHosts = createWidgetHostRegistry({
-      maxParkedHosts: MAX_PARKED_HOSTS,
-    });
-    return {
-      widgetHosts,
-      content: DataPageEditorAdapter.toEditor(options.document),
-      extensions: createDataPageExtensions({
-        widgetHosts,
-        onEnterTitle: options.onEnterTitle,
-        onEnterGadget: (blockId) => {
-          return _focusGadget({ widgetHosts, blockId });
-        },
-      }),
-    };
+    return _createEditorSetup(options);
   });
   const { widgetHosts, content, extensions } = setup;
   const editor = useEditor({

@@ -9,7 +9,12 @@ function _editor(): Editor {
   return new Editor({
     element: document.createElement("div"),
     extensions: createDataPageNodes(),
-    content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hello" }] }] },
+    content: {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Hello" }] },
+      ],
+    },
   });
 }
 

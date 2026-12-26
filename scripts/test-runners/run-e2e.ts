@@ -20,8 +20,12 @@ const playwrightArgs = args.filter((arg) => {
 });
 
 const isOtherBrowser = args.some((arg, index) => {
-  return arg === "--project=firefox" || arg === "--project=webkit" ||
-    (arg === "--project" && ["firefox", "webkit"].includes(args[index + 1] ?? ""));
+  return (
+    arg === "--project=firefox" ||
+    arg === "--project=webkit" ||
+    (arg === "--project" &&
+      ["firefox", "webkit"].includes(args[index + 1] ?? ""))
+  );
 });
 
 const child = spawn("playwright", ["test", ...playwrightArgs], {

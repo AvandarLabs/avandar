@@ -1,8 +1,8 @@
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { submitSignInForm } from "./auth";
 import { dismissBillingModalIfVisible } from "./dismissBillingModal";
 import { createSupabaseAdminClient } from "./supabaseAdminClient";
 import { LONG_WAIT } from "./timeouts";
-import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { E2EWorkerDb } from "../fixtures/e2e.fixture";
 import type { Page } from "@playwright/test";
 
@@ -27,20 +27,19 @@ async function _getWorkspaceId(workspaceSlug: string): Promise<string> {
 
 /** A stored page with these blocks, or nothing when there are none. */
 function _makeStoredPage(blocks?: readonly object[]): string | undefined {
-  return (
-    blocks?.length ?
-    JSON.stringify({
-      revision: 1,
-      document: {
-        version: 1,
-        header: { title: "Test page" },
-        style: { width: "standard", theme: "default", typography: "system" },
-        filters: [],
-        fieldLinks: [],
-        blocks,
-      },
-    }) : undefined
-  );
+  return blocks?.length
+    ? JSON.stringify({
+        revision: 1,
+        document: {
+          version: 1,
+          header: { title: "Test page" },
+          style: { width: "standard", theme: "default", typography: "system" },
+          filters: [],
+          fieldLinks: [],
+          blocks,
+        },
+      })
+    : undefined;
 }
 
 async function _store(

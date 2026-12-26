@@ -23,7 +23,12 @@ describe("createBrowserDataPageStore", () => {
   });
 
   it("reports a transient read error as failed and permits a retry", async () => {
-    const getItem = vi.fn().mockImplementationOnce(() => { throw new Error("unavailable"); }).mockReturnValue(null);
+    const getItem = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        throw new Error("unavailable");
+      })
+      .mockReturnValue(null);
     vi.stubGlobal("localStorage", { getItem, setItem: vi.fn() });
     const store = createBrowserDataPageStore({ key: "a" });
     expect(await store.save(PAGE, 0)).toEqual({ status: "failed" });
@@ -31,10 +36,15 @@ describe("createBrowserDataPageStore", () => {
   });
 
   it("refuses revision overflow without changing stored bytes", async () => {
-    const bytes = JSON.stringify({ revision: Number.MAX_SAFE_INTEGER, document: PAGE });
+    const bytes = JSON.stringify({
+      revision: Number.MAX_SAFE_INTEGER,
+      document: PAGE,
+    });
     localStorage.setItem("a", bytes);
     const store = createBrowserDataPageStore({ key: "a" });
-    expect(await store.save(PAGE, Number.MAX_SAFE_INTEGER)).toEqual({ status: "failed" });
+    expect(await store.save(PAGE, Number.MAX_SAFE_INTEGER)).toEqual({
+      status: "failed",
+    });
     expect(localStorage.getItem("a")).toBe(bytes);
   });
 

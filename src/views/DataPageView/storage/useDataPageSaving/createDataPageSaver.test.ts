@@ -37,7 +37,11 @@ describe("createDataPageSaver", () => {
   it("waits for the latest edit deadline after a pending save", async () => {
     const { save, saver } = _setUp([]);
     let finish: (result: SaveDataPageResult) => void = () => {};
-    save.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    save.mockImplementationOnce(() => {
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    });
     save.mockResolvedValueOnce({ status: "saved", revision: 6 });
     saver.markChanged();
     await vi.advanceTimersByTimeAsync(1000);
@@ -52,9 +56,20 @@ describe("createDataPageSaver", () => {
   });
 
   it("retries after document extraction throws", async () => {
-    const save = vi.fn<DataPageStore["save"]>().mockResolvedValue({ status: "saved", revision: 1 });
-    const getDocument = vi.fn().mockImplementationOnce(() => { throw new Error("extract"); }).mockReturnValue(DataPageDocument.makeEmpty());
-    const saver = createDataPageSaver({ store: { save, load: vi.fn() }, revision: 0, getDocument });
+    const save = vi
+      .fn<DataPageStore["save"]>()
+      .mockResolvedValue({ status: "saved", revision: 1 });
+    const getDocument = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        throw new Error("extract");
+      })
+      .mockReturnValue(DataPageDocument.makeEmpty());
+    const saver = createDataPageSaver({
+      store: { save, load: vi.fn() },
+      revision: 0,
+      getDocument,
+    });
     saver.markChanged();
     await expect(saver.saveNow()).resolves.toEqual({ status: "failed" });
     await vi.advanceTimersByTimeAsync(5000);
@@ -62,7 +77,11 @@ describe("createDataPageSaver", () => {
   });
 
   it("stops retries after disposal and resumes them when reactivated", async () => {
-    const { save, saver } = _setUp([{ status: "failed" }, { status: "failed" }, { status: "saved", revision: 5 }]);
+    const { save, saver } = _setUp([
+      { status: "failed" },
+      { status: "failed" },
+      { status: "saved", revision: 5 },
+    ]);
     saver.markChanged();
     saver.dispose();
     await saver.saveNow();

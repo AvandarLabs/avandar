@@ -9,7 +9,12 @@ import { joinUndoBurst } from "@/views/DataPageView/editor/joinUndoBurst";
 const schema = new Schema({
   nodes: {
     doc: { content: "paragraph+" },
-    paragraph: { content: "text*", toDOM: () => ["p", 0] },
+    paragraph: {
+      content: "text*",
+      toDOM: () => {
+        return ["p", 0];
+      },
+    },
     text: {},
   },
 });
@@ -33,21 +38,28 @@ function _open(text = ""): EditorView {
   return view;
 }
 
-function _insert(view: EditorView, text: string, burst: boolean): void {
-  const position = burst ? view.state.doc.content.size - 1 : 1;
-  const tr = view.state.tr.insertText(text, position);
-  view.dispatch(burst ? joinUndoBurst({ view, tr, name: "title" }) : tr);
+function _insert(options: {
+  editorView: EditorView;
+  text: string;
+  burst: boolean;
+}): void {
+  const { editorView, text, burst } = options;
+  const position = burst ? editorView.state.doc.content.size - 1 : 1;
+  const tr = editorView.state.tr.insertText(text, position);
+  editorView.dispatch(
+    burst ? joinUndoBurst({ view: editorView, tr, name: "title" }) : tr,
+  );
 }
 
-function _undo(view: EditorView): void {
-  undo(view.state, view.dispatch);
+function _undo(editorView: EditorView): void {
+  undo(editorView.state, editorView.dispatch);
 }
 
 describe("joinUndoBurst", () => {
   it("groups consecutive edits in the same burst", () => {
     const editor = _open();
-    _insert(editor, "a", true);
-    _insert(editor, "b", true);
+    _insert({ editorView: editor, text: "a", burst: true });
+    _insert({ editorView: editor, text: "b", burst: true });
 
     _undo(editor);
 
@@ -56,9 +68,9 @@ describe("joinUndoBurst", () => {
 
   it("starts a new undo step after an ordinary edit", () => {
     const editor = _open("initial");
-    _insert(editor, "a", true);
-    _insert(editor, "b", false);
-    _insert(editor, "c", true);
+    _insert({ editorView: editor, text: "a", burst: true });
+    _insert({ editorView: editor, text: "b", burst: false });
+    _insert({ editorView: editor, text: "c", burst: true });
 
     _undo(editor);
     expect(editor.state.doc.textContent).toBe("binitiala");

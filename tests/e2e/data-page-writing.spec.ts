@@ -253,11 +253,13 @@ test.describe("Data page: writing", () => {
   }) => {
     await openDevDataPage(page, {
       e2eWorkerDb,
-      blocks: [{
-        type: "paragraph",
-        id: "00000000-0000-4000-8000-000000000001",
-        content: [{ type: "text", text: "First second" }],
-      }],
+      blocks: [
+        {
+          type: "paragraph",
+          id: "00000000-0000-4000-8000-000000000001",
+          content: [{ type: "text", text: "First second" }],
+        },
+      ],
     });
     const { text, toolbar } = _getParts(page);
     const line = text.locator("p");

@@ -49,18 +49,18 @@ describe("setTextLink", () => {
     }
   });
 
-  it.each([["changes", "https://new.example"], ["removes", undefined]])(
-    "%s the whole link when the caret is inside it",
-    (_action, href) => {
-      const editor = _open();
-      editor.commands.setTextSelection(5);
-      setTextLink(editor, href);
-      if (href) {
-        expect(editor.getHTML()).toContain('href="https://new.example"');
-      } else {
-        expect(editor.getHTML()).toBe("<p>one two three</p>");
-      }
-      expect(editor.getHTML()).not.toContain('href="https://old.example"');
-    },
-  );
+  it.each([
+    ["changes", "https://new.example"],
+    ["removes", undefined],
+  ])("%s the whole link when the caret is inside it", (_action, href) => {
+    const editor = _open();
+    editor.commands.setTextSelection(5);
+    setTextLink(editor, href);
+    if (href) {
+      expect(editor.getHTML()).toContain('href="https://new.example"');
+    } else {
+      expect(editor.getHTML()).toBe("<p>one two three</p>");
+    }
+    expect(editor.getHTML()).not.toContain('href="https://old.example"');
+  });
 });

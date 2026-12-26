@@ -91,6 +91,35 @@ function _createMenuRenderer() {
   };
 }
 
+function _createSlashSearchDecorationPlugin(
+  pluginKey: PluginKey<{ active: boolean; range: Range }>,
+): Plugin {
+  return new Plugin({
+    props: {
+      decorations(state) {
+        const search = pluginKey.getState(state);
+        if (!search?.active) {
+          return null;
+        }
+        const { from, to } = search.range;
+        const start = state.doc.resolve(from);
+        if (
+          !start.parent.isTextblock ||
+          from !== start.start() ||
+          to !== start.end()
+        ) {
+          return null;
+        }
+        return DecorationSet.create(state.doc, [
+          Decoration.node(start.before(), start.after(), {
+            "data-slash-search-line": "",
+          }),
+        ]);
+      },
+    },
+  });
+}
+
 /**
  * Opens a menu of everything a page can hold when someone types `/` at the
  * start of a line or after a space.
@@ -122,30 +151,7 @@ export function createSlashMenuExtension(): Extension {
           },
           render: _createMenuRenderer,
         }),
-        new Plugin({
-          props: {
-            decorations(state) {
-              const search = pluginKey.getState(state);
-              if (!search?.active) {
-                return null;
-              }
-              const { from, to } = search.range;
-              const start = state.doc.resolve(from);
-              if (
-                !start.parent.isTextblock ||
-                from !== start.start() ||
-                to !== start.end()
-              ) {
-                return null;
-              }
-              return DecorationSet.create(state.doc, [
-                Decoration.node(start.before(), start.after(), {
-                  "data-slash-search-line": "",
-                }),
-              ]);
-            },
-          },
-        }),
+        _createSlashSearchDecorationPlugin(pluginKey),
       ];
     },
   });

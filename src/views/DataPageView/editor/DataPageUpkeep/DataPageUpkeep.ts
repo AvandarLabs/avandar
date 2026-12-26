@@ -58,7 +58,11 @@ function _getLockedFilterIds(doc: ProseMirrorNode): string[] {
  * as in the copy of a gadget. A page where two filters share an id cannot be
  * stored or opened.
  */
-function _assignFilterIds(tr: Transaction, nodes: PlacedNode[]): void {
+function _assignFilterIds(options: {
+  tr: Transaction;
+  nodes: PlacedNode[];
+}): void {
+  const { tr, nodes } = options;
   const gadgets = nodes.filter(({ node }) => {
     return (node.attrs.ownFilters ?? []).length > 0;
   });
@@ -93,7 +97,8 @@ function _assignFilterIds(tr: Transaction, nodes: PlacedNode[]): void {
 }
 
 /** Names every block that has no id, or repeats one that is taken. */
-function _assignIds(tr: Transaction, nodes: PlacedNode[]): void {
+function _assignIds(options: { tr: Transaction; nodes: PlacedNode[] }): void {
+  const { tr, nodes } = options;
   const takenIds = new Set(DataPageDocument.getIds(_getLockedPage(tr.doc)));
   nodes.forEach(({ node, position }) => {
     const id: string | null = node.attrs.id;
@@ -157,10 +162,12 @@ function _repair(options: {
     }
   });
   const nodes = _getNodesWithIds(tr.doc).sort((a, b) => {
-    return Number(preserved.has(b.position)) - Number(preserved.has(a.position));
+    return (
+      Number(preserved.has(b.position)) - Number(preserved.has(a.position))
+    );
   });
-  _assignIds(tr, nodes);
-  _assignFilterIds(tr, nodes);
+  _assignIds({ tr, nodes });
+  _assignFilterIds({ tr, nodes });
   return tr.docChanged ? tr : null;
 }
 

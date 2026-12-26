@@ -75,7 +75,10 @@ function _nextContentSibling(element: Element): ChildNode | null {
   return sibling;
 }
 
-/** Fits adjacent Word item paragraphs into the single paragraph a page can store. */
+/**
+ * Fits adjacent Word item paragraphs into the single paragraph a page can
+ * store.
+ */
 function _joinWordItemParagraphs(item: Element): void {
   const paragraphs = [...item.children].filter(({ tagName }) => {
     return tagName === "P";
@@ -146,7 +149,9 @@ function _groupNeighbors(blocks: readonly WordListBlock[]): WordListBlock[][] {
       group &&
       previous &&
       _nextContentSibling(previous.element) === block.element &&
-      (!previous.listKey || !block.listKey || previous.listKey === block.listKey)
+      (!previous.listKey ||
+        !block.listKey ||
+        previous.listKey === block.listKey)
     ) {
       group.push(block);
     } else {
@@ -154,6 +159,30 @@ function _groupNeighbors(blocks: readonly WordListBlock[]): WordListBlock[][] {
     }
     return groups;
   }, []);
+}
+
+function _createListItem(options: {
+  entry: WordEntry;
+  deeper: readonly WordEntry[];
+  ownerDocument: Document;
+}): HTMLElement {
+  const { entry, deeper, ownerDocument } = options;
+  const item =
+    entry.element.tagName === "LI"
+      ? (entry.element as HTMLElement)
+      : ownerDocument.createElement("li");
+  if (item !== entry.element) {
+    _getMarkers(entry.element).forEach((marker) => {
+      marker.remove();
+    });
+    const line = ownerDocument.createElement("p");
+    line.append(...entry.element.childNodes);
+    item.append(line);
+  }
+  if (deeper.length > 0) {
+    item.append(..._buildLists(deeper));
+  }
+  return item;
 }
 
 /** Builds lists, handing each run of deeper entries to the entry above. */
@@ -188,33 +217,13 @@ function _buildLists(entries: readonly WordEntry[]): HTMLElement[] {
       lists.push(list);
     }
     const deeper = entries.slice(start + 1, starts[index + 1]);
-    const item =
-      entry.element.tagName === "LI"
-        ? entry.element
-        : ownerDocument.createElement("li");
-    if (item !== entry.element) {
-      _getMarkers(entry.element).forEach((marker) => {
-        marker.remove();
-      });
-      const line = ownerDocument.createElement("p");
-      line.append(...entry.element.childNodes);
-      item.append(line);
-    }
-    if (deeper.length > 0) {
-      item.append(..._buildLists(deeper));
-    }
-    list.append(item);
+    list.append(_createListItem({ entry, deeper, ownerDocument }));
   });
   return lists;
 }
 
-/**
- * Combines Word's list paragraphs and flat HTML lists using the depth and
- * list identity in their styles.
- */
-export function convertWordLists(body: HTMLElement): void {
-  body.querySelectorAll("li").forEach(_joinWordItemParagraphs);
-  const blocks = [
+function _collectWordListBlocks(body: HTMLElement): WordListBlock[] {
+  return [
     ...body.querySelectorAll("p, h1, h2, h3, h4, h5, h6, ol, ul"),
   ].flatMap<WordListBlock>((element) => {
     if (element.matches("ol, ul")) {
@@ -231,12 +240,23 @@ export function convertWordLists(body: HTMLElement): void {
     const level = _getLevel(element);
     return level === undefined
       ? []
-      : [{
-          element,
-          entries: [_readEntry({ element, level })],
-          listKey: _getListKey(element),
-        }];
+      : [
+          {
+            element,
+            entries: [_readEntry({ element, level })],
+            listKey: _getListKey(element),
+          },
+        ];
   });
+}
+
+/**
+ * Combines Word's list paragraphs and flat HTML lists using the depth and
+ * list identity in their styles.
+ */
+export function convertWordLists(body: HTMLElement): void {
+  body.querySelectorAll("li").forEach(_joinWordItemParagraphs);
+  const blocks = _collectWordListBlocks(body);
   // Native list items already get a marker from their list.
   _getMarkers(body).forEach((marker) => {
     if (marker.closest("li")?.parentElement?.matches("ol, ul")) {
@@ -245,7 +265,11 @@ export function convertWordLists(body: HTMLElement): void {
   });
   // Neighbors are found before any entry moves.
   _groupNeighbors(blocks).forEach((group) => {
-    if (group.every(({ element }) => element.matches("ol, ul"))) {
+    if (
+      group.every(({ element }) => {
+        return element.matches("ol, ul");
+      })
+    ) {
       return;
     }
     const [first, ...others] = group;

@@ -17,41 +17,54 @@ function _openAndSave(document: DataPageDocument.T): DataPageDocument.T {
   return DataPageEditorAdapter.fromEditor(node.toJSON());
 }
 
+const MARK_ORDER = ["link", "bold", "italic", "underline", "strike", "code"];
+
+function _normalizeInlineContent(
+  content: DataPageDocument.Inline[],
+): DataPageDocument.Inline[] {
+  return content.reduce<DataPageDocument.Inline[]>((normalized, inline) => {
+    if (inline.type === "hardBreak") {
+      normalized.push(inline);
+      return normalized;
+    }
+    const marks = inline.marks?.toSorted((a, b) => {
+      return MARK_ORDER.indexOf(a.type) - MARK_ORDER.indexOf(b.type);
+    });
+    const current = { ...inline, ...(marks ? { marks } : {}) };
+    const previous = normalized.at(-1);
+    if (
+      previous?.type === "text" &&
+      JSON.stringify(previous.marks) === JSON.stringify(current.marks)
+    ) {
+      previous.text += current.text;
+    } else {
+      normalized.push(current);
+    }
+    return normalized;
+  }, []);
+}
+
+function _normalizeList(list: DataPageDocument.List): void {
+  list.items.forEach((item) => {
+    item.content = _normalizeInlineContent(item.content);
+    item.lists?.forEach(_normalizeList);
+  });
+}
+
 /** Normalizes only text the editor can edit, without decoding its output. */
 function _expected(document: DataPageDocument.T): DataPageDocument.T {
   const result = structuredClone(document);
-  const order = ["link", "bold", "italic", "underline", "strike", "code"];
-  function normalize(content: DataPageDocument.Inline[]): DataPageDocument.Inline[] {
-    const normalized: DataPageDocument.Inline[] = [];
-    for (const inline of content) {
-      if (inline.type === "hardBreak") {
-        normalized.push(inline);
-        continue;
-      }
-      const marks = inline.marks?.toSorted((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
-      const current = { ...inline, ...(marks ? { marks } : {}) };
-      const previous = normalized.at(-1);
-      if (previous?.type === "text" && JSON.stringify(previous.marks) === JSON.stringify(current.marks)) {
-        previous.text += current.text;
-      } else {
-        normalized.push(current);
-      }
-    }
-    return normalized;
-  }
-  function normalizeList(list: DataPageDocument.List): void {
-    for (const item of list.items) {
-      item.content = normalize(item.content);
-      item.lists?.forEach(normalizeList);
-    }
-  }
-  for (const block of result.blocks) {
-    if (block.type === "paragraph" || block.type === "heading" || block.type === "quote") {
-      block.content = normalize(block.content);
+  result.blocks.forEach((block) => {
+    if (
+      block.type === "paragraph" ||
+      block.type === "heading" ||
+      block.type === "quote"
+    ) {
+      block.content = _normalizeInlineContent(block.content);
     } else if (block.type === "list") {
-      normalizeList(block.list);
+      _normalizeList(block.list);
     }
-  }
+  });
   return result;
 }
 
@@ -87,8 +100,27 @@ describe("DataPageEditorAdapter", () => {
     const document = DataPageDocument.makeEmpty();
     document.blocks = [
       { type: "gadget", id: "g1", kind: "sample", settings: { content: null } },
-      { type: "gadget", id: "g2", kind: "sample", settings: { content: "literal" } },
-      { type: "container", id: "locked", surface: "none", blocks: [{ type: "paragraph", id: "nested", content: [{ type: "text", text: "a" }, { type: "text", text: "b" }] }] },
+      {
+        type: "gadget",
+        id: "g2",
+        kind: "sample",
+        settings: { content: "literal" },
+      },
+      {
+        type: "container",
+        id: "locked",
+        surface: "none",
+        blocks: [
+          {
+            type: "paragraph",
+            id: "nested",
+            content: [
+              { type: "text", text: "a" },
+              { type: "text", text: "b" },
+            ],
+          },
+        ],
+      },
     ];
     const expected = structuredClone(document.blocks);
     expect(_openAndSave(document).blocks).toEqual(expected);
@@ -96,7 +128,15 @@ describe("DataPageEditorAdapter", () => {
 
   it("preserves underline on editable text", () => {
     const document = DataPageDocument.makeEmpty();
-    document.blocks = [{ type: "paragraph", id: "p", content: [{ type: "text", text: "underlined", marks: [{ type: "underline" }] }] }];
+    document.blocks = [
+      {
+        type: "paragraph",
+        id: "p",
+        content: [
+          { type: "text", text: "underlined", marks: [{ type: "underline" }] },
+        ],
+      },
+    ];
     const expected = structuredClone(document);
     expect(_openAndSave(document)).toEqual(expected);
   });

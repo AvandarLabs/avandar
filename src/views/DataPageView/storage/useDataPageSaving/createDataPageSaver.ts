@@ -160,6 +160,27 @@ function _markChanged(state: SaverState): void {
   _saveAfter({ state, delay: SAVE_DELAY_MS });
 }
 
+function _createSaverState(
+  options: Readonly<{
+    store: DataPageStore;
+    revision: number;
+    getDocument: () => DataPageDocument.T;
+  }>,
+): SaverState {
+  const { store, revision, getDocument } = options;
+  return {
+    store,
+    getDocument,
+    listeners: new Set(),
+    snapshot: { status: "saved", revision },
+    hasChanges: false,
+    running: undefined,
+    timeoutId: undefined,
+    disposed: false,
+    generation: 0,
+  };
+}
+
 /**
  * Decides when an open page is stored: shortly after the last change, one save
  * at a time, and again after a failure. `useDataPageSaving` connects it to the
@@ -172,18 +193,7 @@ export function createDataPageSaver(
     getDocument: () => DataPageDocument.T;
   }>,
 ): DataPageSaver {
-  const { store, revision, getDocument } = options;
-  const state: SaverState = {
-    store,
-    getDocument,
-    listeners: new Set(),
-    snapshot: { status: "saved", revision },
-    hasChanges: false,
-    running: undefined,
-    timeoutId: undefined,
-    disposed: false,
-    generation: 0,
-  };
+  const state = _createSaverState(options);
   return {
     getSnapshot: () => {
       return state.snapshot;

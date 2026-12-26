@@ -13,10 +13,9 @@
 }
 
 /* Blank lines and lines made up of a slash search follow the app direction. */
-.editor [class~="ProseMirror"] :is(
-  [class~="is-empty"],
-  [data-slash-search-line]
-) {
+.editor
+  [class~="ProseMirror"]
+  :is([class~="is-empty"], [data-slash-search-line]) {
   unicode-bidi: normal;
 }
 
