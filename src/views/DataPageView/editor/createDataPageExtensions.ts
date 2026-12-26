@@ -27,10 +27,13 @@ function _getPlaceholder(options: {
   editor: Editor;
   node: ProseMirrorNode;
   hasAnchor: boolean;
+  pos: number;
 }): string {
-  const { editor, node, hasAnchor } = options;
-  if (node.attrs.hint) {
-    return node.attrs.hint;
+  const { editor, node, hasAnchor, pos } = options;
+  const { parent } = editor.state.doc.resolve(pos);
+  const hint = parent.type.name === "listItem" && parent.firstChild === node ? parent.attrs.hint : node.attrs.hint;
+  if (hint) {
+    return hint;
   }
   const isShown = hasAnchor && (editor.isFocused || editor.isEmpty);
   if (!isShown) {
@@ -66,6 +69,7 @@ export function createDataPageExtensions(
     createSlashMenuExtension(),
     Placeholder.configure({
       includeChildren: true,
+      showOnlyCurrent: false,
       placeholder: _getPlaceholder,
     }),
   ];
