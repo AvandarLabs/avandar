@@ -113,20 +113,38 @@ export function registerOfflineServiceWorker(): void {
 
   AppUpdateWait.runOnceOver(() => {
     let registration: ServiceWorkerRegistration | undefined;
+    let registering = false;
 
-    const updateServiceWorker = registerSW({
-      immediate: true,
-      onRegisteredSW(_swScriptUrl, swRegistration) {
-        registration = swRegistration;
-        if (registration) {
-          _pollForUpdates({ registration, updateServiceWorker });
-        }
-      },
-      onNeedRefresh() {
-        if (registration) {
-          _showUpdateNotification({ registration, updateServiceWorker });
-        }
-      },
-    });
+    const _register = () => {
+      if (
+        registering ||
+        registration ||
+        AppUpdateWait.getStatus() !== "idle"
+      ) {
+        return;
+      }
+      registering = true;
+      const updateServiceWorker = registerSW({
+        immediate: true,
+        onRegisteredSW(_swScriptUrl, swRegistration) {
+          registering = false;
+          registration = swRegistration;
+          if (registration) {
+            window.removeEventListener("online", _register);
+            _pollForUpdates({ registration, updateServiceWorker });
+          }
+        },
+        onRegisterError() {
+          registering = false;
+          window.addEventListener("online", _register);
+        },
+        onNeedRefresh() {
+          if (registration) {
+            _showUpdateNotification({ registration, updateServiceWorker });
+          }
+        },
+      });
+    };
+    _register();
   });
 }

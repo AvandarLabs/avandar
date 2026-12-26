@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import { registerOfflineServiceWorker } from "@/lib/offline/registerOfflineServiceWorker/registerOfflineServiceWorker";
 import { render } from "@/test-utils";
 import { registerSW as registerSWMock } from "@/test-utils/virtualPwaRegisterStub";
@@ -101,9 +102,6 @@ describe("registerOfflineServiceWorker", () => {
         return updateServiceWorkerMock;
       },
     );
-
-    registerOfflineServiceWorker();
-    await Promise.resolve();
   });
 
   afterEach(() => {
@@ -112,85 +110,143 @@ describe("registerOfflineServiceWorker", () => {
     vi.unstubAllGlobals();
   });
 
-  it("checks for a new deployment on the polling interval", () => {
-    vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS);
-
-    expect(updateMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("ignores a tab-focus event before a full interval has passed since the last check", () => {
-    Object.defineProperty(document, "visibilityState", {
-      value: "visible",
-      configurable: true,
+  describe("after registration", () => {
+    beforeEach(async () => {
+      registerOfflineServiceWorker();
+      await Promise.resolve();
     });
-    document.dispatchEvent(new Event("visibilitychange"));
 
-    expect(updateMock).not.toHaveBeenCalled();
-  });
+    it("checks for a new deployment on the polling interval", () => {
+      vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS);
 
-  it("checks again on a tab-focus event once a full interval has passed", () => {
-    vi.setSystemTime(Date.now() + UPDATE_CHECK_INTERVAL_MS);
-    Object.defineProperty(document, "visibilityState", {
-      value: "visible",
-      configurable: true,
+      expect(updateMock).toHaveBeenCalledTimes(1);
     });
-    document.dispatchEvent(new Event("visibilitychange"));
 
-    expect(updateMock).toHaveBeenCalledTimes(1);
+    it("ignores a tab-focus event before a full interval has passed since the last check", () => {
+      Object.defineProperty(document, "visibilityState", {
+        value: "visible",
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+
+      expect(updateMock).not.toHaveBeenCalled();
+    });
+
+    it("checks again on a tab-focus event once a full interval has passed", () => {
+      vi.setSystemTime(Date.now() + UPDATE_CHECK_INTERVAL_MS);
+      Object.defineProperty(document, "visibilityState", {
+        value: "visible",
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+
+      expect(updateMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a notification that does not auto-close when an update is ready", () => {
+      onNeedRefresh();
+
+      expect(notificationsShowMock).toHaveBeenCalledWith(
+        expect.objectContaining({ autoClose: false, withCloseButton: true }),
+      );
+    });
+
+    it("does not reload before the waiting worker finishes activating", () => {
+      const waitingWorker = _makeFakeWaitingWorker();
+      registration.waiting = waitingWorker;
+      onNeedRefresh();
+
+      _clickUpdateButton();
+
+      expect(updateServiceWorkerMock).toHaveBeenCalledTimes(1);
+      expect(reloadMock).not.toHaveBeenCalled();
+    });
+
+    it("shows the notification again on a poll tick while a waiting worker is still pending", () => {
+      registration.waiting = _makeFakeWaitingWorker();
+
+      vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS);
+
+      expect(notificationsShowMock).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "service-worker-update-available" }),
+      );
+    });
+
+    it("reloads the page once the waiting worker activates after being accepted", () => {
+      const waitingWorker = _makeFakeWaitingWorker();
+      registration.waiting = waitingWorker;
+      onNeedRefresh();
+      _clickUpdateButton();
+
+      waitingWorker.activate();
+
+      expect(reloadMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("postpones the offline copy while this tab waits out an update", () => {
+      registerSWMock.mockClear();
+      sessionStorage.setItem(
+        "ava:app-update-wait",
+        JSON.stringify({ tryCount: 1, lastTriedAtMs: Date.now() }),
+      );
+
+      registerOfflineServiceWorker();
+      expect(registerSWMock).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(60 * 1000);
+      expect(registerSWMock).toHaveBeenCalledTimes(1);
+      expect(sessionStorage.getItem("ava:app-update-wait")).toBeNull();
+    });
   });
 
-  it("shows a notification that does not auto-close when an update is ready", () => {
-    onNeedRefresh();
-
-    expect(notificationsShowMock).toHaveBeenCalledWith(
-      expect.objectContaining({ autoClose: false, withCloseButton: true }),
-    );
+  it("does not register on a development server", () => {
+    vi.stubEnv("DEV", true);
+    registerOfflineServiceWorker();
+    window.dispatchEvent(new Event("online"));
+    expect(registerSWMock).not.toHaveBeenCalled();
   });
 
-  it("does not reload before the waiting worker finishes activating", () => {
-    const waitingWorker = _makeFakeWaitingWorker();
-    registration.waiting = waitingWorker;
-    onNeedRefresh();
-
-    _clickUpdateButton();
-
-    expect(updateServiceWorkerMock).toHaveBeenCalledTimes(1);
-    expect(reloadMock).not.toHaveBeenCalled();
-  });
-
-  it("shows the notification again on a poll tick while a waiting worker is still pending", () => {
-    registration.waiting = _makeFakeWaitingWorker();
-
-    vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS);
-
-    expect(notificationsShowMock).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "service-worker-update-available" }),
-    );
-  });
-
-  it("reloads the page once the waiting worker activates after being accepted", () => {
-    const waitingWorker = _makeFakeWaitingWorker();
-    registration.waiting = waitingWorker;
-    onNeedRefresh();
-    _clickUpdateButton();
-
-    waitingWorker.activate();
-
-    expect(reloadMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("postpones the offline copy while this tab waits out an update", () => {
-    registerSWMock.mockClear();
+  it("registers and starts update polling after reconnecting from a failed deferred registration", async () => {
     sessionStorage.setItem(
       "ava:app-update-wait",
       JSON.stringify({ tryCount: 1, lastTriedAtMs: Date.now() }),
     );
+    let online = true;
+    registerSWMock.mockImplementation((options: {
+      onRegisterError?: (error: Error) => void;
+      onRegisteredSW?: (url: string, reg: FakeRegistration) => void;
+    }) => {
+      queueMicrotask(() => {
+        if (online) {
+          options.onRegisteredSW?.("/sw.js", {
+            update: updateMock,
+            waiting: undefined,
+          });
+        } else {
+          options.onRegisterError?.(new Error("offline"));
+        }
+      });
+      return updateServiceWorkerMock;
+    });
 
     registerOfflineServiceWorker();
     expect(registerSWMock).not.toHaveBeenCalled();
-
-    vi.advanceTimersByTime(60 * 1000);
+    online = false;
+    await vi.advanceTimersByTimeAsync(60 * 1000);
     expect(registerSWMock).toHaveBeenCalledTimes(1);
-    expect(sessionStorage.getItem("ava:app-update-wait")).toBeNull();
+    online = true;
+    const status = vi.spyOn(AppUpdateWait, "getStatus").mockReturnValue("held");
+    window.dispatchEvent(new Event("online"));
+    expect(registerSWMock).toHaveBeenCalledTimes(1);
+    status.mockReturnValue("idle");
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(registerSWMock).toHaveBeenCalledTimes(2);
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(UPDATE_CHECK_INTERVAL_MS);
+    expect(registerSWMock).toHaveBeenCalledTimes(2);
+    expect(updateMock).toHaveBeenCalledTimes(1);
+    status.mockRestore();
   });
 });
