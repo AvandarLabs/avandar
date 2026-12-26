@@ -11,12 +11,8 @@ export const MAIN_TABLE_NAME =
  */
 const MISSING_TABLE_ERROR_CODES: readonly unknown[] = ["PGRST205", "42P01"];
 
-/**
- * Only the message names the table that is missing. The API's hint may name
- * the main table as a suggestion when another table is missing, so the hint is
- * never read. The trailing `\b` keeps `<table>__something` from matching.
- */
-const MAIN_TABLE_PATTERN = new RegExp(`\\bpublic\\.${MAIN_TABLE_NAME}\\b`);
+// Match the complete quoted table name, not a prefix of another identifier.
+const MAIN_TABLE_PATTERN = new RegExp(`(['"])public\\.${MAIN_TABLE_NAME}\\1`);
 
 /**
  * Whether an error means that the database has moved on to a newer version of
@@ -31,18 +27,21 @@ const MAIN_TABLE_PATTERN = new RegExp(`\\bpublic\\.${MAIN_TABLE_NAME}\\b`);
  * @returns `true` if the app should wait for the update to finish.
  */
 export function isAppUpdatingError(error: unknown): boolean {
-  if (
-    typeof error !== "object" ||
-    error === null ||
-    !("code" in error) ||
-    !("message" in error)
-  ) {
+  try {
+    if (typeof error !== "object" || error === null) {
+      return false;
+    }
+    if (!("code" in error) || !("message" in error)) {
+      return false;
+    }
+    return (
+      MISSING_TABLE_ERROR_CODES.includes(error.code) &&
+      typeof error.message === "string" &&
+      MAIN_TABLE_PATTERN.test(error.message) &&
+      !isDesktop() &&
+      !import.meta.env.DEV
+    );
+  } catch {
     return false;
   }
-  return (
-    MISSING_TABLE_ERROR_CODES.includes(error.code) &&
-    MAIN_TABLE_PATTERN.test(String(error.message)) &&
-    !isDesktop() &&
-    !import.meta.env.DEV
-  );
 }

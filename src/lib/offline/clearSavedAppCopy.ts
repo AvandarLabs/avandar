@@ -10,9 +10,9 @@ export async function clearSavedAppCopy(): Promise<void> {
   try {
     if ("serviceWorker" in navigator) {
       const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(
+      await Promise.allSettled(
         registrations.map((registration) => {
-          return registration.unregister();
+          return Promise.resolve().then(() => registration.unregister());
         }),
       );
     }
@@ -23,13 +23,13 @@ export async function clearSavedAppCopy(): Promise<void> {
   try {
     if ("caches" in window) {
       const cacheNames = await caches.keys();
-      await Promise.all(
+      await Promise.allSettled(
         cacheNames
           .filter((cacheName) => {
             return cacheName.startsWith(APP_FILES_CACHE_PREFIX);
           })
           .map((cacheName) => {
-            return caches.delete(cacheName);
+            return Promise.resolve().then(() => caches.delete(cacheName));
           }),
       );
     }

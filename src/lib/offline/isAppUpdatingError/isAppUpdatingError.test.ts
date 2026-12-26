@@ -66,6 +66,40 @@ describe("isAppUpdatingError", () => {
     expect(isAppUpdatingError(error)).toBe(false);
   });
 
+  it("ignores a table whose name extends the main table with a dollar sign", () => {
+    const error = _makeApiError({
+      code: "PGRST205",
+      message:
+        "Could not find the table 'public.dashboards$archive' in the schema cache",
+    });
+    expect(isAppUpdatingError(error)).toBe(false);
+  });
+
+  it("ignores a non-string message whose coercion throws", () => {
+    const message = {
+      toString: () => {
+        throw new Error("coercion failed");
+      },
+    };
+    expect(isAppUpdatingError({ code: "PGRST205", message })).toBe(false);
+  });
+
+  it("ignores an error whose properties throw when read", () => {
+    const error = {
+      get code(): never {
+        throw new Error("getter failed");
+      },
+      message: "public.dashboards",
+    };
+    expect(isAppUpdatingError(error)).toBe(false);
+    const proxy = new Proxy({}, {
+      has: () => {
+        throw new Error("trap failed");
+      },
+    });
+    expect(isAppUpdatingError(proxy)).toBe(false);
+  });
+
   it.each([
     ["a network failure", new TypeError("Failed to fetch")],
     [
