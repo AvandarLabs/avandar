@@ -29,6 +29,11 @@ export const AddLine = {
     view.focus();
   },
 
+  /** Marks the menu line as used before inserting a chosen item. */
+  chosen: (view: EditorView): void => {
+    viewsWithAddLine.delete(view);
+  },
+
   /**
    * Takes the line away again when the menu closed and nothing was chosen or
    * typed. The caret stays where someone has put it meanwhile.

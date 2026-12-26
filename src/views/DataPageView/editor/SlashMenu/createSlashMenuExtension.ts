@@ -48,6 +48,7 @@ function _chooseItem(options: {
   if (position !== undefined) {
     insertDataPageBlock(tr, { block: item.makeBlock(), position });
   }
+  AddLine.chosen(view);
   view.dispatch(closeHistory(tr).scrollIntoView());
   view.focus();
 }
