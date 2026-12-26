@@ -1,14 +1,14 @@
 import { noop } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Button, Center, Modal, Stack, Text } from "@mantine/core";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { APP_UPDATE_Z_INDEX } from "@/config/Theme";
 import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 
 function _AppUpdateStatusBody(
-  props: Readonly<{ status: "waiting" | "held" | "stopped" }>,
+  props: Readonly<{ status: "waiting" | "held" | "stopped"; onTryAgain: () => void }>,
 ): React.ReactNode {
-  const { status } = props;
+  const { status, onTryAgain } = props;
   return (
     <Center mih="90dvh">
       <Stack align="center" gap="md" maw={440}>
@@ -29,7 +29,7 @@ function _AppUpdateStatusBody(
           )}
         </Text>
         {status !== "waiting" ? (
-          <Button onClick={AppUpdateWait.tryAgain}>
+          <Button onClick={onTryAgain}>
             <Trans>Try again</Trans>
           </Button>
         ) : null}
@@ -38,11 +38,29 @@ function _AppUpdateStatusBody(
   );
 }
 
+function _markBackgroundInert(dialog: HTMLElement): () => void {
+  const portal = Array.from(document.body.children).find((child) => child.contains(dialog));
+  const changed = Array.from(document.body.children).filter((child): child is HTMLElement => {
+    return child instanceof HTMLElement && child !== portal && !child.inert;
+  });
+  changed.forEach((child) => { child.inert = true; });
+  return () => { changed.forEach((child) => { child.inert = false; }); };
+}
+
+function _suppressDocumentHotkeys(): () => void {
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Tab") { event.stopPropagation(); }
+  };
+  document.body.addEventListener("keydown", onKeyDown);
+  return () => { document.body.removeEventListener("keydown", onKeyDown); };
+}
+
 /**
  * Covers the mounted app while an update finishes, allowing ongoing work to
  * continue.
  */
 export function AppUpdateScreen(): React.ReactNode {
+  const [dialogNode, setDialogNode] = useState<HTMLElement | null>(null);
   const status = useSyncExternalStore(
     AppUpdateWait.subscribe,
     AppUpdateWait.getStatus,
@@ -50,12 +68,28 @@ export function AppUpdateScreen(): React.ReactNode {
   useEffect(function resumeEarlierWait() {
     AppUpdateWait.resume();
   }, []);
+  useLayoutEffect(() => {
+    if (dialogNode !== null && status !== "idle" && !dialogNode.contains(document.activeElement)) {
+      dialogNode.focus({ preventScroll: true });
+    }
+  }, [dialogNode, status]);
+  useLayoutEffect(() => {
+    if (dialogNode === null) { return; }
+    const restore = _markBackgroundInert(dialogNode);
+    const unsuppress = _suppressDocumentHotkeys();
+    return () => { restore(); unsuppress(); };
+  }, [dialogNode]);
+  const onTryAgain = () => {
+    dialogNode?.focus({ preventScroll: true });
+    AppUpdateWait.tryAgain();
+  };
   if (status === "idle") {
     return null;
   }
   return (
     <Modal.Root
       opened
+      portalProps={{ reuseTargetNode: false }}
       fullScreen
       onClose={noop}
       closeOnEscape={false}
@@ -63,9 +97,9 @@ export function AppUpdateScreen(): React.ReactNode {
       zIndex={APP_UPDATE_Z_INDEX}
       transitionProps={{ duration: 0 }}
     >
-      <Modal.Content>
+      <Modal.Content ref={setDialogNode} tabIndex={-1}>
         <Modal.Body>
-          <_AppUpdateStatusBody status={status} />
+          <_AppUpdateStatusBody status={status} onTryAgain={onTryAgain} />
         </Modal.Body>
       </Modal.Content>
     </Modal.Root>

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { fireEvent, screen } from "@testing-library/react";
+import { Modal } from "@mantine/core";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppUpdateScreen } from "@/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen";
 import { render } from "@/test-utils";
@@ -9,6 +10,11 @@ const { waitMock } = vi.hoisted(() => {
   return {
     waitMock: {
       status: "idle" as AppUpdateWaitStatus,
+      listeners: new Set<() => void>(),
+      setStatus(next: AppUpdateWaitStatus) {
+        this.status = next;
+        this.listeners.forEach((listener) => { listener(); });
+      },
       resume: vi.fn(),
       tryAgain: vi.fn(),
     },
@@ -21,8 +27,9 @@ vi.mock("@/lib/offline/AppUpdateWait/AppUpdateWait", () => {
         return waitMock.status;
       },
       resume: waitMock.resume,
-      subscribe: () => {
-        return () => {};
+      subscribe: (listener: () => void) => {
+        waitMock.listeners.add(listener);
+        return () => { waitMock.listeners.delete(listener); };
       },
       tryAgain: waitMock.tryAgain,
     },
@@ -63,4 +70,33 @@ describe("AppUpdateScreen", () => {
       expect(waitMock.tryAgain).toHaveBeenCalledTimes(1);
     },
   );
+  it("retains focus after retry and blocks background hotkeys", () => {
+    waitMock.status = "held";
+    waitMock.tryAgain.mockImplementation(() => { waitMock.setStatus("waiting"); });
+    const hotkey = vi.fn();
+    document.documentElement.addEventListener("keydown", hotkey);
+    render(<><button>Background action</button><AppUpdateScreen /></>);
+    const button = screen.getByRole("button", { name: "Try again" });
+    button.focus();
+    fireEvent.keyDown(button, { key: "s", ctrlKey: true });
+    expect(hotkey).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    const dialog = screen.getByRole("dialog");
+    expect(document.activeElement).toBe(dialog);
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(dialog).toBeVisible();
+    act(() => { waitMock.setStatus("held"); });
+    document.documentElement.removeEventListener("keydown", hotkey);
+  });
+  it("makes background portal and content inert and restores them", () => {
+    waitMock.status = "waiting";
+    const { container } = render(<><button>Background</button><Modal opened onClose={() => {}} title="Other modal"><button>Other</button></Modal><AppUpdateScreen /></>);
+    const other = Array.from(document.body.children).find((child) => child.textContent?.includes("Other modal")) as HTMLElement;
+    expect(container.inert).toBe(true);
+    expect(other.inert).toBe(true);
+    act(() => { waitMock.setStatus("idle"); });
+    expect(container.inert).toBe(false);
+    expect(other.inert).toBe(false);
+  });
+
 });
