@@ -158,7 +158,7 @@ export function AppUpdateScreen(): React.ReactNode {
       zIndex={APP_UPDATE_Z_INDEX}
       transitionProps={{ duration: 0 }}
     >
-      <Modal.Content ref={setDialogNode} tabIndex={-1}>
+      <Modal.Content ref={setDialogNode} tabIndex={-1} data-mantine-stop-propagation="true">
         <Modal.Body>
           <_AppUpdateStatusBody status={status} onTryAgain={onTryAgain} />
         </Modal.Body>

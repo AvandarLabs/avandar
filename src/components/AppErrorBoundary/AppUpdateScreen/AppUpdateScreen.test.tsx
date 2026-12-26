@@ -307,4 +307,29 @@ describe("AppUpdateScreen", () => {
       late.remove();
     }
   });
+  it("does not close an underlying Mantine Modal when Escape is pressed on the update dialog", () => {
+    waitMock.status = "waiting";
+    const onCloseBackground = vi.fn();
+    render(
+      <>
+        <Modal
+          opened
+          onClose={onCloseBackground}
+          title="Background modal"
+          transitionProps={{ duration: 0 }}
+        >
+          <button>Inside background modal</button>
+        </Modal>
+        <AppUpdateScreen />
+      </>,
+    );
+
+    const updateDialog = screen.getByRole("dialog", {
+      name: "Avandar is being updated",
+    });
+    fireEvent.keyDown(updateDialog, { key: "Escape", code: "Escape" });
+
+    expect(onCloseBackground).not.toHaveBeenCalled();
+    expect(updateDialog).toBeVisible();
+  });
 });
