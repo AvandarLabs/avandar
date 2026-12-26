@@ -1,9 +1,9 @@
 import { isDefined, prop } from "@avandar/utils";
 import { match } from "ts-pattern";
-import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources.ts";
 import {
   findColumn,
   getCustomBlockers,
+  getDerivedDatasetBlockers,
   getHeldBackColumnsOfChart,
   getReadColumns,
   hasColumn,
@@ -285,22 +285,33 @@ function _getMapOnlyCustomBlockers({
     Dataset.Id,
     { datasetName: string; availableColumns: readonly string[] }
   >();
-  maps.flatMap((map) => {
-    return map.reads;
-  }).forEach((read) => {
-    if (!chartDatasetIds.has(read.datasetId) && read.availableColumns !== undefined) {
-      datasetsById.set(read.datasetId, {
-        datasetName: read.datasetName,
-        availableColumns: read.availableColumns,
-      });
-    }
-  });
-  return Array.from(datasetsById).flatMap(([datasetId, { datasetName, availableColumns }]) => {
-    const slice = settings.slices[datasetId];
-    return slice?.mode === "custom"
-      ? getCustomBlockers({ availableColumns, datasetRef: { datasetId, datasetName }, slice })
-      : [];
-  });
+  maps
+    .flatMap((map) => {
+      return map.reads;
+    })
+    .forEach((read) => {
+      if (
+        !chartDatasetIds.has(read.datasetId) &&
+        read.availableColumns !== undefined
+      ) {
+        datasetsById.set(read.datasetId, {
+          datasetName: read.datasetName,
+          availableColumns: read.availableColumns,
+        });
+      }
+    });
+  return Array.from(datasetsById).flatMap(
+    ([datasetId, { datasetName, availableColumns }]) => {
+      const slice = settings.slices[datasetId];
+      return slice?.mode === "custom"
+        ? getCustomBlockers({
+            availableColumns,
+            datasetRef: { datasetId, datasetName },
+            slice,
+          })
+        : [];
+    },
+  );
 }
 
 /**
@@ -333,33 +344,23 @@ export function planPublishDatasets(
     })
     .filter(isDefined);
   const mapOnlyCustomBlockers = _getMapOnlyCustomBlockers({
-    chartDatasetIds: new Set(datasets.map(({ id }) => {
-      return id;
-    })),
+    chartDatasetIds: new Set(datasets.map(prop("id"))),
     maps,
     settings,
-  });
-  const derivedBlockers = Array.from(new Map((options.derivedDatasets ?? []).map((derived) => [derived.datasetId, derived]))).flatMap(([, derived]): PublishBlocker[] => {
-    const slice = settings.slices[derived.datasetId];
-    const limitedSources = getLimitedDerivedDatasetSources({ derivedDataset: derived, settings });
-    return (slice === undefined || slice.mode === "queried") && limitedSources.length > 0
-      ? [{ kind: "derived_dataset_needs_choice", datasetId: derived.datasetId, datasetName: derived.datasetName, limitedSources }]
-      : [];
   });
   return {
     datasets: plans.map(({ columns, datasetId, rowFilters, usedBy }) => {
       return { datasetId, columns, rowFilters, usedBy };
     }),
     blockers: [
-      ...plans.flatMap(({ blockers }) => {
-        return blockers;
-      }),
+      ...plans.flatMap(prop("blockers")),
       ...mapBlockers,
       ...mapOnlyCustomBlockers,
-      ...derivedBlockers,
+      ...getDerivedDatasetBlockers({
+        derivedDatasets: options.derivedDatasets,
+        settings,
+      }),
     ],
-    warnings: plans.flatMap(({ warnings }) => {
-      return warnings;
-    }),
+    warnings: plans.flatMap(prop("warnings")),
   };
 }

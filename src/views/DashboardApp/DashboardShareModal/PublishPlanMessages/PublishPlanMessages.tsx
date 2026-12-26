@@ -15,7 +15,9 @@ import type {
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { ReactNode } from "react";
 
-function _DerivedDatasetMessage({ blocker }: Readonly<{
+function DerivedDatasetMessage({
+  blocker,
+}: Readonly<{
   blocker: Extract<PublishBlocker, { kind: "derived_dataset_needs_choice" }>;
 }>): ReactNode {
   const { i18n } = useLingui();
@@ -25,7 +27,7 @@ function _DerivedDatasetMessage({ blocker }: Readonly<{
 function _renderBlocker(blocker: PublishBlocker): ReactNode {
   return match(blocker)
     .with({ kind: "derived_dataset_needs_choice" }, (value) => {
-      return <_DerivedDatasetMessage blocker={value} />;
+      return <DerivedDatasetMessage blocker={value} />;
     })
     .with({ kind: "missing_columns" }, (value) => {
       return <MissingColumnsMessage blocker={value} />;

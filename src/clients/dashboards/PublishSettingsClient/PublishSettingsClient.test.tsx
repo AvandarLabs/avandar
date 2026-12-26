@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 const { from, select, eq, insert, update, maybeSingle } = vi.hoisted(() => {
   return {
@@ -122,7 +123,11 @@ describe("PublishSettingsClient", () => {
       dashboardId,
       settings: {
         ...settings,
-        slices: { "A1B2C3D4-E5F6-4234-8234-123456789012": { mode: "all_columns" } },
+        slices: {
+          ["A1B2C3D4-E5F6-4234-8234-123456789012" as Dataset.Id]: {
+            mode: "all_columns",
+          },
+        },
       },
       expectedUpdatedAt: undefined,
     });
@@ -137,7 +142,9 @@ describe("PublishSettingsClient", () => {
       data: {
         settings: {
           version: 1,
-          slices: { "A1B2C3D4-E5F6-4234-8234-123456789012": { mode: "all_columns" } },
+          slices: {
+            "A1B2C3D4-E5F6-4234-8234-123456789012": { mode: "all_columns" },
+          },
         },
         updated_at: token,
       },

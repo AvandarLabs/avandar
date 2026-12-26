@@ -148,7 +148,9 @@ export type QetlRunnerOptions = {
     queryDependencies: readonly Dataset.Id[],
   ) => Promise<Dataset.Id[]>;
   /** Concept spines covered while a guarded query acquires virtual datasets. */
-  getDuckDbLeaseConceptIds?: (queryDependencies: readonly Dataset.Id[]) => Promise<readonly Concept.Id[]>;
+  getDuckDbLeaseConceptIds?: (
+    queryDependencies: readonly Dataset.Id[],
+  ) => Promise<readonly Concept.Id[]>;
   duckDbReadMode?: "public" | "workspace";
   publicSnapshotDuckDbOwner?: PublicSnapshotDuckDbOwner;
   /**

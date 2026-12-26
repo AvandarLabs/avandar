@@ -1,8 +1,8 @@
-import * as planner from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
-import * as queryReads from "$/models/DataPage/publishing/getQueryReads/getQueryReads";
 import { QueryClient } from "@tanstack/react-query";
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import * as queryReads from "$/models/DataPage/publishing/getQueryReads/getQueryReads";
+import * as planner from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
 import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { fireEvent, screen } from "@/test-utils";
 import {
@@ -23,9 +23,16 @@ import {
 describe("usePublishPlan", () => {
   it("reuses the default plan while publish settings change", async () => {
     const spy = vi.spyOn(planner, "planPublishDatasets");
-    const options = { dashboard: makeDashboard(true), targetVisibility: "workspace" as const, settings: CUSTOM, savedSettings: CUSTOM };
+    const options = {
+      dashboard: makeDashboard(true),
+      targetVisibility: "workspace" as const,
+      settings: CUSTOM,
+      savedSettings: CUSTOM,
+    };
     const { result, rerender } = renderPlan(options);
-    await waitFor(() => expect(result.current.plan).toBeDefined());
+    await waitFor(() => {
+      return expect(result.current.plan).toBeDefined();
+    });
     spy.mockClear();
     rerender({ ...options, settings: { ...CUSTOM } });
     expect(spy).toHaveBeenCalledTimes(1);
@@ -34,9 +41,16 @@ describe("usePublishPlan", () => {
 
   it("keeps parsed chart reads when the preview rerenders", async () => {
     const spy = vi.spyOn(queryReads, "getQueryReads");
-    const options = { dashboard: makeDashboard(true), targetVisibility: "workspace" as const, settings: CUSTOM, savedSettings: CUSTOM };
+    const options = {
+      dashboard: makeDashboard(true),
+      targetVisibility: "workspace" as const,
+      settings: CUSTOM,
+      savedSettings: CUSTOM,
+    };
     const { result, rerender } = renderPlan(options);
-    await waitFor(() => expect(result.current.plan).toBeDefined());
+    await waitFor(() => {
+      return expect(result.current.plan).toBeDefined();
+    });
     spy.mockClear();
     rerender(options);
     expect(spy).not.toHaveBeenCalled();
@@ -45,17 +59,37 @@ describe("usePublishPlan", () => {
 
   it("keeps unpublishing available when a chart query cannot be checked", async () => {
     const dashboard = makeDashboard(true);
-    renderShareDialog({ dashboard: { ...dashboard, config: { content: [{
-      type: "DataViz", props: { id: "dynamic", nlQuery: {
-        rawSql: "SELECT * FROM query_table(dataset_name)", prompt: "Dynamic chart",
-      } },
-    }] } } });
-    expect(await screen.findByText(/query in Dynamic chart can't be checked/u)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Update & republish" })).toBeDisabled();
+    renderShareDialog({
+      dashboard: {
+        ...dashboard,
+        config: {
+          content: [
+            {
+              type: "DataViz",
+              props: {
+                id: "dynamic",
+                nlQuery: {
+                  rawSql: "SELECT * FROM query_table(dataset_name)",
+                  prompt: "Dynamic chart",
+                },
+              },
+            },
+          ],
+        },
+      },
+    });
+    expect(
+      await screen.findByText(/query in Dynamic chart can't be checked/u),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Update & republish" }),
+    ).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Advanced options" }));
     fireEvent.click(screen.getByRole("button", { name: "Private audience" }));
     fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
-    await waitFor(() => expect(unpublish).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      return expect(unpublish).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("marks chart columns in a custom selection using the default data scope", async () => {

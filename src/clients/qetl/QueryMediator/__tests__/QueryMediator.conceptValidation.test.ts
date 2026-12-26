@@ -107,9 +107,25 @@ describe("query-scoped concept validation", () => {
         return plans;
       }),
     ).toEqual([[], [CONCEPT_PLAN]]);
-    expect(assertQueryRelations.mock.calls.map(([check]) => ({ namedDatasetIds: check.namedDatasetIds, isNested: check.isNested, derivedDatasetId: check.derivedDatasetId }))).toEqual([
-      { namedDatasetIds: [VIRTUAL_DATASET_ID], isNested: false, derivedDatasetId: undefined },
-      { namedDatasetIds: [DATASET_ID], isNested: true, derivedDatasetId: VIRTUAL_DATASET_ID },
+    expect(
+      assertQueryRelations.mock.calls.map(([check]) => {
+        return {
+          namedDatasetIds: check.namedDatasetIds,
+          isNested: check.isNested,
+          derivedDatasetId: check.derivedDatasetId,
+        };
+      }),
+    ).toEqual([
+      {
+        namedDatasetIds: [VIRTUAL_DATASET_ID],
+        isNested: false,
+        derivedDatasetId: undefined,
+      },
+      {
+        namedDatasetIds: [DATASET_ID],
+        isNested: true,
+        derivedDatasetId: VIRTUAL_DATASET_ID,
+      },
     ]);
     expect(runRawQueryMock).not.toHaveBeenCalledWith(
       VIRTUAL_DATASET_SQL,

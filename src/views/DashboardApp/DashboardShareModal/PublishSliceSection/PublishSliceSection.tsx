@@ -41,7 +41,8 @@ function _renderSliceHeading(showChartDescription: boolean): ReactNode {
 
 /** Selects the data published for each dataset used by a dashboard. */
 export function PublishSliceSection(props: Readonly<Props>): ReactNode {
-  const { hasConfiguredDatasets, publishSettings, sliceDatasets, onChange } = props;
+  const { hasConfiguredDatasets, publishSettings, sliceDatasets, onChange } =
+    props;
   if (!hasConfiguredDatasets && sliceDatasets.length === 0) {
     return <PublishSliceEmptyState />;
   }

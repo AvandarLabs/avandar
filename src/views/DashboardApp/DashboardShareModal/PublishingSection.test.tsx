@@ -86,6 +86,7 @@ function _makePublishing(
     publishSettings: PublishSettings.makeEmpty(),
     settingsStatus: "ready",
     sliceDatasets: [],
+    hasConfiguredDatasets: false,
     publishPlan: undefined,
     chartPublishPlan: undefined,
     isPublishPlanLoading: false,

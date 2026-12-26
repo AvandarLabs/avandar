@@ -58,7 +58,12 @@ describe("map query publication validation", () => {
     });
     runQueryMock.mockImplementation(
       async (options: { assertQueryRelations: QueryRelationAssertion }) => {
-        await options.assertQueryRelations({ conceptRelations: [], namedDatasetIds: [], rawSql: "SELECT 1", isNested: false });
+        await options.assertQueryRelations({
+          conceptRelations: [],
+          namedDatasetIds: [],
+          rawSql: "SELECT 1",
+          isNested: false,
+        });
       },
     );
     await expect(

@@ -15,6 +15,34 @@ type Props = {
   onRetry: () => void;
 };
 
+function PublishPreviewIssueDetails({
+  issue,
+}: Readonly<{ issue: PublishPreviewIssue }>): ReactNode {
+  const { i18n, t } = useLingui();
+  if (issue.kind === "missing_chart_datasets") {
+    return issue.charts.map(({ blockId, name }) => {
+      const charts = getPublishChartName(name, i18n);
+      return (
+        <Text key={blockId} size="sm">
+          {t`A dataset used by ${charts} is unavailable. Open each affected chart and choose a dataset you can access.`}
+        </Text>
+      );
+    });
+  }
+  if (issue.kind === "unsafe_chart_queries") {
+    return issue.charts.map(({ blockId, name }) => {
+      const chartName = getPublishChartName(name, i18n);
+      return (
+        <Text
+          key={blockId}
+          size="sm"
+        >{t`The query in ${chartName} can't be checked for publishing. Edit or remove that chart before publishing.`}</Text>
+      );
+    });
+  }
+  return null;
+}
+
 /** Explains which publication inputs need attention and offers a retry. */
 export function PublishPreviewFailure({
   issue,
@@ -39,22 +67,13 @@ export function PublishPreviewFailure({
       message={message}
       messageSize="sm"
     >
-      {issue.kind === "missing_chart_datasets"
-        ? issue.charts.map(({ blockId, name }) => {
-            const charts = getPublishChartName(name, i18n);
-            return (
-              <Text key={blockId} size="sm">
-                {t`A dataset used by ${charts} is unavailable. Open each affected chart and choose a dataset you can access.`}
-              </Text>
-            );
-          })
-        : null}
-      {issue.kind === "unsafe_chart_queries" ? issue.charts.map(({ blockId, name }) => {
-        const chartName = getPublishChartName(name, i18n);
-        return <Text key={blockId} size="sm">{t`The query in ${chartName} can't be checked for publishing. Edit or remove that chart before publishing.`}</Text>;
-      }) : null}
+      <PublishPreviewIssueDetails issue={issue} />
       {issue.kind === "chart_data" || issue.kind === "map_data" ? (
-        <Group><Button variant="light" size="xs" onClick={onRetry}><Trans>Try again</Trans></Button></Group>
+        <Group>
+          <Button variant="light" size="xs" onClick={onRetry}>
+            <Trans>Try again</Trans>
+          </Button>
+        </Group>
       ) : null}
     </Callout>
   );

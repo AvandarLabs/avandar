@@ -47,11 +47,21 @@ describe("map publication reads", () => {
 
   it("shares workspace metadata across distinct public maps", async () => {
     const secondMap = { ...map, id: uuid<typeof map.id>() };
-    getMapByIdMock.mockImplementation(async ({ id }) => id === map.id ? map : secondMap);
-    await loadPublishMaps({ dashboard: { ...dashboard, config: { content: [
-      { type: "Map", props: { id: "map-a", mapId: map.id } },
-      { type: "Map", props: { id: "map-b", mapId: secondMap.id } },
-    ] } }, visibility: "public" });
+    getMapByIdMock.mockImplementation(async ({ id }) => {
+      return id === map.id ? map : secondMap;
+    });
+    await loadPublishMaps({
+      dashboard: {
+        ...dashboard,
+        config: {
+          content: [
+            { type: "Map", props: { id: "map-a", mapId: map.id } },
+            { type: "Map", props: { id: "map-b", mapId: secondMap.id } },
+          ],
+        },
+      },
+      visibility: "public",
+    });
     expect(getMapByIdMock).toHaveBeenCalledTimes(2);
     expect(getDatasetsMock).toHaveBeenCalledTimes(1);
     expect(getDatasetColumnsMock).toHaveBeenCalledTimes(1);

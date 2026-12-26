@@ -1,5 +1,6 @@
 import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
 
+/** SQL rewritten with parser-safe placeholders and their original names. */
 export type RewrittenSqlIdentifiers = {
   sql: string;
   originalNameByPlaceholder: ReadonlyMap<string, string>;
@@ -12,12 +13,11 @@ export type RewrittenSqlIdentifiers = {
 export function rewriteDoubledQuotedIdentifiers(
   sqlQuery: string,
 ): RewrittenSqlIdentifiers | undefined {
-  const prefix = Array.from(foldSqlIdentifier(sqlQuery).matchAll(/__ava_qi_*/gu)).reduce(
-    (candidate, [existing]) => {
-      return existing.length >= candidate.length ? `${existing}_` : candidate;
-    },
-    "__ava_qi_",
-  );
+  const prefix = Array.from(
+    foldSqlIdentifier(sqlQuery).matchAll(/__ava_qi_*/gu),
+  ).reduce((candidate, [existing]) => {
+    return existing.length >= candidate.length ? `${existing}_` : candidate;
+  }, "__ava_qi_");
   const originalNameByPlaceholder = new Map<string, string>();
   const placeholderByFoldedName = new Map<string, string>();
   let previousEnd = 0;

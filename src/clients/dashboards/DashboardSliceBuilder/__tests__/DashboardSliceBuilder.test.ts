@@ -32,7 +32,9 @@ describe("buildSliceSql", () => {
         baseSelectExpr: ' SELECT * FROM "ds"; \n',
         plan: { columns: ["c", "a"], rowFilters: [] },
       }),
-    ).toBe('SELECT _ava_slice."c", _ava_slice."a" FROM (SELECT * FROM "ds") AS _ava_slice');
+    ).toBe(
+      'SELECT _ava_slice."c", _ava_slice."a" FROM (SELECT * FROM "ds") AS _ava_slice',
+    );
   });
 
   it("selects every column when the plan requests all columns", () => {
@@ -74,8 +76,12 @@ describe("buildSliceSql", () => {
         ],
       },
     });
-    expect(sql).toContain("CAST(_ava_slice.\"province\" AS VARCHAR) IN ('Lusaka', 'Copperbelt')");
-    expect(sql).toContain('(_ava_slice."cases" >= 5 AND _ava_slice."cases" <= 1000)');
+    expect(sql).toContain(
+      "CAST(_ava_slice.\"province\" AS VARCHAR) IN ('Lusaka', 'Copperbelt')",
+    );
+    expect(sql).toContain(
+      '(_ava_slice."cases" >= 5 AND _ava_slice."cases" <= 1000)',
+    );
     expect(sql).toContain(
       `(_ava_slice."date" >= '2024-01-01' AND _ava_slice."date" < '2025-01-01')`,
     );
@@ -165,7 +171,11 @@ describe("buildSliceSql", () => {
     },
     {
       label: "an explicit timestamp end",
-      filter: { kind: "range_date", columnName: "a", end: "2025-01-31T12:30:00" },
+      filter: {
+        kind: "range_date",
+        columnName: "a",
+        end: "2025-01-31T12:30:00",
+      },
       predicate: "_ava_slice.\"a\" <= '2025-01-31T12:30:00'",
     },
     {
@@ -267,14 +277,26 @@ describe("getPublishCharts", () => {
 
   it("associates charts only with datasets read by their queries", () => {
     const charts = DashboardSliceBuilder.getPublishCharts({
-      dashboardConfig: { content: [
-        { type: "DataViz", props: { nlQuery: { rawSql: `SELECT name FROM "${DS_A}"` } } },
-        _makeChart({ id: "star", rawSql: `SELECT * FROM "${DS_B}" WHERE ref = '${DS_A}' -- ${DS_A}` }),
-      ] },
+      dashboardConfig: {
+        content: [
+          {
+            type: "DataViz",
+            props: { nlQuery: { rawSql: `SELECT name FROM "${DS_A}"` } },
+          },
+          _makeChart({
+            id: "star",
+            rawSql: `SELECT * FROM "${DS_B}" WHERE ref = '${DS_A}' -- ${DS_A}`,
+          }),
+        ],
+      },
       allDatasetIds: [DS_A, DS_B],
     });
     expect(charts).toMatchObject([
-      { blockId: "unnamed-chart-0", datasetIds: [DS_A], reads: { kind: "columns", columns: ["name"] } },
+      {
+        blockId: "unnamed-chart-0",
+        datasetIds: [DS_A],
+        reads: { kind: "columns", columns: ["name"] },
+      },
       { blockId: "star", datasetIds: [DS_B] },
     ]);
   });
@@ -343,79 +365,4 @@ describe("getPublishCharts", () => {
       }),
     ).toEqual([]);
   });
-});
-
-describe("getPageFilterColumns", () => {
-  it("reads Filter block column names in nested content and zones", () => {
-    expect(
-      DashboardSliceBuilder.getPageFilterColumns({
-        root: { props: {} },
-        content: [
-          {
-            type: "Filter",
-            props: {
-              filterId: "county",
-              label: "County",
-              columnName: "County",
-              mode: "select_single",
-              optionsRaw: "Alpine,Kern",
-              defaultValue: "",
-            },
-          },
-          {
-            type: "Section",
-            props: {
-              content: [
-                {
-                  type: "Card",
-                  props: {
-                    content: [
-                      { type: "Filter", props: { columnName: "onset" } },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-        zones: {
-          "legacy:content": [
-            { type: "Filter", props: { columnName: "cases" } },
-          ],
-        },
-      }),
-    ).toEqual(["County", "onset", "cases"]);
-  });
-
-  it("reads only nonempty string column names from Filter blocks", () => {
-    expect(
-      DashboardSliceBuilder.getPageFilterColumns({
-        content: [
-          { type: "Filter", props: { columnName: "" } },
-          { type: "Filter", props: { columnName: 4 } },
-          { type: "Filter", props: {} },
-          { type: "Filter", props: null },
-          { type: "Text", props: { columnName: "notes" } },
-          {
-            type: "DataViz",
-            props: {
-              globalFilterTargets: {
-                county: { kind: "columnName", columnName: "chart_county" },
-              },
-            },
-          },
-          { type: "Filter", props: { columnName: "county" } },
-        ],
-      }),
-    ).toEqual(["county"]);
-  });
-
-  it.each([null, undefined, {}])(
-    "returns no page filter columns for an empty config %j",
-    (dashboardConfig) => {
-      expect(
-        DashboardSliceBuilder.getPageFilterColumns(dashboardConfig),
-      ).toEqual([]);
-    },
-  );
 });

@@ -21,22 +21,28 @@ describe("ShareGeneralAccess", () => {
   it.each([
     ["dashboard", true],
     ["dataset", false],
-  ] as const)("applies focus styling to %s access", (resourceType, isPublicOptionAvailable) => {
-    render(
-      <ShareGeneralAccess
-        resourceType={resourceType}
-        value="restricted"
-        isOwner
-        isBusy={false}
-        workspaceShareRole={null}
-        isPublicOptionAvailable={isPublicOptionAvailable}
-        publicOptionDisabledReason={undefined}
-        onChange={vi.fn()}
-        onWorkspaceRoleChange={vi.fn()}
-      />,
-    );
-    expect(screen.getByRole("combobox", { name: "General access" })).toHaveClass(css.input);
-  });
+  ] as const)(
+    "applies focus styling to %s access",
+    (resourceType, isPublicOptionAvailable) => {
+      render(
+        <ShareGeneralAccess
+          resourceType={resourceType}
+          value="restricted"
+          isOwner
+          isBusy={false}
+          workspaceShareRole={null}
+          isPublicOptionAvailable={isPublicOptionAvailable}
+          publicOptionDisabledReason={undefined}
+          onChange={vi.fn()}
+          onWorkspaceRoleChange={vi.fn()}
+        />,
+      );
+      expect(css.input).toBeDefined();
+      expect(
+        screen.getByRole("combobox", { name: "General access" }),
+      ).toHaveClass(css.input ?? "");
+    },
+  );
 
   it("hides the workspace-role picker when restricted", () => {
     render(

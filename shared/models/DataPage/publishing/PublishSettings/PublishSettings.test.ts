@@ -54,11 +54,17 @@ describe("PublishSettings.fromJson", () => {
     ],
     [
       "a mixed-case dataset UUID",
-      { version: 1, slices: { "A1b2c3d4-e5f6-4711-8abc-def012345678": CUSTOM } },
+      {
+        version: 1,
+        slices: { "A1b2c3d4-e5f6-4711-8abc-def012345678": CUSTOM },
+      },
     ],
     [
       "both case spellings of one dataset UUID",
-      { version: 1, slices: { [DATASET_ID]: CUSTOM, [DATASET_ID.toUpperCase()]: CUSTOM } },
+      {
+        version: 1,
+        slices: { [DATASET_ID]: CUSTOM, [DATASET_ID.toUpperCase()]: CUSTOM },
+      },
     ],
     [
       "an unknown choice",

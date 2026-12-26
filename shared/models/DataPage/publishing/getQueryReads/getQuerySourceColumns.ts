@@ -1,5 +1,5 @@
-import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
 import { isPlainObject, isString, traverse } from "@avandar/utils";
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
 
 type SourceScope = {
   ctes: ReadonlyMap<string, readonly string[]>;
@@ -185,6 +185,29 @@ function _collectSelectCtes({
   return ctes;
 }
 
+function _visitOrderByClause({
+  orders,
+  selectScope,
+  collector,
+}: Readonly<{
+  orders: readonly unknown[];
+  selectScope: Readonly<SourceScope>;
+  collector: SourceColumnCollector;
+}>): void {
+  orders.forEach((order) => {
+    if (isPlainObject(order)) {
+      const expression = order["expr"];
+      _visitSourceNode({
+        node: expression,
+        scope: selectScope,
+        aliasPrecedence:
+          getColumnRefName(expression) === undefined ? "source" : "result",
+        collector,
+      });
+    }
+  });
+}
+
 function _visitSelectClause({
   key,
   value,
@@ -197,18 +220,7 @@ function _visitSelectClause({
   collector: SourceColumnCollector;
 }>): void {
   if (key === "orderby" && Array.isArray(value)) {
-    value.forEach((order) => {
-      if (isPlainObject(order)) {
-        const expression = order["expr"];
-        _visitSourceNode({
-          node: expression,
-          scope: selectScope,
-          aliasPrecedence:
-            getColumnRefName(expression) === undefined ? "source" : "result",
-          collector,
-        });
-      }
-    });
+    _visitOrderByClause({ orders: value, selectScope, collector });
   } else if (key === "columns" && Array.isArray(value)) {
     value.forEach((column, index) => {
       _visitSourceNode({

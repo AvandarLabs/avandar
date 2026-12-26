@@ -1,6 +1,6 @@
-import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { prop } from "@avandar/utils";
 import { Stack } from "@mantine/core";
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { ColumnCheckboxList } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckboxList";
 import { ColumnPickerHeader } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPickerHeader";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";

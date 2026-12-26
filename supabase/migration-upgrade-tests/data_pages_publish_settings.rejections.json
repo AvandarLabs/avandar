@@ -94,7 +94,9 @@
         "a1b2c3d4_e5f6_4711_8abc_def012345678": {
           "mode": "custom",
           "columns": ["County"],
-          "row_filters": [{ "kind": "enum", "column_name": "", "values": ["Alpine"] }]
+          "row_filters": [
+            { "kind": "enum", "column_name": "", "values": ["Alpine"] }
+          ]
         }
       }
     }
@@ -118,7 +120,9 @@
         "a1b2c3d4_e5f6_4711_8abc_def012345678": {
           "mode": "custom",
           "columns": ["County"],
-          "row_filters": [{ "kind": "enum", "column_name": "County", "values": [1] }]
+          "row_filters": [
+            { "kind": "enum", "column_name": "County", "values": [1] }
+          ]
         }
       }
     }
@@ -130,7 +134,9 @@
         "a1b2c3d4_e5f6_4711_8abc_def012345678": {
           "mode": "custom",
           "columns": ["County"],
-          "row_filters": [{ "kind": "range_number", "column_name": "cases", "min": "5" }]
+          "row_filters": [
+            { "kind": "range_number", "column_name": "cases", "min": "5" }
+          ]
         }
       }
     }
@@ -142,7 +148,14 @@
         "a1b2c3d4_e5f6_4711_8abc_def012345678": {
           "mode": "custom",
           "columns": ["County"],
-          "row_filters": [{ "id": 1, "kind": "enum", "column_name": "County", "values": ["Alpine"] }]
+          "row_filters": [
+            {
+              "id": 1,
+              "kind": "enum",
+              "column_name": "County",
+              "values": ["Alpine"]
+            }
+          ]
         }
       }
     }
@@ -154,7 +167,9 @@
         "a1b2c3d4_e5f6_4711_8abc_def012345678": {
           "mode": "custom",
           "columns": ["County"],
-          "row_filters": [{ "kind": "range_number", "column_name": "cases", "max": "5" }]
+          "row_filters": [
+            { "kind": "range_number", "column_name": "cases", "max": "5" }
+          ]
         }
       }
     }
@@ -166,7 +181,9 @@
         "a1b2c3d4_e5f6_4711_8abc_def012345678": {
           "mode": "custom",
           "columns": ["County"],
-          "row_filters": [{ "kind": "range_date", "column_name": "date", "start": 2026 }]
+          "row_filters": [
+            { "kind": "range_date", "column_name": "date", "start": 2026 }
+          ]
         }
       }
     }
@@ -178,7 +195,9 @@
         "a1b2c3d4_e5f6_4711_8abc_def012345678": {
           "mode": "custom",
           "columns": ["County"],
-          "row_filters": [{ "kind": "range_date", "column_name": "date", "end": 2026 }]
+          "row_filters": [
+            { "kind": "range_date", "column_name": "date", "end": 2026 }
+          ]
         }
       }
     }

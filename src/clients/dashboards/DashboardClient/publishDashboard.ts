@@ -17,12 +17,15 @@ import {
   recoverTransition,
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
-import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
+import {
+  hasMatchingEffectivePlan,
+  isDeepEqual,
+} from "@/clients/dashboards/DashboardClient/publishPlanComparison";
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
+import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { PublishDatasetsPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type {
   DashboardMutationContext,
   PreparedPublishSnapshot,
@@ -118,36 +121,23 @@ async function _savePublishSettingsIfProvided(
   onSaved?.(saved);
 }
 
-function _isDeepEqual(left: unknown, right: unknown): boolean {
-  if (left === right) {
-    return true;
+async function _resolvePublishSettings({
+  context,
+  params,
+}: Readonly<{
+  context: DashboardMutationContext;
+  params: PublishDashboardParams;
+}>): Promise<PublishSettings.T> {
+  const { settings } =
+    params.publishSettings ??
+    (await context.getPublishSettings(params.dashboardId));
+  if (params.publishSettings !== undefined) {
+    const parsed = PublishSettings.fromJson(settings);
+    if (parsed.status === "unreadable") {
+      throw new PublishSettingsUnreadableError(parsed.reason);
+    }
   }
-  if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) {
-    return false;
-  }
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return Array.isArray(left) && Array.isArray(right) &&
-      left.length === right.length && left.every((value, index) => {
-        return _isDeepEqual(value, right[index]);
-      });
-  }
-  const keys = Object.keys(left);
-  return keys.length === Object.keys(right).length && keys.every((key) => {
-    return Object.hasOwn(right, key) && _isDeepEqual(Reflect.get(left, key), Reflect.get(right, key));
-  });
-}
-
-function _hasMatchingEffectivePlan(
-  current: PublishDatasetsPlan,
-  reviewed: PublishDatasetsPlan,
-): boolean {
-  const effectiveDatasets = (plan: PublishDatasetsPlan) => {
-    return plan.datasets.map(({ datasetId, columns, rowFilters }) => {
-      return { datasetId, columns, rowFilters };
-    });
-  };
-  return _isDeepEqual(effectiveDatasets(current), effectiveDatasets(reviewed)) &&
-    _isDeepEqual(current.warnings, reviewed.warnings);
+  return settings;
 }
 
 async function _prepareDashboardSnapshots(
@@ -171,7 +161,13 @@ async function _prepareDashboardSnapshots(
     maps: mapInputs?.maps ?? [],
     derivedDatasets: mapInputs?.derivedDatasets ?? [],
   });
-  if (options.reviewedPublish && !_hasMatchingEffectivePlan(prepared.plan, options.reviewedPublish.plan)) {
+  if (
+    options.reviewedPublish &&
+    !hasMatchingEffectivePlan({
+      current: prepared.plan,
+      reviewed: options.reviewedPublish.plan,
+    })
+  ) {
     throw new PublishPreviewStaleError(dashboard.id);
   }
   // Compiled before the claim, so a map that cannot be published stops the
@@ -184,6 +180,24 @@ async function _prepareDashboardSnapshots(
       : {}),
   });
   return { prepared, mapSnapshots };
+}
+
+function _assertFreshReviewedConfig({
+  dashboard,
+  params,
+}: Readonly<{
+  dashboard: Dashboard.T;
+  params: PublishDashboardParams;
+}>): void {
+  if (
+    params.reviewedPublish &&
+    !isDeepEqual({
+      left: dashboard.config,
+      right: params.reviewedPublish.dashboardConfig,
+    })
+  ) {
+    throw new PublishPreviewStaleError(params.dashboardId);
+  }
 }
 
 async function _prepareDashboardForPublish(
@@ -202,23 +216,16 @@ async function _prepareDashboardForPublish(
     ...options,
     dashboardId: options.params.dashboardId,
   });
-  if (options.params.reviewedPublish && !_isDeepEqual(dashboard.config, options.params.reviewedPublish.dashboardConfig)) {
-    throw new PublishPreviewStaleError(options.params.dashboardId);
-  }
+  _assertFreshReviewedConfig({ dashboard, params: options.params });
   await _validatePublishSlug({
     context: options.context,
     dashboard,
     params: options.params,
   });
-  const { settings } =
-    options.params.publishSettings ??
-    (await options.context.getPublishSettings(options.params.dashboardId));
-  if (options.params.publishSettings !== undefined) {
-    const parsed = PublishSettings.fromJson(settings);
-    if (parsed.status === "unreadable") {
-      throw new PublishSettingsUnreadableError(parsed.reason);
-    }
-  }
+  const settings = await _resolvePublishSettings({
+    context: options.context,
+    params: options.params,
+  });
   const { prepared, mapSnapshots } = await _prepareDashboardSnapshots({
     dashboard,
     settings,

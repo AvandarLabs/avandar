@@ -57,7 +57,12 @@ describe("loadMapQueryInputs", () => {
     expect(inputs.datasetColumns).toEqual(fixture.datasetColumns);
     expect(inputs.conceptAttributes).toEqual(concept.conceptAttributes);
     expect(inputs.placesDatasetIds).toEqual(new Set([fixture.dataset.id]));
-    expect(inputs.virtualSqlByDatasetId).toEqual(new Map([[fixture.dataset.id, "SELECT 1"], ["another", "SELECT 2"]]));
+    expect(inputs.virtualSqlByDatasetId).toEqual(
+      new Map([
+        [fixture.dataset.id, "SELECT 1"],
+        ["another", "SELECT 2"],
+      ]),
+    );
     expect(
       inputs.config.layers[0]!.source.sourceColumns?.map((column) => {
         return column.baseColumn.name;
@@ -75,6 +80,8 @@ describe("loadMapQueryInputs", () => {
     expect(getDatasetsMock).toHaveBeenCalledWith(workspaceFilter);
     expect(getDatasetColumnsMock).toHaveBeenCalledWith(workspaceFilter);
     expect(getConceptAttributesMock).toHaveBeenCalledWith(workspaceFilter);
-    expect(getVirtualDatasetsMock).toHaveBeenCalledExactlyOnceWith(workspaceFilter);
+    expect(getVirtualDatasetsMock).toHaveBeenCalledExactlyOnceWith(
+      workspaceFilter,
+    );
   });
 });

@@ -56,6 +56,27 @@ function _getMapHeldBackMessages({
   ];
 }
 
+function _getDerivedDatasetBlockerMessage({
+  blocker,
+  i18n,
+}: Readonly<{
+  blocker: Extract<PublishBlocker, { kind: "derived_dataset_needs_choice" }>;
+  i18n: I18n;
+}>): readonly string[] {
+  const { datasetName } = blocker;
+  const sources = formatPublishNameList(
+    blocker.limitedSources.map((source) => {
+      return source.datasetName;
+    }),
+    i18n.locale,
+  );
+  return [
+    i18n._(
+      msg`"${datasetName}" uses ${sources}. Under "Advanced options", choose Whole dataset or Custom selection for "${datasetName}".`,
+    ),
+  ];
+}
+
 /** Sentences explaining a restriction for the dialog or a publish error. */
 export function getPublishBlockerMessages(
   blocker: Readonly<PublishBlocker>,
@@ -63,10 +84,8 @@ export function getPublishBlockerMessages(
 ): readonly string[] {
   const { datasetName } = blocker;
   switch (blocker.kind) {
-    case "derived_dataset_needs_choice": {
-      const sources = formatPublishNameList(blocker.limitedSources.map((source) => source.datasetName), i18n.locale);
-      return [i18n._(msg`"${datasetName}" uses ${sources}. Under "Advanced options", choose Whole dataset or Custom selection for "${datasetName}".`)];
-    }
+    case "derived_dataset_needs_choice":
+      return _getDerivedDatasetBlockerMessage({ blocker, i18n });
     case "missing_columns": {
       const columns = formatPublishNameList(blocker.columnNames, i18n.locale);
       return [

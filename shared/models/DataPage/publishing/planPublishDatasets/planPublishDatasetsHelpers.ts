@@ -1,9 +1,12 @@
-import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
 import { match } from "ts-pattern";
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
+import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources.ts";
 import type {
+  PlanPublishDatasetsOptions,
   PublishBlocker,
   PublishChart,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types.ts";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings.ts";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
 
@@ -134,4 +137,40 @@ export function getCustomBlockers(
         };
       }),
   ];
+}
+
+/**
+ * Blockers for derived datasets whose limited sources need an explicit choice.
+ */
+export function getDerivedDatasetBlockers({
+  derivedDatasets,
+  settings,
+}: Readonly<{
+  derivedDatasets: PlanPublishDatasetsOptions["derivedDatasets"];
+  settings: PublishSettings.T;
+}>): PublishBlocker[] {
+  return Array.from(
+    new Map(
+      (derivedDatasets ?? []).map((derived) => {
+        return [derived.datasetId, derived];
+      }),
+    ),
+  ).flatMap(([, derived]): PublishBlocker[] => {
+    const slice = settings.slices[derived.datasetId];
+    const limitedSources = getLimitedDerivedDatasetSources({
+      derivedDataset: derived,
+      settings,
+    });
+    return (slice === undefined || slice.mode === "queried") &&
+      limitedSources.length > 0
+      ? [
+          {
+            kind: "derived_dataset_needs_choice",
+            datasetId: derived.datasetId,
+            datasetName: derived.datasetName,
+            limitedSources,
+          },
+        ]
+      : [];
+  });
 }

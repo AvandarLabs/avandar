@@ -15,12 +15,12 @@ export type PublishChart = {
 
 /** One dataset dependency named by a publication query. */
 export type PublishDatasetRead = {
-    datasetId: Dataset.Id;
-    datasetName: string;
-    /** `"unknown"` when nobody can list what the map reads. */
-    columnNames: readonly string[] | "unknown";
-    /** Current dataset column names, when visible to the publisher. */
-    availableColumns?: readonly string[];
+  datasetId: Dataset.Id;
+  datasetName: string;
+  /** `"unknown"` when nobody can list what the map reads. */
+  columnNames: readonly string[] | "unknown";
+  /** Current dataset column names, when visible to the publisher. */
+  availableColumns?: readonly string[];
 };
 
 /** A derived dataset and the transitive sources its definition reads. */
@@ -57,7 +57,10 @@ type DatasetRef = { datasetId: Dataset.Id; datasetName: string };
 
 /** A reason the page cannot be published until someone changes something. */
 export type PublishBlocker =
-  | (DatasetRef & { kind: "derived_dataset_needs_choice"; limitedSources: readonly DatasetRef[] })
+  | (DatasetRef & {
+      kind: "derived_dataset_needs_choice";
+      limitedSources: readonly DatasetRef[];
+    })
   | (DatasetRef & { kind: "missing_columns"; columnNames: readonly string[] })
   | (DatasetRef & { kind: "no_columns_selected" })
   | (DatasetRef & { kind: "incomplete_row_filter"; columnName: string })

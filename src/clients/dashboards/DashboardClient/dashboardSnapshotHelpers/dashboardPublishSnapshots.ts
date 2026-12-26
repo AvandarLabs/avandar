@@ -250,6 +250,24 @@ async function _getConvertedDatasetIds(
   return bindings.map(prop("datasetId"));
 }
 
+async function _getPublishDatasetColumns({
+  datasetIds,
+  workspaceId,
+}: Readonly<{
+  datasetIds: readonly Dataset.Id[];
+  workspaceId: Dashboard.T["workspaceId"];
+}>): Promise<DatasetColumn.T[]> {
+  if (datasetIds.length === 0) {
+    return [];
+  }
+  return await DatasetColumnClient.getAll({
+    where: {
+      dataset_id: { in: [...datasetIds] },
+      workspace_id: { eq: workspaceId },
+    },
+  });
+}
+
 /** Validates the dataset files required by a dashboard publication. */
 export async function preparePublishSnapshot(
   options: Readonly<{
@@ -261,15 +279,10 @@ export async function preparePublishSnapshot(
 ): Promise<PreparedPublishSnapshot> {
   const { dashboard, settings, maps } = options;
   const { datasets, datasetIds } = await _getPublishDatasets(dashboard);
-  const columns =
-    datasetIds.length === 0
-      ? []
-      : await DatasetColumnClient.getAll({
-          where: {
-            dataset_id: { in: datasetIds },
-            workspace_id: { eq: dashboard.workspaceId },
-          },
-        });
+  const columns = await _getPublishDatasetColumns({
+    datasetIds,
+    workspaceId: dashboard.workspaceId,
+  });
   const plan = buildDashboardPublishPlan({
     dashboard,
     settings,

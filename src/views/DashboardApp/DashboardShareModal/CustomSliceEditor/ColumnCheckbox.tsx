@@ -1,6 +1,6 @@
-import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { Trans } from "@lingui/react/macro";
 import { Badge, Checkbox, Group, Text } from "@mantine/core";
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { ReactNode } from "react";
 

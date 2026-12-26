@@ -1,6 +1,6 @@
-import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
 import { isPlainObject, isString, traverse } from "@avandar/utils";
 import { Parser } from "node-sql-parser";
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
 import {
   getColumnRefNames,
   getQuerySourceColumns,
@@ -102,12 +102,97 @@ function _readsEveryColumn(ast: unknown): boolean {
   return readsEveryColumn;
 }
 
-function _restoreIdentifierNames(
-  names: readonly string[],
-  originalNameByPlaceholder: ReadonlyMap<string, string>,
-): string[] {
+function _restoreIdentifierNames({
+  names,
+  originalNameByPlaceholder,
+}: Readonly<{
+  names: readonly string[];
+  originalNameByPlaceholder: ReadonlyMap<string, string>;
+}>): string[] {
   return names.map((name) => {
     return originalNameByPlaceholder.get(name) ?? name;
+  });
+}
+
+type RestoreQueryReadColumnsOptions = {
+  columns: readonly string[];
+  usingColumns: readonly string[];
+  aliases: readonly string[];
+  sourceReads: ReturnType<typeof getQuerySourceColumns> | undefined;
+  originalNameByPlaceholder: ReadonlyMap<string, string>;
+};
+
+function _restoreQueryReadColumns({
+  columns,
+  usingColumns,
+  aliases,
+  sourceReads,
+  originalNameByPlaceholder,
+}: Readonly<RestoreQueryReadColumnsOptions>): QueryReads {
+  return {
+    kind: "columns",
+    columns: _restoreIdentifierNames({
+      names: Array.from(new Set([...columns, ...usingColumns])),
+      originalNameByPlaceholder,
+    }),
+    aliases: _restoreIdentifierNames({
+      names: aliases,
+      originalNameByPlaceholder,
+    }),
+    ...(sourceReads !== undefined
+      ? {
+          sourceColumns: _restoreIdentifierNames({
+            names: sourceReads.sourceColumns,
+            originalNameByPlaceholder,
+          }),
+        }
+      : {}),
+    ...(sourceReads?.sourcePreferredColumns !== undefined
+      ? {
+          sourcePreferredColumns: _restoreIdentifierNames({
+            names: sourceReads.sourcePreferredColumns,
+            originalNameByPlaceholder,
+          }),
+        }
+      : {}),
+  };
+}
+
+function _buildColumnsQueryReads({
+  ast,
+  rewritten,
+}: Readonly<{
+  ast: unknown;
+  rewritten: Readonly<{
+    sql: string;
+    originalNameByPlaceholder: ReadonlyMap<string, string>;
+  }>;
+}>): QueryReads {
+  const referencedColumns = new Set(getColumnRefNames(ast));
+  const usingColumns = _getUsingColumns(ast);
+  const columns = PARSER.columnList(rewritten.sql, PARSER_OPTIONS)
+    .map((entry) => {
+      // An entry is `select::table::column`, and a name can hold `::`.
+      return entry.split("::").slice(2).join("::");
+    })
+    .filter((columnName) => {
+      return referencedColumns.has(columnName);
+    });
+  const aliases = _getAliases(ast);
+  const hasReferencedAlias = [...columns, ...usingColumns].some((name) => {
+    return aliases.some((alias) => {
+      return foldSqlIdentifier(alias) === foldSqlIdentifier(name);
+    });
+  });
+  const sourceReads = hasReferencedAlias
+    ? getQuerySourceColumns({ ast, usingColumns })
+    : undefined;
+  return _restoreQueryReadColumns({
+    columns,
+    usingColumns,
+    aliases,
+    sourceReads,
+    originalNameByPlaceholder: rewritten.originalNameByPlaceholder,
   });
 }
 
@@ -131,49 +216,7 @@ export function getQueryReads(sqlQuery: string): QueryReads {
     if (_hasNaturalJoin(ast)) {
       return { kind: "unknown" };
     }
-    const referencedColumns = new Set(getColumnRefNames(ast));
-    const usingColumns = _getUsingColumns(ast);
-    const columns = PARSER.columnList(rewritten.sql, PARSER_OPTIONS)
-      .map((entry) => {
-        // An entry is `select::table::column`, and a name can hold `::`.
-        return entry.split("::").slice(2).join("::");
-      })
-      .filter((columnName) => {
-        return referencedColumns.has(columnName);
-      });
-    const aliases = _getAliases(ast);
-    const hasReferencedAlias = [...columns, ...usingColumns].some((name) => {
-      return aliases.some((alias) => {
-        return foldSqlIdentifier(alias) === foldSqlIdentifier(name);
-      });
-    });
-    const sourceReads = hasReferencedAlias
-      ? getQuerySourceColumns({ ast, usingColumns })
-      : undefined;
-    return {
-      kind: "columns",
-      columns: _restoreIdentifierNames(
-        Array.from(new Set([...columns, ...usingColumns])),
-        rewritten.originalNameByPlaceholder,
-      ),
-      aliases: _restoreIdentifierNames(aliases, rewritten.originalNameByPlaceholder),
-      ...(sourceReads !== undefined
-        ? {
-            sourceColumns: _restoreIdentifierNames(
-              sourceReads.sourceColumns,
-              rewritten.originalNameByPlaceholder,
-            ),
-          }
-        : {}),
-      ...(sourceReads?.sourcePreferredColumns !== undefined
-        ? {
-            sourcePreferredColumns: _restoreIdentifierNames(
-              sourceReads.sourcePreferredColumns,
-              rewritten.originalNameByPlaceholder,
-            ),
-          }
-        : {}),
-    };
+    return _buildColumnsQueryReads({ ast, rewritten });
   } catch {
     return { kind: "unknown" };
   }

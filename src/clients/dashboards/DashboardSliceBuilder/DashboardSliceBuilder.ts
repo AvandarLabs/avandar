@@ -3,21 +3,23 @@ import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { match } from "ts-pattern";
 import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads";
 import { analyzeDashboardCharts } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
-import type { AnalyzedDashboardChart } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
 import type {
   PublishChart,
   PublishDatasetPlan,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { AnalyzedDashboardChart } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
 
 const BARE_ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** Builds publish chart inputs from analyzed chart queries. */
-export function getPublishChartsFromAnalysis(options: Readonly<{
-  analyzedCharts: readonly AnalyzedDashboardChart[];
-  allDatasetIds: readonly Dataset.Id[];
-}>): PublishChart[] {
+export function getPublishChartsFromAnalysis(
+  options: Readonly<{
+    analyzedCharts: readonly AnalyzedDashboardChart[];
+    allDatasetIds: readonly Dataset.Id[];
+  }>,
+): PublishChart[] {
   const allDatasetIds = new Set(options.allDatasetIds);
   return options.analyzedCharts.map((chart) => {
     if (chart.analysis.status === "error") {
@@ -26,16 +28,20 @@ export function getPublishChartsFromAnalysis(options: Readonly<{
     return {
       blockId: chart.blockId,
       name: chart.name,
-      datasetIds: chart.analysis.datasetIds.filter((id) => allDatasetIds.has(id)),
+      datasetIds: chart.analysis.datasetIds.filter((id) => {
+        return allDatasetIds.has(id);
+      }),
       reads: getQueryReads(chart.rawSql),
     };
   });
 }
 
-function _getPublishCharts(options: Readonly<{
-  dashboardConfig: unknown;
-  allDatasetIds: readonly Dataset.Id[];
-}>): PublishChart[] {
+function _getPublishCharts(
+  options: Readonly<{
+    dashboardConfig: unknown;
+    allDatasetIds: readonly Dataset.Id[];
+  }>,
+): PublishChart[] {
   return getPublishChartsFromAnalysis({
     analyzedCharts: analyzeDashboardCharts(options.dashboardConfig),
     allDatasetIds: options.allDatasetIds,
@@ -73,7 +79,10 @@ function _getNextCalendarDate(dateString: string): string | undefined {
     return undefined;
   }
   const parsed = new Date(`${dateString}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== dateString) {
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== dateString
+  ) {
     return undefined;
   }
   parsed.setUTCDate(parsed.getUTCDate() + 1);
@@ -81,7 +90,8 @@ function _getNextCalendarDate(dateString: string): string | undefined {
 }
 
 function _normalizeValueLiteral(value: string): string {
-  return value.toLowerCase()
+  return value
+    .toLowerCase()
     .replace(/[ t]00:00:00(?:\.0+)?$/u, "")
     .replace(/(\.\d*?)0+$/u, "$1")
     .replace(/\.$/u, "");
@@ -95,9 +105,11 @@ function _getValueFilterSql({
   // String forms preserve integer and decimal precision during comparison.
   const normalizedColumn = `regexp_replace(regexp_replace(regexp_replace(lower(${textColumn}), '[ t]00:00:00(\\.0+)?$', ''), '(\\.[0-9]*?)0+$', '\\1'), '\\.$', '')`;
   const exactValues = values.map(_formatLiteral).join(", ");
-  const normalizedValues = values.map((value) => {
-    return _formatLiteral(_normalizeValueLiteral(value));
-  }).join(", ");
+  const normalizedValues = values
+    .map((value) => {
+      return _formatLiteral(_normalizeValueLiteral(value));
+    })
+    .join(", ");
   return `CASE WHEN typeof(${columnName}) = 'VARCHAR' THEN ${textColumn} IN (${exactValues}) ELSE ${normalizedColumn} IN (${normalizedValues}) END`;
 }
 

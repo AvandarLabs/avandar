@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import { createTestDashboard } from "./useDashboardPublishingControl.testFixtures";
 import {
   controlState,
@@ -15,6 +14,7 @@ import {
   unpublish,
   renderControl,
 } from "./useDashboardPublishingControlMocks";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 describe("useDashboardPublishingControl", () => {
   it("opens with the stored choices and uses them for republishing", () => {
@@ -24,13 +24,19 @@ describe("useDashboardPublishingControl", () => {
     };
     const datasetId = "00000000-0000-4000-8000-000000000001" as Dataset.Id;
     controlState.previewPlan = {
-      datasets: [{
-        datasetId,
-        columns: ["county", "cases"],
-        rowFilters: [{ kind: "enum", columnName: "county", values: ["Alpine"] }],
-        usedBy: ["cases"],
-      }],
-      warnings: [{ kind: "publishes_every_column", datasetId, datasetName: "Cases" }],
+      datasets: [
+        {
+          datasetId,
+          columns: ["county", "cases"],
+          rowFilters: [
+            { kind: "enum", columnName: "county", values: ["Alpine"] },
+          ],
+          usedBy: ["cases"],
+        },
+      ],
+      warnings: [
+        { kind: "publishes_every_column", datasetId, datasetName: "Cases" },
+      ],
       blockers: [],
     };
     const { result } = renderControl({ visibility: "public" });
@@ -48,26 +54,34 @@ describe("useDashboardPublishingControl", () => {
       dashboardConfig: createTestDashboard("public").config,
       plan: controlState.previewPlan,
     });
-    expect(publish.mock.lastCall?.[0].reviewedPublish?.plan).toBe(controlState.previewPlan);
+    expect(publish.mock.lastCall?.[0].reviewedPublish?.plan).toBe(
+      controlState.previewPlan,
+    );
   });
 
   it("requires a derived dataset source choice before publishing", () => {
     controlState.previewPlan = {
       datasets: [],
       warnings: [],
-      blockers: [{
-        kind: "derived_dataset_needs_choice",
-        datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
-        datasetName: "Totals",
-        limitedSources: [{
-          datasetId: "00000000-0000-4000-8000-000000000002" as Dataset.Id,
-          datasetName: "Cases",
-        }],
-      }],
+      blockers: [
+        {
+          kind: "derived_dataset_needs_choice",
+          datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+          datasetName: "Totals",
+          limitedSources: [
+            {
+              datasetId: "00000000-0000-4000-8000-000000000002" as Dataset.Id,
+              datasetName: "Cases",
+            },
+          ],
+        },
+      ],
     };
     const { result } = renderControl({ visibility: "public" });
 
-    act(() => { result.current.onPrimaryAction(); });
+    act(() => {
+      result.current.onPrimaryAction();
+    });
 
     expect(publish).not.toHaveBeenCalled();
   });

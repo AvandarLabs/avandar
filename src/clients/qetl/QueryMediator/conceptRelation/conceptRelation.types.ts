@@ -58,4 +58,6 @@ export type QueryRelationCheck = {
 };
 
 /** Validates live query dependencies before loading or executing them. */
-export type QueryRelationAssertion = (check: Readonly<QueryRelationCheck>) => void | Promise<void>;
+export type QueryRelationAssertion = (
+  check: Readonly<QueryRelationCheck>,
+) => void | Promise<void>;

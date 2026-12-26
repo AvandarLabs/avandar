@@ -1,11 +1,11 @@
 import { prop } from "@avandar/utils";
 import { useMemo } from "react";
-import type { AnalyzedDashboardChart } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { AnalyzedDashboardChart } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
 import type { UseQueryResultTuple } from "@avandar/query-hooks";
 
 /** A chart referenced by a publish preview issue. */
@@ -49,7 +49,12 @@ function _getChartsWithMissingDatasets({
   missingDatasetIds: ReadonlySet<string>;
 }>): PreviewChart[] {
   return analyzedCharts.flatMap((chart) => {
-    if (chart.analysis.status !== "ok" || !chart.analysis.datasetIds.some((id) => missingDatasetIds.has(id))) {
+    if (
+      chart.analysis.status !== "ok" ||
+      !chart.analysis.datasetIds.some((id) => {
+        return missingDatasetIds.has(id);
+      })
+    ) {
       return [];
     }
     return [{ blockId: chart.blockId, name: chart.name }];

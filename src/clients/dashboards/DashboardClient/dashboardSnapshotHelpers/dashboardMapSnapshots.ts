@@ -46,7 +46,16 @@ export async function prepareMapSnapshots(
         ...(loadedMap ? { loadedMap } : {}),
         ...(loadedMap && publishSettings
           ? {
-              assertQueryRelations: createPublishQueryAssertion({ settings: publishSettings, workspaceId: loadedMap.avaMap.workspaceId, datasets: loadedMap.inputs.datasets, datasetColumns: loadedMap.inputs.datasetColumns, map: { mapId: loadedMap.avaMap.id, name: loadedMap.avaMap.name } }),
+              assertQueryRelations: createPublishQueryAssertion({
+                settings: publishSettings,
+                workspaceId: loadedMap.avaMap.workspaceId,
+                datasets: loadedMap.inputs.datasets,
+                datasetColumns: loadedMap.inputs.datasetColumns,
+                map: {
+                  mapId: loadedMap.avaMap.id,
+                  name: loadedMap.avaMap.name,
+                },
+              }),
             }
           : {}),
       }),

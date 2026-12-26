@@ -117,6 +117,25 @@ async function _prepareWorkspaceDatasets(
   );
 }
 
+async function _getWorkspaceDuckDbLeaseConceptIds({
+  workspaceId,
+  queryDependencies,
+}: Readonly<{
+  workspaceId: Workspace.Id;
+  queryDependencies: readonly Dataset.Id[];
+}>): Promise<Concept.Id[]> {
+  const datasets = await DatasetClient.withCache(AvaQueryClient)
+    .withEnsureQueryData()
+    .getAll(where("workspace_id", "eq", workspaceId));
+  return datasets.some((dataset) => {
+    return (
+      dataset.sourceType === "virtual" && queryDependencies.includes(dataset.id)
+    );
+  })
+    ? await _getAllWorkspaceConceptIds(workspaceId)
+    : [];
+}
+
 function _createWorkspaceQetlClient(
   options: Readonly<WorkspaceQetlClientOptions>,
 ): IQueryMediator {
@@ -150,10 +169,10 @@ function _createWorkspaceQetlClient(
       },
       getDuckDbLeaseDatasetIds: getAllDatasetIds,
       getDuckDbLeaseConceptIds: async (queryDependencies) => {
-        const datasets = await DatasetClient.withCache(AvaQueryClient).withEnsureQueryData().getAll(where("workspace_id", "eq", options.workspaceId));
-        return datasets.some((dataset) => dataset.sourceType === "virtual" && queryDependencies.includes(dataset.id))
-          ? await _getAllWorkspaceConceptIds(options.workspaceId)
-          : [];
+        return await _getWorkspaceDuckDbLeaseConceptIds({
+          workspaceId: options.workspaceId,
+          queryDependencies,
+        });
       },
       // The workspace tier, scoped to this workspace and this user. A public
       // session holds `LocalPublicDatasetRelationCache` instead, so neither can
@@ -232,7 +251,9 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
             signal,
             neededColumnsByDatasetId,
             conceptSpineRestrictions,
-            ...(assertQueryRelations ? { assertQueryRelations, derivedDatasetId } : {}),
+            ...(assertQueryRelations
+              ? { assertQueryRelations, derivedDatasetId }
+              : {}),
             onRelationFetched,
           });
         }
@@ -243,7 +264,9 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
           signal,
           neededColumnsByDatasetId,
           conceptSpineRestrictions,
-          ...(assertQueryRelations ? { assertQueryRelations, derivedDatasetId } : {}),
+          ...(assertQueryRelations
+            ? { assertQueryRelations, derivedDatasetId }
+            : {}),
           onRelationFetched,
         });
       },

@@ -7,7 +7,10 @@ import { renderHook } from "@testing-library/react";
 import { beforeEach, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { loadPublishDatasetInputs, loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import {
+  loadPublishDatasetInputs,
+  loadPublishMaps,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { render } from "@/test-utils";
 import { DashboardShareModal } from "../../DashboardShareModal";
 import { createTestDashboard } from "../../useDashboardPublishingControl/__tests__/useDashboardPublishingControl.testFixtures";
@@ -205,30 +208,25 @@ vi.mock(
       }) => {
         return (
           <>
-            <button
-              type="button"
-              onClick={() => {
-                return publishing.onGeneralAccessChange("public");
-              }}
-            >
-              Public audience
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                return publishing.onGeneralAccessChange("workspace");
-              }}
-            >
-              Workspace audience
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                return publishing.onGeneralAccessChange("private");
-              }}
-            >
-              Private audience
-            </button>
+            {(
+              [
+                ["public", "Public audience"],
+                ["workspace", "Workspace audience"],
+                ["private", "Private audience"],
+              ] as const
+            ).map(([audience, label]) => {
+              return (
+                <button
+                  key={audience}
+                  type="button"
+                  onClick={() => {
+                    return publishing.onGeneralAccessChange(audience);
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
             {publishing.section}
             {publishing.actions}
           </>
@@ -241,10 +239,7 @@ vi.mock(
 vi.mock("@/components/permissions/useShareButtonState", () => {
   return {
     useShareButtonState: () => {
-      return {
-        canManageShares: true,
-        isLoadingRole: false,
-      };
+      return { canManageShares: true, isLoadingRole: false };
     },
   };
 });
@@ -265,28 +260,20 @@ vi.mock("@/lib/hooks/browser/useOfflineGate/useOfflineGate", () => {
   };
 });
 
+function _nullComponent() {
+  return null;
+}
+
 vi.mock("../../DashboardMapAudienceAlert/DashboardMapAudienceAlert", () => {
-  return {
-    DashboardMapAudienceAlert: () => {
-      return null;
-    },
-  };
+  return { DashboardMapAudienceAlert: _nullComponent };
 });
 
 vi.mock("../../PublishDashboardStatus/PublishDashboardStatus", () => {
-  return {
-    PublishDashboardStatus: () => {
-      return null;
-    },
-  };
+  return { PublishDashboardStatus: _nullComponent };
 });
 
 vi.mock("../../ShareableLimitReachedModal/ShareableLimitReachedModal", () => {
-  return {
-    ShareableLimitReachedModal: () => {
-      return null;
-    },
-  };
+  return { ShareableLimitReachedModal: _nullComponent };
 });
 
 vi.mock("../../useShareableDashboardLimit/useShareableDashboardLimit", () => {
@@ -358,19 +345,15 @@ export function renderPlan(
 /** Shared values and setup for publication tests. */
 export function renderShareDialog({
   dashboard,
-  ...options
+  staleTime = Infinity,
+  queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime } },
+  }),
 }: Readonly<{
   dashboard: Dashboard.T;
   staleTime?: number;
   queryClient?: QueryClient;
 }>): QueryClient {
-  const queryClient =
-    options.queryClient ??
-    new QueryClient({
-      defaultOptions: {
-        queries: { retry: false, staleTime: options.staleTime ?? Infinity },
-      },
-    });
   render(
     <QueryClientProvider client={queryClient}>
       <DashboardShareModal
@@ -389,10 +372,23 @@ beforeEach(() => {
   publish.mockReset();
   unpublish.mockReset();
   settingsState.current = CUSTOM;
-  vi.mocked(loadPublishMaps).mockReset();
-  vi.mocked(loadPublishMaps).mockResolvedValue(MAPS);
-  vi.mocked(loadPublishDatasetInputs).mockReset().mockImplementation(async ({ visibility }) => ({
-    maps: visibility === "public" ? await loadPublishMaps({ dashboard: makeDashboard(false), visibility }) : [],
-    derivedDatasets: [], datasets: [], datasetColumns: [], inputsByMapId: new Map(),
-  }));
+  vi.mocked(loadPublishMaps).mockReset().mockResolvedValue(MAPS);
+  vi.mocked(loadPublishDatasetInputs)
+    .mockReset()
+    .mockImplementation(async ({ visibility }) => {
+      const maps =
+        visibility === "public"
+          ? await loadPublishMaps({
+              dashboard: makeDashboard(false),
+              visibility,
+            })
+          : [];
+      return {
+        maps,
+        derivedDatasets: [],
+        datasets: [],
+        datasetColumns: [],
+        inputsByMapId: new Map(),
+      };
+    });
 });

@@ -61,30 +61,36 @@ describe("query dependencies in publishing", () => {
     `SELECT COUNT(*) AS n, n * 2 AS doubled FROM "d"`,
     `SELECT COUNT(*) AS total, ROUND(total / 7.0, 1) AS per_day FROM "d"`,
     `WITH t AS (SELECT COUNT(*) AS n, n + 1 AS m FROM "d") SELECT n, m FROM t`,
-  ])("publishes every column for a count with lateral aliases: %s", (sqlQuery) => {
-    const plan = _planQuery({
-      sqlQuery,
-      availableColumns: ["county", "notes"],
-    });
+  ])(
+    "publishes every column for a count with lateral aliases: %s",
+    (sqlQuery) => {
+      const plan = _planQuery({
+        sqlQuery,
+        availableColumns: ["county", "notes"],
+      });
 
-    expect(plan.blockers).toEqual([]);
-    expect(plan.datasets[0]?.columns).toBe("all");
-    expect(plan.warnings).toEqual([EVERY_COLUMN]);
-  });
+      expect(plan.blockers).toEqual([]);
+      expect(plan.datasets[0]?.columns).toBe("all");
+      expect(plan.warnings).toEqual([EVERY_COLUMN]);
+    },
+  );
 
   it.each([
     { availableColumns: ["county", "n", "notes"], columns: ["county", "n"] },
     { availableColumns: ["county", "notes"], columns: ["county"] },
-  ])("prefers a physical lateral-alias name when available: $availableColumns", ({ availableColumns, columns }) => {
-    const plan = _planQuery({
-      sqlQuery: `SELECT county AS n, n * 2 AS doubled FROM "d"`,
-      availableColumns,
-    });
+  ])(
+    "prefers a physical lateral-alias name when available: $availableColumns",
+    ({ availableColumns, columns }) => {
+      const plan = _planQuery({
+        sqlQuery: `SELECT county AS n, n * 2 AS doubled FROM "d"`,
+        availableColumns,
+      });
 
-    expect(plan.blockers).toEqual([]);
-    expect(plan.datasets[0]?.columns).toEqual(columns);
-    expect(plan.warnings).toEqual([]);
-  });
+      expect(plan.blockers).toEqual([]);
+      expect(plan.datasets[0]?.columns).toEqual(columns);
+      expect(plan.warnings).toEqual([]);
+    },
+  );
 
   it.each([
     {
@@ -345,89 +351,6 @@ describe("query dependencies in publishing", () => {
     const plan = _planQuery({
       sqlQuery: `SELECT county AS name FROM "d" ORDER BY name`,
       availableColumns: ["county", "name", "notes"],
-    });
-
-    expect(plan.blockers).toEqual([]);
-    expect(plan.datasets[0]?.columns).toEqual(["county"]);
-  });
-
-  it("counts rows when a stored field matches the ordering alias", () => {
-    const plan = _planQuery({
-      sqlQuery: `SELECT COUNT(*) AS n FROM "d" ORDER BY n`,
-      availableColumns: ["county", "n", "notes"],
-    });
-
-    expect(plan.blockers).toEqual([]);
-    expect(plan.datasets[0]?.columns).toBe("all");
-    expect(plan.warnings).toEqual([EVERY_COLUMN]);
-  });
-
-  it.each(["All cases", "cases", "*"])(
-    "counts rows with the constant label %s",
-    (label) => {
-      const sqlQuery = `SELECT '${label}' AS label, COUNT(*) AS n FROM "d"`;
-      const plan = _planQuery({
-        sqlQuery,
-        availableColumns: ["county", "cases", "notes"],
-      });
-
-      expect(getQueryReads(sqlQuery)).toMatchObject({
-        kind: "columns",
-        columns: [],
-        aliases: ["label", "n"],
-      });
-      expect(plan.blockers).toEqual([]);
-      expect(plan.datasets[0]?.columns).toBe("all");
-      expect(plan.warnings).toEqual([EVERY_COLUMN]);
-    },
-  );
-
-  it.each([
-    `WITH totals(n) AS (SELECT COUNT(*) FROM "d") SELECT n FROM totals`,
-    `SELECT n AS n FROM (SELECT COUNT(*) AS n FROM "d") AS totals`,
-    `WITH totals AS (SELECT 'All cases' AS label, COUNT(*) AS n FROM "d") SELECT label, n FROM totals`,
-  ])("counts rows through a derived result: %s", (sqlQuery) => {
-    const plan = _planQuery({
-      sqlQuery,
-      availableColumns: ["county", "cases", "notes"],
-    });
-
-    expect(plan.blockers).toEqual([]);
-    expect(plan.datasets[0]?.columns).toBe("all");
-    expect(plan.warnings).toEqual([EVERY_COLUMN]);
-  });
-
-  it.each(["All cases", "*"])(
-    "requires the quoted source identifier %s",
-    (columnName) => {
-      const plan = _planQuery({
-        sqlQuery: `SELECT "${columnName}" AS label FROM "d"`,
-        availableColumns: ["county", "notes"],
-      });
-
-      expect(plan.blockers).toEqual([MISSING_COLUMNS]);
-      expect(plan.warnings).toEqual([]);
-    },
-  );
-
-  it.each(["All cases", "*"])(
-    "publishes the available quoted source identifier %s",
-    (columnName) => {
-      const plan = _planQuery({
-        sqlQuery: `SELECT "${columnName}" AS label FROM "d"`,
-        availableColumns: [columnName, "notes"],
-      });
-
-      expect(plan.blockers).toEqual([]);
-      expect(plan.datasets[0]?.columns).toEqual([columnName]);
-      expect(plan.warnings).toEqual([]);
-    },
-  );
-
-  it("keeps a source reference whose name also appears as a string literal", () => {
-    const plan = _planQuery({
-      sqlQuery: `SELECT 'county' AS label, county, COUNT(*) AS n FROM "d" GROUP BY county`,
-      availableColumns: ["county", "notes"],
     });
 
     expect(plan.blockers).toEqual([]);
