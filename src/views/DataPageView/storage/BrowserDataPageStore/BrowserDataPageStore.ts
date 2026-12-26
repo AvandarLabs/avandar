@@ -5,18 +5,23 @@ import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.t
 type StoredPage = { revision: number; document: unknown };
 
 function _read(key: string): StoredPage | undefined {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
-    return typeof stored === "object" &&
-      stored !== null &&
-      "document" in stored &&
-      "revision" in stored &&
-      typeof stored.revision === "number"
-      ? { revision: stored.revision, document: stored.document }
-      : undefined;
-  } catch {
+  const raw = localStorage.getItem(key);
+  if (raw === null) {
     return undefined;
   }
+  const stored: unknown = JSON.parse(raw);
+  if (
+    typeof stored !== "object" ||
+    stored === null ||
+    !("document" in stored) ||
+    !("revision" in stored) ||
+    typeof stored.revision !== "number" ||
+    !Number.isSafeInteger(stored.revision) ||
+    stored.revision < 0
+  ) {
+    throw new Error("Invalid stored page envelope");
+  }
+  return { revision: stored.revision, document: stored.document };
 }
 
 /**
@@ -43,14 +48,14 @@ export function createBrowserDataPageStore(
           };
     },
     save: async (document, revision) => {
-      if ((_read(key)?.revision ?? 0) !== revision) {
-        return { status: "stale" };
-      }
-      const page: StoredPage = {
-        revision: revision + 1,
-        document: DataPageDocument.toJson(document),
-      };
       try {
+        if ((_read(key)?.revision ?? 0) !== revision) {
+          return { status: "stale" };
+        }
+        const page: StoredPage = {
+          revision: revision + 1,
+          document: DataPageDocument.toJson(document),
+        };
         localStorage.setItem(key, JSON.stringify(page));
         return { status: "saved", revision: page.revision };
       } catch {

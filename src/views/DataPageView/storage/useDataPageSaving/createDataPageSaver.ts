@@ -30,6 +30,8 @@ export type DataPageSaver = {
 
   /** Says that the page changed, so that it is saved shortly after. */
   markChanged: () => void;
+  dispose: () => void;
+  resume: () => void;
 
   /** Saves now if anything waits. Resolves when that is stored or refused. */
   saveNow: () => Promise<SaveDataPageResult>;
@@ -43,22 +45,25 @@ type SaverState = {
   hasChanges: boolean;
   running: Promise<SaveDataPageResult> | undefined;
   timeoutId: ReturnType<typeof setTimeout> | undefined;
+  disposed: boolean;
+  generation: number;
 };
 
 async function _trySave(options: {
   store: DataPageStore;
-  document: DataPageDocument.T;
+  getDocument: () => DataPageDocument.T;
   revision: number;
 }): Promise<SaveDataPageResult> {
-  const { store, document, revision } = options;
-  const problems = DataPageDocument.getStorageProblems(document);
-  if (problems.length > 0) {
-    Logger.error("A page was not saved because it would not read back", {
-      problems,
-    });
-    return { status: "failed" };
-  }
+  const { store, getDocument, revision } = options;
   try {
+    const document = getDocument();
+    const problems = DataPageDocument.getStorageProblems(document);
+    if (problems.length > 0) {
+      Logger.error("A page was not saved because it would not read back", {
+        problems,
+      });
+      return { status: "failed" };
+    }
     return await store.save(document, revision);
   } catch (error) {
     Logger.error("A page could not be saved", { error });
@@ -81,7 +86,16 @@ function _saveAfter(options: { state: SaverState; delay: number }): void {
   const { state, delay } = options;
   clearTimeout(state.timeoutId);
   state.timeoutId = setTimeout(() => {
-    void _saveNow(state);
+    const generation = state.generation;
+    if (state.running) {
+      void state.running.then(() => {
+        if (generation === state.generation && !state.disposed) {
+          void _saveNow(state);
+        }
+      });
+    } else {
+      void _saveNow(state);
+    }
   }, delay);
 }
 
@@ -91,7 +105,7 @@ async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
   _setSnapshot({ state, changes: { status: "saving" } });
   const result = await _trySave({
     store: state.store,
-    document: state.getDocument(),
+    getDocument: state.getDocument,
     revision: state.snapshot.revision,
   });
   state.running = undefined;
@@ -109,7 +123,9 @@ async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
     case "failed":
       state.hasChanges = true;
       _setSnapshot({ state, changes: { status: "unsaved" } });
-      _saveAfter({ state, delay: RETRY_DELAY_MS });
+      if (!state.disposed) {
+        _saveAfter({ state, delay: RETRY_DELAY_MS });
+      }
       break;
   }
   return result;
@@ -137,6 +153,7 @@ function _markChanged(state: SaverState): void {
     return;
   }
   state.hasChanges = true;
+  state.generation += 1;
   if (state.snapshot.status === "saved") {
     _setSnapshot({ state, changes: { status: "saving" } });
   }
@@ -164,6 +181,8 @@ export function createDataPageSaver(
     hasChanges: false,
     running: undefined,
     timeoutId: undefined,
+    disposed: false,
+    generation: 0,
   };
   return {
     getSnapshot: () => {
@@ -174,6 +193,13 @@ export function createDataPageSaver(
       return () => {
         state.listeners.delete(listener);
       };
+    },
+    resume: () => {
+      state.disposed = false;
+    },
+    dispose: () => {
+      state.disposed = true;
+      clearTimeout(state.timeoutId);
     },
     markChanged: () => {
       _markChanged(state);

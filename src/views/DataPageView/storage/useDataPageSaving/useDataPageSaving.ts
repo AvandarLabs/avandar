@@ -42,6 +42,7 @@ export function useDataPageSaving(
     if (isReadOnly) {
       return undefined;
     }
+    saver.resume();
     const saveBeforeLeaving = () => {
       if (document.visibilityState === "hidden") {
         void saver.saveNow();
@@ -55,6 +56,7 @@ export function useDataPageSaving(
       document.removeEventListener("visibilitychange", saveBeforeLeaving);
       window.removeEventListener("pagehide", saver.saveNow);
       // Going to another view of the app neither hides nor closes the tab.
+      saver.dispose();
       void saver.saveNow();
     };
   }, [editor, saver, isReadOnly]);

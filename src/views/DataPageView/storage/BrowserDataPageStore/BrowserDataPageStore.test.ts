@@ -14,6 +14,22 @@ const PAGE = {
 };
 
 describe("createBrowserDataPageStore", () => {
+  it("preserves malformed stored bytes and refuses to load or overwrite them", async () => {
+    localStorage.setItem("a", "broken");
+    const store = createBrowserDataPageStore({ key: "a" });
+    await expect(store.load()).rejects.toThrow();
+    expect(await store.save(PAGE, 0)).toEqual({ status: "failed" });
+    expect(localStorage.getItem("a")).toBe("broken");
+  });
+
+  it("reports a transient read error as failed and permits a retry", async () => {
+    const getItem = vi.fn().mockImplementationOnce(() => { throw new Error("unavailable"); }).mockReturnValue(null);
+    vi.stubGlobal("localStorage", { getItem, setItem: vi.fn() });
+    const store = createBrowserDataPageStore({ key: "a" });
+    expect(await store.save(PAGE, 0)).toEqual({ status: "failed" });
+    expect(await store.save(PAGE, 0)).toEqual({ status: "saved", revision: 1 });
+  });
+
   it("opens an empty page before anything was stored", async () => {
     const page = await createBrowserDataPageStore({ key: "a" }).load();
 
