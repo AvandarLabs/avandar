@@ -150,7 +150,7 @@ modules:
     excluded: []
   - path: src/motion-components/makeSceneTransitionSpecFromProps.ts
     excluded: []
-  - path: src/motion-components/getSceneTransitionStyle.ts
+  - path: src/motion-components/sceneTransitionStyleHelpers.ts
     excluded:
       - name: SCENE_TRANSITION_KINDS
         reason: Transition kinds shared with validation schemas, not a motion helper.
@@ -373,7 +373,7 @@ helpers:
       - src/motion-components/getOverlayTimings.ts
       - src/motion-components/getObjectFlight/getObjectFlight.ts
       - src/motion-components/makeSceneTransitionSpecFromProps.ts
-      - src/motion-components/getSceneTransitionStyle.ts
+      - src/motion-components/sceneTransitionStyleHelpers.ts
       - src/continuity/ContinuityToken/getContinuityTokenSample.ts
     demo: { id: motion-presets, frames: 120 }
 
@@ -1169,7 +1169,7 @@ helpers:
     usedBy:
       - src/motion-components/DiagramCamera/DiagramCamera.tsx
       - src/motion-components/DiagramCamera/useValidatedCameraTrack.ts
-      - src/scenes/TiltedWindowScene/WindowMotion/WindowCameraMotion.ts
+      - src/scenes/TiltedWindowScene/WindowMotion/WindowCameraMotion/WindowCameraMotion.ts
       - src/continuity/continuitySchema/continuitySchema.ts
     demo: { id: camera-track, frames: 150 }
 
@@ -1574,7 +1574,7 @@ helpers:
     demo: { id: scene-transition, frames: 75 }
     relatedSources:
       - src/motion-components/makeSceneTransitionSpecFromProps.ts
-      - src/motion-components/getSceneTransitionStyle.ts
+      - src/motion-components/sceneTransitionStyleHelpers.ts
 
   # -------------------------------------------------------- continuity --
   - id: shared-element
@@ -1647,7 +1647,7 @@ helpers:
     goodFor: "One node leaving a diagram to become the subject of the next shot."
     avoid: "Live product components; it is for vector artwork."
     usedBy:
-      - src/continuity/camera/ContinuityGraphicObjects.tsx
+      - src/continuity/camera/ContinuityGraphicObjects/ContinuityGraphicObjects.tsx
     demo: { id: object-departure, frames: 90 }
     relatedSources:
       - src/motion-components/getObjectFlight/getObjectFlight.ts

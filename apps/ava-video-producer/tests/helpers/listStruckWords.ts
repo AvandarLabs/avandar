@@ -1,9 +1,9 @@
-import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
-import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
+import { getWordsFromMarkup } from "../../src/stock/presets/GroupedValuePicker/__tests__/listWordClashes";
 import {
   isOverlapping,
   type Box,
-} from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+} from "../../src/stock/presets/PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
+import { getHandDrawnInkFromMarkup } from "../../src/stock/primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 
 /** The outlines a hand-drawn theme paints, as `getHandDrawnInkFromMarkup`. */
 const HAND_DRAWN = /<path d="M[^"a-zHVZ]*" stroke="#[^"]*"[^>]*><\/path>/g;

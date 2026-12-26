@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   getQuarterFrames,
   makeStockElement,
 } from "../../../graphics-data/DataPipeline/__tests__/stockDrawing";
-import { mountInDom } from "../../../graphics-data/SourceMerge/__tests__/mountInDom";
 import {
   getRowOpacities,
   MATRIX_INPUTS,

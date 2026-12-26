@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
-import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
   getUnion,
   type Box,

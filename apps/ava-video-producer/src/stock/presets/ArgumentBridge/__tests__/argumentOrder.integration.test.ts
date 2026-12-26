@@ -1,7 +1,7 @@
 /** Reasons, then their rail, the connective and the conclusion, every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   draw,
   getWord,

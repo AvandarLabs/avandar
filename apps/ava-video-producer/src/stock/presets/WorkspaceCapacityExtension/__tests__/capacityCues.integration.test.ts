@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
-import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   getEdgeFromMarkup,

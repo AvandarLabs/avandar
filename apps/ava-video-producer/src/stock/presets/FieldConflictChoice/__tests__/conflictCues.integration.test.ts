@@ -1,12 +1,12 @@
 /** Both values are equal until their field's decision, row by row. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   createGraphicTextPatch,
   getSourceWithThemePatch,
 } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
-import { mountInDom } from "../../DecisionFork/__tests__/mountInDom";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {

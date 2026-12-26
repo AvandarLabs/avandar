@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
-import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { METADATA } from "../DocumentRegionDriftCheck.metadata";
 import {

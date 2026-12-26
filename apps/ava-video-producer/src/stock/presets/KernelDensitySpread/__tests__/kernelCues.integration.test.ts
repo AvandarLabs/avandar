@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
-import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { KERNEL_INPUT_NAMES, KERNEL_INPUTS, kernelStage } from "./kernelStage";
 import type { Input } from "../KernelDensitySpread.schema";

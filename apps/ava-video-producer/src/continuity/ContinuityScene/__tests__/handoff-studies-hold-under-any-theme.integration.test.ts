@@ -9,11 +9,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import dissolveStudy from "../../../../storyboards/explainers/study-graphic-match.json";
 import spatialStudy from "../../../../storyboards/explainers/study-spatial-continuation.json";
+import { mountInDom } from "../../../../tests/helpers/mountInDom";
 import {
   makeStockTextExtremes,
   STOCK_THEME_EXTREMES,
 } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
-import { mountInDom } from "../../../stock/presets/DecisionFork/__tests__/mountInDom";
 import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
 import type { StudyScene } from "./bodyTransitionStudies.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.

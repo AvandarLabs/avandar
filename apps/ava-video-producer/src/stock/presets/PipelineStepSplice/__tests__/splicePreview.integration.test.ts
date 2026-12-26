@@ -1,9 +1,9 @@
 /** The two authored values stand on one edge, with their blanks marked. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getSourceWithThemePatch } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
-import { mountInDom } from "../../DecisionFork/__tests__/mountInDom";
 import { DEFAULT_INPUT } from "../PipelineStepSplice.fixtures";
 import { draw, INPUTS, makeElement } from "./spliceStage";
 import type { Input } from "../PipelineStepSplice.schema";

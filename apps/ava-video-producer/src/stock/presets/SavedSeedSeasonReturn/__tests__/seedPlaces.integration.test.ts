@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
+import { getMarkupWithoutHandDrawnLines } from "../../../../../tests/helpers/listStruckWords";
 import {
   getWordContrastsFromMarkup,
   listFaintWords,
@@ -15,7 +16,6 @@ import {
   getPaintedInkFromMarkup,
   isInside,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { getMarkupWithoutHandDrawnLines } from "../../SpatialGridBinning/__tests__/listStruckWords";
 import {
   getMarkedBox,
   getMarkedInk,

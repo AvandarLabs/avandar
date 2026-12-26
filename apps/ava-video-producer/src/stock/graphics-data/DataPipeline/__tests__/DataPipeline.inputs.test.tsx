@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { dataPipelineChangedInput } from "../../../presets/DataPipeline/DataPipeline.fixtures";
-import { mountInDom } from "../../SourceMerge/__tests__/mountInDom";
 import { makeInput, readPipeline, summarize } from "./pipelineDrawing";
 import { getReactErrors, makeStockElement } from "./stockDrawing";
 

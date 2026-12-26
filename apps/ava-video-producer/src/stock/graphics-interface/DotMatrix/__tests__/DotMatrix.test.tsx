@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   makeStockElement,
   type StockDrawing,
 } from "../../../graphics-data/DataPipeline/__tests__/stockDrawing";
-import { mountInDom } from "../../../graphics-data/SourceMerge/__tests__/mountInDom";
 import {
   DOT_MATRIX_DEFAULT_INPUT,
   dotMatrixDenseInput,

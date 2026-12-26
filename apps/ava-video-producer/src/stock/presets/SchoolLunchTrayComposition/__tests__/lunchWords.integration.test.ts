@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getMarkupWithoutHandDrawnLines,
   listStruckWords,
-} from "../../SpatialGridBinning/__tests__/listStruckWords";
+} from "../../../../../tests/helpers/listStruckWords";
+import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   drawLunch,
   getPaintThemesForInput,

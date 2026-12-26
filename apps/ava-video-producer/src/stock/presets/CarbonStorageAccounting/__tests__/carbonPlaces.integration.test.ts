@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  getMarkupWithoutHandDrawnLines,
+  listStruckWords,
+} from "../../../../../tests/helpers/listStruckWords";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -13,10 +17,6 @@ import {
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
-import {
-  getMarkupWithoutHandDrawnLines,
-  listStruckWords,
-} from "../../SpatialGridBinning/__tests__/listStruckWords";
 import {
   CARBON_INPUT_NAMES,
   CARBON_INPUTS,

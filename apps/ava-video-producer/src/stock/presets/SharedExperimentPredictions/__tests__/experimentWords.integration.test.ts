@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
-import { ClassicTextMetrics } from "../../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
-import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getMarkupWithoutHandDrawnLines,
   listStruckWords,
-} from "../../SpatialGridBinning/__tests__/listStruckWords";
+} from "../../../../../tests/helpers/listStruckWords";
+import { ClassicTextMetrics } from "../../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
+import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   drawExperiment,
   EXPERIMENT_INPUT_NAMES,

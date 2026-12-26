@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getMarkupWithoutHandDrawnLines } from "../../../../../tests/helpers/listStruckWords";
 import {
   getWordsFromMarkup,
   listWordClashes,
 } from "../../GroupedValuePicker/__tests__/listWordClashes";
-import { getMarkupWithoutHandDrawnLines } from "../../SpatialGridBinning/__tests__/listStruckWords";
 import {
   drawHabitat,
   getPaintThemesForInput,

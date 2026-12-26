@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getWordContrastsFromMarkup } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
-import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
   getPaintedInkFromMarkup,
   getUnion,

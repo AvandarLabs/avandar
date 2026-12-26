@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import {
   DECISION_FORK_DEFAULT_INPUT,
@@ -18,7 +19,6 @@ import {
   getSelectionLabelOpacityFromMarkup,
   renderForkFrame,
 } from "./forkMarkupHelpers";
-import { mountInDom } from "./mountInDom";
 import type { DecisionForkInput } from "../DecisionFork.schema";
 
 const BRANCH_IDS = DECISION_FORK_DEFAULT_INPUT.branches.map(prop("id"));

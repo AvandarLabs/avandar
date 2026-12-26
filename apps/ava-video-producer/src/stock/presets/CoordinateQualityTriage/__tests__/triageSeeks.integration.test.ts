@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { METADATA } from "../CoordinateQualityTriage.metadata";
 import { getLanding, TRIAGE_INPUTS, triageStage } from "./triageStage";
 

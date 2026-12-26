@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  getMarkupWithoutHandDrawnLines,
+  listStruckWords,
+} from "../../../../../tests/helpers/listStruckWords";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -21,10 +25,6 @@ import {
   CLUSTER_INPUTS,
   clusterStage,
 } from "./clusterStage";
-import {
-  getMarkupWithoutHandDrawnLines,
-  listStruckWords,
-} from "./listStruckWords";
 
 const { draw, getTheme, paintThemes } = clusterStage;
 /** A studio font this large is refused for a count that may change. */

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import {
   getWordsFromMarkup,
   listWordClashes,
 } from "../../GroupedValuePicker/__tests__/listWordClashes";
-import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { getBarsFromMarkup, getShelfFromMarkup } from "./volumeMarks";
 import { VOLUME_INPUTS, volumeStage } from "./volumeStage";

@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  getMarkupWithoutHandDrawnLines,
+  listStruckWords,
+} from "../../../../../tests/helpers/listStruckWords";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -15,10 +19,6 @@ import {
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { makePublicCellsFromInput } from "../makePublicCellsFromInput";
 import { getReleasePlace } from "../PublicMap/getReleasePlace";
-import {
-  getMarkupWithoutHandDrawnLines,
-  listStruckWords,
-} from "./listStruckWords";
 import {
   getCard,
   getPublicMarkup,

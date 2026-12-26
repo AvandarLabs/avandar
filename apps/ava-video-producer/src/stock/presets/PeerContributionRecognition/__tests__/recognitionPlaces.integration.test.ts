@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getArmCounts } from "../../../primitives/PersonGlyph/__tests__/getPeopleFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -7,7 +8,6 @@ import {
   listWordClashes,
 } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
-import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
   isInside,
   isOverlapping,

@@ -3,6 +3,10 @@ import test from "node:test";
 import { propEq } from "@avandar/utils";
 import { cloneElement, createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import {
+  getMarkupWithoutHandDrawnLines,
+  listStruckWords,
+} from "../../../../../tests/helpers/listStruckWords";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -24,10 +28,6 @@ import {
   gridStage,
 } from "./gridStage";
 import { listCoveredWords } from "./listCoveredWords";
-import {
-  getMarkupWithoutHandDrawnLines,
-  listStruckWords,
-} from "./listStruckWords";
 
 const { draw, getTheme, paintThemes } = gridStage;
 

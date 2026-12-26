@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getMarkupWithoutHandDrawnLines } from "../../../../../tests/helpers/listStruckWords";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
-import { getMarkupWithoutHandDrawnLines } from "../../SpatialGridBinning/__tests__/listStruckWords";
 import {
   AQUIFER_INPUT_NAMES,
   AQUIFER_INPUTS,

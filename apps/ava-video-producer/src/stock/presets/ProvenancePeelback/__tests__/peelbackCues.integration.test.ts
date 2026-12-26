@@ -1,12 +1,12 @@
 /** Every word, the link and the accents come in on their own cue. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   createGraphicTextPatch,
   getSourceWithThemePatch,
 } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
-import { mountInDom } from "../../DecisionFork/__tests__/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   ACCENT,

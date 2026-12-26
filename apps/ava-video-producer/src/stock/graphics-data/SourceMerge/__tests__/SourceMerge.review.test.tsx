@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import {
   sourceMergeChangedInput,
   sourceMergeDefaultInput,
 } from "../../../presets/SourceMerge/SourceMerge.fixtures";
-import { mountInDom } from "./mountInDom";
 import {
   BUILT_IN_EXTREMES,
   countMatches,

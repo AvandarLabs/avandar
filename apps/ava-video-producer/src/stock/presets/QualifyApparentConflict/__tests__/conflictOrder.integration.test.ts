@@ -1,7 +1,7 @@
 /** The question, both claims with their contexts, then what joins them. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   getMark,
   getWord,

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { STOCK_THEME_EXTREMES } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { fixtures } from "../OfflineLedger.fixtures";
 import {
@@ -16,7 +17,6 @@ import {
   ZERO_PRESS_EXTREME,
   type LedgerRenderOptions,
 } from "./ledgerMarkup";
-import { mountInDom } from "./mountInDom";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { Input } from "../OfflineLedger.schema";
 
