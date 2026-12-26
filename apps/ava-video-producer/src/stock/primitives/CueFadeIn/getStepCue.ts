@@ -21,6 +21,9 @@ export function getStepCue({
   needed,
   stagger,
 }: Readonly<GetStepCueOptions>): number {
+  if (index === 0) {
+    return cue;
+  }
   const mostStagger = Math.max(0, end - needed - cue) / (numSteps - 1);
   return cue + index * Math.min(stagger || 0, mostStagger);
 }
