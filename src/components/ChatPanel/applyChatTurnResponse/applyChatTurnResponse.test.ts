@@ -32,6 +32,32 @@ function _applyChatTurnResponse(
 }
 
 describe("applyChatTurnResponse", () => {
+  it("returns dashboardBlockFallback when assistant text is empty", async () => {
+    const result = await _applyChatTurnResponse({
+      response: Model.make("ChatResponse", {
+        assistantText: "",
+        dashboardBlock: { kind: "HeadingBlock", text: "Totals" },
+      }),
+      sqlOutcome: undefined,
+      handlers: _createHandlers(),
+      dashboardBlockFallback: "Añadido",
+    });
+    expect(result.content).toEqual([{ type: "text", text: "Añadido" }]);
+  });
+
+  it("preserves model prose over the dashboard fallback", async () => {
+    const result = await _applyChatTurnResponse({
+      response: Model.make("ChatResponse", {
+        assistantText: "Listo.",
+        dashboardBlock: { kind: "HeadingBlock", text: "Totals" },
+      }),
+      sqlOutcome: undefined,
+      handlers: _createHandlers(),
+      dashboardBlockFallback: "Añadido",
+    });
+    expect(result.content).toEqual([{ type: "text", text: "Listo." }]);
+  });
+
   it("marks a discovery clarification as an internal continuation", async () => {
     const handlers = _createHandlers();
     const responseData: Omit<ChatResponse.T, "__type"> = {

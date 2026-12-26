@@ -657,6 +657,10 @@ msgstr "Ocultar conjuntos de datos que no se pueden cargar"
 msgid "Join key"
 msgstr "Clave de unión"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a bar chart."
+msgstr "Se agregó \"{prompt}\" a su panel como gráfico de barras."
+
 #: src/views/DataManagerApp/DataManagerToolbarActions/ListToggleButton.tsx
 msgid "Show list"
 msgstr "Mostrar lista"
@@ -2568,6 +2572,13 @@ msgstr "Cargando planes..."
 msgid "Use an existing target value"
 msgstr "Usar un valor de destino existente"
 
+#. placeholder {0}: listBlock.items.length
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
+"{Added a list with # items to your dashboard.}}"
+msgstr "{0, plural, one {Se agregó una lista con # elemento a su panel.} other "
+"{Se agregó una lista con # elementos a su panel.}}"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -3423,6 +3434,10 @@ msgstr "Seleccione un {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" ahora está en tu espacio de trabajo."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as an area chart."
+msgstr "Se agregó \"{prompt}\" a su panel como gráfico de áreas."
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/usePdfRegionAssist.ts
 msgid "There is no text in this region to send. Kept the rule-based results."
 msgstr "No hay texto en esta región para enviar. Se conservaron los resultados "
@@ -3575,6 +3590,11 @@ msgstr "Radio"
 #: src/components/caseFields/useBucketPeriodFormatter/useBucketPeriodFormatter.ts
 msgid "Week of {day}"
 msgstr "Semana del {day}"
+
+#. placeholder {0}: calloutBlock.title
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a callout: \"{0}\"."
+msgstr "Se agregó una llamada destacada: \"{0}\"."
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormColumnsLayout.tsx
 msgid "Sort & limit"
@@ -8267,6 +8287,11 @@ msgstr "Cualquiera que tenga el enlace puede ver este {resource}. Las personas "
 msgid "The title field keeps one value."
 msgstr "El campo del título conserva un solo valor."
 
+#. placeholder {0}: headingBlock.text
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a heading: \"{0}\"."
+msgstr "Se agregó un encabezado: \"{0}\"."
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
 "Ask them to reconnect it, then try again."
@@ -8351,6 +8376,10 @@ msgstr "Enviar"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "Suposiciones de SQL generadas"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a line chart."
+msgstr "Se agregó \"{prompt}\" a su panel como gráfico de líneas."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "You chose not to send column details to the AI provider, so suggestions "
@@ -10652,6 +10681,10 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 msgstr "{numUnavailableMaps, plural, one {un mapa oculto para usted} other {# "
 "mapas ocultos para usted}}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a table."
+msgstr "Se agregó \"{prompt}\" a su panel como tabla."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveNameFields.tsx
 msgid "Dictionary name"
 msgstr "Nombre del diccionario"
@@ -10806,6 +10839,10 @@ msgstr "Comience explorando su espacio de trabajo o subiendo su primer conjunto 
 msgid "Geometry support unavailable"
 msgstr "Soporte de geometría no disponible"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a divider to your dashboard."
+msgstr "Se agregó un separador a su panel."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stacked"
 msgstr "Apilado"
@@ -10947,6 +10984,10 @@ msgstr "Las filas sin asignar aún se cuentan en los totales de esta capa. Solo 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Get an average of the values"
 msgstr "Obtener un promedio de los valores"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a table to your dashboard."
+msgstr "Se agregó una tabla a su panel."
 
 #. placeholder {0}: code - 32600
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
@@ -11950,6 +11991,10 @@ msgstr "Este conjunto de datos es grande, por lo que aplicamos un límite de 100
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Pick the code list this entry uses."
 msgstr "Seleccione la lista de códigos que utiliza esta entrada."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
+msgstr "Se agregó \"{prompt}\" a su panel como gráfico de dispersión."
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Yellow"
@@ -13369,6 +13414,10 @@ msgstr "No se pudo eliminar el diccionario. Inténtalo de nuevo o comunícate co
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "Sus gráficos solo ven las filas del gráfico que representan"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a paragraph to your dashboard."
+msgstr "Se agregó un párrafo a su panel."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/SelectedColumnPane.tsx
 msgid "Selected column"
 msgstr "Columna seleccionada"
@@ -13593,6 +13642,11 @@ msgstr "No se pudo eliminar el lugar."
 msgid "Switch Workspace"
 msgstr "Cambiar espacio de trabajo"
 
+#. placeholder {0}: cardBlock.title
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a card: \"{0}\"."
+msgstr "Se agregó una tarjeta: \"{0}\"."
+
 #: src/views/DashboardApp/DashboardEditorView/ShareOnlyAccessAlert.tsx
 msgid "You can view this dashboard because it was shared with you."
 msgstr "Puede ver este tablero porque se compartió con usted."
@@ -13611,6 +13665,10 @@ msgstr "{totalCount, plural, one {# entidad} other {# entidades}} en "
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Admin"
 msgstr "Administrador"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a code block to your dashboard."
+msgstr "Se agregó un bloque de código a su panel."
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -15231,6 +15289,10 @@ msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "{dictionaryName} no se volvió a aplicar a {datasetName}. Inténtelo de "
 "nuevo."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a quote to your dashboard."
+msgstr "Se agregó una cita a su panel."
+
 #: src/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptBanner.tsx
 msgid "From your prompt:"
 msgstr "De tu solicitud:"
@@ -15713,6 +15775,10 @@ msgstr "Elija una columna de valores para generar este gráfico."
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
 msgstr "Nombre de la entrada"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a pie chart."
+msgstr "Se agregó \"{prompt}\" a su panel como gráfico circular."
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Neutral failure"

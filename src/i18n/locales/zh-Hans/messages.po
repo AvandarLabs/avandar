@@ -616,6 +616,10 @@ msgstr "隐藏无法加载的数据集"
 msgid "Join key"
 msgstr "连接键"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a bar chart."
+msgstr "已将“{prompt}”作为柱状图添加到您的仪表板。"
+
 #: src/views/DataManagerApp/DataManagerToolbarActions/ListToggleButton.tsx
 msgid "Show list"
 msgstr "显示列表"
@@ -2438,6 +2442,13 @@ msgstr "加载计划中..."
 msgid "Use an existing target value"
 msgstr "使用现有目标值"
 
+#. placeholder {0}: listBlock.items.length
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
+"{Added a list with # items to your dashboard.}}"
+msgstr "{0, plural, one {已将包含 # 个项目的列表添加到您的仪表板。} other {已将包含 # "
+"个项目的列表添加到您的仪表板。}}"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -3256,6 +3267,10 @@ msgstr "选择一个 {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" 现在在您的工作区中。"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as an area chart."
+msgstr "已将“{prompt}”作为面积图添加到您的仪表板。"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/usePdfRegionAssist.ts
 msgid "There is no text in this region to send. Kept the rule-based results."
 msgstr "此区域中没有可发送的文本。已保留基于规则的结果。"
@@ -3403,6 +3418,11 @@ msgstr "半径"
 #: src/components/caseFields/useBucketPeriodFormatter/useBucketPeriodFormatter.ts
 msgid "Week of {day}"
 msgstr "{day}当周"
+
+#. placeholder {0}: calloutBlock.title
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a callout: \"{0}\"."
+msgstr "已添加标注：“{0}”。"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormColumnsLayout.tsx
 msgid "Sort & limit"
@@ -7881,6 +7901,11 @@ msgstr "任何拥有链接的人都可以查看此{resource}。下方的人员�
 msgid "The title field keeps one value."
 msgstr "标题字段只保留一个值。"
 
+#. placeholder {0}: headingBlock.text
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a heading: \"{0}\"."
+msgstr "已添加标题：“{0}”。"
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
 "Ask them to reconnect it, then try again."
@@ -7959,6 +7984,10 @@ msgstr "发送"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "生成的 SQL 假设"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a line chart."
+msgstr "已将“{prompt}”作为折线图添加到您的仪表板。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "You chose not to send column details to the AI provider, so suggestions "
@@ -10166,6 +10195,10 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {您看不到的地图} other {您看不到的 # 张地图}}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a table."
+msgstr "已将“{prompt}”作为表格添加到您的仪表板。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveNameFields.tsx
 msgid "Dictionary name"
 msgstr "字典名称"
@@ -10314,6 +10347,10 @@ msgstr "通过探索您的工作区或上传您的第一个数据集开始。"
 msgid "Geometry support unavailable"
 msgstr "几何功能不可用"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a divider to your dashboard."
+msgstr "已将分隔线添加到您的仪表板。"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stacked"
 msgstr "堆叠"
@@ -10453,6 +10490,10 @@ msgstr "未映射的行仍会计入此图层的总数，仅从地图中排除。
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Get an average of the values"
 msgstr "获取值的平均值"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a table to your dashboard."
+msgstr "已将表格添加到您的仪表板。"
 
 #. placeholder {0}: code - 32600
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
@@ -11404,6 +11445,10 @@ msgstr "此数据集较大，因此我们应用了 100 行限制。您可以随�
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Pick the code list this entry uses."
 msgstr "选择此条目使用的代码列表。"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
+msgstr "已将“{prompt}”作为散点图添加到您的仪表板。"
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Yellow"
@@ -12747,6 +12792,10 @@ msgstr "无法删除字典。请重试或联系支持团队。"
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "其图表只能查看所绘制图表中的行"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a paragraph to your dashboard."
+msgstr "已将段落添加到您的仪表板。"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/SelectedColumnPane.tsx
 msgid "Selected column"
 msgstr "已选列"
@@ -12963,6 +13012,11 @@ msgstr "无法删除地点。"
 msgid "Switch Workspace"
 msgstr "切换工作区"
 
+#. placeholder {0}: cardBlock.title
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a card: \"{0}\"."
+msgstr "已添加卡片：“{0}”。"
+
 #: src/views/DashboardApp/DashboardEditorView/ShareOnlyAccessAlert.tsx
 msgid "You can view this dashboard because it was shared with you."
 msgstr "您可以查看此仪表板，因为它已与您共享。"
@@ -12980,6 +13034,10 @@ msgstr "{layerName}中的 {totalCount, plural, one {# 个要素} other {# 个要
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Admin"
 msgstr "管理员"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a code block to your dashboard."
+msgstr "已将代码块添加到您的仪表板。"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -14527,6 +14585,10 @@ msgstr "顶部"
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "未将 {dictionaryName} 重新应用于 {datasetName}。请重试。"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a quote to your dashboard."
+msgstr "已将引用添加到您的仪表板。"
+
 #: src/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptBanner.tsx
 msgid "From your prompt:"
 msgstr "来自您的提示："
@@ -14977,6 +15039,10 @@ msgstr "选择数值列以绘制此图表。"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
 msgstr "条目名称"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a pie chart."
+msgstr "已将“{prompt}”作为饼图添加到您的仪表板。"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Neutral failure"

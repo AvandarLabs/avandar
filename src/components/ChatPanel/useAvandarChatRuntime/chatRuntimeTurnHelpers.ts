@@ -25,6 +25,10 @@ export type ChatRuntimeCopy = OfflineChatPipelineCopy & {
    * hold, while the user is in the Data Explorer.
    */
   dashboardOnlyBlock: string;
+  /** Localized reply confirming a dashboard block added by a chat turn. */
+  formatDashboardBlockAdded: (
+    block: NonNullable<ChatResponse.T["dashboardBlock"]>,
+  ) => string;
   fallbackTitle: string;
   fallbackMessage: string;
   /** The button that answers the failed message offline. */
