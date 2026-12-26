@@ -26,7 +26,7 @@ export type OpenTextToolbar = {
  */
 export function useTextToolbar(
   options: Readonly<{ editor: Editor; hasFocus: boolean }>,
-): OpenTextToolbar | undefined {
+): { toolbar: OpenTextToolbar | undefined; onOpenLinkField: (() => void) | undefined } {
   const { editor, hasFocus } = options;
   const [choice, setChoice] = useState<Choice>();
   useEffect(() => {
@@ -45,24 +45,22 @@ export function useTextToolbar(
       return editor.isFocused;
     },
   });
-  if (!target || !(isPageFocused || hasFocus)) {
-    return undefined;
+  const key = target ? `${target.type}:${target.from}:${target.to}` : undefined;
+  const onOpenLinkField = key && isPageFocused ? () => {
+    setChoice({ key, view: "linkField" });
+  } : undefined;
+  if (!target || !key || !(isPageFocused || hasFocus)) {
+    return { toolbar: undefined, onOpenLinkField };
   }
-  const key = `${target.type}:${target.from}:${target.to}`;
   const view = choice?.key === key ? choice.view : undefined;
-  return view === "closed"
-    ? undefined
-    : {
-        target,
-        isLinkFieldOpen: view === "linkField",
-        onOpenLinkField: () => {
-          setChoice({ key, view: "linkField" });
-        },
-        onClose: () => {
-          setChoice({ key, view: "closed" });
-        },
-        onReset: () => {
-          setChoice(undefined);
-        },
-      };
+  return {
+    onOpenLinkField,
+    toolbar: view === "closed" ? undefined : {
+      target,
+      isLinkFieldOpen: view === "linkField",
+      onOpenLinkField: () => { setChoice({ key, view: "linkField" }); },
+      onClose: () => { setChoice({ key, view: "closed" }); },
+      onReset: () => { setChoice(undefined); },
+    },
+  };
 }

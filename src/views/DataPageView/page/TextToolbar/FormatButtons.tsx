@@ -115,6 +115,7 @@ export function FormatButtons({ onLink }: Props): ReactNode {
       {MARKS.map(renderFormat)}
       <FormatButton
         label={t`Link`}
+        shortcut={["mod", "K"]}
         icon={IconLink}
         isActive={activeNames.includes("link")}
         onClick={onLink}

@@ -18,6 +18,7 @@ export function LinkField({ onDone }: Props): ReactNode {
   });
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
+    input.current?.focus();
     input.current?.select();
   }, []);
   return (

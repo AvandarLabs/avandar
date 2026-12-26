@@ -12,26 +12,35 @@ export function useTextToolbarKeys(
     /** Both undefined while the toolbar is closed. */
     onEnter: (() => void) | undefined;
     onClose: (() => void) | undefined;
+    onLink: (() => void) | undefined;
   }>,
 ): void {
-  const { editor, onEnter, onClose } = options;
+  const { editor, onEnter, onClose, onLink } = options;
   useEffect(() => {
-    if (!onEnter || !onClose) {
+    if (!(onEnter && onClose) && !onLink) {
       return undefined;
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      const isEnter = event.altKey && event.key === "F10";
-      if (event.isComposing || !(isEnter || event.key === "Escape")) {
+      const isLink = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k" && onLink;
+      const isEnter = event.altKey && event.key === "F10" && onEnter;
+      if (event.isComposing) return;
+      if (isLink) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        onLink();
+        return;
+      }
+      if (!(isEnter || (event.key === "Escape" && onClose))) {
         return;
       }
       event.preventDefault();
       // The page's own shortcuts are listeners on the same element.
       event.stopImmediatePropagation();
       if (isEnter) {
-        onEnter();
+        onEnter?.();
         return;
       }
-      onClose();
+      onClose?.();
     };
     const { dom } = editor.view;
     dom.addEventListener("keydown", onKeyDown, { capture: true });

@@ -20,7 +20,7 @@ export function TextToolbar(): ReactNode {
   const prefersReducedMotion = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
   const [hasFocus, setHasFocus] = useState(false);
-  const toolbar = useTextToolbar({ editor, hasFocus });
+  const { toolbar, onOpenLinkField } = useTextToolbar({ editor, hasFocus });
   useTextToolbarKeys({
     editor,
     onEnter: toolbar
@@ -29,6 +29,7 @@ export function TextToolbar(): ReactNode {
         }
       : undefined,
     onClose: toolbar?.onClose,
+    onLink: onOpenLinkField,
   });
   return toolbar ? (
     <Popover

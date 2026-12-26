@@ -1,5 +1,5 @@
 import { Extension } from "@tiptap/core";
-import { Plugin, TextSelection } from "@tiptap/pm/state";
+import { AllSelection, Plugin, Selection, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 /**
@@ -15,14 +15,14 @@ export const KeptSelection = Extension.create({
       new Plugin({
         props: {
           decorations: ({ doc, selection }) => {
-            const { from, to, empty } = selection;
-            return editor.isFocused ||
-              empty ||
-              !(selection instanceof TextSelection)
-              ? null
-              : DecorationSet.create(doc, [
-                  Decoration.inline(from, to, { "data-kept-selection": "" }),
-                ]);
+            if (editor.isFocused || selection.empty) return null;
+            let { from, to } = selection;
+            if (selection instanceof AllSelection) {
+              from = Selection.atStart(doc).from;
+              to = Selection.atEnd(doc).to;
+              if (from >= to || !doc.resolve(from).parent.isTextblock || !doc.resolve(to).parent.isTextblock) return null;
+            } else if (!(selection instanceof TextSelection)) return null;
+            return DecorationSet.create(doc, [Decoration.inline(from, to, { "data-kept-selection": "" })]);
           },
         },
       }),
