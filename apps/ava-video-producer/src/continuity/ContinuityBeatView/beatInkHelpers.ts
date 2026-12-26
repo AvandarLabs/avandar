@@ -38,7 +38,11 @@ export function getBeatInk({
   const departsAt = (timeline[index + 1]?.start ?? end) - start;
   const overlap = MotionSettings.getMotionDuration({ frames, options: motion });
   return {
-    entrance: ink && { from: Math.round(ink.inFrom * overlap), to: overlap },
+    // A cue at the very end still leaves the words a frame to appear in.
+    entrance: ink && {
+      from: Math.min(overlap - 1, Math.round(ink.inFrom * overlap)),
+      to: overlap,
+    },
     exit: outgoingInk && {
       from: departsAt,
       to: departsAt + Math.round(outgoingInk.outBy * (end - start - departsAt)),

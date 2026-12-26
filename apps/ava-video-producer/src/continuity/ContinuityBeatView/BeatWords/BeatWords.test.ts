@@ -34,6 +34,13 @@ function _makePlan(transition: object = {}): ContinuityPlan {
 }
 
 const INK = { outBy: 0.6, inFrom: 0.625 };
+/** A step of a theme that takes nine frames at an even pace. */
+const EVEN_STEP = {
+  duration: 9,
+  easing: (progress: number) => {
+    return progress;
+  },
+};
 
 test("words keep to their layer in a plan that sets no ink", () => {
   const plan = _makePlan();
@@ -66,6 +73,26 @@ test("words keep to their layer in a plan that sets no ink", () => {
     assert.deepEqual(getBeatInk({ plan, index: 1 }), {
       entrance: { from: entrance[0], to: entrance[1] },
       exit: undefined,
+    });
+  });
+});
+
+test("words cued just before an overlap ends stand complete once it has ended", () => {
+  [
+    { frames: 24, end: 24 },
+    { frames: 24, motion: { speed: 2 }, end: 12 },
+    { frames: 8, end: 8 },
+  ].forEach(({ end, ...overlap }) => {
+    [0.96, 0.99].forEach((inFrom) => {
+      const plan = _makePlan({ ink: { outBy: 0.6, inFrom }, ...overlap });
+      const strengths = [end - 1, end].map((frame) => {
+        return getInkStrength({
+          ink: getBeatInk({ plan, index: 1 })!,
+          frame,
+          motion: { reveal: EVEN_STEP, depart: EVEN_STEP },
+        });
+      });
+      assert.deepEqual(strengths, [0, 1], `${inFrom} of ${end} frames`);
     });
   });
 });
