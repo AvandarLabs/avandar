@@ -24,11 +24,14 @@ export function createTestHeadingBlock(): TestHeadingBlock {
   };
 }
 
+/** The Puck data made available to toolbar hooks. */
+export const puckState = { appState: { data: { content: [] as unknown[], root: { props: {} as Record<string, unknown> } } } };
+
 /** Stub for Puck's `createUsePuck` factory in editor unit tests. */
 export function createUsePuckMock<T = unknown>(): (
   selector?: (state: unknown) => T,
 ) => T {
-  const state = { appState: { data: { content: [], root: { props: {} } } } };
+  const state = puckState;
   return (selector?: (stateArg: unknown) => T): T => {
     return (selector ? selector(state) : state) as T;
   };

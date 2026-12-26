@@ -54,12 +54,15 @@ vi.mock(
     return {
       DashboardShareButton: ({
         hasUnsavedChanges,
+        dashboard,
       }: {
         hasUnsavedChanges: boolean;
+        dashboard: Dashboard.T;
       }): ReactElement => {
         return createElement("div", {
           "data-testid": "dashboard-share-button",
           "data-has-unsaved-changes": String(hasUnsavedChanges),
+          "data-config": JSON.stringify(dashboard.config),
         });
       },
     };
@@ -232,6 +235,24 @@ describe("DashboardEditorView", () => {
     expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "true");
     resolveInvalidation();
     await waitFor(() => expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "false"));
+  });
+
+  it("passes the saved configuration to sharing without remounting the editor", async () => {
+    const dashboard = _makeDashboard();
+    const view = renderWithProviders(<><EditorRevisionProbe /><DashboardEditorView dashboard={dashboard} workspaceSlug="test" /></>);
+    const revision = screen.getByTestId("editor-revision").textContent;
+    invalidateRouter.mockImplementation(async () => {
+      const saved = saveDashboard.mock.calls[0][0] as { data: { config: Dashboard.T["config"] } };
+      view.rerender(<><EditorRevisionProbe /><DashboardEditorView dashboard={{ ...dashboard, config: saved.data.config }} workspaceSlug="test" /></>);
+    });
+    fireEvent.click(screen.getByTestId("puck-add-component"));
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(invalidateRouter).toHaveBeenCalledOnce());
+    await waitFor(() => expect(JSON.parse(screen.getByTestId("dashboard-share-button").getAttribute("data-config") ?? "{}").content).toHaveLength(1));
+    await waitFor(() => expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "false"));
+    const config = JSON.parse(screen.getByTestId("dashboard-share-button").getAttribute("data-config") ?? "{}");
+    expect(config.content).toHaveLength(1);
+    expect(screen.getByTestId("editor-revision")).toHaveTextContent(revision ?? "");
   });
 
   it("saves the dashboard when mod+S is pressed", async () => {

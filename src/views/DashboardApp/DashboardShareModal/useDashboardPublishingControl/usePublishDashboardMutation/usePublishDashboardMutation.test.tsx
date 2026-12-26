@@ -11,6 +11,7 @@ import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { i18n } from "@/i18n/i18n";
 import { notifyError } from "@/utils/notifications/notify";
 import { usePublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation";
+import { useUnpublishDashboardMutation } from "../useUnpublishDashboardMutation";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -23,12 +24,17 @@ const { logEventMock } = vi.hoisted(() => {
   return { logEventMock: vi.fn() };
 });
 
+let unpublishOnSuccess: ((updatedDashboard: Dashboard.T) => void) | undefined;
 let publishOnSuccess: ((updatedDashboard: Dashboard.T) => void) | undefined;
 let publishOnError: ((error: Error) => void) | undefined;
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {
     DashboardClient: {
+      useUnpublishDashboard: (options: { onSuccess: (updatedDashboard: Dashboard.T) => void }) => {
+        unpublishOnSuccess = options.onSuccess;
+        return [vi.fn(), false] as const;
+      },
       usePublishDashboard: (options: {
         onSuccess: (updatedDashboard: Dashboard.T) => void;
         onError: (error: Error) => void;
@@ -73,6 +79,7 @@ describe("usePublishDashboardMutation", () => {
     logEventMock.mockClear();
     invalidate.mockClear();
     vi.mocked(notifyError).mockClear();
+    unpublishOnSuccess = undefined;
     publishOnSuccess = undefined;
     publishOnError = undefined;
   });
@@ -98,6 +105,15 @@ describe("usePublishDashboardMutation", () => {
       expect(filter({ routeId: "/other" })).toBe(false);
     }
     consoleError.mockRestore();
+  });
+
+  it("refreshes the edit route after unpublishing", () => {
+    renderHook(() => useUnpublishDashboardMutation({ currentDashboard: makeDashboard("public"), onUnpublished: vi.fn() }), { wrapper: TestWrapper });
+    unpublishOnSuccess?.(makeDashboard("draft"));
+    expect(invalidate).toHaveBeenCalledOnce();
+    const { filter } = invalidate.mock.calls[0][0];
+    expect(filter({ routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" })).toBe(true);
+    expect(filter({ routeId: "/other" })).toBe(false);
   });
 
   it("names the map whose filters no longer apply when a publish is refused", () => {
