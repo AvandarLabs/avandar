@@ -29,7 +29,6 @@ let attemptInProgress = false;
 let manualAttemptRequested = false;
 let probingWork = false;
 let activeTryCount: number | undefined;
-let cleanupInProgress: Promise<void> | undefined;
 const listeners = new Set<() => void>();
 type ResumeState = "unstarted" | "checking" | "inconclusive" | "confirmed";
 let resumeState: ResumeState = "unstarted";
@@ -82,23 +81,21 @@ function _isAutomaticReloadHeld(): boolean {
 
 
 async function _waitForCleanup(): Promise<boolean> {
-  cleanupInProgress ??= clearSavedAppCopy();
+  const controller = new AbortController();
   let timeout: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
   try {
-    const finished = await Promise.race([
-      cleanupInProgress.then(() => {
-        return true;
-      }),
-      new Promise<boolean>((resolve) => {
+    await Promise.race([
+      clearSavedAppCopy({ signal: controller.signal }),
+      new Promise<void>((resolve) => {
         timeout = setTimeout(() => {
-          return resolve(false);
+          timedOut = true;
+          controller.abort();
+          resolve();
         }, CLEANUP_WAIT_TIMEOUT_MS);
       }),
     ]);
-    if (finished) {
-      cleanupInProgress = undefined;
-    }
-    return finished;
+    return !timedOut;
   } finally {
     clearTimeout(timeout);
   }
@@ -118,7 +115,9 @@ async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
       return;
     }
     if (!(await _waitForCleanup())) {
-      return;
+      if (!manualAttemptRequested || !(await isAppReachable())) {
+        return;
+      }
     }
     if (!manualAttemptRequested && _isAutomaticReloadHeld()) {
       return;

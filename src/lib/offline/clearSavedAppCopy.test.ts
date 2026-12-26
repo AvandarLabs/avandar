@@ -82,4 +82,70 @@ describe("clearSavedAppCopy", () => {
     await cleanup;
     expect(completed).toBe(true);
   });
+  it("skips cache deletion when aborted while unregister is stalled", async () => {
+    let finishUnregister = () => {};
+    const keys = vi.fn().mockResolvedValue(["workbox-precache-one"]);
+    const deleteCache = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal("navigator", {
+      serviceWorker: {
+        getRegistrations: async () => {
+          return [
+            {
+              unregister: () => {
+                return new Promise<boolean>((resolve) => {
+                  finishUnregister = () => {
+                    return resolve(true);
+                  };
+                });
+              },
+            },
+          ];
+        },
+      },
+    });
+    vi.stubGlobal("window", { caches: {} });
+    vi.stubGlobal("caches", { keys, delete: deleteCache });
+
+    const controller = new AbortController();
+    const cleanup = clearSavedAppCopy({ signal: controller.signal });
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 0);
+    });
+    controller.abort();
+    await cleanup;
+
+    finishUnregister();
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 0);
+    });
+    expect(keys).not.toHaveBeenCalled();
+    expect(deleteCache).not.toHaveBeenCalled();
+  });
+
+  it("skips cache deletion when aborted while listing cache keys", async () => {
+    let resolveKeys: (names: string[]) => void = () => {};
+    const deleteCache = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal("navigator", {});
+    vi.stubGlobal("window", { caches: {} });
+    vi.stubGlobal("caches", {
+      keys: () => {
+        return new Promise<string[]>((resolve) => {
+          resolveKeys = resolve;
+        });
+      },
+      delete: deleteCache,
+    });
+
+    const controller = new AbortController();
+    const cleanup = clearSavedAppCopy({ signal: controller.signal });
+    controller.abort();
+    await cleanup;
+
+    resolveKeys(["workbox-precache-one"]);
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 0);
+    });
+    expect(deleteCache).not.toHaveBeenCalled();
+  });
+
 });

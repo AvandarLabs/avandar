@@ -300,30 +300,74 @@ describe("AppUpdateWait held state and recovery", () => {
     ).toBe(1);
   });
 
-  it("retries after a stalled cleanup without duplicating it or reloading from stale attempts", async () => {
-    let finishCleanup = () => {};
-    unregisterMock.mockImplementation(() => {
+  it("never deletes precaches when a timed-out unregister resolves after going offline", async () => {
+    let finishStalled = () => {};
+    unregisterMock.mockImplementationOnce(() => {
       return new Promise((resolve) => {
-        finishCleanup = () => {
+        finishStalled = () => {
           return resolve(true);
         };
       });
     });
+
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 10 * SECOND_MS);
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    finishStalled();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(deleteCacheMock).not.toHaveBeenCalled();
+    expect(reloadMock).not.toHaveBeenCalled();
+  });
+
+  it("retires a stalled cleanup so the next reachable automatic attempt succeeds once", async () => {
+    let finishStalled = () => {};
+    unregisterMock.mockImplementationOnce(() => {
+      return new Promise((resolve) => {
+        finishStalled = () => {
+          return resolve(true);
+        };
+      });
+    });
+
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 10 * SECOND_MS);
+    expect(reloadMock).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(50 * SECOND_MS);
+    expect(unregisterMock).toHaveBeenCalledTimes(2);
+    expect(deleteCacheMock).toHaveBeenCalledTimes(1);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+
+    finishStalled();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(deleteCacheMock).toHaveBeenCalledTimes(1);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reloads best-effort on manual Try again after a hung cleanup only when still reachable", async () => {
+    unregisterMock.mockImplementation(() => {
+      return new Promise(() => {});
+    });
+
     AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
     await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 30 * MINUTE_MS);
     expect(AppUpdateWait.getStatus()).toBe("stopped");
-    expect(fetchMock).toHaveBeenCalledTimes(30);
-    expect(unregisterMock).toHaveBeenCalledTimes(1);
+    expect(reloadMock).not.toHaveBeenCalled();
+
+    // Unreachable after timeout: must not reload.
+    fetchMock
+      .mockResolvedValueOnce({ ok: true })
+      .mockRejectedValueOnce(new TypeError("offline"));
     AppUpdateWait.tryAgain();
     await vi.advanceTimersByTimeAsync(10 * SECOND_MS);
-    expect(fetchMock).toHaveBeenCalledTimes(31);
-    expect(unregisterMock).toHaveBeenCalledTimes(1);
-    finishCleanup();
-    await vi.advanceTimersByTimeAsync(0);
     expect(reloadMock).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(50 * SECOND_MS);
+
+    // Reachable before and after timeout: reloads once.
+    fetchMock.mockResolvedValue({ ok: true });
+    AppUpdateWait.tryAgain();
+    await vi.advanceTimersByTimeAsync(10 * SECOND_MS);
     expect(reloadMock).toHaveBeenCalledTimes(1);
-    expect(unregisterMock).toHaveBeenCalledTimes(1);
   });
 
   it.each(["reachability", "cleanup"])(
