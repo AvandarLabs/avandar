@@ -4,6 +4,8 @@ import http from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { createReleasableApiServer } from "./createReleasableApiServer";
+import { getSupabaseUrlFromEnv } from "./supabaseEnv";
 
 /** Which version of the app the web server hands out. */
 type Release = "installed" | "newer";
@@ -22,7 +24,6 @@ const API_PORT = 48_731;
 const LOOPBACK_HOST = "127.0.0.1";
 const APP_URL = `http://${LOOPBACK_HOST}:${APP_PORT}`;
 const API_URL = `http://${LOOPBACK_HOST}:${API_PORT}`;
-const LOCAL_SUPABASE_URL = `http://${LOOPBACK_HOST}:54321`;
 const BUILD_TIMEOUT_MS = 240_000;
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
@@ -36,30 +37,6 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   ".webmanifest": "application/manifest+json",
   ".woff2": "font/woff2",
 };
-
-const MISSING_TABLE_ANSWER = JSON.stringify({
-  code: "PGRST205",
-  details: null,
-  hint: null,
-  message: "Could not find the table 'public.dashboards' in the schema cache",
-});
-
-/**
- * What the release that renames the main table also renames: the plan's limit
- * on every signed-in page load, and the app's name in a person's roles. The
- * version that is still open fails on these before it reads the main table.
- */
-function _renameWithMainTable(answerText: string): string {
-  return answerText
-    .replaceAll("max_shareable_dashboards_allowed", "max_shareable_renamed")
-    .replaceAll('"dashboards"', '"renamed"');
-}
-
-const CORS_HEADERS = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-headers": "*",
-  "access-control-allow-methods": "*",
-} as const;
 
 /**
  * Builds the app the way a release does, pointed at the API of this helper.
@@ -173,114 +150,6 @@ function _createAppServer(
   });
 }
 
-type ForwardApiRequestOptions = {
-  request: http.IncomingMessage;
-  response: http.ServerResponse;
-  target: URL;
-  upstreamAgent: http.Agent;
-  isRenamed: boolean;
-};
-
-function _pipeUpstreamAnswer(
-  options: Readonly<{
-    answer: http.IncomingMessage;
-    response: http.ServerResponse;
-    isRenamed: boolean;
-  }>,
-): void {
-  const { answer, response, isRenamed } = options;
-  answer.once("error", () => {
-    response.destroy();
-  });
-  if (!isRenamed) {
-    response.writeHead(answer.statusCode ?? 502, answer.headers);
-    answer.pipe(response);
-    return;
-  }
-  delete answer.headers["content-length"];
-  answer.setEncoding("utf8");
-  let body = "";
-  answer.on("data", (chunk: string) => {
-    body = `${body}${chunk}`;
-  });
-  answer.on("end", () => {
-    response.writeHead(answer.statusCode ?? 502, answer.headers);
-    response.end(_renameWithMainTable(body));
-  });
-}
-
-function _forwardApiRequest(options: Readonly<ForwardApiRequestOptions>): void {
-  const { request, response, target, upstreamAgent, isRenamed } = options;
-  const forwarded = http.request(
-    target,
-    {
-      agent: upstreamAgent,
-      method: request.method,
-      headers: {
-        ...request.headers,
-        host: target.host,
-        // A compressed answer could not be read here.
-        ...(isRenamed ? { "accept-encoding": "identity" } : {}),
-      },
-    },
-    (answer) => {
-      _pipeUpstreamAnswer({ answer, response, isRenamed });
-    },
-  );
-  forwarded.on("error", () => {
-    response.destroy();
-  });
-  response.once("close", () => {
-    if (!response.writableFinished) {
-      forwarded.destroy();
-    }
-  });
-  request.pipe(forwarded);
-}
-
-function _createApiServer(
-  options: Readonly<{
-    getMainTable: () => MainTable;
-    upstreamAgent: http.Agent;
-  }>,
-): http.Server {
-  const { getMainTable, upstreamAgent } = options;
-  return http.createServer((request, response) => {
-    const target = new URL(request.url ?? "/", LOCAL_SUPABASE_URL);
-    if (target.origin !== LOCAL_SUPABASE_URL) {
-      response.writeHead(400).end();
-      return;
-    }
-    const mainTable = getMainTable();
-    const isMainTable = target.pathname === "/rest/v1/dashboards";
-    if (isMainTable && mainTable === "unreachable") {
-      request.socket.destroy();
-      return;
-    }
-    if (
-      isMainTable &&
-      mainTable === "missing" &&
-      request.method !== "OPTIONS"
-    ) {
-      response.writeHead(404, {
-        ...CORS_HEADERS,
-        "content-type": "application/json; charset=utf-8",
-      });
-      response.end(MISSING_TABLE_ANSWER);
-      return;
-    }
-    const isRenamed =
-      mainTable === "missing" && target.pathname.startsWith("/rest/v1/");
-    _forwardApiRequest({
-      request,
-      response,
-      target,
-      upstreamAgent,
-      isRenamed,
-    });
-  });
-}
-
 async function _startServers(buildDir: string): Promise<RunningApp> {
   let release: Release = "installed";
   let mainTable: MainTable = "present";
@@ -298,17 +167,16 @@ async function _startServers(buildDir: string): Promise<RunningApp> {
     },
     newerFiles,
   });
-  const upstreamAgent = new http.Agent();
-  const apiServer = _createApiServer({
+  const api = createReleasableApiServer({
+    upstreamUrl: getSupabaseUrlFromEnv(),
     getMainTable: () => {
       return mainTable;
     },
-    upstreamAgent,
   });
 
   await _listen({ server: appServer, port: APP_PORT });
   try {
-    await _listen({ server: apiServer, port: API_PORT });
+    await _listen({ server: api.server, port: API_PORT });
   } catch (error) {
     await _close(appServer);
     throw error;
@@ -322,8 +190,7 @@ async function _startServers(buildDir: string): Promise<RunningApp> {
       mainTable = nextMainTable;
     },
     stop: async () => {
-      upstreamAgent.destroy();
-      await Promise.all([_close(appServer), _close(apiServer)]);
+      await Promise.all([_close(appServer), api.close()]);
       rmSync(buildDir, { recursive: true, force: true });
     },
   };
