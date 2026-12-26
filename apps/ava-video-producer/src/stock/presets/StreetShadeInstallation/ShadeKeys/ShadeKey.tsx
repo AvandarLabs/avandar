@@ -1,8 +1,7 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
-import { INSTALLATION_CATEGORIES } from "../installationColors";
 import { ShadePattern } from "../ShadePattern";
+import { useInstallationColors } from "../useInstallationColors";
 import type { Input } from "../StreetShadeInstallation.schema";
 import type { KeyRoom } from "./useKeyRooms";
 import type { ReactNode } from "react";
@@ -17,14 +16,14 @@ export function ShadeKey({
   input: { installations, copy, decision },
   room: { index, y, name, nameX, stage, stageX },
 }: Readonly<Props>): ReactNode {
-  const { categorical } = GraphicThemeHooks.useGraphicTokens().color;
+  const color = useInstallationColors()[index];
   const slot = `installations.${index}`;
   return (
     <g data-label-owner={installations[index].id}>
       <rect
         data-installation-key={index}
         {...{ x: nameX, y: y + 2, width: SWATCH, height: SWATCH }}
-        fill={categorical[INSTALLATION_CATEGORIES[index]]}
+        fill={color}
       />
       <LabelInRoom
         {...name}

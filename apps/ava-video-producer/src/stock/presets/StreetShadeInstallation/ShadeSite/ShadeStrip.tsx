@@ -3,7 +3,7 @@ import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedSt
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getStripFromInput } from "../getShadeAmountsFromInput";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
-import { INSTALLATION_CATEGORIES } from "../installationColors";
+import { useInstallationColors } from "../useInstallationColors";
 import { ShadeStructure } from "./ShadeStructure";
 import { useStripGrowth } from "./useStripGrowth";
 import type { Input } from "../StreetShadeInstallation.schema";
@@ -23,12 +23,12 @@ export function ShadeStrip({
   y,
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const { color, dash } = GraphicThemeHooks.useGraphicTokens();
+  const { dash } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const line = useCappedStroke("hairline");
   const strip = getStripFromInput({ input, index });
   const width = strip.width * useStripGrowth({ frame, index });
-  const ink = color.categorical[INSTALLATION_CATEGORIES[index]];
+  const ink = useInstallationColors()[index];
   const { id, kind } = input.installations[index];
   const isInstalled = input.decision.stage === "installed";
   const isThin = strip.width < NARROWEST_OUTLINE;
