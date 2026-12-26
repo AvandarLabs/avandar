@@ -17,9 +17,8 @@ export function useSpacingShift({
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const { text, width } = room;
   const layout = getRoomyLabelLayout({ text, width, role, fontSize });
-  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
-     Only the Classic layout is painted by a browser, which spaces the last
-     letter too. Every other layout is centered on its letters already. */
+  // Only the Classic layout is painted by a browser, which spaces the last
+  // letter too. Every other layout is centered on its letters already.
   return layout?.profile === "classic"
     ? (Math.max(0, role.letterSpacing ?? 0) * fontSize) / 2
     : 0;
