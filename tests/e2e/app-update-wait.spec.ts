@@ -1,4 +1,6 @@
 import { expect, test as base } from "./fixtures/e2e.fixture";
+import { deleteE2ECaseTypes, insertE2ECaseType } from "./helpers/insertE2ECaseType";
+import { createSupabaseAdminClient, getWorkspaceIdBySlug } from "./helpers/supabaseAdminClient";
 import { ReleasableApp } from "./helpers/ReleasableApp";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import { installDuckDbExtensionCache } from "./setup/installDuckDbExtensionCache";
@@ -218,4 +220,30 @@ test("a network failure shows the usual error screen", async ({ page }) => {
     page.getByRole("heading", { name: "Something went wrong" }),
   ).toBeVisible({ timeout: LONG_WAIT });
   await expect(_getUpdateScreen(page)).toHaveCount(0);
+});
+
+
+test("a signed-in person opening a case type during an update sees the update screen", async ({ page, e2eWorkerDb }) => {
+  const supabaseAdminClient = createSupabaseAdminClient();
+  const workspaceId = await getWorkspaceIdBySlug({ supabaseAdminClient, slug: e2eWorkerDb.workspaceSlug });
+  const caseType = await insertE2ECaseType({ supabaseAdminClient, workspaceId, name: "Update Wait Case" });
+  try {
+    await page.clock.install();
+    await page.goto("/signin");
+    await page.getByLabel("Email").fill(e2eWorkerDb.primaryUser.email);
+    await page.getByRole("textbox", { name: "Password" }).fill(e2eWorkerDb.primaryUser.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(new RegExp(`/${e2eWorkerDb.workspaceSlug}`), { timeout: LONG_WAIT });
+    await _waitForSavedCopy(page);
+    const link = page.getByRole("link", { name: "Update Wait Case" });
+    await expect(link).toBeVisible({ timeout: MEDIUM_WAIT });
+    await page.clock.fastForward(LONGER_THAN_SAVED_ANSWERS_STAY_FRESH);
+    _getApp().setMainTable("missing");
+    await link.click();
+    await expect(_getUpdateScreen(page)).toBeVisible({ timeout: MEDIUM_WAIT });
+    await expect(page.getByText("This case type failed to load")).toHaveCount(0);
+    await _expectToReachNewerRelease(page);
+  } finally {
+    await deleteE2ECaseTypes({ supabaseAdminClient, ids: [caseType.id] });
+  }
 });

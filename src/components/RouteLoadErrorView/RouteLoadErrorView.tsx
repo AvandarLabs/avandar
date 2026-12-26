@@ -1,3 +1,6 @@
+import { isSessionError } from "@/components/AppErrorBoundary/isSessionError";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
+import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 import { Callout } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { Center } from "@mantine/core";
@@ -31,9 +34,19 @@ export function RouteLoadErrorView({
 }: Readonly<Props>): ReactNode {
   const { i18n } = useLingui();
 
+  const sessionError = isSessionError(error);
+  const appUpdatingError = isAppUpdatingError(error);
   useEffect(() => {
     Logger.error(error);
-  }, [error]);
+    AppUpdateWait.reportError(error);
+    if (!sessionError && !appUpdatingError) {
+      void AppUpdateWait.checkForUpdate();
+    }
+  }, [error, sessionError, appUpdatingError]);
+
+  if (appUpdatingError) {
+    return null;
+  }
 
   const callout = (
     <Callout
