@@ -241,6 +241,10 @@ msgstr "为此案例类型命名，并说明其字段来源。您可以映射现
 msgid "Value column"
 msgstr "值列"
 
+#: src/views/DataPageView/page/DataPageProblem.tsx
+msgid "This page can't be opened. Nothing in it was changed."
+msgstr "无法打开此页面。其中的内容未被更改。"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/PadLengthInput.tsx
 msgid "Values made only of digits get leading zeros up to this length. Longer "
 "values stay as they are."
@@ -393,6 +397,10 @@ msgstr "大写"
 msgid "Skip to map tools"
 msgstr "跳转到地图工具"
 
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
+msgid "Redo {redoKeys}"
+msgstr "重做 {redoKeys}"
+
 #: src/routes/_auth/$workspaceSlug/data-manager/$datasetId.tsx
 msgid "The dataset failed to load. Please try again later or reach out to "
 "support."
@@ -431,6 +439,10 @@ msgstr "最近的"
 msgid "PII detected:"
 msgstr "检测到个人身份信息："
 
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Mixed"
+msgstr "混合"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall.ts
 msgid "Something went wrong while uninstalling. Try again."
 msgstr "卸载时出了点问题。请重试。"
@@ -454,6 +466,10 @@ msgstr "询问 Avandar"
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose an X axis and at least one series to draw it."
 msgstr "选择 X 轴和至少一个系列以绘制图表。"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "steps order"
+msgstr "步骤 顺序"
 
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What is a source value?"
@@ -517,6 +533,10 @@ msgstr "HAVING 将“{columnName}”与非字面量表达式进行比较。"
 msgid "UNION/INTERSECT/EXCEPT is not supported in the form."
 msgstr "表单不支持 UNION/INTERSECT/EXCEPT。"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+msgid "Not saved. This page was changed somewhere else"
+msgstr "未保存。此页面已在其他位置更改"
+
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsGroup.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/useChartSettingGroups.tsx
@@ -538,6 +558,10 @@ msgstr "您需要“案例类型”编辑权限才能更改这些状态。"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Identifier: unique to each row, such as a case number"
 msgstr "标识符：每行唯一，例如案件编号"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+msgid "Saved in this browser"
+msgstr "已保存在此浏览器中"
 
 #: src/components/caseStatuses/StatusSetEditor/StatusDragHandle.tsx
 msgid "Reorder {statusName}"
@@ -900,6 +924,7 @@ msgstr "拒绝"
 
 #: src/components/RichText/Gadget/GadgetCard/GadgetCardHeader.tsx
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard.tsx
 msgid "Open"
 msgstr "打开"
@@ -1333,6 +1358,11 @@ msgstr "显示更早的活动记录"
 msgid "Choose a default status from this list."
 msgstr "从此列表中选择默认状态。"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Large heading"
+msgstr "大标题"
+
 #: src/views/GisApp/useGisAppLayerActions.tsx
 msgid "Layer name"
 msgstr "图层名称"
@@ -1437,6 +1467,10 @@ msgstr "请同时选择纬度列和经度列。只选择其中一列会将每个
 msgid "Open data"
 msgstr "打开数据"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "title section h2"
+msgstr "标题 章节 h2"
+
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "所有字段"
@@ -1498,6 +1532,10 @@ msgstr "哪个仪表板？"
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 msgid "Cases"
 msgstr "案例"
+
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
+msgid "Remove link"
+msgstr "移除链接"
 
 #: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/VisibilityAlert.tsx
 msgid "This dashboard is <0>public</0>. Anyone with the link can view it."
@@ -2248,6 +2286,12 @@ msgstr "复制评论链接"
 msgid "Measure distance and area"
 msgstr "测量距离和面积"
 
+#: src/views/DataPageView/page/DataPageEditor.tsx
+#: src/views/DataPageView/page/DataPageMessage.tsx
+#: src/views/DataPageView/page/DataPageSkeleton.tsx
+msgid "Page"
+msgstr "页面"
+
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbar.tsx
 msgid "Filter data"
 msgstr "筛选数据"
@@ -2395,6 +2439,10 @@ msgstr "导出预览"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
 msgid "Hide title"
 msgstr "隐藏标题"
+
+#: src/views/DataPageView/page/TextToolbar/useLinkField.ts
+msgid "Use a web address or an email address"
+msgstr "使用网址或电子邮件地址"
 
 #. placeholder {0}: vizTypeLabel(vizType)
 #: src/components/VisualizationContainer/useVizDataLimit/useVizDataLimit.ts
@@ -2727,6 +2775,7 @@ msgid "Only some people can open this dashboard tile. Teammates on this case "
 msgstr "只有部分人员可以打开此仪表板磁贴。无权访问的同事将在此案例中看到“不可用”。"
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
 msgid "Link address"
 msgstr "链接地址"
 
@@ -2878,6 +2927,10 @@ msgstr "{0, plural, one {显示全部 # 个值} other {显示全部 # 个值}}"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SourceColumnSelect.tsx
 msgid "For example: {example}"
 msgstr "例如：{example}"
+
+#: src/views/DataPageView/page/DataPageEditor.tsx
+msgid "Page content"
+msgstr "页面内容"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove member"
@@ -3069,6 +3122,7 @@ msgstr "边界免责声明（始终包含）"
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
 #: src/views/DataExplorerApp/notifyDerivedColumnsAdded/notifyDerivedColumnsAdded.tsx
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Undo"
 msgstr "撤销"
 
@@ -5085,6 +5139,7 @@ msgstr "选择数据集"
 #: src/components/Nux/NuxTour/NuxTooltip/NuxTooltipFooter.tsx
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 #: src/components/permissions/ShareResourceModal/ShareResourceModalFooter.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferFilterDoneButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/InstallWizardPrimaryButton.tsx
 msgid "Done"
@@ -5730,6 +5785,7 @@ msgstr "{0, plural, one {# 列} other {# 列}}"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 msgid "Code"
 msgstr "代码"
 
@@ -5782,6 +5838,10 @@ msgstr "已连接 {0} 个数据集"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivateResourcesPanel/useReassignOwnerModal.ts
 msgid "Ownership reassigned."
 msgstr "所有权已重新分配。"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "title section h1"
+msgstr "标题 章节 h1"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "Google authentication error"
@@ -6636,6 +6696,10 @@ msgstr "没有可用的计划。"
 msgid "Dataset not deleted"
 msgstr "数据集未删除"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "program monospace"
+msgstr "程序 等宽"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is on or after"
 msgstr "不早于"
@@ -6692,6 +6756,10 @@ msgid "This member owns {privateTotal} private resources. They cannot be "
 "workspace admins, so reassign ownership from the Privacy log."
 msgstr "此成员拥有 {privateTotal} "
 "个私有资源。在其他人接管所有权之前，无法移除此成员。工作区管理员无法查看私有内容，因此请从隐私日志中重新分配所有权。"
+
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
+msgid "Redo"
+msgstr "重做"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Only you can access this {resource}. Everyone else loses access, "
@@ -6916,6 +6984,10 @@ msgstr "不可用的结果"
 msgid "We could not check whether this plugin imported datasets."
 msgstr "我们无法检查此插件是否导入了数据集。"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "line rule separator"
+msgstr "线 横线 分隔线"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Reject the suggestion for {columnName}"
 msgstr "拒绝对 {columnName} 的建议"
@@ -6937,6 +7009,7 @@ msgid "Next: map values"
 msgstr "下一步：映射值"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/DataSection.tsx
 msgid "Data"
 msgstr "数据"
@@ -7035,6 +7108,7 @@ msgstr "标签类型"
 msgid "Displace within"
 msgstr "在以下范围内偏移"
 
+#: src/views/DataPageView/page/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "重新加载"
@@ -7182,6 +7256,10 @@ msgstr "每个数字一行"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Number: a measurement or a count"
 msgstr "数字：测量值或计数"
+
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+msgid "Pictures"
+msgstr "图片"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/NothingToDescribe.tsx
 msgid "Nothing to describe"
@@ -7448,6 +7526,10 @@ msgstr "自定义 URL 不能包含空格"
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerTrigger.tsx
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "最多可附加 {MAX_ATTACHED_GADGETS} 项。"
+
+#: src/views/DataPageView/page/DataPageProblem.tsx
+msgid "This page was made with a newer version of Avandar. Reload to edit it."
+msgstr "此页面由较新版本的 Avandar 创建。请重新加载以进行编辑。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "{convertedCount, plural, one {Change # column} other {Change # columns}}"
@@ -7940,6 +8022,10 @@ msgstr "无法加载仪表板"
 msgid "Connectors"
 msgstr "连接器"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "paragraph write plain"
+msgstr "段落 书写 文本"
+
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from this graphic"
 msgstr "来自此图形的行"
@@ -8343,6 +8429,7 @@ msgstr "创建工作区"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DataPageView/page/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -8461,6 +8548,7 @@ msgid "From {dictionaryName} › {entryName}. Attached as reference. The values 
 msgstr "来自 {dictionaryName} › {entryName}。已作为参考附加。数据中的值未发生变化。"
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Bold"
 msgstr "粗体"
 
@@ -8635,6 +8723,10 @@ msgstr "我已在数据探索器中应用该查询。"
 msgid " Not published yet."
 msgstr " 尚未发布。"
 
+#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
+msgid "Add below"
+msgstr "在下方添加"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
@@ -8644,6 +8736,11 @@ msgstr "{datasetCount, plural, one {# 个数据集} other {# 个数据集}}"
 #: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedUrlEditorActions.tsx
 msgid "Cancel URL change"
 msgstr "取消 URL 更改"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Small heading"
+msgstr "小标题"
 
 #: src/views/GisApp/shell/MapToolCluster/AreaMapTool.tsx
 msgid "Draw an area to filter by"
@@ -8695,6 +8792,10 @@ msgstr "清除有争议状态列"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 msgid "Yes"
 msgstr "是"
+
+#: src/views/DataPageView/editor/BlockGuards/BlockGuards.ts
+msgid "Copied. It stays here until you delete it."
+msgstr "已复制。在删除之前，它会保留在此处。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{columns} in {originDatasetName} became {entries}."
@@ -8926,6 +9027,10 @@ msgstr "任意值"
 msgid "Passwords do not match"
 msgstr "密码不匹配"
 
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
+msgid "Undo {undoKeys}"
+msgstr "撤销 {undoKeys}"
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 msgid "Each series is a numeric column plotted on the radial value. Values are "
 "grouped by the category axis (\"{axisKeyValue}\")."
@@ -9106,6 +9211,8 @@ msgid "Answering data questions needs access to the Data Explorer in this "
 msgstr "回答数据问题需要拥有此工作区中数据探索器的访问权限。"
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Numbered list"
 msgstr "编号列表"
 
@@ -9151,6 +9258,10 @@ msgstr "{periodCount, plural, one {显示全部 # 个季度} other {显示全部
 #: src/views/GisApp/shell/MapToolCluster/EraseMapTool.tsx
 msgid "Erase annotations"
 msgstr "擦除注释"
+
+#: src/views/DataPageView/page/TextToolbar/TextToolbarPanel.tsx
+msgid "Text formatting"
+msgstr "文本格式"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Use a different link"
@@ -9280,6 +9391,10 @@ msgstr "此案例类型代表什么？"
 msgid "{publisher} · version {version}"
 msgstr "{publisher} · 版本 {version}"
 
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+msgid "Nothing called \"{query}\""
+msgstr "没有名为“{query}”的结果"
+
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "Nothing matches your filter"
 msgstr "没有内容符合你的筛选条件"
@@ -9363,6 +9478,10 @@ msgstr "选择一列以对类别进行分类。"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
 msgstr "有人运行其工具时，{pluginName} 会读取这些记录。"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "title section h3"
+msgstr "标题 章节 h3"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/useToggleReaction.ts
 msgid "Your reaction could not be saved. Try again."
@@ -9566,6 +9685,10 @@ msgstr "转动"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label"
 msgstr "X 轴标签"
+
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+msgid "Add to the page"
+msgstr "添加到页面"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
 msgid "Offline-only"
@@ -9892,6 +10015,10 @@ msgstr "未绑定"
 msgid "Running offline"
 msgstr "正在离线运行"
 
+#: src/views/DataPageView/page/DataPageProblem.tsx
+msgid "This page couldn't be loaded."
+msgstr "无法加载此页面。"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Field name"
 msgstr "字段名称"
@@ -10043,6 +10170,7 @@ msgstr "隐藏作者"
 msgid "Welcome back, {0}"
 msgstr "欢迎回来，{0}"
 
+#: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change"
@@ -10190,6 +10318,10 @@ msgstr "级别"
 msgid "Manage offline models"
 msgstr "管理离线模型"
 
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
+msgid "Paste or type a link"
+msgstr "粘贴或输入链接"
+
 #: src/views/DataExplorerApp/copy/queryFilterValidationLabel.ts
 msgid "\"{operator}\" is not an operator this form understands."
 msgstr "“{operator}”不是此表单支持的运算符。"
@@ -10283,6 +10415,11 @@ msgstr "搜索开放数据"
 msgid "Avandar could not reach that host and port. Check the address and that "
 "the server allows connections from Avandar."
 msgstr "Avandar 无法访问该主机和端口。请检查地址，并确认服务器允许来自 Avandar 的连接。"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Medium heading"
+msgstr "中标题"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnTransferButtons.tsx
 msgid "Add column as a field"
@@ -10982,6 +11119,7 @@ msgid "Production date (Always included)"
 msgstr "生成日期（始终包含）"
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Italic"
 msgstr "斜体"
 
@@ -11008,6 +11146,10 @@ msgstr "立即更新"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
 msgstr "均值"
+
+#: src/views/DataPageView/editor/createDataPageExtensions.ts
+msgid "Write, or press / to add something"
+msgstr "输入内容，或按 / 添加内容"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall.ts
 msgid "{pluginName} is still installed. You may not have permission to "
@@ -11494,6 +11636,7 @@ msgstr "开启时，只有在工作区中已拥有 {app} 访问权限的组成�
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDividerBlockConfig.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 msgid "Divider"
 msgstr "分隔线"
 
@@ -11562,6 +11705,7 @@ msgstr "我们无法加载此插件导入的数据集。"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
 msgid "Layout"
 msgstr "布局"
 
@@ -11633,6 +11777,10 @@ msgstr "重置密码"
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 msgid "Boundary match report"
 msgstr "边界匹配报告"
+
+#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
+msgid "Select"
+msgstr "选择"
 
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset Name"
@@ -11836,6 +11984,10 @@ msgstr "边界数据集"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Padded with zeros to {length}"
 msgstr "已补零至 {length} 位"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+msgid "Not saved. Trying again"
+msgstr "未保存。正在重试"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/OpenCrosswalkLink.tsx
 msgid "Open crosswalk {crosswalkName}"
@@ -12448,6 +12600,7 @@ msgid "First"
 msgstr "第一项"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove"
@@ -12497,6 +12650,10 @@ msgstr "询问有关您数据的问题。输入 @ 指向仪表板、数据集或
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 msgid "Original kept"
 msgstr "已保留原始内容"
+
+#: src/views/DataPageView/editor/nodeViews/LockedBlockView.tsx
+msgid "This part can't be changed here. It's kept as it is."
+msgstr "此部分无法在此处更改。它将保持原样。"
 
 #: src/views/GisApp/shell/MapToolCluster/MeasureReadout.tsx
 msgid "{lengthValue} km"
@@ -13121,6 +13278,10 @@ msgstr "数据尚未就绪"
 msgid "The map's saved view"
 msgstr "地图的已保存视图"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "points bullets"
+msgstr "要点 项目符号"
+
 #: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
 msgstr "文本包含"
@@ -13204,6 +13365,10 @@ msgstr "将此图表保存到方便你日后返回的位置。"
 #: src/components/DataManagerEmptyState.tsx
 msgid "Bring in your first dataset"
 msgstr "导入您的第一个数据集"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "said citation"
+msgstr "引用 引述"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
@@ -13577,6 +13742,10 @@ msgstr "仅显示数量。工作区管理员永远无法查看私有内容。您
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "What this status means"
 msgstr "此状态的含义"
+
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Smallest heading"
+msgstr "最小标题"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
@@ -14718,6 +14887,9 @@ msgstr "柱间距"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Text"
@@ -14969,6 +15141,10 @@ msgstr "重新应用"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "使用者"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+msgid "Saving..."
+msgstr "正在保存..."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a value column to draw this chart."
@@ -15349,6 +15525,11 @@ msgstr "{datasetName} 已被排除：自映射后其列发生了变化。请移�
 msgid "SELECT references column \"{columnName}\" not present in the dataset."
 msgstr "SELECT 引用了数据集中不存在的列“{columnName}”。"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
+msgid "Bulleted list"
+msgstr "项目符号列表"
+
 #: src/components/DataManagerEmptyState.tsx
 msgid "Upload a CSV, Excel, or PDF file, connect a Google Sheet, or browse the "
 "open data catalog. Everything else in Avandar builds on what you import "
@@ -15385,6 +15566,10 @@ msgstr "{0}（边界）"
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a name column and at least one series to draw it."
 msgstr "选择名称列和至少一个系列以绘制图表。"
+
+#: src/views/DataPageView/page/BlankPageChoices/BlankPageChoices.tsx
+msgid "Start with"
+msgstr "开始使用"
 
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
@@ -15432,6 +15617,10 @@ msgstr "清除 {label}"
 #: shared/copy/vizTypeLabel.ts
 msgid "Scatter Plot"
 msgstr "散点图"
+
+#: src/views/DataPageView/page/DataPageSkeleton.tsx
+msgid "Loading the page"
+msgstr "正在加载页面"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "District, name or code"
@@ -15527,6 +15716,10 @@ msgstr "清除所有"
 msgid "is greater than"
 msgstr "大于"
 
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
+msgid "Underline"
+msgstr "下划线"
+
 #: src/components/Nux/NuxTour/NuxTooltip/NuxTooltipFooter.tsx
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 #: src/lib/plugins/makePluginApi/makePluginApi.tsx
@@ -15541,6 +15734,7 @@ msgid "Close"
 msgstr "关闭"
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Link"
 msgstr "链接"
 
@@ -15705,6 +15899,7 @@ msgid "Bottom left"
 msgstr "左下方"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPageView/page/PageHeader/PageTitle.tsx
 msgid "Page title"
 msgstr "页面标题"
 
@@ -15744,6 +15939,7 @@ msgstr "值，逗号分隔"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPageView/editor/createDataPageExtensions.ts
 msgid "Heading"
 msgstr "标题"
 
@@ -15754,6 +15950,9 @@ msgstr "至少添加一个包含 X 列和 Y 列的系列以绘制图表。"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
+#: src/views/DataPageView/editor/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 msgid "Quote"
 msgstr "引用"
 
