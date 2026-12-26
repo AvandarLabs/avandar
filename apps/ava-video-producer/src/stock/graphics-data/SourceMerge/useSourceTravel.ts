@@ -1,6 +1,9 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMergePointAtProgress, makeMergeCurveSamples } from "./mergeTravel";
+import {
+  getMergePointAtProgress,
+  makeMergeCurveSamples,
+} from "./mergeTravelHelpers";
 import {
   CONTACT_FRAMES,
   MERGE,

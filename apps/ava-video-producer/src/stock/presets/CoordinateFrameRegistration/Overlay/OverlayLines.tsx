@@ -5,7 +5,7 @@ import {
   getOverlayTicks,
   isInGrid,
   type AxisTransform,
-} from "./getOverlayAxis";
+} from "./overlayAxisHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

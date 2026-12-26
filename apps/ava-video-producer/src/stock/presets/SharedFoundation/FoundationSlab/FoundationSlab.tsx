@@ -1,6 +1,6 @@
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SLAB } from "../foundationGeometry";
+import { SLAB } from "../getCardX";
 import { FoundationPiece } from "./FoundationPiece";
 import { FoundationWholeOutline } from "./FoundationWholeOutline";
 import type { FoundationPhases } from "../useFoundationPhases";

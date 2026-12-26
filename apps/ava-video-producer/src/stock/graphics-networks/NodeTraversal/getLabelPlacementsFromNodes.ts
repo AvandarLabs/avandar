@@ -8,10 +8,10 @@ import {
   areBoxesNear,
   getDistanceFromPointToBox,
   getSpanFromLineInBox,
-} from "./traversalBoxes";
+} from "./traversalBoxHelpers";
 import type { ResolvedVideoComponents } from "../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
-import type { TraversalBox, TraversalLine } from "./traversalBoxes";
+import type { TraversalBox, TraversalLine } from "./traversalBoxHelpers";
 
 /** The measured width and size of one line of node text. */
 export type MeasuredNodeText = { width: number; fontSize: number };

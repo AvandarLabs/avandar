@@ -1,6 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getDocumentFrame } from "./revisionLayout";
+import { getDocumentFrame } from "./revisionLayoutHelpers";
 import { RevisionText } from "./RevisionText";
 import { useOutlineStroke } from "./useOutlineStroke";
 import type { Input } from "./RevisionRestore.schema";

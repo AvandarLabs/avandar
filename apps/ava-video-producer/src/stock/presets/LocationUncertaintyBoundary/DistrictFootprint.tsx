@@ -5,7 +5,7 @@ import {
   ANSWER_CELL,
   DISTRICT_ROWS,
   getMapPointFromPosition,
-} from "./mapPlaces";
+} from "./getMapPointFromPosition";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
 

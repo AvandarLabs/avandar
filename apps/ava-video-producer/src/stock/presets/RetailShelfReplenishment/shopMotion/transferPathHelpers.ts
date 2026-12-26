@@ -1,7 +1,7 @@
 import { CARRY, GATE } from "../shopLayout/shopLayout.constants";
 import type { ShopLayout } from "../shopLayout/getShopLayout";
 import type { Point } from "./getPointOnPath";
-import type { Transfer } from "./getShelfSchedule";
+import type { Transfer } from "./shelfScheduleHelpers";
 
 /** The way of an arriving unit: past the retailer, in at the right end. */
 export function getLoadPath({

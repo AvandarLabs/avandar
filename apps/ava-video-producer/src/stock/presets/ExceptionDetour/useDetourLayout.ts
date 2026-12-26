@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getDetourPath, JUNCTION, type DetourPath } from "./detourPath";
+import { getDetourPath, JUNCTION, type DetourPath } from "./detourPathHelpers";
 import {
   CARD,
   DOCKING_REACH,

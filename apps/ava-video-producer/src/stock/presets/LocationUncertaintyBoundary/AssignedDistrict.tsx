@@ -2,7 +2,7 @@ import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { DistrictSwatch } from "./DistrictSwatch";
-import { ANSWER_CELL } from "./mapPlaces";
+import { ANSWER_CELL } from "./getMapPointFromPosition";
 import { useDistrictColors } from "./useDistrictColors";
 import { useMapInk } from "./useMapInk";
 import type { ReactNode } from "react";

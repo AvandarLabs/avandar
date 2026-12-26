@@ -1,6 +1,6 @@
 import { INSTRUCTION_CARD } from "../pocketCards";
+import { usePocketDeviceContainer } from "../pocketEnclosureHelpers";
 import { PocketFitText } from "../PocketFitText";
-import { usePocketDeviceContainer } from "../usePocketEnclosures";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../PocketInference.schema";

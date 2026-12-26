@@ -3,7 +3,7 @@ import { CARTRIDGE, INSTRUCTION_CARD, RESPONSE_CARD } from "./pocketCards";
 import {
   usePocketCasing,
   usePocketSocketContainer,
-} from "./usePocketEnclosures";
+} from "./pocketEnclosureHelpers";
 import type { Input } from "./PocketInference.schema";
 
 type Point = { x: number; y: number };

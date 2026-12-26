@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CELLS, getRowTop, KEY_COLUMN, NOTCH } from "./chargePlaces";
+import { CELLS, getRowTop, KEY_COLUMN, NOTCH } from "./chargePlaceHelpers";
 import type { ReactNode } from "react";
 
 type Props = { field: string; index: number };

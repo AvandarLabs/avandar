@@ -1,8 +1,8 @@
-import { getIngressFromFrame } from "./busSchedule";
 import { BusStem } from "./BusStem";
 import { BusTrack } from "./BusTrack";
 import { EndpointCard } from "./EndpointCard";
 import { getEndpointPlaces } from "./getEndpointPlaces";
+import { getIngressFromFrame } from "./getIngressFromFrame";
 import { IngressMark } from "./IngressMark";
 import { useTapEmphasis } from "./useTapEmphasis";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";

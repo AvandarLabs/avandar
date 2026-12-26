@@ -2,7 +2,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ChangeMarks } from "./ChangeMarks";
 import { RevisionCurrentLines } from "./RevisionCurrentLines";
-import { getDocumentFrame } from "./revisionLayout";
+import { getDocumentFrame } from "./revisionLayoutHelpers";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
 

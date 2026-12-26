@@ -4,7 +4,7 @@ import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { PlanBox } from "../drillPlan/drillPlan.types";
-import type { GroupNameType } from "./groupNameType";
+import type { GroupNameType } from "./groupNameTypeHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -7,9 +7,9 @@ import test from "node:test";
 import { assertFollowsSentinelTheme } from "../../PrivateCaseConversation/__tests__/assertFollowsSentinelTheme";
 import { mountReportInDom } from "../../ReportPageBind/__tests__/mountReportInDom";
 import { getJournalGeometryFromFrame } from "../getJournalGeometryFromFrame";
+import { TICKET } from "../getNotchedPath";
 import { getTicketCenterFromFrame } from "../getTicketCenterFromFrame";
-import { getDepartures } from "../journalTiming";
-import { TICKET } from "../ticketGeometry";
+import { getDepartures } from "../journalTimingHelpers";
 import {
   getBox,
   getMotion,

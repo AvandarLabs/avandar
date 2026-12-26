@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CARTRIDGE } from "../pocketCards";
-import { usePocketSocketContainer } from "../usePocketEnclosures";
+import { usePocketSocketContainer } from "../pocketEnclosureHelpers";
 import { InstalledModelCartridge } from "./InstalledModelCartridge";
 import type { Input } from "../PocketInference.schema.ts";
 import type { ReactNode } from "react";

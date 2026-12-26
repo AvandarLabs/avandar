@@ -3,7 +3,7 @@ import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getCellDisplayValue } from "../cellWhitespace";
+import { getCellDisplayValue } from "../getCellDisplayValue";
 import { type CellMarkRanges, CellMark } from "./CellMark";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { MeasuredSvgTextFit } from "../../../graphics-common/MeasuredSvgText";

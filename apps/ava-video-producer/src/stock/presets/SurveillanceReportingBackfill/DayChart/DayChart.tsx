@@ -1,5 +1,5 @@
 import { CHART } from "../backfillPlaces.constants";
-import { getDayColumns, getDayCount } from "../backfillScene/dayColumns";
+import { getDayColumns, getDayCount } from "../backfillScene/dayColumnHelpers";
 import { RaisedLabel } from "../RaisedLabel";
 import { ChartAxis } from "./ChartAxis";
 import { DayColumn } from "./DayColumn";

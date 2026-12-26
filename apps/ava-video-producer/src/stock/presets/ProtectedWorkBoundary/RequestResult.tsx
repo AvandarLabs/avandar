@@ -3,7 +3,7 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MOST_LINES } from "./boundaryLayout.constants";
-import { getDeferredPlace, getMovedPlace } from "./getResultPlace";
+import { getDeferredPlace, getMovedPlace } from "./resultPlaceHelpers";
 import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ProtectedLabelPlace } from "./getProtectedLabelPlace";
 import type { Input } from "./ProtectedWorkBoundary.schema";

@@ -1,7 +1,7 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { getCarriedRoute, getEmptyRoute } from "./benchRouteHelpers";
 import { BENCH } from "./getMaterialBoardFromInput";
 import { getPointOnRoute } from "./getPointOnRoute";
-import { getCarriedRoute, getEmptyRoute } from "./getRoutesOverBench";
 import { MATERIAL_CUES } from "./materialCues.constants";
 import type {
   MaterialBoard,

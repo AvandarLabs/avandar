@@ -2,7 +2,7 @@ import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ANSWER_CELL } from "./mapPlaces";
+import { ANSWER_CELL } from "./getMapPointFromPosition";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 

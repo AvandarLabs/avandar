@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SHEET } from "./briefGeometryHelpers";
-import { isClearOfFlaps, isOnTray } from "./envelopeGeometry";
+import { isClearOfFlaps, isOnTray } from "./envelopeGeometryHelpers";
 import { getBriefLetters } from "./getBriefLetters";
 import { useEnvelopeLineWidth } from "./useEnvelopeLineWidth";
 import type { Input } from "./SealedHandoff.schema";

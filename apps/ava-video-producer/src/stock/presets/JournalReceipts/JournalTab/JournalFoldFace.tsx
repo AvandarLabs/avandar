@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getNotchedPath } from "../getNotchedPath";
 import { JournalEntryText } from "../JournalEntryText";
-import { getNotchedPath } from "../ticketGeometry";
 import { useJournalLineWidth } from "../useJournalLineWidth";
 import type { Input } from "../JournalReceipts.schema";
 import type { ReactNode } from "react";

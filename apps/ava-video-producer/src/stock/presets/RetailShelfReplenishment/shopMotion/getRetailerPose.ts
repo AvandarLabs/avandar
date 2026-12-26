@@ -2,7 +2,7 @@ import { getPersonAnchors } from "../shopLayout/getPersonAnchors";
 import { GRIP } from "../shopLayout/shopLayout.constants";
 import { getPointOnTrack, type TrackLeg } from "./getPointOnTrack";
 import { getRetailerHandLegs } from "./getRetailerHandLegs";
-import { getLoadsFromGoods, SHELF_CUES } from "./getShelfSchedule";
+import { getLoadsFromGoods, SHELF_CUES } from "./shelfScheduleHelpers";
 import { getShelfUnitPose } from "./shelfUnitPoseHelpers";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ShelfUnitCustody } from "../getShelfUnitsFromInputAndFrame";

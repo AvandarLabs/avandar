@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { GUTTER, KEY, ROWS } from "../triagePlaces.constants";
-import { getGapBetweenLines, getGapToLine } from "./lineGaps";
+import { getGapBetweenLines, getGapToLine } from "./lineGapHelpers";
 import type { Line, PlaceOnMap, Point } from "./mapPlaces.types";
 
 /** What a leader leaves free around the points of other places. */

@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { STAMP } from "../attributionLayout.constants";
-import { getStampY } from "../getAttributionPlaces";
+import { getStampY } from "../attributionPlaceHelpers";
 import type { Input } from "../ActorAttributionSplit.schema";
 
 /** The account a stamp on the stage shows, and where the stamp stands. */

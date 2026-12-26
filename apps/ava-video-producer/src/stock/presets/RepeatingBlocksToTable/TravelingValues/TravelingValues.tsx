@@ -1,4 +1,4 @@
-import { EXTRACTION_CUES, getSectionTurn } from "../extractionCues";
+import { EXTRACTION_CUES, getSectionTurn } from "../extractionCueHelpers";
 import { TravelingValue } from "./TravelingValue";
 import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";

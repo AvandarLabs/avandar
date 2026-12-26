@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { OPEN_CUE } from "./journalTiming";
+import { OPEN_CUE } from "./journalTimingHelpers";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
 

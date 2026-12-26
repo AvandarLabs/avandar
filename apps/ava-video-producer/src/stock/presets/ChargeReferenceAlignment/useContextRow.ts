@@ -3,7 +3,7 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CELLS } from "./chargePlaces";
+import { CELLS } from "./chargePlaceHelpers";
 import { CHARGE_CUES, getRowCue } from "./getRowCue";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { ContextField } from "./CONTEXT_FIELDS.constants";

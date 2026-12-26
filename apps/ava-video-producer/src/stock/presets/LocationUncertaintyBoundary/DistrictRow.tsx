@@ -3,7 +3,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { AnswerCell } from "./AnswerCell";
 import { DistrictSwatch } from "./DistrictSwatch";
 import { getDistrictRoom } from "./getDistrictRoom";
-import { ANSWER_CELL, DISTRICT_ROWS } from "./mapPlaces";
+import { ANSWER_CELL, DISTRICT_ROWS } from "./getMapPointFromPosition";
 import { PossibilityMark } from "./PossibilityMark";
 import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./LocationUncertaintyBoundary.schema";

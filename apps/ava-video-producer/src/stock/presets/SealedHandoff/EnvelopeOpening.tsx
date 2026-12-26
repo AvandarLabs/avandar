@@ -1,4 +1,4 @@
-import type { Flap } from "./envelopeGeometry";
+import type { Flap } from "./envelopeGeometryHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

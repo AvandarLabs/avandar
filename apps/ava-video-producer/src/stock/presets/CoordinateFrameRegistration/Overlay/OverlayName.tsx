@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { LABEL_ROOMS } from "../labelRooms.constants";
 import { GRID } from "../registrationPlaces.constants";
-import { getRestingEdgeTexts, type AxisTransform } from "./getOverlayAxis";
+import { getRestingEdgeTexts, type AxisTransform } from "./overlayAxisHelpers";
 import { useNumberWidth } from "./useNumberWidth";
 import type { RegistrationType } from "../useRegistrationType";
 import type { ReactNode } from "react";

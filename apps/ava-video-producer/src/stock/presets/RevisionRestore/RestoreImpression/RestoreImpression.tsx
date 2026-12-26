@@ -7,7 +7,7 @@ import {
   getSavedCardFrame,
   HISTORY_HEADING,
   type RoundedFrame,
-} from "../revisionLayout";
+} from "../revisionLayoutHelpers";
 import { useOutlineStroke } from "../useOutlineStroke";
 import {
   getOutlineStrandsFromAnchors,

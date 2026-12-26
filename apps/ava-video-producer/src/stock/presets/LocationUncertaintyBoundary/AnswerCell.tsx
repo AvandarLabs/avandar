@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ANSWER_CELL } from "./getMapPointFromPosition";
 import { LOCATION_CUES } from "./locationCues";
-import { ANSWER_CELL } from "./mapPlaces";
 import type { ReactNode } from "react";
 
 type Props = {

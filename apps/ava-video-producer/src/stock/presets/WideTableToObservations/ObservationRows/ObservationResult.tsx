@@ -1,7 +1,7 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { OBSERVATION_CUES } from "../getCellTurn";
 import { getRowRoom } from "../getRowRoom";
 import { getMissingTally } from "../measuredCellHelpers";
-import { OBSERVATION_CUES } from "../observationCues";
 import { StageCaption } from "../StageCaption";
 import { TableCard } from "../TableCard";
 import { MissingCount } from "./MissingCount";

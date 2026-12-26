@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RECORD_ROWS } from "./mapPlaces";
+import { RECORD_ROWS } from "./getMapPointFromPosition";
 import type { ReactNode } from "react";
 
 type Props = { id: string; y: number; accent: string };

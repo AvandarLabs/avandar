@@ -3,7 +3,7 @@ import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFrom
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { FOCUS_CUE, getRowCue, ROWS_CUE } from "./capabilitySchedule";
+import { FOCUS_CUE, getRowCue, ROWS_CUE } from "./getRowCue";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; numRows: number; accent: string };

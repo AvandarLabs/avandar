@@ -1,6 +1,6 @@
 import { useClinicTextSize } from "../ClinicText/useClinicTextSize";
-import { getPersonNamePlace, getSlotNamePlace } from "./getNamePlaces";
 import { getRosterNameRoom } from "./getRosterNameRoom";
+import { getPersonNamePlace, getSlotNamePlace } from "./namePlaceHelpers";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { RosterLayout } from "../getClinicLayoutFromInput";
 import type { Input } from "../MobileClinicRelocation.schema";

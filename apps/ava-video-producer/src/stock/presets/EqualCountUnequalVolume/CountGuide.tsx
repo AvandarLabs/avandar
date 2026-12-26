@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getTabTop, TABS, WORDS } from "./volumePlaces";
+import { getTabTop, TABS, WORDS } from "./volumePlaceHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

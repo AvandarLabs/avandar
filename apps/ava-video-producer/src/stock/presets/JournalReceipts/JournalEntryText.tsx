@@ -2,7 +2,7 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EntryPlaceholder } from "./EntryPlaceholder";
 import { JournalFitText } from "./JournalFitText";
-import { LABELS_AT, OPENED_AT } from "./journalTiming";
+import { LABELS_AT, OPENED_AT } from "./journalTimingHelpers";
 import { useJournalLineWidth } from "./useJournalLineWidth";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";

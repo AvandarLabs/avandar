@@ -1,5 +1,5 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { SLAB } from "../foundationGeometry";
+import { SLAB } from "../getCardX";
 import type {
   FoundationOutline,
   FoundationPieceShape,

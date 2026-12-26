@@ -1,5 +1,5 @@
 import { CREDIT } from "../fundingStage.constants";
-import type { Point } from "../fundingRoute";
+import type { Point } from "../fundingRouteHelpers";
 
 /** The outline of a credit, which stands out over its edge by half. */
 const LINE = 1.5;

@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { EXTRACTION_CUES } from "../extractionCues";
+import { EXTRACTION_CUES } from "../extractionCueHelpers";
 import { StageCaption } from "../StageCaption";
 import { TableHeads } from "./TableHeads";
 import { TableRow } from "./TableRow";

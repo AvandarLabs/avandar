@@ -3,7 +3,7 @@ import { getIntersectedStockBounds } from "../../../primitives/getIntersectedSto
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD, getCardX } from "../foundationGeometry";
+import { CARD, getCardX } from "../getCardX";
 import { useApproachWording } from "../useApproachWording";
 import type { StockTextRectangle } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "../SharedFoundation.schema";

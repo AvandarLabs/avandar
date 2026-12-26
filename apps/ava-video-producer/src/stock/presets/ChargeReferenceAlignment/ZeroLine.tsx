@@ -2,7 +2,7 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getLaneTop, LANES } from "./chargePlaces";
+import { getLaneTop, LANES } from "./chargePlaceHelpers";
 import type { ReactNode } from "react";
 
 /** The one zero both bars start from. */

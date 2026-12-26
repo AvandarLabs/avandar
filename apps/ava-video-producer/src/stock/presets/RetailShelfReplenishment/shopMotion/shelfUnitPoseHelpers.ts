@@ -4,8 +4,8 @@ import {
   getTravelProgress,
   SHELF_CUES,
   type Transfer,
-} from "./getShelfSchedule";
-import { getLoadPath, getPickPath } from "./getTransferPaths";
+} from "./shelfScheduleHelpers";
+import { getLoadPath, getPickPath } from "./transferPathHelpers";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ShelfUnitCustody } from "../getShelfUnitsFromInputAndFrame";
 import type { ShopLayout } from "../shopLayout/getShopLayout";

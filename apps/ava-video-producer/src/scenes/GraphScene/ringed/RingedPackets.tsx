@@ -1,5 +1,5 @@
 import { SteadyShape } from "../../../stock/primitives/SteadyShape/SteadyShape";
-import { getPacketsInFlight } from "./getPacketFlight";
+import { getPacketsInFlight } from "./packetFlightHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ResolvedVideoSemantic } from "../../../videoTheme/videoTheme.types";
 import type { GraphEdge } from "../../scenes.types";

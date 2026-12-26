@@ -1,5 +1,5 @@
 import { Motion } from "../../../motion";
-import { getMarketTravel, type getMarketPicks } from "./getMarketSchedule";
+import { getMarketTravel, type getMarketPicks } from "./marketScheduleHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 /** Samples a shelf product and its shopper's shoulder along a pick. */

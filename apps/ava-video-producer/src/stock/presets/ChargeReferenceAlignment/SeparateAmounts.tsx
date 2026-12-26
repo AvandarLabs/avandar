@@ -1,5 +1,5 @@
 import { AmountWords } from "./AmountWords";
-import { CELLS } from "./chargePlaces";
+import { CELLS } from "./chargePlaceHelpers";
 import { getAmountText } from "./getAmountText";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { ChargeComparison } from "./getComparisonFromInput";

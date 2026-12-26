@@ -1,4 +1,4 @@
-import { INK, LINE_PITCH } from "./revisionLayout";
+import { INK, LINE_PITCH } from "./revisionLayoutHelpers";
 import { RevisionText } from "./RevisionText";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./RevisionRestore.schema";

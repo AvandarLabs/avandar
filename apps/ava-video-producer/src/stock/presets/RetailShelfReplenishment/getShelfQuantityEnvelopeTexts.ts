@@ -3,7 +3,7 @@ import { getShelfUnitsFromInputAndFrame } from "./getShelfUnitsFromInputAndFrame
 import {
   getPicksFromGoods,
   getLoadsFromGoods,
-} from "./shopMotion/getShelfSchedule";
+} from "./shopMotion/shelfScheduleHelpers";
 import type { Input } from "./RetailShelfReplenishment.schema";
 
 /**

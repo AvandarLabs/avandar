@@ -1,10 +1,10 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { FractionRule } from "./FractionRule";
+import { ROW_COLUMNS } from "./getZoneRowsFromInput";
 import { MAP_CUES } from "./mapCues";
-import { ROW_COLUMNS } from "./zoneRowPlaces";
 import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
-import type { getZoneRowsFromInput } from "./zoneRowPlaces";
+import type { getZoneRowsFromInput } from "./getZoneRowsFromInput";
 import type { ReactNode } from "react";
 
 type Props = {

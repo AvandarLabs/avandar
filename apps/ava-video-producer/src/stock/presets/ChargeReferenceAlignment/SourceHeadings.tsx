@@ -1,5 +1,5 @@
 import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
-import { CELLS } from "./chargePlaces";
+import { CELLS } from "./chargePlaceHelpers";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { ReactNode } from "react";
 

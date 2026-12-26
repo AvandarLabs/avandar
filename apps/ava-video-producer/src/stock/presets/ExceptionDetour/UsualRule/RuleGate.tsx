@@ -3,7 +3,11 @@ import { getCueOpacity } from "../../../primitives/getCueOpacity";
 import { getProgressFromCue } from "../../../primitives/getProgressFromCue";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getBranchAngle, JUNCTION, type DetourPath } from "../detourPath";
+import {
+  getBranchAngle,
+  JUNCTION,
+  type DetourPath,
+} from "../detourPathHelpers";
 import { EXCEPTION_CUE, EXCEPTION_READ_BY } from "../detourSchedule";
 import { MAX_LINE, POST_REACH } from "../detourStage.constants";
 import type { ReactNode } from "react";

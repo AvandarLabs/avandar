@@ -5,7 +5,7 @@ import {
   GATE_TO,
   getCueFadeProgress,
 } from "./DecisionFork.constants";
-import { GATE_Y } from "./DecisionRoute/DecisionRoute";
+import { GATE_Y } from "./decisionRouteHelpers/decisionRouteHelpers";
 import type { Props as BranchProps } from "./DecisionBranch";
 import type { ReactNode } from "react";
 

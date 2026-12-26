@@ -1,7 +1,7 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { EXTRACTION_CUES } from "../extractionCues";
+import { EXTRACTION_CUES } from "../extractionCueHelpers";
 import { NameRule } from "../NameRule";
 import { NumberedName } from "../NumberedName";
 import { useSectionColor } from "../useSectionColor";

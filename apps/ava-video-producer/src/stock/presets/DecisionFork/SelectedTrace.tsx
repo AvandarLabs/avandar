@@ -6,7 +6,7 @@ import {
   getRouteLengthFromPoints,
   getSubpathFromRoute,
   type DecisionRoutePoint,
-} from "./DecisionRoute/DecisionRoute";
+} from "./decisionRouteHelpers/decisionRouteHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

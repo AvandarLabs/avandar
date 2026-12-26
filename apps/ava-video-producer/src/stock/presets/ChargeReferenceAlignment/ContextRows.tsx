@@ -1,5 +1,5 @@
 import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
-import { CELLS, getRowTop, KEY_COLUMN } from "./chargePlaces";
+import { CELLS, getRowTop, KEY_COLUMN } from "./chargePlaceHelpers";
 import { CONTEXT_FIELDS } from "./CONTEXT_FIELDS.constants";
 import { ContextRow } from "./ContextRow";
 import type { Input } from "./ChargeReferenceAlignment.schema";

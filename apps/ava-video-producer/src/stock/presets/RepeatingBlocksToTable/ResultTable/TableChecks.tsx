@@ -1,6 +1,6 @@
 import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { EXTRACTION_CUES } from "../extractionCues";
+import { EXTRACTION_CUES } from "../extractionCueHelpers";
 import { ColumnChecks } from "./ColumnChecks";
 import { RowChecks } from "./RowChecks";
 import type { TableLayout } from "../layout/layout.types";

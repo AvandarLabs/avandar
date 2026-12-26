@@ -2,7 +2,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LaptopBase } from "./LaptopBase";
-import { usePocketCasing } from "./usePocketEnclosures";
+import { usePocketCasing } from "./pocketEnclosureHelpers";
 import type { Input } from "./PocketInference.schema";
 import type { ReactNode } from "react";
 

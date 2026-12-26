@@ -1,8 +1,8 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMarketProductPositionFromInputAndFrame } from "./getMarketProductPositionFromInputAndFrame";
 import { MarketProductFace } from "./MarketProductFace";
-import type { getMarketPicks } from "./getMarketSchedule";
 import type { Input } from "./HouseholdMarketChoice.schema";
+import type { getMarketPicks } from "./marketScheduleHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

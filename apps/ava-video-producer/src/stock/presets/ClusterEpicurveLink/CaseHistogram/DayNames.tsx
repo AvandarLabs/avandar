@@ -4,7 +4,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { DAY_NAMES, UNKNOWN_NAME } from "../clusterPlaces.constants";
 import { ColumnName } from "./ColumnName";
 import { getDayNameRooms } from "./getDayNameRooms";
-import { LEAST_GAP } from "./nameRows";
+import { LEAST_GAP } from "./nameRowHelpers";
 import type { ChartColumn } from "../clusterScene/getChartFromInput";
 import type { ReactNode } from "react";
 

@@ -2,7 +2,10 @@ import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { SNAPSHOT_CUES } from "../snapshotCues.constants";
 import { useSnapshotStroke } from "../usePublishedSnapshotBox";
-import { getSnapshotOutlineBox, type OutlineProps } from "./snapshotOutline";
+import {
+  getSnapshotOutlineBox,
+  type OutlineProps,
+} from "./getSnapshotOutlineBox";
 import type { ReactNode } from "react";
 
 /** The outline of the pair that differs once the author edits the source. */

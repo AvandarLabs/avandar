@@ -1,8 +1,8 @@
 import { MarketBalance } from "./MarketBalance";
 import { MarketBasketPrice } from "./MarketBasketPrice";
 import { MarketTender } from "./MarketTender/MarketTender";
-import type { getMarketPayment, getMarketPicks } from "./getMarketSchedule";
 import type { Input } from "./HouseholdMarketChoice.schema";
+import type { getMarketPayment, getMarketPicks } from "./marketScheduleHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

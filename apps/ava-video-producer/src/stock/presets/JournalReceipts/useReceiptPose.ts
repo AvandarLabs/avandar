@@ -2,13 +2,13 @@ import { propEq } from "@avandar/utils";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getJournalGeometryFromFrame } from "./getJournalGeometryFromFrame";
+import { TICKET } from "./getNotchedPath";
 import { getTicketCenterFromFrame } from "./getTicketCenterFromFrame";
 import {
   RECEIPT_WORDS_FRAMES,
   TRAVEL_FRAMES,
   UNFOLD_FRAMES,
-} from "./journalTiming";
-import { TICKET } from "./ticketGeometry";
+} from "./journalTimingHelpers";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./JournalReceipts.schema";
 

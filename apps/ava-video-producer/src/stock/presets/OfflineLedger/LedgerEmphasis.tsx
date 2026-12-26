@@ -1,6 +1,6 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getEmphasisOpacity } from "./offlineLedgerSchedule";
+import { getEmphasisOpacity } from "./offlineLedgerScheduleHelpers";
 import { useLedgerLine } from "./useLedgerLine";
 import type { ReactNode } from "react";
 

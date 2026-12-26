@@ -7,7 +7,7 @@ import {
   TRUNK_TOP_Y,
   getCueFadeProgress,
 } from "./DecisionFork.constants";
-import { JUNCTION } from "./DecisionRoute/DecisionRoute";
+import { JUNCTION } from "./decisionRouteHelpers/decisionRouteHelpers";
 import type { ReactNode } from "react";
 
 /** The trunk from the scenario into the junction, drawn over the setup. */

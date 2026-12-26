@@ -1,4 +1,4 @@
-import { DISTRICT_ROWS } from "./mapPlaces";
+import { DISTRICT_ROWS } from "./getMapPointFromPosition";
 import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The room for a district's name between its number and its cell. */

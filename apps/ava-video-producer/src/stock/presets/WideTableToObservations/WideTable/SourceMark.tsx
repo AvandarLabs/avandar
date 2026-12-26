@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { OBSERVATION_CUES } from "../observationCues";
+import { OBSERVATION_CUES } from "../getCellTurn";
 import { PairMark } from "../PairMark";
 import { getWideRooms } from "../wideRoomHelpers";
 import type { MeasuredCell } from "../measuredCellHelpers";

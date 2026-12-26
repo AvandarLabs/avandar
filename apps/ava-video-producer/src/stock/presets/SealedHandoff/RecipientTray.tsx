@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LANDING } from "./envelopeGeometry";
+import { LANDING } from "./envelopeGeometryHelpers";
 import { useEnvelopeLineWidth } from "./useEnvelopeLineWidth";
 import type { ReactNode } from "react";
 

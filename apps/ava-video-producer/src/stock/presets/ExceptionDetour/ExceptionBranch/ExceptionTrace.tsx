@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPathData, type DetourPath } from "../detourPath";
+import { getPathData, type DetourPath } from "../detourPathHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

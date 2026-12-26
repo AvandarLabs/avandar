@@ -1,5 +1,5 @@
 import { LANE } from "../backfillPlaces.constants";
-import { getChipBox, type Box, type Point } from "./dayColumns";
+import { getChipBox, type Box, type Point } from "./dayColumnHelpers";
 
 /** Points of the bend from the tray to the lane, and of the corner in it. */
 const NUM_BEND_POINTS = 21;

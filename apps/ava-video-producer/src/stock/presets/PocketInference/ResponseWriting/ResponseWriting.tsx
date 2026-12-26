@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { usePocketDeviceContainer } from "../pocketEnclosureHelpers";
 import { PocketFitText } from "../PocketFitText";
-import { usePocketDeviceContainer } from "../usePocketEnclosures";
 import { ResponseStroke } from "./ResponseStroke";
 import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";

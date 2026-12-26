@@ -1,11 +1,11 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { FOCUS_CUE, FOCUS_END } from "./capabilitySchedule";
 import {
   CAPABILITY_FOCUS_CORNER,
   getCapabilityColumnFocusBox,
 } from "./getCapabilityColumnFocusBox";
 import { getFocusStrokeWidth } from "./getFocusStrokeWidth";
+import { FOCUS_CUE, FOCUS_END } from "./getRowCue";
 import { useCapabilityFade } from "./useCapabilityFade";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Input } from "./CapabilityMatrix.schema";

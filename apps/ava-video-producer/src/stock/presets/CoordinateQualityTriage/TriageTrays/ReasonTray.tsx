@@ -8,7 +8,7 @@ import type {
   LabelRoom,
   RoomyType,
 } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
-import type { Reason } from "../getTrayPlaces";
+import type { Reason } from "../trayPlaceHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -3,7 +3,7 @@ import {
   makeFundingRoute,
   type FundingRoute,
   type Point,
-} from "../fundingRoute";
+} from "../fundingRouteHelpers";
 import { BRACKET } from "../fundingStage.constants";
 import type { CreditSeat } from "./getCreditSeatsFromInput";
 

@@ -1,7 +1,7 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { type getMarketPayment } from "./getMarketSchedule";
+import { type getMarketPayment } from "./marketScheduleHelpers";
 import { VendorReach } from "./VendorReach";
 import type { ReactNode } from "react";
 

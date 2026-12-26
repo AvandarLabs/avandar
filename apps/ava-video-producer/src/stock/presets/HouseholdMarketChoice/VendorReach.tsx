@@ -2,7 +2,10 @@ import { Motion } from "../../../motion";
 import { getArmPathFromShoulder } from "../../primitives/PersonGlyph/getArmPathFromShoulder/getArmPathFromShoulder";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMarketTravel, type getMarketPayment } from "./getMarketSchedule";
+import {
+  getMarketTravel,
+  type getMarketPayment,
+} from "./marketScheduleHelpers";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; payment: ReturnType<typeof getMarketPayment> };

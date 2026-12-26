@@ -1,4 +1,4 @@
-import { getPlaceObstacle } from "./getCarryObstacles";
+import { getPlaceObstacle } from "./carryObstacleHelpers";
 import {
   getHindranceViews,
   type GetHindrances,

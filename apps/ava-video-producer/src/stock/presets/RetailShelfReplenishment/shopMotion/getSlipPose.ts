@@ -1,5 +1,5 @@
 import { getPointOnTrack } from "./getPointOnTrack";
-import { SHELF_CUES } from "./getShelfSchedule";
+import { SHELF_CUES } from "./shelfScheduleHelpers";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ShopLayout } from "../shopLayout/getShopLayout";
 import type { Point } from "./getPointOnPath";

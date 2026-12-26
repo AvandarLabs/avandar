@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getEntrySchedule } from "../offlineLedgerSchedule";
+import { getEntrySchedule } from "../offlineLedgerScheduleHelpers";
 import { useLedgerLine } from "../useLedgerLine";
 import { LedgerImpressionLocalImpression } from "./LedgerImpressionLocalImpression";
 import type { ReactNode } from "react";

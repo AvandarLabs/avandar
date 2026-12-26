@@ -1,9 +1,9 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { getPointOnRoute } from "./getPointOnRoute";
 import type { Outcome } from "./getOutcomeFromRow";
-import type { Reason } from "./getTrayPlaces";
 import type { RowPlan, TriageLayout } from "./getTriageLayoutFromInput";
 import type { Point } from "./mapPlaces/mapPlaces.types";
+import type { Reason } from "./trayPlaceHelpers";
 
 /** A row on one frame. */
 export type TriagedRow = RowPlan & {

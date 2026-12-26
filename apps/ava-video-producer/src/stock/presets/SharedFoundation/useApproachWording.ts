@@ -1,7 +1,7 @@
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { getLetterReachFromLayout } from "../../primitives/LabelInRoom/getLetterReachFromLayout";
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
-import { CARD, getCardX } from "./foundationGeometry";
+import { CARD, getCardX } from "./getCardX";
 import type {
   StockTextLayout,
   StockTextRectangle,

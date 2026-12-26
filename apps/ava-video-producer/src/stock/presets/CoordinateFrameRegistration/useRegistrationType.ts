@@ -5,7 +5,7 @@ import { useListType } from "./LandmarkList/useListType";
 import {
   getAxisTransforms,
   getRestingEdgeTexts,
-} from "./Overlay/getOverlayAxis";
+} from "./Overlay/overlayAxisHelpers";
 import { AXES, GRID } from "./registrationPlaces.constants";
 import type {
   LabelRoom,

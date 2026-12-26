@@ -2,7 +2,7 @@ import { getLandingEasingFromCurve } from "../../../primitives/getLandingEasingF
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getWayPosition } from "./getWayPosition";
-import type { Turn } from "../extractionCues";
+import type { Turn } from "../extractionCueHelpers";
 import type { RowLayout } from "../layout/layout.types";
 
 /** Frames a value stands beside its line before it sets out. */

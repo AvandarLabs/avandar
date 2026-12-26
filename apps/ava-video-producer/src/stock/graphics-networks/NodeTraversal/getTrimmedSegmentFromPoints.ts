@@ -1,6 +1,6 @@
 import { RECIPROCAL_OFFSET } from "./NodeTraversal.constants";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
-import type { LineSpan } from "./traversalBoxes";
+import type { LineSpan } from "./traversalBoxHelpers";
 
 type Point = { x: number; y: number };
 

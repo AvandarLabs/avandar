@@ -1,9 +1,9 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { getPiecesFromItems, getTotalBytes } from "./getPiecesFromItems";
+import { VOLUME_CUES } from "./getPieceSpan";
 import { TotalName } from "./TotalName";
 import { TotalNumber } from "./TotalNumber";
-import { VOLUME_CUES } from "./volumeCues";
-import { BARS } from "./volumePlaces";
+import { BARS } from "./volumePlaceHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";
 

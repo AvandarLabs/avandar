@@ -1,6 +1,6 @@
 import { CARRY, GATE, GRIP } from "../shopLayout/shopLayout.constants";
-import { getLoadsFromGoods, SHELF_CUES } from "./getShelfSchedule";
 import { SLIP_WAY } from "./getSlipPose";
+import { getLoadsFromGoods, SHELF_CUES } from "./shelfScheduleHelpers";
 import type { Input } from "../RetailShelfReplenishment.schema";
 import type { ShopLayout } from "../shopLayout/getShopLayout";
 import type { Point } from "./getPointOnPath";

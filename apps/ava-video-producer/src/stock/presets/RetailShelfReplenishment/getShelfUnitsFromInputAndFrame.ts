@@ -2,7 +2,7 @@ import {
   getLoadsFromGoods,
   getPicksFromGoods,
   type Transfer,
-} from "./shopMotion/getShelfSchedule";
+} from "./shopMotion/shelfScheduleHelpers";
 import type { Input } from "./RetailShelfReplenishment.schema";
 
 /** Who has a unit: a place in the shop, or one of the two hands. */

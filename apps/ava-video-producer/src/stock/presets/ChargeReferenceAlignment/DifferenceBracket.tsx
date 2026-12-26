@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BRACKET, getBarWidth, getLaneTop, LANES } from "./chargePlaces";
+import { BRACKET, getBarWidth, getLaneTop, LANES } from "./chargePlaceHelpers";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { ChargeComparison } from "./getComparisonFromInput";
 import type { ReactNode } from "react";

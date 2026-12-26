@@ -1,5 +1,5 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
-import { OPEN_CUE, OPENED_AT } from "./journalTiming";
+import { OPEN_CUE, OPENED_AT } from "./journalTimingHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./JournalReceipts.schema";
 

@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../stock/primitives/SteadyShape/SteadyShape";
 import type { ResolvedVideoSemantic } from "../../../videoTheme/videoTheme.types";
-import type { PacketArrival } from "./getPacketFlight";
+import type { PacketArrival } from "./packetFlightHelpers";
 import type { ReactNode } from "react";
 
 /** The room kept between an arrival's mark and the words of its card. */

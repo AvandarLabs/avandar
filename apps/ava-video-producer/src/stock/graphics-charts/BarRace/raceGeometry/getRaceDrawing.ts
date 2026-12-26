@@ -2,10 +2,10 @@ import { CALLOUT, PLOT, ROW } from "../BarRace.constants";
 import { getBarPoseFromProgress } from "../getBarPoseFromProgress";
 import { getBarGrounds } from "./getBarGrounds";
 import { getLeaderKnee } from "./getLeaderKnee";
-import { getLeadersFromPaths } from "./getLeaders";
+import { getLeadersFromPaths } from "./getLeadersFromPaths";
 import { getOriginGlyphXs } from "./getOriginGlyphXs";
 import type { RaceBar, RaceProgress } from "../BarRace.types";
-import type { LeaderPath } from "./getLeaders";
+import type { LeaderPath } from "./getLeadersFromPaths";
 import type {
   BarBox,
   LeaderLane,

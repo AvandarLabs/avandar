@@ -2,7 +2,7 @@ import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPa
 import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PATH_ROOMS, STAGE_X } from "../drillPlan/drillPlaces.constants";
-import { getGroupNameWidth } from "../GroupName/groupNameType";
+import { getGroupNameWidth } from "../GroupName/groupNameTypeHelpers";
 import type { DrillTypes } from "../drillPlan/useDrillTypes";
 import type { Input } from "../NestedDrilldownWindow.schema";
 

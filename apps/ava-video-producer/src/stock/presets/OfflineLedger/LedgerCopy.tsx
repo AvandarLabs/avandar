@@ -4,7 +4,7 @@ import {
   FIRST_COMMIT_CUE,
   OFFLINE_CUE,
   RETAINED_CUE,
-} from "./offlineLedgerSchedule";
+} from "./offlineLedgerScheduleHelpers";
 import { useLedgerCasingContainer } from "./useLedgerCasingContainer";
 import type { Input } from "./OfflineLedger.schema";
 import type { ReactNode } from "react";

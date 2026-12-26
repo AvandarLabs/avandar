@@ -2,7 +2,7 @@ import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getZoneRowsFromInput } from "./zoneRowPlaces";
+import { getZoneRowsFromInput } from "./getZoneRowsFromInput";
 import type { Input } from "./PopulationNormalizedMap.schema";
 import type { ReactNode } from "react";
 

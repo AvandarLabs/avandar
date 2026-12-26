@@ -2,7 +2,7 @@ import { prop, propEq } from "@avandar/utils";
 import { CREDIT, ENVELOPE, POOL } from "../fundingStage.constants";
 import { getAllocationIdentitiesFromInput } from "../getAllocationIdentitiesFromInput";
 import { getEnvelopesFromInput } from "./getEnvelopesFromInput";
-import type { Point } from "../fundingRoute";
+import type { Point } from "../fundingRouteHelpers";
 import type { Input } from "../PooledDonorAllocation.schema";
 
 type Identity = ReturnType<typeof getAllocationIdentitiesFromInput>[number];

@@ -1,4 +1,4 @@
-import { BARS, getByteLength, SCALE } from "./volumePlaces";
+import { BARS, getByteLength, SCALE } from "./volumePlaceHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 
 /** The part of a total that one item brings to it. */

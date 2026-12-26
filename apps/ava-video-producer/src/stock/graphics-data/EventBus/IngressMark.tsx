@@ -4,7 +4,7 @@ import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFrom
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useEventRoute } from "./useEventRoute";
-import type { BusIngress } from "./busSchedule";
+import type { BusIngress } from "./getIngressFromFrame";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; ingress: BusIngress; centerX: number };

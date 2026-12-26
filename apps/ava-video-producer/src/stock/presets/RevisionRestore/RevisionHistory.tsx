@@ -1,5 +1,5 @@
 import { RevisionDrawer } from "./RevisionDrawer";
-import { HISTORY_HEADING } from "./revisionLayout";
+import { HISTORY_HEADING } from "./revisionLayoutHelpers";
 import { RevisionText } from "./RevisionText";
 import { SavedRevision } from "./SavedRevision";
 import type { Input } from "./RevisionRestore.schema";

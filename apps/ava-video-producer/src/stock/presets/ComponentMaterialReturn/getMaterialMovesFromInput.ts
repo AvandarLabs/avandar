@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { getCarriedRoute, getEmptyRoute } from "./benchRouteHelpers";
 import {
   BENCH,
   getMaterialBoardFromInput,
@@ -6,7 +7,6 @@ import {
 } from "./getMaterialBoardFromInput";
 import { getMaterialItemsFromInput } from "./getMaterialItemsFromInput";
 import { getRouteLength } from "./getPointOnRoute";
-import { getCarriedRoute, getEmptyRoute } from "./getRoutesOverBench";
 import { MATERIAL_CUES } from "./materialCues.constants";
 import type { Input } from "./ComponentMaterialReturn.schema";
 import type { MaterialPlace } from "./getMaterialBoardFromInput";

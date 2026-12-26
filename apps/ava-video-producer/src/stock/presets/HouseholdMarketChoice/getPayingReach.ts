@@ -1,4 +1,7 @@
-import { getMarketTravel, type getMarketPayment } from "./getMarketSchedule";
+import {
+  getMarketTravel,
+  type getMarketPayment,
+} from "./marketScheduleHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 /** How long the hand takes to reach the tender and to let go of it. */

@@ -1,6 +1,6 @@
 import { getCueOpacity } from "../../../primitives/getCueOpacity";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { JUNCTION } from "../detourPath";
+import { JUNCTION } from "../detourPathHelpers";
 import {
   CASE_CUE,
   CONTACT_CUE,

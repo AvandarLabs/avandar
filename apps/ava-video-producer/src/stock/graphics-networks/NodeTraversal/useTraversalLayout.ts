@@ -15,7 +15,7 @@ import {
   getTrimmedSegmentFromPoints,
 } from "./getTrimmedSegmentFromPoints";
 import { LABEL_CLEARANCE, MIN_RUN_PER_STROKE } from "./NodeTraversal.constants";
-import { getClearSpansFromLine } from "./traversalBoxes";
+import { getClearSpansFromLine } from "./traversalBoxHelpers";
 import { useDetailSize } from "./useDetailSize";
 import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
@@ -25,7 +25,11 @@ import type {
   NodeLabelPlacement,
 } from "./getLabelPlacementsFromNodes";
 import type { TrimmedSegment } from "./getTrimmedSegmentFromPoints";
-import type { LineSpan, TraversalBox, TraversalLine } from "./traversalBoxes";
+import type {
+  LineSpan,
+  TraversalBox,
+  TraversalLine,
+} from "./traversalBoxHelpers";
 
 /** The settled geometry of one directed edge and of a trail along it. */
 export type TraversalEdgeLayout = {

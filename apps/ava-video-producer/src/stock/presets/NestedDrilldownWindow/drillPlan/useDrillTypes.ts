@@ -5,7 +5,7 @@ import {
 } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getGroupNameType } from "../GroupName/groupNameType";
+import { getGroupNameType } from "../GroupName/groupNameTypeHelpers";
 import {
   BASELINES,
   CARD,
@@ -17,7 +17,7 @@ import {
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
-import type { GroupNameType } from "../GroupName/groupNameType";
+import type { GroupNameType } from "../GroupName/groupNameTypeHelpers";
 import type { Input } from "../NestedDrilldownWindow.schema";
 import type { DrillPlan } from "./drillPlan.types";
 

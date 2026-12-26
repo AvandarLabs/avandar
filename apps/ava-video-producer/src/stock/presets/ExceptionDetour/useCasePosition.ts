@@ -1,7 +1,11 @@
 import { Motion } from "../../../motion";
 import { getProgressFromCue } from "../../primitives/getProgressFromCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getTravelledPath, JUNCTION, type DetourPath } from "./detourPath";
+import {
+  getTravelledPath,
+  JUNCTION,
+  type DetourPath,
+} from "./detourPathHelpers";
 import {
   APPROACH_CUE,
   CONTACT_CUE,

@@ -3,7 +3,10 @@ import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SNAPSHOT_CUES } from "../snapshotCues.constants";
 import { useSnapshotStroke } from "../usePublishedSnapshotBox";
-import { getSnapshotOutlineBox, type OutlineProps } from "./snapshotOutline";
+import {
+  getSnapshotOutlineBox,
+  type OutlineProps,
+} from "./getSnapshotOutlineBox";
 import type { ReactNode } from "react";
 
 /** The latest a stagger of the theme lets the last chosen cell start. */

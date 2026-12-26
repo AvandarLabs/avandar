@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
-import { EXTRACTION_CUES } from "./extractionCues";
+import { EXTRACTION_CUES } from "./extractionCueHelpers";
 import { RepeatingBlocksToTable } from "./RepeatingBlocksToTable";
 import {
   DEFAULT_INPUT,

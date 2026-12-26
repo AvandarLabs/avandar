@@ -1,5 +1,5 @@
 import { LandmarkNumber } from "./LandmarkNumber";
-import { PLATE } from "./plateGeometry";
+import { PLATE } from "./plateGeometryHelpers";
 import type { GridName, Point } from "../registrationPlaces.constants";
 import type { RegistrationInks } from "../useRegistrationInks";
 import type { ReactNode } from "react";

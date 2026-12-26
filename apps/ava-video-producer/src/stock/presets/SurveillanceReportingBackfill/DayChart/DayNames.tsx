@@ -4,7 +4,7 @@ import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DAY_NAME_GAP, DAY_NAMES } from "../backfillPlaces.constants";
-import { getDayColumns } from "../backfillScene/dayColumns";
+import { getDayColumns } from "../backfillScene/dayColumnHelpers";
 import { getLabelLayout } from "../getLabelLayout";
 import { AxisTitle } from "./AxisTitle";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";

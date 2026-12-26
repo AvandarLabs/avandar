@@ -2,7 +2,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { EnvelopeCover } from "../EnvelopeCover";
 import { ClearOfAddress } from "./ClearOfAddress";
 import { EnvelopeFlap } from "./EnvelopeFlap";
-import type { getFlapsFromFolds } from "../envelopeGeometry";
+import type { getFlapsFromFolds } from "../envelopeGeometryHelpers";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<

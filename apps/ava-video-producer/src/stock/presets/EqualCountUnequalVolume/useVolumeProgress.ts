@@ -1,7 +1,7 @@
 import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPieceSpan, VOLUME_CUES } from "./volumeCues";
+import { getPieceSpan, VOLUME_CUES } from "./getPieceSpan";
 
 type VolumeProgress = {
   /** How much of its length every item has, from 0 to 1. */

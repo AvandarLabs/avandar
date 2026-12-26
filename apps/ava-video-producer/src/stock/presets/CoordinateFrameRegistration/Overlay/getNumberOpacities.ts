@@ -1,5 +1,9 @@
 import { GRID } from "../registrationPlaces.constants";
-import { hasNamedEdges, isInGrid, type OverlayTick } from "./getOverlayAxis";
+import {
+  hasNamedEdges,
+  isInGrid,
+  type OverlayTick,
+} from "./overlayAxisHelpers";
 
 /** The least space between two numbers. */
 const SPACE = 4;

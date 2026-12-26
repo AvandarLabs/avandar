@@ -5,7 +5,12 @@ import {
   type RaisedLabel,
   type RaisedRoom,
 } from "../getRaisedLabelFromRoom";
-import { getCountY, getDayColumns, getDayCount, type Box } from "./dayColumns";
+import {
+  getCountY,
+  getDayColumns,
+  getDayCount,
+  type Box,
+} from "./dayColumnHelpers";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { Report } from "./getReportsFromInput";
 

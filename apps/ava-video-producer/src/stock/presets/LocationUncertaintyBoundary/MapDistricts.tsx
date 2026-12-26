@@ -1,7 +1,7 @@
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DistrictFootprint } from "./DistrictFootprint";
-import { MAP } from "./mapPlaces";
+import { MAP } from "./getMapPointFromPosition";
 import { useDistrictColors } from "./useDistrictColors";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";

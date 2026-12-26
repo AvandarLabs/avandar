@@ -1,4 +1,4 @@
-import { getSlotNamePlace } from "./getNamePlaces";
+import { getSlotNamePlace } from "./namePlaceHelpers";
 import { RosterName } from "./RosterName";
 import { ROSTER_COLUMNS, SLOT_SIZE } from "./rosterPlaces.constants";
 import { SlotBox } from "./SlotBox";

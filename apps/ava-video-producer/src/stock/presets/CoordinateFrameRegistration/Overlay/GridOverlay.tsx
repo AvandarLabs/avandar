@@ -1,8 +1,8 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { REGISTRATION_CUES } from "../registrationCues.constants";
 import { AXES } from "../registrationPlaces.constants";
-import { getAxisTransforms } from "./getOverlayAxis";
 import { OverlayAxis } from "./OverlayAxis";
+import { getAxisTransforms } from "./overlayAxisHelpers";
 import { OverlayLines } from "./OverlayLines";
 import { OverlayName } from "./OverlayName";
 import { useOverlayMotion } from "./useOverlayMotion";

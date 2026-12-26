@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { TAP_EMPHASIS } from "./busSchedule";
+import { TAP_EMPHASIS } from "./getIngressFromFrame";
 
 /** The most frames the emphasis takes to come, and to go. */
 const LONGEST_CHANGE = 7;

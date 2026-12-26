@@ -1,6 +1,6 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { CapabilityColumn } from "../CapabilityColumn";
-import { SETUP_END, TABLE_CUE } from "../capabilitySchedule";
+import { SETUP_END, TABLE_CUE } from "../getRowCue";
 import { useCapabilityFade } from "../useCapabilityFade";
 import { useGridStrokeWidth } from "../useGridStrokeWidth";
 import { CapabilityRowRules } from "./CapabilityRowRules/CapabilityRowRules";

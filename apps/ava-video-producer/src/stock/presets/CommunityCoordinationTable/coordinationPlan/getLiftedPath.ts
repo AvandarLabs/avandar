@@ -1,6 +1,6 @@
-import { getPlaceObstacle } from "./getCarryObstacles";
+import { getPlaceObstacle } from "./carryObstacleHelpers";
 import { getObstacleSpan } from "./getObstacleSpan";
-import { getEvenPath, getRoundedRoute } from "./getSmoothPath";
+import { getEvenPath, getRoundedRoute } from "./smoothPathHelpers";
 import type { Obstacle, StagePoint } from "./coordinationPlan.types";
 
 /** Where each turn may start to round, from the softest to a sharp one. */

@@ -1,7 +1,7 @@
 import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
 import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
 import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
-import { WORDS } from "./volumePlaces";
+import { WORDS } from "./volumePlaceHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";
 

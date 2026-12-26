@@ -3,7 +3,7 @@ import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ScaleNumbers } from "./ScaleNumbers";
-import { BARS, getShelfTop, SCALE } from "./volumePlaces";
+import { BARS, getShelfTop, SCALE } from "./volumePlaceHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";
 

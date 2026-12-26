@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMergeSubpath } from "./mergeTravel";
+import { getMergeSubpath } from "./mergeTravelHelpers";
 import { TRAVEL_FROM } from "./SourceMerge.constants";
 import { useMergeLines } from "./useMergeLines";
 import type { Point } from "../../graphics-common/graphicCommon.types";

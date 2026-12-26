@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { INK } from "./revisionLayout";
+import { INK } from "./revisionLayoutHelpers";
 import { RevisionText } from "./RevisionText";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";

@@ -1,4 +1,4 @@
-import { INK } from "./revisionLayout";
+import { INK } from "./revisionLayoutHelpers";
 import { RevisionText } from "./RevisionText";
 import { SAVED_LINES } from "./SavedRevisionLines";
 import type { TextFitContainer } from "../../textFit/textFit.types";

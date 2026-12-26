@@ -2,7 +2,7 @@ import { propEq } from "@avandar/utils";
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getJournalGeometryFromFrame } from "../getJournalGeometryFromFrame";
-import { CLOSE_FRAMES, TRAVEL_FRAMES } from "../journalTiming";
+import { CLOSE_FRAMES, TRAVEL_FRAMES } from "../journalTimingHelpers";
 import { JournalFoldFace } from "./JournalFoldFace";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "../JournalReceipts.schema";

@@ -4,7 +4,7 @@ import {
   getMarkerObstacles,
   getRodObstacles,
   getRodPlaceObstacles,
-} from "./getCarryObstacles";
+} from "./carryObstacleHelpers";
 import type { Obstacle, RodGrip, StagePoint } from "./coordinationPlan.types";
 
 type Options = {

@@ -7,7 +7,7 @@ import {
   STEM_AFTER,
   SUBSCRIBERS_AFTER,
   TOPOLOGY_CUE,
-} from "./busSchedule";
+} from "./getIngressFromFrame";
 import type { BusSide } from "./EventBus.types";
 
 /** How far in a part is on its first frame, so that frame is never empty. */

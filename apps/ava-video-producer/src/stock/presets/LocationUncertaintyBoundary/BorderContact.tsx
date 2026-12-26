@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMapPointFromPosition } from "./mapPlaces";
+import { getMapPointFromPosition } from "./getMapPointFromPosition";
 import { useMapInk } from "./useMapInk";
 import type { getContactsFromDisk } from "./getContactsFromDisk";
 import type { ReactNode } from "react";

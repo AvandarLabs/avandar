@@ -6,7 +6,7 @@ import {
   type NameOptions,
   type NameRoom,
   type NameRows,
-} from "./nameRows";
+} from "./nameRowHelpers";
 
 /** More than twice the space between two words. */
 const CLEAR_GAP = 8;

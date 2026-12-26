@@ -2,7 +2,7 @@ import { Route } from "../../graphics-common/Route";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getSegmentPartFromSpan } from "./getTrimmedSegmentFromPoints";
 import { ROUTE_LINE_CUE } from "./NodeTraversal.constants";
-import { getSpanProgress } from "./traversalBoxes";
+import { getSpanProgress } from "./traversalBoxHelpers";
 import { getEdgeKey } from "./useTraversalLayout";
 import type { TraversalRouteData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";

@@ -1,6 +1,6 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import { ASKED_LINES } from "./zoneRowPlaces";
+import { ASKED_LINES } from "./getZoneRowsFromInput";
 import type { Input } from "./PopulationNormalizedMap.schema";
 import type { ReactNode } from "react";
 

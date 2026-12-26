@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
-import { SETUP_CUE } from "./ledgerSchedule";
+import { SETUP_CUE } from "./ledgerScheduleHelpers";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Omit<ComponentProps<typeof CueFadeIn>, "cue" | "last" | "step">;

@@ -1,7 +1,10 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMapPointFromPosition, RECORD_ROWS } from "./mapPlaces";
+import {
+  getMapPointFromPosition,
+  RECORD_ROWS,
+} from "./getMapPointFromPosition";
 import { useMapInk } from "./useMapInk";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";

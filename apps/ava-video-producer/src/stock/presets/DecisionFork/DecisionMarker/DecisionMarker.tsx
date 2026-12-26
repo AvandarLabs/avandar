@@ -14,7 +14,7 @@ import {
   getPointAtDistanceFromRoute,
   getRouteLengthFromPoints,
   type DecisionRoutePoint,
-} from "../DecisionRoute/DecisionRoute";
+} from "../decisionRouteHelpers/decisionRouteHelpers";
 import { DecisionMarkerMarkerBranch } from "./DecisionMarkerMarkerBranch";
 import type { ReactNode } from "react";
 

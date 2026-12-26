@@ -1,6 +1,6 @@
 import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
 import { ChargeAmounts } from "./ChargeAmounts";
-import { KEY_COLUMN } from "./chargePlaces";
+import { KEY_COLUMN } from "./chargePlaceHelpers";
 import { ContextRows } from "./ContextRows";
 import { getComparisonFromInput } from "./getComparisonFromInput";
 import { CHARGE_CUES } from "./getRowCue";

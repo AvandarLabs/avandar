@@ -2,7 +2,7 @@ import {
   makeFundingRoute,
   type FundingRoute,
   type Point,
-} from "../fundingRoute";
+} from "../fundingRouteHelpers";
 import { CREDIT, POOL, TRAY } from "../fundingStage.constants";
 import type { CreditSeat } from "../fundingPlan/getCreditSeatsFromInput";
 import type { DonorColumn } from "../fundingPlan/getDonorColumnsFromInput";

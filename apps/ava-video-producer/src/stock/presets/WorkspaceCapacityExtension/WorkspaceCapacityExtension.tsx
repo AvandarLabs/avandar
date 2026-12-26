@@ -1,6 +1,6 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
-import { CAPACITY_CUES } from "./capacityCues";
 import { CapacityTray } from "./CapacityTray";
+import { CAPACITY_CUES } from "./getSeatingSpan";
 import { LimitLabel } from "./LimitLabel";
 import { ResourceTabs } from "./ResourceTabs";
 import { useCapacityState } from "./useCapacityState";

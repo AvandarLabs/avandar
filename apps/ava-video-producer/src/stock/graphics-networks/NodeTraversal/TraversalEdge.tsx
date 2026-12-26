@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { EDGE_CUE } from "./NodeTraversal.constants";
-import { getSpanProgress } from "./traversalBoxes";
+import { getSpanProgress } from "./traversalBoxHelpers";
 import { TraversalShaft } from "./TraversalShaft";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { getKeyedEdgesFromNodes } from "./getKeyedEdgesFromNodes";

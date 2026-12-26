@@ -1,7 +1,7 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SLAB } from "./foundationGeometry";
+import { SLAB } from "./getCardX";
 import type { Input } from "./SharedFoundation.schema";
 import type { ReactNode } from "react";
 /** Inputs for FoundationCopy. */

@@ -1,6 +1,6 @@
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
-import { NOTES_CUE } from "../ledgerSchedule";
+import { NOTES_CUE } from "../ledgerScheduleHelpers";
 import {
   methodMessages,
   reviewMessages,

@@ -1,8 +1,8 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getNotchedPath } from "./getNotchedPath";
 import { PocketLip } from "./PocketLip";
 import { ReceiptText } from "./ReceiptText";
-import { getNotchedPath } from "./ticketGeometry";
 import { useJournalLineWidth } from "./useJournalLineWidth";
 import { useReceiptPose } from "./useReceiptPose";
 import type { Input } from "./JournalReceipts.schema";

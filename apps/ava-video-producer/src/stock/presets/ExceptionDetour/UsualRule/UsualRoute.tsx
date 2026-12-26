@@ -1,7 +1,7 @@
 import { getCueOpacity } from "../../../primitives/getCueOpacity";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { JUNCTION } from "../detourPath";
+import { JUNCTION } from "../detourPathHelpers";
 import { DEPARTURE_CUE, ROUTE_DIMMED_BY } from "../detourSchedule";
 import { REFERENCE, USUAL_ROUTE } from "../detourStage.constants";
 import type { ReactNode } from "react";

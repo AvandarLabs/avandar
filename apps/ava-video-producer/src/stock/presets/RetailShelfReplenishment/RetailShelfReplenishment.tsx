@@ -11,7 +11,7 @@ import { GapCue } from "./ShelfStructure/GapCue";
 import { ShelfPlaces } from "./ShelfStructure/ShelfPlaces";
 import { ShelfStructure } from "./ShelfStructure/ShelfStructure";
 import { useShopLayout } from "./shopLayout/useShopLayout";
-import { SHELF_CUES } from "./shopMotion/getShelfSchedule";
+import { SHELF_CUES } from "./shopMotion/shelfScheduleHelpers";
 import { useShopColors } from "./useShopColors";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./RetailShelfReplenishment.schema";

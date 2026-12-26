@@ -8,7 +8,7 @@ import {
   KEY_COLUMN,
   LANES,
   RIGHT_EDGE,
-} from "./chargePlaces";
+} from "./chargePlaceHelpers";
 import { DifferenceBracket } from "./DifferenceBracket";
 import { getAmountText } from "./getAmountText";
 import type { Input } from "./ChargeReferenceAlignment.schema";

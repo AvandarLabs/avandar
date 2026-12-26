@@ -5,7 +5,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { getPayingReach } from "./getPayingReach";
 import { getShopperPoseFromInputAndFrame } from "./getShopperPoseFromInputAndFrame";
 import { PayingArm } from "./PayingArm";
-import type { getMarketPayment, getMarketPicks } from "./getMarketSchedule";
+import type { getMarketPayment, getMarketPicks } from "./marketScheduleHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

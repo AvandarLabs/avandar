@@ -1,5 +1,5 @@
 import { AmountWords } from "./AmountWords";
-import { getLaneTop, LANES } from "./chargePlaces";
+import { getLaneTop, LANES } from "./chargePlaceHelpers";
 import { getAmountText } from "./getAmountText";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { ReactNode } from "react";

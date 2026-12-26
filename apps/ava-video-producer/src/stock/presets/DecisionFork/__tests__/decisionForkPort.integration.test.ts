@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
 import { DECISION_FORK_DEFAULT_INPUT } from "../DecisionFork.fixtures";
-import { GATE_Y } from "../DecisionRoute/DecisionRoute";
+import { GATE_Y } from "../decisionRouteHelpers/decisionRouteHelpers";
 import {
   getBranchChunkFromMarkup,
   getDrawnPathPointsFromD,

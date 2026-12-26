@@ -3,7 +3,7 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PERSON } from "../attributionLayout.constants";
-import { getHeadY } from "../getAttributionPlaces";
+import { getHeadY } from "../attributionPlaceHelpers";
 import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../ActorAttributionSplit.schema";
 import type { ReactNode } from "react";

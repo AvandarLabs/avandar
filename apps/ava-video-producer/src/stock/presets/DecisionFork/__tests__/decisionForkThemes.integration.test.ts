@@ -5,7 +5,7 @@ import {
   DECISION_FORK_DEFAULT_INPUT,
   DECISION_FORK_DENSE_INPUT,
 } from "../DecisionFork.fixtures";
-import { GATE_Y } from "../DecisionRoute/DecisionRoute";
+import { GATE_Y } from "../decisionRouteHelpers/decisionRouteHelpers";
 import {
   getBranchChunkFromMarkup,
   getGateOpacityFromMarkup,

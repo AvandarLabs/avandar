@@ -1,5 +1,5 @@
 import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
-import { getFieldTurn, getSectionTurn } from "./extractionCues";
+import { getFieldTurn, getSectionTurn } from "./extractionCueHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 /** What a cell shows on a frame. */

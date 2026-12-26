@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
-import { getCellTurn } from "./observationCues";
+import { getCellTurn } from "./getCellTurn";
 import { missingMessage } from "./WideTableToObservations.controls";
-import type { Turn } from "./observationCues";
+import type { Turn } from "./getCellTurn";
 import type { Input } from "./WideTableToObservations.schema";
 
 /** One measurement: a cell of the wide table and the row it becomes. */

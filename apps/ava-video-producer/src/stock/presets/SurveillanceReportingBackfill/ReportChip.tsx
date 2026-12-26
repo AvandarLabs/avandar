@@ -5,7 +5,7 @@ import { CHIP } from "./backfillPlaces.constants";
 import { ChipNumber } from "./ChipNumber";
 import { useFineStroke } from "./useFineStroke";
 import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
-import type { Point } from "./backfillScene/dayColumns";
+import type { Point } from "./backfillScene/dayColumnHelpers";
 import type { ReactNode } from "react";
 
 type Props = Point & {

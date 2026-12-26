@@ -2,7 +2,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EnvelopeFlap } from "./EnvelopeFlaps/EnvelopeFlap";
 import { EnvelopeFlaps } from "./EnvelopeFlaps/EnvelopeFlaps";
-import { getFlapsFromFolds, HULL } from "./envelopeGeometry";
+import { getFlapsFromFolds, HULL } from "./envelopeGeometryHelpers";
 import { EnvelopeOpening } from "./EnvelopeOpening";
 import { getAddressPlates } from "./getAddressPlates";
 import { HandoffBrief } from "./HandoffBrief/HandoffBrief";

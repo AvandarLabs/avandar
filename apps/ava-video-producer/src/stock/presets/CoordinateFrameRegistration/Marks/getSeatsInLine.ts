@@ -11,7 +11,7 @@ import {
   PLATE,
   type Candidate,
   type PlatedMark,
-} from "./plateGeometry";
+} from "./plateGeometryHelpers";
 
 type Props = {
   /** The marks that need plates. */

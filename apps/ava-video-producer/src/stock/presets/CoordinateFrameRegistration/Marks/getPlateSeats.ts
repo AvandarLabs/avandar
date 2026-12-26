@@ -1,7 +1,7 @@
 import { getSeatsAroundMarks } from "./getSeatsAroundMarks";
 import { getSeatsInLine } from "./getSeatsInLine";
 import type { GridName, Point } from "../registrationPlaces.constants";
-import type { PlatedMark } from "./plateGeometry";
+import type { PlatedMark } from "./plateGeometryHelpers";
 
 /** A row of plates beside its mark, and the line that joins the two. */
 export type PlateSeat = {

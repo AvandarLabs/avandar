@@ -4,7 +4,7 @@ import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ENTRY_CUES } from "../attributionCues.constants";
-import { getEntryAccount, getGuidePath } from "../getAttributionPlaces";
+import { getEntryAccount, getGuidePath } from "../attributionPlaceHelpers";
 import type { Input } from "../ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 

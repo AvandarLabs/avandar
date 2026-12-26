@@ -10,7 +10,7 @@ import {
   SCALE,
   TABS,
   WORDS,
-} from "./volumePlaces";
+} from "./volumePlaceHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { CountedItemTypes } from "./useCountedItemTypes";
 import type { ReactNode } from "react";

@@ -1,9 +1,9 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { ROW_COLUMNS } from "./getZoneRowsFromInput";
 import { MAP_CUES } from "./mapCues";
 import { ZoneFraction } from "./ZoneFraction";
-import { ROW_COLUMNS } from "./zoneRowPlaces";
 import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
-import type { getZoneRowsFromInput } from "./zoneRowPlaces";
+import type { getZoneRowsFromInput } from "./getZoneRowsFromInput";
 import type { ReactNode } from "react";
 
 type Props = {

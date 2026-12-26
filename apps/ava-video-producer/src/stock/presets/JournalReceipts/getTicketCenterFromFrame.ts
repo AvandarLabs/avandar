@@ -1,7 +1,7 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { TICKET } from "./getNotchedPath";
 import { getPocketFromFoldDirection } from "./getPocketFromFoldDirection";
-import { TRAVEL_FRAMES } from "./journalTiming";
-import { TICKET } from "./ticketGeometry";
+import { TRAVEL_FRAMES } from "./journalTimingHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { JournalGeometry } from "./getJournalGeometryFromFrame";
 import type { Input } from "./JournalReceipts.schema";

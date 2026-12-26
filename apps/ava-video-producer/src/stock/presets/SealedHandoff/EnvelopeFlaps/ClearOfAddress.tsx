@@ -1,4 +1,4 @@
-import { HULL } from "../envelopeGeometry";
+import { HULL } from "../envelopeGeometryHelpers";
 import type { AddressPlate } from "../getAddressPlates";
 import type { ReactNode } from "react";
 

@@ -1,4 +1,8 @@
-import { HISTORY_HEADING, INK, type RoundedFrame } from "../revisionLayout";
+import {
+  HISTORY_HEADING,
+  INK,
+  type RoundedFrame,
+} from "../revisionLayoutHelpers";
 
 /** A point in canvas units. */
 export type Point = { x: number; y: number };

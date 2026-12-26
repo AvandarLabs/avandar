@@ -2,7 +2,7 @@ import { getLandingEasingFromCurve } from "../../../primitives/getLandingEasingF
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ENTRY_CUES } from "../attributionCues.constants";
-import { getEntryAccount, getMarkPlace } from "../getAttributionPlaces";
+import { getEntryAccount, getMarkPlace } from "../attributionPlaceHelpers";
 import type { Input } from "../ActorAttributionSplit.schema";
 import type { ReactNode } from "react";
 

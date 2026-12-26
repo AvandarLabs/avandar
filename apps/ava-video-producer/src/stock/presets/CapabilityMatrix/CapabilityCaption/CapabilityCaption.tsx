@@ -1,6 +1,6 @@
 import { FitText } from "../../../primitives/FitText/FitText";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
-import { CAPTION_CUE, SETUP_END } from "../capabilitySchedule";
+import { CAPTION_CUE, SETUP_END } from "../getRowCue";
 import { useCapabilityFade } from "../useCapabilityFade";
 import type { Input } from "../CapabilityMatrix.schema";
 import type { ReactNode } from "react";

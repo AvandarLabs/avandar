@@ -1,7 +1,7 @@
 import { getPersonAnchors } from "../shopLayout/getPersonAnchors";
 import { CARRY, GATE, GRIP } from "../shopLayout/shopLayout.constants";
 import { getPointOnTrack, type TrackLeg } from "./getPointOnTrack";
-import { getPicksFromGoods, SHELF_CUES } from "./getShelfSchedule";
+import { getPicksFromGoods, SHELF_CUES } from "./shelfScheduleHelpers";
 import { getShelfUnitPose } from "./shelfUnitPoseHelpers";
 import type { Input } from "../RetailShelfReplenishment.schema";
 import type { ShopLayout } from "../shopLayout/getShopLayout";

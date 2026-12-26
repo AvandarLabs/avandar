@@ -4,7 +4,7 @@ import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getByteLabelFromBytes } from "./getByteLabelFromBytes";
 import { getTotalBytes } from "./getPiecesFromItems";
-import { BARS, getByteLength, RIGHT_EDGE, SCALE } from "./volumePlaces";
+import { BARS, getByteLength, RIGHT_EDGE, SCALE } from "./volumePlaceHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";
 

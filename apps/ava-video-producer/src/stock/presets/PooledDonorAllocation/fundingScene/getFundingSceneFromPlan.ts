@@ -3,7 +3,7 @@ import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getStea
 import { POUR_FRAMES, type PourFlight } from "../creditPour/getPourPlan";
 import { getPlaceOnTray } from "../creditPour/pourRouteHelpers";
 import { getBracketCorner } from "../fundingPlan/getBatchRoutes";
-import { getPointOnRoute, type Point } from "../fundingRoute";
+import { getPointOnRoute, type Point } from "../fundingRouteHelpers";
 import { getAnsweringProgress } from "../getAnsweringProgress";
 import {
   getCoordinatorFromPlan,

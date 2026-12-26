@@ -8,7 +8,7 @@ import { getFieldValue } from "../getFieldValue";
 import { CardWords } from "./CardWords";
 import { useCardFitHints } from "./useCardFitHints";
 import type { Point } from "../ledgerLayout.constants";
-import type { Transfer } from "../ledgerSchedule";
+import type { Transfer } from "../ledgerScheduleHelpers";
 import type { Input } from "../ProseMeasurementLedger.schema";
 import type { ProseSemanticRole } from "../ProseSemanticRoles";
 import type { FieldType } from "../useFieldType";

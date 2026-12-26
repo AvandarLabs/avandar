@@ -1,5 +1,5 @@
 import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
-import { KEY_COLUMN } from "./chargePlaces";
+import { KEY_COLUMN } from "./chargePlaceHelpers";
 import { ComparedAmounts } from "./ComparedAmounts";
 import { CHARGE_CUES } from "./getRowCue";
 import { SeparateAmounts } from "./SeparateAmounts";

@@ -5,7 +5,7 @@ import {
 } from "../DecisionFork.constants";
 import { MarkerDot } from "./MarkerDot";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { DecisionRoutePoint } from "../DecisionRoute/DecisionRoute";
+import type { DecisionRoutePoint } from "../decisionRouteHelpers/decisionRouteHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

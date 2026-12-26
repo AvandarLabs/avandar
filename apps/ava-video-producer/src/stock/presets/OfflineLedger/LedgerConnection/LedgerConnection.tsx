@@ -1,7 +1,7 @@
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { COLLAPSE_CUE, OFFLINE_CUE } from "../offlineLedgerSchedule";
+import { COLLAPSE_CUE, OFFLINE_CUE } from "../offlineLedgerScheduleHelpers";
 import { useLedgerLine } from "../useLedgerLine";
 import { LedgerConnectionPath } from "./LedgerConnectionPath";
 import type { ReactNode } from "react";

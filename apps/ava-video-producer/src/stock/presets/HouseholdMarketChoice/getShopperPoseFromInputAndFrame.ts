@@ -4,7 +4,7 @@ import {
   getMarketTravel,
   type getMarketPayment,
   type getMarketPicks,
-} from "./getMarketSchedule";
+} from "./marketScheduleHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 type Pick = ReturnType<typeof getMarketPicks>[number];

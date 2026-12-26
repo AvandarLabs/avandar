@@ -1,4 +1,4 @@
-import { RECORD_ROWS } from "./mapPlaces";
+import { RECORD_ROWS } from "./getMapPointFromPosition";
 import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 
 /** The room for a record's name in its row. */

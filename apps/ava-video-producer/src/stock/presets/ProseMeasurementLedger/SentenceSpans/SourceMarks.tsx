@@ -3,7 +3,7 @@ import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/get
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMarkTiming } from "../ledgerSchedule";
+import { getMarkTiming } from "../ledgerScheduleHelpers";
 import { ProseSemanticRoles } from "../ProseSemanticRoles";
 import { getProseFragmentSpans, MARK_OFFSET_Y } from "../sentenceLayout";
 import { SENTENCE_SPAN_PATTERNS } from "./SentenceSpanPatterns";

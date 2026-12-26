@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPersonNamePlace } from "./getNamePlaces";
+import { getPersonNamePlace } from "./namePlaceHelpers";
 import { PersonTag } from "./PersonTag";
 import { RosterFigure } from "./RosterFigure";
 import { RosterName } from "./RosterName";

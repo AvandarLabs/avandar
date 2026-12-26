@@ -1,6 +1,6 @@
 import { LandmarkNumber } from "./LandmarkNumber";
 import { NumberPlate } from "./NumberPlate";
-import { PLATE } from "./plateGeometry";
+import { PLATE } from "./plateGeometryHelpers";
 import type { Landmark } from "../getLandmarksFromInput";
 import type { GridName } from "../registrationPlaces.constants";
 import type { RegistrationInks } from "../useRegistrationInks";

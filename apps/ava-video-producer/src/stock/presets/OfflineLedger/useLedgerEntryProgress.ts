@@ -4,7 +4,7 @@ import {
   CONFIRM_OFFSET,
   getEntrySchedule,
   WRITE_FRAMES,
-} from "./offlineLedgerSchedule";
+} from "./offlineLedgerScheduleHelpers";
 
 /** One entry's writing and mark-fill progress on this frame. */
 export type LedgerEntryProgress = {

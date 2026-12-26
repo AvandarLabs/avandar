@@ -7,7 +7,7 @@ import {
   getRestingEdgeTexts,
   hasNamedEdges,
   type AxisTransform,
-} from "./getOverlayAxis";
+} from "./overlayAxisHelpers";
 import { OverlayNumber } from "./OverlayNumber";
 import { useNumberWidth } from "./useNumberWidth";
 import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";

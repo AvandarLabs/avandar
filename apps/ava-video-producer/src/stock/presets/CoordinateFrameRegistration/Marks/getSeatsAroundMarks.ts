@@ -10,7 +10,7 @@ import {
   PLATE,
   type Candidate,
   type PlatedMark,
-} from "./plateGeometry";
+} from "./plateGeometryHelpers";
 
 /** The distances from a mark to its plates that are tried, closest first. */
 const DISTANCES = [2.5, 8, 14, 22, 32, 44, 58, 74] as const;

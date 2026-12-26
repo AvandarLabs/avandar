@@ -2,7 +2,7 @@ import { propEq } from "@avandar/utils";
 import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getGroupTransfer, getTransfers } from "../ledgerSchedule";
+import { getGroupTransfer, getTransfers } from "../ledgerScheduleHelpers";
 import { ProseSemanticRoles } from "../ProseSemanticRoles";
 import { getProseFragmentSpans } from "../sentenceLayout";
 import { EmptyFields } from "./EmptyFields";

@@ -1,5 +1,5 @@
 import { Envelope } from "./Envelope";
-import { getEnvelopeOffsetFromTravel } from "./envelopeGeometry";
+import { getEnvelopeOffsetFromTravel } from "./envelopeGeometryHelpers";
 import { ExteriorAddress } from "./ExteriorAddress";
 import { HandoffCopy } from "./HandoffCopy";
 import { RecipientTray } from "./RecipientTray";

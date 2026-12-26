@@ -1,5 +1,5 @@
 import { getPointOnPath, type Point } from "./getPointOnPath";
-import { getTravelProgress } from "./getShelfSchedule";
+import { getTravelProgress } from "./shelfScheduleHelpers";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 /** One move of a hand or a body: from one frame to another along a path. */

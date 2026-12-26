@@ -2,7 +2,7 @@ import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
-import type { Point } from "./backfillScene/dayColumns";
+import type { Point } from "./backfillScene/dayColumnHelpers";
 import type { ReactNode } from "react";
 
 type Props = Point & {

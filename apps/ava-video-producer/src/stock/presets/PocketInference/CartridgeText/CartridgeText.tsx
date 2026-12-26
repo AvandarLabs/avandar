@@ -1,9 +1,9 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PocketFitText } from "../PocketFitText";
 import {
   usePocketDeviceContainer,
   usePocketSocketContainer,
-} from "../usePocketEnclosures";
+} from "../pocketEnclosureHelpers";
+import { PocketFitText } from "../PocketFitText";
 import { CartridgePlaceholder } from "./CartridgePlaceholder";
 import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";

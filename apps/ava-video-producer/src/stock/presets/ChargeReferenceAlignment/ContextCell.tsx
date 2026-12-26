@@ -1,6 +1,6 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CELLS, getRowTop } from "./chargePlaces";
+import { CELLS, getRowTop } from "./chargePlaceHelpers";
 import { ContextValue } from "./ContextValue";
 import type { ContextField } from "./CONTEXT_FIELDS.constants";
 import type { ReactNode } from "react";

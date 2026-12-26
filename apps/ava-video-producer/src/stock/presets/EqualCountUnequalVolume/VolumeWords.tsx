@@ -1,5 +1,5 @@
 import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
-import { SCALE, WORDS } from "./volumePlaces";
+import { SCALE, WORDS } from "./volumePlaceHelpers";
 import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { TypeStep } from "../../primitives/RoomyLabel/useFittingType";
 import type { Input } from "./EqualCountUnequalVolume.schema";

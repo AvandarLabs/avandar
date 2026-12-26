@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { getRoutePointFromProgress } from "../../../primitives/RoutePath/getRoutePointFromProgress";
-import type { Point } from "./dayColumns";
+import type { Point } from "./dayColumnHelpers";
 import type { LateReport } from "./getLateReportsFromReports";
 
 /** The shared route helper takes places as shares of the stage's width. */

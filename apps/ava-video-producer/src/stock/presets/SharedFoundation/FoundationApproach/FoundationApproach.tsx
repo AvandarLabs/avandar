@@ -1,4 +1,4 @@
-import { CARD_LIFT } from "../foundationGeometry";
+import { CARD_LIFT } from "../getCardX";
 import { ApproachFrameAndLabel } from "./ApproachFrameAndLabel";
 import type { Input } from "../SharedFoundation.schema";
 import type { FoundationPhases } from "../useFoundationPhases";

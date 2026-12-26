@@ -1,6 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CELL_WHITESPACE } from "./cellWhitespace";
+import { CELL_WHITESPACE } from "./getCellDisplayValue";
 import { CLEANUP_ROW_GRID } from "./getCleanupEditSpan";
 import type { Input } from "./CellNormalization.schema";
 import type { ReactNode } from "react";

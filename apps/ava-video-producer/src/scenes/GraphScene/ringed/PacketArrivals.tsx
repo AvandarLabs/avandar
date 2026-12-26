@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { ArrivalMark } from "./ArrivalMark";
-import { getLastArrivalFrame, getPacketArrivals } from "./getPacketFlight";
+import { getLastArrivalFrame, getPacketArrivals } from "./packetFlightHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { GraphEdge, GraphNode } from "../../scenes.types";
 import type { RingedGraph } from "./ringedGraph.types";

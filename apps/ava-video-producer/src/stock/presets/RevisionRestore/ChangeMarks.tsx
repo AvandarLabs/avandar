@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LINE_PITCH } from "./revisionLayout";
+import { LINE_PITCH } from "./revisionLayoutHelpers";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
 

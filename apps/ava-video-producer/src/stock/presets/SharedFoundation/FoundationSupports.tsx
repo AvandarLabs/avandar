@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CARD, CARD_LIFT, getCardX, SLAB } from "./foundationGeometry";
+import { CARD, CARD_LIFT, getCardX, SLAB } from "./getCardX";
 import type { Input } from "./SharedFoundation.schema";
 import type { ReactNode } from "react";
 

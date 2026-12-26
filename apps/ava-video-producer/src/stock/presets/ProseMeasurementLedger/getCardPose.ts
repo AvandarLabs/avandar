@@ -8,7 +8,7 @@ import {
 } from "./ledgerLayout.constants";
 import { SENTENCE_WIDTH, SENTENCE_X } from "./sentenceLayout";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { Transfer } from "./ledgerSchedule";
+import type { Transfer } from "./ledgerScheduleHelpers";
 import type { ProseSemanticRole } from "./ProseSemanticRoles";
 
 /** The most frames a card takes to show beside its word. */

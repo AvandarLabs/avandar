@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { HULL } from "./envelopeGeometry";
+import { HULL } from "./envelopeGeometryHelpers";
 import type { ReactNode } from "react";
 
 /**

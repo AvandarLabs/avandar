@@ -13,7 +13,7 @@ import {
   getRailXFromBranch,
   makeRoutePointsFromRail,
   type DecisionRoutePoint,
-} from "./DecisionRoute/DecisionRoute";
+} from "./decisionRouteHelpers/decisionRouteHelpers";
 import { DecisionTrunk } from "./DecisionTrunk";
 import { SelectedTrace } from "./SelectedTrace";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";

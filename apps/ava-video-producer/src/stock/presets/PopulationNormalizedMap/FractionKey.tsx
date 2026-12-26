@@ -3,8 +3,8 @@ import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { FractionRule } from "./FractionRule";
 import { getUnitLineFromInput } from "./getUnitLineFromInput";
+import { ASKED_LINES, ROW_COLUMNS } from "./getZoneRowsFromInput";
 import { MAP_CUES } from "./mapCues";
-import { ASKED_LINES, ROW_COLUMNS } from "./zoneRowPlaces";
 import type { Input } from "./PopulationNormalizedMap.schema";
 import type { ReactNode } from "react";
 

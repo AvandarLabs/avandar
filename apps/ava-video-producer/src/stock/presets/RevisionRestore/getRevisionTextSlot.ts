@@ -1,7 +1,7 @@
 import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
-import { INK } from "./revisionLayout";
+import { INK } from "./revisionLayoutHelpers";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";

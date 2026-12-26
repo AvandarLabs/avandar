@@ -4,7 +4,7 @@ import { getTypeMetrics } from "../layout/layout.constants";
 import { TravelingCard } from "./TravelingCard";
 import { TravelingWords } from "./TravelingWords";
 import { useWayPosition } from "./useWayPosition";
-import type { Turn } from "../extractionCues";
+import type { Turn } from "../extractionCueHelpers";
 import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";

@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LINE_STRAY } from "./revisionLayout";
+import { LINE_STRAY } from "./revisionLayoutHelpers";
 
 /**
  * Width of the outline that travels from a card to the document, and how far

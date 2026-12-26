@@ -1,5 +1,5 @@
 import { GUTTER, KEY, MAP, ROWS } from "../triagePlaces.constants";
-import { getGapToLine } from "./lineGaps";
+import { getGapToLine } from "./lineGapHelpers";
 import type { Line, Point } from "./mapPlaces.types";
 
 /** The heights a key may cross the map at. */

@@ -7,7 +7,7 @@ import {
   getRankPlace,
   type Box,
   type Point,
-} from "./dayColumns";
+} from "./dayColumnHelpers";
 import { findFlightFromTray } from "./findFlightFromTray";
 import {
   getLandingFramesFromMotion,

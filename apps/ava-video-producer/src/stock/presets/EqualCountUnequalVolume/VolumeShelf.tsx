@@ -1,10 +1,10 @@
 import { CountedItem } from "./CountedItem";
 import { CountGuide } from "./CountGuide";
+import { VOLUME_CUES } from "./getPieceSpan";
 import { ShelfHeading } from "./ShelfHeading";
 import { ShelfTotal } from "./ShelfTotal";
 import { useVolumeProgress } from "./useVolumeProgress";
-import { VOLUME_CUES } from "./volumeCues";
-import { getShelfTop } from "./volumePlaces";
+import { getShelfTop } from "./volumePlaceHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { CountedItemTypes } from "./useCountedItemTypes";
 import type { ReactNode } from "react";

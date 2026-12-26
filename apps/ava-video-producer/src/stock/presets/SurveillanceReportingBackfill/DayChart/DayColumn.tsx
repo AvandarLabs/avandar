@@ -4,7 +4,7 @@ import {
   getBarFromCount,
   getCountY,
   type DayColumn as DayColumnPlace,
-} from "../backfillScene/dayColumns";
+} from "../backfillScene/dayColumnHelpers";
 import { FigureLabel } from "../FigureLabel";
 import { PriorOutline } from "./PriorOutline";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";

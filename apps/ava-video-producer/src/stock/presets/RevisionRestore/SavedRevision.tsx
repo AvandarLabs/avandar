@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCardOpacityFromMotion } from "./getRestoreMomentFromMotion";
-import { getSavedCardFrame } from "./revisionLayout";
+import { getSavedCardFrame } from "./revisionLayoutHelpers";
 import { SavedRevisionLabel } from "./SavedRevisionLabel";
 import { SavedRevisionLines } from "./SavedRevisionLines";
 import type { Input } from "./RevisionRestore.schema";

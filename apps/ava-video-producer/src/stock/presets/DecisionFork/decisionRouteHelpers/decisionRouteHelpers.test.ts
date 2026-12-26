@@ -9,7 +9,7 @@ import {
   getRouteLengthFromPoints,
   getSubpathFromRoute,
   makeRoutePointsFromRail,
-} from "./DecisionRoute";
+} from "./decisionRouteHelpers";
 
 test("rails take each branch's outer column boundary", () => {
   const rails = [0, 1, 2, 3].map((index) => {

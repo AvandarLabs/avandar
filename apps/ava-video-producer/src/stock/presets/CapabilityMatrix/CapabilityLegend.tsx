@@ -2,7 +2,7 @@ import { FitText } from "../../primitives/FitText/FitText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CapabilityGlyph } from "./CapabilityGlyph";
-import { KEY_CUE, SETUP_END } from "./capabilitySchedule";
+import { KEY_CUE, SETUP_END } from "./getRowCue";
 import { useCapabilityFade } from "./useCapabilityFade";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";

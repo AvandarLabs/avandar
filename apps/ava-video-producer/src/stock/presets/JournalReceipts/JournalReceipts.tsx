@@ -3,7 +3,7 @@ import { JournalCopy } from "./JournalCopy";
 import { JournalPocket } from "./JournalPocket";
 import { JournalSpine } from "./JournalSpine";
 import { JournalTab } from "./JournalTab/JournalTab";
-import { getDepartures, getEmptiedAt } from "./journalTiming";
+import { getDepartures, getEmptiedAt } from "./journalTimingHelpers";
 import { ReceiptHalf } from "./ReceiptHalf";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./JournalReceipts.schema";

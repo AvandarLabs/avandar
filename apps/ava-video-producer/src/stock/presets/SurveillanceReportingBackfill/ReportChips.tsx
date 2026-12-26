@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getDayColumns, getRankPlace } from "./backfillScene/dayColumns";
+import { getDayColumns, getRankPlace } from "./backfillScene/dayColumnHelpers";
 import { getReportPlaceFromFrame } from "./backfillScene/getReportPlaceFromFrame";
 import { ReportChip } from "./ReportChip";
 import type { BackfillScene } from "./backfillScene/useBackfillScene";

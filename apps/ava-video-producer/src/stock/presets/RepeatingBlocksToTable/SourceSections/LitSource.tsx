@@ -2,7 +2,7 @@ import {
   EXTRACTION_CUES,
   getFieldTurn,
   getSectionTurn,
-} from "../extractionCues";
+} from "../extractionCueHelpers";
 import { LitBox } from "../LitBox";
 import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";

@@ -1,6 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { CapabilityRowCells } from "./CapabilityRowCells";
-import { getRowCue } from "./capabilitySchedule";
+import { getRowCue } from "./getRowCue";
 import { useCapabilityFade } from "./useCapabilityFade";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";

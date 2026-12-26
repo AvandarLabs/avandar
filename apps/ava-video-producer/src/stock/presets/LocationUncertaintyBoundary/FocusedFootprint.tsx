@@ -1,5 +1,5 @@
 import { FootprintCircle } from "./FootprintCircle";
-import { getMapPointFromPosition, MAP } from "./mapPlaces";
+import { getMapPointFromPosition, MAP } from "./getMapPointFromPosition";
 import { RadiusLine } from "./RadiusLine";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
