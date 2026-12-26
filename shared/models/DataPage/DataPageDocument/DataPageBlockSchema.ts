@@ -170,7 +170,15 @@ function _readBlock(options: {
     type: "unknown",
     raw: value as Json,
   };
-  return schema?.safeParse(value).data ?? unknownBlock;
+  const parsed = schema?.safeParse(value).data;
+  if (
+    parsed?.type === "gadget" && typeof value === "object" &&
+    value !== null && "settings" in value
+  ) {
+    // Zod validates settings but can discard JSON object keys while parsing.
+    return { ...parsed, settings: value.settings as Json };
+  }
+  return parsed ?? unknownBlock;
 }
 
 /** Any block, on the page itself or in a container on it. */

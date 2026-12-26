@@ -82,51 +82,52 @@ export const PictureSchema: z.ZodType<DataPagePicture> = z.union([
 const DATASET_FIELD = { datasetId: IdSchema, columnName: z.string() };
 const CASE_FIELD = { caseTypeId: IdSchema, fieldId: IdSchema };
 
-const FieldTargetSchema: z.ZodType<DataPageFieldTarget> = z.union([
-  z.strictObject(DATASET_FIELD),
-  z.strictObject(CASE_FIELD),
-]);
+type ObjectFactory = typeof z.object | typeof z.strictObject;
 
-const FILTER_BASE = {
-  id: IdSchema,
-  label: z.string(),
-  targets: z.array(FieldTargetSchema),
-  keepOutOfLinks: z.literal(true).optional(),
-};
+function _createFieldTargetSchema(createObject: ObjectFactory): z.ZodType<DataPageFieldTarget> {
+  return z.union([createObject(DATASET_FIELD), createObject(CASE_FIELD)]);
+}
 
-/** A page filter, or a filter of one block. */
-export const FilterSchema: z.ZodType<DataPageFilter> = z.discriminatedUnion(
-  "mode",
-  [
-    z.strictObject({
-      ...FILTER_BASE,
+function _createFilterSchema(createObject: ObjectFactory): z.ZodType<DataPageFilter> {
+  const base = {
+    id: IdSchema,
+    label: z.string(),
+    targets: z.array(_createFieldTargetSchema(createObject)),
+    keepOutOfLinks: z.literal(true).optional(),
+  };
+  return z.discriminatedUnion("mode", [
+    createObject({
+      ...base,
       mode: z.enum(["select_single", "select_multi"]),
       options: z.array(z.string()),
       defaults: z.array(z.string()),
     }),
-    z.strictObject({
-      ...FILTER_BASE,
-      mode: z.literal("contains"),
-      default: z.string(),
-    }),
-    z.strictObject({
-      ...FILTER_BASE,
+    createObject({ ...base, mode: z.literal("contains"), default: z.string() }),
+    createObject({
+      ...base,
       mode: z.literal("date_range"),
       start: z.string().optional(),
       end: z.string().optional(),
     }),
-  ],
-);
+  ]);
+}
 
-const IGNORE_ENDING = { ignoreEnding: z.string().optional() };
+function _createFieldLinkSchema(createObject: ObjectFactory): z.ZodType<DataPageFieldLink> {
+  const ignoreEnding = { ignoreEnding: z.string().optional() };
+  return createObject({
+    id: IdSchema,
+    fields: z.array(z.union([
+      createObject({ ...DATASET_FIELD, ...ignoreEnding }),
+      createObject({ ...CASE_FIELD, ...ignoreEnding }),
+    ])),
+  });
+}
 
+/** A page filter, or a filter of one block. */
+export const FilterSchema = _createFilterSchema(z.strictObject);
+/** A filter read from a newer page, with unknown fields removed. */
+export const NewerFilterSchema = _createFilterSchema(z.object);
 /** Fields of several datasets that hold the same thing. */
-export const FieldLinkSchema: z.ZodType<DataPageFieldLink> = z.strictObject({
-  id: IdSchema,
-  fields: z.array(
-    z.union([
-      z.strictObject({ ...DATASET_FIELD, ...IGNORE_ENDING }),
-      z.strictObject({ ...CASE_FIELD, ...IGNORE_ENDING }),
-    ]),
-  ),
-});
+export const FieldLinkSchema = _createFieldLinkSchema(z.strictObject);
+/** A field link read from a newer page, with unknown fields removed. */
+export const NewerFieldLinkSchema = _createFieldLinkSchema(z.object);

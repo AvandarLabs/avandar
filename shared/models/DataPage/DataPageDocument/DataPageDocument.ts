@@ -8,6 +8,8 @@ import {
 import {
   FieldLinkSchema,
   FilterSchema,
+  NewerFieldLinkSchema,
+  NewerFilterSchema,
   PictureSchema,
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
 import {
@@ -159,8 +161,18 @@ function _isJson(value: unknown, ancestors = new Set<object>()): boolean {
   }
   ancestors.add(value);
   const valid = Array.isArray(value)
-    ? Array.from({ length: value.length }, (_, index) => {
-        return index in value && _isJson(value[index], ancestors);
+    ? Reflect.ownKeys(value).every((key) => {
+        if (key === "length") {
+          return true;
+        }
+        if (typeof key !== "string") {
+          return false;
+        }
+        const index = Number(key);
+        return Number.isInteger(index) && index >= 0 && index < value.length &&
+          String(index) === key;
+      }) && Array.from({ length: value.length }, (_, index) => {
+        return Object.hasOwn(value, index) && _isJson(value[index], ancestors);
       }).every(Boolean)
     : Reflect.ownKeys(value).every((key) => {
         return typeof key === "string" &&
@@ -204,8 +216,8 @@ function _getNewerSource(
     ...json,
     version: DATA_PAGE_VERSION,
     header: headerSchema.safeParse(header).data ?? header,
-    filters: validEntries(json.filters, FilterSchema),
-    fieldLinks: validEntries(json.fieldLinks, FieldLinkSchema),
+    filters: validEntries(json.filters, NewerFilterSchema),
+    fieldLinks: validEntries(json.fieldLinks, NewerFieldLinkSchema),
   };
 }
 

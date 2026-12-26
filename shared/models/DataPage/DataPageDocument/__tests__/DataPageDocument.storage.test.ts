@@ -378,3 +378,56 @@ describe("DataPageDocument reader regressions", () => {
     expect(page.filters).toContainEqual(expect.objectContaining({ mode: "date_range", end: expect.any(String) }));
   });
 });
+
+describe("DataPageDocument forward compatibility", () => {
+  it("keeps newer filters and field links with additive fields, including targets", () => {
+    const filter = {
+      id: "f", label: "County", mode: "contains", default: "", extra: true,
+      targets: [{ datasetId: "d", columnName: "county", future: 1 }],
+    };
+    const link = {
+      id: "l", extra: true,
+      fields: [{ caseTypeId: "c", fieldId: "f", ignoreEnding: " County", future: 1 }],
+    };
+    const json = { ..._page({ blocks: [PARAGRAPH] }) as object, version: 2, filters: [filter], fieldLinks: [link] };
+    const result = DataPageDocument.fromJson(json);
+    expect(result.status).toBe("newer");
+    if (result.status !== "newer" || !result.document) {
+      throw new Error("Expected a newer page preview");
+    }
+    expect(result.document.filters).toEqual([
+      { id: "f", label: "County", mode: "contains", default: "", targets: [{ datasetId: "d", columnName: "county" }] },
+    ]);
+    expect(result.document.fieldLinks).toEqual([
+      { id: "l", fields: [{ caseTypeId: "c", fieldId: "f", ignoreEnding: " County" }] },
+    ]);
+    expect(DataPageDocument.fromJson({ ...json, version: 1 }).status).toBe("invalid");
+    const filterWithoutExtra = { id: filter.id, label: filter.label, mode: filter.mode, default: filter.default, targets: filter.targets };
+    const linkWithoutExtra = { id: link.id, fields: link.fields };
+    expect(DataPageDocument.fromJson({ ...json, version: 1, filters: [filterWithoutExtra], fieldLinks: [] }).status).toBe("invalid");
+    expect(DataPageDocument.fromJson({ ...json, version: 1, filters: [], fieldLinks: [linkWithoutExtra] }).status).toBe("invalid");
+  });
+
+  it("rejects array metadata that could change or hide serialized content", () => {
+    const array = [1];
+    Object.defineProperty(array, "toJSON", { value: () => "changed" });
+    const other = Object.assign([1], { extra: undefined });
+    [array, other].forEach((payload) => {
+      expect(DataPageDocument.fromJson({ ..._page({ blocks: [] }) as object, blocks: [{ type: "future", payload }] }).status).toBe("invalid");
+    });
+    const raw = { type: "future", payload: [1, { x: true }] };
+    expect(_readBlocks([raw])).toEqual([{ type: "unknown", raw }]);
+  });
+
+  it.each([true, false])("preserves gadget settings with a __proto__ key when readable is %s", (readable) => {
+    const gadget = JSON.parse('{"type":"gadget","id":"g1","kind":"chart","settings":{"__proto__":{"inside":true},"nested":{"__proto__":"kept"}}}') as Json;
+    const json = _page({ blocks: [gadget] });
+    const result = DataPageDocument.fromJson(json, { isGadgetReadable: () => readable });
+    expect(result.status).toBe("ready");
+    if (result.status !== "ready") { throw new Error("Expected a readable page"); }
+    const stored = JSON.parse(JSON.stringify(DataPageDocument.toJson(result.document)));
+    expect(stored.blocks).toEqual([gadget]);
+    expect(Object.hasOwn(stored.blocks[0].settings, "__proto__")).toBe(true);
+    expect(Object.hasOwn(stored.blocks[0].settings.nested, "__proto__")).toBe(true);
+  });
+});
