@@ -3,6 +3,12 @@ import test from "node:test";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { getWordsFromMarkup } from "../presets/GroupedValuePicker/__tests__/listWordClashes";
+import {
+  getPaintedInkFromMarkup,
+  getUnion,
+  isOverlapping,
+} from "../presets/PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { stockContracts } from "../registry/stockContracts";
 import {
   createGraphicTextPatch,
@@ -13,6 +19,8 @@ import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
+
+type Box = Parameters<typeof isOverlapping>[0];
 
 type Witness = {
   request: StockRequest;
@@ -70,7 +78,49 @@ test("Actor Attribution Split refuses a label cut off by the rounded ledger", ()
   );
 });
 
-test("Bounded Location Displacement refuses ink on the local map stroke", () => {
+/** The frame, the first sign and the first number on one of the two maps. */
+function _getMapInk({
+  markup,
+  map,
+  signName,
+}: Readonly<{ markup: string; map: "local" | "display"; signName: string }>): {
+  frame: Box;
+  sign: Box;
+  number: Box;
+} {
+  const ink = getPaintedInkFromMarkup(markup);
+  const frame = getUnion(
+    ink.filter(({ data }) => {
+      return data["data-map-frame"] === map;
+    }),
+  );
+  const [firstSign] = ink.filter(({ data }) => {
+    return data[signName] !== undefined;
+  });
+  const number = getWordsFromMarkup(markup).find((word) => {
+    return word.label === "1" && frame && isOverlapping(word, frame);
+  });
+  assert.ok(frame && firstSign && number);
+  return { frame, sign: firstSign, number };
+}
+
+/** The width of the map frame, whose painted box includes all of its line. */
+const MAP_STROKE = 1;
+
+/** Whether something is inside the line of a map frame, not only its box. */
+function _isInside({
+  ink,
+  frame,
+}: Readonly<{ ink: Box; frame: Box }>): boolean {
+  return (
+    ink.left > frame.left + MAP_STROKE &&
+    ink.top > frame.top + MAP_STROKE &&
+    ink.right < frame.right - MAP_STROKE &&
+    ink.bottom < frame.bottom - MAP_STROKE
+  );
+}
+
+test("Bounded Location Displacement keeps a number inside the local map when its point lies on the edge", () => {
   const preset = "bounded-location-displacement";
   const input = structuredClone(stockContracts[preset].defaultInput);
   input.showLocalOriginal = false;
@@ -85,7 +135,7 @@ test("Bounded Location Displacement refuses ink on the local map stroke", () => 
     },
   ];
   input.radiusUnits = 10;
-  const { report, drawError } = _checkWitness({
+  const { report, markup, drawError } = _checkWitness({
     request: { preset, input },
     themeId: "figtree-studio",
     patch: {
@@ -96,26 +146,16 @@ test("Bounded Location Displacement refuses ink on the local map stroke", () => 
       },
     },
   });
-  const issue = report.issues.find(({ slotId }) => {
-    return slotId.endsWith("locations.0.localIndex");
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  assert.equal(drawError, "");
+  const { frame, sign, number } = _getMapInk({
+    markup,
+    map: "local",
+    signName: "data-local-moved",
   });
-  assert.deepEqual(
-    {
-      ok: report.ok,
-      fieldPath: issue?.fieldPath,
-      reason: issue?.reason,
-      refusesDraw:
-        /locations\.0\.localIndex: height-overflow.*field locations\.0/u.test(
-          drawError,
-        ),
-    },
-    {
-      ok: false,
-      fieldPath: ["input", "locations", 0],
-      reason: "height-overflow",
-      refusesDraw: true,
-    },
-  );
+  assert.ok(_isInside({ ink: number, frame }), "number inside the stroke");
+  assert.ok(_isInside({ ink: sign, frame }), "sign inside the stroke");
+  assert.ok(!isOverlapping(number, sign), "number clear of the sign");
 });
 
 function _lunchWitness({
@@ -275,61 +315,33 @@ test("reordered Actor Attribution account labels keep all seven authored source 
   });
 });
 
-test("Bounded Location public index fits its actual radius-eight badge until the data type grows", () => {
+test("Bounded Location public index stands beside its sign at any size of the data type", () => {
   const preset = "bounded-location-displacement";
-  const admitted = exerciseBatch01Paint(
-    { preset },
-    [
-      createGraphicTextPatch({
-        data: { size: 14, lineHeight: 1.5 },
-      }),
-    ],
-    150,
-    "figtree-studio",
-  );
-  const index =
-    admitted.report.layouts[
-      "stock:bounded-location-displacement::locations.0.publicIndex"
-    ];
-  assert.ok(
-    index?.profile === "generic",
-    JSON.stringify(admitted.report.issues),
-  );
-  assert.equal(admitted.report.ok, true);
-  const center = { x: 500 + 36 * 3.8, y: 180 + 44 * 2.2 };
-  assert.equal(index.slot.x, center.x);
-  assert.equal(index.slot.y, center.y + 4);
-  const markup = admitted.draw();
-  assert.match(markup, /data-public-coordinate="36,44"[^>]*r="8"/u);
-  assertGeospatialSlotPaint(index, markup);
-
-  const rejected = exerciseBatch01Paint(
-    { preset },
-    [
-      createGraphicTextPatch({
-        data: { size: 20, lineHeight: 1.5 },
-      }),
-    ],
-    150,
-    "figtree-studio",
-  );
-  assert.equal(rejected.report.ok, false);
-  assert.partialDeepStrictEqual(rejected.report.issues, [
-    {
-      slotId: "locations.0.publicIndex",
-      field: "input.locations.0",
-      reason: "word-overflow",
-    },
-    {
-      slotId: "locations.0.publicIndex",
-      field: "input.locations.0",
-      reason: "height-overflow",
-    },
-  ]);
-  assert.ok(
-    rejected.report.issues.every(({ reason }) => {
-      return reason !== "invalid-input";
-    }),
-  );
-  assert.throws(rejected.draw, /locations\.0\.publicIndex: word-overflow/u);
+  [14, 20].forEach((size) => {
+    const admitted = exerciseBatch01Paint(
+      { preset },
+      [createGraphicTextPatch({ data: { size, lineHeight: 1.5 } })],
+      150,
+      "figtree-studio",
+    );
+    assert.equal(
+      admitted.report.ok,
+      true,
+      JSON.stringify(admitted.report.issues),
+    );
+    const index =
+      admitted.report.layouts[
+        "stock:bounded-location-displacement::locations.0.publicIndex"
+      ];
+    assert.ok(index?.profile === "generic");
+    const markup = admitted.draw();
+    assertGeospatialSlotPaint(index, markup);
+    const { frame, sign, number } = _getMapInk({
+      markup,
+      map: "display",
+      signName: "data-public-position",
+    });
+    assert.ok(_isInside({ ink: number, frame }), `${size} inside the map`);
+    assert.ok(!isOverlapping(number, sign), `${size} clear of the sign`);
+  });
 });
