@@ -42,6 +42,28 @@ function _readEntry(options: { element: Element; level: number }): WordEntry {
   return { element, level, isOrdered: COUNTED_MARKER_PATTERN.test(markerText) };
 }
 
+/** Fits a Word list item's text into the single paragraph a page can store. */
+function _joinWordItemParagraphs(item: Element): void {
+  const paragraphs = [...item.children].filter(({ tagName }) => {
+    return tagName === "P";
+  });
+  const [first, ...continuations] = paragraphs;
+  if (
+    !first ||
+    continuations.length === 0 ||
+    (_getLevel(item) === undefined && _getLevel(first) === undefined)
+  ) {
+    return;
+  }
+  continuations.forEach((paragraph) => {
+    first.append(
+      item.ownerDocument.createElement("br"),
+      ...paragraph.childNodes,
+    );
+    paragraph.remove();
+  });
+}
+
 /** A flat list whose entries carry the same Word list metadata. */
 function _readHtmlList(element: Element): WordListBlock | undefined {
   const items = [...element.children];
@@ -65,7 +87,8 @@ function _readHtmlList(element: Element): WordListBlock | undefined {
     listKey,
     entries: items.map((item, index) => {
       return {
-        ..._readEntry({ element: item, level: _getLevel(item)! }),
+        element: item,
+        level: _getLevel(item)!,
         isOrdered,
         start:
           isOrdered && index === 0 && Number.isSafeInteger(start)
@@ -126,14 +149,14 @@ function _buildLists(entries: readonly WordEntry[]): HTMLElement[] {
       lists.push(list);
     }
     const deeper = entries.slice(start + 1, starts[index + 1]);
-    _getMarkers(entry.element).forEach((marker) => {
-      marker.remove();
-    });
     const item =
       entry.element.tagName === "LI"
         ? entry.element
         : ownerDocument.createElement("li");
     if (item !== entry.element) {
+      _getMarkers(entry.element).forEach((marker) => {
+        marker.remove();
+      });
       const line = ownerDocument.createElement("p");
       line.append(...entry.element.childNodes);
       item.append(line);
@@ -151,10 +174,14 @@ function _buildLists(entries: readonly WordEntry[]): HTMLElement[] {
  * list identity in their styles.
  */
 export function convertWordLists(body: HTMLElement): void {
+  body.querySelectorAll("li").forEach(_joinWordItemParagraphs);
   const blocks = [
     ...body.querySelectorAll("p, h1, h2, h3, h4, h5, h6, ol, ul"),
   ].flatMap<WordListBlock>((element) => {
     if (element.matches("ol, ul")) {
+      if (element.getAttribute("start")?.trim() === "") {
+        element.removeAttribute("start");
+      }
       const block = _readHtmlList(element);
       return block ? [block] : [];
     }
@@ -170,6 +197,12 @@ export function convertWordLists(body: HTMLElement): void {
           entries: [_readEntry({ element, level })],
           listKey: _getListKey(element),
         }];
+  });
+  // Native list items already get a marker from their list.
+  _getMarkers(body).forEach((marker) => {
+    if (marker.closest("li")) {
+      marker.remove();
+    }
   });
   // Neighbors are found before any entry moves.
   _groupNeighbors(blocks).forEach((group) => {

@@ -198,6 +198,104 @@ describe("cleanPastedHtml", () => {
     ]);
   });
 
+  it("uses the list number without repeating a Word marker in the item text", () => {
+    expect(
+      _paste(
+        '<ol start="0"><li style="mso-list:l0 level1 lfo1"><p><span style="mso-list:Ignore">0.<span>&nbsp;</span></span><strong>County</strong></p></li></ol>',
+      ),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          start: 0,
+          items: [{ content: [_text("County", "bold")] }],
+        },
+      },
+    ]);
+  });
+
+  it("keeps a typed marker when the Word fragment has no list metadata", () => {
+    expect(
+      _paste('<p><span style="mso-list:Ignore">1.</span> County</p>'),
+    ).toEqual([_paragraph(_text("1. County"))]);
+  });
+
+  it("uses default numbering for a standalone Word list with an empty start", () => {
+    expect(
+      _paste(
+        '<ol start=""><li style="mso-list:l0 level1 lfo1">County</li></ol>',
+      ),
+    ).toEqual([
+      {
+        type: "list",
+        list: { ordered: true, items: [{ content: [_text("County")] }] },
+      },
+    ]);
+  });
+
+  it("continues Word numbering when the next fragment has a blank start", () => {
+    expect(
+      _paste([
+        '<ol start="4"><li style="mso-list:l0 level1 lfo1">County</li></ol>',
+        _wordEntry({ level: 2, marker: "4.1.", text: "City" }),
+        '<ol start=" "><li style="mso-list:l0 level1 lfo1">Region</li></ol>',
+      ].join("")),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          start: 4,
+          items: [
+            {
+              content: [_text("County")],
+              lists: [{ ordered: true, items: [{ content: [_text("City")] }] }],
+            },
+            { content: [_text("Region")] },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it.each([
+    [
+      "a Word list paragraph",
+      `</li></ol>${_wordEntry({ level: 2, marker: "4.1.", text: "City" })}`,
+    ],
+    [
+      "a nested HTML list",
+      '<ol><li>City</li></ol></li></ol>',
+    ],
+  ])("keeps both paragraphs in the same Word item above %s", (_label, children) => {
+    expect(
+      _paste(
+        '<ol start="4"><li style="mso-list:l0 level1 lfo1"><p><strong>County</strong></p><p>See <em>details</em></p>' +
+          children,
+      ),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          start: 4,
+          items: [
+            {
+              content: [
+                _text("County", "bold"),
+                { type: "hardBreak" },
+                _text("See "),
+                _text("details", "italic"),
+              ],
+              lists: [{ ordered: true, items: [{ content: [_text("City")] }] }],
+            },
+          ],
+        },
+      },
+    ]);
+  });
+
   it("keeps adjacent Word list types at each level", () => {
     expect(
       _paste(
