@@ -49,11 +49,13 @@ export function PublishPreviewFailure({
             );
           })
         : null}
-      <Group>
-        <Button variant="light" size="xs" onClick={onRetry}>
-          <Trans>Try again</Trans>
-        </Button>
-      </Group>
+      {issue.kind === "unsafe_chart_queries" ? issue.charts.map(({ blockId, name }) => {
+        const chartName = getPublishChartName(name, i18n);
+        return <Text key={blockId} size="sm">{t`The query in ${chartName} can't be checked for publishing. Edit or remove that chart before publishing.`}</Text>;
+      }) : null}
+      {issue.kind === "chart_data" || issue.kind === "map_data" ? (
+        <Group><Button variant="light" size="xs" onClick={onRetry}><Trans>Try again</Trans></Button></Group>
+      ) : null}
     </Callout>
   );
 }

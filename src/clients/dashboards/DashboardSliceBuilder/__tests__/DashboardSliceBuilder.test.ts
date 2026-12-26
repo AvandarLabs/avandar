@@ -265,7 +265,21 @@ describe("getPublishCharts", () => {
     },
   );
 
-  it("returns only charts with a nonempty query and a block id", () => {
+  it("associates charts only with datasets read by their queries", () => {
+    const charts = DashboardSliceBuilder.getPublishCharts({
+      dashboardConfig: { content: [
+        { type: "DataViz", props: { nlQuery: { rawSql: `SELECT name FROM "${DS_A}"` } } },
+        _makeChart({ id: "star", rawSql: `SELECT * FROM "${DS_B}" WHERE ref = '${DS_A}' -- ${DS_A}` }),
+      ] },
+      allDatasetIds: [DS_A, DS_B],
+    });
+    expect(charts).toMatchObject([
+      { blockId: "unnamed-chart-0", datasetIds: [DS_A], reads: { kind: "columns", columns: ["name"] } },
+      { blockId: "star", datasetIds: [DS_B] },
+    ]);
+  });
+
+  it("returns charts with a nonempty query", () => {
     expect(
       DashboardSliceBuilder.getPublishCharts({
         dashboardConfig: {
@@ -285,7 +299,7 @@ describe("getPublishCharts", () => {
       }).map(({ blockId }) => {
         return blockId;
       }),
-    ).toEqual(["valid"]);
+    ).toEqual(["unnamed-chart-0", "valid"]);
   });
 
   it("finds charts inside Cards, Sections and zones in page order", () => {

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { render, screen } from "@/test-utils";
-import { createTestDashboard } from "../useDashboardPublishingControl/__tests__/useDashboardPublishingControl.testFixtures";
 import { PublishSliceSection } from "./PublishSliceSection";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
@@ -13,10 +12,9 @@ describe("PublishSliceSection", () => {
       datasetId,
       slice: { mode: "custom", columns: ["county"], rowFilters: [] },
     });
-    const dashboard = createTestDashboard("public");
     render(
       <PublishSliceSection
-        dashboard={dashboard}
+        hasConfiguredDatasets={false}
         publishSettings={settings}
         sliceDatasets={[
           {

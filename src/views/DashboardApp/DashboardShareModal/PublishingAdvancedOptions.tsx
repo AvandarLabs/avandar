@@ -44,7 +44,7 @@ export function PublishingAdvancedOptions({
             {publishing.publishSettings &&
             (publishing.sliceDatasets.length > 0 || shouldShowEmptyState) ? (
               <PublishSliceSection
-                dashboard={publishing.currentDashboard}
+                hasConfiguredDatasets={publishing.hasConfiguredDatasets}
                 publishSettings={publishing.publishSettings}
                 sliceDatasets={publishing.sliceDatasets}
                 onChange={publishing.onPublishSettingsChange}

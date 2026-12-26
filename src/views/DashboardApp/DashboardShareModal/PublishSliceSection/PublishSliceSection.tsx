@@ -3,15 +3,13 @@ import { Accordion, Group, Stack, Text, Title } from "@mantine/core";
 import { IconShieldLock } from "@tabler/icons-react";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
-import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
 import { PublishSliceDatasetAccordionItem } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem";
 import { PublishSliceEmptyState } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSliceDataset } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.types";
 import type { ReactNode } from "react";
 
 type Props = {
-  dashboard: Dashboard.T;
+  hasConfiguredDatasets: boolean;
   publishSettings: PublishSettings.T;
   sliceDatasets: readonly PublishSliceDataset[];
   onChange: (settings: PublishSettings.T) => void;
@@ -43,9 +41,7 @@ function _renderSliceHeading(showChartDescription: boolean): ReactNode {
 
 /** Selects the data published for each dataset used by a dashboard. */
 export function PublishSliceSection(props: Readonly<Props>): ReactNode {
-  const { dashboard, publishSettings, sliceDatasets, onChange } = props;
-  const hasConfiguredDatasets =
-    getDatasetIdsFromDashboardConfig(dashboard.config).length > 0;
+  const { hasConfiguredDatasets, publishSettings, sliceDatasets, onChange } = props;
   if (!hasConfiguredDatasets && sliceDatasets.length === 0) {
     return <PublishSliceEmptyState />;
   }

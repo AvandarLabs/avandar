@@ -14141,6 +14141,12 @@ msgid "For each dataset, pick the column that uniquely identifies a "
 msgstr "For each dataset, pick the column that uniquely identifies a "
 "{conceptName}. We use those columns to merge rows into one record."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
+"that chart before publishing."
+msgstr "The query in {chartName} can't be checked for publishing. Edit or "
+"remove that chart before publishing."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetColumnOutline/DatasetColumnOutline.tsx
 msgid "Column outline"
 msgstr "Column outline"

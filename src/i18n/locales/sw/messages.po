@@ -14311,6 +14311,12 @@ msgstr "Kwa kila mkusanyiko wa data, chagua safu inayotambulisha kwa njia ya "
 "kipekee {conceptName}. Tunatumia safu hizo kuunganisha mistari kuwa "
 "rekodi moja."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
+"that chart before publishing."
+msgstr "Hoja ya utafutaji katika {chartName} haiwezi kukaguliwa ili ichapishwe. "
+"Hariri au ondoa chati hiyo kabla ya kuchapisha."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetColumnOutline/DatasetColumnOutline.tsx
 msgid "Column outline"
 msgstr "Muonekano wa safu"

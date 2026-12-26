@@ -14116,6 +14116,12 @@ msgid "For each dataset, pick the column that uniquely identifies a "
 msgstr "لكل مجموعة بيانات، اختر العمود الذي يعرّف {conceptName} بشكل فريد. "
 "نستخدم هذه الأعمدة لدمج الصفوف في سجل واحد."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
+"that chart before publishing."
+msgstr "تعذّر التحقق من الاستعلام في {chartName} للنشر. عدّل هذا المخطط أو أزله "
+"قبل النشر."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetColumnOutline/DatasetColumnOutline.tsx
 msgid "Column outline"
 msgstr "مخطط العمود"

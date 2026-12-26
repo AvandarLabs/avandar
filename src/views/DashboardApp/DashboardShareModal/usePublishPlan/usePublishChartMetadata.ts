@@ -1,7 +1,6 @@
-import { isPlainObject, prop } from "@avandar/utils";
+import { prop } from "@avandar/utils";
 import { useMemo } from "react";
-import { collectDataVizNodes } from "@/clients/dashboards/findDashboardTile/findDashboardTile";
-import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
+import type { AnalyzedDashboardChart } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -43,38 +42,18 @@ export function usePublishDatasetColumns({
 }
 
 function _getChartsWithMissingDatasets({
-  config,
+  analyzedCharts,
   missingDatasetIds,
 }: Readonly<{
-  config: Dashboard.T["config"];
+  analyzedCharts: readonly AnalyzedDashboardChart[];
   missingDatasetIds: ReadonlySet<string>;
 }>): PreviewChart[] {
-  if (missingDatasetIds.size === 0) {
-    return [];
-  }
-  const charts = collectDataVizNodes(config).reduce((acc, tile) => {
-    const blockId = tile.props["id"];
-    if (typeof blockId !== "string" || acc.has(blockId)) {
-      return acc;
+  return analyzedCharts.flatMap((chart) => {
+    if (chart.analysis.status !== "ok" || !chart.analysis.datasetIds.some((id) => missingDatasetIds.has(id))) {
+      return [];
     }
-    const referencesMissingDataset = getDatasetIdsFromDashboardConfig(
-      tile,
-    ).some((id) => {
-      return missingDatasetIds.has(id);
-    });
-    if (!referencesMissingDataset) {
-      return acc;
-    }
-    const query = tile.props["nlQuery"];
-    const prompt = isPlainObject(query) ? query["prompt"] : undefined;
-    acc.set(blockId, {
-      blockId,
-      name:
-        typeof prompt === "string" && prompt.trim() !== "" ? prompt : undefined,
-    });
-    return acc;
-  }, new Map<string, PreviewChart>());
-  return [...charts.values()];
+    return [{ blockId: chart.blockId, name: chart.name }];
+  });
 }
 
 function _getMissingDatasetIds({
@@ -140,12 +119,12 @@ function _buildChartMetadataResult(
 }
 
 function useMissingChartDatasets({
-  config,
+  analyzedCharts,
   chartDatasetIds,
   chartDatasets,
   datasetsQuery,
 }: Readonly<{
-  config: Dashboard.T["config"];
+  analyzedCharts: readonly AnalyzedDashboardChart[];
   chartDatasetIds: readonly Dataset.Id[];
   chartDatasets: readonly Dataset.T[] | undefined;
   datasetsQuery: { isSuccess: boolean; fetchStatus: string };
@@ -159,9 +138,9 @@ function useMissingChartDatasets({
     missingDatasetIds.size > 0;
   const chartsWithMissingDatasets = useMemo(() => {
     return hasVerifiedMissingDatasets
-      ? _getChartsWithMissingDatasets({ config, missingDatasetIds })
+      ? _getChartsWithMissingDatasets({ analyzedCharts, missingDatasetIds })
       : [];
-  }, [hasVerifiedMissingDatasets, config, missingDatasetIds]);
+  }, [hasVerifiedMissingDatasets, analyzedCharts, missingDatasetIds]);
   return {
     missingDatasetIds,
     hasVerifiedMissingDatasets,
@@ -171,11 +150,11 @@ function useMissingChartDatasets({
 
 /** Loads chart datasets and columns needed to plan a dashboard publish. */
 export function usePublishChartMetadata({
-  config,
+  analyzedCharts,
   workspaceId,
   chartDatasetIds,
 }: Readonly<{
-  config: Dashboard.T["config"];
+  analyzedCharts: readonly AnalyzedDashboardChart[];
   workspaceId: Dashboard.T["workspaceId"];
   chartDatasetIds: Dataset.Id[];
 }>): ReturnType<typeof _buildChartMetadataResult> {
@@ -194,7 +173,7 @@ export function usePublishChartMetadata({
     (datasetsQuery.fetchStatus !== "idle" ||
       chartColumnsQuery.fetchStatus !== "idle");
   const missingCharts = useMissingChartDatasets({
-    config,
+    analyzedCharts,
     chartDatasetIds,
     chartDatasets,
     datasetsQuery,

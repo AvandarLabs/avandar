@@ -14388,6 +14388,12 @@ msgstr "Para cada conjunto de datos, seleccione la columna que identifica de "
 "forma única un {conceptName}. Usamos esas columnas para combinar las "
 "filas en un solo registro."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
+"that chart before publishing."
+msgstr "No se puede verificar la consulta de {chartName} para publicarla. Edita "
+"o elimina ese gráfico antes de publicar."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetColumnOutline/DatasetColumnOutline.tsx
 msgid "Column outline"
 msgstr "Esquema de columna"

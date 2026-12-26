@@ -1,8 +1,8 @@
 import { makeBucketRecord, prop } from "@avandar/utils";
+import { useMemo } from "react";
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishChart } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type {
   PublishDatasetsPlan,
   PublishMap,
@@ -26,7 +26,9 @@ type ComputePublishPlanOptions = {
   canPlanCharts: boolean;
   chartColumns: readonly DatasetColumn.T[] | undefined;
   chartDatasets: readonly Dataset.T[] | undefined;
-  config: Dashboard.T["config"];
+  parsedCharts: readonly PublishChart[];
+  pageFilterColumns: string[];
+  hasUnsafeCharts: boolean;
   mapColumns: readonly DatasetColumn.T[] | undefined;
   mapOnlyDatasets: ReadonlyMap<Dataset.Id, string>;
   verifiedMaps: readonly PublishMap[] | undefined;
@@ -76,11 +78,13 @@ function _buildSliceDatasets(
 function _buildPlanInputs({
   chartDatasets,
   columnsByDataset,
-  config,
+  parsedCharts,
+  pageFilterColumns,
 }: Readonly<{
   chartDatasets: readonly Dataset.T[] | undefined;
   columnsByDataset: Readonly<Record<string, DatasetColumn.T[]>>;
-  config: Dashboard.T["config"];
+  parsedCharts: readonly PublishChart[];
+  pageFilterColumns: string[];
 }>) {
   const datasets = (chartDatasets ?? []).map(({ id, name }) => {
     return {
@@ -91,54 +95,54 @@ function _buildPlanInputs({
   });
   return {
     datasets,
-    charts: DashboardSliceBuilder.getPublishCharts({
-      dashboardConfig: config,
-      allDatasetIds: datasets.map(prop("id")),
-    }),
-    pageFilterColumns: DashboardSliceBuilder.getPageFilterColumns(config),
+    charts: parsedCharts,
+    pageFilterColumns,
   };
 }
 
 /** Computes the publish plan preview and editable dataset slices. */
-export function computePublishPlanResult(
+export function useComputePublishPlanResult(
   options: Readonly<ComputePublishPlanOptions>,
 ): {
   plan: PublishDatasetsPlan | undefined;
   chartPlan: PublishDatasetsPlan | undefined;
   sliceDatasets: PublishSliceDataset[];
 } {
-  const columnsByDataset = makeBucketRecord(
+  const columnsByDataset = useMemo(() => makeBucketRecord(
     [...(options.chartColumns ?? []), ...(options.mapColumns ?? [])],
     { key: "datasetId" },
-  );
-  const inputs = _buildPlanInputs({
+  ), [options.chartColumns, options.mapColumns]);
+  const inputs = useMemo(() => _buildPlanInputs({
     chartDatasets: options.chartDatasets,
     columnsByDataset,
-    config: options.config,
-  });
-  const preview =
-    options.canPlanCharts && options.settings !== undefined
+    parsedCharts: options.parsedCharts,
+    pageFilterColumns: options.pageFilterColumns,
+  }), [options.chartDatasets, columnsByDataset, options.parsedCharts, options.pageFilterColumns]);
+  const preview = useMemo(() =>
+    !options.hasUnsafeCharts && options.canPlanCharts && options.settings !== undefined
       ? planPublishDatasets({
           ...inputs,
           maps: options.verifiedMaps ?? EMPTY_MAPS,
           settings: options.settings,
         })
-      : undefined;
-  const defaultPlan = planPublishDatasets({
+      : undefined,
+  [inputs, options.hasUnsafeCharts, options.canPlanCharts, options.settings, options.verifiedMaps]);
+  const defaultPlan = useMemo(() => planPublishDatasets({
     ...inputs,
     maps: EMPTY_MAPS,
     settings: PublishSettings.makeEmpty(),
-  });
+  }), [inputs]);
+  const sliceDatasets = useMemo(() => _buildSliceDatasets({
+    chartColumnsLoaded: options.chartColumns !== undefined,
+    mapColumnsLoaded: options.mapColumns !== undefined,
+    datasets: inputs.datasets,
+    defaultPlan,
+    columnsByDataset,
+    mapOnlyDatasets: options.mapOnlyDatasets,
+  }), [options.chartColumns, options.mapColumns, inputs.datasets, defaultPlan, columnsByDataset, options.mapOnlyDatasets]);
   return {
     plan: options.verifiedMaps === undefined ? undefined : preview,
     chartPlan: options.verifiedMaps === undefined ? preview : undefined,
-    sliceDatasets: _buildSliceDatasets({
-      chartColumnsLoaded: options.chartColumns !== undefined,
-      mapColumnsLoaded: options.mapColumns !== undefined,
-      datasets: inputs.datasets,
-      defaultPlan,
-      columnsByDataset,
-      mapOnlyDatasets: options.mapOnlyDatasets,
-    }),
+    sliceDatasets,
   };
 }

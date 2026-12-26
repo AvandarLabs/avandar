@@ -35,6 +35,7 @@ type DashboardPublishingControl = SlugValidationState & {
   publishPlan: PublishPlanPreview["plan"];
   chartPublishPlan: PublishPlanPreview["chartPlan"];
   sliceDatasets: PublishPlanPreview["sliceDatasets"];
+  hasConfiguredDatasets: boolean;
   isPublishPlanLoading: boolean;
   publishPreviewIssue: PublishPlanPreview["issue"];
   onRetryPublishPreview: () => void;
@@ -195,6 +196,7 @@ function _assemblePublishingControl(
     publishPlan: preview.plan,
     chartPublishPlan: preview.chartPlan,
     sliceDatasets: preview.sliceDatasets,
+    hasConfiguredDatasets: preview.hasConfiguredDatasets,
     isPublishPlanLoading: preview.isLoading,
     publishPreviewIssue: preview.issue,
     onRetryPublishPreview: preview.retry,

@@ -2,7 +2,8 @@ import { isDefined, isPlainObject, isString, traverse } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { match } from "ts-pattern";
 import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads";
-import { collectDataVizNodes } from "@/clients/dashboards/findDashboardTile/findDashboardTile";
+import { analyzeDashboardCharts } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
+import type { AnalyzedDashboardChart } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
 import type {
   PublishChart,
   PublishDatasetPlan,
@@ -10,56 +11,34 @@ import type {
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
-const UUID_REGEX = new RegExp(
-  [
-    "\\b",
-    "[0-9a-f]{8}-",
-    "[0-9a-f]{4}-",
-    "[1-5][0-9a-f]{3}-",
-    "[89ab][0-9a-f]{3}-",
-    "[0-9a-f]{12}",
-    "\\b",
-  ].join(""),
-  "gi",
-);
 const BARE_ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/u;
 
-function _extractDatasetIdsFromSql(sql: string): Dataset.Id[] {
-  const datasetIds = Array.from(sql.matchAll(UUID_REGEX)).map((matchResult) => {
-    return String(matchResult[0]).toLowerCase() as Dataset.Id;
+/** Builds publish chart inputs from analyzed chart queries. */
+export function getPublishChartsFromAnalysis(options: Readonly<{
+  analyzedCharts: readonly AnalyzedDashboardChart[];
+  allDatasetIds: readonly Dataset.Id[];
+}>): PublishChart[] {
+  const allDatasetIds = new Set(options.allDatasetIds);
+  return options.analyzedCharts.map((chart) => {
+    if (chart.analysis.status === "error") {
+      throw chart.analysis.error;
+    }
+    return {
+      blockId: chart.blockId,
+      name: chart.name,
+      datasetIds: chart.analysis.datasetIds.filter((id) => allDatasetIds.has(id)),
+      reads: getQueryReads(chart.rawSql),
+    };
   });
-  return Array.from(new Set(datasetIds));
 }
 
-function _getPublishCharts(
-  options: Readonly<{
-    dashboardConfig: unknown;
-    allDatasetIds: readonly Dataset.Id[];
-  }>,
-): PublishChart[] {
-  const allDatasetIds = new Set(options.allDatasetIds);
-  return collectDataVizNodes(options.dashboardConfig).flatMap(({ props }) => {
-    const blockId = props["id"];
-    const nlQuery = props["nlQuery"];
-    if (!isString(blockId) || !isPlainObject(nlQuery)) {
-      return [];
-    }
-    const rawSql = nlQuery["rawSql"];
-    if (!isString(rawSql) || rawSql.trim().length === 0) {
-      return [];
-    }
-    const prompt = nlQuery["prompt"];
-    const sqlQuery = rawSql.trim();
-    return [
-      {
-        blockId,
-        name: isString(prompt) && prompt.trim().length > 0 ? prompt : undefined,
-        datasetIds: _extractDatasetIdsFromSql(sqlQuery).filter((datasetId) => {
-          return allDatasetIds.has(datasetId);
-        }),
-        reads: getQueryReads(sqlQuery),
-      },
-    ];
+function _getPublishCharts(options: Readonly<{
+  dashboardConfig: unknown;
+  allDatasetIds: readonly Dataset.Id[];
+}>): PublishChart[] {
+  return getPublishChartsFromAnalysis({
+    analyzedCharts: analyzeDashboardCharts(options.dashboardConfig),
+    allDatasetIds: options.allDatasetIds,
   });
 }
 

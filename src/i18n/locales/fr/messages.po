@@ -14496,6 +14496,12 @@ msgstr "Pour chaque jeu de données, sélectionnez la colonne qui identifie de "
 "manière unique un {conceptName}. Nous utilisons ces colonnes pour "
 "fusionner les lignes en un seul enregistrement."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
+"that chart before publishing."
+msgstr "La requête de {chartName} ne peut pas être vérifiée pour la "
+"publication. Modifiez ou supprimez ce graphique avant de publier."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetColumnOutline/DatasetColumnOutline.tsx
 msgid "Column outline"
 msgstr "Plan de colonne"

@@ -2,8 +2,9 @@ import { useQuery } from "@avandar/query-hooks";
 import { useMemo } from "react";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
-import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
-import { computePublishPlanResult } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/computePublishPlanResult";
+import { analyzeDashboardCharts } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
+import { DashboardSliceBuilder, getPublishChartsFromAnalysis } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
+import { useComputePublishPlanResult } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/computePublishPlanResult";
 import {
   usePublishChartMetadata,
   usePublishDatasetColumns,
@@ -19,6 +20,7 @@ import type { PreviewChart } from "@/views/DashboardApp/DashboardShareModal/useP
 
 /** Identifies inputs needing attention before a dashboard can be published. */
 export type PublishPreviewIssue =
+  | { kind: "unsafe_chart_queries"; charts: readonly PreviewChart[] }
   | { kind: "chart_data" }
   | { kind: "missing_chart_datasets"; charts: readonly PreviewChart[] }
   | { kind: "map_data"; error: unknown };
@@ -29,6 +31,7 @@ type PublishPlanPreview = {
   /** Chart messages available while required map inputs are unverified. */
   chartPlan: PublishDatasetsPlan | undefined;
   sliceDatasets: readonly PublishSliceDataset[];
+  hasConfiguredDatasets: boolean;
   isLoading: boolean;
   issue: PublishPreviewIssue | undefined;
   retry: () => void;
@@ -66,6 +69,7 @@ function _getMapOnlyDatasets({
 }
 
 type GetPublishPreviewIssueOptions = {
+  unsafeCharts: readonly PreviewChart[];
   chartsWithMissingDatasets: readonly PreviewChart[];
   failedDatasets: boolean;
   failedChartColumns: boolean;
@@ -76,6 +80,9 @@ type GetPublishPreviewIssueOptions = {
 function _getPublishPreviewIssue(
   options: Readonly<GetPublishPreviewIssueOptions>,
 ): PublishPreviewIssue | undefined {
+  if (options.unsafeCharts.length > 0) {
+    return { kind: "unsafe_chart_queries", charts: options.unsafeCharts };
+  }
   if (options.chartsWithMissingDatasets.length > 0) {
     return {
       kind: "missing_chart_datasets",
@@ -173,15 +180,21 @@ function _buildPublishPlanPreview({
   result,
   chartMeta,
   mapInputs,
+  unsafeCharts,
+  hasConfiguredDatasets,
 }: Readonly<{
-  result: ReturnType<typeof computePublishPlanResult>;
+  result: ReturnType<typeof useComputePublishPlanResult>;
+  unsafeCharts: readonly PreviewChart[];
+  hasConfiguredDatasets: boolean;
   chartMeta: ReturnType<typeof usePublishChartMetadata>;
   mapInputs: ReturnType<typeof usePublishMapInputs>;
 }>): PublishPlanPreview {
   return {
     ...result,
+    hasConfiguredDatasets,
     isLoading: mapInputs.isCheckingMaps || chartMeta.isCheckingChartMetadata,
     issue: _getPublishPreviewIssue({
+      unsafeCharts,
       chartsWithMissingDatasets: chartMeta.chartsWithMissingDatasets,
       failedDatasets: chartMeta.failedDatasets,
       failedChartColumns: chartMeta.failedChartColumns,
@@ -217,9 +230,16 @@ export function usePublishPlan(
 ): PublishPlanPreview {
   const { dashboard, settings, savedSettings, targetVisibility } = options;
   const { config, workspaceId } = dashboard;
-  const chartDatasetIds = useMemo(() => {
-    return getDatasetIdsFromDashboardConfig(config) as Dataset.Id[];
-  }, [config]);
+  const analyzedCharts = useMemo(() => analyzeDashboardCharts(config), [config]);
+  const unsafeCharts = useMemo(() => analyzedCharts.flatMap((chart) => {
+    return chart.analysis.status === "error" ? [{ blockId: chart.blockId, name: chart.name }] : [];
+  }), [analyzedCharts]);
+  const chartDatasetIds = useMemo(() => Array.from(new Set(analyzedCharts.flatMap((chart) => {
+    return chart.analysis.status === "ok" ? chart.analysis.datasetIds : [];
+  }))), [analyzedCharts]);
+  const hasConfiguredDatasets = chartDatasetIds.length > 0 || unsafeCharts.length > 0;
+  const parsedCharts = useMemo(() => unsafeCharts.length > 0 ? [] : getPublishChartsFromAnalysis({ analyzedCharts, allDatasetIds: chartDatasetIds }), [analyzedCharts, chartDatasetIds, unsafeCharts]);
+  const pageFilterColumns = useMemo(() => DashboardSliceBuilder.getPageFilterColumns(config), [config]);
   const mapInputs = usePublishMapInputs({
     dashboard,
     chartDatasetIds,
@@ -228,21 +248,21 @@ export function usePublishPlan(
     targetVisibility,
   });
   const chartMeta = usePublishChartMetadata({
-    config,
+    analyzedCharts,
     workspaceId,
     chartDatasetIds,
   });
-  const result = useMemo(() => {
-    return computePublishPlanResult({
-      canPlanCharts: chartMeta.canPlanCharts,
-      chartColumns: chartMeta.chartColumns,
-      chartDatasets: chartMeta.chartDatasets,
-      config,
-      mapColumns: mapInputs.mapColumns,
-      mapOnlyDatasets: mapInputs.mapOnlyDatasets,
-      verifiedMaps: mapInputs.verifiedMaps,
-      settings,
-    });
-  }, [chartMeta, config, mapInputs, settings]);
-  return _buildPublishPlanPreview({ result, chartMeta, mapInputs });
+  const result = useComputePublishPlanResult({
+    canPlanCharts: chartMeta.canPlanCharts,
+    chartColumns: chartMeta.chartColumns,
+    chartDatasets: chartMeta.chartDatasets,
+    parsedCharts,
+    pageFilterColumns,
+    hasUnsafeCharts: unsafeCharts.length > 0,
+    mapColumns: mapInputs.mapColumns,
+    mapOnlyDatasets: mapInputs.mapOnlyDatasets,
+    verifiedMaps: mapInputs.verifiedMaps,
+    settings,
+  });
+  return _buildPublishPlanPreview({ result, chartMeta, mapInputs, unsafeCharts, hasConfiguredDatasets });
 }

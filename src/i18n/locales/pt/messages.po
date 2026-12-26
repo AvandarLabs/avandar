@@ -14357,6 +14357,12 @@ msgstr "Para cada conjunto de dados, selecione a coluna que identifica "
 "exclusivamente um {conceptName}. Usamos essas colunas para mesclar "
 "linhas em um único registro."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
+"that chart before publishing."
+msgstr "A consulta em {chartName} não pode ser verificada para publicação. "
+"Edite ou remova esse gráfico antes de publicar."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetColumnOutline/DatasetColumnOutline.tsx
 msgid "Column outline"
 msgstr "Esboço da coluna"
