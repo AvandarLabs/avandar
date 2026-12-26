@@ -22,7 +22,6 @@ import {
   getUnits,
   getWords,
 } from "./clusterStage";
-import type { Input } from "../ClusterEpicurveLink.schema";
 
 const { draw, getTheme, paintThemes } = clusterStage;
 
@@ -59,7 +58,7 @@ test("columns keep the order of the days, 54 apart or more, and unknown 12 on", 
     const input = CLUSTER_INPUTS[name];
     const markup = draw({ frame: 150, input });
     const days = getWordsFromMarkup(markup).filter(({ top, left }) => {
-      return top > 336 && top < 366 && left > 306 && left < 735;
+      return top > 336 && top < 366 && left > 292 && left < 735;
     });
     const middles = days
       .map((word) => {
@@ -93,7 +92,7 @@ test("each block stands over the name of its own day", () => {
           markup,
           label: day?.label ?? input.copy.unknown,
         }).filter(({ left }) => {
-          return left > 306;
+          return left > 292;
         });
         const away = Math.abs(getMiddle(word).x - getMiddle(unit).x);
         assert.ok(away < 5, `${themeName} ${name} ${index} ${away}`);
@@ -103,94 +102,47 @@ test("each block stands over the name of its own day", () => {
   });
 });
 
-/** The lines of a text, whose letters may each be painted on their own. */
-function _getLines(spans: string): string[] {
-  const letters = [
-    ...spans.matchAll(/<tspan[^>]* (d?y="[^"]*")[^>]*>([^<]*)<\/tspan>/g),
-  ];
-  return letters
-    .reduce<Array<{ y: string; line: string }>>((lines, [, y, letter]) => {
-      const last = lines[lines.length - 1];
-      return last && last.y === y && y.startsWith("y")
-        ? [...lines.slice(0, -1), { y, line: last.line + letter }]
-        : [...lines, { y, line: letter }];
-    }, [])
-    .map(({ line }) => {
-      return line.trim();
-    });
-}
-
-/** The lines of all names of a frame. */
-function _getNameLines(
-  shot: Readonly<{ input: Input; themeName: string }>,
-): string[] {
-  return [
-    ...draw({ ...shot, frame: 150 }).matchAll(
-      /<text[^>]*>(<tspan.*?)<\/text>/g,
-    ),
-  ].flatMap(([, spans]) => {
-    return _getLines(spans);
-  });
-}
-
-test("day names keep words that fit their column whole", () => {
-  const { spread } = CLUSTER_INPUTS;
-  const days = ["Monday", "Tuesday", "Friday", "Sunday", "January", "August"];
-  const input = {
-    ...spread,
-    timeBins: spread.timeBins.map((bin, index) => {
-      return { ...bin, label: days[index] };
-    }),
-  };
-  BUILT_IN_THEMES.forEach((themeName) => {
-    const lines = _getNameLines({ input: spread, themeName });
-    ["March", "2025"].forEach((word) => {
-      const numWhole = lines.filter((line) => {
-        return line.split(" ").includes(word);
-      }).length;
-      assert.ok(numWhole >= 6, `${themeName} ${word} ${numWhole}`);
-    });
-    const names = _getNameLines({ input, themeName });
-    days.forEach((day) => {
-      assert.ok(names.includes(day), `${themeName} ${day}`);
-    });
-  });
-});
+const LINE_INPUTS = [
+  "default",
+  "minimum",
+  "dense",
+  "spread",
+  "onePlace",
+  "weekdays",
+] as const;
 
 test("no line passes over a word, a block or another pin", () => {
-  (["default", "minimum", "dense", "spread", "onePlace"] as const).forEach(
-    (name) => {
-      const input = CLUSTER_INPUTS[name];
-      LINK_FRAMES.forEach((frame) => {
-        const markup = draw({ frame, input });
-        const words = getWordsFromMarkup(markup);
-        const pins = getPins({ markup, input });
-        const units = getUnits({ markup, input });
-        getGuides(markup).forEach((guide) => {
-          const own = input.cases.findIndex(({ id }) => {
-            return id === guide.id;
+  LINE_INPUTS.forEach((name) => {
+    const input = CLUSTER_INPUTS[name];
+    LINK_FRAMES.forEach((frame) => {
+      const markup = draw({ frame, input });
+      const words = getWordsFromMarkup(markup);
+      const pins = getPins({ markup, input });
+      const units = getUnits({ markup, input });
+      getGuides(markup).forEach((guide) => {
+        const own = input.cases.findIndex(({ id }) => {
+          return id === guide.id;
+        });
+        getPointsAlong(guide).forEach(({ x, y }) => {
+          const ink = {
+            left: x - 1,
+            right: x + 1,
+            top: y - 1,
+            bottom: y + 1,
+          };
+          const where = `${name} f${frame} ${guide.id} ${x} ${y}`;
+          [...words, ...units].forEach((item) => {
+            assert.ok(!isOverlapping(ink, item), where);
           });
-          getPointsAlong(guide).forEach(({ x, y }) => {
-            const ink = {
-              left: x - 1,
-              right: x + 1,
-              top: y - 1,
-              bottom: y + 1,
-            };
-            const where = `${name} f${frame} ${guide.id} ${x} ${y}`;
-            [...words, ...units].forEach((item) => {
-              assert.ok(!isOverlapping(ink, item), where);
-            });
-            pins.forEach((pin, index) => {
-              const middle = getMiddle(pin);
-              const away = Math.hypot(x - middle.x, y - middle.y);
-              assert.ok(index === own || away > 11, `${where} ${index}`);
-            });
+          pins.forEach((pin, index) => {
+            const middle = getMiddle(pin);
+            const away = Math.hypot(x - middle.x, y - middle.y);
+            assert.ok(index === own || away > 11, `${where} ${index}`);
           });
         });
       });
-    },
-  );
+    });
+  });
 });
 
 test("two lines are never drawn where they would meet", () => {

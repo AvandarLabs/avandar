@@ -42,6 +42,8 @@ export const CHART = {
 } as const;
 /** The names under the columns. */
 export const DAY_NAMES = {
+  /** No name begins further left, right beside the map. */
+  left: 293,
   /** The first baseline. */
   y: 354,
   /** Where their room ends. */

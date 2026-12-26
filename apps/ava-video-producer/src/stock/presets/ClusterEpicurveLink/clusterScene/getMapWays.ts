@@ -1,4 +1,4 @@
-import { MAP } from "../clusterPlaces.constants";
+import { CHART, MAP } from "../clusterPlaces.constants";
 import {
   getDistanceToSegment,
   getPointDistance,
@@ -12,9 +12,11 @@ const PIN_ROOM = 13;
 /** From a line to the dot on the place of a pin that had to move. */
 const DOT_ROOM = 6;
 /** Where a line may reach the strip between the map and the chart. */
-const GUTTER_STOPS = Array.from({ length: 47 }, (_, step) => {
+const GUTTER_STOPS = Array.from({ length: 36 }, (_, step) => {
   return MAP.y + 6 + step * 6;
 });
+/** The right edge of the map, near which the name of the first day begins. */
+const MAP_RIGHT = MAP.x + MAP.width;
 /** How far a line goes out of the way of another pin. */
 const DETOUR = 32;
 const DETOUR_TURNS = Array.from({ length: 12 }, (_, step) => {
@@ -57,6 +59,15 @@ function _getObstacles({
   });
 }
 
+/** Whether a line leaves the map above the names of the days. */
+function _isAboveNames(way: Way): boolean {
+  return getSegmentsFromPoints(way).every(([from, to]) => {
+    const share = Math.max(0, (MAP_RIGHT - from.x) / (to.x - from.x));
+    const y = from.y + share * (to.y - from.y);
+    return to.x <= MAP_RIGHT || Math.max(y, to.y) <= CHART.baseline;
+  });
+}
+
 /** Corners around a pin, from where a line may go on. */
 function _getCorners({
   pin,
@@ -94,7 +105,7 @@ export function getMapWays({
     return { x: gutter, y };
   });
   const isClear = (way: Way): boolean => {
-    return _isClear({ way, others });
+    return _isAboveNames(way) && _isClear({ way, others });
   };
   const straight = stops
     .map((stop) => {

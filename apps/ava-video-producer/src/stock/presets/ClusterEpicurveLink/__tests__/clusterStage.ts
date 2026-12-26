@@ -86,6 +86,14 @@ const LONG_DAYS = [
   "Fri 7 March 2025",
   "Sat 8 March 2025",
 ];
+const WEEKDAYS = [
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+  "Monday",
+];
 const SPREAD_PLACES = [
   [10, 12],
   [48, 8],
@@ -165,6 +173,16 @@ export const CLUSTER_INPUTS = {
         ...record,
         onsetBinId: record.onsetBinId === "day-1" ? "day-3" : record.onsetBinId,
       };
+    }),
+  },
+  /** Names that need two rows, and pins low on the map beside them. */
+  weekdays: {
+    ...SPREAD,
+    cases: SPREAD.cases.map((record) => {
+      return { ...record, y: 100 - record.y / 2 };
+    }),
+    timeBins: WEEKDAYS.map((label, index) => {
+      return { id: `day-${index}`, label };
     }),
   },
   /** The bracket would run through two pins that it does not hold. */
