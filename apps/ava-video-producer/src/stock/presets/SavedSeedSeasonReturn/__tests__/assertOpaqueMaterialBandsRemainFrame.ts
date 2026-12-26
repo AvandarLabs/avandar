@@ -31,7 +31,7 @@ export function assertOpaqueMaterialBandsRemainFrame({
   _assertOpaqueMaterialBandsRemainBands(bands);
   const lid = SvgAttributes.fromMarker({ markup, marker: "jar-lid" });
   bands.forEach((band) => {
-    if (band.y < 290 && band.x < 478 && band.x + band.w > 278 && band.w > 0) {
+    if (band.y < 290 && band.x < 482 && band.x + band.w > 262 && band.w > 0) {
       assert.ok(
         SvgAttributes.getNumberFromMarkup({ attributes: lid, name: "y" }) + 5 <=
           band.y,

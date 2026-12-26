@@ -1,51 +1,55 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SeedPlot } from "../SeedPlot/SeedPlot";
-import { OpenContainer } from "./OpenContainer";
-import type { getSeedSceneFromFrame } from "../getSeedSceneFromFrame";
+import { SEED_PLACES } from "../seedPlaces.constants";
+import type { Point } from "../useSeedScene/getCarryPoint";
 import type { ReactNode } from "react";
 
-type Props = {
-  scene: ReturnType<typeof getSeedSceneFromFrame>;
-  frame: number;
-  accent: string;
-};
-/**
- * Stable mat, open-rim jar, loss tray and same fallow plot receive the seed
- * lot.
- */
-export function SeedContainers({
-  scene,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+type Props = { accent: string; lid: Point };
+
+const { floor, jar, lid: lidSize, mat, tray } = SEED_PLACES;
+const MAT_THICKNESS = 6;
+const HOLDERS = [
+  {
+    marks: { "data-harvest-mat": "" },
+    d: `M${mat.left} ${floor} H${mat.right} M${mat.left} ${floor + MAT_THICKNESS} H${mat.right}`,
+  },
+  {
+    marks: { "data-seed-jar": "" },
+    d: `M${jar.left} ${jar.top} V${floor} H${jar.right} V${jar.top}`,
+  },
+  {
+    marks: { "data-loss-tray": "" },
+    d: `M${tray.left} ${tray.top} V${floor} H${tray.right} V${tray.top}`,
+  },
+];
+
+/** The mat, the jar with its lid, and the tray that seed can lie in. */
+export function SeedContainers({ accent, lid }: Readonly<Props>): ReactNode {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const stroke = useQuietLineColor({ accent, on: "ground" });
+  const strokeWidth = useCappedStroke("emphasis");
   return (
-    <g>
-      <g data-harvest-mat="">
-        <SketchedShape
-          shape={{ kind: "path", d: "M48 400 H238 M48 405 H238" }}
-          profile={tokens.sketch.shape}
-          stroke={tokens.color.inactive}
-          strokeWidth={scales.stroke(tokens.stroke.emphasis)}
-        />
-      </g>
-      <g data-seed-jar="">
-        <OpenContainer d="M278 290 V410 H478 V290" />
-      </g>
+    <>
+      {HOLDERS.map(({ marks, d }) => {
+        return (
+          <g key={d} {...marks}>
+            <SteadyShape
+              shape={{ kind: "path", d }}
+              profile={sketch.shape}
+              {...{ stroke, strokeWidth }}
+            />
+          </g>
+        );
+      })}
       <rect
         data-jar-lid=""
-        x={278}
-        y={286 - scene.lidOpen * 36}
-        width={200}
-        height={5}
-        fill={tokens.color.inactive}
+        {...lid}
+        width={lidSize.width}
+        height={lidSize.height}
+        fill={stroke}
       />
-      <g data-loss-tray="">
-        <OpenContainer d="M508 390 V410 H708 V390" />
-      </g>
-      <SeedPlot scene={scene} frame={frame} accent={accent} />
-    </g>
+    </>
   );
 }
