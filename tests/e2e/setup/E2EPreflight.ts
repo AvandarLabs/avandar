@@ -19,6 +19,28 @@ const HTTP_PROBE_ATTEMPTS = 5;
 /** How long the HTTP probe waits between attempts. */
 const HTTP_PROBE_RETRY_DELAY_MS = 1_000;
 
+/** Hostnames supported by the local Supabase stack. */
+const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+function _assertLocalSupabaseEnv(): void {
+  for (const name of ["VITE_SUPABASE_API_URL", "SUPABASE_URL"] as const) {
+    const value = process.env[name];
+    if (value === undefined) {
+      continue;
+    }
+    const url = URL.parse(value);
+    if (
+      url === null ||
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      !LOOPBACK_HOSTNAMES.has(url.hostname)
+    ) {
+      throw new Error(
+        `${name} must point to a loopback Supabase URL before E2E tests can run.`,
+      );
+    }
+  }
+}
+
 /**
  * Probe source for one TCP connect; exits non-zero when something answers.
  *
@@ -147,6 +169,12 @@ function _assertProbeSucceeds(
  * run.
  */
 export const E2EPreflight = {
+  /**
+   * Rejects nonlocal Supabase settings before probes, setup, and worker
+   * fixtures can use them. Checks both the browser and server variables.
+   */
+  assertLocalSupabaseEnv: _assertLocalSupabaseEnv,
+
   /**
    * Fails the run when the E2E server's port is already taken.
    *

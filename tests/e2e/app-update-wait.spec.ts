@@ -20,7 +20,6 @@ let app: Awaited<ReturnType<typeof ReleasableApp.start>> | undefined;
 
 test.beforeAll(async ({}, testInfo) => {
   testInfo.setTimeout(300_000);
-  ReleasableApp.build();
   app = await ReleasableApp.start();
 });
 
@@ -51,6 +50,14 @@ function _countServiceWorkers(page: Page): Promise<number> {
   });
 }
 
+function _hasAppPrecache(page: Page): Promise<boolean> {
+  return page.evaluate(async () => {
+    return (await caches.keys()).some((name) => {
+      return name.startsWith("workbox-precache");
+    });
+  });
+}
+
 /** Resolves once this browser runs the app from its own saved copy. */
 async function _waitForSavedCopy(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -64,6 +71,7 @@ async function _waitForSavedCopy(page: Page): Promise<void> {
       });
     })
     .toBe(true);
+  expect(await _hasAppPrecache(page)).toBe(true);
 }
 
 /**
@@ -82,6 +90,7 @@ async function _expectToReachNewerRelease(page: Page): Promise<void> {
     "newer",
   );
   expect(await _countServiceWorkers(page)).toBe(0);
+  expect(await _hasAppPrecache(page)).toBe(false);
 
   _getApp().setRelease("newer");
   _getApp().setMainTable("present");
@@ -126,11 +135,15 @@ test("a visitor waits out an update and lands on the newer app", async ({
   await expect
     .poll(
       () => {
-        return _countServiceWorkers(page);
+        return page.evaluate(async () => {
+          const registration = await navigator.serviceWorker.getRegistration();
+          return registration?.active?.state;
+        });
       },
       { timeout: MEDIUM_WAIT },
     )
-    .toBe(1);
+    .toBe("activated");
+  expect(await _hasAppPrecache(page)).toBe(true);
 });
 
 test("a signed-in person waits out an update and lands on the newer app", async ({

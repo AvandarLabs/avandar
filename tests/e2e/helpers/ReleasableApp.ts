@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 /** Which version of the app the web server hands out. */
@@ -9,13 +11,19 @@ type Release = "installed" | "newer";
 /** How the API answers requests for the main table. */
 type MainTable = "present" | "missing" | "unreachable";
 
+type RunningApp = {
+  setRelease: (nextRelease: Release) => void;
+  setMainTable: (nextMainTable: MainTable) => void;
+  stop: () => Promise<void>;
+};
+
 const APP_PORT = 48_730;
 const API_PORT = 48_731;
 const LOOPBACK_HOST = "127.0.0.1";
 const APP_URL = `http://${LOOPBACK_HOST}:${APP_PORT}`;
 const API_URL = `http://${LOOPBACK_HOST}:${API_PORT}`;
 const LOCAL_SUPABASE_URL = `http://${LOOPBACK_HOST}:54321`;
-const BUILD_DIR = path.resolve("node_modules/.tmp/e2e-releasable-app");
+const BUILD_TIMEOUT_MS = 240_000;
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
   ".css": "text/css",
@@ -61,17 +69,18 @@ const CORS_HEADERS = {
  * - `NODE_ENV` is set because Playwright sets it to `test`, and the app
  *   registers its service worker only in a production build.
  */
-function _build(): void {
+function _build(buildDir: string): void {
+  const require = createRequire(import.meta.url);
+  const viteDir = path.dirname(require.resolve("vite/package.json"));
   execFileSync(
-    "pnpm",
+    process.execPath,
     [
-      "exec",
-      "vite",
+      path.join(viteDir, "bin", "vite.js"),
       "build",
       "--mode",
       "development",
       "--outDir",
-      BUILD_DIR,
+      buildDir,
       "--emptyOutDir",
     ],
     {
@@ -82,6 +91,9 @@ function _build(): void {
         VITE_SUPABASE_API_URL: API_URL,
         VITE_TURNSTILE_SITE_KEY: "",
       },
+      // Run Vite directly so the timeout reaches the build process.
+      timeout: BUILD_TIMEOUT_MS,
+      killSignal: "SIGKILL",
       stdio: "inherit",
     },
   );
@@ -128,28 +140,24 @@ function _close(server: http.Server): Promise<void> {
   });
 }
 
-async function _start(): Promise<{
-  setRelease: (nextRelease: Release) => void;
-  setMainTable: (nextMainTable: MainTable) => void;
-  stop: () => Promise<void>;
-}> {
+async function _startServers(buildDir: string): Promise<RunningApp> {
   let release: Release = "installed";
   let mainTable: MainTable = "present";
-  const pagePath = path.join(BUILD_DIR, "index.html");
+  const pagePath = path.join(buildDir, "index.html");
   const newerFiles = new Map(
     ["index.html", "sw.js"].map((fileName) => {
-      const content = readFileSync(path.join(BUILD_DIR, fileName));
+      const content = readFileSync(path.join(buildDir, fileName));
       return [fileName, _toNewerRelease(fileName, content)] as const;
     }),
   );
 
   const appServer = http.createServer((request, response) => {
     const { pathname } = new URL(request.url ?? "/", APP_URL);
-    const requestedPath = path.join(BUILD_DIR, pathname);
+    const requestedPath = path.join(buildDir, pathname);
     const isFile = path.extname(pathname) !== "" && existsSync(requestedPath);
     // Like the live host, every address that is not a file serves the page.
     const filePath = isFile ? requestedPath : pagePath;
-    const fileName = path.relative(BUILD_DIR, filePath);
+    const fileName = path.relative(buildDir, filePath);
     response.writeHead(200, {
       "cache-control": "public, max-age=0, must-revalidate",
       "content-type":
@@ -161,6 +169,7 @@ async function _start(): Promise<{
     );
   });
 
+  const upstreamAgent = new http.Agent();
   const apiServer = http.createServer((request, response) => {
     const target = new URL(request.url ?? "/", LOCAL_SUPABASE_URL);
     if (target.origin !== LOCAL_SUPABASE_URL) {
@@ -189,6 +198,7 @@ async function _start(): Promise<{
     const forwarded = http.request(
       target,
       {
+        agent: upstreamAgent,
         method: request.method,
         headers: {
           ...request.headers,
@@ -198,6 +208,9 @@ async function _start(): Promise<{
         },
       },
       (answer) => {
+        answer.once("error", () => {
+          response.destroy();
+        });
         if (!isRenamed) {
           response.writeHead(answer.statusCode ?? 502, answer.headers);
           answer.pipe(response);
@@ -213,13 +226,15 @@ async function _start(): Promise<{
           response.writeHead(answer.statusCode ?? 502, answer.headers);
           response.end(_renameWithMainTable(body));
         });
-        answer.on("error", () => {
-          response.destroy();
-        });
       },
     );
     forwarded.on("error", () => {
       response.destroy();
+    });
+    response.once("close", () => {
+      if (!response.writableFinished) {
+        forwarded.destroy();
+      }
     });
     request.pipe(forwarded);
   });
@@ -240,9 +255,22 @@ async function _start(): Promise<{
       mainTable = nextMainTable;
     },
     stop: async () => {
+      upstreamAgent.destroy();
       await Promise.all([_close(appServer), _close(apiServer)]);
+      rmSync(buildDir, { recursive: true, force: true });
     },
   };
+}
+
+async function _start(): Promise<RunningApp> {
+  const buildDir = mkdtempSync(path.join(tmpdir(), "avandar-e2e-release-"));
+  try {
+    _build(buildDir);
+    return await _startServers(buildDir);
+  } catch (error) {
+    rmSync(buildDir, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 /**
@@ -253,8 +281,6 @@ async function _start(): Promise<{
 export const ReleasableApp = {
   /** Where the built app is served. */
   url: APP_URL,
-  /** Builds the app. Takes about a minute. */
-  build: _build,
-  /** Starts both servers, on the installed release with every table present. */
+  /** Builds an isolated copy and starts both servers on the installed release. */
   start: _start,
 };
