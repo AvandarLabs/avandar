@@ -1,3 +1,4 @@
+import { prop, valEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import { makeFullDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeFullDataPage.ts";
@@ -6,9 +7,7 @@ import { makeRandomDataPage } from "$/models/DataPage/DataPageDocument/fixtures/
 describe("DataPageDocument walkers", () => {
   it("finds every gadget, whatever it sits in", () => {
     const ids = DataPageDocument.getGadgetBlocks(makeFullDataPage()).map(
-      ({ id }) => {
-        return id;
-      },
+      prop("id"),
     );
 
     expect(ids).toEqual([
@@ -77,9 +76,9 @@ describe("DataPageDocument walkers", () => {
       return block.type === "gadget" ? { ...block, height: 111 } : block;
     });
 
-    const heights = DataPageDocument.getGadgetBlocks(document).map((gadget) => {
-      return gadget.height;
-    });
+    const heights = DataPageDocument.getGadgetBlocks(document).map(
+      prop("height"),
+    );
     expect(new Set(heights)).toEqual(new Set([111]));
   });
 });
@@ -135,9 +134,7 @@ describe("DataPageDocument.filterBlocks", () => {
     if (row?.type !== "row") {
       throw new Error("Expected a row");
     }
-    const widths = row.columns.map(({ width }) => {
-      return width;
-    });
+    const widths = row.columns.map(prop("width"));
     expect(widths).toHaveLength(800);
     expect(
       widths.every((width) => {
@@ -164,19 +161,9 @@ describe("DataPageDocument.filterBlocks", () => {
     if (row?.type !== "row") {
       throw new Error("Expected a row");
     }
-    const widths = row.columns.map(({ width }) => {
-      return width;
-    });
-    expect(
-      widths.filter((width) => {
-        return width === 2;
-      }),
-    ).toHaveLength(399);
-    expect(
-      widths.filter((width) => {
-        return width === 1;
-      }),
-    ).toHaveLength(402);
+    const widths = row.columns.map(prop("width"));
+    expect(widths.filter(valEq(2))).toHaveLength(399);
+    expect(widths.filter(valEq(1))).toHaveLength(402);
     expect(DataPageDocument.getStorageProblems(filtered)).toEqual([]);
   });
 

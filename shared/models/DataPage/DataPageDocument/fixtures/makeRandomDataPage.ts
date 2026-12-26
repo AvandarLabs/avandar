@@ -1,3 +1,8 @@
+import {
+  DATA_PAGE_CONTAINER_SURFACES,
+  DATA_PAGE_STYLE_TYPOGRAPHIES,
+  DATA_PAGE_STYLE_WIDTHS,
+} from "$/models/DataPage/DataPageDocument/DataPageDocument.constants.ts";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import { createChooser } from "$/models/DataPage/DataPageDocument/fixtures/createChooser.ts";
 import {
@@ -9,23 +14,14 @@ import {
   makeRandomTextBlock,
   makeRandomUnknownBlock,
   maybe,
-} from "$/models/DataPage/DataPageDocument/fixtures/randomDataPageParts.ts";
+} from "$/models/DataPage/DataPageDocument/fixtures/randomDataPagePartsHelpers.ts";
 import type { Chooser } from "$/models/DataPage/DataPageDocument/fixtures/createChooser.ts";
-
-const SURFACES = [
-  "none",
-  "subtle",
-  "card",
-  "info",
-  "warning",
-  "neutral",
-] as const;
 
 function _makeContainerBase(choose: Chooser) {
   return {
     ...makeRandomBlockBase(choose),
     type: "container" as const,
-    surface: choose.oneOf(SURFACES),
+    surface: choose.oneOf(DATA_PAGE_CONTAINER_SURFACES),
     ...maybe(choose, () => {
       return { title: choose.oneOf(["", "Note"]), maxWidth: "wide" as const };
     }),
@@ -179,9 +175,9 @@ export function makeRandomDataPage(
     version: DataPageDocument.VERSION,
     header: _makeHeader(choose),
     style: {
-      width: choose.oneOf(["narrow", "standard", "full"] as const),
+      width: choose.oneOf(DATA_PAGE_STYLE_WIDTHS),
       theme: choose.oneOf(["default", "rose"] as const),
-      typography: choose.oneOf(["system", "serif", "mono"] as const),
+      typography: choose.oneOf(DATA_PAGE_STYLE_TYPOGRAPHIES),
     },
     filters: choose.list({
       min: 0,

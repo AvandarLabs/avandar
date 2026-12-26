@@ -1,4 +1,7 @@
+import { prop } from "@avandar/utils";
+import { match, P } from "ts-pattern";
 import { z } from "zod";
+import { DATA_PAGE_LEAF_BLOCK_TYPES } from "$/models/DataPage/DataPageDocument/DataPageDocument.constants.ts";
 import {
   isPlainObject,
   NewerFieldLinkSchema,
@@ -16,6 +19,8 @@ import type { Json } from "$/types/database.types.ts";
 type JsonCheckFrame =
   | { kind: "enter"; value: unknown }
   | { kind: "exit"; value: object };
+
+const ROOT_PROTO_FIELDS = new Set(["header", "style", "filters", "fieldLinks"]);
 
 function _hasOnlyDenseIndexKeys(value: readonly unknown[]): boolean {
   const ownKeys = Reflect.ownKeys(value);
@@ -56,13 +61,12 @@ function _pushContainerChildren(options: {
   if (!isPlainObject(value)) {
     return false;
   }
-  const record = value as Record<string, unknown>;
   return Reflect.ownKeys(value).every((key) => {
     if (typeof key !== "string") {
       return false;
     }
     // JSON text leaves out a key without a value, so nothing is lost.
-    const field = record[key];
+    const field = value[key];
     if (field !== undefined) {
       stack.push({ kind: "enter", value: field });
     }
@@ -70,8 +74,7 @@ function _pushContainerChildren(options: {
   });
 }
 
-/** Checks block input once before the reader preserves unknown values. */
-export function isJsonValue(value: unknown): boolean {
+function _isJsonValue(value: unknown): boolean {
   const ancestors = new Set<object>();
   const stack: JsonCheckFrame[] = [{ kind: "enter", value }];
   /* oxlint-disable-next-line avandar/require-imperative-reason --
@@ -108,8 +111,7 @@ export function isJsonValue(value: unknown): boolean {
   return true;
 }
 
-/** Finds a structural key that strict Zod objects do not report. */
-export function hasOwnProto(value: unknown): boolean {
+function _hasOwnProto(value: unknown): boolean {
   const seen = new Set<object>();
   const stack: unknown[] = [value];
   /* oxlint-disable-next-line avandar/require-imperative-reason --
@@ -132,25 +134,24 @@ export function hasOwnProto(value: unknown): boolean {
   return false;
 }
 
-/** Checks a block without inspecting child blocks or opaque gadget settings. */
-export function hasBlockProto(value: unknown): boolean {
+function _hasBlockProto(value: unknown): boolean {
   if (typeof value !== "object" || value === null) {
     return false;
   }
   if (Object.hasOwn(value, "__proto__")) {
     return true;
   }
-  const record = value as Record<string, unknown>;
-  return Object.entries(record).some(([key, part]) => {
-    if (record.type === "gadget" && key === "settings") {
+  const blockType = "type" in value ? value.type : undefined;
+  return Object.entries(value).some(([key, part]) => {
+    if (blockType === "gadget" && key === "settings") {
       return false;
     }
-    if (record.type === "container" && key === "blocks") {
+    if (blockType === "container" && key === "blocks") {
       return false;
     }
     if (
-      (record.type === "row" && key === "columns") ||
-      (record.type === "canvas" && key === "items")
+      (blockType === "row" && key === "columns") ||
+      (blockType === "canvas" && key === "items")
     ) {
       return (
         Array.isArray(part) &&
@@ -161,13 +162,13 @@ export function hasBlockProto(value: unknown): boolean {
           return (
             Object.hasOwn(cell, "__proto__") ||
             Object.entries(cell).some(([cellKey, cellPart]) => {
-              return cellKey !== "blocks" && hasOwnProto(cellPart);
+              return cellKey !== "blocks" && _hasOwnProto(cellPart);
             })
           );
         })
       );
     }
-    return hasOwnProto(part);
+    return _hasOwnProto(part);
   });
 }
 
@@ -189,8 +190,7 @@ function _validEntries<T extends { id: string }>(options: {
     : [];
 }
 
-/** Retains independently readable metadata for a read-only newer page. */
-export function getNewerSource(options: {
+function _getNewerSourceFromJson(options: {
   json: Record<string, unknown>;
   version: number;
 }): Record<string, unknown> {
@@ -223,81 +223,119 @@ export function getNewerSource(options: {
   };
 }
 
-/** Checks whether the page root or top-level metadata has an own __proto__. */
-export function hasDisallowedRootProto(json: unknown): boolean {
+function _hasDisallowedRootProto(json: unknown): boolean {
   if (typeof json !== "object" || json === null) {
     return false;
   }
-  const fields = json as Record<string, unknown>;
   return (
     Object.hasOwn(json, "__proto__") ||
-    [fields.header, fields.style, fields.filters, fields.fieldLinks].some(
-      (field) => {
-        return hasOwnProto(field);
-      },
-    )
+    Object.entries(json).some(([key, field]) => {
+      return ROOT_PROTO_FIELDS.has(key) && _hasOwnProto(field);
+    })
   );
 }
 
-/** Puts blocks back in their stored form, unknown ones as found. */
-export function blocksToJson(blocks: readonly DataPageBlock[]): Json[] {
+function _makeJsonFromBlocks(blocks: readonly DataPageBlock[]): Json[] {
   const cellToJson = (cell: DataPageColumn | DataPageCanvasItem): Json => {
-    return { ...cell, blocks: blocksToJson(cell.blocks) };
+    return { ...cell, blocks: _makeJsonFromBlocks(cell.blocks) };
   };
   return blocks.map((block): Json => {
-    switch (block.type) {
-      case "unknown":
-        return block.raw;
-      case "container":
-        return { ...block, blocks: blocksToJson(block.blocks) } as Json;
-      case "row":
-        return { ...block, columns: block.columns.map(cellToJson) };
-      case "canvas":
-        return { ...block, items: block.items.map(cellToJson) };
-      default:
-        return block as Json;
-    }
+    return match(block)
+      .with({ type: "unknown" }, ({ raw }) => {
+        return raw;
+      })
+      .with({ type: "container" }, (container) => {
+        return {
+          ...container,
+          blocks: _makeJsonFromBlocks(container.blocks),
+        } as Json;
+      })
+      .with({ type: "row" }, (row) => {
+        return { ...row, columns: row.columns.map(cellToJson) };
+      })
+      .with({ type: "canvas" }, (canvas) => {
+        return { ...canvas, items: canvas.items.map(cellToJson) };
+      })
+      .with({ type: P.union(...DATA_PAGE_LEAF_BLOCK_TYPES) }, (leaf) => {
+        return leaf as Json;
+      })
+      .exhaustive();
   });
 }
 
-/** Converts a data page document to its stored JSON form. */
-export function documentToJson(document: Readonly<DataPageDocumentT>): Json {
-  return { ...document, blocks: blocksToJson(document.blocks) } as Json;
+function _getIdsFromItems(items: ReadonlyArray<{ id: string }>): string[] {
+  return items.map(prop("id"));
 }
 
-/** Returns the ids of a list of keyed items. */
-export function getItemIds(items: ReadonlyArray<{ id: string }>): string[] {
-  return items.map(({ id }) => {
-    return id;
-  });
-}
-
-/** An id that can clash with another one on the page. */
-export function getOwnBlockIds(block: DataPageBlock): string[] {
-  switch (block.type) {
-    case "unknown": {
-      const { raw } = block;
+function _getOwnBlockIds(block: DataPageBlock): string[] {
+  return match(block)
+    .with({ type: "unknown" }, ({ raw }) => {
       const id =
         typeof raw === "object" && raw !== null && "id" in raw
           ? raw.id
           : undefined;
       return typeof id === "string" ? [id] : [];
-    }
-    case "row":
-      return [block.id, ...getItemIds(block.columns)];
-    case "canvas":
-      return [block.id, ...getItemIds(block.items)];
-    default:
-      return [block.id];
-  }
+    })
+    .with({ type: "row" }, (row) => {
+      return [row.id, ..._getIdsFromItems(row.columns)];
+    })
+    .with({ type: "canvas" }, (canvas) => {
+      return [canvas.id, ..._getIdsFromItems(canvas.items)];
+    })
+    .with(
+      { type: P.union(...DATA_PAGE_LEAF_BLOCK_TYPES, "container") },
+      (single) => {
+        return [single.id];
+      },
+    )
+    .exhaustive();
 }
 
-/** Returns ids that appear more than once. */
-export function getRepeatedIds(ids: readonly string[]): string[] {
-  const seenIds = new Set<string>();
-  return ids.filter((id) => {
-    const isRepeated = seenIds.has(id);
-    seenIds.add(id);
-    return isRepeated;
-  });
-}
+/**
+ * JSON boundary checks, prototype guards, and ID helpers used by
+ * `DataPageDocument`, `DataPageBlockSchema`, and `DataPageTree`.
+ */
+export const DataPageJson = {
+  /** Checks block input once before the reader preserves unknown values. */
+  isJsonValue: _isJsonValue,
+
+  /**
+   * Checks a block without inspecting child blocks or opaque gadget settings.
+   */
+  hasBlockProto: _hasBlockProto,
+
+  /** Retains independently readable metadata for a read-only newer page. */
+  getNewerSourceFromJson: _getNewerSourceFromJson,
+
+  /**
+   * Checks whether the page root or top-level metadata has an own __proto__.
+   */
+  hasDisallowedRootProto: _hasDisallowedRootProto,
+
+  /** Puts blocks back in their stored form, unknown ones as found. */
+  makeJsonFromBlocks: _makeJsonFromBlocks,
+
+  /** Converts a data page document to its stored JSON form. */
+  makeJsonFromDocument: (document: Readonly<DataPageDocumentT>): Json => {
+    return {
+      ...document,
+      blocks: _makeJsonFromBlocks(document.blocks),
+    } as Json;
+  },
+
+  /** Returns the ids of a list of keyed items. */
+  getIdsFromItems: _getIdsFromItems,
+
+  /** Returns every id on a block that can clash with another on the page. */
+  getOwnBlockIds: _getOwnBlockIds,
+
+  /** Returns ids that appear more than once in the list. */
+  getRepeatedIds: (ids: readonly string[]): string[] => {
+    const seenIds = new Set<string>();
+    return ids.filter((id) => {
+      const isRepeated = seenIds.has(id);
+      seenIds.add(id);
+      return isRepeated;
+    });
+  },
+};

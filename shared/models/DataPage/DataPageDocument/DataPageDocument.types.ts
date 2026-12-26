@@ -1,3 +1,12 @@
+import type {
+  DATA_PAGE_CONTAINER_MAX_WIDTHS,
+  DATA_PAGE_CONTAINER_SURFACES,
+  DATA_PAGE_GADGET_SELECT_ACTIONS,
+  DATA_PAGE_MARK_TYPES,
+  DATA_PAGE_STYLE_THEMES,
+  DATA_PAGE_STYLE_TYPOGRAPHIES,
+  DATA_PAGE_STYLE_WIDTHS,
+} from "$/models/DataPage/DataPageDocument/DataPageDocument.constants.ts";
 import type { Json } from "$/types/database.types.ts";
 
 /** One field a filter or a click can act on, in a dataset or a case type. */
@@ -9,7 +18,7 @@ export type DataPageFieldTarget =
 
 /** Formatting on a run of text. */
 export type DataPageMark =
-  | { type: "bold" | "italic" | "underline" | "strike" | "code" }
+  | { type: (typeof DATA_PAGE_MARK_TYPES)[number] }
 
   /** Only web and email addresses. */
   | { type: "link"; attrs: { href: string } };
@@ -146,15 +155,18 @@ export type DataPageGadgetBlock = BlockBase & {
   ownFilters?: DataPageFilter[];
 
   /** What clicking part of it does. Absent means filter this page. */
-  onSelect?: { action: "none" | "filter" | "openDataPage"; targetId?: string };
+  onSelect?: {
+    action: (typeof DATA_PAGE_GADGET_SELECT_ACTIONS)[number];
+    targetId?: string;
+  };
 };
 
 /** What every titled or tinted box around other blocks has. */
 type ContainerBase = BlockBase & {
   type: "container";
   title?: string;
-  maxWidth?: "narrow" | "normal" | "wide";
-  surface: "none" | "subtle" | "card" | "info" | "warning" | "neutral";
+  maxWidth?: (typeof DATA_PAGE_CONTAINER_MAX_WIDTHS)[number];
+  surface: (typeof DATA_PAGE_CONTAINER_SURFACES)[number];
 };
 
 /** A container directly on the page, which may hold rows and canvas areas. */
@@ -235,9 +247,9 @@ export type DataPageHeader = {
 
 /** Page-wide appearance. */
 export type DataPageStyle = {
-  width: "narrow" | "standard" | "full";
-  theme: "default" | "ocean" | "forest" | "rose" | "amber" | "graphite";
-  typography: "system" | "serif" | "mono";
+  width: (typeof DATA_PAGE_STYLE_WIDTHS)[number];
+  theme: (typeof DATA_PAGE_STYLE_THEMES)[number];
+  typography: (typeof DATA_PAGE_STYLE_TYPOGRAPHIES)[number];
 };
 
 /** A whole page, as the app works with it. */

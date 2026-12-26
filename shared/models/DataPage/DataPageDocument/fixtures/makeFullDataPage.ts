@@ -3,11 +3,6 @@ import type { Json } from "$/types/database.types.ts";
 
 type GadgetContent = Pick<DataPageDocument.GadgetBlock, "kind" | "settings">;
 
-const SAMPLE_GADGET: GadgetContent = {
-  kind: "sample",
-  settings: { label: "Sample" },
-};
-
 const COUNTY: DataPageDocument.FieldTarget = {
   datasetId: "00000000-0000-4000-8000-00000000d001",
   columnName: "Admin2",
@@ -92,6 +87,10 @@ const FORMATTED_TEXT: DataPageDocument.Inline[] = [
   },
 ];
 
+function _text(text: string): DataPageDocument.Inline[] {
+  return [{ type: "text", text }];
+}
+
 const TEXT_BLOCKS: DataPageDocument.TextBlock[] = [
   { type: "heading", id: "heading-1", level: 1, content: _text("Summary") },
   { type: "paragraph", id: "paragraph-1", content: FORMATTED_TEXT },
@@ -162,10 +161,6 @@ const TIMELINE = {
   id: "timeline-1",
   Steps: [{ at: "2020-03-19", snake_case: null }],
 } satisfies Json;
-
-function _text(text: string): DataPageDocument.Inline[] {
-  return [{ type: "text", text }];
-}
 
 type GadgetFields = Partial<DataPageDocument.GadgetBlock> &
   Pick<DataPageDocument.GadgetBlock, "id"> & { gadget: GadgetContent };
@@ -320,7 +315,8 @@ function _makeContainers(
 export function makeFullDataPage(
   options: Readonly<{ gadget?: GadgetContent }> = {},
 ): DataPageDocument.T {
-  const { gadget = SAMPLE_GADGET } = options;
+  const { gadget = { kind: "sample", settings: { label: "Sample" } } } =
+    options;
   return {
     version: DataPageDocument.VERSION,
     header: structuredClone(HEADER),

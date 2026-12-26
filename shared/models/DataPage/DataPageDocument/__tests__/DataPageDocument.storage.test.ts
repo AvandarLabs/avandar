@@ -36,6 +36,25 @@ function _store(document: DataPageDocument.T): unknown {
   return JSON.parse(JSON.stringify(DataPageDocument.toJson(document)));
 }
 
+/** Orders object keys, because stored JSON does not keep their order. */
+function _sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(_sortKeys);
+  }
+  if (typeof value !== "object" || value === null) {
+    return value;
+  }
+  return Object.fromEntries(
+    Object.entries(value)
+      .sort(([first], [second]) => {
+        return first < second ? -1 : 1;
+      })
+      .map(([key, inner]) => {
+        return [key, _sortKeys(inner)];
+      }),
+  );
+}
+
 describe("DataPageDocument storage", () => {
   it("reads the full fixture page back as it was", () => {
     const document = makeFullDataPage();
@@ -79,25 +98,6 @@ describe("DataPageDocument storage", () => {
     });
   });
 });
-
-/** Orders object keys, because stored JSON does not keep their order. */
-function _sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(_sortKeys);
-  }
-  if (typeof value !== "object" || value === null) {
-    return value;
-  }
-  return Object.fromEntries(
-    Object.entries(value)
-      .sort(([first], [second]) => {
-        return first < second ? -1 : 1;
-      })
-      .map(([key, inner]) => {
-        return [key, _sortKeys(inner)];
-      }),
-  );
-}
 
 describe("DataPageDocument.fromJson", () => {
   it.each<[string, Json]>([

@@ -1,3 +1,5 @@
+import { prop, propNotEq } from "@avandar/utils";
+import { match, P } from "ts-pattern";
 import { uuid } from "$/lib/uuid.ts";
 import {
   DATA_PAGE_WIDTH_UNITS,
@@ -5,7 +7,8 @@ import {
   isPageOnlyStoredBlock,
   MAX_BLOCK_DEPTH,
 } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
-import { blocksToJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
+import { DATA_PAGE_LEAF_BLOCK_TYPES } from "$/models/DataPage/DataPageDocument/DataPageDocument.constants.ts";
+import { DataPageJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
 import type {
   DataPageBlock,
   DataPageCellBlock,
@@ -16,22 +19,23 @@ import type {
   DataPageTextBlock,
 } from "$/models/DataPage/DataPageDocument/DataPageDocument.types.ts";
 
-/** The blocks directly inside a block. Empty for one that holds none. */
+const LEAF_BLOCK_TYPE = P.union(...DATA_PAGE_LEAF_BLOCK_TYPES, "unknown");
+
 function _getInnerBlocks(block: DataPageBlock): DataPageBlock[] {
-  switch (block.type) {
-    case "container":
-      return block.blocks;
-    case "row":
-      return block.columns.flatMap(({ blocks }) => {
-        return blocks;
-      });
-    case "canvas":
-      return block.items.flatMap(({ blocks }) => {
-        return blocks;
-      });
-    default:
+  return match(block)
+    .with({ type: "container" }, ({ blocks }) => {
+      return blocks;
+    })
+    .with({ type: "row" }, ({ columns }) => {
+      return columns.flatMap(prop("blocks"));
+    })
+    .with({ type: "canvas" }, ({ items }) => {
+      return items.flatMap(prop("blocks"));
+    })
+    .with({ type: LEAF_BLOCK_TYPE }, () => {
       return [];
-  }
+    })
+    .exhaustive();
 }
 
 function _getLockedSubtreeProblems(blocks: readonly DataPageBlock[]): string[] {
@@ -39,11 +43,11 @@ function _getLockedSubtreeProblems(blocks: readonly DataPageBlock[]): string[] {
     if (block.type === "unknown") {
       return [];
     }
-    const ownProblems = getStoredBlockProblems(blocksToJson([block])[0]).map(
-      (problem) => {
-        return `Block ${block.id}: ${problem}`;
-      },
-    );
+    const ownProblems = getStoredBlockProblems(
+      DataPageJson.makeJsonFromBlocks([block])[0],
+    ).map((problem) => {
+      return `Block ${block.id}: ${problem}`;
+    });
     return [
       ...ownProblems,
       ..._getLockedSubtreeProblems(_getInnerBlocks(block)),
@@ -59,7 +63,7 @@ function _getMatchingChildrenProblems(options: {
   const { before, after, depth } = options;
   const nextDepth = depth + 1;
   if (before.type === "container" && after.type === "container") {
-    return getBlockTreeStorageProblems({
+    return _getBlockTreeStorageProblems({
       beforeBlocks: before.blocks,
       afterBlocks: after.blocks,
       depth: nextDepth,
@@ -67,7 +71,7 @@ function _getMatchingChildrenProblems(options: {
   }
   if (before.type === "row" && after.type === "row") {
     return before.columns.flatMap((column, index) => {
-      return getBlockTreeStorageProblems({
+      return _getBlockTreeStorageProblems({
         beforeBlocks: column.blocks,
         afterBlocks: after.columns[index]?.blocks ?? [],
         depth: nextDepth,
@@ -76,7 +80,7 @@ function _getMatchingChildrenProblems(options: {
   }
   if (before.type === "canvas" && after.type === "canvas") {
     return before.items.flatMap((item, index) => {
-      return getBlockTreeStorageProblems({
+      return _getBlockTreeStorageProblems({
         beforeBlocks: item.blocks,
         afterBlocks: after.items[index]?.blocks ?? [],
         depth: nextDepth,
@@ -86,11 +90,7 @@ function _getMatchingChildrenProblems(options: {
   return [];
 }
 
-/**
- * Compares blocks before and after a JSON round trip at matching positions,
- * reporting known blocks that locked and unknown blocks that reopened.
- */
-export function getBlockTreeStorageProblems(options: {
+function _getBlockTreeStorageProblems(options: {
   beforeBlocks: readonly DataPageBlock[];
   afterBlocks: readonly DataPageBlock[];
   depth?: number;
@@ -113,7 +113,9 @@ export function getBlockTreeStorageProblems(options: {
       const problems =
         depth > MAX_BLOCK_DEPTH
           ? ["nested too deeply"]
-          : getStoredBlockProblems(blocksToJson([before])[0]);
+          : getStoredBlockProblems(
+              DataPageJson.makeJsonFromBlocks([before])[0],
+            );
       const ownProblems =
         problems.length > 0 ? problems : [`a ${before.type} cannot go here`];
       return [
@@ -132,24 +134,20 @@ export function getBlockTreeStorageProblems(options: {
   });
 }
 
-/** Blocks and everything inside them, each before what it holds. */
-export function getAllBlocks(
-  blocks: readonly DataPageBlock[],
-): DataPageBlock[] {
+function _getAllBlocks(blocks: readonly DataPageBlock[]): DataPageBlock[] {
   return blocks.flatMap((block) => {
-    return [block, ...getAllBlocks(_getInnerBlocks(block))];
+    return [block, ..._getAllBlocks(_getInnerBlocks(block))];
   });
 }
 
-/** The cover, the logo, and the picture of every filled image block. */
-export function getPlacedPictures(
+function _getPlacedPictures(
   document: Readonly<DataPageDocumentT>,
 ): DataPagePlacedPicture[] {
   const { cover, logo } = document.header;
   const candidates = [
     { place: "cover" as const, blockId: undefined, ...cover },
     { place: "logo" as const, blockId: undefined, ...logo },
-    ...getAllBlocks(document.blocks).flatMap((block) => {
+    ..._getAllBlocks(document.blocks).flatMap((block) => {
       const {
         id: blockId,
         picture,
@@ -163,27 +161,33 @@ export function getPlacedPictures(
   });
 }
 
-/** Replaces blocks, inner ones first, so `update` sees finished insides. */
-export function mapAllBlocks<TBlock extends DataPageBlock>(
+function _mapAllBlocks<TBlock extends DataPageBlock>(
   blocks: readonly TBlock[],
   update: (block: DataPageBlock) => DataPageBlock,
 ): TBlock[] {
   const mapCell = <TCell extends { blocks: DataPageCellBlock[] }>(
     cell: TCell,
   ): TCell => {
-    return { ...cell, blocks: mapAllBlocks(cell.blocks, update) };
+    return { ...cell, blocks: _mapAllBlocks(cell.blocks, update) };
   };
   const mapInside = (block: DataPageBlock): DataPageBlock => {
-    switch (block.type) {
-      case "container":
-        return { ...block, blocks: mapAllBlocks(block.blocks, update) };
-      case "row":
-        return { ...block, columns: block.columns.map(mapCell) };
-      case "canvas":
-        return { ...block, items: block.items.map(mapCell) };
-      default:
-        return block;
-    }
+    return match(block)
+      .with({ type: "container" }, (container) => {
+        return {
+          ...container,
+          blocks: _mapAllBlocks(container.blocks, update),
+        };
+      })
+      .with({ type: "row" }, (row) => {
+        return { ...row, columns: row.columns.map(mapCell) };
+      })
+      .with({ type: "canvas" }, (canvas) => {
+        return { ...canvas, items: canvas.items.map(mapCell) };
+      })
+      .with({ type: LEAF_BLOCK_TYPE }, (leaf) => {
+        return leaf;
+      })
+      .exhaustive();
   };
   // `update` promises a block that fits where the old one was.
   return blocks.map((block) => {
@@ -191,16 +195,11 @@ export function mapAllBlocks<TBlock extends DataPageBlock>(
   });
 }
 
-/**
- * Removes colliding optional filters on a read-only newer-version preview,
- * keeping each readable gadget's first unique own filter and dropping
- * conflicting page filters or duplicate own filters.
- */
-export function dedupeNewerFilters(
+function _dedupeNewerFilters(
   document: Readonly<DataPageDocumentT>,
 ): DataPageDocumentT {
   const seenFilterIds = new Set<string>();
-  const blocks = mapAllBlocks(document.blocks, (block) => {
+  const blocks = _mapAllBlocks(document.blocks, (block) => {
     if (block.type !== "gadget" || !block.ownFilters) {
       return block;
     }
@@ -221,11 +220,7 @@ export function dedupeNewerFilters(
   return { ...document, filters, blocks };
 }
 
-/**
- * Column widths scaled to fill a row, keeping their proportions. Rounding
- * cumulative boundaries keeps each column within one unit of its ideal width.
- */
-export function makeFullRowWidths(widths: readonly number[]): number[] {
+function _makeFullRowWidths(widths: readonly number[]): number[] {
   const total = widths.reduce((sum, width) => {
     return sum + width;
   }, 0);
@@ -245,15 +240,8 @@ export function makeFullRowWidths(widths: readonly number[]): number[] {
   });
 }
 
-/** A blank line to type in, for a place that would otherwise be empty. */
-export function makeBlankParagraph(): DataPageTextBlock {
+function _makeBlankParagraph(): DataPageTextBlock {
   return { type: "paragraph", id: uuid(), content: [] };
-}
-
-function _hasPageOnlyUnknown(blocks: readonly DataPageBlock[]): boolean {
-  return getAllBlocks(blocks).some((block) => {
-    return block.type === "unknown" && isPageOnlyStoredBlock(block.raw);
-  });
 }
 
 function _keepRowWithBlankColumn(options: {
@@ -261,16 +249,14 @@ function _keepRowWithBlankColumn(options: {
   survivingColumn: DataPageColumn;
 }): DataPageRowBlock {
   const { row, survivingColumn } = options;
-  const vacatedColumn = row.columns.find((column) => {
-    return column.id !== survivingColumn.id;
-  });
+  const vacatedColumn = row.columns.find(propNotEq("id", survivingColumn.id));
   const keptColumns = vacatedColumn
     ? row.columns.flatMap((column) => {
         if (column.id === survivingColumn.id) {
           return [survivingColumn];
         }
         if (column.id === vacatedColumn.id) {
-          return [{ ...vacatedColumn, blocks: [makeBlankParagraph()] }];
+          return [{ ...vacatedColumn, blocks: [_makeBlankParagraph()] }];
         }
         return [];
       })
@@ -279,14 +265,10 @@ function _keepRowWithBlankColumn(options: {
         {
           id: uuid(),
           width: survivingColumn.width,
-          blocks: [makeBlankParagraph()],
+          blocks: [_makeBlankParagraph()],
         },
       ];
-  const widths = makeFullRowWidths(
-    keptColumns.map(({ width }) => {
-      return width;
-    }),
-  );
+  const widths = _makeFullRowWidths(keptColumns.map(prop("width")));
   return {
     ...row,
     columns: keptColumns.map((column, index) => {
@@ -295,7 +277,6 @@ function _keepRowWithBlankColumn(options: {
   };
 }
 
-/** The blocks a row becomes once some of its columns are gone. */
 function _repairRow(options: {
   row: DataPageRowBlock;
   columns: DataPageColumn[];
@@ -309,7 +290,11 @@ function _repairRow(options: {
   }
   if (columns.length === 1) {
     const survivingColumn = columns[0]!;
-    if (_hasPageOnlyUnknown(survivingColumn.blocks)) {
+    if (
+      _getAllBlocks(survivingColumn.blocks).some((block) => {
+        return block.type === "unknown" && isPageOnlyStoredBlock(block.raw);
+      })
+    ) {
       return [_keepRowWithBlankColumn({ row, survivingColumn })];
     }
     const [first, ...rest] = survivingColumn.blocks;
@@ -320,11 +305,7 @@ function _repairRow(options: {
         ? [first, ...rest]
         : [{ ...first, spaceAbove: row.spaceAbove }, ...rest];
   }
-  const widths = makeFullRowWidths(
-    columns.map(({ width }) => {
-      return width;
-    }),
-  );
+  const widths = _makeFullRowWidths(columns.map(prop("width")));
   return [
     {
       ...row,
@@ -335,8 +316,7 @@ function _repairRow(options: {
   ];
 }
 
-/** Drops blocks, then whatever that leaves empty, at every depth. */
-export function filterAllBlocks<TBlock extends DataPageBlock>(
+function _filterAllBlocks<TBlock extends DataPageBlock>(
   blocks: readonly TBlock[],
   isKept: (block: DataPageBlock) => boolean,
 ): TBlock[] {
@@ -345,27 +325,64 @@ export function filterAllBlocks<TBlock extends DataPageBlock>(
   ): TCell[] => {
     return cells
       .map((cell) => {
-        return { ...cell, blocks: filterAllBlocks(cell.blocks, isKept) };
+        return { ...cell, blocks: _filterAllBlocks(cell.blocks, isKept) };
       })
       .filter((cell) => {
         return cell.blocks.length > 0;
       });
   };
   const filterInside = (block: DataPageBlock): DataPageBlock[] => {
-    switch (block.type) {
-      case "container": {
-        const inside = filterAllBlocks(block.blocks, isKept);
-        return inside.length > 0 ? [{ ...block, blocks: inside }] : [];
-      }
-      case "row":
-        return _repairRow({ row: block, columns: filterCells(block.columns) });
-      case "canvas":
-        return [{ ...block, items: filterCells(block.items) }];
-      default:
-        return [block];
-    }
+    return match(block)
+      .with({ type: "container" }, (container) => {
+        const inside = _filterAllBlocks(container.blocks, isKept);
+        return inside.length > 0 ? [{ ...container, blocks: inside }] : [];
+      })
+      .with({ type: "row" }, (row) => {
+        return _repairRow({ row, columns: filterCells(row.columns) });
+      })
+      .with({ type: "canvas" }, (canvas) => {
+        return [{ ...canvas, items: filterCells(canvas.items) }];
+      })
+      .with({ type: LEAF_BLOCK_TYPE }, (leaf) => {
+        return [leaf];
+      })
+      .exhaustive();
   };
   // A block only ever becomes itself, or blocks that were in its columns,
   // so what comes out fits where it was.
   return blocks.filter(isKept).flatMap(filterInside) as TBlock[];
 }
+
+/**
+ * Tree traversal, filtering, mapping, and storage-diff helpers used by
+ * `DataPageDocument`.
+ */
+export const DataPageTree = {
+  /**
+   * Compares blocks before and after a JSON round trip at matching positions,
+   * reporting known blocks that locked and unknown blocks that reopened.
+   */
+  getBlockTreeStorageProblems: _getBlockTreeStorageProblems,
+
+  /** Blocks and everything inside them, each before what it holds. */
+  getAllBlocks: _getAllBlocks,
+
+  /** The cover, the logo, and the picture of every filled image block. */
+  getPlacedPictures: _getPlacedPictures,
+
+  /** Replaces blocks, inner ones first, so `update` sees finished insides. */
+  mapAllBlocks: _mapAllBlocks,
+
+  /**
+   * Removes colliding optional filters on a read-only newer-version preview,
+   * keeping each readable gadget's first unique own filter and dropping
+   * conflicting page filters or duplicate own filters.
+   */
+  dedupeNewerFilters: _dedupeNewerFilters,
+
+  /** A blank line to type in, for a place that would otherwise be empty. */
+  makeBlankParagraph: _makeBlankParagraph,
+
+  /** Drops blocks, then whatever that leaves empty, at every depth. */
+  filterAllBlocks: _filterAllBlocks,
+};

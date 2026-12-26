@@ -5,30 +5,14 @@ import {
   PageBlockSchema,
 } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
 import {
-  createHeaderSchema,
-  createStyleSchema,
   FieldLinkSchema,
   FilterSchema,
+  makeHeaderSchemaFromObjectFactory,
+  makeStyleSchemaFromObjectFactory,
   withOmittedUndefinedKeys,
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
-import {
-  documentToJson,
-  getItemIds,
-  getNewerSource,
-  getOwnBlockIds,
-  getRepeatedIds,
-  hasDisallowedRootProto,
-  isJsonValue,
-} from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
-import {
-  dedupeNewerFilters,
-  filterAllBlocks,
-  getAllBlocks,
-  getBlockTreeStorageProblems,
-  getPlacedPictures,
-  makeBlankParagraph,
-  mapAllBlocks,
-} from "$/models/DataPage/DataPageDocument/DataPageTree.ts";
+import { DataPageJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
+import { DataPageTree } from "$/models/DataPage/DataPageDocument/DataPageTree.ts";
 import type {
   DataPageBlock,
   DataPageCanvasBlock,
@@ -73,21 +57,23 @@ function _getRepeatedDocumentIds(options: {
   includeFilterIds: boolean;
 }): string[] {
   const { blocks, filters, fieldLinks, includeFilterIds } = options;
-  const allBlocks = getAllBlocks(blocks);
+  const allBlocks = DataPageTree.getAllBlocks(blocks);
   const repeatedFilterIds = includeFilterIds
-    ? getRepeatedIds([
-        ...getItemIds(filters),
+    ? DataPageJson.getRepeatedIds([
+        ...DataPageJson.getIdsFromItems(filters),
         ...allBlocks.flatMap((block) => {
           return block.type === "gadget" && block.ownFilters
-            ? getItemIds(block.ownFilters)
+            ? DataPageJson.getIdsFromItems(block.ownFilters)
             : [];
         }),
       ])
     : [];
   return [
-    ...getRepeatedIds(allBlocks.flatMap(getOwnBlockIds)),
+    ...DataPageJson.getRepeatedIds(
+      allBlocks.flatMap(DataPageJson.getOwnBlockIds),
+    ),
     ...repeatedFilterIds,
-    ...getRepeatedIds(getItemIds(fieldLinks)),
+    ...DataPageJson.getRepeatedIds(DataPageJson.getIdsFromItems(fieldLinks)),
   ];
 }
 
@@ -103,8 +89,8 @@ function _createDocumentSchema(options: {
   return withOmittedUndefinedKeys(
     createObject({
       version: z.literal(DATA_PAGE_VERSION),
-      header: createHeaderSchema(createObject),
-      style: createStyleSchema(createObject),
+      header: makeHeaderSchemaFromObjectFactory(createObject),
+      style: makeStyleSchemaFromObjectFactory(createObject),
       filters: z.array(FilterSchema),
       fieldLinks: z.array(FieldLinkSchema),
       blocks: z.array(PageBlockSchema).min(1),
@@ -138,7 +124,7 @@ function _lockUnreadableGadgets(
   return isGadgetReadable
     ? {
         ...document,
-        blocks: mapAllBlocks(document.blocks, (block) => {
+        blocks: DataPageTree.mapAllBlocks(document.blocks, (block) => {
           return block.type !== "gadget" || isGadgetReadable(block)
             ? block
             : { type: "unknown", raw: block as Json };
@@ -156,14 +142,17 @@ function _readNewerJson(options: {
   const { json, version, hasJsonBlocks, readOptions } = options;
   const { data } = hasJsonBlocks
     ? NewerDocumentSchema.safeParse(
-        getNewerSource({ json, version: DATA_PAGE_VERSION }),
+        DataPageJson.getNewerSourceFromJson({
+          json,
+          version: DATA_PAGE_VERSION,
+        }),
       )
     : { data: undefined };
   return {
     status: "newer",
     version,
     document: data
-      ? dedupeNewerFilters(
+      ? DataPageTree.dedupeNewerFilters(
           _lockUnreadableGadgets({ ...readOptions, document: data }),
         )
       : undefined,
@@ -177,7 +166,8 @@ function _fromJson(
   const isObject = typeof json === "object" && json !== null;
   const version = isObject && "version" in json ? json.version : undefined;
   const blocks = isObject && "blocks" in json ? json.blocks : undefined;
-  const hasJsonBlocks = blocks !== undefined && isJsonValue(blocks);
+  const hasJsonBlocks =
+    blocks !== undefined && DataPageJson.isJsonValue(blocks);
   if (typeof version === "number" && version > DATA_PAGE_VERSION) {
     return _readNewerJson({
       json: json as Record<string, unknown>,
@@ -192,7 +182,7 @@ function _fromJson(
       problems: ["blocks: must contain only JSON values"],
     };
   }
-  if (hasDisallowedRootProto(json)) {
+  if (DataPageJson.hasDisallowedRootProto(json)) {
     return { status: "invalid", problems: ["Unrecognized key: __proto__"] };
   }
   const result = DocumentSchema.safeParse(json);
@@ -210,13 +200,13 @@ function _fromJson(
 }
 
 function _getStorageProblems(document: Readonly<DataPageDocumentT>): string[] {
-  const result = _fromJson(documentToJson(document));
+  const result = _fromJson(DataPageJson.makeJsonFromDocument(document));
   if (result.status !== "ready") {
     return result.status === "invalid"
       ? result.problems
       : [`Version ${result.version} is newer`];
   }
-  return getBlockTreeStorageProblems({
+  return DataPageTree.getBlockTreeStorageProblems({
     beforeBlocks: document.blocks,
     afterBlocks: result.document.blocks,
   });
@@ -243,7 +233,7 @@ export const DataPageDocument = {
       style: { width: "standard", theme: "default", typography: "system" },
       filters: [],
       fieldLinks: [],
-      blocks: [makeBlankParagraph()],
+      blocks: [DataPageTree.makeBlankParagraph()],
     };
   },
 
@@ -255,7 +245,7 @@ export const DataPageDocument = {
   fromJson: _fromJson,
 
   /** The JSON to store for a page. Unknown blocks go back as found. */
-  toJson: documentToJson,
+  toJson: DataPageJson.makeJsonFromDocument,
 
   /**
    * Why a page would not read back the way it is now, for logs. Check it
@@ -269,7 +259,7 @@ export const DataPageDocument = {
    * areas. Each comes before what it holds.
    */
   getBlocks: (document: Readonly<DataPageDocumentT>): DataPageBlock[] => {
-    return getAllBlocks(document.blocks);
+    return DataPageTree.getAllBlocks(document.blocks);
   },
 
   /**
@@ -277,20 +267,22 @@ export const DataPageDocument = {
    * canvas items, and of blocks this version cannot read.
    */
   getIds: (document: Readonly<DataPageDocumentT>): string[] => {
-    return getAllBlocks(document.blocks).flatMap(getOwnBlockIds);
+    return DataPageTree.getAllBlocks(document.blocks).flatMap(
+      DataPageJson.getOwnBlockIds,
+    );
   },
 
   /** Every gadget on a page, wherever it sits. */
   getGadgetBlocks: (
     document: Readonly<DataPageDocumentT>,
   ): DataPageGadgetBlock[] => {
-    return getAllBlocks(document.blocks).filter((block) => {
+    return DataPageTree.getAllBlocks(document.blocks).filter((block) => {
       return block.type === "gadget";
     });
   },
 
   /** Every picture on a page: the cover, the logo, then image blocks. */
-  getPictures: getPlacedPictures,
+  getPictures: DataPageTree.getPlacedPictures,
 
   /**
    * The same page with each block replaced, for example to give gadgets
@@ -301,7 +293,10 @@ export const DataPageDocument = {
     document: Readonly<DataPageDocumentT>,
     update: (block: DataPageBlock) => DataPageBlock,
   ): DataPageDocumentT => {
-    return { ...document, blocks: mapAllBlocks(document.blocks, update) };
+    return {
+      ...document,
+      blocks: DataPageTree.mapAllBlocks(document.blocks, update),
+    };
   },
 
   /**
@@ -313,10 +308,10 @@ export const DataPageDocument = {
     document: Readonly<DataPageDocumentT>,
     isKept: (block: DataPageBlock) => boolean,
   ): DataPageDocumentT => {
-    const blocks = filterAllBlocks(document.blocks, isKept);
+    const blocks = DataPageTree.filterAllBlocks(document.blocks, isKept);
     return {
       ...document,
-      blocks: blocks.length > 0 ? blocks : [makeBlankParagraph()],
+      blocks: blocks.length > 0 ? blocks : [DataPageTree.makeBlankParagraph()],
     };
   },
 };

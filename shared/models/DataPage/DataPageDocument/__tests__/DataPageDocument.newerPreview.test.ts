@@ -74,7 +74,7 @@ describe("DataPageDocument newer preview filter collisions", () => {
     expect(v2.document.blocks).toEqual([{ type: "unknown", raw: GADGET }]);
   });
 
-  it("still omits a newer preview when structural block IDs repeat", () => {
+  it("omits a newer preview when structural block IDs repeat", () => {
     const source = _page({
       version: 2,
       blocks: [

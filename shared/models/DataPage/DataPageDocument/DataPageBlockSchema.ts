@@ -1,4 +1,12 @@
+import { prop } from "@avandar/utils";
+import { match, P } from "ts-pattern";
 import { z } from "zod";
+import {
+  DATA_PAGE_CONTAINER_MAX_WIDTHS,
+  DATA_PAGE_CONTAINER_SURFACES,
+  DATA_PAGE_GADGET_SELECT_ACTIONS,
+  DATA_PAGE_LEAF_BLOCK_TYPES,
+} from "$/models/DataPage/DataPageDocument/DataPageDocument.constants.ts";
 import {
   FilterSchema,
   hasExcessiveListDepth,
@@ -8,7 +16,7 @@ import {
   PictureSchema,
   withOmittedUndefinedKeys,
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
-import { hasBlockProto } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
+import { DataPageJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
 import type {
   DataPageBlock,
   DataPageCellBlock,
@@ -114,9 +122,7 @@ const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> =
         .array(FilterSchema)
         .refine(
           (filters) => {
-            const ids = filters.map(({ id }) => {
-              return id;
-            });
+            const ids = filters.map(prop("id"));
             return new Set(ids).size === filters.length;
           },
           { message: "Filter ids must be unique" },
@@ -124,26 +130,22 @@ const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> =
         .optional(),
       onSelect: withOmittedUndefinedKeys(
         z.strictObject({
-          action: z.enum(["none", "filter", "openDataPage"]),
+          action: z.enum(DATA_PAGE_GADGET_SELECT_ACTIONS),
           targetId: z.string().optional(),
         }),
       ).optional(),
     }),
   );
 
-const CONTAINER_BASE = {
-  ...BLOCK_BASE,
-  type: z.literal("container"),
-  title: z.string().optional(),
-  maxWidth: z.enum(["narrow", "normal", "wide"]).optional(),
-  surface: z.enum(["none", "subtle", "card", "info", "warning", "neutral"]),
-};
-
 const RAW_CELL = { id: IdSchema, blocks: z.array(z.unknown()).min(1) };
 
 const ContainerShellSchema = withOmittedUndefinedKeys(
   z.strictObject({
-    ...CONTAINER_BASE,
+    ...BLOCK_BASE,
+    type: z.literal("container"),
+    title: z.string().optional(),
+    maxWidth: z.enum(DATA_PAGE_CONTAINER_MAX_WIDTHS).optional(),
+    surface: z.enum(DATA_PAGE_CONTAINER_SURFACES),
     blocks: z.array(z.unknown()).min(1),
   }),
 );
@@ -275,12 +277,12 @@ function _hydrateBlockChildren(options: {
 }): DataPageBlock {
   const { block, place, depth } = options;
   const childDepth = depth + 1;
-  switch (block.type) {
-    case "container":
+  return match(block)
+    .with({ type: "container" }, (container) => {
       return place === "page"
         ? {
-            ...block,
-            blocks: block.blocks.map((child) => {
+            ...container,
+            blocks: container.blocks.map((child) => {
               return _readBlock({
                 value: child,
                 place: "page",
@@ -289,25 +291,29 @@ function _hydrateBlockChildren(options: {
             }),
           }
         : {
-            ...block,
+            ...container,
             blocks: _readCellBlocks({
-              blocks: block.blocks,
+              blocks: container.blocks,
               depth: childDepth,
             }),
           };
-    case "row":
+    })
+    .with({ type: "row" }, (row) => {
       return {
-        ...block,
-        columns: _hydrateCells({ cells: block.columns, depth: childDepth }),
+        ...row,
+        columns: _hydrateCells({ cells: row.columns, depth: childDepth }),
       };
-    case "canvas":
+    })
+    .with({ type: "canvas" }, (canvas) => {
       return {
-        ...block,
-        items: _hydrateCells({ cells: block.items, depth: childDepth }),
+        ...canvas,
+        items: _hydrateCells({ cells: canvas.items, depth: childDepth }),
       };
-    default:
-      return block;
-  }
+    })
+    .with({ type: P.union(...DATA_PAGE_LEAF_BLOCK_TYPES) }, (leaf) => {
+      return leaf;
+    })
+    .exhaustive();
 }
 
 function _readBlock(options: {
@@ -318,6 +324,7 @@ function _readBlock(options: {
   const { value, place, depth } = options;
   const unknownBlock: DataPageUnknownBlock = {
     type: "unknown",
+    // Boundary JSON validation guarantees unknown blocks carry Json values.
     raw: value as Json,
   };
   if (depth > MAX_BLOCK_DEPTH) {
@@ -329,7 +336,7 @@ function _readBlock(options: {
     return unknownBlock;
   }
   if (
-    hasBlockProto(value) ||
+    DataPageJson.hasBlockProto(value) ||
     (blockType === "list" && hasExcessiveListDepth(value))
   ) {
     return unknownBlock;
@@ -370,7 +377,7 @@ export function getStoredBlockProblems(value: unknown): string[] {
   if (!schema) {
     return [`No block of type ${String(blockType)}`];
   }
-  if (hasBlockProto(value)) {
+  if (DataPageJson.hasBlockProto(value)) {
     return ["Unrecognized key: __proto__"];
   }
   if (blockType === "list" && hasExcessiveListDepth(value)) {

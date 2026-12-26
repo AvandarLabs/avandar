@@ -1,3 +1,4 @@
+import { DATA_PAGE_MARK_TYPES } from "$/models/DataPage/DataPageDocument/DataPageDocument.constants.ts";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import type { Chooser } from "$/models/DataPage/DataPageDocument/fixtures/createChooser.ts";
 import type { Json } from "$/types/database.types.ts";
@@ -11,7 +12,6 @@ const TEXTS = [
   "x < y & z",
   "1. ",
 ];
-const MARK_TYPES = ["bold", "italic", "underline", "strike", "code"] as const;
 
 /** Sometimes a value, sometimes a field left out altogether. */
 export function maybe<TFields extends object>(
@@ -29,7 +29,7 @@ function _makeInlines(choose: Chooser): DataPageDocument.Inline[] {
       if (choose.chance(0.15)) {
         return { type: "hardBreak" };
       }
-      const formatting = MARK_TYPES.filter(() => {
+      const formatting = DATA_PAGE_MARK_TYPES.filter(() => {
         return choose.chance(0.2);
       }).map((type): DataPageDocument.Mark => {
         return { type };
@@ -133,16 +133,6 @@ export function makeRandomTextBlock(
   ])();
 }
 
-/** Any settings a gadget might store, including the awkward ones. */
-function _makeSettings(choose: Chooser): Json {
-  return choose.oneOf<Json>([
-    null,
-    {},
-    { sql: "select 1", Snake_Case: null, nested: [{ deep: [1, "2", true] }] },
-    ["a", 0.5, -3],
-  ]);
-}
-
 /** A dataset column or a case field. */
 export function makeRandomFieldTarget(
   choose: Chooser,
@@ -187,6 +177,16 @@ export function makeRandomFilter(choose: Chooser): DataPageDocument.Filter {
       return { ...base, mode: "date_range", ...start };
     },
   ])();
+}
+
+/** Any settings a gadget might store, including the awkward ones. */
+function _makeSettings(choose: Chooser): Json {
+  return choose.oneOf<Json>([
+    null,
+    {},
+    { sql: "select 1", Snake_Case: null, nested: [{ deep: [1, "2", true] }] },
+    ["a", 0.5, -3],
+  ]);
 }
 
 /** A gadget with any mix of its optional fields. */

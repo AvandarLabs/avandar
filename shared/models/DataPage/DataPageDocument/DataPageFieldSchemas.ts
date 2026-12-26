@@ -1,8 +1,14 @@
+import { prop } from "@avandar/utils";
 import { z } from "zod";
+import {
+  DATA_PAGE_MARK_TYPES,
+  DATA_PAGE_STYLE_THEMES,
+  DATA_PAGE_STYLE_TYPOGRAPHIES,
+  DATA_PAGE_STYLE_WIDTHS,
+} from "$/models/DataPage/DataPageDocument/DataPageDocument.constants.ts";
 import { isSafeLinkHref } from "$/models/RichTextDocument/RichTextDocument.ts";
 import type {
   DataPageFieldLink,
-  DataPageFieldTarget,
   DataPageFilter,
   DataPageHeader,
   DataPageInline,
@@ -13,7 +19,7 @@ import type {
 } from "$/models/DataPage/DataPageDocument/DataPageDocument.types.ts";
 
 /** Whether a value is a plain object literal or null-prototype record. */
-export function isPlainObject(value: object): boolean {
+export function isPlainObject(value: object): value is Record<string, unknown> {
   const prototype = Object.getPrototypeOf(value);
   return (
     prototype === null ||
@@ -32,18 +38,17 @@ function _omitUndefinedOwnKeys(value: unknown): unknown {
   ) {
     return value;
   }
-  const record = value as Record<string, unknown>;
-  const keys = Object.keys(record);
+  const keys = Object.keys(value);
   if (
     !keys.some((key) => {
-      return record[key] === undefined;
+      return value[key] === undefined;
     })
   ) {
     return value;
   }
   const clean: Record<string, unknown> = {};
   keys.forEach((key) => {
-    const field = record[key];
+    const field = value[key];
     if (field !== undefined) {
       Object.defineProperty(clean, key, {
         value: field,
@@ -69,7 +74,7 @@ export const IdSchema: z.ZodType<string> = z.string().min(1);
 const MarkSchema: z.ZodType<DataPageMark> = withOmittedUndefinedKeys(
   z.discriminatedUnion("type", [
     z.strictObject({
-      type: z.enum(["bold", "italic", "underline", "strike", "code"]),
+      type: z.enum(DATA_PAGE_MARK_TYPES),
     }),
     z.strictObject({
       type: z.literal("link"),
@@ -86,9 +91,7 @@ const MarksSchema = z
   .min(1)
   .refine(
     (marks) => {
-      const types = marks.map(({ type }) => {
-        return type;
-      });
+      const types = marks.map(prop("type"));
       return new Set(types).size === types.length;
     },
     { message: "The same formatting is on this text twice" },
@@ -154,7 +157,7 @@ export function hasExcessiveListDepth(value: unknown): boolean {
     if (typeof node !== "object" || node === null || !("items" in node)) {
       continue;
     }
-    const { items } = node as { items: unknown };
+    const { items } = node;
     if (!Array.isArray(items)) {
       continue;
     }
@@ -188,21 +191,17 @@ const CASE_FIELD = { caseTypeId: IdSchema, fieldId: IdSchema };
 
 type ObjectFactory = typeof z.object | typeof z.strictObject;
 
-function _createFieldTargetSchema(
-  createObject: ObjectFactory,
-): z.ZodType<DataPageFieldTarget> {
-  return withOmittedUndefinedKeys(
-    z.union([createObject(DATASET_FIELD), createObject(CASE_FIELD)]),
-  );
-}
-
 function _createFilterSchema(
   createObject: ObjectFactory,
 ): z.ZodType<DataPageFilter> {
   const base = {
     id: IdSchema,
     label: z.string(),
-    targets: z.array(_createFieldTargetSchema(createObject)),
+    targets: z.array(
+      withOmittedUndefinedKeys(
+        z.union([createObject(DATASET_FIELD), createObject(CASE_FIELD)]),
+      ),
+    ),
     keepOutOfLinks: z.literal(true).optional(),
   };
   return withOmittedUndefinedKeys(
@@ -256,8 +255,8 @@ export const FieldLinkSchema = _createFieldLinkSchema(z.strictObject);
 /** A field link read from a newer page, with unknown fields removed. */
 export const NewerFieldLinkSchema = _createFieldLinkSchema(z.object);
 
-/** Builds the page header schema using the given object factory. */
-export function createHeaderSchema(
+/** Builds the page header schema from an object schema factory. */
+export function makeHeaderSchemaFromObjectFactory(
   createObject: ObjectFactory,
 ): z.ZodType<DataPageHeader> {
   const headerPicture = withOmittedUndefinedKeys(
@@ -279,22 +278,15 @@ export function createHeaderSchema(
   );
 }
 
-/** Builds the page style schema using the given object factory. */
-export function createStyleSchema(
+/** Builds the page style schema from an object schema factory. */
+export function makeStyleSchemaFromObjectFactory(
   createObject: ObjectFactory,
 ): z.ZodType<DataPageStyle> {
   return withOmittedUndefinedKeys(
     createObject({
-      width: z.enum(["narrow", "standard", "full"]),
-      theme: z.enum([
-        "default",
-        "ocean",
-        "forest",
-        "rose",
-        "amber",
-        "graphite",
-      ]),
-      typography: z.enum(["system", "serif", "mono"]),
+      width: z.enum(DATA_PAGE_STYLE_WIDTHS),
+      theme: z.enum(DATA_PAGE_STYLE_THEMES),
+      typography: z.enum(DATA_PAGE_STYLE_TYPOGRAPHIES),
     }),
   );
 }

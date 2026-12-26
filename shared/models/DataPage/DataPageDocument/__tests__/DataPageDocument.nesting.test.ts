@@ -124,7 +124,7 @@ describe("DataPageDocument deep nesting and JSON boundaries", () => {
     expect(DataPageDocument.fromJson(deepMetadata).status).toBe("invalid");
   });
 
-  it("still rejects cyclic and sparse block inputs after iterative checking", () => {
+  it("rejects cyclic and sparse block inputs while accepting shared object references", () => {
     const cyclic: Record<string, unknown> = { type: "future" };
     cyclic.self = cyclic;
     expect(DataPageDocument.fromJson(_page({ blocks: [cyclic] })).status).toBe(
