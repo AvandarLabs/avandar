@@ -1,12 +1,12 @@
 import { getIsOnline } from "@avandar/browser-utils";
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 import { SessionExpiredError } from "$/ServerApiClient";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
 import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
+import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -15,9 +15,13 @@ const SCHEMA_MISMATCH_ERROR_CODES = new Set(["PGRST204", "42703", "22P02"]);
 
 function _onCacheError(error: unknown): void {
   AppUpdateWait.reportError(error);
-  const schemaMismatch = error instanceof z.ZodError ||
-    (typeof error === "object" && error !== null && "code" in error &&
-      typeof error.code === "string" && SCHEMA_MISMATCH_ERROR_CODES.has(error.code));
+  const schemaMismatch =
+    error instanceof z.ZodError ||
+    (typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      typeof error.code === "string" &&
+      SCHEMA_MISMATCH_ERROR_CODES.has(error.code));
   if (!isAppUpdatingError(error) && schemaMismatch) {
     void AppUpdateWait.checkForUpdate();
   }

@@ -1,6 +1,6 @@
 import { isIpcBridgeAvailable } from "$/platform/ipc/client.ts";
-import { isElectrobunPage } from "$/platform/isElectrobunPage/isElectrobunPage.ts";
 import { isDesktop } from "$/platform/isDesktop.ts";
+import { isElectrobunPage } from "$/platform/isElectrobunPage/isElectrobunPage.ts";
 import type { Platform } from "$/platform/types/Platform.types.ts";
 
 const POLL_INTERVAL_MS = 25;

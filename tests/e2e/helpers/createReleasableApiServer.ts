@@ -65,8 +65,17 @@ function _pipeUpstreamAnswer(
 }
 
 function _forwardApiRequest(options: Readonly<ForwardApiRequestOptions>): void {
-  const { request, response, target, upstreamAgent, upstreamProtocol, isRenamed } = options;
-  const forwarded = (upstreamProtocol === "https:" ? https.request : http.request)(
+  const {
+    request,
+    response,
+    target,
+    upstreamAgent,
+    upstreamProtocol,
+    isRenamed,
+  } = options;
+  const forwarded = (
+    upstreamProtocol === "https:" ? https.request : http.request
+  )(
     target,
     {
       agent: upstreamAgent,
@@ -93,6 +102,14 @@ function _forwardApiRequest(options: Readonly<ForwardApiRequestOptions>): void {
   request.pipe(forwarded);
 }
 
+function _writeMissingTableResponse(response: http.ServerResponse): void {
+  response.writeHead(404, {
+    ...CORS_HEADERS,
+    "content-type": "application/json; charset=utf-8",
+  });
+  response.end(MISSING_TABLE_ANSWER);
+}
+
 function _createApiServer(
   options: Readonly<{
     getMainTable: () => MainTable;
@@ -101,7 +118,8 @@ function _createApiServer(
     upstreamProtocol: string;
   }>,
 ): http.Server {
-  const { getMainTable, upstreamAgent, upstreamOrigin, upstreamProtocol } = options;
+  const { getMainTable, upstreamAgent, upstreamOrigin, upstreamProtocol } =
+    options;
   return http.createServer((request, response) => {
     const target = new URL(request.url ?? "/", upstreamOrigin);
     if (target.origin !== upstreamOrigin) {
@@ -119,11 +137,7 @@ function _createApiServer(
       mainTable === "missing" &&
       request.method !== "OPTIONS"
     ) {
-      response.writeHead(404, {
-        ...CORS_HEADERS,
-        "content-type": "application/json; charset=utf-8",
-      });
-      response.end(MISSING_TABLE_ANSWER);
+      _writeMissingTableResponse(response);
       return;
     }
     const isRenamed =
@@ -139,18 +153,36 @@ function _createApiServer(
   });
 }
 
-
 /** Creates a loopback-only proxy for a releasable app test server. */
-export function createReleasableApiServer(options: Readonly<{ upstreamUrl: string; getMainTable: () => MainTable }>): { server: http.Server; close: () => Promise<void> } {
+export function createReleasableApiServer(
+  options: Readonly<{ upstreamUrl: string; getMainTable: () => MainTable }>,
+): { server: http.Server; close: () => Promise<void> } {
   const upstream = URL.parse(options.upstreamUrl);
-  if (upstream === null || !["http:", "https:"].includes(upstream.protocol) || !["127.0.0.1", "localhost", "[::1]"].includes(upstream.hostname)) {
+  if (
+    upstream === null ||
+    !["http:", "https:"].includes(upstream.protocol) ||
+    !["127.0.0.1", "localhost", "[::1]"].includes(upstream.hostname)
+  ) {
     throw new Error("Expected an HTTP or HTTPS loopback upstream");
   }
-  const upstreamAgent = upstream.protocol === "https:" ? new https.Agent() : new http.Agent();
-  const server = _createApiServer({ getMainTable: options.getMainTable, upstreamAgent, upstreamOrigin: upstream.origin, upstreamProtocol: upstream.protocol });
-  return { server, close: () => new Promise((resolve) => {
-    upstreamAgent.destroy();
-    server.close(() => { resolve(); });
-    server.closeAllConnections();
-  }) };
+  const upstreamAgent =
+    upstream.protocol === "https:" ? new https.Agent() : new http.Agent();
+  const server = _createApiServer({
+    getMainTable: options.getMainTable,
+    upstreamAgent,
+    upstreamOrigin: upstream.origin,
+    upstreamProtocol: upstream.protocol,
+  });
+  return {
+    server,
+    close: () => {
+      return new Promise((resolve) => {
+        upstreamAgent.destroy();
+        server.close(() => {
+          resolve();
+        });
+        server.closeAllConnections();
+      });
+    },
+  };
 }

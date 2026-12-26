@@ -1,11 +1,13 @@
-import { readSavedWait, saveTryCount, SAVED_WAIT_KEY } from "@/lib/offline/AppUpdateWait/savedWait";
 import { isAppReachable } from "@/lib/offline/AppUpdateWait/isAppReachable";
 import { probeMainTable } from "@/lib/offline/AppUpdateWait/probeMainTable";
-import { isAppUpdateWaitEnabled } from "@/lib/offline/isAppUpdateWaitEnabled/isAppUpdateWaitEnabled";
-import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy";
 import {
-  isAppUpdatingError,
-} from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
+  readSavedWait,
+  saveTryCount,
+  SAVED_WAIT_KEY,
+} from "@/lib/offline/AppUpdateWait/savedWait";
+import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy";
+import { isAppUpdateWaitEnabled } from "@/lib/offline/isAppUpdateWaitEnabled/isAppUpdateWaitEnabled";
+import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 
 /**
@@ -21,7 +23,6 @@ const TRY_INTERVAL_MS = 60_000;
 const CLEANUP_WAIT_TIMEOUT_MS = 10_000;
 const MAX_TRY_COUNT = 30;
 const HELD_TRY_COUNT = 10;
-
 
 let status: AppUpdateWaitStatus = "idle";
 let nextTryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -78,7 +79,6 @@ function _isAutomaticReloadHeld(): boolean {
   }
   return true;
 }
-
 
 async function _waitForCleanup(): Promise<boolean> {
   const controller = new AbortController();
@@ -211,8 +211,11 @@ function _stopResumeTracking(): void {
 }
 
 function _flushRunOnceOverIfReady(): void {
-  if (status !== "idle" || !runOnceOverWindowElapsed ||
-      (resumeState !== "unstarted" && resumeState !== "confirmed")) {
+  if (
+    status !== "idle" ||
+    !runOnceOverWindowElapsed ||
+    (resumeState !== "unstarted" && resumeState !== "confirmed")
+  ) {
     return;
   }
   try {
@@ -224,19 +227,21 @@ function _flushRunOnceOverIfReady(): void {
   resumeState = "unstarted";
   const callbacks = [...runOnceOverCallbacks];
   runOnceOverCallbacks.clear();
-  callbacks.forEach((callback) => { callback(); });
+  callbacks.forEach((callback) => {
+    callback();
+  });
 }
 
 function _onResumeOnline(): void {
-  void _runResumedProbe({ countMinute: false });
+  void _runResumedProbe(false);
 }
 
-async function _runResumedProbe(options: Readonly<{ countMinute: boolean }>): Promise<void> {
+async function _runResumedProbe(countMinute: boolean): Promise<void> {
   if (status !== "idle" || !isAppUpdateWaitEnabled() || resumeCheckInProgress) {
     return;
   }
   resumeCheckInProgress = true;
-  if (options.countMinute) {
+  if (countMinute) {
     activeTryCount = (activeTryCount ?? readSavedWait()?.tryCount ?? 0) + 1;
     saveTryCount(activeTryCount);
   }
@@ -268,14 +273,18 @@ async function _runResumedProbe(options: Readonly<{ countMinute: boolean }>): Pr
     clearTimeout(resumeRetryTimer);
     if ((activeTryCount ?? 0) < MAX_TRY_COUNT) {
       resumeRetryTimer = setTimeout(() => {
-        void _runResumedProbe({ countMinute: true });
+        void _runResumedProbe(true);
       }, TRY_INTERVAL_MS);
     }
   }
 }
 
 function _resume(): void {
-  if (!isAppUpdateWaitEnabled() || status !== "idle" || resumeState !== "unstarted") {
+  if (
+    !isAppUpdateWaitEnabled() ||
+    status !== "idle" ||
+    resumeState !== "unstarted"
+  ) {
     return;
   }
   const savedWait = readSavedWait();
@@ -284,7 +293,7 @@ function _resume(): void {
   }
   activeTryCount = savedWait.tryCount;
   resumeState = "checking";
-  void _runResumedProbe({ countMinute: false });
+  void _runResumedProbe(false);
 }
 
 function _tryAgain(): void {

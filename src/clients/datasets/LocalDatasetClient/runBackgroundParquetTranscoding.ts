@@ -1,10 +1,10 @@
-import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import { makeMap } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import {
   notifyError,
   notifySuccess,

@@ -179,15 +179,34 @@ describe("AppUpdateWait held state and recovery", () => {
     },
   );
 
+  function _dispatchBeforeUnload(): boolean {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  async function _trackPendingUpload(): Promise<() => Promise<void>> {
+    const { UploadsInProgress } =
+      await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
+    let finish = () => {};
+    const upload = UploadsInProgress.track(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    return async () => {
+      finish();
+      await upload;
+    };
+  }
+
   it("starts a new count after a manual retry is held on the page", async () => {
     const guard = (event: Event) => {
       event.preventDefault();
     };
     window.addEventListener("beforeunload", guard);
     reloadMock.mockImplementation(() => {
-      const event = new Event("beforeunload", { cancelable: true });
-      window.dispatchEvent(event);
-      expect(event.defaultPrevented).toBe(true);
+      expect(_dispatchBeforeUnload()).toBe(true);
     });
     AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
     await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 9 * MINUTE_MS);
@@ -233,25 +252,13 @@ describe("AppUpdateWait held state and recovery", () => {
   });
 
   it("keeps manual upload confirmation until a deferred unload", async () => {
-    const { UploadsInProgress } =
-      await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
-    let finishUpload = () => {};
-    const upload = UploadsInProgress.track(
-      new Promise<void>((resolve) => {
-        finishUpload = resolve;
-      }),
-    );
+    const finishUpload = await _trackPendingUpload();
     AppUpdateWait.tryAgain();
     await vi.advanceTimersByTimeAsync(0);
     expect(reloadMock).toHaveBeenCalledTimes(1);
-    const event = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(true);
-    const later = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(later);
-    expect(later.defaultPrevented).toBe(false);
-    finishUpload();
-    await upload;
+    expect(_dispatchBeforeUnload()).toBe(true);
+    expect(_dispatchBeforeUnload()).toBe(false);
+    await finishUpload();
   });
 
   it("keeps counting in a live tab after a long suspension", async () => {
@@ -266,23 +273,13 @@ describe("AppUpdateWait held state and recovery", () => {
   });
 
   it("does not consume a deferred confirmation during a synthetic work probe", async () => {
-    const { UploadsInProgress } =
-      await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
     AppUpdateWait.tryAgain();
     await vi.advanceTimersByTimeAsync(0);
     fetchMock.mockResolvedValue({ ok: false });
     await vi.advanceTimersByTimeAsync(MINUTE_MS);
-    let finishUpload = () => {};
-    const upload = UploadsInProgress.track(
-      new Promise<void>((resolve) => {
-        finishUpload = resolve;
-      }),
-    );
-    const event = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(true);
-    finishUpload();
-    await upload;
+    const finishUpload = await _trackPendingUpload();
+    expect(_dispatchBeforeUnload()).toBe(true);
+    await finishUpload();
   });
 
   it("starts a fresh count on a newly loaded page after the saved marker expires", async () => {
@@ -300,61 +297,51 @@ describe("AppUpdateWait held state and recovery", () => {
     ).toBe(1);
   });
 
-  it("never deletes precaches when a timed-out unregister resolves after going offline", async () => {
-    let finishStalled = () => {};
+  function _stallNextUnregister(): () => void {
+    let finish = () => {};
     unregisterMock.mockImplementationOnce(() => {
       return new Promise((resolve) => {
-        finishStalled = () => {
-          return resolve(true);
+        finish = () => {
+          resolve(true);
         };
       });
     });
-
+    return () => {
+      finish();
+    };
+  }
+  it("never deletes precaches when a timed-out unregister resolves after going offline", async () => {
+    const finishStalled = _stallNextUnregister();
     AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
     await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 10 * SECOND_MS);
     fetchMock.mockRejectedValue(new TypeError("offline"));
     finishStalled();
     await vi.advanceTimersByTimeAsync(0);
-
     expect(deleteCacheMock).not.toHaveBeenCalled();
     expect(reloadMock).not.toHaveBeenCalled();
   });
-
   it("retires a stalled cleanup so the next reachable automatic attempt succeeds once", async () => {
-    let finishStalled = () => {};
-    unregisterMock.mockImplementationOnce(() => {
-      return new Promise((resolve) => {
-        finishStalled = () => {
-          return resolve(true);
-        };
-      });
-    });
-
+    const finishStalled = _stallNextUnregister();
     AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
     await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 10 * SECOND_MS);
     expect(reloadMock).not.toHaveBeenCalled();
-
     await vi.advanceTimersByTimeAsync(50 * SECOND_MS);
     expect(unregisterMock).toHaveBeenCalledTimes(2);
     expect(deleteCacheMock).toHaveBeenCalledTimes(1);
     expect(reloadMock).toHaveBeenCalledTimes(1);
-
     finishStalled();
     await vi.advanceTimersByTimeAsync(0);
     expect(deleteCacheMock).toHaveBeenCalledTimes(1);
     expect(reloadMock).toHaveBeenCalledTimes(1);
   });
-
   it("reloads best-effort on manual Try again after a hung cleanup only when still reachable", async () => {
     unregisterMock.mockImplementation(() => {
       return new Promise(() => {});
     });
-
     AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
     await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 30 * MINUTE_MS);
     expect(AppUpdateWait.getStatus()).toBe("stopped");
     expect(reloadMock).not.toHaveBeenCalled();
-
     // Unreachable after timeout: must not reload.
     fetchMock
       .mockResolvedValueOnce({ ok: true })
@@ -362,7 +349,6 @@ describe("AppUpdateWait held state and recovery", () => {
     AppUpdateWait.tryAgain();
     await vi.advanceTimersByTimeAsync(10 * SECOND_MS);
     expect(reloadMock).not.toHaveBeenCalled();
-
     // Reachable before and after timeout: reloads once.
     fetchMock.mockResolvedValue({ ok: true });
     AppUpdateWait.tryAgain();
@@ -390,32 +376,20 @@ describe("AppUpdateWait held state and recovery", () => {
           });
         });
       }
-      const { UploadsInProgress } =
-        await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
-      let finishUpload = () => {};
-      const upload = UploadsInProgress.track(
-        new Promise<void>((resolve) => {
-          finishUpload = resolve;
-        }),
-      );
+      const finishUpload = await _trackPendingUpload();
       const otherGuard = (event: Event) => {
         event.preventDefault();
       };
       window.addEventListener("beforeunload", otherGuard);
       AppUpdateWait.tryAgain();
       await vi.advanceTimersByTimeAsync(0);
-      const earlier = new Event("beforeunload", { cancelable: true });
-      window.dispatchEvent(earlier);
-      expect(earlier.defaultPrevented).toBe(true);
+      expect(_dispatchBeforeUnload()).toBe(true);
       window.removeEventListener("beforeunload", otherGuard);
       finishStage();
       await vi.advanceTimersByTimeAsync(0);
       expect(reloadMock).toHaveBeenCalledTimes(1);
-      const retry = new Event("beforeunload", { cancelable: true });
-      window.dispatchEvent(retry);
-      expect(retry.defaultPrevented).toBe(true);
-      finishUpload();
-      await upload;
+      expect(_dispatchBeforeUnload()).toBe(true);
+      await finishUpload();
     },
   );
 });

@@ -1,4 +1,3 @@
-import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useDebouncedCallback } from "@mantine/hooks";
@@ -8,6 +7,7 @@ import { MapSaveConflictError } from "@/clients/maps/AvaMapClient/MapSaveConflic
 import { MapSavePermissionError } from "@/clients/maps/AvaMapClient/MapSavePermissionError";
 import { MapSaveValidationError } from "@/clients/maps/AvaMapClient/MapSaveValidationError";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import { Logger } from "@/utils/Logger";
 import { notifyError } from "@/utils/notifications/notify";
 import { useWarnBeforeUnloadingUnsavedMap } from "@/views/GisApp/useAvaMapEditor/useWarnBeforeUnloadingUnsavedMap";
@@ -270,12 +270,14 @@ function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
       return;
     }
     queue.isSaveRunning = true;
-    void UploadsInProgress.track(_drainSaveQueue({
-      avaMapId: avaMap.id,
-      pendingRef,
-      saveQueueRef,
-      setSaveStatus,
-    }));
+    void UploadsInProgress.track(
+      _drainSaveQueue({
+        avaMapId: avaMap.id,
+        pendingRef,
+        saveQueueRef,
+        setSaveStatus,
+      }),
+    );
   }, [avaMap.id]);
   const scheduleSave = useDebouncedCallback(runSave, AUTOSAVE_DELAY_MS);
   const markEdited = useCallback(() => {

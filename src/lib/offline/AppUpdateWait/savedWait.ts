@@ -16,7 +16,7 @@ const TRY_INTERVAL_MS = 60_000;
  */
 const SAVED_WAIT_MAX_AGE_MS = 3 * TRY_INTERVAL_MS;
 
-
+/** Reads the current tab's saved wait count if it has not expired. */
 export function readSavedWait(): SavedWait | undefined {
   try {
     const savedText = sessionStorage.getItem(SAVED_WAIT_KEY);
@@ -42,4 +42,3 @@ export function saveTryCount(tryCount: number): boolean {
     return false;
   }
 }
-

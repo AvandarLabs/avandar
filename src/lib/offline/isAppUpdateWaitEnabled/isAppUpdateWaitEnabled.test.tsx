@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isAppUpdateWaitEnabled } from "@/lib/offline/isAppUpdateWaitEnabled/isAppUpdateWaitEnabled";
 
 describe("isAppUpdateWaitEnabled", () => {
-  beforeEach(() => { vi.stubEnv("DEV", false); });
+  beforeEach(() => {
+    vi.stubEnv("DEV", false);
+  });
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();

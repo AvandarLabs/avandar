@@ -1,4 +1,3 @@
-import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import { omit } from "@avandar/utils";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
@@ -8,6 +7,7 @@ import {
   fullDeleteDashboard,
   unpublishDashboard,
 } from "@/clients/dashboards/DashboardClient/unpublishDashboard";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
@@ -108,22 +108,30 @@ function _withUpdateErrorReporting<Args extends readonly unknown[], Result>(
   };
 }
 
+const DashboardCrudClientWithUpdateReporting: typeof DashboardCrudClient = {
+  ...DashboardCrudClient,
+  getById: _withUpdateErrorReporting(DashboardCrudClient.getById),
+  getCount: _withUpdateErrorReporting(DashboardCrudClient.getCount),
+  getPage: _withUpdateErrorReporting(DashboardCrudClient.getPage),
+  getAll: _withUpdateErrorReporting(DashboardCrudClient.getAll),
+  getOne: _withUpdateErrorReporting(DashboardCrudClient.getOne),
+  insert: _withUpdateErrorReporting(DashboardCrudClient.insert),
+  bulkInsert: _withUpdateErrorReporting(DashboardCrudClient.bulkInsert),
+  update: _withUpdateErrorReporting(DashboardCrudClient.update),
+  publishDashboard: _withUpdateErrorReporting(
+    DashboardCrudClient.publishDashboard,
+  ),
+  unpublishDashboard: _withUpdateErrorReporting(
+    DashboardCrudClient.unpublishDashboard,
+  ),
+  validateDashboardSlug: _withUpdateErrorReporting(
+    DashboardCrudClient.validateDashboardSlug,
+  ),
+  fullDelete: _withUpdateErrorReporting(DashboardCrudClient.fullDelete),
+};
+
 const DashboardClientWithRawDelete = createUsableServiceClient(
-  {
-    ...DashboardCrudClient,
-    getById: _withUpdateErrorReporting(DashboardCrudClient.getById),
-    getCount: _withUpdateErrorReporting(DashboardCrudClient.getCount),
-    getPage: _withUpdateErrorReporting(DashboardCrudClient.getPage),
-    getAll: _withUpdateErrorReporting(DashboardCrudClient.getAll),
-    getOne: _withUpdateErrorReporting(DashboardCrudClient.getOne),
-    insert: _withUpdateErrorReporting(DashboardCrudClient.insert),
-    bulkInsert: _withUpdateErrorReporting(DashboardCrudClient.bulkInsert),
-    update: _withUpdateErrorReporting(DashboardCrudClient.update),
-    publishDashboard: _withUpdateErrorReporting(DashboardCrudClient.publishDashboard),
-    unpublishDashboard: _withUpdateErrorReporting(DashboardCrudClient.unpublishDashboard),
-    validateDashboardSlug: _withUpdateErrorReporting(DashboardCrudClient.validateDashboardSlug),
-    fullDelete: _withUpdateErrorReporting(DashboardCrudClient.fullDelete),
-  },
+  DashboardCrudClientWithUpdateReporting,
   {
     mutationFns: [
       "publishDashboard",

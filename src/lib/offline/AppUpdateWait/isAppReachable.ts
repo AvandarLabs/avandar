@@ -32,4 +32,3 @@ export async function isAppReachable(): Promise<boolean> {
     clearTimeout(timeout);
   }
 }
-

@@ -269,8 +269,10 @@ describe("runBackgroundParquetTranscoding toasts", () => {
   it("tracks active conversions in UploadsInProgress until they resolve or reject", async () => {
     const { UploadsInProgress } =
       await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
-    let finishLoad: (result: { parquetData: Blob; columns: [] }) => void =
-      () => {};
+    let finishLoad: (result: {
+      parquetData: Blob;
+      columns: [];
+    }) => void = () => {};
     mocks.loadCsv.mockImplementationOnce(() => {
       return new Promise((resolve) => {
         finishLoad = resolve;
@@ -279,7 +281,9 @@ describe("runBackgroundParquetTranscoding toasts", () => {
 
     const firstRun = _runWithDisplayName("Large CSV");
     expect(UploadsInProgress.hasAny()).toBe(true);
-    await vi.waitFor(() => { expect(mocks.loadCsv).toHaveBeenCalled(); });
+    await vi.waitFor(() => {
+      expect(mocks.loadCsv).toHaveBeenCalled();
+    });
     finishLoad({ parquetData: new Blob(["parquet"]), columns: [] });
     await firstRun;
     expect(UploadsInProgress.hasAny()).toBe(false);
@@ -293,10 +297,11 @@ describe("runBackgroundParquetTranscoding toasts", () => {
 
     const secondRun = _runWithDisplayName("Broken CSV");
     expect(UploadsInProgress.hasAny()).toBe(true);
-    await vi.waitFor(() => { expect(mocks.loadCsv).toHaveBeenCalledTimes(2); });
+    await vi.waitFor(() => {
+      expect(mocks.loadCsv).toHaveBeenCalledTimes(2);
+    });
     failLoad(new Error("parse error"));
     await expect(secondRun).rejects.toThrow("parse error");
     expect(UploadsInProgress.hasAny()).toBe(false);
   });
-
 });

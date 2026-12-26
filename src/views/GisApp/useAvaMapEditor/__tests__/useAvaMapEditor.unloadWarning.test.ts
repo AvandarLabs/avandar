@@ -278,5 +278,4 @@ describe("useAvaMapEditor unload warning", () => {
 
     expect(_isPageUnloadBlocked()).toBe(false);
   });
-
 });

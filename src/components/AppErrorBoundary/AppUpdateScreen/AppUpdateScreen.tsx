@@ -1,12 +1,20 @@
 import { noop } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Button, Center, Modal, Stack, Text } from "@mantine/core";
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { APP_UPDATE_Z_INDEX } from "@/config/Theme";
 import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 
 function _AppUpdateStatusBody(
-  props: Readonly<{ status: "waiting" | "held" | "stopped"; onTryAgain: () => void }>,
+  props: Readonly<{
+    status: "waiting" | "held" | "stopped";
+    onTryAgain: () => void;
+  }>,
 ): React.ReactNode {
   const { status, onTryAgain } = props;
   return (
@@ -39,20 +47,63 @@ function _AppUpdateStatusBody(
 }
 
 function _markBackgroundInert(dialog: HTMLElement): () => void {
-  const portal = Array.from(document.body.children).find((child) => child.contains(dialog));
-  const changed = Array.from(document.body.children).filter((child): child is HTMLElement => {
-    return child instanceof HTMLElement && child !== portal && !child.inert;
+  const portal = Array.from(document.body.children).find((child) => {
+    return child.contains(dialog);
   });
-  changed.forEach((child) => { child.inert = true; });
-  return () => { changed.forEach((child) => { child.inert = false; }); };
+  const changed = Array.from(document.body.children).filter(
+    (child): child is HTMLElement => {
+      return child instanceof HTMLElement && child !== portal && !child.inert;
+    },
+  );
+  changed.forEach((child) => {
+    child.inert = true;
+  });
+  return () => {
+    changed.forEach((child) => {
+      child.inert = false;
+    });
+  };
 }
 
 function _suppressDocumentHotkeys(): () => void {
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Tab") { event.stopPropagation(); }
+    if (event.key !== "Tab") {
+      event.stopPropagation();
+    }
   };
   document.body.addEventListener("keydown", onKeyDown);
-  return () => { document.body.removeEventListener("keydown", onKeyDown); };
+  return () => {
+    document.body.removeEventListener("keydown", onKeyDown);
+  };
+}
+
+function useAppUpdateDialogIsolation(
+  options: Readonly<{
+    dialogNode: HTMLElement | null;
+    status: ReturnType<typeof AppUpdateWait.getStatus>;
+  }>,
+): void {
+  const { dialogNode, status } = options;
+  useLayoutEffect(() => {
+    if (
+      dialogNode !== null &&
+      status !== "idle" &&
+      !dialogNode.contains(document.activeElement)
+    ) {
+      dialogNode.focus({ preventScroll: true });
+    }
+  }, [dialogNode, status]);
+  useLayoutEffect(() => {
+    if (dialogNode === null) {
+      return;
+    }
+    const restore = _markBackgroundInert(dialogNode);
+    const unsuppress = _suppressDocumentHotkeys();
+    return () => {
+      restore();
+      unsuppress();
+    };
+  }, [dialogNode]);
 }
 
 /**
@@ -68,17 +119,7 @@ export function AppUpdateScreen(): React.ReactNode {
   useEffect(function resumeEarlierWait() {
     AppUpdateWait.resume();
   }, []);
-  useLayoutEffect(() => {
-    if (dialogNode !== null && status !== "idle" && !dialogNode.contains(document.activeElement)) {
-      dialogNode.focus({ preventScroll: true });
-    }
-  }, [dialogNode, status]);
-  useLayoutEffect(() => {
-    if (dialogNode === null) { return; }
-    const restore = _markBackgroundInert(dialogNode);
-    const unsuppress = _suppressDocumentHotkeys();
-    return () => { restore(); unsuppress(); };
-  }, [dialogNode]);
+  useAppUpdateDialogIsolation({ dialogNode, status });
   const onTryAgain = () => {
     dialogNode?.focus({ preventScroll: true });
     AppUpdateWait.tryAgain();

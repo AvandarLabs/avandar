@@ -1,10 +1,10 @@
-import { isSessionError } from "@/components/AppErrorBoundary/isSessionError";
-import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
-import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 import { Callout } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { Center } from "@mantine/core";
 import { useEffect } from "react";
+import { isSessionError } from "@/components/AppErrorBoundary/isSessionError";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
+import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 import { Logger } from "@/utils/Logger";
 import type { MessageDescriptor } from "@lingui/core";
 import type { ComponentType, ReactNode } from "react";

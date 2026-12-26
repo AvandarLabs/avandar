@@ -1,6 +1,6 @@
+import { Modal } from "@mantine/core";
 // @vitest-environment happy-dom
 import { useHotkeys } from "@mantine/hooks";
-import { Modal } from "@mantine/core";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppUpdateScreen } from "@/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen";
@@ -12,9 +12,11 @@ const { waitMock } = vi.hoisted(() => {
     waitMock: {
       status: "idle" as AppUpdateWaitStatus,
       listeners: new Set<() => void>(),
-      setStatus(next: AppUpdateWaitStatus) {
-        this.status = next;
-        this.listeners.forEach((listener) => { listener(); });
+      setStatus(nextStatus: AppUpdateWaitStatus) {
+        this.status = nextStatus;
+        this.listeners.forEach((listener) => {
+          listener();
+        });
       },
       resume: vi.fn(),
       tryAgain: vi.fn(),
@@ -30,7 +32,9 @@ vi.mock("@/lib/offline/AppUpdateWait/AppUpdateWait", () => {
       resume: waitMock.resume,
       subscribe: (listener: () => void) => {
         waitMock.listeners.add(listener);
-        return () => { waitMock.listeners.delete(listener); };
+        return () => {
+          waitMock.listeners.delete(listener);
+        };
       },
       tryAgain: waitMock.tryAgain,
     },
@@ -78,10 +82,17 @@ describe("AppUpdateScreen", () => {
   );
   it("retains focus after retry and blocks background hotkeys", () => {
     waitMock.status = "held";
-    waitMock.tryAgain.mockImplementation(() => { waitMock.setStatus("waiting"); });
+    waitMock.tryAgain.mockImplementation(() => {
+      waitMock.setStatus("waiting");
+    });
     const hotkey = vi.fn();
     document.documentElement.addEventListener("keydown", hotkey);
-    render(<><button>Background action</button><AppUpdateScreen /></>);
+    render(
+      <>
+        <button>Background action</button>
+        <AppUpdateScreen />
+      </>,
+    );
     const button = screen.getByRole("button", { name: "Try again" });
     button.focus();
     fireEvent.keyDown(button, { key: "s", ctrlKey: true });
@@ -91,28 +102,57 @@ describe("AppUpdateScreen", () => {
     expect(document.activeElement).toBe(dialog);
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(dialog).toBeVisible();
-    act(() => { waitMock.setStatus("held"); });
+    act(() => {
+      waitMock.setStatus("held");
+    });
     document.documentElement.removeEventListener("keydown", hotkey);
   });
   it("makes background portal and content inert and restores them", () => {
     waitMock.status = "waiting";
-    const { container } = render(<><button>Background</button><Modal opened onClose={() => {}} title="Other modal"><button>Other</button></Modal><AppUpdateScreen /></>);
-    const other = Array.from(document.body.children).find((child) => child.textContent?.includes("Other modal")) as HTMLElement;
+    const { container } = render(
+      <>
+        <button>Background</button>
+        <Modal opened onClose={() => {}} title="Other modal">
+          <button>Other</button>
+        </Modal>
+        <AppUpdateScreen />
+      </>,
+    );
+    const other = Array.from(document.body.children).find((child) => {
+      return child.textContent?.includes("Other modal");
+    }) as HTMLElement;
     expect(container.inert).toBe(true);
     expect(other.inert).toBe(true);
-    act(() => { waitMock.setStatus("idle"); });
+    act(() => {
+      waitMock.setStatus("idle");
+    });
     expect(container.inert).toBe(false);
     expect(other.inert).toBe(false);
   });
 
   it("keeps tab navigation within the dialog across retry transitions", () => {
     waitMock.status = "held";
-    waitMock.tryAgain.mockImplementation(() => { waitMock.setStatus("waiting"); });
-    render(<><button>Background action</button><AppUpdateScreen /></>);
+    waitMock.tryAgain.mockImplementation(() => {
+      waitMock.setStatus("waiting");
+    });
+    render(
+      <>
+        <button>Background action</button>
+        <AppUpdateScreen />
+      </>,
+    );
     const button = screen.getByRole("button", { name: "Try again" });
     button.focus();
-    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
-    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    const enter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    const space = new KeyboardEvent("keydown", {
+      key: " ",
+      bubbles: true,
+      cancelable: true,
+    });
     button.dispatchEvent(enter);
     button.dispatchEvent(space);
     expect(enter.defaultPrevented).toBe(false);
@@ -124,7 +164,9 @@ describe("AppUpdateScreen", () => {
     expect(document.activeElement).toBe(dialog);
     fireEvent.keyDown(dialog, { key: "Tab", code: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(dialog);
-    act(() => { waitMock.setStatus("held"); });
+    act(() => {
+      waitMock.setStatus("held");
+    });
     const retry = screen.getByRole("button", { name: "Try again" });
     fireEvent.keyDown(dialog, { key: "Tab", code: "Tab" });
     expect(document.activeElement).toBe(retry);
@@ -132,7 +174,12 @@ describe("AppUpdateScreen", () => {
 
   it("allows the background hotkey while the update screen is idle", () => {
     const onSave = vi.fn();
-    render(<><BackgroundHotkeys onSave={onSave} /><AppUpdateScreen /></>);
+    render(
+      <>
+        <BackgroundHotkeys onSave={onSave} />
+        <AppUpdateScreen />
+      </>,
+    );
     const button = screen.getByRole("button", { name: "Background action" });
     fireEvent.keyDown(button, { key: "s", ctrlKey: true });
     fireEvent.keyDown(button, { key: "s", metaKey: true });
@@ -140,9 +187,16 @@ describe("AppUpdateScreen", () => {
   });
   it("suppresses real Mantine hotkeys from the retry button and dialog", () => {
     waitMock.status = "held";
-    waitMock.tryAgain.mockImplementation(() => { waitMock.setStatus("waiting"); });
+    waitMock.tryAgain.mockImplementation(() => {
+      waitMock.setStatus("waiting");
+    });
     const onSave = vi.fn();
-    render(<><BackgroundHotkeys onSave={onSave} /><AppUpdateScreen /></>);
+    render(
+      <>
+        <BackgroundHotkeys onSave={onSave} />
+        <AppUpdateScreen />
+      </>,
+    );
     const button = screen.getByRole("button", { name: "Try again" });
     button.focus();
     fireEvent.keyDown(button, { key: "s", ctrlKey: true });
@@ -155,5 +209,4 @@ describe("AppUpdateScreen", () => {
     expect(onSave).not.toHaveBeenCalled();
     expect(dialog).toBeVisible();
   });
-
 });

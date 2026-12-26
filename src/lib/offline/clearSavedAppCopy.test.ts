@@ -147,5 +147,4 @@ describe("clearSavedAppCopy", () => {
     });
     expect(deleteCache).not.toHaveBeenCalled();
   });
-
 });

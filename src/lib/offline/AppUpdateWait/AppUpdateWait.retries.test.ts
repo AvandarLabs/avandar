@@ -261,9 +261,24 @@ describe("AppUpdateWait retries and held state", () => {
     expect(reloadMock).toHaveBeenCalledTimes(1);
   });
   it.each([
-    ["development", () => { vi.stubEnv("DEV", true); }],
-    ["desktop marker", () => { document.documentElement.dataset.avaPlatform = "desktop"; }],
-    ["early Electrobun", () => { vi.stubGlobal("__electrobunWebviewId", 1); }],
+    [
+      "development",
+      () => {
+        vi.stubEnv("DEV", true);
+      },
+    ],
+    [
+      "desktop marker",
+      () => {
+        document.documentElement.dataset.avaPlatform = "desktop";
+      },
+    ],
+    [
+      "early Electrobun",
+      () => {
+        vi.stubGlobal("__electrobunWebviewId", 1);
+      },
+    ],
   ])("does not probe under %s", async (_label, configure) => {
     configure();
     readMainTableMock.mockRejectedValue(MAIN_TABLE_IS_MISSING);
@@ -379,5 +394,4 @@ describe("AppUpdateWait retries and held state", () => {
     await Promise.all([first, second]);
     expect(AppUpdateWait.getStatus()).toBe("waiting");
   });
-
 });

@@ -151,5 +151,4 @@ describe("isAppUpdatingError", () => {
     vi.stubGlobal("window", { __electrobunWebviewId: 1 });
     expect(isAppUpdatingError(MAIN_TABLE_IS_MISSING)).toBe(false);
   });
-
 });

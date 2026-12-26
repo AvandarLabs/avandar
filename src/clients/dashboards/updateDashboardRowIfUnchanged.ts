@@ -2,6 +2,15 @@ import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 
+type OptimisticDashboard = Pick<
+  Dashboard.T,
+  | "id"
+  | "snapshotRevision"
+  | "snapshotTransitionKind"
+  | "snapshotTransitionRevision"
+  | "updatedAt"
+>;
+
 /**
  * Updates a dashboard row, but only while its `updatedAt` and its three
  * `snapshot*` columns still hold the values the caller read.
@@ -13,14 +22,7 @@ import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 export async function updateDashboardRowIfUnchanged(
   options: Readonly<{
     dbClient: AvaSupabaseDBClient;
-    dashboard: Pick<
-      Dashboard.T,
-      | "id"
-      | "snapshotRevision"
-      | "snapshotTransitionKind"
-      | "snapshotTransitionRevision"
-      | "updatedAt"
-    >;
+    dashboard: OptimisticDashboard;
     dbUpdate: Dashboard.T<"DBUpdate">;
   }>,
 ): Promise<Dashboard.T<"DBRead"> | undefined> {

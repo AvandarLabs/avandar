@@ -1,7 +1,13 @@
 import { expect, test as base } from "./fixtures/e2e.fixture";
-import { deleteE2ECaseTypes, insertE2ECaseType } from "./helpers/insertE2ECaseType";
-import { createSupabaseAdminClient, getWorkspaceIdBySlug } from "./helpers/supabaseAdminClient";
+import {
+  deleteE2ECaseTypes,
+  insertE2ECaseType,
+} from "./helpers/insertE2ECaseType";
 import { ReleasableApp } from "./helpers/ReleasableApp";
+import {
+  createSupabaseAdminClient,
+  getWorkspaceIdBySlug,
+} from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import { installDuckDbExtensionCache } from "./setup/installDuckDbExtensionCache";
 import { stubFeaturebaseSdk } from "./setup/stubFeaturebaseSdk";
@@ -45,7 +51,7 @@ const CHAT_MODEL_CACHE_NAME = "webllm/model";
 const CHAT_MODEL_PATH = "/offline-model-test";
 
 /** Longer than a saved answer counts as fresh, so the next visit asks again. */
-const LONGER_THAN_SAVED_ANSWERS_STAY_FRESH = "07:00";
+const LONGER_THAN_SAVED_ANSWERS_STAY_FRESH_MS = 7 * 60_000;
 
 test.use({ baseURL: ReleasableApp.url, headless: true });
 
@@ -110,12 +116,21 @@ async function _waitForSavedCopy(page: Page): Promise<void> {
  * From the update screen to the newer release, touching nothing: one try while
  * the previous release is still served, and one after the newer one is live.
  */
-async function _expectToReachNewerRelease(page: Page): Promise<void> {
-  await expect(_getUpdateScreen(page)).toBeVisible({ timeout: MEDIUM_WAIT });
-
+async function _expectToReachNewerRelease(
+  options: Readonly<{ page: Page; startWait?: () => Promise<void> }>,
+): Promise<void> {
+  const { page, startWait } = options;
+  if (startWait === undefined) {
+    await expect(_getUpdateScreen(page)).toBeVisible({ timeout: MEDIUM_WAIT });
+  }
+  // Client-side navigation can start the first retry before the click returns.
   const firstReload = page.waitForEvent("load", { timeout: LONG_WAIT });
-  await page.clock.fastForward("00:05");
-  await firstReload;
+  const advanceToFirstRetry = async () => {
+    await startWait?.();
+    await expect(_getUpdateScreen(page)).toBeVisible({ timeout: MEDIUM_WAIT });
+    await page.clock.fastForward("00:05");
+  };
+  await Promise.all([firstReload, advanceToFirstRetry()]);
   await expect(_getUpdateScreen(page)).toBeVisible({ timeout: MEDIUM_WAIT });
   await expect(page.locator("html")).not.toHaveAttribute(
     "data-release",
@@ -148,9 +163,13 @@ test("a visitor waits out an update and lands on the newer app", async ({
     { cacheName: CHAT_MODEL_CACHE_NAME, modelPath: CHAT_MODEL_PATH },
   );
 
+  const pauseAt = await page.evaluate(() => {
+    return Date.now() + 1_000;
+  });
+  await page.clock.pauseAt(pauseAt);
   _getApp().setMainTable("missing");
   await page.goto(PUBLIC_PAGE_PATH);
-  await _expectToReachNewerRelease(page);
+  await _expectToReachNewerRelease({ page });
 
   expect(
     await page.evaluate(
@@ -194,11 +213,11 @@ test("a signed-in person waits out an update and lands on the newer app", async 
     timeout: LONG_WAIT,
   });
   await _waitForSavedCopy(page);
-  await page.clock.fastForward(LONGER_THAN_SAVED_ANSWERS_STAY_FRESH);
+  await page.clock.fastForward(LONGER_THAN_SAVED_ANSWERS_STAY_FRESH_MS);
 
   _getApp().setMainTable("missing");
   await page.goto(`/${e2eWorkerDb.workspaceSlug}/dashboards`);
-  await _expectToReachNewerRelease(page);
+  await _expectToReachNewerRelease({ page });
 
   await expect(page).toHaveURL(
     new RegExp(`/${e2eWorkerDb.workspaceSlug}/dashboards`),
@@ -222,28 +241,59 @@ test("a network failure shows the usual error screen", async ({ page }) => {
   await expect(_getUpdateScreen(page)).toHaveCount(0);
 });
 
-
-test("a signed-in person opening a case type during an update sees the update screen", async ({ page, e2eWorkerDb }) => {
+test("a signed-in person opening a case type during an update sees the update screen", async ({
+  page,
+  e2eWorkerDb,
+}) => {
   const supabaseAdminClient = createSupabaseAdminClient();
-  const workspaceId = await getWorkspaceIdBySlug({ supabaseAdminClient, slug: e2eWorkerDb.workspaceSlug });
-  const caseType = await insertE2ECaseType({ supabaseAdminClient, workspaceId, name: "Update Wait Case" });
+  const workspaceId = await getWorkspaceIdBySlug({
+    supabaseAdminClient,
+    slug: e2eWorkerDb.workspaceSlug,
+  });
+  const caseType = await insertE2ECaseType({
+    supabaseAdminClient,
+    workspaceId,
+    name: "Update Wait Case",
+  });
+  const workspaceRefetch = Promise.withResolvers<void>();
   try {
     await page.clock.install();
     await page.goto("/signin");
     await page.getByLabel("Email").fill(e2eWorkerDb.primaryUser.email);
-    await page.getByRole("textbox", { name: "Password" }).fill(e2eWorkerDb.primaryUser.password);
+    await page
+      .getByRole("textbox", { name: "Password" })
+      .fill(e2eWorkerDb.primaryUser.password);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(new RegExp(`/${e2eWorkerDb.workspaceSlug}`), { timeout: LONG_WAIT });
+    await expect(page).toHaveURL(new RegExp(`/${e2eWorkerDb.workspaceSlug}`), {
+      timeout: LONG_WAIT,
+    });
     await _waitForSavedCopy(page);
     const link = page.getByRole("link", { name: "Update Wait Case" });
     await expect(link).toBeVisible({ timeout: MEDIUM_WAIT });
-    await page.clock.fastForward(LONGER_THAN_SAVED_ANSWERS_STAY_FRESH);
-    _getApp().setMainTable("missing");
-    await link.click();
-    await expect(_getUpdateScreen(page)).toBeVisible({ timeout: MEDIUM_WAIT });
-    await expect(page.getByText("This case type failed to load")).toHaveCount(0);
-    await _expectToReachNewerRelease(page);
+    // Keep any background refetch pending until the case-type click starts.
+    await page.route("**/rest/v1/workspace_memberships?**", async (route) => {
+      if (route.request().method() === "GET") {
+        await workspaceRefetch.promise;
+      }
+      await route.continue();
+    });
+    await page.clock.fastForward(LONGER_THAN_SAVED_ANSWERS_STAY_FRESH_MS);
+    await _expectToReachNewerRelease({
+      page,
+      startWait: async () => {
+        _getApp().setMainTable("missing");
+        await link.dispatchEvent("click");
+        workspaceRefetch.resolve();
+        await expect(_getUpdateScreen(page)).toBeVisible({
+          timeout: MEDIUM_WAIT,
+        });
+        await expect(page.getByText("This case type failed to load")).toHaveCount(
+          0,
+        );
+      },
+    });
   } finally {
+    workspaceRefetch.resolve();
     await deleteE2ECaseTypes({ supabaseAdminClient, ids: [caseType.id] });
   }
 });

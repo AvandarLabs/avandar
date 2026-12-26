@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isElectrobunPage } from "$/platform/isElectrobunPage/isElectrobunPage.ts";
 
 describe("isElectrobunPage", () => {
-  afterEach(() => { vi.unstubAllGlobals(); });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it("identifies an early Electrobun page", () => {
     expect(isElectrobunPage()).toBe(false);
     vi.stubGlobal("__electrobunWebviewId", 1);
