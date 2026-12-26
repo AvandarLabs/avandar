@@ -20,6 +20,7 @@ import {
   isJsonValue,
 } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
 import {
+  dedupeNewerFilters,
   filterAllBlocks,
   getAllBlocks,
   getBlockTreeStorageProblems,
@@ -68,20 +69,23 @@ function _getRepeatedDocumentIds(options: {
   blocks: readonly DataPageBlock[];
   filters: readonly DataPageFilter[];
   fieldLinks: readonly DataPageFieldLink[];
+  includeFilterIds: boolean;
 }): string[] {
-  const { blocks, filters, fieldLinks } = options;
+  const { blocks, filters, fieldLinks, includeFilterIds } = options;
   const allBlocks = getAllBlocks(blocks);
-  const filterIds = [
-    ...getItemIds(filters),
-    ...allBlocks.flatMap((block) => {
-      return block.type === "gadget" && block.ownFilters
-        ? getItemIds(block.ownFilters)
-        : [];
-    }),
-  ];
+  const repeatedFilterIds = includeFilterIds
+    ? getRepeatedIds([
+        ...getItemIds(filters),
+        ...allBlocks.flatMap((block) => {
+          return block.type === "gadget" && block.ownFilters
+            ? getItemIds(block.ownFilters)
+            : [];
+        }),
+      ])
+    : [];
   return [
     ...getRepeatedIds(allBlocks.flatMap(getOwnBlockIds)),
-    ...getRepeatedIds(filterIds),
+    ...repeatedFilterIds,
     ...getRepeatedIds(getItemIds(fieldLinks)),
   ];
 }
@@ -91,8 +95,12 @@ function _getRepeatedDocumentIds(options: {
  * objects. For a newer page, plain ones leave out what is not known here.
  */
 function _createDocumentSchema(
-  createObject: typeof z.strictObject | typeof z.object,
+  options: {
+    createObject: typeof z.strictObject | typeof z.object;
+    includeFilterIds: boolean;
+  },
 ): z.ZodType<DataPageDocumentT> {
+  const { createObject, includeFilterIds } = options;
   const headerPicture = withOmittedUndefinedKeys(createObject({
     picture: PictureSchema.nullable(),
     alt: z.string(),
@@ -124,14 +132,20 @@ function _createDocumentSchema(
     fieldLinks: z.array(FieldLinkSchema),
     blocks: z.array(PageBlockSchema).min(1),
   })).superRefine(({ blocks, filters, fieldLinks }, context) => {
-    _getRepeatedDocumentIds({ blocks, filters, fieldLinks }).forEach((id) => {
+    _getRepeatedDocumentIds({ blocks, filters, fieldLinks, includeFilterIds }).forEach((id) => {
       context.addIssue({ code: "custom", message: `Id ${id} is repeated` });
     });
   });
 }
 
-const DocumentSchema = _createDocumentSchema(z.strictObject);
-const NewerDocumentSchema = _createDocumentSchema(z.object);
+const DocumentSchema = _createDocumentSchema({
+  createObject: z.strictObject,
+  includeFilterIds: true,
+});
+const NewerDocumentSchema = _createDocumentSchema({
+  createObject: z.object,
+  includeFilterIds: false,
+});
 
 /** Keeps gadgets this version cannot draw as they were found. */
 function _lockUnreadableGadgets(
@@ -166,7 +180,9 @@ function _readNewerJson(options: {
     status: "newer",
     version,
     document: data
-      ? _lockUnreadableGadgets({ ...readOptions, document: data })
+      ? dedupeNewerFilters(
+          _lockUnreadableGadgets({ ...readOptions, document: data }),
+        )
       : undefined,
   };
 }

@@ -192,6 +192,36 @@ export function mapAllBlocks<TBlock extends DataPageBlock>(
 }
 
 /**
+ * Removes colliding optional filters on a read-only newer-version preview,
+ * keeping each readable gadget's first unique own filter and dropping
+ * conflicting page filters or duplicate own filters.
+ */
+export function dedupeNewerFilters(
+  document: Readonly<DataPageDocumentT>,
+): DataPageDocumentT {
+  const seenFilterIds = new Set<string>();
+  const blocks = mapAllBlocks(document.blocks, (block) => {
+    if (block.type !== "gadget" || !block.ownFilters) {
+      return block;
+    }
+    const ownFilters = block.ownFilters.filter(({ id }) => {
+      if (seenFilterIds.has(id)) {
+        return false;
+      }
+      seenFilterIds.add(id);
+      return true;
+    });
+    return ownFilters.length === block.ownFilters.length
+      ? block
+      : { ...block, ownFilters };
+  });
+  const filters = document.filters.filter(({ id }) => {
+    return !seenFilterIds.has(id);
+  });
+  return { ...document, filters, blocks };
+}
+
+/**
  * Column widths scaled to fill a row, keeping their proportions. Rounding
  * cumulative boundaries keeps each column within one unit of its ideal width.
  */
