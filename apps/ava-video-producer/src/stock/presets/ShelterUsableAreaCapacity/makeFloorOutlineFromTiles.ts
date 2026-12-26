@@ -1,4 +1,5 @@
 import { OrthogonalGrid } from "../../geometry/OrthogonalGrid/OrthogonalGrid";
+import { FLOOR } from "./shelterPlaces.constants";
 import type { Input } from "./ShelterUsableAreaCapacity.schema";
 /** Preserve the gross perimeter and real holes in the scene's floor grid. */
 export function makeFloorOutlineFromTiles(
@@ -6,8 +7,8 @@ export function makeFloorOutlineFromTiles(
 ): string {
   return OrthogonalGrid.getOutlineFromCells({
     cells: tiles,
-    origin: { x: 60, y: 145 },
-    cellWidth: 82,
-    cellHeight: 62,
+    origin: { x: FLOOR.x, y: FLOOR.y },
+    cellWidth: FLOOR.tileWidth,
+    cellHeight: FLOOR.tileHeight,
   });
 }
