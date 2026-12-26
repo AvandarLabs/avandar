@@ -12,10 +12,10 @@
   outline: none;
 }
 
-/* Empty lines and slash searches follow the app's reading direction. */
-.editor :is(
+/* Blank lines and lines made up of a slash search follow the app direction. */
+.editor [class~="ProseMirror"] :is(
   [class~="is-empty"],
-  :has(> [data-decoration-content]:only-child)
+  [data-slash-search-line]
 ) {
   unicode-bidi: normal;
 }

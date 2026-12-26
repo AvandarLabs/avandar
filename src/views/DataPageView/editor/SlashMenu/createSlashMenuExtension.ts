@@ -1,7 +1,8 @@
 import { i18n } from "@lingui/core";
 import { Extension } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
-import { PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { ReactRenderer } from "@tiptap/react";
 import { Suggestion } from "@tiptap/suggestion";
 import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
@@ -98,10 +99,13 @@ export function createSlashMenuExtension(): Extension {
   return Extension.create({
     name: "slashMenu",
     addProseMirrorPlugins() {
+      const pluginKey = new PluginKey<{ active: boolean; range: Range }>(
+        "slashMenu",
+      );
       return [
         Suggestion<InsertItem, InsertItem>({
           editor: this.editor,
-          pluginKey: new PluginKey("slashMenu"),
+          pluginKey,
           char: "/",
           // Names such as "Large heading" have a space in them.
           allowSpaces: true,
@@ -117,6 +121,30 @@ export function createSlashMenuExtension(): Extension {
             _chooseItem({ editor, range, item: props });
           },
           render: _createMenuRenderer,
+        }),
+        new Plugin({
+          props: {
+            decorations(state) {
+              const search = pluginKey.getState(state);
+              if (!search?.active) {
+                return null;
+              }
+              const { from, to } = search.range;
+              const start = state.doc.resolve(from);
+              if (
+                !start.parent.isTextblock ||
+                from !== start.start() ||
+                to !== start.end()
+              ) {
+                return null;
+              }
+              return DecorationSet.create(state.doc, [
+                Decoration.node(start.before(), start.after(), {
+                  "data-slash-search-line": "",
+                }),
+              ]);
+            },
+          },
         }),
       ];
     },

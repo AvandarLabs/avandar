@@ -159,6 +159,16 @@ test.describe("Data page: writing", () => {
         16,
       );
     });
+
+    await test.step("an inline slash keeps the surrounding block's direction", async () => {
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Backspace");
+      await page.keyboard.type("Read /");
+      await expect(page.getByRole("listbox")).toBeVisible();
+      const line = text.locator("p").last();
+      await expect(line).toHaveText("Read /");
+      await expect(line).toHaveCSS("unicode-bidi", "plaintext");
+    });
   });
 
   test("formats and links selected words, also from the keyboard", async ({
