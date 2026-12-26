@@ -51,3 +51,44 @@ test("an empty page starts with a blank paragraph and saves a valid titled page"
   expect(stored.header.title).toBe("Fresh page");
   expect(stored.blocks).toMatchObject([{ type: "paragraph", content: [] }]);
 });
+
+test("composing a slash with an input method opens the add menu", async ({
+  page,
+  browserName,
+  e2eWorkerDb,
+}) => {
+  test.skip(browserName !== "chromium", "Only Chromium can simulate one");
+  await openDevDataPage(page, { e2eWorkerDb, blocks: [] });
+  const content = page.getByLabel("Page content");
+  const line = content.locator("> p");
+  const inputMethod = await page.context().newCDPSession(page);
+
+  await line.click();
+  await inputMethod.send("Input.imeSetComposition", {
+    text: "/",
+    selectionStart: 1,
+    selectionEnd: 1,
+  });
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await inputMethod.send("Input.insertText", { text: "/" });
+  await expect(page.getByRole("listbox")).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Backspace");
+  await inputMethod.send("Input.imeSetComposition", {
+    text: "/",
+    selectionStart: 1,
+    selectionEnd: 1,
+  });
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await inputMethod.send("Input.imeSetComposition", {
+    text: "/q",
+    selectionStart: 2,
+    selectionEnd: 2,
+  });
+  await expect(page.getByRole("option", { name: /Quote/ })).toBeVisible();
+  await inputMethod.send("Input.insertText", { text: "/q" });
+  await expect(page.getByRole("option", { name: /Quote/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(content.locator("blockquote")).toHaveCount(1);
+});

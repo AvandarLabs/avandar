@@ -15,7 +15,7 @@ Four details preserve expected interaction:
 
 Stored center and end text alignment and quote attribution names are preserved and displayed, but this editor offers no controls to set or change them. A new line after aligned text retains its alignment. Select All can select page content, and Mod+K opens the link field for an eligible text selection. Picture and canvas blocks have dedicated locked views; other unsupported blocks use the generic locked view.
 
-The add button opens the slash menu using a temporary line or an existing blank line. Opening and closing the untouched line stay out of undo history. Choosing a block removes the temporary content before inserting the block in its own undo step; canceling restores a reused line's hint and preserves other selections and edits. Saving excludes the unused temporary content.
+The add button opens the slash menu using a temporary line or an existing blank line. Opening, filtering and canceling an untouched search stay out of undo history, preserving pending redo. Choosing a filtered result removes the temporary query and inserts the block in one undo step; undo restores the exact page and redo restores the block. Closing a nonempty search preserves its text as one undoable edit. A reused blank line recovers its hint when restored, and saving excludes active temporary search content.
 
 ## Extension points
 
@@ -23,7 +23,7 @@ Add supported block conversions to `DataPageBlockAdapters` and editor nodes to `
 
 ## Verification and limits
 
-In earlier verification, headless writing tests passed in Chromium, Firefox and WebKit, five per browser. The focused sanitizer and adapter suites passed 44 tests. Earlier Firefox and WebKit gadget runs each passed one test and skipped the Chromium-only simulated input-method case; the Firefox keyboard suite passed three. The keyboard walkthrough covered writing, slash insertion, formatting and linking, gadget navigation, deletion and undo. Native input-method composition was not verified.
+In earlier verification, headless writing tests passed in Chromium, Firefox and WebKit, five per browser. The focused sanitizer and adapter suites passed 44 tests. Earlier Firefox and WebKit gadget runs each passed one test and skipped the Chromium-only simulated input-method case; the Firefox keyboard suite passed three. The keyboard walkthrough covered writing, slash insertion, formatting and linking, gadget navigation, deletion and undo. A headless Chromium test simulates input-method slash composition and selects a filtered Quote. A native input method was not verified.
 
 Microsoft Word copied a synthetic document to the native clipboard. Its captured HTML was replayed through Chromium's clipboard with a trusted keyboard paste: the heading, two list levels and tab-separated table row survived, while the footnote was omitted. A direct headless system-paste probe supplied no clipboard data. Google Docs required sign-in, so a live Docs paste was not checked.
 
