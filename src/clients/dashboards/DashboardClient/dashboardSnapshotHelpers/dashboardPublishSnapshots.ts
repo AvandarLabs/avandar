@@ -1,4 +1,4 @@
-import { assertIsDefined, prop, propEq, where } from "@avandar/utils";
+import { assertIsDefined, prop, where } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
@@ -313,35 +313,31 @@ async function _uploadOneDashboardSnapshot({
   dataset: Dataset.T;
 }>): Promise<void> {
   const slice = options.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
-  try {
-    const plan = options.plansByDataset.get(dataset.id);
-    assertIsDefined(plan, { name: `publish plan for dataset ${dataset.id}` });
-    await _uploadDatasetSnapshot({
-      plan,
-      bucket: options.bucket,
-      dashboardId: options.dashboard.id,
-      dataset,
-      hasColumnReplacements: options.datasetIdsWithColumnReplacements.has(
-        dataset.id,
-      ),
-      slice,
-      snapshotRevision: options.snapshotRevision,
-      workspaceId: options.dashboard.workspaceId,
-      derivedSnapshotAssertionContext: options.derivedSnapshotAssertionContext,
-    });
-  } catch (error: unknown) {
-    if (error instanceof PublishBlockedError) {
-      throw error;
-    }
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    notifyError({
-      title: i18n._(msg`Unable to publish dashboard`),
-      message: i18n._(
-        msg`Some datasets are not synced online yet or failed to publish. ${errorMessage}`,
-      ),
-    });
-    throw error;
-  }
+  const plan = options.plansByDataset.get(dataset.id);
+  assertIsDefined(plan, { name: `publish plan for dataset ${dataset.id}` });
+  await _uploadDatasetSnapshot({
+    plan,
+    bucket: options.bucket,
+    dashboardId: options.dashboard.id,
+    dataset,
+    hasColumnReplacements: options.datasetIdsWithColumnReplacements.has(
+      dataset.id,
+    ),
+    slice,
+    snapshotRevision: options.snapshotRevision,
+    workspaceId: options.dashboard.workspaceId,
+    derivedSnapshotAssertionContext: options.derivedSnapshotAssertionContext,
+  });
+}
+
+function _notifyUploadFailure(error: unknown): void {
+  const errorMessage = error instanceof Error ? error.message : String(error);
+  notifyError({
+    title: i18n._(msg`Unable to publish dashboard`),
+    message: i18n._(
+      msg`Some datasets are not synced online yet or failed to publish. ${errorMessage}`,
+    ),
+  });
 }
 
 async function _uploadDashboardSnapshots(
@@ -352,9 +348,18 @@ async function _uploadDashboardSnapshots(
       return _uploadOneDashboardSnapshot({ options, dataset });
     }),
   );
-  const failedUpload = uploadResults.find(propEq("status", "rejected"));
-  if (failedUpload?.status === "rejected") {
-    throw failedUpload.reason;
+  const errors = uploadResults.flatMap((result): unknown[] => {
+    return result.status === "rejected" ? [result.reason] : [];
+  });
+  const blockers = errors.flatMap((error) => {
+    return error instanceof PublishBlockedError ? error.blockers : [];
+  });
+  if (blockers.length > 0) {
+    throw new PublishBlockedError(blockers);
+  }
+  if (errors.length > 0) {
+    errors.forEach(_notifyUploadFailure);
+    throw errors[0];
   }
 }
 
