@@ -50,6 +50,14 @@
   unicode-bidi: plaintext;
 }
 
+.textBlocks [data-page-align='"center"'] {
+  text-align: center;
+}
+
+.textBlocks [data-page-align='"end"'] {
+  text-align: end;
+}
+
 .textBlocks [data-heading] {
   --block-gap: 28px;
 

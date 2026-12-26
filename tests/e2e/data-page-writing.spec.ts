@@ -107,12 +107,25 @@ test.describe("Data page: writing", () => {
     });
   });
 
+  test("renders stored center and end alignment", async ({ page, e2eWorkerDb }) => {
+    await openDevDataPage(page, { e2eWorkerDb, blocks: [
+      { type: "paragraph", id: "00000000-0000-4000-8000-000000000001", align: "center", content: [{ type: "text", text: "Centered" }] },
+      { type: "quote", id: "00000000-0000-4000-8000-000000000002", align: "end", cite: "Nurse", content: [{ type: "text", text: "At end" }] },
+    ] });
+    const text = page.getByLabel("Page content");
+    await expect(text.locator("p")).toHaveCSS("text-align", "center");
+    await expect(text.locator("blockquote")).toHaveCSS("text-align", "end");
+  });
+
   test("is written from the right in Arabic", async ({ page, e2eWorkerDb }) => {
     const devPage = await openDevDataPage(page, {
       e2eWorkerDb,
       language: "ar",
     });
     const text = page.locator("main [contenteditable]");
+    const choices = page.getByRole("group");
+    const [choicesBox, textBox] = await Promise.all([choices.boundingBox(), text.boundingBox()]);
+    expect(Math.abs((choicesBox!.x + choicesBox!.width) - (textBox!.x + textBox!.width))).toBeLessThan(16);
     await expect(page.locator("[data-page-title]")).toBeFocused();
     await page.keyboard.type("تقرير المقاطعة");
     await page.keyboard.press("Enter");
