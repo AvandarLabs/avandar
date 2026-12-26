@@ -12,7 +12,7 @@ import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataP
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 
-function _editor(): Editor {
+function _editor(withOther = false): Editor {
   const element = document.createElement("div");
   document.body.appendChild(element);
   const editor = new Editor({
@@ -30,6 +30,7 @@ function _editor(): Editor {
           attrs: { id: "hello" },
           content: [{ type: "text", text: "Hello" }],
         },
+        ...(withOther ? [{ type: "paragraph", attrs: { id: "other" }, content: [{ type: "text", text: "Other" }] }] : []),
       ],
     },
   });
@@ -179,4 +180,30 @@ describe("slash menu lifecycle", () => {
     await _settle();
     expect(document.querySelectorAll('[role="listbox"]')).toHaveLength(0);
   });
+
+  it("keeps the new menu when switching from a filtered add line", async () => {
+    const editor = _editor(true);
+    act(() => { AddLine.open(editor.view, 0); });
+    await _settle();
+    act(() => { editor.view.dispatch(editor.state.tr.insertText("he")); });
+    await _settle();
+    let otherPosition = 0;
+    editor.state.doc.descendants((node, position) => {
+      if (node.attrs.id === "other") { otherPosition = position; }
+    });
+    act(() => { AddLine.open(editor.view, otherPosition); });
+    await _settle();
+    expect(document.querySelectorAll('[role="listbox"]')).toHaveLength(1);
+    expect(document.querySelectorAll('[role="option"]').length).toBeGreaterThan(1);
+    expect(editor.state.doc.textContent).toBe("Hello/heOther/");
+    act(() => {
+      editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await _settle();
+    expect(editor.state.doc.textContent).toBe("Hello/heOther");
+    act(() => { undo(editor.state, editor.view.dispatch); });
+    expect(editor.state.doc.textContent).toBe("HelloOther");
+    act(() => { editor.destroy(); });
+  });
+
 });

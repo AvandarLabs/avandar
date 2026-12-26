@@ -45,6 +45,8 @@ describe("AddLine", () => {
     AddLine.close({ view: editor.view });
     redo(editor.state, editor.view.dispatch);
     expect(editor.getJSON()).toEqual(typed);
+    editor.view.dispatch(editor.state.tr.delete(1, 4));
+    expect(editor.state.doc.firstChild?.attrs.hint).toBeNull();
     editor.destroy();
   });
 
