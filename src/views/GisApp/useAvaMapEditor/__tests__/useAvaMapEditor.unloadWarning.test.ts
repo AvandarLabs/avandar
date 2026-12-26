@@ -132,8 +132,10 @@ describe("useAvaMapEditor unload warning", () => {
         { code: "PGRST205" },
       ),
     );
-    await vi.advanceTimersByTimeAsync(5_000 + 29 * 60_000);
-    expect(AppUpdateWait.getStatus()).toBe("waiting");
+    await vi.advanceTimersByTimeAsync(5_000 + 9 * 60_000);
+    expect(AppUpdateWait.getStatus()).toBe("held");
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(AppUpdateWait.getStatus()).toBe("held");
     expect(reload).not.toHaveBeenCalled();
     expect(
       JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,

@@ -466,4 +466,135 @@ describe("AppUpdateWait", () => {
     expect(reloadMock).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["upload", "guard"])(
+    "shows held at the tenth attempt for %s and resumes automatically",
+    async (kind) => {
+      let finishUpload = () => {};
+      let busy = true;
+      const guard = (event: Event) => {
+        if (busy) {
+          event.preventDefault();
+        }
+      };
+      const { UploadsInProgress } =
+        await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
+      const upload =
+        kind === "upload"
+          ? UploadsInProgress.track(
+              new Promise<void>((resolve) => {
+                finishUpload = resolve;
+              }),
+            )
+          : undefined;
+      if (kind === "guard") {
+        window.addEventListener("beforeunload", guard);
+      }
+      AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+      await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 8 * MINUTE_MS);
+      expect(AppUpdateWait.getStatus()).toBe("waiting");
+      await vi.advanceTimersByTimeAsync(MINUTE_MS);
+      expect(AppUpdateWait.getStatus()).toBe("held");
+      expect(reloadMock).not.toHaveBeenCalled();
+      busy = false;
+      finishUpload();
+      await upload;
+      await vi.advanceTimersByTimeAsync(MINUTE_MS);
+      expect(reloadMock).toHaveBeenCalledTimes(1);
+      window.removeEventListener("beforeunload", guard);
+    },
+  );
+
+  it("remains waiting on the tenth attempt without work", async () => {
+    fetchMock.mockResolvedValue({ ok: false });
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 9 * MINUTE_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(AppUpdateWait.getStatus()).toBe("waiting");
+  });
+
+  it.each(["reachability", "cleanup"])(
+    "shows held when work begins during %s on attempt ten",
+    async (stage) => {
+      let finishStage = () => {};
+      const pending = new Promise<void>((resolve) => {
+        finishStage = resolve;
+      });
+      fetchMock.mockImplementation(() => {
+        if (fetchMock.mock.calls.length < 10) {
+          return Promise.resolve({ ok: false });
+        }
+        return stage === "reachability"
+          ? pending.then(() => ({ ok: true }))
+          : Promise.resolve({ ok: true });
+      });
+      if (stage === "cleanup") {
+        unregisterMock.mockImplementation(() => pending.then(() => true));
+      }
+      AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+      await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 9 * MINUTE_MS);
+      const { UploadsInProgress } =
+        await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
+      let finishUpload = () => {};
+      const upload = UploadsInProgress.track(
+        new Promise<void>((resolve) => {
+          finishUpload = resolve;
+        }),
+      );
+      finishStage();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(AppUpdateWait.getStatus()).toBe("held");
+      expect(reloadMock).not.toHaveBeenCalled();
+      finishUpload();
+      await upload;
+      await vi.advanceTimersByTimeAsync(MINUTE_MS);
+      expect(reloadMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("starts a new count after a manual retry is held on the page", async () => {
+    const guard = (event: Event) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", guard);
+    reloadMock.mockImplementation(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    });
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 9 * MINUTE_MS);
+    expect(AppUpdateWait.getStatus()).toBe("held");
+    AppUpdateWait.tryAgain();
+    await vi.advanceTimersByTimeAsync(8 * MINUTE_MS);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(AppUpdateWait.getStatus()).toBe("waiting");
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    expect(AppUpdateWait.getStatus()).toBe("held");
+    window.removeEventListener("beforeunload", guard);
+  });
+  it("shows held at attempt ten while an earlier cleanup is pending", async () => {
+    let finishCleanup = () => {};
+    unregisterMock.mockImplementation(() => {
+      return new Promise((resolve) => { finishCleanup = () => resolve(true); });
+    });
+    fetchMock.mockImplementation(() => {
+      return Promise.resolve({ ok: fetchMock.mock.calls.length >= 9 });
+    });
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 8 * MINUTE_MS);
+    const { UploadsInProgress } =
+      await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
+    let finishUpload = () => {};
+    const upload = UploadsInProgress.track(new Promise<void>((resolve) => {
+      finishUpload = resolve;
+    }));
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    expect(AppUpdateWait.getStatus()).toBe("held");
+    finishCleanup();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reloadMock).not.toHaveBeenCalled();
+    finishUpload();
+    await upload;
+  });
+
 });

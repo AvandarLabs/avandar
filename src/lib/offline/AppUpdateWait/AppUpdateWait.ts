@@ -9,9 +9,10 @@ import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProg
 /**
  * - `idle`: no update is known to be in progress.
  * - `waiting`: an update is in progress and the page reloads by itself.
+ * - `held`: unfinished work has held at least ten automatic tries.
  * - `stopped`: every automatic try was used, so the person decides.
  */
-export type AppUpdateWaitStatus = "idle" | "waiting" | "stopped";
+export type AppUpdateWaitStatus = "idle" | "waiting" | "held" | "stopped";
 
 /** What must survive a reload of this tab. */
 type SavedWait = {
@@ -26,6 +27,7 @@ const FIRST_TRY_DELAY_MS = 5_000;
 const TRY_INTERVAL_MS = 60_000;
 const REACHABILITY_TIMEOUT_MS = 10_000;
 const MAX_TRY_COUNT = 30;
+const HELD_TRY_COUNT = 10;
 
 /**
  * A saved wait older than this belongs to an update that has finished. It is
@@ -88,6 +90,19 @@ function _isWorkStillRunning(): boolean {
   return event.defaultPrevented;
 }
 
+function _isAutomaticReloadHeld(): boolean {
+  if (status !== "waiting" && status !== "held") {
+    return true;
+  }
+  if (!_isWorkStillRunning()) {
+    return false;
+  }
+  if ((_readSavedWait()?.tryCount ?? 0) >= HELD_TRY_COUNT && status !== "held") {
+    _setStatus("held");
+  }
+  return true;
+}
+
 /**
  * Whether a reload would reach the server. Clearing the saved copy without a
  * connection would replace the app with the browser's own offline page. The
@@ -108,6 +123,8 @@ async function _isAppReachable(): Promise<boolean> {
         }, REACHABILITY_TIMEOUT_MS);
       }),
     ]);
+  } catch {
+    return false;
   } finally {
     clearTimeout(timeout);
   }
@@ -123,11 +140,11 @@ async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
     if (!(await _isAppReachable())) {
       return;
     }
-    if (!manualAttemptRequested && (status !== "waiting" || _isWorkStillRunning())) {
+    if (!manualAttemptRequested && _isAutomaticReloadHeld()) {
       return;
     }
     await clearSavedAppCopy();
-    if (!manualAttemptRequested && (status !== "waiting" || _isWorkStillRunning())) {
+    if (!manualAttemptRequested && _isAutomaticReloadHeld()) {
       return;
     }
     window.location.reload();
@@ -158,7 +175,13 @@ function _tryAutomatically(): void {
       _setStatus("stopped");
     }, TRY_INTERVAL_MS);
   }
-  if (!attemptInProgress && !_isWorkStillRunning()) {
+  if (attemptInProgress) {
+    if (!manualAttemptRequested) {
+      _isAutomaticReloadHeld();
+    }
+    return;
+  }
+  if (!_isAutomaticReloadHeld()) {
     void _clearSavedCopyAndReload(false);
   }
 }
