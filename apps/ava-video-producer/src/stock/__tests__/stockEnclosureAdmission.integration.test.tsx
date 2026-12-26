@@ -45,25 +45,25 @@ function _checkWitness({ request, themeId, patch }: Readonly<Witness>) {
 test("Actor Attribution Split refuses a label cut off by the rounded ledger", () => {
   const preset = "actor-attribution-split";
   const input = structuredClone(stockContracts[preset].defaultInput);
-  input.events[0].label = "H";
+  input.copy.shared = "H";
   const { report, drawError } = _checkWitness({
     request: { preset, input },
     themeId: "figtree-studio",
     patch: { other: { video: { semantic: { corner: { card: "100px" } } } } },
   });
   const issue = report.issues.find(({ fieldPath }) => {
-    return fieldPath.join(".") === "input.events.0.label";
+    return fieldPath.join(".") === "input.copy.shared";
   });
   assert.deepEqual(
     {
       ok: report.ok,
       slot: issue?.slotId.split("::").at(-1),
       reason: issue?.reason,
-      refusesDraw: /events\.0\.label: word-overflow/u.test(drawError),
+      refusesDraw: /copy\.shared: word-overflow/u.test(drawError),
     },
     {
       ok: false,
-      slot: "events.0.label",
+      slot: "copy.shared",
       reason: "word-overflow",
       refusesDraw: true,
     },
