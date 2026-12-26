@@ -1,1103 +1,571 @@
 # Avandar desktop on Tauri 2
 
-**Proposal, revised 2026-12-26.** This replaces the August port proposal.
-The [roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) owns sequencing
-and the owner's decisions. The [offline-first design](2026-12-26-offline-first-architecture-design.md) owns offline
-operations, permissions, sync and conflicts. This document defines what runs
-on the device and what the shell offers that layer.
+**Proposal, final pass, 26 December 2026.** It replaces the August port proposal.
 
-Ship the same React product on macOS 15+ (Apple Silicon and Intel) and
-Windows x64 (qualify Windows 11). Use one Tauri window, one native session,
-one copy of each dataset revision and one query engine. Use the system
-browser for sign-in. The first install needs a connection to establish
-identity. After that, reopening local work must survive a restart with no
-network and empty browser storage while local access is valid.
-
-**Two different kinds of extension matter.** Build a small fixed set of
-DuckDB capabilities into the native product. Avandar marketplace plugins
-are data and web code. Thousands of them can use those capabilities without
-adding thousands of libraries to the installer. Shipping downloaded code
-depends on a sandbox test described [below](#marketplace-plugins).
-
-Build locally now. Finish every check possible with temporary keys before
-asking for developer accounts, real signatures, hands-on tests or launch.
-No desktop CI builds until the local work is ready and the first public push
-is authorized. Bring `develop` into `feat/tauri` throughout. Only the owner
-merges the other way in the final stage. D7 keeps current dashboards in
-scope. A separate follow-up roadmap replaces them with Data Pages before
-the owner-only stages. Repeat affected checks after that work.
-
-| Reader's question | Where to look |
+| Document | What it owns |
 | --- | --- |
-| What would break in a direct port? | [Code seams](#what-a-straight-port-would-miss) and [product coverage](#product-coverage-and-silent-failure-checks) |
-| How does an offline restart work? | [Sign-in](#sign-in-once-open-the-same-profile-offline), [native storage](#native-storage-and-the-offline-contract) and [the offline interface](#services-offered-to-the-offline-layer) |
-| Which extensions need a build? | [DuckDB inventory](#which-duckdb-extensions-ship), [Mac loading](#why-the-mac-refuses-spatial) and [marketplace plugins](#marketplace-plugins) |
-| What can be verified before certificates? | [Risks](#decisions-and-risks-to-test-first), [updates](#updating-an-installed-app), [test evidence](#how-to-prove-readiness) and [owner stages](#what-still-requires-the-owner) |
+| This proposal | What runs on the computer, how it is protected, and what the desktop shell gives the offline core |
+| [Offline design](2026-12-26-offline-first-architecture-design.md) | Offline reads and saves, sync, conflicts, permissions and milestones S01 to S23 |
+| [Roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) | The order of all work, the scope and acceptance criteria of each desktop milestone, and the owner's decisions D1 to D12 |
+
+## Decision
+
+Ship the same React product in one Tauri window on macOS 15 or later (Apple Silicon and Intel) and Windows 11 x64. Five parts are native:
+
+1. **One session.** The person signs in with the normal browser. The native side keeps the session. The window never receives a token.
+2. **One path to Supabase.** Every request goes through one native function that only accepts Avandar's own project and known kinds of request.
+3. **One private folder per person,** where the offline core keeps its databases and files.
+4. **One query engine.** Native DuckDB reads dataset files in place, inside a separate process that the operating system confines.
+5. **One updater,** which only installs packages signed with our key.
+
+The offline core decides what is saved, sent, merged and locked. This shell gives it six small [ports](#what-the-offline-core-gets-from-the-shell) and nothing more.
+
+**Nothing is kept for compatibility.** Desktop has never been released. The local database starts fresh, and no Electrobun data or sign-in is carried over.
+
+**The owner is needed only at the end.** Everything that can be built and tested without an Apple or Microsoft account is done first, on one Mac.
+
+### What a person should notice
+
+A desktop app earns trust in its first minute. These are requirements, and each has a milestone that tests it.
+
+| Moment | What must happen | Milestone |
+| --- | --- | --- |
+| Download on a Mac | One file for every Mac. No choice between Apple Silicon and Intel | T29 |
+| First open on a Mac | No security block. The app and the disk image are both signed, checked by Apple and carry the proof inside, so this also works offline | T29, U1, U2 |
+| Download on Windows | The clearest route without a SmartScreen warning is the Microsoft Store. See [the Windows choice](#choices-for-the-owner) | T29, U1 |
+| Install | No administrator password | T29 |
+| Sign in | The browser opens, the person signs in as usual, and Avandar comes back to the front. If it does not, the page has a button | T14 |
+| Every start | No keychain prompt, no firewall prompt, no permission prompt. The app opens no network port | T06, T29 |
+| Update | Offered, never forced in the middle of work. Still signed in, and nothing lost | T28 |
+| No connection | The app opens and works. Anything that needs a network says so before the person starts | S23 |
 
 ## What runs where
 
 ```text
-System browser                    Bundled React UI in one main webview
-sign-in, Picker, checkout         routes, editors, charts, MapLibre, WebLLM
-       |                                      |
-       | wake-up notice              models, parsers, QETL, plugin host
-       |                                      |
-       |                           platform clients and offline layer
-       |                                      |
-       v                              typed commands and channels
-+----------------------- Tauri / safe Rust --------------------------+
-| lifecycle, native menus, dialogs, scoped handles, recovery, updater |
-|                                                                    |
-| session and profile      SQLite adapter       query broker         |
-|    |       |                  |                   |                |
-| OS vault   |             metadata, drafts     approved relations    |
-|            |                  +------ file store -+                |
-|      project transport               imports, Parquet, snapshots   |
-+------------|--------------------------------------|----------------+
-             v                                      |
-   Supabase Auth / Data API / RPC /                 v
-   Functions / Storage                 confined DuckDB helper
+Browser                         Avandar window (one webview, no token, no file access)
+sign-in, Google picker,         React app, charts, maps, QETL planning, WebLLM, plugins
+checkout, account pages                        |
+      |                          typed operations, ordered events
+      | link back to the app                   |
+      v                                        v
++--------------------------- Tauri host, safe Rust ----------------------------+
+| window, menus, dialogs, updater, logs                                        |
+|                                                                              |
+| session        project requests        offline core       query broker        |
+|    |                  |                (SQLite, queue)          |             |
+| OS credential         |                      |                 |             |
+| store                 |              private folder: databases and files     |
++-----------------------|----------------------------------------|-------------+
+                        v                                        v
+              Avandar's Supabase project              DuckDB helper process
+              (data, functions, storage)              no network, reads one
+                                                      workspace's files only
 ```
 
-The browser has its own web session. A return link never transfers that
-session to the window. Unauthenticated downloads for maps, models and
-updates use separate, purpose-limited clients.
+**Why two processes, and not one or three.** People, the AI and plugins write SQL. DuckDB's own [security guide](https://duckdb.org/docs/stable/operations_manual/securing_duckdb/overview) says that untrusted SQL needs protection from the operating system, not only from settings. A separate process gives that. It also means that a query that crashes or uses too much memory ends the helper and not the app. No third process is needed. SQLite, the network and files stay in the host, behind typed operations that carry no SQL.
 
-Keep the web build and its behavior. Reuse forms, routes, parsers, typed
-clients, QETL and the test corpus. Replace the desktop runtime and its
-adapters. A Node sidecar would preserve the native dependency, process
-supervision and packaging work we are removing. A privileged plugin per
-screen would duplicate the product in Rust. Prefer a few typed services
-with one owner each. Follow [the Rust rules](../rules/rust.md), including
-safe crates for OS calls, bounded queues and no first-party unsafe code.
+Follow the [Rust rules](../rules/rust.md): safe crates for system calls, bounded queues, and no unsafe code of our own.
 
-### Decisions and risks to test first
+### What was tried on the development Mac
 
-| Choice | Alternative and reason | First evidence that could change it |
-| --- | --- | --- |
-| One host with a confined analytics helper | In-process execution shares the session's privileges with untrusted input. A general-purpose second runtime adds packaging and supervision work. | T05 and T10 must show bounded scans, isolation and editor parity. Failure blocks native queries on that target. |
-| Browser OAuth with PKCE and a one-use HTTPS return | A loopback listener needs port registration compatible with [exact redirects](https://supabase.com/docs/guides/auth/oauth-server/getting-started). A direct scheme callback puts the code in Windows arguments. | Prove local Auth, return handling and RLS by T06. The OAuth server is in beta. Finish the user journeys at T14. |
-| Generated operation IDs, one native transport | A general fetch proxy exposes too much. Handwritten commands per screen drift as routes change. | T08 needs a working upload, stream, custom CRUD call and denied request before broader cutover. |
-| Native acquisition for map assets | A webview allowlist covers known providers but cannot safely accept arbitrary user templates. | T13 and T24 test provider terms, redirects, proxies, a missing network and a blank background. |
-| Build spatial in. Keep downloaded plugins isolated. | Native modules have process privileges. Trusted downloaded React also gets the host's UI privileges. These are separate owner choices. | Mac linkage by T10, sandbox by T13 and Windows in T33. See [maps](#why-the-mac-refuses-spatial) and [plugins](#marketplace-plugins). |
-| Reuse WebLLM | A second native AI runtime is outside this release. | T16 must show a full offline turn after restart on a supported GPU. Unsupported hardware gets an explanation. |
-| Separate signed trial and stable channels | A shared profile lets trial updates affect durable public work. | T28 to T30 must survive interrupted replacement, missed key rotation and incompatible schema. No release until recovery works. |
+macOS 26.3.1, Apple Silicon, 26 December 2026. No certificate was used.
 
-Windows is the biggest schedule risk. Write each Windows path alongside
-its Mac equivalent and record untested cases. T33 is the first Windows
-build and the first native Intel and macOS 15 evidence. Reserve time to
-repeat earlier checks there before starting the final rehearsal.
+| Question | Result |
+| --- | --- |
+| Can a Mac sandbox confine DuckDB? | Yes. The DuckDB 1.3.2 command line tool ran under a `sandbox-exec` profile. It read 30 million rows from the one allowed folder and used a scratch folder for a sort larger than its memory limit. It could not read another file, list the home folder, write next to the data, use the network or start a program |
+| Does DuckDB still run every kind of read once it is locked to one file? | Yes, with DuckDB 1.5.5. All 12 kinds that the web accepts ran, including `PIVOT`, `EXPLAIN` and several reads in one run. All 10 attempts to read another file, use the network, write a file, load an extension or change a setting were refused. A locked session was ready in 8 ms |
+| What does the sandbox cost? | A grouped query over those rows took 0.05 s inside and 0.04 s outside |
+| Does the Mac load DuckDB's ready-made map file in a hardened app? | No. It loads only when library validation is turned off for that process |
+| Does our Windows code compile on this Mac? | Mostly. Tauri, deep links, single instance, dialogs, the Windows credential store, AppContainer and job objects passed a compile-only check for Windows in seconds. The updater needs a Windows C compiler as well |
+| Which DuckDB versions are in the repository? | The browser engine reports 1.4.4, the test engine is 1.5.5, and the desktop trial pins 1.4.1 |
+| Does Supabase Auth accept an app link as a return address? | Its source accepts a registered custom scheme, compares it exactly, and requires PKCE. This was read, not run |
 
 ### What a straight port would miss
 
-A local debug `.app` builds. The [trial entry](../../apps/desktop/src-tauri/src/lib.rs)
-starts a default builder. DuckDB and keyring are probes. The
-[config](../../apps/desktop/src-tauri/tauri.conf.json) builds the ordinary
-web distribution, selects a main capability and has no release CSP or
-macOS 15 floor. The [spike workflow](../../.github/workflows/desktop-tauri-spike.yaml)
-provides a build recipe. Installed behavior remains untested.
+The Tauri app today is a trial: an empty window, a DuckDB test and a keychain test. The [trial entry](../../apps/desktop/src-tauri/src/lib.rs) and [config](../../apps/desktop/src-tauri/tauri.conf.json) build the ordinary web app into it. That would run and still be wrong in these places.
 
-| Existing seam | Silent failure if reused unchanged | Required change |
+| What exists | What goes wrong if it is reused unchanged | What to do |
 | --- | --- | --- |
-| [Entry](../../src/main.tsx), [platform check](../../shared/platform/isDesktop.ts), [provider](../../src/config/platform/PlatformProvider/PlatformProvider.tsx) | The entry registers the PWA and Dexie. It never mounts this provider. The old marker comes from Electrobun. A module singleton can bind to web before the first render. | Select a desktop build entry before importing clients. Initialize the registry before router guards, mount the provider with that same instance and check a native handshake. Never fall back to web on an IPC error. |
-| [CRUD factory](../../shared/RdbCrudClient/createRdbCrudClient.ts), [table manifest](../../apps/desktop/sync/syncable-tables.ts) | Basic CRUD picks SQLite even for absent tables. Custom methods and the Supabase mixin still receive the web client. A screen can read from two places and save to a third. | Route standard and extended operations through the same shared policy. Require a classified local or server path. Until local coverage exists, use the native online path with explicit offline errors. |
-| [APIClient](../../src/clients/APIClient.ts), [raw responses](../../src/clients/fetchEdgeFunctionRoute/fetchEdgeFunctionRoute.ts), [auth](../../src/clients/AuthClient/AuthClient.ts) | Early adapter selection, JSON encoded twice, browser session lookups, password updates and expiry handling bypass the intended runtime. | Bind once, encode once. Replace session-bearing interfaces, including recovery, with identity and operation APIs. |
-| Direct network and session reads | [Analytics](../../src/lib/analytics/AnalyticsClient.ts) quietly skips missing sessions. Chat, session recovery, [refresh](../../shared/ServerApiClient/ServerApiSessionRefresher.ts), [catalog preview](../../src/lib/openData/fetchCatalogListingPreview/fetchCatalogListingPreview.ts), [Parquet acquisition](../../src/clients/qetl/wrappers/DatasetParquetWrapper/DatasetParquetWrapper.ts) and [tus uploads](../../src/clients/storage/DatasetParquetStorageClient/startDatasetUpload.ts) can bypass APIClient. An anonymous read can return no rows. | Inventory direct fetch, SDK use, URL generation and third-party upload clients. Replace them with identity, queued event, catalog acquisition and native transfer operations. Test a lost session explicitly. |
-| [Shared DuckDB type](../../shared/platform/types/DuckDbClient.types.ts), [real methods](../../src/clients/DuckDbClient/duckDbClientMethods.types.ts) | Four methods and a placeholder query cannot cover direct imports of the WASM singleton, its leases, views, page callbacks, files and Arrow results. | Route the real facade and helpers through a selected backend. Remove browser connection callbacks and whole-blob assumptions from shared callers. |
-| [Dexie v11](../../src/db/dexie/dexieVersions/dexieVersions.ts), [query persister](../../src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts) | Local datasets, public snapshots, both relation cache tables, consent and clarification records can disappear independently of SQLite. A successful query cache can also outlive authorization. | Put durable state under the native profile. Use React Query in memory over it. Clear state before switching principals. |
-| [HTML](../../index.html), [Vite](../../vite.config.ts) | Fonts, Featurebase, PWA runtime caching, remote extensions and browser globals assume a web origin. A cached developer machine masks missing assets. | Build a desktop HTML entry with local fonts, workers, locale chunks and icons. Exclude web-only scripts and service worker registration. Test reload on a deep route with a clean webview data directory. |
+| [Entry](../../src/main.tsx), [platform check](../../shared/platform/isDesktop.ts), [provider](../../src/config/platform/PlatformProvider/PlatformProvider.tsx) | The entry starts the web app's service worker and browser database. The desktop marker comes from Electrobun. Some modules pick the web version before the first render | A desktop build entry that chooses the platform before any client is imported, and a handshake with the native side. An IPC error never falls back to the web version |
+| [CRUD factory](../../shared/RdbCrudClient/createRdbCrudClient.ts), [table list](../../apps/desktop/sync/syncable-tables.ts) | Simple calls use SQLite even for tables that are not there. Custom calls still use the web client. One screen can read from two places | Until the offline core serves a client, all its calls go online through the native path. The core then takes over whole clients, never half of one |
+| [APIClient](../../src/clients/APIClient.ts), [raw responses](../../src/clients/fetchEdgeFunctionRoute/fetchEdgeFunctionRoute.ts), [auth](../../src/clients/AuthClient/AuthClient.ts) | JSON is encoded twice. Session lookups and password updates expect a session in the window | Encode once. Replace session objects with identity and status |
+| Requests made outside those clients | [Analytics](../../src/lib/analytics/AnalyticsClient.ts) silently skips when there is no session. The [session refresher](../../shared/ServerApiClient/ServerApiSessionRefresher.ts), [catalog preview](../../src/lib/openData/fetchCatalogListingPreview/fetchCatalogListingPreview.ts), [Parquet download](../../src/clients/qetl/wrappers/DatasetParquetWrapper/DatasetParquetWrapper.ts) and [uploads](../../src/clients/storage/DatasetParquetStorageClient/startDatasetUpload.ts) go around the client. A request without a session can return no rows, which looks like an empty workspace | List every one, move it to the native path, and test each with a lost session |
+| [Shared DuckDB type](../../shared/platform/types/DuckDbClient.types.ts), [real methods](../../src/clients/DuckDbClient/duckDbClientMethods.types.ts) | The shared type has four methods. The app uses many more, and some callers import the browser engine directly | Put the real set of methods behind one interface with two engines |
+| [Browser database](../../src/db/dexie/dexieVersions/dexieVersions.ts), [query cache](../../src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts) | Datasets, snapshots and consent records can vanish without SQLite knowing. A saved cache can outlive a person's access | Nothing private stays in browser storage. See [below](#the-private-folder-and-browser-storage) |
+| [HTML](../../index.html), [Vite](../../vite.config.ts) | Fonts, the feedback widget, the service worker and remote extensions assume a web address. A developer's cache hides what is missing | A desktop page with its own fonts, workers and icons. Test on a clean profile with no network |
 
-Use one compiled native configuration per channel. Bind bundle ID, project,
-publishable key, OAuth client, scheme, web origin, flags and update trust
-to it. Return public display settings, origin and channel at handshake.
-Compare the expected build identity before opening data. Never derive
-desktop links, QR codes or mock switches from a second Vite environment.
-Scan the renderer for project credentials, SDK initialization, unexpected
-endpoints and test flags.
+Use one build configuration for the app identifier, Supabase project, public key, OAuth client, link scheme, web address and update key. The window asks the native side for the values it may show. Share links and QR codes always use the web address.
 
-### Window and lifecycle
+## The window
 
-Use [WKWebView and WebView2](https://v2.tauri.app/reference/webview-versions/).
-Keep normal Windows decorations and shortcuts. On Mac reserve space for
-traffic lights and a drag region clear of the slate toolbar. Clamp saved
-bounds to attached displays. Provide native About, File, Edit, View, Window,
-Help and Quit actions where conventional, keyboard access, standard editing,
-zoom and context menus. Treat print as an optional addition. Generate labels from Lingui and refresh on
-language change. Preserve the [app shell](../nomenclature/app-shell-nomenclature.md),
-focus, right-to-left layout, reduced motion and high DPI behavior.
+**Behavior.** Use the system's own web view, a normal Windows title bar, and space for the Mac's window buttons. Restore the size and position within the screens that are connected. Give the app real menus, translated through Lingui, with the usual keyboard shortcuts. A second launch brings the first one forward through the [single instance](https://v2.tauri.app/plugin/single-instance/) plugin.
 
-Register [single instance](https://v2.tauri.app/plugin/single-instance/) first,
-with its deep-link feature. Parse only a single recognized return URL from
-a Windows relaunch. Ignore other arguments and the working directory.
-Stage links before webview creation. Focus the
-existing window on relaunch and recreate it on Mac reopen if closed. One
-process also takes an exclusive profile lock before database work. Boot the
-minimal window independently of data services. Show each service's typed
-status, retry and support export even if login, migration or DuckDB fails.
-Keep a small bundled recovery page for startup failures before React mounts.
+**Starting when something is broken.** The window opens even if sign-in, the database or DuckDB fails to start. Each part reports its own state, and a small page inside the app explains the failure and offers retry and a [problem report](#logs-crashes-and-problem-reports).
 
-Use one close coordinator for menu quit, window close, relaunch and update.
-Ask on unsaved edits or active imports. Allow stay, save, or explicit discard
-where safe. Stop new work, checkpoint or cancel transfers, finish or roll back
-transactions, close handles and join workers. A forced exit may skip all of
-this. Persist drafts incrementally. On resume or clock change, check credential
-freshness and reachability before new remote work. A network hint alone
-cannot prove connectivity.
+**Closing.** One coordinator handles quit, close, restart and update. It asks when there is unsaved work or a running import, gives the core and running jobs a short time to finish, and then closes. A forced exit can skip all of this, so nothing may depend on it. The core is tested for that case.
 
-### Trusted surface and IPC
+### What the window may do
 
-- Restrict release navigation to the exact bundled entry and internal routes.
-  Reject external navigation with `on_navigation` and deny popups separately
-  with [on_new_window](https://docs.rs/tauri/latest/tauri/webview/struct.WebviewBuilder.html#method.on_new_window).
-  Deny new webviews, redirects out, general shell, filesystem, HTTP, SQL,
-  credential, process, global event and updater permissions. Use Rust APIs
-  internally. One explicit capability for the main webview grants the minimum
-  actions. Replace `core:default`. Declare every app command through
-  [AppManifest::commands](https://v2.tauri.app/security/capabilities/).
-  Registered commands otherwise default to all webviews. Check caller, active
-  profile, workspace, operation, resource and bounds inside Rust too.
-  Remove unused plugins. Diff the generated permission set and registered
-  commands in tests. Test prototype freezing with the actual UI.
-- Keep [typed contracts](../../shared/platform/ipc/contracts) as the TypeScript
-  boundary. Replace identity casts and legacy token, path and SQL contracts.
-  Pair named commands with strict Serde and Zod request and response parsers.
-  Validate the command list, version, enums, optional fields, malformed inputs
-  and both directions of shared fixtures. Refuse mismatched contracts with
-  recovery. Errors carry a stable code, retry classification, safe parameters
-  and correlation ID. Translate at display. No raw engine errors or stack dumps.
-- Use [invoke and channels](https://v2.tauri.app/develop/calling-rust/) for
-  bounded requests and ordered progress. Examples include session status,
-  begin sign-in, sign out, read, submit, resolve, analyze approved relations,
-  consume result page, import chosen file, save export and cancel job.
-  Use [binary responses](https://v2.tauri.app/reference/javascript/api/namespacecore/)
-  for Arrow pages and file ranges. Pull the next bounded block on demand.
-  Cap outstanding jobs and bytes per client. Cancel on AbortSignal, window
-  loss or profile change. Ignore late messages by session generation.
-- Handles are random, short-lived references to native state, scoped by
-  operation, caller, profile and generation. A path, table name, URL or
-  user ID from JavaScript never grants access. Treat the renderer as able
-  to invoke every granted action. High-impact actions need native confirmation
-  or fresh server approval. A compromised UI can see data already displayed.
-- Freeze [useHttpsScheme](https://v2.tauri.app/reference/config/) on Windows
-  at `true` from the first build. Test secure context, subtle crypto, browser
-  storage and WebGPU. The [protocol mapping](https://github.com/tauri-apps/tauri/blob/tauri-v2.11.5/crates/tauri/scripts/core.js)
-  gives Windows `https://tauri.localhost`, `https://ipc.localhost` and
-  `https://<resource>.localhost`. Mac uses `tauri://localhost`, `ipc:`
-  and `<resource>://localhost`. Allow only the exact origins needed per OS.
-- Enable [Tauri CSP](https://v2.tauri.app/security/csp/) explicitly. Default
-  deny. Start with scripts, workers, fonts and styles from self, images from
-  self and bounded data/blob previews, connections only to self and IPC.
-  Deny script attributes, objects, child frames, framing the app, forms and
-  base URL changes. Use a response header for `frame-ancestors`. Keep Tauri's
-  hashes and nonces. Pass the style nonce to Mantine's `getStyleNonce`.
-  Test Puck, grid, MapLibre and charts. Scope any necessary inline style
-  allowance to `style-src-attr`. No general eval, blob scripts, remote
-  scripts or wildcard origins. Package workers locally. Permit WASM
-  compilation only in worker response policies where tested. Verify the
-  delivered policies in both engines. Separate development and test inputs.
-- Register purpose-specific local resources only. Check caller view, method,
-  exact resource ID, grant, generation, bounds and response type. Require
-  the app origin for private reads. Reject missing or opaque origins and
-  wildcard CORS. A scheme or window label alone cannot distinguish a child
-  frame. Use command responses if the platform cannot identify the caller.
-  The public fixed plugin bootstrap below serves no private data.
+The window shows content from other people, plugins and AI. Treat it as able to call anything it has been given, and give it little.
 
-## Identity, browser returns and cloud access
+- **A short list of operations.** Declare every command through [AppManifest](https://v2.tauri.app/security/capabilities/) and grant each one to the main window by name. No general file, shell, HTTP, SQL, credential or updater access. A test compares the granted list with the reviewed one.
+- **Checked on the native side.** Every call is parsed again in Rust and checked for the current person and workspace. A file is named by a short-lived handle from a system dialog, never by a path.
+- **One contract.** Keep the [typed contracts](../../shared/platform/ipc/contracts). Shared sample messages are parsed by both sides in tests. Errors carry a code, whether a retry makes sense, and safe details. The window translates them.
+- **It never navigates away.** Outside links open in the browser. New windows are denied.
+- **A strict [content policy](https://v2.tauri.app/security/csp/).** Scripts, styles, fonts and workers come from the app only. Connections go to the app itself and the built-in map providers. No remote scripts and no `eval`. Plugins get [their own rule](#plugins).
+- **Large results in pieces.** Query pages and file ranges cross as binary, one block at a time, and stop when the person leaves the screen.
 
-### Sign in once, open the same profile offline
+Set Windows to `useHttpsScheme: true` from the first build, because changing it later changes the address that browser storage belongs to.
 
-Use [Supabase OAuth 2.1 Server](https://supabase.com/docs/guides/auth/oauth-server/getting-started)
-with one preregistered public desktop client per environment, client
-authentication method `none`, dynamic registration off and a first-party
-consent page. It supports [authorization code with PKCE and refresh](https://supabase.com/docs/guides/auth/oauth-server/oauth-flows).
-This is a beta dependency. Prove it against the pinned local Auth version
-before building all the clients. The ordinary web password sign-in creates
-a browser session. It does not issue a code redeemable by a different device.
+## Signing in and staying signed in
+
+Release builds have one way to sign in: the browser. The captcha, sign-up, password reset and email confirmation already work there.
 
 ```text
-Rust                 System browser             Avandar web / Supabase Auth
-  |-- open authorize with state, S256 challenge ------------>|
-  |                    |<-- login, captcha, account consent --|
-  |                    |-- approve this client ------------->|
-  |                    |-- exact HTTPS callback to relay ---->|
-  |<-- wake-up only ---|                                     |
-  |-- collect once with private pickup secret, check state ->|
-  |-- code, verifier, client ID, same redirect ------------->|
-  |<-- access and refresh tokens, checked identity ----------|
-  |-- save vault record, open profile, notify React --------> UI
+Avandar app                       Browser                         Supabase Auth
+  | make state and PKCE secret       |                                 |
+  |-- open the sign-in page -------->|-- sign in, captcha ------------>|
+  |                                  |   "Continue to the Avandar app" |
+  |                                  |-- approve --------------------->|
+  |<-- avandar://auth?code&state ----|<-- one-time code ---------------|
+  |-- code and PKCE secret, over TLS, from Rust ---------------------->|
+  |<-- session for this computer --------------------------------------|
 ```
 
-1. Rust registers a short-lived return slot with Avandar over the project
-   transport. Use random state, a separate high-entropy pickup secret and
-   an S256 PKCE verifier for one attempt. Bind the slot to the state and
-   a digest of the pickup secret. Store private attempt values, purpose,
-   environment, client and short expiry in the OS vault for cold returns. Cancel and expire superseded attempts. Open the
-   fixed project authorization URL in the default browser. Never use an
-   embedded password form, client secret or loopback login server.
-2. At the configured authorization path, look up the authorization request
-   via Supabase. Verify client and exact redirect. Let existing web login,
-   sign-up, email confirmation, recovery and captcha finish there. Show
-   the account and require consent. Resume a valid request or start again
-   if the user switched browser or the request expired. Use a dedicated
-   login and consent entry without third-party scripts except required
-   captcha on login. The exact HTTPS callback is a separate server handler,
-   outside the SPA. Validate state and client and store the code or denial
-   briefly for that slot only. Immediately redirect to a clean no-store,
-   no-referrer completion page with a fixed app link. No analytics, remote
-   resources or query reflection. Verify query suppression in hosting,
-   proxy, error and application logs with test markers before rollout.
-   No grant, code or pickup secret in app links, argv or the app webview.
-3. Configure [deep links](https://v2.tauri.app/plugin/deep-linking/) in the
-   bundle. Mac needs static registration. Windows passes arguments at
-   startup. Use native `get_current` and `on_open_url`, deduplicate their
-   overlap, and treat both like unsolicited input. Accept only the exact
-   scheme, host, path and empty parameter set for this wake-up. Rate limit
-   it and poll while the browser is open so a lost launch cannot strand
-   the user. Rust retrieves the result over TLS with the pickup secret.
-   Reject malformed, duplicate, expired, replayed, wrong-environment and
-   mismatched state. Consume once, purge on expiry and restart on uncertain
-   delivery. An intercepted link gives no access. Keep PKCE even with the
-   relay. Neither browser login nor the relay creates the desktop session.
-4. Rust exchanges at the project's OAuth token endpoint over TLS. Verify
-   identity against Auth, including issuer, audience, subject, role, project
-   and desktop client identity, before opening local data. Use the access
-   token for requests.
-   Check the [client claim and RLS](https://supabase.com/docs/guides/auth/oauth-server/token-security)
-   with real policies, Storage, RPCs and the existing Edge middleware's
-   `auth.getUser`. Test refresh, logout, revocation and captcha on local
-   Supabase with test keys. If incompatible, stop this integration and
-   evaluate a server-issued one-use PKCE handoff with independent desktop
-   sessions. Never copy a web refresh token or mint an app-specific access JWT.
+This is the standard flow for installed apps ([RFC 8252](https://www.rfc-editor.org/rfc/rfc8252)) on the [Supabase OAuth server](https://supabase.com/docs/guides/auth/oauth-server/getting-started), with one registered public client and one exact return address.
 
-Keep a small versioned credential record in macOS Keychain or Windows
-Credential Manager behind the [credential port](../../apps/desktop/src-tauri/src/spike/keychain.rs).
-Treat the existing backends as probes. Store the
-rotating refresh token and a separate offline identity (project, immutable
-subject, minimal display fields, last validated time and generation) together
-to prevent torn updates. Test size limits and replacement on both OSes.
-Bind both vault records and pending attempts to a random, non-roaming
-installation ID stored outside caches and preserved on upgrade. Include
-it in lookup and validate it on read. Windows keyring 3.6.3 uses
-[enterprise persistence](https://learn.microsoft.com/en-us/windows/win32/api/wincred/ns-wincred-credentialw),
-which can roam. Require a device-local backend for production. Simulate
-two local roots sharing one vault and prove separate grants. Use compact
-bytes within the Windows 2,560-byte limit. Never truncate an oversize reply.
-Test the largest supported reply. On Mac verify a supported Keychain API,
-device-only storage and identity requirements. A rebuilt ad hoc app can
-prompt again. Use fake credentials and a disposable vault in routine
-automation. Separately enable the ignored native tests and run install,
-restart, denied access and upgrade with a stable temporary signing identity
-and isolated keychain. Do not rely on a test identity for release continuity.
-Keep access tokens in process memory. No fake Supabase Session in React.
-Expose just identity, status and changes. Route guards wait for initial status.
+- **Another app that sees the link gains nothing.** The code works once, for a short time, and only together with the PKCE secret. That secret never leaves the native side.
+- **A lost link is not a dead end.** The page keeps an **Open Avandar** button until the code expires. The app shows **Waiting for the browser**, with Cancel and Try again. The attempt is kept in the credential store for a few minutes, so the link also works if the app was closed in between.
+- **Only expected links count.** The app accepts one address shape with the matching state. It ignores anything else, and it ignores a link it did not ask for.
+- **The computer gets its own session.** It does not copy the browser's session. Signing out in one place does not sign out the other.
 
-| Event | Native action |
+The OAuth server is in beta. T06 therefore starts with a short proof against local Supabase: sign in, refresh, Row Level Security, Storage and an edge function, all with a session from this flow. **Backup:** our own server issues a one-time PKCE code and an independent session. The app's side stays the same.
+
+### The stored session
+
+Keep the refresh token and a small identity record (project, person, name, last check) in the Mac Keychain or the Windows Credential Manager. Keep the access token in memory. On Windows use the store's `Local` setting, so the entry stays on that computer and does not roam. One owner refreshes the session, so many requests cause one refresh.
+
+| Event | What the native side does |
 | --- | --- |
-| First start, missing credentials or explicit sign-out | Require online sign-in. A row in SQLite cannot unlock a profile. |
-| Vault locked, denied or corrupt | Remain locked, explain and retry. Never silently reset or open another profile. |
-| Valid vault record, no network | Open the same local profile under the OS login. Show offline status and last verification. Identity persists until sign-out or confirmed invalidation. The offline layer determines available grants and expiry. A disconnected computer cannot learn new revocations. |
-| Online or reconnecting | Pause sends and revalidate session and access first. Serialize refresh across requests, timers and resume. Persist the rotated record before announcing online. On storage failure hold the new record in memory for retry, suspend remote work and warn. If a crash loses it, reauthenticate the same subject without deleting data. |
-| Timeout, proxy, TLS failure, throttling or server error | Keep local state. Distinguish unreachable, blocked and retryable service failures. Never turn a transport failure into logout. |
-| Confirmed invalid session or revoked access | Lock immediately. Invalidate the affected credentials or grants. Distinguish reauthentication from confirmed data access loss, which triggers the companion purge. A resource denial alone is not a session failure. |
-| Sign out, online or offline | Fence the generation first. Persist a signed-out marker before clearing the vault, cancel work, close profile and purge in-memory state, temporary files and webview caches. Retry incomplete deletion before reopening. Revoke the desktop grant when reachable. Offline sign-out is local only. |
+| First start, or signed out | Ask the person to sign in. Local files alone never open a profile |
+| Start, wake or reconnect | Refresh, even if the access token has time left. The core waits for the answer before it sends or pulls |
+| No connection | Report **offline, known person**. The [offline core](2026-12-26-offline-first-architecture-design.md#access-and-what-stays-on-the-computer) decides how long that is enough |
+| The server rejects the session | Report **rejected**, which locks the app. A timeout, a proxy error or a server error is never treated as a rejection |
+| The credential store is locked or refuses | Explain and offer retry. Never open another profile and never reset |
+| Sign out | Stop work, let the core lock the profile, delete the stored entry, then end the session on the server when it can be reached |
 
-One native owner handles [token rotation](https://supabase.com/docs/guides/auth/sessions).
-Never rely on a reuse grace period. A stale refresh cannot restore a signed-out
-session. Protect local-only work on switch or logout. Explain what remains
-on disk, require confirmation for removal and allow later same-subject recovery.
-Browser logout is separate. Clear secrets from memory on lock. A revoked
-session's [access JWT may still work until expiry](https://supabase.com/docs/guides/auth/signout).
-Check active authorization on the server for high-impact actions. Test
-account A, B, then A, including queued work,
-public snapshots, cached drafts and outstanding streams.
+Automated tests use a fake store. A separate test uses the real Keychain with one stable test signature, because every rebuild with a new ad hoc signature would ask for permission again.
 
-### One project transport
+## One path to the cloud
 
-Reuse parsers and the typed route map. Shared clients submit operation IDs
-and typed inputs. Resolve them through the same generated catalog in Rust.
-Keep the wire contracts below inside Rust.
-During conversion only, a tokenless PostgREST builder may translate
-reviewed legacy calls to allowlisted descriptors with typed fields. Rust
-matches them to known operations. No URL, free-form filter or auth client.
-Keep a shrinking inventory of these online-only calls. Reject a legacy
-write once its binding exists and remove this adapter before launch.
-Rust injects the configured publishable key and the current user's bearer only for
-authenticated operations. No service role.
-The gateway is the sole desktop path to Supabase, including public objects.
+Give the existing Supabase client a custom `fetch`. In the desktop build it hands the request to one native function. Screens, parsers and clients stay as they are, and new features work on the first day. This is what D2 chose.
 
-| Contract | Details that must survive the boundary |
+The native function:
+
+1. accepts only Avandar's project address and only a listed table, procedure, function route or storage bucket. The list is generated from the typed routes and the schema, and from the [list of exceptions](2026-12-26-offline-first-architecture-design.md#s03-every-client-is-found-by-itself) once S03 has landed;
+2. refuses sign-in endpoints and routes that hand out credentials, such as the one for Google's file picker, which runs in the browser instead;
+3. adds the public key and the person's session itself, and drops any such header from the window;
+4. streams chat answers, cancels when asked, and moves large files straight between disk and network, in pieces that can resume;
+5. uses the computer's proxy settings and trusted certificates, which many ministries and hospitals require;
+6. says whether a failed request was **never sent** or has an **unknown result**.
+
+**Row Level Security stays the authority.** The native list exists to keep a mistake in the window from reaching other addresses. It is not a second permission system.
+
+As milestones S09 to S21 move clients to the offline core, the window's use of this function shrinks to nothing. The core keeps using the same function for its own requests.
+
+### Other journeys through the browser
+
+A link back to the app is only a signal to look again. The app then reads the real state from the server. It carries no result and no secret. Each journey keeps a Refresh button in case the link is lost.
+
+| Journey | How it works |
 | --- | --- |
-| Data API and RPC | Explicit relation or procedure IDs, operation and schema, constrained filters, embeds, paging, counts, conditional updates, ordering, return preferences, single and maybe-single results. Preserve status, safe error codes and content ranges. A zero-row conditional save is meaningful. |
-| Functions | Known route templates, methods, encoded parameters, JSON once, raw CSV, bytes, selected response headers, cancellation and streamed chat frames. Preserve non-2xx classification. |
-| Storage | Derive bucket and object keys from approved resources. Support private, public and snapshot objects, list, range, upload, resumable transfer and deletion. Rust keeps signed URLs and validates resumable locations. Transfer directly between disk and network. |
-| Auth and secret-bearing endpoints | Private to native services. Never expose session, Google or support tokens, signed URLs or a generic route to obtain them. Consent-bound chat requests consume the matching approval inside the transport. |
+| Google Sheets | Connecting and choosing a file happen on the web page. The app receives a reference to the choice and loads the sheet through the existing routes |
+| Checkout and billing page | Open in the browser. The app waits for the server's subscription state, which can arrive late |
+| Invitations, account emails, password changes | Finish in the browser. The app refreshes. A link for another account is explained, not followed |
 
-Generate an allowlist from the operation catalog and typed routes, reviewed
-per method, permitted columns, body, response fields and audience. Exclude
-credential tables and secret-returning endpoints from the public contract.
-Check decoded path segments and limits. Deny caller credentials, host overrides, unknown routes, arbitrary
-headers and cross-origin redirects. Keep independent anonymous and signed-in
-contexts. Preserve RLS. Use deadlines, bounded streams, system trust and
-proxy configuration. Verify private roots and proxy discovery on both OSes
-with a local fixture. The trial reqwest flags alone prove neither. Refresh once
-on an authentication failure. Replay only safe reads or explicitly idempotent
-operations. Return an uncertain outcome for interrupted writes. No Realtime
-socket is required by the current clients.
+## What the offline core gets from the shell
 
-### Other browser journeys
+The core is a Rust library that runs inside the host. These are its [six ports](2026-12-26-offline-first-architecture-design.md#what-the-desktop-shell-must-supply), and what implements each one.
 
-Use the same state validation with purpose, account and workspace bound to
-each pending action. A return is a wake-up signal. Re-read the result
-through the project transport. Keep polling or offer Refresh if the link
-is lost. Crossing accounts requires an explicit switch.
+| Port | Implementation here | Milestone |
+| --- | --- | --- |
+| **Host** | Typed operations and ordered events, granted to the main window only | T02 |
+| **Session** | The session states above and the native request function | T06, T08 |
+| **Profile** | One private folder per project and person. One process at a time holds it | T35 |
+| **Files** | Private temporary file, check length and digest, flush, publish under a permanent name. Resumable transfer. Free space | T35, T08 |
+| **Signals** | Start, foreground, wake, network change, before close, before update | T35 |
+| **Local data engine** | Import a file to Parquet. Query complete local files | T05, T07 |
 
-- Google authorization and the Picker run together on the HTTPS web origin.
-  Keep Google credentials there and on the server. Return an opaque selection
-  reference bound to this attempt, then list tabs and acquire the selected
-  one through the Sheets routes. Require a server-issued one-use state
-  bound to the authenticated account, workspace, action and fixed return
-  origin. Test rejected cross-account returns and prove provider secrets
-  stay outside desktop operations before enabling the integration. Refresh
-  by dataset ID. Preserve cancellation and reconnect.
-- Open checkout and the customer portal in the browser. Derive success URLs
-  from the configured web origin. Wait for authoritative subscription state,
-  including delayed webhooks. Handle cancellation and duplicate returns.
-- Invites, account confirmation, password and email changes finish in the
-  browser. Refresh membership or identity on return. Route rejected, expired
-  and wrong-account links to explicit recovery. An offline operation that
-  needs a provider cannot report that provider's success.
+The core owns its databases, their versions, upgrades and safety copies. The shell has no migration code, no frozen schema and no backup format of its own. A changed schema rebuilds the synced tables, as [the offline design](2026-12-26-offline-first-architecture-design.md#the-web-upgrades-and-later-schema-changes) describes.
 
-## Native storage and the offline contract
+### The private folder and browser storage
 
-Use the OS application-local data directory under a stable bundle identity.
-Separate development, automation, signed trial and public installs by
-identifier, scheme, vault namespace, data root and update channel. Partition
-private data by project and immutable user ID, then workspace. Scope public
-snapshots separately by audience, dashboard, bucket and revision. One profile
-opens at a time. Check the profile and generation again at commit or delivery.
+- **Place.** The system's local application data folder, under one stable app identifier. Development and automated tests use a second identifier with its own folder, link scheme and credential entry.
+- **Access.** Only the person's own system account can read it. Keep it out of backups and search indexing where the system allows.
+- **Not encrypted by us.** Say so plainly before a person stores data. The system's disk encryption protects a lost computer. An administrator or anyone using the same system account can read the files. Credentials are in the credential store, not in the folder.
+- **Uninstalling keeps local work.** Removing everything is a separate, explicit action inside the app (T27).
 
-Do not assume OS directory names are distinct. On Windows, Tauri 2.11.5's
-cache, local data and default WebView2 roots can coincide. Reserve separate
-children for profiles, temporary data, update recovery and webview stores.
-Never recursively clear the parent. On lock or principal change, destroy
-the old view and JS heap. Use a fresh ephemeral Mac store or independent
-store identifier, and an explicit new Windows data directory. Wry 0.55.1
-returns before browsing-data cleanup completes. Record pending removal
-outside the old store, wait for [WebView2 processes to exit](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder),
-verify deletion and retry failures at startup. Do not reuse retired stores.
-Test immediate A to B switch and crash during cleanup.
+**The window keeps nothing private.** Run it in Tauri's [non-persistent mode](https://docs.rs/tauri/latest/tauri/webview/struct.WebviewBuilder.html#method.incognito), where cookies, IndexedDB and local storage end with the window. A second person can then never find the first person's data there, a lock only has to close the window and open a new one, and clearing browser data can lose nothing. Small preferences, such as language and panel sizes, move to a settings file. AI models are [kept as files](#offline-ai). The switch happens in T16, when the last item has moved.
 
-Separate channels also need distinct product and executable names, install
-paths, shortcuts, uninstall keys, single-instance identities, public clients
-and exact HTTPS callbacks mapped to fixed app schemes. Tauri's Windows
-[installer](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.11.4/crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi)
-uses the product name in registration. Its stock erase option can delete
-the whole data root without checking profiles or credentials. Omit it.
-Uninstall preserves local work by default. Provide the dedicated removal
-flow before uninstall. Test coexisting trial and stable installs, updating
-one while editing in the other, cold returns and independent removal.
+### Publishing a file safely
 
-Keep owner-only permissions and Windows ACLs on data, staging, backups,
-spill and logs. Exclude profiles and caches from automatic OS backup,
-indexing and roaming where supported. Explain this before local-only use.
-Offer deliberate exports that the user can protect independently.
-The roadmap relies on OS disk protection. SQLite, Parquet and drafts have no additional application
-encryption. A person or administrator with filesystem access can read them
-even after logout. State that plainly before local storage is enabled.
-Do not imply protection on a shared OS login. Credentials stay in the vault.
-Explain exposure to backup and restore tools. Show disk protection as
-unknown unless verified. Describe what an app purge cannot remove from
-external backups or exports.
-Never include data files, secrets or raw dumps in diagnostic archives.
-Keep SQLite temporary tables in memory within limits. Direct DuckDB spill,
-conversion and recovery work into private per-job directories. Reap unused
-scratch space after lock, crash and restart. Never confuse it with staging
-for a resumable or uncommitted operation.
+Write beside the final place, check, flush, then rename under a permanent name. Flush the folder as well on a Mac. On Windows use a write-through move. Only then does the core save the record that points to the file. Tests stop the app at every step. A device that ignores a flush can still lose the last write in a power cut, and no app can prevent that.
 
-### Services offered to the offline layer
+## Native analytics
 
-These are in-process Rust ports. Only the operations in the
-[companion contract](2026-12-26-offline-first-architecture-design.md#what-the-desktop-shell-must-supply)
-cross into the window, alongside native UI actions such as sign-in.
-
-| Service | Contract and guarantee |
-| --- | --- |
-| Profile | Active project, subject, generation, workspace scope, effective access supplied by the offline layer, and a way to fence and invalidate work on change. No refresh token or arbitrary selection of another profile. |
-| Relational storage | Open a locked profile, configure its connection and host one bounded Rust worker. Supply consistent backup, restore and durability primitives. Only the offline crate's SQLite adapter runs migrations and owns reads, transactions and commits. |
-| Files | Stage, append or resume at checked offsets, inspect length and digest, flush, publish a complete immutable revision, read ranges, pin, release and remove when unreferenced. Report quota, free space, missing content and interruption. |
-| Network | Typed project requests, streaming upload/download by handle, request IDs, cancellation, retry hints, auth and reachability changes. Distinguish failure before send from unknown completion. |
-| Clock | UTC, sleep-inclusive elapsed time, a boot identifier and clock-change events. The offline core decides validity. |
-| Lifecycle | Ready after profile open and migration, foreground, resume, network hints, authoritative request results, sign-out, pre-close and pre-update drain with a deadline. Rescan persistent work on next start. No guarantee of background time after exit. |
-| Diagnostics | Versioned local schema and protocol, safe error codes, storage pressure and recovery export independent of the main webview. |
-
-Use the companion's `@avandar/sync` operations and portable Rust core.
-That core owns schema content, migration order, metadata and the only
-writer. The shell waits for it to finish opening. The window cannot send
-SQLite SQL, a batch of row edits or a transaction handle. Expose typed read,
-submit, status, list, resolve and refresh commands plus file and analysis
-operations. Pass manual refresh and measured reachability to that core.
-The shell renders persistent status, accessible details, conflict comparison,
-permission locks, sign-out warnings and a native menu entry using the core's
-structured state and actions. Clear mounted editors on lock. On
-confirmed loss, honor its purge before reopening, including derived results
-and retained backups. Ordinary sign-out keeps work locked only by choice.
-Keep operation ordering, grants and their expiry, replication, conflicts,
-pending effects and the meaning of status in the companion design. Its shared clients
-use these services. There is no second desktop snapshot or retry engine.
-Wire first sign-in to its initial population contract. Until ready, an empty
-table means **unavailable**, never a successful empty workspace.
-
-### SQLite, files and recovery
-
-- One blocking worker owns each open SQLite connection. Use a single
-  writer per profile, WAL on local disk, [synchronous FULL](https://www.sqlite.org/pragma.html#pragma_synchronous)
-  verified on every writer, Mac fullfsync where supported and bounded waits.
-  No transaction held open by an IPC caller between messages. Pass typed
-  operations with bound values and native catalog-checked identifiers.
-  Restrict local control tables and migrations to their owners. Never expose
-  arbitrary SQLite SQL, extension loading, attach or a filesystem path.
-- Start from [one generated baseline](../../apps/desktop/migrations/README.md).
-  It preserves keys but omits RLS, triggers, foreign keys, checks and some
-  defaults. It cannot authorize writes. Check codecs for null, booleans,
-  decimal, large integers, dates, UTC timestamps, arrays and JSON against
-  the shared parsers. Keep local-only tables versioned beside the mirror.
-- Before launch record the content hash, independent of filename. Rebuild
-  only disposable development profiles on mismatch, using a new directory
-  and atomic selection after validation. Never reset signed trials, unknown
-  profiles or profiles with irreplaceable work. Isolate trial data, warn
-  against real local-only work there and offer export. No Electrobun migration.
-  Pin the baseline and local format across signed trial versions. Reject
-  any changed hash without a tested forward transition. Prove both the
-  rejection and N to N+1 with unchanged schema before real signing.
-  Stable uses its own profile. Keep the last trial available for authorized
-  export and explain that stable cannot automatically open trial work.
-- Prepare and rehearse the freeze before shipping. At launch freeze the
-  baseline and its source revision. From then on require one reviewed SQLite
-  change or explicit no-impact record per new Postgres migration. No historic
-  replay. Generate what is safe and stop on ambiguity. Compare fresh and
-  upgraded shapes and fixture data, including local metadata. Keep servers
-  compatible with older clients through additive changes and a negotiated
-  version floor. A newer schema opens only in recovery on an older binary.
-- For the companion's upgrade procedure, the host checks space, drains
-  work and takes a consistent SQLite backup including committed WAL state,
-  plus a manifest pinning referenced files. Wait for the adapter's
-  checksummed migration result. Validate integrity and references before
-  switching. Fault-test
-  each boundary, including multi-version jumps. Retain the prior generation
-  through a successful open. Never restore over later edits.
-- For the companion's [file protocol](2026-12-26-offline-first-architecture-design.md#files-and-analytical-data),
-  write to a private same-volume staging file, verify size, format and
-  digest, flush, then publish under
-  an immutable generated ID. Sync the containing directory on Unix. On
-  Windows require a tested write-through publication primitive, including
-  for generation selectors. Rename alone proves no power-loss guarantee.
-  Signal durable publication to the adapter. The adapter acknowledges
-  success only after its SQLite reference commit. Retain old bytes until
-  then and while any reader, backup, draft or pending work needs them. Reconcile references against verified staging
-  and earlier revisions **before** orphan cleanup. Inject lost rename, lost
-  commit, abrupt process death and machine reset separately. Report missing
-  bytes rather than silently serving an older revision. State any residual
-  power-loss risk where a device cannot guarantee flushes.
-- Show space by category. Reserve headroom for writes and rollback. Evict
-  only reproducible, unpinned data. On damage, stop writes, preserve originals
-  and side files, validate backups, and offer a readable rescue export of
-  recoverable work. Report gaps. No repair can guarantee recovery of destroyed
-  bytes. Separate cache cleanup, logout, uninstall and confirmed removal of
-  all local profiles, browser stores and vault entries. Report partial failure.
-
-## Native analytics, files and maps
-
-### Keep one query path
+### One query path
 
 ```text
-Explorer / dashboard / case / map / agent / publishing / plugin
-                |
-  WorkspaceQuerySession or PublicQuerySession
-                |
-  QETL policy, SQL analysis, relation plan and dataset leases
-       |                                 |
-  RelationCachePort                 source wrappers
-  metadata + file handles <---- native acquisition and import
-       |                                 |
-       +------ approved relation handles-+
-                        |
-     native DuckDB job -> bounded Arrow pages -> existing QueryResult
+Explorer, dashboards, cases, maps, AI, publishing, plugins
+                    |
+      QETL: permissions, SQL analysis, which files are needed      TypeScript, shared with the web
+                    |
+      the query interface the app already uses
+             |                         |
+      browser DuckDB (web)      query broker in the host (desktop)
+                                       |
+                                DuckDB helper, reading Parquet in place
 ```
 
-Keep [QETL](../architecture/qetl-architecture.md) in TypeScript. Preserve
-membership checks, public snapshot allowlists, sorted dataset leases, view
-ownership and invalidation. Keep the distinction between stored bytes and
-views after renames, type conversions and dictionary replacements. Preserve
-`ava_raw_`, `ava_rows_`, deterministic file row numbers, projection keys,
-definition tokens, column coverage and live-source freshness. Show stale
-age when offline. A public snapshot must never reuse a private table by ID.
-Drop transient catalog state on access or profile change, including renderer
-reload. Reauthorize every relation and page delivery.
+Keep [QETL](../architecture/qetl-architecture.md) and the SQL analyzer in TypeScript. They decide which datasets a query may use. Put a native engine behind the interface that the app already shares. Dataset files stay on disk and are read where they are, so nothing is copied into a second store. Results come back as Arrow pages, through the existing [conversion code](../../src/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults.ts). Keep the web's rules for column names, row numbers, freshness and cleanup.
 
-Introduce a native-backed relation payload beside the web Blob in cache and
-wrapper contracts. Move preview, projection, part merge, schema inspection,
-counts, pages, raw and structured reads, derived views, invalidation and
-Parquet export behind the real facade. Move browser-only connection work
-behind named operations. No page-at-a-time IPC loop for a whole-dataset
-copy. Preserve Arrow field metadata, lossless integer and decimal encodings,
-UTC and date boundaries, binary, nested values and nulls through the existing
-[conversion layer](../../src/clients/DuckDbClient/duckDbArrowResults/duckDbArrowResults.ts).
+A query for a public page never reads a private file, even when both have the same dataset ID.
 
-**SQL is an input language.** The [DuckDB security guide](https://duckdb.org/docs/stable/operations_manual/securing_duckdb/overview)
-treats SQL like code. Settings and a TypeScript analyzer alone do not
-isolate untrusted queries. Explorer, saved dashboards, plugin expressions
-and model output use the same read path. Run DuckDB in a bounded, confined
-native helper. This is the single analytics backend. The shell holds the
-leases and verifies the job and every page. It never passes credentials,
-environment secrets, a project connection or profile access into that process.
+Start from DuckDB 1.5.5, which the repository's own tests already use. The browser engine is 1.4.4. Run one shared set of queries on both and write down every difference.
 
-- Prove [a sandboxed XPC service](https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingXPCServices.html)
-  on Mac and [AppContainer](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation)
-  on Windows. Use audited bindings. Give it read access to just the leased
-  immutable inputs, private bounded scratch space and no network or vault.
-  Use brokered read-only handles or range reads where path grants are
-  impractical. Recycle it when the authorized set changes. Kill on deadline
-  or lock. Exercise teardown, crash, stale handles and access denial.
-- Scan Parquet in place. Set exact `allowed_paths` where needed before
-  disabling external access. Never grant a whole workspace directory.
-  Disable automatic install and load, unsigned and community extensions.
-  Load only packaged capabilities at startup and lock settings. Bound
-  memory, threads, spill, output and queue depth. Interrupt on cancellation.
-  Use separate jobs for typed imports and exports with host-chosen handles.
-- Keep planning in QETL. Validate a single read natively against the pinned
-  parser before execution. Prototype [SELECT serialization](https://duckdb.org/docs/stable/data/json/sql_to_and_from_json)
-  and check nested scopes, allowed relations and functions, including table
-  functions. Deny dynamic SQL, external readers, mutation, configuration
-  and extension commands. Spatial includes [GDAL readers](https://duckdb.org/docs/stable/core_extensions/spatial/functions)
-  the product does not need. Exclude them from the build where practical
-  and always from the allowed API. A statement type check alone cannot
-  distinguish those reads. Test the full editor corpus and surface unsupported
-  syntax before saving. Recheck the parsed representation on every upgrade.
+### The confined helper
 
-Prove both isolation and queries larger than available memory early. If
-confinement or safe native bindings fail on a target, keep untrusted input
-out of the host. Evaluate a packaged WASM backend against the same tests
-before claiming parity. A separate thread is insufficient.
-
-### Which DuckDB extensions ship
-
-The [trial manifest](../../apps/desktop/src-tauri/Cargo.toml) pins Rust
-DuckDB 1.4.1 with bundled Parquet. The web package and Node test engine
-have independent versions. Inspect the actual engine version and
-`duckdb_extensions()` in each packaged build with a clean home, network
-blocked, automatic extension installation and loading off.
-
-| Capability | Evidence | Native decision |
+| | Mac | Windows |
 | --- | --- | --- |
-| Core and `core_functions` | Filtering, joins, aggregation, ranges, CSV sniff/read and copy | Keep core defaults. Normalize supported CSV encodings before reads. |
-| `parquet` | [Required at startup](../../src/clients/DuckDbClient/makeDuckDbConnectionManager.ts), all dataset reads and writes | Link in, including codecs. |
-| `json` | [Map features](../../src/clients/maps/MapLayerSpatialQuery/FeatureSourceSqlHelpers/FeatureSourceSqlHelpers.ts) use `json_each`, extraction and construction | Link in even though there is no explicit web LOAD. |
-| `icu` | [Zoned period buckets](../../src/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/buildBucketedListValueSql.ts) use `timezone('UTC', ...)` on TIMESTAMPTZ | Include [time zone support](https://duckdb.org/docs/stable/extensions/icu). Test month boundaries, DST and non-UTC hosts. |
-| `spatial` | Geometry parsing, transformations, boundary joins, buffers, grid and point aggregation, distances, areas and GeoJSON | Link in. Include projection resources and verify transforms offline. |
-| `excel` | [Web workbook loading](../../src/clients/DuckDbClient/duckDbXlsxLoad.ts) uses `read_xlsx` on demand | Prefer calamine for native import. Compare against a linked Excel build if parity or memory fails. No runtime install. |
-| Other extensions | Connectors fetch through server routes or catalog acquisition. SQLite has its own driver. | No app dependency on `httpfs`, database scanners, `fts`, shell autocomplete or arbitrary community modules. Do not promise arbitrary extension SQL. Fail tests on a new undeclared dependency. |
+| How it is confined | The host starts the helper under a [sandbox profile](https://www.chromium.org/developers/design-documents/sandbox/osx-sandboxing-design/), the method Chromium uses | [AppContainer](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation), started through a reviewed safe crate, inside a job object |
+| What it may read | The open workspace's dataset files, and the system files that every program needs | The same |
+| What it may write | Its own scratch folder | The same |
+| Network, other programs, credentials | None | None |
+| State of the proof | Works on the development Mac | The crates compile for Windows. First run in T33 |
 
-### Why the Mac refuses spatial
+- **Inside the helper,** each query session gets its own in-memory DuckDB. It is created with exactly the approved files in `allowed_paths`, then outside access is turned off and the settings are locked. Extensions cannot be installed or loaded at run time.
+- **The host stays in charge.** It limits memory, threads, scratch space, result size and waiting jobs. It stops the helper on a deadline or a lock and starts it again when needed. It gives the helper no token.
+- **The sandbox boundary is one workspace.** Every file in that folder is one this person may already open, because the core removes the others. The finer limit per query comes from QETL and `allowed_paths`.
+- **Imports and exports** are separate jobs with one chosen file each.
 
-The [hardened runtime enables library validation](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.cs.disable-library-validation)
-by default. The Mac loader accepts Apple code or code signed by the app's
-team. A DuckDB extension is native code loaded into the process. DuckDB
-checks its own [512-byte footer](https://github.com/duckdb/duckdb/blob/v1.4.1/src/include/duckdb/main/extension.hpp)
-and [signature at the end of the file](https://github.com/duckdb/duckdb/blob/v1.4.1/src/main/extension/extension_load.cpp).
-That signature does not supply an Apple Team ID. Appending an Apple
-signature or changing signed bytes can also break DuckDB's format.
+Apple documents `sandbox-exec` as deprecated, although macOS 26 runs it and large products depend on it. The launch is one function. **Backup:** the same helper with Apple's App Sandbox entitlement. On Windows, if AppContainer fails in T33, the backup is the browser engine in a worker for that system only, and the owner is told.
 
-**Reproduced on arm64 macOS 26.3.1.** A temporary copy of the 1.3.2 CLI
-loaded the cached spatial file and returned `POINT (1 2)`. After ad hoc
-signing that same CLI with `--options runtime`, the same query failed at
-`dlopen` with different Team IDs. The cached 1.3.2, 1.4.4 and 1.5.5 extensions
-were Mach-O libraries with linker ad hoc signatures. Ordinary ad hoc
-re-signing of each copy failed strict validation. See also the
-[upstream packaging issue](https://github.com/duckdb/duckdb/issues/16926).
-This verifies the mechanism and those samples. It does not prove every
-future format fails or that a Developer ID build has passed.
+### What SQL people can run
 
-The 1.5.5 arm64 sample has 534 bytes beyond its Mach-O signature region.
-That matches DuckDB's [packaging source](https://github.com/duckdb/duckdb/blob/v1.5.5/scripts/append_metadata.cmake),
-which adds framing around the 512-byte footer. Strict Apple validation
-of the supplied file failed independently here. A separate local experiment
-reported successful transforms, intersection and buffer calculations from
-a repackaged copy with DuckDB signature enforcement off. That proves
-functional compatibility only. It does not establish valid signatures on
-the loaded bytes, hardened real-team loading or notarized distribution.
+**The desktop accepts what the web app accepts.** Both use the same [analyzer](../../src/lib/sql/DuckDbSqlAnalyzer). A rule of "one read-only `SELECT`", which this proposal had before, would take real queries away from people.
 
-Reject repackaging into a writable data directory with
-`allow_unsigned_extensions`. [DuckDB's setting](https://duckdb.org/docs/lts/operations_manual/securing_duckdb/securing_extensions)
-relaxes verification for the entire instance. It is not scoped to spatial.
-Native modules run with process privileges. Queries can come from people,
-saved content, models and plugins. An error in one query guard must not turn
-into permission to load unverified code. An allowlist, a hash checked at
-install time or disabled auto-install cannot substitute for that guarantee.
-Keep both signature systems intact. D10 is open.
+What the web app accepts today, checked by running the analyzer and by reading the code:
 
-| Option | Consequence |
+| Source | Accepted today |
 | --- | --- |
-| **D10 recommendation. Link required extensions into DuckDB at build time.** | One fixed capability set on all targets, no loader exception. More native build time, size and dependency maintenance. |
-| Build a normal same-team DuckDB library with those extensions built in | Useful if final static linkage is difficult. Bundle and sign this ordinary library inside the app, resolve it privately and test its dependencies. Real Team ID validation waits for certificates. |
-| Bundle upstream extension files, re-sign or disable library validation | The files still have two signature requirements. Disabling validation weakens the whole process and triggers extra Gatekeeper checks. Reject. |
-| Packaged WASM GIS fallback | No native loader issue. Must package compatible WASM extensions offline and prove memory, CSP, data transfer and query parity. A second engine is a last resort subject to D10. |
-| Fetch extensions or run maps on a server | Fails fresh offline use and opens a runtime supply path. Reject. |
+| SQL editor in the Explorer, the SQL tab of a dashboard block, and a `sql` link | Any statement that reads: `SELECT`, `WITH` (also recursive), `FROM` first, `VALUES`, `DESCRIBE`, `SUMMARIZE`, `EXPLAIN`, `PIVOT`, `UNPIVOT`. Several reads in one run are also accepted |
+| AI | It is told to write one `SELECT` or `WITH`. Its lookups of values must be one such statement of at most 2,000 characters |
+| Published dashboards | One query that only reads published datasets |
+| Plugins | One expression for a column. A full query is [planned](2026-11-06-plugin-ecosystem-design.md#compute) |
 
-Start with a clean-build proof before committing to the query backend.
-Pin compatible DuckDB, [spatial](https://github.com/duckdb/duckdb-spatial),
-Rust bindings and transitive sources by version and digest. Use DuckDB's
-[extension build](https://duckdb.org/docs/current/dev/building/building_extensions)
-for the chosen version and verify **linkage** in the final executable. Do not
-copy 2.x build defaults into the 1.x trial. Replace the bundled Cargo feature
-set with [external linkage](https://docs.rs/crate/duckdb/1.4.1/source/README.md)
-to this private build (`DUCKDB_LIB_DIR`, matching headers and static link
-mode where applicable). Include dependent archives and C++ runtime. Reject
-a second DuckDB or system fallback. Audit licences, notices and redistribution
-for the actual GEOS, PROJ, GDAL and data dependencies. Test both architectures,
-deployment targets, missing grids, package size and cold build disk usage.
+| What that rule would have removed | Why |
+| --- | --- |
+| `PIVOT` without a fixed list of values, also inside a larger query | DuckDB turns it into two statements, and its SQL serializer refuses it |
+| `EXPLAIN` | It is not a `SELECT` |
+| Several `SELECT` statements in one run | The rule allowed one |
 
-Record a separate result per target. Prefer static linkage on both Macs
-so the hardened proof can run without a Team ID. Windows first meets the
-MSVC build in T33. If static linkage fails there, try a matching DuckDB-
-signed upstream spatial file packaged read-only with the helper, retaining
-signature enforcement. Prove host ABI, startup load, locked settings and
-offline behavior. Check enterprise code policy too. The last fallback
-bundles one pinned WASM worker, engine and matching spatial, Parquet, JSON
-and ICU payloads. Resolve every URL locally. Disable CDN fallback. Repeat
-large-file, CSP, projection, memory and result tests before accepting it.
+**What may differ.** The web also lets a person run `CREATE TABLE`, `INSERT`, `UPDATE`, `DELETE` or `COPY` against the temporary database of the open tab. These change nothing that is saved, and the app cannot read a table made this way in a later query. The desktop may refuse them with a clear message. Nothing useful is lost. `SET`, `ATTACH`, `INSTALL`, `LOAD` and file readers are refused on both.
 
-### Import, save and map rendering
+Product code that builds a temporary table, such as [the ontology designer](../../src/views/OntologyDesignerApp/ConceptMetaView/generateIndividuals/generateIndividuals.ts), uses a named operation for it and not free SQL.
 
-- Use native open, save, reveal and file-drop handlers. Return display names
-  and scoped handles only. Capture drops in Rust, never broadcast path events.
-  [Windows native drop replaces HTML5 drop](https://v2.tauri.app/reference/config/).
-  Test editor and grid rearrangement alongside file drops. Use pointer-based
-  reordering if needed. Revalidate the selected file identity at use, reject
-  unexpected links, reparse points and device paths, stage privately, and
-  handle locks, cloud placeholders, Unicode, long names and changed sources.
-- Carry previews, multiple files, replacement, header and delimiter choices,
-  type edits, late mixed values, empty rows and cancellations through the
-  same job that writes Parquet. Compare calamine on both Excel date systems,
-  formulas with cached results, sheet names and skipped title rows. Limit
-  decompressed sizes, rows, sheets and memory before parsing. Reject unsupported
-  legacy workbooks clearly. Keep the bundled PDF.js worker and table selection
-  UI, give it bounded reads, and send extracted rows to native conversion.
-  Preserve page choices, fingerprint and a local PDF for re-extraction.
-- The web [original retention path](../../src/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/startOriginalFileUploadIfNeeded/startOriginalFileUploadIfNeeded.ts)
-  can upload a retained original when cloud storage is selected. Follow the
-  desktop roadmap's stricter default. Keep new originals local and explain
-  that another device can get the permitted Parquet but may need the source
-  again. Respect existing authorized downloads and deletion controls. Never
-  upload local-only bytes, including via publish, chat or diagnostics.
-- One save service replaces anchor downloads, library saves and implicit
-  browser printing. Sanitize suggested names, ask before overwrite, write a
-  sibling temporary file, flush and replace atomically or keep the old file.
-  Never treat cancellation as failure. Stream large exports. Keep rendering
-  and PDF composition shared. Test fonts, clipping, pages and map attribution.
-- Use MapLibre with packaged workers, icons, glyphs and the existing
-  [plain style](../../src/views/GisApp/basemap/BasemapStyle.ts). For online
-  OpenFreeMap and CARTO, validate dependent styles, sprites, tiles and fonts.
-  Serve through a bounded resource adapter. For a custom raster template,
-  require local user approval of origin and attribution per device. A
-  shared map cannot grant it. Accept only validated template variables
-  and public HTTPS. Resolve and pin an approved public address for each
-  connection, checking IPv4 and IPv6 while preserving hostname and TLS
-  verification. Refuse redirects and credentials. If a proxy prevents
-  these checks, disable the custom source. Limit bytes, content types,
-  decoded dimensions and request rates. Check each dependent resource.
-  Apply the same destination rules to third-party catalog acquisition.
-  Never broaden the renderer policy for arbitrary tiles. Explain an
-  unavailable background. Keep stored layers, boundaries, editing and PDF
-  export usable without it. No region downloads without provider rights.
-  Test WebGL failure and provide a table or existing snapshot when unavailable.
-- Guard editor-only displacement material separately. A viewer gets only
-  the permitted representation. If required masking, suppression, displacement
-  or a safe snapshot is unavailable, block that layer and export. Never show
-  raw coordinates as a fallback. Preserve the [address key and allowance rules](../architecture/geocoding-architecture.md).
-  Distinguish existing place search and cached locations from features
-  still under construction. Live lookup and authoritative usage need a server.
+**Why this is as safe.** The security limit is the confined helper with locked settings, not a list of allowed SQL words. Such a list breaks real queries, has to be repeated for every DuckDB version, and still leaves the parser itself exposed. The helper holds whatever a query tries.
+
+### Which DuckDB parts ship
+
+| Part | Why it is needed | How |
+| --- | --- | --- |
+| Core, `parquet` | Every dataset | Built in |
+| `json` | [Map features](../../src/clients/maps/MapLayerSpatialQuery/FeatureSourceSqlHelpers/FeatureSourceSqlHelpers.ts) | Built in |
+| `icu` | [Periods with time zones](../../src/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/buildBucketedListValueSql.ts) | Built in |
+| `spatial` | Every map calculation | D10, below |
+| `excel` | Reading workbooks | Not used. A Rust reader does it. Compare with the web on shared files |
+| Anything else | Connectors work through the server | Not shipped. A test fails if new code needs one |
+
+This set is small and fixed. It does not grow with plugins. A plugin is data and web code, and uses these same parts.
+
+### Map calculations on the Mac (D10)
+
+A hardened Mac app only loads native libraries signed by Apple or by the app's own team. DuckDB's ready-made map extension is signed by neither. DuckDB also has its own signature inside the file, which an Apple signature would break.
+
+| Option | Good | Bad |
+| --- | --- | --- |
+| **(a) Build the map extension into DuckDB. Chosen** | One fixed file, checked by Apple with the rest. No exception to any protection. Maps work at once, with no download | We build DuckDB ourselves, for each system. The app gets larger. Its geometry library, GEOS, is under the LGPL, so we must publish how to rebuild and relink it |
+| **(b) Backup. Turn off library validation for the confined query helper only** and download DuckDB's own signed map file at first sign-in and with updates | No build of our own. DuckDB's signature check stays on, other extensions stay off and settings stay locked | One protection is off in the process that runs untrusted SQL, although the sandbox still holds it. Maps need one more download of about 20 MB before they work. Apple's approval of this setup is not proven |
+| (c) A normal library, signed by our team, that contains DuckDB and the map parts | Helps if linking everything into one program fails. Also the simplest answer to the LGPL | Our own build is still needed. The team check can only be tested with a real certificate |
+| (d) Map calculations in the browser engine | No native loading | A second engine in the window, with its 4 GB limit and copies of the data |
+| (e) Change DuckDB's file so that it carries our signature | No build of our own | Breaks its own signature check. No longer recommended |
+| (f) Do map calculations on the server | No map code in the app | Fails offline |
+
+**How (a) is built.** The Rust crate can build in `json`, `icu` and `parquet`, but its build refuses extra extensions such as `spatial`. So build DuckDB once per system with its own [extension build](https://duckdb.org/docs/stable/dev/building/building_extensions), keep the result by version and digest, and link the crate to it. This is a separate, cached step. An ordinary app build does not repeat it.
+
+**T34 proves this first,** before anything depends on it. If the build cannot be made to work, ask the owner before using (b). With (b), T34 proves that instead, T05 starts the helper with the one exception, T10 adds the download and its messages, and T29 and U1 check that Apple accepts it. The rest of the plan is the same.
+
+### Import, save and maps
+
+- **Import.** The system dialog or a dropped file gives the native side access. The window gets a name and a handle. CSV, Excel and Parquet are converted outside the window with limits on memory, rows and unpacked size. PDF table selection stays in the window, and the chosen rows are converted natively. On Windows, native file drop replaces drag and drop inside the page, so test the dashboard editor together with it.
+- **Original files stay on this computer.** Only the Parquet version can be uploaded, and only if the person chose that.
+- **Save and export.** One save service replaces browser downloads. Ask before replacing a file, write beside it, then swap. Cancel is not an error. The drawing of charts and PDFs stays shared with the web.
+- **Built-in map backgrounds** are listed one by one in the content policy.
+- **Backgrounds from a custom address** work as on the web. The native side fetches these images: HTTPS only, images only, with a size limit, no credentials and no addresses on the local network. It uses the computer's normal proxy. This keeps the window's policy closed.
+- **No connection.** Layers, boundaries, editing and PDF export work on a plain background. Street maps are not stored for whole regions, because that depends on each provider's terms.
+- **Privacy rules for places** stay with the shared code. If a layer cannot be shown in its permitted form, it is not shown.
 
 ## Offline AI
 
-Keep [the existing runtime](../../src/stores/OfflineChatEngineStore/createLocalModelRuntime/createWebLlmModelRuntime.ts),
-its model IDs, context limits, structured outputs, streaming and offline
-tools. The desktop-specific agent is later work. Check secure context,
-WebGPU adapter, device, limits, shader features, memory and a real warm-up.
-[Safari 26 added WebGPU](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/).
-That alone says nothing about the packaged view or a particular GPU. Assume
-no offline AI on macOS 15. Keep the rest of the product usable. Show the
-reason, allow retry, handle device loss and unload on profile change. Never
-send a failed local turn to a hosted model without a deliberate choice.
+Keep the web app's [engine](../../src/stores/OfflineChatEngineStore/createLocalModelRuntime/createWebLlmModelRuntime.ts), models and tools (D4). It needs WebGPU, which the Mac web view has from macOS 26. On other computers the app explains why offline AI is missing, and everything else works.
 
-Download only selected model assets after a space and size check. Pin
-config, tokenizer, tensor index, shards and matching model-library WASM
-by digest in a reviewed manifest. Ship the executable WASM with the
-app. Prove WebLLM and PDF.js workers with their own response policies.
-If a GPU requires main-thread execution, revisit that narrow WASM policy
-before enabling AI on that target. Stage and verify downloads natively, resume only against the
-same revision and publish complete sets. Offer deletion and reclaim both
-native and browser copies. No credentials on model hosts.
+Download a model through the native Files service: check free space first, resume after a break, and compare digests. The engine then reads it from a read-only address inside the app. This is more work than the browser's own cache, and it stays because the window keeps no data after it closes, and a Mac web view does not promise to keep several gigabytes. **T16 tests first** that WebLLM can read this address and run without a lasting second copy.
 
-Prove this before promising offline readiness. WebLLM 0.2.84 resolves
-model URLs under `resolve/main/`, fetches its library separately and uses
-browser cache APIs. Point a desktop AppConfig at a read-only local resource
-protocol mapping exact asset IDs. Test URL normalization, origin policy,
-MIME, ranges, cache behavior and WASM compilation in both webviews. Keep
-any browser copy disposable. If the cache backend cannot read that protocol,
-adapt the asset loader at the runtime boundary. Never add a general file
-server or relax script policy. Acceptance requires a full real-model turn,
-query, chart and save after restart with no internet and cleared web storage.
-Run deterministic model fixtures elsewhere. Record real GPU and 16 GB
-performance separately.
+The app never sends a question to an online model because the local one failed. Consent before data leaves the computer uses the same screen, rules and server check as the web.
 
-Hosted chat uses the project transport. Keep the existing consent and
-audit contract. Rust checks outgoing data against the policy, shows the
-workspace, destination, sensitivity and exact proposed disclosure for
-native confirmation when required and binds approval to the session,
-operation and immutable payload. Never trust a renderer approval flag.
-A changed payload or session requires fresh approval. Require server
-verification on every applicable send, including agent streams and tool
-results. Test refusal, expiry and duplicate delivery. No signer command.
+## Plugins
 
-## Marketplace plugins
+**A new plugin needs no new desktop build.** A plugin is an `.ava` file with data and web code. It uses functions that the app already has. Only a new native ability needs an app update.
 
-Today [bundled plugins](../plugin-authoring.md) are validated by the Vite
-build and loaded as trusted lazy chunks. The [list](../../plugins/bundled.yaml)
-contains epidemiology and Mozambique. Package their locales, styles and
-data. Installation enables features per workspace. Test disabled and
-missing charts, saved charts without an active install, permission reviews,
-slot bindings, derived columns, aggregate-only hosted tools, and content
-import, retry, attribution and uninstall. Keep imported datasets unless
-deletion is separately authorized.
+The approved [plugin design](2026-11-06-plugin-ecosystem-design.md#decisions) already decides who may run where, and the desktop follows it:
 
-The [ecosystem proposal](2026-11-06-plugin-ecosystem-design.md) describes a
-future registry and `.ava` archive. Those are not today's distribution path.
-**No native rebuild is needed for a new plugin using an existing SDK.**
-A new native primitive, new host UI component or unsupported SDK version
-can require a product update. There is no marketplace for arbitrary DuckDB
-binaries, Tauri plugins or native libraries.
-
-```text
-Registry / file -> verify and stage -> immutable native bundle cache
-                                           |
-                                  approved manifest + bytes
-                                           v
-Host SDK broker <--- one MessagePort ---> opaque iframe, fixed bootstrap
-      |                                           |
-roles, grants, quotas, local UI             dedicated blob Worker
-      |                                     plugin JS, optional WASM
-approved service calls only                 no DOM or direct network
-```
-
-1. Check entitlement, installation, manifest schema, SDK range, immutable
-   version and Ed25519 registry signature over canonical file hashes.
-   Pin the registry identity and root in trusted configuration. Authenticate
-   key changes and revocations with that root. Persist the latest signed
-   policy and reject rollback. Stop revoked or expired installations,
-   including cached versions. Offline use cannot detect fresh revocations.
-   Reject duplicate or escaping paths, symlinks, extra files, native
-   payloads and archive
-   expansion beyond limits. For permitted unverified file installs show
-   provenance and require approval. Keep them sandboxed. Pin digest and grants
-   per workspace, verify cached bytes on reuse, renew approval for expanded
-   grants or slots, switch versions atomically and retain rollback. Offline
-   availability needs verified bytes and still-valid local grants.
-2. **Open product choice.** The ecosystem gives registry-designated trusted
-   code in-process React slots. Matching that tier would give downloaded
-   code every power of the main window after a registry trust check. It
-   would need a separate read-only module origin for verified trusted
-   packages. Recommend a worker entry for every downloaded executable,
-   including trusted packages, and keep raw React slots for bundled code.
-   A trusted plugin with only a React entry would require a worker build
-   or a product release. Reviewed server functions still run on the server
-   through authorized routes. Parse content-only packages as typed data.
-   Reject executable or active markup and pass their files through the same
-   import, query, URL, permission and resource limits as user content.
-3. Serve one fixed bootstrap HTML document from a dedicated
-   [custom scheme handler](https://docs.rs/tauri/latest/tauri/struct.Builder.html#method.register_uri_scheme_protocol).
-   No asset lookup, fallback route, reflected input, storage or IPC rights.
-   Tauri [applies the app policy to bundled HTML](https://v2.tauri.app/reference/config/).
-   A second meta policy cannot relax it for a blob worker. Keep app CSP
-   injection intact and allow only this separate origin in host `frame-src`.
-   Open a hidden `sandbox="allow-scripts"` iframe. Deny same-origin, top
-   navigation, forms, downloads and popups. Return a CSP **header** with
-   `sandbox allow-scripts`, `default-src 'none'`, the exact hash of one
-   fixed inline bootstrap in `script-src`, `connect-src 'none'`,
-   `worker-src blob:`, `frame-src 'none'`, `base-uri 'none'` and
-   `form-action 'none'`. No external script or Tauri IPC origins. Construct
-   a [blob worker](https://developer.mozilla.org/en-US/docs/Web/API/Worker/Worker)
-   from verified self-contained bytes sent over the port. Blob workers
-   [inherit the creator's policy](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers).
-   Prove JS first and test an additional sandbox-only `'wasm-unsafe-eval'`
-   permission for the WASM fixture. Keep the host script policy unchanged.
-4. Bind the port to the expected frame instance, one-use handshake,
-   installation and generation. An opaque origin string alone cannot identify
-   a sender. Validate messages, render a restricted Remote DOM catalog,
-   sanitize props and URLs, and intersect declared, approved and current
-   user access at every call. Keep query handles scoped to the invocation.
-   No raw SQL, paths, tokens, direct network or secret access. Bound data,
-   concurrency and time. Terminate idle or stuck workers and revoke ports
-   on disable, access loss, navigation, update or logout.
-
-Test the ecosystem's `CustomFrame` separately. Use a visible isolated
-frame with its own exact bootstrap, typed drawing messages and theme
-values. Do not give downloaded code the main DOM. Leave arbitrary DOM
-drawing unsupported until its own confinement proof passes. A plugin
-can run packaged WASM calculations over permitted Arrow buffers if that
-proof passes, subject to worker memory and time limits. A genuine new
-native capability still requires a reviewed, signed app or helper update.
-
-**Blocking proof for downloaded code.** Test on the development Mac at T13
-and include macOS 15 and WebView2 at T33. Install a fixture after building
-the app. Activate it, restart offline, upgrade and roll back with the
-same executable hash. Demonstrate
-JS and WASM startup and effective response policies. Verify the frame and
-worker cannot use the native bridge (including alternate transports), app
-storage, private resource protocols, direct network, unapproved UI resource
-loads or stale handles. Prove a grant to the main window never grants an
-action to a subframe, including for navigation and document-start scripts.
-Verify cleanup after a hung worker. A CSP for the host alone is insufficient. If Tauri cannot
-isolate frame permissions or the engine refuses the worker, leave downloaded
-code disabled there. Do not fall back to running it in the iframe's DOM or
-trusted window. Bundled plugins and validated content remain usable. The
-registry, full sandbox product and file association belong to the plugin
-project. Run the compatibility proof during desktop work.
-
-## Product coverage and silent failure checks
-
-These are release cases for the [routes](../../src/routes), embedded
-surfaces and [clients](../../src/clients). For each, check online, disconnected,
-offline restart and reconnect. Follow the companion design for local actions.
-An operation needing another system must state what is pending or unavailable.
-Never show server completion, empty results or saved status on a transport error.
-
-| Area | What must work or have an explicit boundary |
-| --- | --- |
-| Sign in, registration and recovery | Redirect sign-in, register, forgot and update-password routes to one continue-in-browser screen. No password form or [captcha loader](../../src/lib/captcha/useCaptcha.tsx) runs in the window. Test browser cancellation, wrong account and cold return. |
-| Home, onboarding, profile, settings | Workspace picker, create, invalid workspace, forbidden routes, roles, tags, users, owner and danger actions, language, profile and privacy. Review the desktop exclusion in [NUX](../../src/components/Nux/useNuxEligibility/useNuxEligibility.ts). Supply local progress and desktop-appropriate tours. |
-| Permissions and plans | Private resources, direct and group shares, invitations, membership, app access, limits and subscription state depend on excluded rows and RPCs. Test owner-private exceptions, reduced access, expired grants and denied actions against [actual role rules](../architecture/permissions-architecture.md). |
-| Data Manager | File selection and drop, preview, replace, details, local-only settings, storage controls, column casts and deletion. Test a large import, retained PDF, missing original and a locked file. |
-| Connectors and catalog | File URL, Sheets, saved Postgres connections, table picker and previews, live refresh, catalog search, facets, CSV/OData samples, multipart Parquet, background jobs and cancellation. Use existing server routes for secrets and third-party work. Direct canonical URLs require a checked catalog download by listing ID. Keep a permitted last copy when offline. |
-| Explorer and QETL | SQL editor, structured queries, grids, distinct values, filters, paging, charts, exports, virtual datasets and saving to dashboards. Restore tab state. Exercise the real engine with a cold cache and stale live data. |
-| Dictionaries, crosswalks and ontology | Code lists, dictionary apply, conversions, crosswalk layout, mappings, export, concepts, statuses, attributes and manual or linked values. Check ordered and zoned fields after reload. |
-| Case Manager | Lists, assigned cases, record forms, local drafts, mentions, reactions, revisions, feed paging and deep links. Preserve trigger-authored [activity](../architecture/case-activity-architecture.md) and access-filtered [gadgets](../architecture/gadgets.md), including missing references and tile highlights. |
-| Dashboards and publishing | Editor drag, preview, autosave preconditions, publish, unpublish, QR, workspace and anonymous links, embedded maps, snapshot files and revision isolation. Test short and legacy public routes. External recipients always get HTTPS web links. Keep audience separation because [published workspace queries](../../src/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata.ts) also use PublicQuerySession. |
-| GIS and places | Map save conflicts, custom and built-in backgrounds, styling, points, heat, boundaries, transformations, safe displacement, annotations, place search, layers, dashboard snapshots and offline PDF. Show partial coverage when tiles are unavailable. |
-| Chat and privacy | Hosted and local turns, streaming, stop, tool use, dashboard edits, clarification, consent, history and audit export. Move [acknowledgement](../../src/components/privacy/privacy-helpers/SessionSecret.ts) handling to the native request owner. Bind approval to the exact payload, user and workspace. Clear it on switch. Never issue a generic signing command. |
-| Plugins | Settings, commands, charts, data slots, installed content and hosted tools work with native data. Keep offline service limitations visible. Test the marketplace proof separately. |
-| Browser integration | Build canonical links from the configured web origin, including comments, gadgets, invites, checkout and public dashboards. Open approved HTTP(S) and mail links externally on user action. Reject unsafe schemes. Keep internal navigation in the window. Test copy text/image, context menus, print and reveal. |
-| Exports | CSV, Excel, text mappings, images, QR, privacy records, dashboard and map PDF. Compare saved content and rendered pages. Verify long and international names, cancel, overwrite and disk-full paths. |
-| Persistence and support | Move sensitive local and session storage, including chat threads, context, drafts and explorer state, to the appropriate native lifetime. Reconcile language, flags and model selection. Test sign-out, restart, feedback, update and recovery with no browser cache. |
-
-Make this inventory executable. Map each route, command, model, RPC,
-function, storage bucket, worker, external origin and export to a fixture
-or documented product boundary. Fail CI on unclassified additions and
-desktop imports of web-only modules. Instrument the packaged build to fail
-on unexpected networking, WASM DuckDB startup, credentials in the renderer
-or browser-only durable writes. Cover the web build independently.
-
-## Logs, crashes and support
-
-Display a common build identity (version, commit, local changes, target and
-schema) in About, diagnostics and permitted usage events. Match the web and
-server build IDs. Use structured allowlisted records, bounded rotation and
-retention. Omit URLs with parameters, credentials, SQL, paths, user data,
-model content and raw error payloads. Plant markers and search output,
-including test logs. Avoid crash dumps by default. Disable arbitrary
-renderer logging and third-party traces. Bound record sizes and rates,
-validate fields natively and verify file permissions.
-
-A small local run marker and heartbeat can identify an unclean exit or
-suspected hang on next boot. Distinguish sleep, forced exit and confirmed
-crash where signals exist. Test renderer termination, native crash, startup
-failure and hang. Record uncertainty rather than inventing a crash reason.
-Keep recovery markers independent of optional analytics. Honor consent on
-collection and send. On opt-out drop pending optional events. Use bounded,
-profile-scoped records, original times, stable IDs and receiver deduplication
-for retries. No background telemetry after logout.
-
-[Support today](../../supabase/functions/support/SupportRoutes.ts) provides
-a widget identity. Add a typed report receiver and test destination. Offer
-a local report even if the main database cannot open. Preview exact details,
-allow removal, save locally or send after explicit approval. Store pending
-reports privately outside the damaged database, show status, allow cancel
-and recheck the user before delivery. No automatic screenshot, widget script
-or inbox credentials in the app. Require an authenticated submission,
-server rate and size limits and a strict field schema. Reject raw file
-attachments. Offer local export alone if identity cannot be established.
-
-## Installation, updates and release evidence
-
-| Target | Distribution | Check early |
+| Plugin | Where it runs | What it can reach |
 | --- | --- | --- |
-| Apple Silicon and Intel | Separate DMGs containing an app per architecture. Set [minimumSystemVersion](https://v2.tauri.app/reference/config/) and all deployment targets to 15.0. | Inspect every Mach-O, architecture, dependent library and deployment floor. Launch after copying to a writable Applications directory, including a user install. Check read-only volume behavior. |
-| Windows x64 MSVC | [Per-user NSIS](https://v2.tauri.app/distribute/windows-installer/) with offline WebView2 installer. | Check install and update without elevation, absent and outdated runtime, locks, long paths, shortcuts, scheme registration, repair and removal. Account for installer size. |
+| From the Avandar team, signed and marked trusted in our registry | Inside the app, as on the web | What the app's own screens can do for this person. No token and no direct file access, because the window has neither |
+| From anyone else, or made in a workspace | In a worker inside a sandboxed frame, as on the web | Only the plugin functions the person approved. No native operation, no storage, no network of its own |
+| Content only | Nothing runs | Its files are imported like a person's own |
 
-Keep product identifiers stable across upgrades. Sign nested components
-before the enclosing app and installer. Use isolated disposable keychains
-and temporary Windows test certificates. Never change a developer's trust
-store. Verify the signature and runtime flags of every owned binary,
-third-party signatures where applicable, resource paths, icons and licence
-notices. Exercise a hardened Mac build with library validation enabled and
-no blanket exception. A test identity has no real Apple Team ID.
-Check the WebView2 version and startup before replacing an existing
-installation. Define the floor from exercised APIs. The stock NSIS missing
-runtime path differs from its old-runtime update path, which can need a
-network and elevation. Test absent, broken, old and current runtimes on a
-disposable offline standard-user machine for install, repair and update.
-If a supported repair cannot run, stop before replacement and show native
-instructions even when no webview starts.
-Use [Apple signing and notarization](https://v2.tauri.app/distribute/sign/macos/)
-and [Windows signing](https://v2.tauri.app/distribute/sign/windows/) only
-with real credentials at the end.
+**D11 is withdrawn.** It asked whether every downloaded plugin must run in the sandbox. The approved plugin design had already answered that. A different desktop rule would mean that some plugins work on the web and not here.
 
-### Updating an installed app
+**What the desktop work delivers (T36)** is room for this and the proof that it holds, not the marketplace:
 
-Upgrade the trial updater and CLI together before building this path.
-The pinned [updater 2.10.1](https://docs.rs/crate/tauri-plugin-updater/2.10.1/source/src/updater.rs)
-buffers a download and does not verify supplied bytes in standalone install.
-Use a maintained pair supporting [signed versions](https://docs.rs/tauri-plugin-updater/latest/tauri_plugin_updater/struct.Config.html)
-and [restoring a verified manifest](https://docs.rs/tauri-plugin-updater/latest/tauri_plugin_updater/struct.Updater.html#method.restore_update).
-Start qualification with 2.14.1 and a compatible CLI. Check the
-[changelog](https://github.com/tauri-apps/plugins-workspace/blob/v2/plugins/updater/CHANGELOG.md)
-and advisories at implementation. Keep the updater Rust-only, with
-`requireSignedVersion` enabled and downgrades off.
+1. Installed plugin files are kept on disk under their digest, and checked each time they are read.
+2. The app serves them from one read-only address of their own. The content policy allows scripts from that address and from the app, and nowhere else.
+3. The sandboxed frame has its own policy with no network. Native operations are granted to the main window only, and a test calls each of them from inside the frame.
+4. Two test plugins, one trusted and one sandboxed, are installed **after** the app was built. They run, restart offline, update and are removed.
+5. Full queries from a plugin take the same path as every other query: permissions, analyzer, helper.
 
-1. Build with [Tauri v2 updater artifacts](https://v2.tauri.app/plugin/updater/),
-   `createUpdaterArtifacts: true`, explicit `app,dmg` on Mac and `nsis`
-   on Windows. The trial's targets can omit the Mac updater archive.
-   For direct distribution [notarize and staple](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution)
-   the signed app before archiving it for updates. Also submit, staple
-   and validate the final signed DMG before hashing it. Require evidence
-   for both deliveries. Use stand-ins before U1. Test a fresh quarantined
-   download offline at U2.
-2. Sign the final `.app.tar.gz` and Authenticode-signed NSIS `-setup.exe`
-   with the channel's updater key and bind the app version using
-   [the CLI's version option](https://v2.tauri.app/reference/cli/). Give every asset and signature a unique
-   channel, version and target name. Both [Mac archives](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.11.4/crates/tauri-bundler/src/bundle/updater_bundle.rs)
-   can start with the same filename. Stage both pairs together locally.
-   Reject missing or duplicate names and inspect each enclosed architecture.
-   Never modify signed bytes.
-3. The release job assembles one manifest for `darwin-aarch64`,
-   `darwin-x86_64` and `windows-x86_64` after validating one tag and commit.
-   Include version, channel, key generation, target, length, digest,
-   immutable GitHub Releases URL and signature contents for each asset.
-   Include publication time and plain-text notes. Use
-   [Tauri signer sign](https://v2.tauri.app/reference/cli/) to sign the
-   exact manifest bytes under the same protected channel key. Publish
-   assets first and advance the feed last. Give trial and stable separate
-   HTTPS feeds, independent of GitHub's latest-release selection.
-4. Check from Rust after startup or on request. Ignore offline failure.
-   Treat notes as plain text. Verify the bounded manifest and its detached
-   signature against the embedded key before displaying a candidate. Reject
-   stale or mismatched versions, targets, channels, URLs and key generations.
-   Use a maintained Minisign verifier for the manifest. Restore the target
-   update from this exact authenticated JSON and compare selected fields.
-   Fetch metadata and package with bounded native clients using system
-   trust and proxy settings. Validate the HTTPS host at every redirect,
-   including release asset hosts. Cap streamed bytes regardless of headers.
-   Allow cancel and timeouts. Stage privately with owner-only permissions.
-   Check length and digest, then call [verify and install](https://docs.rs/tauri-plugin-updater/latest/tauri_plugin_updater/struct.Update.html#method.verify)
-   on the same bounded bytes. Budget peak memory, disk and rollback space.
-   Disable auto-update if these requirements cannot be met.
-5. Offer progress and cancel before install. Obtain consent and drain work.
-   Preflight writable same-volume placement. Never attempt elevated
-   replacement. Offer signed manual repair for a protected install.
-   Keep a verified offline repair installer and instructions outside the bundle. Persist an intended N to
-   N+1 transition there **before** releasing data locks. Fence ordinary
-   opens and cold links during handoff. Handle setup launch denial,
-   process exit before installer completion, Mac swap failure and an old
-   app retained under a recovery name. A restart must reconcile actual version, pending
-   marker, installer liveness, schema, session and files before writes.
-   Allow explicit stale-marker recovery after proving installation stopped.
-   Repair on disk, prefer a forward fix and never downgrade data.
-6. Test N to N+1 on a local endpoint with disposable keys. Refuse swapped
-   valid packages, altered bytes, wrong keys, oversized chunked responses,
-   stalls and low space before replacement. Inject failure between Mac moves,
-   Windows launch denial, mid-install relaunch and failed first open.
-   Demonstrate offline repair with local work intact. Keep old key-generation
-   feeds serving the old-key-signed bridge containing the new public key and
-   feed until the support cutoff. Include manifest trust. Test a laptop
-   returning after N+2 without ever seeing N+1. On key loss, compromise or
-   unsupported generations use a verified manual installer.
+The registry, signatures, revocation, the `.ava` installer and the marketplace belong to the plugin project. If the frame proof fails on one system, sandboxed plugins stay off there until it is fixed. They never move into the main window.
 
-### How to prove readiness
+## Product coverage
 
-- **Local first.** Write failing behavior tests before implementation.
-  Run desktop TypeScript including generator scripts, Rust tests, formatting,
-  strict Clippy, baseline checks, IPC conformance and affected web suites.
-  Drive both packaged Mac builds on Apple Silicon, Intel via Rosetta.
-  Demonstrate a failed startup fails the suite. Keep local Supabase isolated
-  under the [shared-stack rules](../rules/local-supabase.md). Use seeded
-  accounts, a test captcha, fake providers, fault injection and private
-  fixture data. Before editing local Auth configuration for the T06 proof
-  or T14, follow the shared-stack branch switch procedure. No CI triggers yet.
-- **Real app automation.** [Tauri recommends WebdriverIO](https://v2.tauri.app/develop/tests/webdriver/)
-  with `@wdio/tauri-service` and `driverProvider: 'embedded'`. It requires
-  `tauri-plugin-wdio-webdriver` in a test build. The optional
-  `tauri-plugin-wdio` adds backend access and mocking. Omit it unless
-  needed. The standalone `tauri-driver` cannot drive WKWebView.
-  Agents use the same embedded service and short WebdriverIO scripts,
-  headless Playwright for browser journeys, and computer use for native
-  dialogs and menus. Collect sanitized failure logs and screenshots.
-- **Test the difference.** Build an instrumented package and a clean
-  release-equivalent package separately. Require an off-by-default Cargo
-  feature and isolated test configuration to register a driver or fake vault.
-  Debug mode alone never enables either. Bind only to local test runs.
-  Inspect Cargo features, bundle contents, config, running ports and
-  commands. Fail release builds containing a driver, debug port, password
-  login, test vault, mock credentials, dev endpoint, relaxed CSP or insecure updater.
-  Exercise clean installs, OS launches, dialogs, and updates on the clean
-  package too. A test with mocked IPC cannot certify the transport.
-- **Before first push.** Retire the spike workflow and Electrobun entry,
-  preload, Bun scripts, bindings, globals, DOM transport and obsolete
-  exceptions. Preserve behavior tests under pnpm, Vitest and Cargo. Prove
-  a fresh Bun-free install. Check 1 GB CSV and 200 MB transfer memory,
-  cancellation, corrupt data, restart, stale authorization, sleep, proxy,
-  low disk and update. Measure cold startup, first dashboard, large queries,
-  model load, peak memory and installed size against fixed web fixtures.
-- **CI only when locally ready.** Get explicit push approval. Run the same
-  revision twice across [macOS 15 arm64, macOS 15 Intel and Windows x64](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
-  Check available labels, disk budget and GUI session. Use deterministic
-  loopback fixtures on native runners and a separate Linux job with local
-  Supabase for real API contracts. Do not count a simulated server as real
-  integration. Repeat the end-to-end run on a host with an isolated stack
-  if a runner lacks it. Record every untested combination. Rosetta is not
-  Intel hardware. A Windows runner does not prove a physical Windows 11 GPU.
-- **Rehearsal.** Run the release pipeline with disposable identities under
-  a nonpublishing job. Verify all three installers and updater payloads,
-  including N to N+1 and a simulated schema freeze. Treat CI artifacts and
-  logs as public. Upload no signing inputs, private fixtures or real profiles.
-  Protect release jobs by reviewed tags, pinned dependencies, approval,
-  minimum permissions and a separate environment. Pin actions by full
-  revision and isolate trusted jobs from pull request caches and artifacts.
-  Missing secrets, mismatched versions, test flags or partial asset sets
-  must stop publication. Prepare
-  release, repair, key-loss and renewal guides, privacy disclosures and
-  a clean-machine results sheet.
+The desktop app must do everything the web app does, or say why not. For each area, check online, offline, offline after a restart, and after reconnecting. A failed request must never look like an empty list or a finished save.
 
-### What still requires the owner
-
-Start these stages after the separate Data Pages follow-up roadmap and
-its release checks have finished. Defer real certificates and owner testing
-until then.
-
-Prepare and test the production Auth instructions locally by T32. In U2
-the owner deploys the login, consent, relay and completion endpoints,
-enables OAuth Server, sets the Site URL and authorization path, registers
-public trial and stable clients and sets exact callback URLs. Check log
-suppression, provider returns and captcha. Inject the actual client IDs
-into the protected channel configurations and rebuild signed candidates.
-Use inert client settings for the unpublished U1 signing checks if needed.
-
-| Final stage | What only real conditions can prove |
+| Area | What needs care |
 | --- | --- |
-| U1 | Obtain Apple membership, Developer ID Application and notarization credentials. Choose Windows signing provider and publisher. Create, back up and restore-test the real channel keys. Configure protected release approvals. Verify signatures, timestamps, real Team ID validation, notarization of the app including DuckDB and the DMG, and Windows publisher on unpublished packages. |
-| U2 | Owner alone approves and merges into develop, triggering staging. Verify web behavior, then owner deploys production services and configures Auth. Test quarantined first launch, opening from the disk image, moving to Applications, cold sign-in links, real captcha, email, Google, billing, clean install, offline restart, sync and signed trial updates from GitHub Releases on both Mac architectures and Windows 11. Verify keychain continuity across upgrades, actual GPU performance and removal. Public prereleases are visible to everyone. |
-| U3 | Freeze the baseline and require the post-launch migration check **before** a public build can carry durable data. Owner approves privacy language, version, tag, protected release and download page. Verify the public installer and first patch update with existing data. |
+| Sign-in, registration, password recovery | All of these routes lead to one **Continue in your browser** screen. No password form and no captcha in the window |
+| Home, onboarding, profile, settings | Workspace picker, creating a workspace, roles, tags, language, privacy. The [new user guide](../../src/components/Nux/useNuxEligibility/useNuxEligibility.ts) is off on desktop today. Decide what it shows |
+| Permissions and plans | Private items, shares, group shares, invitations, seat and plan limits, against the [real rules](../architecture/permissions-architecture.md) |
+| Data Manager | Choose and drop, preview, replace, column types, storage choice, delete. A large file, a PDF, a missing original, a locked file |
+| Connectors and catalog | File links, Sheets, saved Postgres connections, live refresh, catalog search and samples, large datasets in parts, background jobs. Keep the last allowed copy when offline |
+| Explorer | SQL editor, structured queries, distinct values, paging, charts, exports, saving to a dashboard. A cold cache and stale live data |
+| Dictionaries, crosswalks, concepts | Code lists, conversions, mappings, linked values. Column order and time zones after a reload |
+| Case Manager | Lists, forms, drafts, mentions, reactions, [activity](../architecture/case-activity-architecture.md), [gadgets](../architecture/gadgets.md), links to one case |
+| Dashboards and publishing | Editor drag and drop, preview, autosave, publish and unpublish, QR code, public links, embedded maps. Outside readers always get a web link |
+| Maps and places | Conflicts, backgrounds, styling, points, heat, areas, safe displacement, notes, place search, snapshots, PDF |
+| Chat and privacy | Online and offline answers, stop, tools, dashboard edits, consent, history, consent export |
+| Plugins | The [two bundled plugins](../../plugins/bundled.yaml): settings, commands, charts, data slots, imported content, removal |
+| Copy, links, print | Copied links use the web address. Copy text and images, context menus, print, show in folder |
+| Exports | CSV, Excel, text, images, QR code, consent record, dashboard and map PDF. Long and international names, cancel, replace, full disk |
+| State that lives in the browser today | Chat threads, drafts, explorer tabs, language, flags and model choice each get a home that survives a restart |
 
-A local signature cannot establish Gatekeeper behavior on a downloaded,
-quarantined app, real Apple team continuity, notarization acceptance, Windows
-publisher trust or SmartScreen reputation. Reputation can take time even
-after signing. Record those results explicitly. No production write, public
-release or merge is implied by this proposal.
+Keep this list as a tested inventory. Each route, table, procedure, function, bucket, worker, outside address and export points to a test or to a written reason. A new one without either fails the check.
+
+## Logs, crashes and problem reports
+
+- **Logs** stay on the computer, with a size and age limit. They hold codes and counts, never a token, SQL text, a path or a person's data. Tests plant marker text and search for it.
+- **Crashes.** The app writes a small marker while it runs. On the next start it can tell a normal exit from a crash, and says **unknown** when it cannot tell.
+- **Usage events and crash records** wait in one small queue and are sent once, with their original time, if the person agreed. If they decline, the queue is emptied.
+- **Problem reports.** The person sees exactly what will be sent, can remove parts, and can save it as a file. Sending uses the same queue. The dialog works when the database or DuckDB is broken, because it needs neither.
+
+No crash dump leaves the computer, and there is no outside crash service.
+
+## Installing and updating
+
+| Target | What people download | Notes |
+| --- | --- | --- |
+| Mac, both kinds | One disk image with one [universal app](https://v2.tauri.app/distribute/app-store/) | Nobody has to know which chip they have, and there is one package to sign, check and update. The cost is a larger download, because native code is included twice. **T29 measures it.** Above 250 MB, ship one image per chip |
+| Windows 11 x64 | One [installer per person](https://v2.tauri.app/distribute/windows-installer/), no administrator needed | Windows 11 already has the web view. The normal installer fetches it if it is missing. The Store version carries it inside (about 127 MB more), because the Store requires an installer that downloads nothing |
+
+Every program file is signed, inside first. The main app keeps the hardened runtime with no exception. A check opens each package and lists its files, signatures, system versions and licences.
+
+### Updates
+
+Use the official [updater](https://v2.tauri.app/plugin/updater/), called from Rust only. The trial pins version 2.10.1. Move to 2.14.1 or later, together with the matching Tauri version and command line tool. This needs Rust 1.90 or later, so the desktop crates state a higher minimum than the 1.85 in the Rust rules.
+
+| Risk | What covers it |
+| --- | --- |
+| Changed or foreign package | Our update key. The public half is in the app, and the updater checks the package again just before it installs |
+| An old version offered as new | The version is part of the signature (`requireSignedVersion`), and downgrades are off |
+| The Mac swap fails halfway | Since 2.13.2 the updater swaps in one step or restores the old app |
+| The Windows installer does not start | Since 2.11 this is reported and the app keeps running |
+| Unsaved work, a running import | The [closing](#the-window) question runs first. Nothing restarts without a yes |
+| A new version changes the local database | The core keeps a safety copy, and an older app refuses to open a newer database ([S11](2026-12-26-offline-first-architecture-design.md#s11-local-data-survives-an-app-upgrade)) |
+| The update key must change one day | The address of the feed includes the key's number. The old address keeps offering a version that knows the new key |
+| The key is lost | Installed apps cannot update. The download page and a guide cover it, and U1 restores the key from a backup once to prove that it works |
+
+These parts of the updater were read in its source and change log. T28 tests them here.
+
+**One app, not a trial app beside a stable one.** Test versions are numbered `0.1.0-beta.1` and so on, and read a beta feed. They have the same identity as the final app and then update to 0.1.0. This tests the real path, including whether the Mac keychain still trusts the app after an update. Two apps with separate names, keys, sign-in clients and folders would double the setup and never test that step. A tester's data is protected by S11 like everyone else's. Beta versions on GitHub are visible to everyone, but the website does not link to them.
+
+## How readiness is proven
+
+| Layer | Tool | Where |
+| --- | --- | --- |
+| Rust and TypeScript behavior | `cargo test`, Vitest, written before the code | Every change |
+| Both sides agree on messages | Shared sample messages, parsed by both | Every change |
+| The real packaged app | [WebdriverIO with Tauri's embedded driver](https://v2.tauri.app/develop/tests/webdriver/) (D9) | Every milestone |
+| An agent trying the app | Short scripts through the same driver | Every milestone |
+| Browser pages, such as sign-in | Playwright, headless | T14, T15 |
+| Menus, system dialogs, real drops | Computer control | Only where nothing else works |
+| Windows, real Intel, macOS 15 | The same checks on GitHub | From T33 |
+
+- **Local until T33.** The Apple Silicon app is tested in every milestone. The Intel half runs through Rosetta whenever native code or packaging changes.
+- **Two builds.** One contains the test driver. The release build does not, and a check refuses a release build that contains the driver, a password form, test credentials, a development address or a relaxed setting. Install, launch and update are tested with the release build.
+- **Local services only.** Local Supabase, test captcha keys, stand-ins for Google and billing, a local proxy with a private certificate, and a proxy that drops connections.
+- **Windows as early as possible.** T01 adds the compile-only check for Windows to the local checks, so that wrong types and missing functions show up at once. It cannot show how Windows behaves.
+- **Rehearsal before accounts.** T32 runs the whole release with throwaway keys, publishes nothing, and stops when a secret is missing.
+
+## Risks
+
+| Risk | What shows it first | What happens then |
+| --- | --- | --- |
+| **Windows is first run very late (T33).** This is the largest risk, and it follows from having no CI until everything is ready | The compile-only check from T01. Each milestone lists its Windows code | Reserve time for fixes in T33. A Windows 11 virtual machine on the development Mac would bring the first run forward without CI. It needs the owner to install and license it, so it is optional |
+| The map extension cannot be built in | T34, in the first wave | Option (c). If that fails too, ask the owner about (b) |
+| The Supabase OAuth server does not fit | The proof at the start of T06 | The one-time code from our own server |
+| WebLLM cannot read models from the app's own address | The test at the start of T16 | A named browser store that holds only public model files |
+| The long branch drifts from `develop` | Every sync | Sync before each wave, fix before new work |
+| The offline work changes many shared clients at the same time as T09 and T10 | S03 and S06 | The roadmap says which one lands first |
+| Apple refuses the package | U1 | T29 checks everything that can be checked locally. The likely cause is D10 |
+
+## Alternatives
+
+| Alternative | Why not |
+| --- | --- |
+| Keep the browser's DuckDB on the desktop | The least work, and the backup for Windows. But it is limited to 4 GB and copies data into browser memory. Large datasets are a main reason to install an app |
+| Run DuckDB inside the host | One process fewer. A crash or a memory limit would close the app, and untrusted SQL would run beside the session |
+| A Node helper | Brings back the packaging and supervision that this change removes |
+| A native command for each feature | Rewrites every screen, and every new feature needs desktop code |
+| Give the window a token | Simple, but a plugin or a script fault could then take the session |
+| Show the captcha inside the app | It may be refused, because the app has no normal web address |
+| A local web server for the sign-in return | Opens a port, can trigger a firewall question, and needs a fixed port for the exact return address |
+
+### What this final pass removed
+
+The aim was to reach the same goal, as robust and as easy to maintain, with less.
+
+| Removed | Replaced by | Why nothing is lost |
+| --- | --- | --- |
+| A second, native SQL parser with a list of allowed functions | The shared analyzer, and the confined helper as the limit | The parser never was the protection. It refused real queries and had to be redone for each DuckDB version |
+| An XPC service, a helper restart for each new set of files, and a check of every result page | A child process under a sandbox profile, with one locked database per session | The same limits hold, and were tested on the Mac |
+| A server relay for the sign-in return, with its own secret and polling | The standard PKCE return, with a button on the page | A stolen link is already useless without the PKCE secret |
+| A typed native command for each database call | One checked `fetch` | The server's row rules decide access either way. Screens stay as they are |
+| Frozen schema, converter, own backups, clock service | The offline core's own rules | The core rebuilds synced tables and keeps unsent work (S11) |
+| A trial app beside the stable app | Beta versions of the same app | Nobody has the app yet, and testers' data is kept. It also tests the real update |
+| Our own signed update feed, repair installer and transition marker | The official updater, version 2.14.1 or later | It now covers each failure those parts were for |
+| One browser store per person, retired and deleted on each switch | A window that keeps nothing | What was never stored cannot leak or be left behind |
+| A native consent dialog with its own copy of the rules | The web's screen and server check | Two copies would drift apart. The server decides in both cases |
+| Address pinning, a ban on proxies and per-device approval for map images | A native image fetch with simple limits | Custom maps work as on the web, also in organizations with a proxy |
+| Two Mac downloads | One universal app | Nobody can pick the wrong one. Size decides, in T29 |
+| A separate queue and receiver for problem reports | The event queue | The same preview, delivery and offline behavior |
+| The offline web view installer for everyone | Only in the Store version | Windows 11 already has the web view |
+| A desktop-only sandbox rule for Avandar's own plugins (D11) | The approved plugin design | Trusted plugins can do no more here than on the web |
+
+**What stays, because it is needed:** the confined helper, the native session with one refresh, no token in the window, the closed content policy, exact sign-in returns with PKCE, safe file publishing, native model files, the product inventory, two separate builds, and the rehearsal with throwaway keys.
+
+## Choices for the owner
+
+D1 to D10 and O1 to O4 are decided. This is open. Work starts on the recommendation.
+
+| ID | Question | Recommendation | Needed before | If the owner decides otherwise |
+| --- | --- | --- | --- | --- |
+| D12 | Where do people get the Windows app? | The Microsoft Store as the main link, and the same signed app on our site for organizations that block the Store | U1 | Only our site: no Store account or review, but new downloads show a warning until Microsoft has seen enough of them. No engineering changes, because T29 builds both forms |
+
+**About D12.** Microsoft says that [newly signed apps are flagged](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) until they build a reputation, that the expensive EV certificates no longer avoid this, and that Store apps do not show it. The Store accepts our own installer if it is [signed, silent and complete](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements). So a signing service is needed in both cases. Microsoft signs only the MSIX format itself, which Tauri does not produce.
+
+## Milestones
+
+The [roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) has the scope, dependencies and acceptance criteria. This is the full list. Milestones in the same wave can run at the same time.
+
+T milestones are the desktop app. S milestones are the offline core and are defined in the [offline design](2026-12-26-offline-first-architecture-design.md#milestones). U stages need the owner.
+
+| Wave | ID | Outcome |
+| --- | --- | --- |
+| 1 | T01 | One command builds, opens and tests the real app on one Mac |
+| 1 | T02 | A real window starts, and explains itself when something fails |
+| 1 | T03 | Every build says exactly which code it is |
+| 1 | T34 | DuckDB with map calculations works in a hardened Mac app (D10) |
+| 2 | T06 | A person stays signed in and can reopen the app offline |
+| 2 | T35 | Each person has a private folder, and files are published safely |
+| 3 | T05 | DuckDB queries files on disk from a confined helper |
+| 3 | T08 | All cloud traffic goes through one native path |
+| 3 | T14 | People sign in through the browser |
+| 4 | T07 | CSV, Excel and Parquet files are converted natively |
+| 4 | T09 | Tauri is the only desktop app. Electrobun and Bun are gone |
+| 5 | T10 | Every screen queries native DuckDB |
+| 5 | T12 | Every export saves a real file |
+| 5 | T13 | Links and outside content behave |
+| 5 | T25 | Logs, crashes, usage events and problem reports |
+| 5 | T28 | The app updates itself, proven with a throwaway key |
+| 6 | T11 | People add data from files on their computer |
+| 6 | T15 | Google, billing and account emails return to the app |
+| 6 | T16 | The assistant works offline |
+| 6 | T24 | Maps work without a connection |
+| 6 | T29 | Installers and signing, proven with throwaway certificates |
+| 6 | T36 | A plugin added later runs without a new build |
+| 8 | T27 | People can see and free disk space, and recover from damage |
+| 11 | T33 | Windows, real Intel and macOS 15 proven. CI is turned on |
+| 12 | T31 | Every feature is checked in the real app |
+| 13 | T32 | The full release is rehearsed and handed over |
+| After | - | Data Pages follow-up roadmap (D7), then the affected checks again |
+| Last | U1, U2, U3 | Accounts and certificates, then merge and tests on clean computers, then launch |
+
+| Wave | ID | Outcome |
+| --- | --- | --- |
+| 1 | [S01](2026-12-26-offline-first-architecture-design.md#s01-one-comment-makes-the-whole-trip) | One comment makes the whole trip |
+| 2 | [S02](2026-12-26-offline-first-architecture-design.md#s02-the-server-functions-are-complete) | The server functions are complete |
+| 2 | [S03](2026-12-26-offline-first-architecture-design.md#s03-every-client-is-found-by-itself) | Every client is found by itself |
+| 3 | [S04](2026-12-26-offline-first-architecture-design.md#s04-a-whole-workspace-arrives-and-stays-correct) | A whole workspace arrives and stays correct |
+| 3 | [S05](2026-12-26-offline-first-architecture-design.md#s05-the-queue-survives-anything) | The queue survives anything |
+| 3 | [S10](2026-12-26-offline-first-architecture-design.md#s10-records-for-this-computer-only) | Records for this computer only |
+| 4 | [S06](2026-12-26-offline-first-architecture-design.md#s06-conflicts-keep-both-versions) | Conflicts keep both versions |
+| 4 | [S07](2026-12-26-offline-first-architecture-design.md#s07-combined-reads-and-server-answers-work-offline) | Combined reads and server answers work offline |
+| 4 | [S11](2026-12-26-offline-first-architecture-design.md#s11-local-data-survives-an-app-upgrade) | Local data survives an app upgrade |
+| 5 | [S08](2026-12-26-offline-first-architecture-design.md#s08-people-see-what-is-waiting-refused-or-replaced) | People see what is waiting, refused or replaced |
+| 5 | [S09](2026-12-26-offline-first-architecture-design.md#s09-the-core-runs-inside-the-desktop-app) | The core runs inside the desktop app |
+| 5 | [S12](2026-12-26-offline-first-architecture-design.md#s12-several-records-at-once-and-dataset-procedures) | Several records at once, and dataset procedures |
+| 5 | [S14](2026-12-26-offline-first-architecture-design.md#s14-dataset-files-have-versions) | Dataset files have versions |
+| 6 | [S13](2026-12-26-offline-first-architecture-design.md#s13-access-ends-when-it-should) | Access ends when it should |
+| 6 | [S15](2026-12-26-offline-first-architecture-design.md#s15-the-remaining-procedures-work-offline) | The remaining procedures work offline |
+| 6 | [S17](2026-12-26-offline-first-architecture-design.md#s17-sharing-and-roles-prepare-then-confirm) | Sharing and roles: prepare, then confirm |
+| 6 | [S22](2026-12-26-offline-first-architecture-design.md#s22-the-package-works-in-another-project) | The package works in another project |
+| 7 | [S16](2026-12-26-offline-first-architecture-design.md#s16-import-offline-and-transfer-files) | Import offline and transfer files |
+| 7 | [S18](2026-12-26-offline-first-architecture-design.md#s18-invitations-and-members) | Invitations and members |
+| 7 | [S19](2026-12-26-offline-first-architecture-design.md#s19-billing-and-creating-a-workspace) | Billing and creating a workspace |
+| 8 | [S20](2026-12-26-offline-first-architecture-design.md#s20-publishing-and-server-jobs) | Publishing and server jobs |
+| 9 | [S21](2026-12-26-offline-first-architecture-design.md#s21-no-exceptions-are-left) | No exceptions are left |
+| 10 | [S23](2026-12-26-offline-first-architecture-design.md#s23-a-full-day-offline-at-full-size) | A full day offline, at full size |
+
+**When the offline work can start in the app.** Eighteen of the 23 S milestones need nothing from the shell.
+
+| Offline milestone | Can start when these desktop milestones are done |
+| --- | --- |
+| S09 | T09, which includes T01, T02, T06, T08 and T35 |
+| S13 | None beyond S09 |
+| S16 | T11, which includes T05, T07 and T10 |
+| S20 | None beyond S16 |
+| S23 | T15 and T25, in one packaged app |
+
+## What stays unproven until the end
+
+| Unproven | Until |
+| --- | --- |
+| The app on Windows: the helper's confinement, the credential store, links, the installer, updates | T33 |
+| A real Intel Mac, and macOS 15 | T33 |
+| Apple accepts the package, including DuckDB with map calculations | U1 |
+| No warning on a stranger's Mac, and what Windows shows | U2 |
+| The saved session survives an update with the real signature | U2 |
+| Real captcha, Google, billing and email | U2 |
+| Offline AI on Windows, and on a computer with 16 GB | U2 |
+
+Nothing in this proposal writes to production, publishes a release or merges into `develop`. Only the owner does those, in U1 to U3.

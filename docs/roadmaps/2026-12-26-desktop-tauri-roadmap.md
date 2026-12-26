@@ -2,38 +2,48 @@
 
 - **Repository:** `avandar` (base branch: `feat/tauri`, kept current by merging
   `develop` into it)
-- **Goal:** Replace the unfinished Electrobun desktop app with a Tauri 2 app
-  whose native side is Rust. It keeps data on disk, works without a connection,
-  syncs safely, and is ready to release before anyone needs a certificate.
-- **Non-Goals:** Linux. The Mac App Store and the Microsoft Store. MSI
-  installers. Moving data out of any Electrobun build. Several app windows at
-  once. Uploading people's original source files. Live collaboration. Remote
-  sign-out of another device. Encrypting local files beyond what the operating
-  system's own disk encryption does. Bun outside the desktop app.
+- **Goal:** Replace the unfinished Electrobun desktop app with a Tauri 2 app.
+  Every feature works without a connection, data syncs safely, and the app is
+  ready to release before anyone needs a certificate.
+- **Non-Goals:** Linux. The Mac App Store. MSI installers. Moving data out of
+  any Electrobun build. Several app windows at once. Uploading people's
+  original source files. Live collaboration. Remote sign-out of another
+  device. Encrypting local files beyond the system's own disk encryption. The
+  plugin marketplace. Data Pages. Bun outside the desktop app.
 - **Planning Rule:** Milestones define outcomes, boundaries, dependencies, and
   acceptance criteria only. With `$software-factory`, confirm whether the items
   form one deliverable or independent jobs. Plan a cohesive sequence in full
   before implementation and revalidate the remaining plans before each launch.
   Hand off independent issues separately.
 
-This roadmap replaces the phased rollout in the
-[Electrobun design](../specs/2026-05-13-electrobun-desktop-design.md). The
-[Tauri design](../specs/2026-08-11-tauri-desktop-migration-design.md) describes
-the native side in more detail.
+| Document | What it owns |
+| --- | --- |
+| This roadmap | The order of all work, the desktop milestones and the owner's decisions |
+| [Desktop proposal](../specs/2026-08-11-tauri-desktop-migration-design.md) | How the desktop app is built, and why |
+| [Offline design](../specs/2026-12-26-offline-first-architecture-design.md) | How offline work and sync are built, and the details of S01 to S23 |
+
+It replaces the phased rollout in the
+[Electrobun design](../specs/2026-05-13-electrobun-desktop-design.md).
 
 ## The one ordering rule
 
 **Nothing before U1 needs a certificate, a developer account, a person testing
-a build, or a production change.** Agents build and check milestones T01 to T33
-alone. Everything that needs a person is in U1 to U3, at the very end, so it is
-done once.
+a build, or a production change.** Agents build and check every T and S
+milestone alone. Everything that needs a person is in U1 to U3, at the very
+end, so it is done once.
 
-There is one small exception: T33 asks the user before the branch is pushed for
-the first time. The user also answers the open [decisions](#decisions).
+There is one small exception: T33 asks the owner before the branch is pushed for
+the first time. The owner also answers the open [decisions](#decisions).
 
-Milestone IDs start with T (Tauri) or U (needs the user), so they cannot be
-confused with the Data Pages milestones, which are M01 to M32. IDs never change,
-so the order can differ from the numbers: T33 comes before T31 and T32.
+| Prefix | Meaning |
+| --- | --- |
+| T | Desktop app. Defined in this roadmap |
+| S | Offline core. Defined in the [offline design](../specs/2026-12-26-offline-first-architecture-design.md#milestones). Listed here by ID and title only |
+| U | Needs the owner |
+| M | Data Pages. Not part of this roadmap |
+
+IDs never change and are never used again, so the order can differ from the
+numbers. [Retired IDs](#retired-milestones) are listed below.
 
 ## Where the desktop app stands today
 
@@ -41,221 +51,296 @@ Read from the code on 2026-12-26. The app itself was not run.
 
 | Area | State |
 | --- | --- |
-| Tauri app | A trial only: an empty window, a DuckDB test and a keychain test. The build workflow for all three targets exists, but GitHub has no record of it running |
-| Local database schema | Done: one [baseline](../../apps/desktop/migrations/README.md) generated from `supabase/schemas/`, rewritten whenever the schema changes. The old converter is gone, so nothing can convert a later schema change yet. A database that already exists does not notice a new baseline, and developers delete it by hand |
+| Tauri app | A trial only: an empty window, a DuckDB test and a keychain test. A build workflow for all three targets exists, but GitHub has no record of it running |
 | Queries and datasets | The Electrobun app has native DuckDB and a file store, but no screen uses them. The app still queries with the in-browser DuckDB and keeps data in browser storage |
 | Cloud features | Many screens call Supabase from the window, which has no session on desktop. The workspace list, permissions, sharing, file storage, chat, connectors and several saves are affected |
 | Screens over tables that are not mirrored | Subscriptions, invites, maps, comments, activity and plugins look for local tables that do not exist |
 | Sync | The first launch copies the tables once. Later server changes mostly never arrive, and local edits never leave the device |
-| Automated checks | No workflow on `develop` runs the desktop tests, the desktop type-check or the check that the baseline is current. No type-check covers the schema generator |
-
-The August design ported the native services but not the screens that should use
-them. T10 to T16 and T22 close that gap.
+| Automated checks | No workflow on `develop` runs the desktop tests or the desktop type-check. No type-check covers the schema generator |
 
 ## Milestone Overview
 
-| ID | Milestone | Source Issues | Depends On | Parallelizable With | Status |
+All milestones, in the order they can start. **Wave** says what can run at the
+same time. S titles link to their details in the offline design.
+
+| Wave | ID | Milestone | Source issues | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| T01 | Build, run and test the real app on one Mac | - | None | T02, T03 | Pending |
-| T02 | A real app window that starts and fails safely | `AVA-286`, `AVA-287` | None | T01, T03 | Pending |
-| T03 | Every build says exactly which code it is | `AVA-468` | None | T01, T02 | Pending |
-| T04 | The local database | `AVA-367` | T02 | T05, T06 | Pending |
-| T05 | Datasets on disk, queried by native DuckDB | `AVA-368`, `AVA-370` | T02 | T04, T06 | Pending |
-| T06 | Stay signed in and reopen offline | `AVA-369` | T02 | T04, T05 | Pending |
-| T07 | CSV and Excel files import natively | `AVA-368` | T05 | T08 | Pending |
-| T08 | All cloud traffic goes through the native side | `AVA-285` (part) | T06 | T07 | Pending |
-| T09 | Switch to Tauri and remove Electrobun and Bun | `AVA-285` | T01, T04, T07, T08 | None | Pending |
-| T10 | Every screen queries native DuckDB | - | T09 | T12, T13, T14, T17, T25, T28 | Pending |
-| T11 | Add data from files on this computer | - | T10 | T15, T16, T18, T26, T27, T29, T30 | Pending |
-| T12 | Save and export files | - | T09 | T10, T13, T14, T17, T25, T28 | Pending |
-| T13 | Links and outside content behave | - | T09 | T10, T12, T14, T17, T25, T28 | Pending |
-| T14 | Sign in through the browser | `AVA-791` | T09 | T10, T12, T13, T17, T25, T28 | Pending |
-| T15 | Google, billing and account emails return to the app | - | T13, T14 | T11, T16, T18, T26, T27, T29, T30 | Pending |
-| T16 | Offline AI on the desktop | - | T10 | T11, T15, T18, T26, T27, T29, T30 | Pending |
-| T17 | Every local change is recorded for sync | `AVA-290`, `AVA-295` | T09 | T10, T12, T13, T14, T25, T28 | Pending |
-| T18 | Server changes arrive and stay correct | `AVA-292`, `AVA-770` | T17 | T11, T15, T16, T26, T27, T29, T30 | Pending |
-| T19 | Local edits reach the server | `AVA-291` (rows), `AVA-293` | T18 | T22 | Pending |
-| T20 | Multi-step work saved offline | `AVA-291` (rows) | T11, T19 | T21, T24 | Pending |
-| T21 | Dataset files upload and download in pieces | `AVA-291` (files) | T11, T19 | T20, T24 | Pending |
-| T22 | Access, maps, comments and plugins offline | - | T18 | T19 | Pending |
-| T23 | People can see what is synced | `AVA-294` | T20, T21 | T24 | Pending |
-| T24 | Maps without a connection | - | T10, T22 | T20, T21, T23 | Pending |
-| T25 | Logs, crashes and usage events survive | `AVA-483` | T09 | T10, T12, T13, T14, T17, T28 | Pending |
-| T26 | Report a problem from the app | - | T25 | T11, T15, T16, T18, T27, T29, T30 | Pending |
-| T27 | Disk space and damaged databases | - | T10, T17 | T11, T15, T16, T18, T26, T29, T30 | Pending |
-| T28 | The app updates itself, proven with a throwaway key | `AVA-288` (part) | T09 | T10, T12, T13, T14, T17, T25 | Pending |
-| T29 | Installers and signing, proven with throwaway certificates | `AVA-288` (part), `AVA-289` (part) | T10 | T11, T15, T16, T18, T26, T27, T30 | Pending |
-| T30 | Local data survives later schema changes | `AVA-367` (part) | T01, T17 | T11, T15, T16, T18, T26, T27, T29 | Pending |
-| T33 | Windows and Intel proven: CI is turned on | `AVA-289` (part) | T03, T11, T12, T15, T16, T23, T24, T26, T27, T28, T29, T30 | None | Pending |
-| T31 | Every feature checked in the real app | `AVA-289` | T33 | None | Pending |
-| T32 | Full release rehearsal and handover | `AVA-288` (part) | T31 | None | Pending |
-| **U1** | **Needs the user: accounts, certificates and secrets** | `AVA-288` | T32 | None | Pending |
-| **U2** | **Needs the user: merge, production settings and tests on clean computers** | `AVA-288`, `AVA-289`, `AVA-791` | U1 | None | Pending |
-| **U3** | **Needs the user: launch** | `AVA-288` | U2 | None | Pending |
+| 1 | T01 | Build, run and test the real app on one Mac | - | None | Pending |
+| 1 | T02 | A real app window that starts and fails safely | `AVA-286`, `AVA-287` | None | Pending |
+| 1 | T03 | Every build says exactly which code it is | `AVA-468` | None | Pending |
+| 1 | T34 | DuckDB with maps, working in a hardened Mac app | - | None. Decision D10 | Pending |
+| 1 | S01 | [One comment makes the whole trip](../specs/2026-12-26-offline-first-architecture-design.md#s01-one-comment-makes-the-whole-trip) | `AVA-367` (part) | None | Pending |
+| 2 | T06 | Stay signed in and reopen offline | `AVA-369` | T02 | Pending |
+| 2 | T35 | A private folder, safe files and app signals | `AVA-370` (part) | T02 | Pending |
+| 2 | S02 | [The server functions are complete](../specs/2026-12-26-offline-first-architecture-design.md#s02-the-server-functions-are-complete) | - | S01 | Pending |
+| 2 | S03 | [Every client is found by itself](../specs/2026-12-26-offline-first-architecture-design.md#s03-every-client-is-found-by-itself) | `AVA-367` (part) | S01 | Pending |
+| 3 | T05 | Datasets on disk, queried by native DuckDB | `AVA-368` (part), `AVA-370` | T34, T35 | Pending |
+| 3 | T08 | All cloud traffic goes through the native side | `AVA-285` (part) | T06, T35 | Pending |
+| 3 | T14 | Sign in through the browser | `AVA-791` | T06 | Pending |
+| 3 | S04 | [A whole workspace arrives and stays correct](../specs/2026-12-26-offline-first-architecture-design.md#s04-a-whole-workspace-arrives-and-stays-correct) | `AVA-292`, `AVA-770` | S02, S03 | Pending |
+| 3 | S05 | [The queue survives anything](../specs/2026-12-26-offline-first-architecture-design.md#s05-the-queue-survives-anything) | `AVA-290`, `AVA-291` (part), `AVA-295` | S02, S03 | Pending |
+| 3 | S10 | [Records for this computer only](../specs/2026-12-26-offline-first-architecture-design.md#s10-records-for-this-computer-only) | - | S03 | Pending |
+| 4 | T07 | CSV, Excel and Parquet files import natively | `AVA-368` (part) | T05 | Pending |
+| 4 | T09 | Switch to Tauri and remove Electrobun and Bun | `AVA-285` | T01, T08 | Pending |
+| 4 | S06 | [Conflicts keep both versions](../specs/2026-12-26-offline-first-architecture-design.md#s06-conflicts-keep-both-versions) | `AVA-293` | S05. Decision O4 | Pending |
+| 4 | S07 | [Combined reads and server answers work offline](../specs/2026-12-26-offline-first-architecture-design.md#s07-combined-reads-and-server-answers-work-offline) | - | S04 | Pending |
+| 4 | S11 | [Local data survives an app upgrade](../specs/2026-12-26-offline-first-architecture-design.md#s11-local-data-survives-an-app-upgrade) | `AVA-367` (part) | S04, S05 | Pending |
+| 5 | T10 | Every screen queries native DuckDB | - | T05, T09 | Pending |
+| 5 | T12 | Save and export files | - | T09 | Pending |
+| 5 | T13 | Links and outside content behave | - | T09 | Pending |
+| 5 | T25 | Logs, crashes, usage events and problem reports | `AVA-483`, `AVA-471` (part) | T03, T09 | Pending |
+| 5 | T28 | The app updates itself, proven with a throwaway key | `AVA-288` (part) | T09 | Pending |
+| 5 | S08 | [People see what is waiting, refused or replaced](../specs/2026-12-26-offline-first-architecture-design.md#s08-people-see-what-is-waiting-refused-or-replaced) | `AVA-294` | S06 | Pending |
+| 5 | S09 | [The core runs inside the desktop app](../specs/2026-12-26-offline-first-architecture-design.md#s09-the-core-runs-inside-the-desktop-app) | - | S04, S05, **T09** | Pending |
+| 5 | S12 | [Several records at once, and dataset procedures](../specs/2026-12-26-offline-first-architecture-design.md#s12-several-records-at-once-and-dataset-procedures) | `AVA-291` (part) | S06, S07 | Pending |
+| 5 | S14 | [Dataset files have versions](../specs/2026-12-26-offline-first-architecture-design.md#s14-dataset-files-have-versions) | - | S06 | Pending |
+| 6 | T11 | Add data from files on this computer | - | T07, T10 | Pending |
+| 6 | T15 | Google, billing and account emails return to the app | - | T13, T14 | Pending |
+| 6 | T16 | Offline AI on the desktop | - | T10, S09, S10 | Pending |
+| 6 | T24 | Maps without a connection | - | T10, T12, T13, S07, S09 | Pending |
+| 6 | T29 | Installers and signing, proven with throwaway certificates | `AVA-288` (part), `AVA-289` (part) | T10, T14, T28 | Pending |
+| 6 | T36 | A plugin added later runs without a new build | - | T10, T13 | Pending |
+| 6 | S13 | [Access ends when it should](../specs/2026-12-26-offline-first-architecture-design.md#s13-access-ends-when-it-should) | - | S09 | Pending |
+| 6 | S15 | [The remaining procedures work offline](../specs/2026-12-26-offline-first-architecture-design.md#s15-the-remaining-procedures-work-offline) | `AVA-291` (part) | S12 | Pending |
+| 6 | S17 | [Sharing and roles: prepare, then confirm](../specs/2026-12-26-offline-first-architecture-design.md#s17-sharing-and-roles-prepare-then-confirm) | - | S08, S12 | Pending |
+| 6 | S22 | [The package works in another project](../specs/2026-12-26-offline-first-architecture-design.md#s22-the-package-works-in-another-project) | - | S12 | Pending |
+| 7 | S16 | [Import offline and transfer files](../specs/2026-12-26-offline-first-architecture-design.md#s16-import-offline-and-transfer-files) | `AVA-291` (part) | S09, S12, S14, **T11** | Pending |
+| 7 | S18 | [Invitations and members](../specs/2026-12-26-offline-first-architecture-design.md#s18-invitations-and-members) | - | S17 | Pending |
+| 7 | S19 | [Billing and creating a workspace](../specs/2026-12-26-offline-first-architecture-design.md#s19-billing-and-creating-a-workspace) | - | S17 | Pending |
+| 8 | T27 | Disk space and damaged data | `AVA-380` (part) | S11, S16 | Pending |
+| 8 | S20 | [Publishing and server jobs](../specs/2026-12-26-offline-first-architecture-design.md#s20-publishing-and-server-jobs) | - | S16, S17 | Pending |
+| 9 | S21 | [No exceptions are left](../specs/2026-12-26-offline-first-architecture-design.md#s21-no-exceptions-are-left) | - | S10, S15, S16, S18, S19, S20 | Pending |
+| 10 | S23 | [A full day offline, at full size](../specs/2026-12-26-offline-first-architecture-design.md#s23-a-full-day-offline-at-full-size) | - | S11, S13, S21, S22, **T15, T25** | Pending |
+| 11 | T33 | Windows and Intel proven: CI is turned on | `AVA-289` (part) | T16, T24, T27, T29, T36, S23 | Pending |
+| 12 | T31 | Every feature checked in the real app | `AVA-289` | T33 | Pending |
+| 13 | T32 | Full release rehearsal and handover | `AVA-288` (part) | T31 | Pending |
+| After T32 | - | **Follow-up roadmap: Data Pages on the desktop** (D7). Not written yet | - | T32 | Not planned |
+| Last | **U1** | **Needs the owner: accounts, certificates and secrets** | `AVA-288` | The follow-up roadmap. Decision D12 | Pending |
+| Last | **U2** | **Needs the owner: merge, production settings and tests on clean computers** | `AVA-288`, `AVA-289`, `AVA-791`, `AVA-659` | U1 | Pending |
+| Last | **U3** | **Needs the owner: launch** | `AVA-288` | U2 | Pending |
+
+Bold desktop IDs in an S row are the shell work that the offline design asks for
+by capability.
 
 ## Dependency Flow
 
 ```text
-Wave 1    T01   T02   T03
-Wave 2    T04   T05   T06            after T02
-Wave 3    T07 (T05)   T08 (T06)
-Wave 4    T09                        after T01, T04, T07, T08
-Wave 5    T10   T12   T13   T14   T17   T25   T28     after T09
-Wave 6    T11 (T10)       T15 (T13, T14)   T16 (T10)   T18 (T17)
-          T26 (T25)       T27 (T10, T17)   T29 (T10)      T30 (T01, T17)
-Wave 7    T19 (T18)   T22 (T18)
-Wave 8    T20 (T11, T19)   T21 (T11, T19)   T24 (T10, T22)
-Wave 9    T23 (T20, T21)
-Wave 10   T33                        after T01 to T30, first run on Windows and Intel
-Wave 11   T31                        after T33
-Wave 12   T32                        after T31
---------  agents stop here, the user starts here  --------
-Final     U1 -> U2 -> U3
+            Desktop app                                Offline core
+Wave 1      T01   T02   T03   T34                      S01
+Wave 2      T06 (T02)   T35 (T02)                      S02   S03
+Wave 3      T05 (T34, T35)   T08 (T06, T35)            S04   S05   S10
+            T14 (T06)
+Wave 4      T07 (T05)   T09 (T01, T08)                 S06   S07   S11
+Wave 5      T10 (T05, T09)                             S08   S12   S14
+            T12   T13   T25   T28     after T09        S09 (T09)     <- joins the shell
+Wave 6      T11 (T07, T10)   T29   T36                 S13   S15   S17   S22
+            T15 (T13, T14)
+            T16 (S09, S10)   T24 (S07, S09)
+Wave 7                                                 S16 (T11)     <- joins the shell
+                                                       S18   S19
+Wave 8      T27 (S11, S16)                             S20
+Wave 9                                                 S21
+Wave 10                                                S23 (T15, T25) <- everything together
+------------------- first push, after the owner says yes -------------------
+Wave 11     T33     Windows, real Intel, macOS 15
+Wave 12     T31
+Wave 13     T32
+------------------- agents stop here for this roadmap ----------------------
+Follow-up   Data Pages on the desktop, then repeat the affected checks of T31 and T32
+Final       U1 -> U2 -> U3     the owner
 ```
 
-The longest chain is T02, T05, T07, T09, T17, T18, T19, T21, T23, T33, T31, T32.
-When not everything in a wave can run at once, take the milestones on that chain
-first, then T10, because five others need it directly.
+The longest chain is T02, T06 or T35, T08, T09, T10, T11, S16, S20, S21, S23,
+T33, T31, T32. When not everything in a wave can run at once, take that chain
+first. In waves 1 to 5 the next most important are S01 to S06 and S12, which S16
+also waits for.
+
+### When each offline milestone can start in the app
+
+| Offline milestone | What it asks for | Ready after |
+| --- | --- | --- |
+| S09 | Host, Session, Profile, Signals, and a script that drives the packaged app | T09 (with T01, T02, T06, T08, T35) |
+| S13 | Session, Profile, Signals | S09. No further desktop work |
+| S16 | Files, Local data engine | T11 (with T05, T07, T08, T10, T35) |
+| S20 | Files | S16. No further desktop work |
+| S23 | Everything in one packaged app | T15 and T25 |
+| The other 18 | Nothing. They use the test host | At once, in their own order |
+
+S16 and what follows it start one wave later than in the offline design's own
+order, because S16 is checked through the real import screens.
+
+### Work that touches the same files
+
+| Pair | Rule |
+| --- | --- |
+| S03 and T09 | Both change how clients are created. S03 lands first |
+| S06 and T10 | S06 changes how every edit is called. T10 changes the query path. S06 lands one client at a time, and T10 merges it daily |
+| S03 and T08 | Both list the calls that go around the shared clients. There is one list. S03 owns its format, and T08 adds to it |
+| S10 and T10 | Both empty the browser database. T10 moves dataset files and caches, S10 moves drafts and other small records, and T16 moves the models |
+| S14 and T10 | S14 decides where a dataset's current file is. T10 asks that one function |
+
+### Retired milestones
+
+These IDs are not used again.
+
+| Retired | Replaced by |
+| --- | --- |
+| T04 The local database | S01, S03 and S11. The folder and its lock are T35 |
+| T17 Every local change is recorded for sync | S05 |
+| T18 Server changes arrive and stay correct | S04 and S13 |
+| T19 Local edits reach the server | S05, S06 and S13 |
+| T20 Multi-step work saved offline | S12 and S15 |
+| T21 Dataset files upload and download in pieces | S14 and S16 |
+| T22 Access, maps, comments and plugins offline | S04, S07, S13 and S15 |
+| T23 People can see what is synced | S08 |
+| T26 Report a problem from the app | T25. It uses the same queue, so it is one milestone |
+| T30 Local data survives later schema changes | S11. No schema is frozen, and no file per Postgres migration is needed |
 
 ## Cross-Cutting Constraints and External Contracts
 
 ### Rules
 
-- **Nothing old to protect.** The desktop app is version 0.0.0, and nobody has
-  ever signed in to it. No milestone keeps earlier desktop sign-in, session or
-  data behavior for its own sake. Until 0.1.0, a schema change may discard and
-  rebuild the local database.
-- **One generated schema.** The local schema comes from `supabase/schemas/` and
-  is never edited by hand. Until U3 a schema change rewrites the baseline. T30
-  builds what replaces that, and U3 freezes the baseline and switches it on.
+- **Nothing old to protect.** Desktop is version 0.0.0 and nobody has signed in
+  to it. Until 0.1.0 no milestone keeps old behavior or data for its own sake.
+  Data protection starts with the first signed test version, because S11 is done
+  by then.
 - **Works offline by default.** A feature needs a connection only when a network
-  is strictly required. Any feature that cannot work offline says so in the
-  app, and its milestone lists it.
-- **Offline support is automatic.** A feature built on the standard models,
-  parsers and clients works offline without offline code of its own. A check
-  fails when a new feature goes around that layer.
-- **The native side holds the secrets.** It owns the session and is the only path
-  to Supabase. The window never receives a token.
-- **The web app does not change.** Each milestone keeps existing web behavior
-  and passes the web suites it touches.
-- **No production changes.** Milestones may add server code or migrations on
-  `feat/tauri`. They must be additive. None of them reaches staging or production
-  before the user merges the branch in U2.
-- **Test-only parts stay out of releases.** The component that lets tests drive
-  the app, and any relaxed update or network setting, must be absent from
-  release builds. A check fails the build if one is present.
+  is strictly required, and then it says so before the person starts.
+- **Offline support is automatic.** A feature built on the standard models and
+  clients works offline without code of its own. The offline core checks this.
+- **The native side holds the session** and is the only path to Supabase. The
+  window never receives a token.
+- **Web changes come only from the offline design.** T milestones do not change
+  what the web app does. Some S milestones do, on purpose: edits name the record
+  they change, conflicts keep both versions, and dataset files have versions.
+  Every milestone runs the web tests of what it touches.
+- **No production changes.** Milestones may add server code and migrations on
+  `feat/tauri`. They only add. None reaches staging or production before the
+  owner merges in U2.
+- **Test-only parts stay out of releases.** A check refuses a release build that
+  contains the test driver, a password form, test credentials, a development
+  address or a relaxed setting.
 - **Production Supabase is never written by an agent.** Production steps are
-  handed to the user as exact commands and click paths.
+  handed to the owner as exact commands and click paths.
 
 ### How the branch works
 
-- Every milestone collects on `feat/tauri`. One can be built in its own worktree
-  and is then merged into `feat/tauri` locally.
-- **Nothing is merged into `develop`, and no pull request is opened,** until the user
-  approves it in U2. Nothing is pushed before T33.
+- Every T and S milestone collects on `feat/tauri`. One can be built in its own
+  worktree and is then merged into `feat/tauri` locally.
+- **Nothing is merged into `develop`, and no pull request is opened,** until the
+  owner approves it in U2. Nothing is pushed before T33.
 - `develop` is merged into `feat/tauri` before each wave, and before any milestone
-  that changes the database or a shared screen. Small, frequent syncs keep the
-  final merge small.
-- After each sync:
-  1. Delete the desktop schema files that the old converter on `develop` still adds.
-  2. List every new table as mirrored or not mirrored.
-  3. Regenerate the baseline.
-  4. Run all local checks from T01, and fix what the sync broke before new work
-     starts.
+  that changes the database or a shared screen. After each merge, run all local
+  checks and fix what broke before new work starts.
+- A milestone that changes the schema or local Supabase settings first gives its
+  worktree its own stack, as the [rules](../rules/local-supabase.md) say. That
+  includes T03, T06 and T14.
 - `develop` keeps the Electrobun app until U2.
 
 ### Where each target is checked
 
 | Target | Until T33 | From T33 |
 | --- | --- | --- |
-| Apple Silicon Mac | Built and run on the development Mac, which has macOS 26 | Also on GitHub |
-| Intel Mac | The Intel build runs on the same Mac through Rosetta | On a real Intel Mac at GitHub |
+| Apple Silicon Mac | Built and run on the development Mac, macOS 26, in every milestone | Also on GitHub |
+| Intel Mac | Through Rosetta on the same Mac, in T01, T34, T05, T07 and T29, and once before T33. Other milestones do not change native libraries | On a real Intel Mac at GitHub |
 | macOS 15, the oldest supported version | Not run. The app only declares it | At GitHub |
-| Windows x64 | **Never built or run** | At GitHub |
+| Windows 11 x64 | Compile-only check from T01. **Never run** | At GitHub |
 
-**Until T33, a criterion that names all three targets or both systems is checked on
-the development Mac, in both Mac builds, and rechecked on every target in T33.** No
-milestone before T33 relies on a GitHub run.
+**Until T33, a criterion that names all targets or both systems is checked on the
+development Mac and again on every target in T33.** No earlier milestone relies on
+a GitHub run.
 
 ### How the app is tested
 
 | What | Tool |
 | --- | --- |
-| Automated tests of the packaged app | Tauri's official route: WebdriverIO with `@wdio/tauri-service` and the driver it embeds in the app |
-| An agent trying the real app | Short scripts through the same embedded driver |
-| The web layer, in a browser | Playwright. It may also attach to the Windows web view from T33. It cannot attach to the Mac one |
+| The packaged app, automated | WebdriverIO with `@wdio/tauri-service` and the driver it embeds in the app |
+| An agent trying the real app | Short scripts through the same driver |
+| The web layer, in a browser | Playwright, headless |
 | Native menus, system dialogs, and anything that cannot be driven the same way each time | The computer-use skill |
-
-No community plugin or bridge is added for this.
 
 ### Checks every milestone passes
 
 - Tests are written first, in Rust or TypeScript, for each new behavior.
-- Once T01 has landed, all its local checks pass, in both Mac builds.
-- The milestone's main flow is driven in the real packaged app, not only in a
-  browser, once T01 has landed.
-- Code that only Windows runs is written with the milestone, not left for T33. The
-  milestone lists it, so that T33 knows what to look at.
+- Once T01 has landed, all its local checks pass, and the milestone's main flow is
+  driven in the real packaged app.
+- Code that only Windows runs is written with the milestone, passes the
+  compile-only check, and is listed for T33.
 - New text goes through Lingui. New screens work by keyboard and in a
   right-to-left language.
-- No token, password, SQL value or dataset content appears in logs or error
+- No token, password, SQL text or dataset content appears in logs or error
   messages. Tests plant marker values and search for them.
 
 ### Working beside Data Pages
 
 The [Data Pages work](../specs/2026-12-25-data-pages-design.md) runs at the same
-time and changes the same app.
+time on `develop` and is not part of this roadmap (D7). This roadmap keeps today's
+dashboards. Each merge from `develop` can bring page changes and new tables. The
+offline core lists new tables by itself (S03), and the merge fixes what broke.
 
-| Overlap | How both stay correct |
-| --- | --- |
-| Dashboards become pages, and tables are added and renamed | The local schema is generated, so it follows. T17 to T20 use the names that exist when each one starts |
-| Page drafts and publications must sync to the desktop | T18 to T20 include them if those tables have reached this branch. Otherwise the sync that brings them adds them |
-| A draft save is refused if someone else saved first | T19 and T20 respect that check. They never force a save through |
-| Exports, publishing and pictures | T10 and T12 change the shared query and save paths, not the page editor |
-| Data Pages checks its work on "the desktop build, run locally" | On `develop` that stays the Electrobun build until U2. Each sync checks the new pages in the Tauri build here |
-| Both change the same screens for months | The syncs settle conflicts here, a little at a time, and never on `develop` |
+A **follow-up roadmap**, written near the end of T32, replaces dashboards in the
+desktop app with Data Pages. It runs before U1. Then repeat the checks of T31 and
+T32 that touch dashboards, publishing, exports and offline work.
 
 ### Facts that shape the plan
 
 | Fact | Effect | How it is known |
 | --- | --- | --- |
-| The Mac web view cannot run the web app's service worker | Offline support cannot reuse the web approach (T10, T13) | Tested on macOS 26.3, in the engine alone |
-| The Mac web view does not promise to keep browser storage | Important data must not live only there (T10, T16) | Same test |
-| GPU access for AI works in the Mac web view on macOS 26 | Offline AI is possible there, not on older versions (T16) | Same test. A full model was not run |
-| Once an app is prepared for Apple's checks, macOS refuses DuckDB's ready-made map extension. The file also cannot carry a normal code signature | The map extension needs a different packaging (T10, T29) | Tested with DuckDB 1.3.2 and a local signature |
-| The update system has its own signing key, separate from Apple and Microsoft certificates | Updates can be proven early (T28) | [Tauri updater](https://v2.tauri.app/plugin/updater/) |
-| Tauri's official test service embeds a driver in the app, and it works on macOS and Windows | Agents can click through the real app (T01) | [Tauri WebDriver](https://v2.tauri.app/develop/tests/webdriver/). Not yet tried here |
-| Playwright can attach to the Windows web view but not to the Mac one | It cannot be the main tool for the real app | It needs a connection that only the Windows web view offers |
-| The development Mac can build and run both Mac versions, but not Windows | Windows is first proven in T33 | Checked on the Mac: Apple Silicon, macOS 26, Xcode and Rosetta |
-| `develop` still has the old schema converter and its files | Each sync brings some back, and they must be deleted | Read from `develop` |
+| The Mac web view cannot run the web app's service worker, and does not promise to keep browser storage | Data and AI models are kept as files (T10, T16, T35) | Tested on macOS 26.3 |
+| WebGPU works in the Mac web view on macOS 26 | Offline AI works there and not on macOS 15 (T16) | Same test. A full model was not run |
+| A Mac sandbox can confine DuckDB to one folder, without a network, at almost no cost | The query helper needs no special Apple service (T05) | Tested with DuckDB 1.3.2 on macOS 26.3 |
+| A hardened Mac app refuses DuckDB's ready-made map file, unless one protection is off | T34 and decision D10 | Tested with 1.3.2 and 1.5.5 and a local signature |
+| DuckDB's Rust package cannot build in the map extension by itself | DuckDB is built separately, once per system (T34) | Read from the 1.5.5 package |
+| The old rule "one read-only `SELECT`" would refuse `PIVOT`, `EXPLAIN` and several reads in one run, which the web accepts | Desktop uses the web's SQL check (T10) | Tested with the app's analyzer |
+| Tauri, links, dialogs, the Windows credential store and AppContainer compile for Windows on the Mac | A compile-only check from T01 | Tested. The updater also needs a Windows C compiler |
+| Updater 2.13.2 and later restores the app if a Mac update fails. 2.14 checks the package again before installing | T28 uses the official updater as it is | Read from its source and change log |
+| Supabase Auth accepts an app link as the exact return address and requires PKCE | No relay server is needed (T14) | Read from its source. T06 proves it |
+| A newly signed Windows app is flagged at first. Store apps are not | Decision D12 | [Microsoft](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) |
+| The Store accepts our own installer if it is signed, silent and downloads nothing | T29 builds that form too | [Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements) |
 | Pushing to `develop` starts the staging release | The merge in U2 changes staging at once | Read from the workflows |
-| The local database has no foreign keys, checks, triggers or server-made default values | A local save can succeed and still be refused by the server. Offline saves must fill those values and check the rules themselves (T17, T19, T20) | Read from the baseline generator's rules |
 | GitHub ends Intel Mac runners in fall 2027 | Intel checks need another home after that | [GitHub notice](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/) |
 
 ## Decisions
 
-D1 to D9 were answered on 2026-12-26. D10 is open, and planning
-can assume the recommendation until they are answered. The offline and sync
-milestones below (T17 to T23) predate the answers to D5 and D6, and are being
-redesigned.
+D1 to D10 and O4 were answered on 2026-12-26 and stand. D12 is open. Work
+starts on the recommendation.
 
-| ID | Decision | Answer | Options | Recommendation | Needed before |
-| --- | --- | --- | --- | --- | --- |
-| D1 | How do milestones reach `develop`? | **(b), and only the user merges it, in U2.** `develop` is merged into `feat/tauri` to keep it current. Nothing goes the other way, and nothing is pushed before T33 | (a) One pull request each. (b) Collect on `feat/tauri` and merge once. (c) Collect until T09, then one each | It was (a), because `develop` moves fast and a long branch keeps colliding with Data Pages. With (b), frequent syncs carry that cost | T01 |
-| D2 | How do cloud features work when the window has no token? | **(a).** Nobody has ever signed in, so nothing is kept for compatibility. The design is free to be the best one for Supabase sign-in and for opening the app offline | (a) Send all Supabase traffic through one narrow native path. (b) Rewrite each feature as its own native command. (c) Give the window a token | **(a)**. Existing screens work without a rewrite, new features work on the first day, and the token stays native | T08 |
-| D3 | How does a person sign in when captcha is on? | **(a), as the only sign-in in a release build.** It uses PKCE, and the native side owns the session. A password path may exist for development and tests until T14 | (a) Open the browser and return to the app. (b) Show the captcha inside the app. (c) Exempt the desktop app | **(a)**. The captcha runs on a normal web address, where it is known to work. (b) may be refused because the app has no normal web address. (c) weakens sign-up protection | T14 |
-| D4 | Which engine runs offline AI? | **(a).** An agent built for the desktop, using its memory and disk, is later work (`AVA-988`) | (a) The web app's engine where the computer supports it, and a clear message elsewhere. (b) A native engine on every computer. (c) No offline AI at launch | **(a)**. It reuses tested code. The cost is that people on macOS 15, which D8 allows, get no offline AI until they update to macOS 26. (b) covers them but adds a second engine to build, sign and tune | T16 |
-| D5 | What works offline in the first version? | **(c), everything.** One shared layer must make every feature work offline, including future ones, with nothing to remember per feature | (a) Only the tables mirrored today. (b) Read everything the person can see, and edit data, pages, maps, dictionaries, concepts, crosswalks and comments. (c) Also sharing, invites, roles and billing | **(b)**. It meets the offline rule. The items in (c) decide who has access, so the server must check them at that moment | T19 |
-| D6 | What happens when two people changed the same thing? | **(b).** Whether there is a smarter way is still to be investigated (`AVA-987`) | (a) The latest device clock wins. (b) Compare with the server version the edit started from. The later arrival wins, and the other version is kept and shown. (c) Always ask | **(b)**. A wrong clock cannot lose work, and nobody is interrupted | T19 |
-| D7 | How is this ordered against Data Pages? | **Data Pages is ignored here.** A follow-up roadmap, before launch, replaces the desktop app's dashboards with the Data Pages work | (a) Run both, and follow table names as they are. (b) Wait for Data Pages. (c) Pause Data Pages at T09 | **(a)**. T01 to T09 barely touch pages, and each sync from `develop` brings page changes here. Only T17 to T20 need care | T17 |
-| D8 | What is the oldest supported macOS? | **(a).** macOS 15 | (a) macOS 15. (b) macOS 14. (c) macOS 13 | **(a)**. It is the oldest version GitHub can still test, and it runs on both kinds of Mac. Anything older would be a promise that nobody checks | T02 |
-| D9 | How do agents test the packaged app? | **(a), run locally until T33.** Agents use the same driver to try the app. Playwright covers the web layer, and the computer-use skill covers what cannot be driven reliably | (a) WebdriverIO with Tauri's built-in test driver. (b) Only check that the app starts. (c) Build our own driver | **(a)**. This reverses the August design on purpose. Without it, a person would have to test every build | T01 |
-| D10 | How do map calculations ship on the Mac? | Open | (a) Build the map extension into the app. (b) Ship the ready-made file and turn off one macOS protection. (c) Keep map calculations in the in-browser engine | **(a)**, with (c) as the fallback if the build is impractical. (b) is allowed in Apple's checks, but it lets any native library load and Apple then checks the app more strictly | T10 |
+| ID | Decision | Answer | Other options | Needed before |
+| --- | --- | --- | --- | --- |
+| D1 | How do milestones reach `develop`? | **Collect on `feat/tauri`. Only the owner merges it, in U2.** `develop` is merged into `feat/tauri` to keep it current. Nothing is pushed before T33 | One pull request each. Collect until T09, then one each | T01 |
+| D2 | How do cloud features work when the window has no token? | **All Supabase traffic goes through one narrow native path.** Existing screens work without a rewrite | A native command for each feature. A token in the window | T08 |
+| D3 | How does a person sign in when captcha is on? | **In the browser, with PKCE, and then back to the app.** The only sign-in in a release build. A password path may exist for tests until T14 | Captcha inside the app. No captcha on desktop | T14 |
+| D4 | Which engine runs offline AI? | **The web app's engine where the computer supports it, and a clear message elsewhere.** A desktop agent is later work (`AVA-988`) | A native engine. No offline AI at launch | T16 |
+| D5 | What works offline in the first version? | **Everything,** through one shared layer that new features get by themselves | Only the mirrored tables. Everything except sharing, invites, roles and billing | S04 |
+| D6 | What happens when two people changed the same thing? | **The later arrival wins, and the other version is kept and shown.** A smarter merge is later work (`AVA-987`) | The latest device clock wins. Always ask | S06 |
+| D7 | How is this ordered against Data Pages? | **Data Pages is a separate follow-up roadmap, before the owner-only stages** | Wait for Data Pages. Pause Data Pages | - |
+| D8 | What is the oldest supported macOS? | **macOS 15,** the oldest version GitHub can test | macOS 14. macOS 13 | T02 |
+| D9 | How do agents test the packaged app? | **WebdriverIO with Tauri's embedded driver, locally until T33.** Playwright for the web layer, computer use for the rest | Only check that it starts. A driver of our own | T01 |
+| **D10** | How do map calculations ship on the Mac? | **Build the map extension into DuckDB.** If neither a static build nor our own signed library works, ask the owner before using the backup: turn off library validation for the confined query helper only, and download DuckDB's own signed map file at first sign-in and with updates | A library signed by our team. The browser engine. Re-signing DuckDB's file, no longer recommended. A server, rejected. [Compared here](../specs/2026-08-11-tauri-desktop-migration-design.md#map-calculations-on-the-mac-d10) | T34 |
+| D11 | Must every downloaded plugin run in the sandbox? | **Withdrawn, not an owner choice.** The approved [plugin design](../specs/2026-11-06-plugin-ecosystem-design.md#decisions) already says that plugins from the Avandar team run inside the app and all others run in the sandbox. Desktop does the same | - | - |
+| **D12** | Where do people get the Windows app? | **Open.** Recommended: the Microsoft Store as the main link, and the same signed app on our site for organizations that block the Store | Only our site: simpler to run, but new downloads show a warning until Microsoft has seen enough of them. A Store-only MSIX package: Microsoft signs it, but Tauri does not make one | U1 |
 
-Three choices can wait for the end because they need accounts: the Windows
-signing provider, the publisher name people see, and the first public version
-number. They are in U1 and U3. Updates come from GitHub Releases, as the August
-design already decided.
+These belong to the offline design:
+
+| ID | Decision | Answer |
+| --- | --- | --- |
+| O1 | How long may the app work without checking online? | **Decided: 7 days.** Limits per workspace and person are later work (`AVA-989`) |
+| O2 | Do prepared shares, invitations and purchases run by themselves after reconnecting? | **Decided: the person confirms online.** Changes that only remove access run by themselves |
+| O3 | How long is a replaced version kept? | **Decided: until someone reviews it, then 30 more days** |
+| O4 | Who can see a replaced version? | **Decided: the two people involved.** Widening it later changes one rule |
+
+**If the build fails and the owner then chooses the backup in D10,** these change and nothing else does:
+
+| Milestone | Change |
+| --- | --- |
+| T34 | Proves the exception and the download instead of the build |
+| T05 | Starts the helper with that one exception |
+| T10 | Downloads the map file, and explains that maps are not ready until it is there |
+| T29, U1 | Check that Apple accepts the helper with the exception |
+
+Three more choices need accounts and wait for the end: the Windows signing
+provider, the publisher name that people see (both in U1), and the first public
+version number (U3). Updates come from GitHub Releases.
 
 ## Part 1: Foundation
 
@@ -271,30 +356,25 @@ design already decided.
     launch test. A failure leaves a screenshot and logs.
   - Short scripts that let an agent open the app, read it, click, type and take screenshots
     through the same driver.
-  - One command for all local checks: desktop unit tests, Rust tests, formatting, lint,
-    type-checking, and the check that the baseline matches `supabase/schemas/`. The type-check
-    also covers the desktop scripts, which no check reads today.
+  - One command for all local checks: desktop unit tests, Rust tests, formatting, lint and
+    type-checking, including the desktop scripts that no check reads today.
+  - A compile-only check of the Rust code for Windows.
   - A check that the test driver is absent from release builds.
-  - A short guide that says which tool to use for what, including Playwright and the
-    computer-use skill.
-  - Writing the GitHub workflow for all three targets, without running it.
-- **Out of scope:** Any GitHub run, and proving Windows (T33). Signing (T29). Product behavior.
-  Repairing the disabled web end-to-end job.
+  - A short guide that says which tool to use for what.
+- **Out of scope:** Any GitHub run or workflow file (T33). Running anything on Windows (T33).
+  Signing (T29). Product behavior.
 - **Acceptance criteria:**
   - From a fresh checkout on the development Mac, the documented commands build, open and test
     both Mac versions.
   - The launch test fails when the app is made to crash at startup.
-  - A deliberate type error, Rust warning, failing test or outdated baseline each fails the local
-    checks.
+  - A deliberate type error, Rust warning, Windows-only Rust error or failing test each fails
+    the local checks.
   - A release build that contains the test driver is refused.
   - A fresh agent, given only the guide, opens the app, clicks a button, reads the result and uses
     a native menu.
-  - The written workflow passes a local syntax check, and nothing starts it by itself.
 - **Readiness & verification:** The development Mac with Xcode and Rosetta. The Intel Rust target
-  must be added first. No push, GitHub run or secret is needed.
+  must be added first. The compile-only check may need a Windows C compiler for the updater.
 - **Deferred to milestone spec:** How the driver is left out of releases, build times and caching.
-  Also whether to try compiling for Windows on the Mac: Tauri calls it a last resort, and it could
-  not run the app, but it might find some errors before T33.
 
 ## T02: A Real App Window That Starts and Fails Safely
 
@@ -308,28 +388,29 @@ design already decided.
     position, and translated menus.
   - One running copy only: opening the app again brings the window forward.
   - macOS 15 as the oldest version the app accepts.
-  - A typed connection between the window and the native side, with one shared
-    error format and a check that both sides list the same operations.
+  - A desktop entry that chooses the native side before any client is loaded.
+  - Typed operations and ordered events between the window and the native side, with
+    one shared error format. This is the **Host** port for the offline core.
   - A startup status for each native part, with translated recovery screens.
   - The least permissions the window needs, and a content policy that names each
     allowed source.
   - A question before closing or quitting with unsaved work or a running import.
-- **Out of scope:** What the native parts do (T04 to T08). Deep links (T14).
+- **Out of scope:** What the native parts do. Links that open the app (T14).
 - **Acceptance criteria:**
   - The packaged app shows the sign-in screen and correctly reports that it is
     running on the desktop.
   - A second launch leaves one app running and focuses its window.
-  - Both Mac builds declare macOS 15 as their oldest version.
   - Each native part can be made to fail in a test, and each failure shows its
     own message while the rest of the app works.
-  - The window cannot call an operation outside the allowed list, open a file, or
-    run a command.
+  - The window cannot call an operation outside the reviewed list, open a file, or
+    run a command. A second window or an inner frame can call none.
+  - Events arrive in order, and a window that missed some is told so.
   - Quitting with unsaved work asks first, and choosing to stay keeps the work.
 - **Readiness & verification:** Rust tests, contract tests, and the T01 driver once
   both milestones are on the branch. Native menus are checked with the computer-use
   skill.
 - **Deferred to milestone spec:** Menu contents, the operation list format, and the
-  exact content policy.
+  exact content policy. The policy may allow the browser DuckDB until T10.
 
 ## T03: Every Build Says Exactly Which Code It Is
 
@@ -346,69 +427,38 @@ design already decided.
     app and a server function.
   - A usage event sent from a local stack stores the build identity.
   - A build with uncommitted changes is marked as such.
-- **Readiness & verification:** An isolated local Supabase, because this adds a
+- **Readiness & verification:** Its own local Supabase, because this adds a
   column. It reaches production with the release in U2.
 - **Deferred to milestone spec:** Where each build reads the commit and the column
   design.
 
-## T04: The Local Database
+## T34: DuckDB With Maps, Working in a Hardened Mac App
 
-- **Outcome:** The app creates its local database from the generated baseline and
-  reads and writes it safely, including after a schema change or a crash.
-- **Source issues:** `AVA-367`.
-- **Dependencies:** T02. The generated baseline, which is already done.
+- **Outcome:** One DuckDB with every part the app needs, including map calculations, runs in
+  a hardened Mac program with no network. The largest technical doubt on the Mac is settled
+  before anything depends on it.
+- **Dependencies:** None. Decision D10.
 - **In scope:**
-  - A single native owner of the database, with reads, writes and all-or-nothing
-    groups of writes.
-  - Creating the database on first launch.
-  - Noticing that the baseline was rewritten and rebuilding, so that nobody deletes
-    a database by hand again.
-  - Applying numbered change files after the baseline, tested with hand-written
-    samples.
-- **Out of scope:** Producing those change files from Postgres migrations (T30).
-  Recording changes for sync (T17). Recovery from damage (T27).
+  - A repeatable build of DuckDB with `parquet`, `json`, `icu` and `spatial` inside, for both
+    kinds of Mac. It is stored by version and digest, so an ordinary app build does not repeat it.
+  - A small test program that uses it, with Apple's hardened mode on and library validation on.
+  - The map projection data that offline calculations need.
+  - The size, the build time, and the licence notices. GEOS is under the LGPL, so also the
+    published steps to rebuild and relink it.
+  - The written Windows build steps, for T33.
+- **Out of scope:** The confined helper and the app itself (T05). Excel. Any other extension.
 - **Acceptance criteria:**
-  - A fresh install and a second launch both work, and the second changes nothing.
-  - Rewriting the baseline under the same file name rebuilds the database at the next
-    launch.
-  - Sample changes apply once, in order, and keep existing rows. A failing change
-    rolls back completely and leaves the old data readable.
-  - Stopping the app during a write never leaves half a group saved.
-  - Rust and TypeScript agree on dates, numbers, JSON, true or false, and empty
-    values.
-- **Readiness & verification:** Rust tests on temporary databases, and the T01
-  driver.
-- **Deferred to milestone spec:** How a baseline is identified and where the
-  database file lives.
-
-## T05: Datasets on Disk, Queried by Native DuckDB
-
-- **Outcome:** A dataset stored as a file on disk can be queried by native DuckDB
-  after a restart and without a connection.
-- **Source issues:** `AVA-368`, `AVA-370`.
-- **Dependencies:** T02.
-- **In scope:**
-  - A dataset file store with safe names, complete-or-nothing writes, listing,
-    size and delete.
-  - Native DuckDB with its own owner, memory limit and cancellation.
-  - Loading Parquet files and returning typed results.
-  - No downloads at run time.
-- **Out of scope:** CSV and Excel (T07). Moving the screens over (T10).
-- **Acceptance criteria:**
-  - A stored Parquet file gives the same answers before and after a restart with
-    the network off.
-  - A write that is interrupted leaves the old file or none, never a partial one.
-  - A name that tries to leave the data folder is refused.
-  - Large whole numbers, decimals, dates, times, text and empty values match the
-    in-browser DuckDB.
-  - It works when the user's folder name has spaces and accented letters, on both
-    systems.
-  - A long query can be cancelled, and a query that exceeds its memory limit fails
-    with a clear error while the app keeps running.
-- **Readiness & verification:** Rust tests on the development Mac and shared sample
-  files.
-- **Deferred to milestone spec:** Folder layout, limits, and how large results reach
-  the window.
+  - With an empty home folder and the network off, the test program reads Parquet, extracts
+    JSON, groups by month in a time zone, transforms coordinates, intersects areas and makes
+    a buffer. The results match DuckDB's ready-made version.
+  - It cannot install or load any other extension.
+  - It passes strict signature checks with a local signature, on Apple Silicon and through Rosetta.
+  - A second build from the same inputs gives the same list of parts and versions.
+  - The report compares size and build time with the backup of D10.
+- **Readiness & verification:** The development Mac. No certificate. The check for a real Apple
+  team waits for U1.
+- **Deferred to milestone spec:** The build recipe and where the finished library is kept. If it
+  cannot be linked in, try a library signed by our team, and then ask the owner about the backup.
 
 ## T06: Stay Signed In and Reopen Offline
 
@@ -417,50 +467,114 @@ design already decided.
 - **Source issues:** `AVA-369`.
 - **Dependencies:** T02.
 - **In scope:**
-  - The renewal token in the Mac Keychain or the Windows Credential Manager. The access
-    token in memory only.
-  - A stored identity, separate from any token, that opens the app offline.
-  - One owner of session renewal, so two requests never renew at once.
-  - Clear states: signed out, renewing, online, and signed in offline.
+  - **First, a short proof** that local Supabase's OAuth server gives this app a session that
+    works: sign in with PKCE and an app link, refresh, data access rules, file storage and one
+    server function. If not, use the backup in the proposal.
+  - The renewal token in the Mac Keychain or the Windows Credential Manager, only on this
+    computer. The access token in memory only.
+  - A stored identity, separate from any token.
+  - One owner of session renewal, at start, on wake and on reconnect.
+  - The states the offline core needs: signed out, renewing, online, offline with a known
+    person. A rejected session is reported apart from a failed connection. This is the
+    **Session** port, together with T08.
   - Signing out, online and offline.
-  - A password path for development and tests, until T14 replaces it.
-  - A design chosen on its merits. No earlier desktop sign-in behavior is kept.
-- **Out of scope:** Browser sign-in, which is the only way into a release build (T14).
-  Google (T15).
+  - A password path for tests, until T14 replaces it.
+- **Out of scope:** The browser pages (T14). How long an offline person is trusted (S13).
 - **Acceptance criteria:**
-  - Sign in, quit, turn the network off, reopen: the app opens for the same person, with
-    their local data.
+  - Sign in, quit, turn the network off, reopen: the app reports the same person, offline.
   - With the network back, the session renews without a sign-in screen.
   - A session the server has cancelled leads to the sign-in screen. A network
-    failure does not.
+    failure, a proxy error and a server error do not.
   - Twenty requests at once cause one renewal.
   - Signing out removes the renewal token and the stored identity, online and offline.
   - The access token is never written to disk. Neither the window nor the logs ever contain
     a token.
-  - A release build has no password form and no password operation. A check refuses the
-    build if it has one.
-- **Readiness & verification:** A local Supabase, a fake auth server for failures, and the real
-  Keychain on the development Mac. The Windows Credential Manager is first used in T33. Until
-  T14, a release build has no way to sign in, which is fine because none is released.
-- **Deferred to milestone spec:** What the stored identity contains, how long it is trusted
-  without a connection, and what happens when the credential store is locked.
+  - A locked or refused Keychain is explained and can be retried.
+- **Readiness & verification:** Its own local Supabase, because the proof changes its settings. A
+  fake sign-in server for failures. The real Keychain in a separate test with one stable test
+  signature. The Windows Credential Manager is first used in T33.
+- **Deferred to milestone spec:** What the stored identity contains.
 
-## T07: CSV and Excel Files Import Natively
+## T35: A Private Folder, Safe Files and App Signals
+
+- **Outcome:** Each person has a private place on the computer. A file there is complete or
+  absent, never half written. The offline core learns when the app starts, wakes, reconnects
+  or closes.
+- **Source issues:** `AVA-370` (part).
+- **Dependencies:** T02.
+- **In scope:**
+  - The **Profile** port: one folder per project and person, held by one process. Open, lock,
+    close and delete it. Keep it out of backups and search where the system allows.
+  - The local part of the **Files** port: private temporary file, length and digest, flush,
+    publish under a permanent name, free space, delete.
+  - The **Signals** port: start, foreground, wake, network change, before close, before update.
+  - A separate folder and identity for development and for tests.
+  - A settings file for small preferences, such as language and panel sizes.
+- **Out of scope:** What is stored in the folder (S milestones, T05). Upload and download (T08).
+  Deciding when to lock (S13).
+- **Acceptance criteria:**
+  - Two people on one computer get two folders. A second copy of the app cannot open a folder
+    that is in use.
+  - Stopping the app at every step of a file write leaves the old file or none.
+  - A name that tries to leave the folder is refused. Folder names with spaces and accented
+    letters work.
+  - Only the person's own system account can read the folder.
+  - Deleting a folder while a file in it is open finishes at the next start.
+  - Each signal arrives in the test host and in the packaged app, including a real sleep and wake.
+- **Readiness & verification:** Rust tests with faults, a small test disk, and the T01 driver.
+- **Deferred to milestone spec:** Folder layout and the exact Windows calls.
+
+## T05: Datasets on Disk, Queried by Native DuckDB
+
+- **Outcome:** A dataset stored as a file on disk can be queried by native DuckDB after a restart
+  and without a connection, from a process that can do nothing else.
+- **Source issues:** `AVA-368` (part), `AVA-370`.
+- **Dependencies:** T34, T35.
+- **In scope:**
+  - The helper process with the DuckDB from T34, confined by the Mac's sandbox, and the Windows
+    version of the same.
+  - One temporary database per query session, with exactly the approved files, no outside
+    access and locked settings.
+  - Limits on memory, threads, scratch space, result size and time. Cancelling. Starting again
+    after a crash.
+  - Typed results in pages.
+  - The query half of the **Local data engine** port.
+- **Out of scope:** Importing (T07). Moving the screens over (T10).
+- **Acceptance criteria:**
+  - A stored Parquet file gives the same answers before and after a restart with
+    the network off.
+  - From inside the helper, with the SQL check deliberately removed, a query cannot read a file
+    outside the open workspace, write outside its scratch folder, reach the network, start a
+    program, load an extension or change a setting.
+  - A query for one session cannot read a file that was approved only for another.
+  - Large whole numbers, decimals, dates, times, text and empty values match the
+    in-browser DuckDB.
+  - A file larger than the memory limit is sorted and grouped with bounded, recorded memory.
+  - A long query can be cancelled. A query that exceeds a limit fails with a clear error, and one
+    that crashes the helper leaves the app running and the next query working.
+- **Readiness & verification:** Rust tests on the development Mac, both Mac versions, and shared
+  sample files. Windows confinement is first run in T33.
+- **Deferred to milestone spec:** The limits, the sandbox profile, and the choice of the Windows
+  package after a review of its code.
+
+## T07: CSV, Excel and Parquet Files Import Natively
 
 - **Outcome:** CSV, Excel and Parquet files become datasets on disk without the
   internet and without filling the window's memory.
-- **Source issues:** `AVA-368`.
+- **Source issues:** `AVA-368` (part).
 - **Dependencies:** T05.
 - **In scope:** Choosing a file through the system dialog. CSV detection and
   options. Excel sheets, headers, dates and mixed columns, without the DuckDB
-  Excel download. Progress and cancel.
-- **Out of scope:** The Add data screens (T11). PDF tables (T11).
+  Excel download. Progress and cancel. The import half of the **Local data engine**
+  port.
+- **Out of scope:** The Add data screens and PDF tables (T11).
 - **Acceptance criteria:**
   - A shared set of sample files gives the same columns, types and rows as the web
     app. Every intended difference is written down.
   - The samples include accented text, several encodings, empty cells, several
     sheets, dates from both Excel date systems, and broken files.
   - A 1 GB CSV imports with a bounded, recorded amount of memory.
+  - A workbook that unpacks to an extreme size is refused without filling memory.
   - The window cannot ask for a file that the person did not choose.
   - Cancelling removes the partial result.
 - **Readiness & verification:** Rust tests on the development Mac with sample files. The
@@ -473,63 +587,89 @@ design already decided.
 - **Outcome:** Every existing online feature works on the desktop, because its
   requests travel through the native side with the person's session.
 - **Source issues:** `AVA-285` (part).
-- **Dependencies:** T06.
+- **Dependencies:** T06, T35.
 - **In scope:**
-  - One native path for table reads and writes, server procedures, server
-    functions, file storage, and streamed chat answers.
-  - Limiting that path to Avandar's own Supabase project and known kinds of
-    request.
-  - Cancelling, timeouts, large uploads and downloads, and retry after a renewed
-    session.
-  - Using the computer's own proxy settings and trusted certificates, because many
-    ministries and hospitals require both.
-  - An inventory of every cloud call in the app, with a check that fails when a new
-    one bypasses the path.
-- **Out of scope:** Working offline (T17 to T22). Google and billing pages (T15).
+  - One native request function behind the existing Supabase client: tables, procedures,
+    server functions, file storage, and streamed chat answers.
+  - A generated list of what it accepts, only for Avandar's own project. It refuses sign-in
+    endpoints and routes that hand out credentials.
+  - Cancelling, timeouts, and one retry after a renewed session, only where a repeat is safe.
+  - Saying whether a failed request was never sent or has an unknown result.
+  - Uploads and downloads straight between disk and network, in pieces that resume. This
+    completes the **Files** port.
+  - The computer's own proxy settings and trusted certificates.
+  - A list of every cloud call in the app, with a check that fails when a new one bypasses the path.
+- **Out of scope:** Working offline (S milestones). Google and billing pages (T15). When a file
+  is sent (S16).
 - **Acceptance criteria:**
   - In a desktop run against a local Supabase, the workspace list, members,
     permissions, sharing, invites, subscription state, maps, comments, activity,
     crosswalks, dictionaries, concepts, geocoding and plugin installs all load and
-    save.
+    save, with no change to their screens.
   - A chat answer appears word by word and can be stopped.
-  - A file upload and a download of 200 MB finish without holding the whole file in
-    the window.
-  - A request to any other address is refused.
-  - With the network off, each call fails quickly with the "offline" error.
+  - A 200 MB upload and download each survive a dropped connection and a restart, arrive
+    identical, and never sit whole in memory.
+  - A request to any other address, table or route is refused, and so is a session header
+    set by the window.
+  - With the network off, each call fails quickly with the "offline" error. A lost session
+    never looks like an empty list.
   - It works through a local test proxy that uses a private certificate.
 - **Readiness & verification:** A local Supabase, a fake model server for chat, and a
   local proxy.
-- **Deferred to milestone spec:** The allowed list, and how streams and uploads
-  cross to the window.
+- **Deferred to milestone spec:** How the list is generated, and how streams cross to the window.
+
+## T14: Sign In Through the Browser
+
+- **Outcome:** A person signs in on the web page, where captcha already works, and lands back
+  in the desktop app, signed in. This is the only way to sign in to a release build.
+- **Source issues:** `AVA-791`.
+- **Dependencies:** T06.
+- **In scope:**
+  - Avandar's own link type that opens the app, and the return with PKCE.
+  - The web page that shows the account, asks to continue to the app, and keeps an **Open
+    Avandar** button.
+  - Creating an account, resetting a password and confirming an email, all on the web page.
+  - What the app shows while waiting, and when the browser never comes back.
+  - Removing the password path, and letting automated tests sign in through the browser flow.
+- **Out of scope:** Google and billing (T15). New ways to sign in.
+- **Acceptance criteria:**
+  - With captcha switched on in a local Supabase, using Cloudflare's test keys, a person can
+    sign in, sign up and reset a password, starting from the desktop app.
+  - A return link that is reused, expired, changed or not asked for is refused.
+  - Another program that receives the link cannot get a session from it.
+  - If the first launch of the app is blocked, the button on the page finishes the sign-in.
+  - A link opens the app when it is closed, and reuses the window when it is open.
+  - After signing in this way, the app reopens offline as T06 describes.
+  - No build has a password form or a password operation any more. A check refuses one.
+- **Readiness & verification:** Its own local Supabase with captcha on. The app must be
+  installed in the Applications folder of the development Mac. Links on Windows are first
+  checked in T33, and the real captcha in U2.
+- **Deferred to milestone spec:** The design of the web page, and how long an attempt lasts.
 
 ## T09: Switch to Tauri and Remove Electrobun and Bun
 
 - **Outcome:** There is one desktop app, built with Tauri. A computer without Bun can
-  install, run, test and package it.
+  install, run, test and package it. The offline core can now join it (S09).
 - **Source issues:** `AVA-285`.
-- **Dependencies:** T01, T04, T07, T08.
+- **Dependencies:** T01, T08.
 - **In scope:**
-  - Pointing every desktop client at the Tauri side.
-  - Filling the local database at first sign-in, built as the first step of the
-    later sync, not as separate code.
-  - Tables that are not mirrored read from the server while online, so no screen
-    looks for a missing local table.
-  - Removing Electrobun, Bun, their tests, scripts, types and exceptions from the
-    desktop app. The schema scripts already run without Bun.
+  - Pointing every desktop client at the Tauri side. Until S09, all of them work online only.
+  - Removing Electrobun, Bun, the one-time copy of tables, their tests, scripts, types and
+    exceptions, and the old trial workflow.
   - One command for local development, an updated README, and a testing guide that
-    replaces the
-    [Electrobun testing strategy](../specs/2026-05-14-testing-strategy.md).
-- **Out of scope:** Moving queries to native DuckDB (T10). Ongoing sync (T17 to T23).
+    replaces the [Electrobun testing strategy](../specs/2026-05-14-testing-strategy.md).
+- **Out of scope:** Moving queries to native DuckDB (T10). Sync (S milestones).
 - **Acceptance criteria:**
-  - In the packaged app on all three targets: sign in through the development path, see
-    the workspace, open the data manager, open a dashboard, sign out.
+  - In the packaged app: sign in, see the workspace, open the data manager, open a dashboard,
+    sign out.
   - Every screen in the navigation opens without a missing-table error.
+  - A script drives the packaged app against local Supabase, ready for S09.
   - The desktop app installs, tests and packages in an environment where Bun cannot be
     found.
   - A search of active desktop code finds no Bun or Electrobun reference.
   - The web suites pass unchanged.
-- **Readiness & verification:** The T01 checks, a local Supabase and the seed user. T33
-  repeats the Bun check on computers that never had it.
+- **Readiness & verification:** The T01 checks, a local Supabase and the seed user. S03 should
+  land first, because both change how clients are created.
 - **Deferred to milestone spec:** The order of removal and which old tests become Rust
   tests.
 
@@ -540,49 +680,49 @@ design already decided.
 - **Outcome:** Dashboards, the data explorer, maps, cases, chat and publishing all
   query native DuckDB over files on disk. Data no longer depends on browser
   storage.
-- **Dependencies:** T09. Decision D10.
+- **Dependencies:** T05, T09.
 - **In scope:**
   - A native version of the query interface that the whole app already shares.
   - Keeping fetched and imported dataset files on disk, with the same freshness and
     cleanup rules as the web cache.
-  - Map calculations on the native side, packaged so that they still load when the
-    app is prepared for Apple's checks.
-  - Stopping the in-browser DuckDB and the web app's service worker on the desktop.
-- **Out of scope:** The Add data screens (T11). Map backgrounds offline (T24).
+  - The web's own SQL check, so that a person, the AI or a plugin can run what the web accepts.
+  - Named operations for product code that builds temporary tables.
+  - Stopping the in-browser DuckDB and the service worker.
+- **Out of scope:** The Add data screens (T11). Offline copies of dashboards and other records
+  (S09 and later). Drafts, chats and other small records (S10). Map backgrounds offline (T24).
 - **Acceptance criteria:**
   - The app's existing query tests pass against both engines, and every intended
     difference is written down.
-  - After opening a dashboard, an explorer table and a map once, all three open again
-    with the network off, after a restart.
-  - Data first fetched from Google Sheets, Postgres, a file link and open data stays
-    available offline.
+  - A shared list of SQL that the web accepts also runs here: `SELECT`, recursive `WITH`, `FROM`
+    first, `VALUES`, `DESCRIBE`, `SUMMARIZE`, `EXPLAIN`, `PIVOT` without fixed values, `UNPIVOT`,
+    and several reads in one run. What the web refuses is refused.
+  - After a restart, with file downloads blocked, a dashboard, an explorer table and a map that
+    were opened before show the same data from disk.
+  - A query for a public page cannot read a private file with the same dataset ID.
   - Clearing browser storage loses no dataset.
   - A dataset larger than the web app can open is queried successfully, with memory
     recorded.
-  - Map calculations work in a build with Apple's hardened mode turned on, using a
-    local signature.
-- **Readiness & verification:** T01 driver, sample datasets, and the development Mac for the
-  hardened-mode check in both Mac builds.
-- **Deferred to milestone spec:** How large results stream to charts, the way the map
-  extension is packaged, and the licence terms of its geometry libraries.
+- **Readiness & verification:** T01 driver, sample datasets and a local Supabase.
+- **Deferred to milestone spec:** How large results stream to charts.
 
 ## T11: Add Data From Files on This Computer
 
 - **Outcome:** People add CSV, Excel, Parquet and PDF data through the normal screens,
   by choosing or dropping files, and imports run natively.
-- **Dependencies:** T10.
+- **Dependencies:** T07, T10.
 - **In scope:** The Add data flow, including several files, previews, column settings,
   type changes and replacing a dataset's file. Dropping files on both systems. PDF
-  tables. Resuming or clearly ending imports after a restart. Offline rules for people
-  who chose to keep data on this computer only.
-- **Out of scope:** Uploading the result (T21). Shapefiles, which have their own spec.
+  tables. Clearly ending an import after a restart.
+- **Out of scope:** Saving the dataset's record offline and uploading the result, which are S16.
+  Shapefiles, which have their own spec.
 - **Acceptance criteria:**
   - Each file type is imported through the screens in the packaged app, by choosing and
-    by dropping, online and offline.
+    by dropping. With the network off, everything up to saving works.
   - Preview, final dataset and web result match for the shared sample files.
-  - Closing the app during an import leaves either a finished dataset or none, and says
+  - Closing the app during an import leaves either a finished file or none, and says
     which.
   - A file that is locked, moved or unreadable gives a clear message.
+  - Dragging inside the dashboard editor still works on both systems.
 - **Readiness & verification:** T01 driver and the T07 sample files. Automated tests supply the
   chosen file at the native edge. The real dialog and a real drop are checked with the
   computer-use skill.
@@ -602,7 +742,7 @@ design already decided.
     content.
   - Names with accents, slashes or 200 characters are saved safely on both systems.
   - Cancelling the dialog saves nothing and shows no error.
-  - A full disk or a read-only folder gives a clear message.
+  - A full disk or a read-only folder gives a clear message, and an existing file is kept.
   - Dashboard and map PDFs match the web versions page by page, within a set tolerance.
 - **Readiness & verification:** T01 driver, with the save location supplied at the native
   edge. The real Save dialog is checked with the computer-use skill.
@@ -618,8 +758,9 @@ design already decided.
     navigates away.
   - Share links, copied gadget links, QR codes and invite links use the web address.
   - Fonts and other fixed files ship inside the app.
-  - A written decision for each outside script and service: map backgrounds, address
-    search, the feedback widget, captcha and Google.
+  - A written decision for each outside service: map backgrounds, address search, the feedback
+    widget, captcha and Google.
+  - Map backgrounds from a custom address, fetched by the native side as images only.
   - Copy buttons, including images, and context menus.
 - **Out of scope:** Flows that come back to the app (T14, T15).
 - **Acceptance criteria:**
@@ -628,557 +769,441 @@ design already decided.
   - With the network off, the app looks the same, including its fonts.
   - The content policy blocks an unlisted source, and using the app normally triggers no
     policy error.
+  - A custom map background works, also through a proxy. An address on the local network, a
+    reply that is not an image and an oversized reply are refused.
   - Links with unusual or dangerous schemes are refused.
-- **Readiness & verification:** T01 driver and a recorder for "open in browser" requests.
+- **Readiness & verification:** T01 driver, a local image server and a recorder for "open in
+  browser" requests.
 - **Deferred to milestone spec:** The outcome for each outside service.
-
-## T14: Sign In Through the Browser
-
-- **Outcome:** A person signs in on the web page, where captcha already works, and lands back
-  in the desktop app, signed in. This is the only way to sign in to a release build.
-- **Source issues:** `AVA-791`.
-- **Dependencies:** T09. It builds on the session from T06.
-- **In scope:**
-  - Avandar's own link type that opens the app.
-  - A hand-over with PKCE, so that only the app that asked can finish the sign-in.
-  - Creating an account, resetting a password and confirming an email, all on the web page.
-  - What to show while waiting, and when the browser never comes back.
-  - Removing the development password path, and letting automated tests sign in through the
-    hand-over.
-- **Out of scope:** Google and billing (T15). New ways to sign in.
-- **Acceptance criteria:**
-  - With captcha switched on in a local Supabase, using Cloudflare's test keys, a person can
-    sign in, sign up and reset a password, starting from the desktop app.
-  - A hand-over that is reused, expired or started by another app is refused.
-  - The link that returns to the app carries no token.
-  - A link opens the app when it is closed, and reuses the window when it is open.
-  - After signing in this way, the app reopens offline as T06 describes.
-  - No build has a password form or a password operation any more.
-- **Readiness & verification:** An isolated local Supabase with captcha on. The app must be
-  installed in the Applications folder of the development Mac. Links on Windows are first
-  checked in T33, and the real captcha in U2.
-- **Deferred to milestone spec:** The server side of the hand-over and what the web page shows.
 
 ## T15: Google, Billing and Account Emails Return to the App
 
 - **Outcome:** Every flow that needs a web page starts in the desktop app, finishes in the
   browser, and shows its result in the app.
 - **Dependencies:** T13, T14.
-- **In scope:** Connecting Google and choosing a sheet. Checkout and the billing page.
-  Accepting a workspace invite. Links in account emails. Refreshing the app after the return.
-- **Out of scope:** Changes to plans, prices or Google permissions.
+- **In scope:** Connecting Google and choosing a sheet, both on the web page. Checkout and the
+  billing page. Accepting a workspace invite. Links in account emails. Refreshing the app after
+  the return, and a Refresh button when the return is lost.
+- **Out of scope:** Changes to plans, prices or Google permissions. Preparing these offline
+  (S18, S19).
 - **Acceptance criteria:**
   - Against stand-ins for Google and the billing provider, each flow completes and the app shows
     the new state without a restart.
+  - The return link carries no result and no secret. The app reads the state from the server.
   - Cancelling in the browser leaves the app usable, with a way to try again.
-  - A return link for another account is refused with a clear message.
+  - A return for another account is refused with a clear message.
   - With no connection, each entry point says why it is unavailable.
 - **Readiness & verification:** Local stand-ins for both providers. The real ones are checked in
   U2.
-- **Deferred to milestone spec:** Whether choosing a sheet happens fully on the web page.
+- **Deferred to milestone spec:** The web page for choosing a sheet.
 
 ## T16: Offline AI on the Desktop
 
 - **Outcome:** On a capable computer, the assistant answers questions, runs queries and creates
   charts with no connection, using the data on disk. Other computers are told clearly.
-- **Dependencies:** T10. Decision D4.
-- **In scope:** The existing offline assistant and its tools running on native DuckDB. Model
-  downloads that resume and survive a restart. A check of the computer before offering a model.
-  Moving between online and offline chat.
-- **Out of scope:** New models. New assistant abilities beyond what the web app has offline
-  (`AVA-302` tracks those). Performance on a 16 GB laptop (`AVA-659`, checked in U2).
-- **Acceptance criteria:**
-  - On an Apple Silicon Mac with macOS 26 and no network, the packaged app answers a data
-    question, creates a chart and saves it.
-  - The same questions pass on a scripted stand-in model on all three targets.
-  - An interrupted model download continues where it stopped.
-  - A computer without the needed graphics support sees an explanation, not a failure.
-  - Removing a model frees its disk space.
-- **Readiness & verification:** The development Mac for the real model. GitHub's Windows computers have
-  no suitable graphics card, so real answers on Windows wait for U2.
-- **Deferred to milestone spec:** Which computers qualify and where models are kept.
-
-## Part 3: Sync and Offline Work
-
-## T17: Every Local Change Is Recorded for Sync
-
-- **Outcome:** Saving something and remembering to send it happen together. A crash can never keep
-  one without the other.
-- **Source issues:** `AVA-290`, `AVA-295`.
-- **Dependencies:** T09. Decision D7.
-- **In scope:** Sync information for each row. A queue of changes. The rule that both are written in
-  one step. A sync core with no network or clock of its own, and a randomized test harness that
-  T18 to T21 extend.
-- **Out of scope:** Sending or receiving anything (T18, T19).
-- **Acceptance criteria:**
-  - Every way of saving a mirrored table adds its queue entry. A new way that forgets fails a test.
-  - Stopping the app at any point in thousands of random runs never leaves a change without its
-    queue entry, or the reverse.
-  - A failing random run can be replayed exactly from its seed.
-  - Changes to the same row keep their order.
-  - A row created offline has every value that the server would otherwise have filled in.
-- **Readiness & verification:** Rust randomized tests, with a longer run on a schedule.
-- **Deferred to milestone spec:** The design of the sync columns and queue tables.
-
-## T18: Server Changes Arrive and Stay Correct
-
-- **Outcome:** The desktop always moves toward what the server would show this person: new rows,
-  edits, deletions, newly shared items and removed access.
-- **Source issues:** `AVA-292`, `AVA-770`.
-- **Dependencies:** T17.
+- **Dependencies:** T10, S09, S10. S09 lets it save a chart without a connection. Decision D4.
 - **In scope:**
-  - Regular updates that continue where they stopped, on startup, on reconnect, on waking from sleep,
-    and on request.
-  - Comparing which rows the person can still see. Time stamps alone miss deletions, newly shared
-    older rows and lost access.
-  - Tables that carry no change time, such as the link between crosswalks and datasets.
-  - Replacing the one-time copy from T09, which fixes crosswalk layouts and mappings that never
-    refresh.
-  - Clean separation when another account signs in, and removal of local data after access is lost.
-  - Noticing that the server no longer supports this app version, and pausing without losing work.
-- **Out of scope:** Sending local edits (T19). New mirrored tables (T22).
+  - **First, a short test** that the engine can read model files from inside the app, without a
+    lasting second copy. If not, use the backup in the proposal.
+  - The existing offline assistant and its tools running on native DuckDB.
+  - Model downloads that check space, resume and are verified.
+  - A check of the computer before offering a model. Moving between online and offline chat.
+  - Models are the last thing the window kept in browser storage. After this, the window is switched
+    to keep nothing when it closes.
+- **Out of scope:** New models. New assistant abilities beyond what the web app has offline
+  (`AVA-302`). Performance on a 16 GB laptop (`AVA-659`, checked in U2).
 - **Acceptance criteria:**
-  - For random sequences of server changes, the local copy ends equal to what the server shows that
-    person.
-  - A crosswalk edited on the web appears on the desktop without signing out.
-  - Removing someone from a workspace removes its rows and dataset files from their desktop.
-  - A second account on the same computer never sees the first one's rows.
-  - Stopping an update at any point and continuing gives the same result.
-  - An unsent local edit is never overwritten.
-  - A workspace with 100,000 rows updates without freezing the window.
-- **Readiness & verification:** A local Supabase with several users, a fake server, and the T17 harness.
-- **Deferred to milestone spec:** Timing, page sizes, and how the visibility comparison stays cheap.
-
-## T19: Local Edits Reach the Server
-
-- **Outcome:** Edits made offline are sent when the connection returns, once each and in order. When
-  two people changed the same thing, nothing disappears silently.
-- **Source issues:** `AVA-291` (rows), `AVA-293`.
-- **Dependencies:** T18. Decisions D5 and D6.
-- **In scope:** Sending queued changes with retries. Recognizing a change that already arrived. Handling
-  a refusal by the server. Detecting and settling conflicts. Keeping the version that lost. Warning
-  before sign-out with unsent work.
-- **Out of scope:** Saves that touch several tables through a server procedure (T20). Files (T21). The
-  sync screen (T23).
-- **Acceptance criteria:**
-  - Two simulated devices with random edits, disconnections, crashes and wrong clocks always end with
-    the same data, and every losing version can be found.
-  - Repeating a request whose answer was lost changes nothing.
-  - An edit that the server refuses, because of a rule or a lost permission, is reported, kept locally, and does not block later
-    edits.
-  - The server's permission rules decide every write. The desktop has no way around them.
-  - Signing out with unsent work warns, and continuing keeps or discards it as the person chose.
-- **Readiness & verification:** A local Supabase and the randomized harness with two devices.
-- **Deferred to milestone spec:** Retry timing and how long losing versions are kept.
-
-## T20: Multi-Step Work Saved Offline
-
-- **Outcome:** Creating a dataset, saving a crosswalk, or editing a dictionary or concept works offline and
-  later reaches the server as one complete action.
-- **Source issues:** `AVA-291` (rows).
-- **Dependencies:** T11, T19.
-- **In scope:** An inventory of saves that go through server procedures. Each allowed one (decision D5)
-  applied locally at once and queued as a whole. New items that refer to other new items. Page drafts, if
-  they exist by then.
-- **Out of scope:** Sharing, invites, roles and billing, which need a connection.
-- **Acceptance criteria:**
-  - Offline: import a CSV, build a dashboard on it, map it in a crosswalk, restart, reconnect. The web app
-    then shows all of it, correctly linked.
-  - A refused step leaves nothing half-created on the server and explains what to do.
-  - The inventory is checked by a test, so a new multi-table save must state whether it works offline.
-  - Every action that needs a connection says so before the person starts.
-- **Readiness & verification:** A local Supabase, the harness and the T01 driver.
-- **Deferred to milestone spec:** The queue format for each procedure.
-
-## T21: Dataset Files Upload and Download in Pieces
-
-- **Outcome:** Large dataset files travel in both directions and continue after an interruption, following each
-  dataset's own storage choice.
-- **Source issues:** `AVA-291` (files).
-- **Dependencies:** T11, T19.
-- **In scope:** Resumable uploads and downloads. Datasets marked "this computer only" never leave it. Checking that
-  the file arrived whole. Not downloading what has not changed. Progress, pause and data use.
-- **Out of scope:** Uploading original source files.
-- **Acceptance criteria:**
-  - An upload stopped several times, including by quitting, continues where it was and arrives identical.
-  - A dataset marked "this computer only" causes no upload, checked at the network edge.
-  - Its description still syncs, so a second device lists it and explains why the data is not there.
-  - A damaged download is noticed and fetched again.
-  - A new version replaces the old file only after it is complete.
-- **Readiness & verification:** Local Supabase storage and a fault-injecting proxy.
-- **Deferred to milestone spec:** Piece size, how many at once, and expiry of unfinished uploads.
-
-## T22: Access, Maps, Comments and Plugins Offline
-
-- **Outcome:** Opening the app offline shows the right workspace, the right permissions, and the maps, comments and
-  plugins the person had while online.
-- **Dependencies:** T18. Decision D5.
-- **In scope:** Local copies of what the app needs to decide access: memberships, roles, sharing and plan. Local copies
-  of maps, case comments and activity, and installed plugins with their settings. Offline availability in the
-  navigation that follows what is really stored. Offline edits to maps and comments once T19 lands.
-- **Out of scope:** Changing roles, sharing, invites or plans offline.
-- **Acceptance criteria:**
-  - After one online session, every navigation entry that decision D5 covers opens offline after a restart.
-  - Permission checks give the same answers offline as online for an owner, an admin, an editor and a viewer.
-  - Losing access while offline takes effect at the next connection.
-  - Plan limits behave offline as they did at the last connection, for a stated period.
-  - Installed plugins render offline when they need no network.
-- **Readiness & verification:** A local Supabase with one user per role, and the T01 driver.
-- **Deferred to milestone spec:** The exact table list and how long an offline plan is trusted.
-
-## T23: People Can See What Is Synced
-
-- **Outcome:** The app always shows whether work is saved online, waiting, sending or stuck, and lets people act.
-- **Source issues:** `AVA-294`.
-- **Dependencies:** T20, T21.
-- **In scope:** A small, always-visible status. A details view with waiting changes, uploads, conflicts and errors.
-  Sync now, retry, and restore the version that lost. An "update required" state.
-- **Out of scope:** Mobile layouts. Notifications outside the app.
-- **Acceptance criteria:**
-  - Each state can be reached in a test and matches the real queue.
-  - A conflict can be opened, compared and restored by keyboard alone.
-  - Going offline and back updates the status within a few seconds, judged by real requests and not only by the
-    system's network flag.
-  - A screen reader announces important changes once, without repeating progress.
-- **Readiness & verification:** T01 driver and the fault-injecting proxy. The design goes through the `impeccable` skill.
-- **Deferred to milestone spec:** Layout and wording.
+  - On an Apple Silicon Mac with macOS 26 and no network, after a restart, the packaged app
+    answers a data question, creates a chart and saves it.
+  - The same questions pass on a scripted stand-in model on all targets.
+  - An interrupted model download continues where it stopped. A changed file is refused.
+  - A computer without the needed graphics support sees an explanation, not a failure.
+  - A failed offline answer is never sent to an online model by itself.
+  - Removing a model frees its disk space.
+  - Browser storage is empty after a restart, and no chat, draft, preference or model is lost.
+- **Readiness & verification:** The development Mac for the real model. GitHub's Windows computers
+  have no suitable graphics card, so real answers on Windows wait for U2.
+- **Deferred to milestone spec:** Which computers qualify.
 
 ## T24: Maps Without a Connection
 
-- **Outcome:** A map opens offline with its layers, boundaries and styling, on a plain background if no background was
-  saved.
-- **Dependencies:** T10, T22.
-- **In scope:** Boundary files on disk. Layer calculations offline. A plain local background with label fonts and icons.
-  Editing and exporting maps offline.
-- **Out of scope:** Downloading whole regions of street maps. Address search, which needs a network.
+- **Outcome:** A map opens offline with its layers, boundaries and styling, on a plain background.
+- **Dependencies:** T10, T12, T13, S07, S09.
+- **In scope:** Boundary files on disk. Layer calculations offline. A plain local background with
+  label fonts and icons. Editing and exporting maps offline. The rules that hide or shift
+  sensitive points.
+- **Out of scope:** Downloading street maps for whole regions. Address search, which needs a network.
 - **Acceptance criteria:**
-  - A map with points, regions, a heat layer and an area calculation opens after an offline restart and matches the online
-    result, apart from the background.
+  - A map with points, regions, a heat layer and an area calculation opens after an offline restart
+    and matches the online result, apart from the background.
   - A missing background never blocks the layers and is explained in the map.
+  - A map edited offline is sent after reconnecting.
+  - A person who may only see shifted points never gets the exact ones, online or offline.
   - Offline PDF export works.
-- **Readiness & verification:** T01 driver with the network off.
-- **Deferred to milestone spec:** Whether recently seen backgrounds may be stored under each provider's terms.
+- **Readiness & verification:** T01 driver with the network off, and a local Supabase.
+- **Deferred to milestone spec:** Whether recently seen backgrounds may be kept under each
+  provider's terms.
 
-## Part 4: Ready to Release
+## T36: A Plugin Added Later Runs Without a New Build
 
-## T25: Logs, Crashes and Usage Events Survive
-
-- **Outcome:** When something goes wrong, there is a safe local record of it. Crashes, sync failures and usage events reach us
-  when the person is back online.
-- **Source issues:** `AVA-483`. It needs the offline event queue from `AVA-471`, so it includes that part for the desktop.
-- **Dependencies:** T09. Uses T03 when it has landed.
-- **In scope:** Local logs with size and age limits. Capturing native crashes, window crashes and hangs. Reporting on next launch.
-  Queued usage events. Respecting the person's privacy choices.
-- **Out of scope:** Outside crash services. Sync failure details, which T18 to T21 add to this record as they land.
+- **Outcome:** Two test plugins that did not exist when the app was built are added to it and work,
+  one trusted and one sandboxed. This proves the promise that new plugins need no new desktop app.
+- **Dependencies:** T10, T13.
+- **In scope:**
+  - Keeping a plugin's files on disk by digest and serving them from one read-only address inside
+    the app, with its own content policy.
+  - The two ways to run from the approved [plugin design](../specs/2026-11-06-plugin-ecosystem-design.md#decisions):
+    inside the app for plugins from the Avandar team, and in a sandboxed frame with a worker for
+    everyone else's.
+  - One test plugin of each kind that draws a chart, asks for data and runs a calculation, including
+    WebAssembly in the sandboxed one.
+  - The two plugins that ship with the app today.
+- **Out of scope:** The registry, signatures, the marketplace, the `.ava` installer and the review
+  process. They belong to the plugin project. Native code in plugins, which is not supported.
 - **Acceptance criteria:**
-  - A forced native crash, a forced window crash and a forced hang each leave a record that the next launch reports once.
-  - Events created offline arrive once, in order, with their original times.
-  - With usage tracking declined, nothing is stored or sent.
-  - Logs stay within their limits after a simulated month.
-  - Planted secrets, SQL values and dataset values never appear in any record.
-- **Readiness & verification:** A local Supabase and the T01 driver.
-- **Deferred to milestone spec:** Limits and where reports are stored.
+  - The app's program files are identical before and after adding, updating and removing both plugins.
+  - Both plugins run after an offline restart.
+  - From inside the sandboxed frame and its worker, every native operation, the app's private
+    addresses, its storage and any network address are refused.
+  - A changed plugin file is not run.
+  - A plugin's SQL is checked and confined like every other query.
+  - A plugin that hangs is stopped, and the app stays usable.
+- **Readiness & verification:** T01 driver on the development Mac. T33 repeats it on macOS 15 and
+  Windows. If the frame fails there, sandboxed plugins stay off on that system.
+- **Deferred to milestone spec:** The address format. How the plugin project replaces the test
+  loader.
 
-## T26: Report a Problem From the App
+## Part 3: Ready to Release
 
-- **Outcome:** A person can describe a problem, see exactly what will be sent, and send it, even if they are offline right now.
-- **Dependencies:** T25.
-- **In scope:** A dialog in Settings and on every failure screen. A preview of the attached details. Leaving details out. Sending later.
-  Saving the report as a file.
-- **Out of scope:** A support inbox. Screen recording.
+## T25: Logs, Crashes, Usage Events and Problem Reports
+
+- **Outcome:** When something goes wrong, there is a safe local record of it. Crashes, usage events and
+  problem reports reach us when the person is back online, and only if they agreed.
+- **Source issues:** `AVA-483`, and the desktop part of `AVA-471`.
+- **Dependencies:** T03, T09.
+- **In scope:**
+  - Local logs with size and age limits. Telling a crash or a hang from a normal exit at the next start.
+  - One small queue for usage events, crash records and problem reports.
+  - A "Report a problem" dialog in Settings and on every failure screen, with a preview of what is
+    sent, the choice to leave parts out, and saving it as a file.
+  - Respecting the person's privacy choices.
+- **Out of scope:** Outside crash services. Crash dumps. A support inbox. Screen recording.
 - **Acceptance criteria:**
+  - A forced native crash, a forced window crash, a crashed query helper and a forced hang each leave a
+    record that is reported once.
+  - Events and reports created offline arrive once, with their original times.
+  - With usage tracking declined, no usage event is stored or sent.
   - The preview and the sent report are identical.
-  - A report made offline is sent after reconnecting, once.
   - The dialog works when the database or DuckDB failed to start.
-  - Test runs send nothing to a real inbox.
-- **Readiness & verification:** A local server function with a stand-in destination.
-- **Deferred to milestone spec:** The destination, chosen from the support route the app already has.
+  - Logs stay within their limits after a simulated month.
+  - Planted secrets, SQL text and dataset values never appear in any record.
+- **Readiness & verification:** A local Supabase with a stand-in destination, and the T01 driver.
+- **Deferred to milestone spec:** Limits, and the server route that receives reports.
 
-## T27: Disk Space and Damaged Databases
+## T27: Disk Space and Damaged Data
 
-- **Outcome:** People can see and free the space Avandar uses. A damaged database can be repaired without losing work that has not been
-  sent.
-- **Dependencies:** T10, T17.
-- **In scope:** Space used by datasets, models, logs and temporary files. Cleanup that can be fetched again later. Limits that follow free
-  space, which covers the desktop part of `AVA-380`. Handling a full disk. Detecting damage, rescuing unsent changes, and rebuilding.
-  Removing everything from this computer.
-- **Out of scope:** Automatic deletion of data that exists only on this computer.
+- **Outcome:** People can see and free the space Avandar uses. Damaged local data can be repaired without
+  losing work that has not been sent.
+- **Dependencies:** S11, S16.
+- **In scope:**
+  - One screen with the space used by datasets, models, plugins, logs and temporary files, and cleanup
+    of what can be fetched again. The rules for datasets come from S16.
+  - Limits that follow free space, which covers the desktop part of `AVA-380`. A full disk.
+  - Noticing a damaged database, saving unsent work to a readable file, and building a new one from the
+    server.
+  - Removing everything from this computer.
+- **Out of scope:** Automatic deletion of data that exists only on this computer. Upgrades (S11).
 - **Acceptance criteria:**
   - The figures shown match the files on disk.
   - Cleanup never offers to delete the only copy of something without a separate, explicit confirmation.
-  - A database damaged in several ways is detected, unsent changes are rescued to a readable file, and the app rebuilds and opens.
-  - Filling the disk during an import, a sync and a query each gives a clear message and leaves old data intact.
-  - "Remove everything" leaves no Avandar data, models or saved session behind.
+  - A database damaged in several ways is detected, what can be read of the unsent work is saved, gaps are
+    named, and the app opens again.
+  - Filling the disk during an import, a sync and a query each gives a clear message and leaves old data
+    intact.
+  - "Remove everything" leaves no Avandar data, models, plugins or saved session behind.
 - **Readiness & verification:** Rust tests with damaged files and small test disks, plus the T01 driver.
 - **Deferred to milestone spec:** Limits and how often checks run.
 
 ## T28: The App Updates Itself, Proven With a Throwaway Key
 
-- **Outcome:** An installed app finds a newer version, checks that it is genuine, installs it when the person agrees, and keeps all their data.
+- **Outcome:** An installed app finds a newer version, checks that it is genuine, installs it when the person
+  agrees, and keeps all their data.
 - **Source issues:** `AVA-288` (updates).
 - **Dependencies:** T09.
-- **In scope:** Checking for updates after startup. Showing notes and progress. Restarting only when asked, and never during an import or with
-  unsaved work. Refusing files that were changed. The "update required" path. A test that makes its own key, builds two versions, updates from
-  one to the other, and deletes the key.
-- **Out of scope:** The real key (U1). GitHub Releases as the source (T32 rehearses the files, U2 uses the real place).
+- **In scope:**
+  - Moving Tauri, its updater (2.14.1 or later) and its command line tool forward together.
+  - Checking for updates after startup. Notes and progress. Restarting only when asked, and never during an
+    import or with unsaved work.
+  - Signed versions, no downgrades, and an address that includes the number of the key.
+  - Beta versions of the same app, such as `0.1.0-beta.1`, on their own feed.
+  - A test that makes its own key, builds two versions, updates from one to the other, and deletes the key.
+- **Out of scope:** The real key (U1). GitHub Releases as the source (T32 rehearses the files, U2 uses the real
+  place). A changed local database (S11). A separate trial app.
 - **Acceptance criteria:**
-  - On all three targets, version N installs N+1 from a local server, restarts, reports N+1, and still has its session, database and datasets.
-  - A changed file, a wrong key, an older version, a broken description file and a lost connection each leave version N working.
-  - Release settings contain no relaxed security option. A test checks this.
+  - Version N installs N+1 from a local server, restarts, reports N+1, and still has its session and data.
+  - A beta version updates to a later beta and then to the final version with the same data.
+  - A changed file, a wrong key, an older version, an old version offered as new, a broken feed and a lost
+    connection each leave version N working.
+  - Stopping the update at each step, and refusing to start the new version, leaves an app that opens.
+  - An app that skipped several versions, including one with a new key, still updates.
   - Being offline shows no error.
-- **Readiness & verification:** The development Mac, both Mac builds, and a local server. The Windows update is first run in T33. No certificate or
-  account is involved.
-- **Deferred to milestone spec:** Timing and what forces an update.
+- **Readiness & verification:** The development Mac, both Mac versions, and a local server. The Windows update is
+  first run in T33.
+- **Deferred to milestone spec:** Timing, and what forces an update.
 
 ## T29: Installers and Signing, Proven With Throwaway Certificates
 
-- **Outcome:** Each target has an installer that installs and removes cleanly. The whole signing process works end to end with certificates that
-  the test creates and deletes, so that the real ones only need to be dropped in. The Windows half is written here and proven in T33.
+- **Outcome:** Each system has an installer that installs and removes cleanly and shows no surprise. The whole
+  signing process works end to end with certificates that the test creates and deletes, so that the real ones
+  only need to be dropped in. The Windows half is written here and proven in T33.
 - **Source issues:** `AVA-288` (packaging), `AVA-289` (Windows installer).
-- **Dependencies:** T10, because the map extension is the hardest part to sign.
+- **Dependencies:** T10, T14, T28.
 - **In scope:**
-  - The Mac disk image and the Windows installer, with icons, names, version details and third-party licence notices.
-  - Signing every program file on both systems with self-made certificates, kept apart from the computer's own.
-  - Apple's hardened mode, with the fewest exceptions, and a check of everything Apple's service is known to require that can be checked locally.
-  - Windows computers that lack the web view component.
+  - One Mac disk image for both kinds of Mac. Measure its size. Above 250 MB, make one per kind.
+  - Two forms of the Windows installer: the normal one, and one for the Microsoft Store that is silent and
+    downloads nothing. Which one is used is decision D12.
+  - Icons, names, version details and third-party licence notices.
+  - Signing every program file, and Apple's hardened mode with no exception on the main app.
+  - Everything Apple's and Microsoft's services are known to require that can be checked locally.
   - Upgrading, reinstalling and removing, and what happens to data each time.
-- **Out of scope:** Real certificates, Apple's notarization service, and Microsoft's reputation checks (U1, U2).
+- **Out of scope:** Real certificates, Apple's notarization service, and Microsoft's reputation and Store
+  checks (U1, U2).
 - **Acceptance criteria:**
-  - On all three targets: install, open, sign in, query a file, draw a map, upgrade over the old version, uninstall.
+  - Install, open, sign in, query a file, draw a map, update, and uninstall. No keychain question, firewall
+    question, permission question or administrator password appears at any point.
+  - The app opens no network port.
   - Every program file inside the package carries the test signature, and strict verification passes.
-  - The hardened Mac app can import, query, use maps, reach the credential store and run offline AI.
-  - An update signed with the same test certificate still reads the saved session without a new prompt.
-  - Installing works for a person without administrator rights.
-- **Readiness & verification:** The development Mac for both Mac builds. The Windows installer is first built, signed and run in T33.
-- **Deferred to milestone spec:** The exceptions needed and the installer's options.
-
-## T30: Local Data Survives Later Schema Changes
-
-- **Outcome:** Everything needed to stop rewriting the baseline is built and proven, so that at launch a single
-  switch protects people's data from then on.
-- **Source issues:** `AVA-367` (the part about later changes).
-- **Dependencies:** T01, T17. T17 adds the sync columns and queues that a schema change must keep.
-- **In scope:**
-  - A way to turn each new Postgres migration into one matching change for the local database. Nothing does
-    this today.
-  - A clear stop, with instructions, when a change cannot be converted safely.
-  - A freeze switch. Once it is on, the baseline cannot be rewritten, and the checks require a desktop change or a
-    recorded "not needed" for every new Postgres migration. T33 adds this to the GitHub run.
-  - A check that the frozen baseline plus all later changes equals the schema that `supabase/schemas/` describes.
-  - A written rule for later server changes, so that they do not break older apps that are still installed.
-- **Out of scope:** Turning the switch on, which is U3. Converting the migrations that came before the baseline.
-- **Acceptance criteria:**
-  - Sample migrations add, rename and remove columns and tables, change a type, and move data. Each one is converted
-    or stopped with a reason. None is skipped silently.
-  - An app that holds rows, unsent changes and dataset files upgrades across several changes at once and keeps them all.
-  - With the switch on, a rewritten baseline fails the checks, and so does a migration without its desktop change.
-  - With the switch off, everyday work is unchanged.
-  - A change that is wrong on purpose is caught by the comparison with `supabase/schemas/`.
-- **Readiness & verification:** The local checks from T01. No Supabase stack is needed.
-- **Deferred to milestone spec:** How much is converted automatically, how much is written by hand and only checked, and
-  how data changes inside a migration are treated.
+  - The hardened Mac app can import, query, use maps, reach the Keychain and run offline AI, once T16 has
+    landed.
+  - An update signed with the same test certificate still reads the saved session without a prompt.
+  - Uninstalling keeps local work and says so.
+- **Readiness & verification:** The development Mac for both Mac versions, in a keychain made for the test. The
+  Windows installers are first built, signed and run in T33.
+- **Deferred to milestone spec:** The installer's options.
 
 ## T33: Windows and Intel Proven: CI Is Turned On
 
-- **Outcome:** Every desktop check runs on GitHub and passes on an Apple Silicon Mac, a real Intel Mac and Windows x64. This is the first time
-  that the app runs on Windows, on a real Intel Mac and on macOS 15.
+- **Outcome:** Every desktop check runs on GitHub and passes on an Apple Silicon Mac, a real Intel Mac and Windows
+  x64. This is the first time that the app runs on Windows, on a real Intel Mac and on macOS 15.
 - **Source issues:** `AVA-289` (the part that proves Windows).
-- **Dependencies:** T03, T11, T12, T15, T16, T23, T24, T26, T27, T28, T29, T30. With these, every milestone from T01 to T30 is done.
+- **Dependencies:** T16, T24, T27, T29, T36, S23. With these, every earlier T and S milestone is done.
 - **In scope:**
-  - **Asking the user before the first push.** The branch has never been pushed, the repository is public, and pushing publishes the work. The
-    request asks for one approval that also covers the later pushes for T31 and T32.
-  - Turning on the workflow from T01, started by pushes to `feat/tauri`. No pull request is needed.
-  - Running every automated test, the update test and the installer and signing tests on each target.
-  - A checklist of every earlier criterion that names all three targets or both systems, rechecked on each one.
-  - Fixing what this finds. Windows needs the most care: the credential store, file names and locks, the web view, links that open the app, the
-    title bar, and the installer.
-  - The check that the baseline matches `supabase/schemas/`, and unsigned installers kept as downloads.
-- **Out of scope:** Real certificates and publishing. A pull request to `develop`. A problem too large for a fix becomes its own milestone before
-  T31.
+  - **Asking the owner before the first push.** The branch has never been pushed, the repository is public, and
+    pushing publishes the work. The request asks for one approval that also covers the later pushes for T31 and
+    T32.
+  - The workflow for all targets, started by pushes to `feat/tauri`. It calls the same commands as the local
+    checks. No pull request is needed.
+  - The DuckDB build from T34 for Windows, and the confined helper there.
+  - Every automated test, the update test and the installer and signing tests on each target.
+  - A checklist of every earlier criterion that names all targets or both systems, rechecked on each one.
+  - Fixing what this finds. Windows needs the most care: confinement, the credential store, file names and locks,
+    the web view, links that open the app, the title bar, the sandboxed plugin frame, and the installer.
+- **Out of scope:** Real certificates and publishing. A pull request to `develop`. A problem too large for a fix
+  becomes its own milestone before T31.
 - **Acceptance criteria:**
   - All checks pass on all three targets, on one commit, twice in a row.
   - Every line of the checklist has a result for each target.
-  - On Windows: install, sign in through the browser, import a file, query it, draw a map, reopen offline, sync, update and uninstall.
+  - On Windows: install, sign in through the browser, import a file, query it, draw a map, reopen offline, sync,
+    update and uninstall. The attacks on the helper from T05 and on the frame from T36 all fail.
   - The same flow passes on macOS 15, on both kinds of Mac.
   - The app installs, tests and packages on computers that never had Bun.
-  - A deliberate type error, Rust warning, outdated baseline, or test driver in a release build each fails the run.
+  - A deliberate type error, Rust warning, or test driver in a release build each fails the run.
   - A push that changes only documents skips the native jobs.
   - The push publishes no package or release and changes nothing on staging or production.
-- **Readiness & verification:** The user's approval to push. GitHub's Mac and Windows computers, which need no secrets.
-- **Deferred to milestone spec:** Caching, time limits, which changes start the full run, whether a push also starts a web preview, and how tests on
-  GitHub reach a Supabase stack. The local one needs Docker, which GitHub's Mac and Windows computers may not offer.
+- **Readiness & verification:** The owner's approval to push. GitHub's Mac and Windows computers, which need no
+  secrets.
+- **Deferred to milestone spec:** Caching, time limits, which changes start the full run, whether a push also starts a
+  web preview, and how tests on GitHub reach a Supabase stack. The local one needs Docker, which GitHub's Mac and
+  Windows computers may not offer.
 
 ## T31: Every Feature Checked in the Real App
 
-- **Outcome:** A written, tested list shows that each Avandar feature works on the desktop on all three targets, or says plainly why it does not.
+- **Outcome:** A written, tested list shows that each Avandar feature works on the desktop on all targets, or says
+  plainly why it does not.
 - **Source issues:** `AVA-289` (Windows behaves as well as the Mac).
 - **Dependencies:** T33.
 - **In scope:**
-  - A feature list covering data import, connectors, the explorer, dashboards and pages, gadgets, maps, cases and comments, crosswalks, dictionaries,
-    concepts, geocoding, plugins, publishing, chat, billing, permissions, privacy settings and account settings.
-  - For each: online, offline, and after a restart, driven in the packaged app.
+  - The feature list from the
+    [product coverage table](../specs/2026-08-11-tauri-desktop-migration-design.md#product-coverage), turned into
+    tests or written reasons.
+  - For each feature: online, offline, after an offline restart, and after reconnecting, in the packaged app.
+  - The list of things a person should notice from the
+    [proposal](../specs/2026-08-11-tauri-desktop-migration-design.md#what-a-person-should-notice).
   - Accessibility, right-to-left layout, every supported language, small windows and high-resolution screens.
   - Speed and memory targets compared with the web app, and app size.
-  - A long session: a full simulated working day with sleep, network changes and sync.
+  - A simulated working day with sleep, network changes and sync. It extends the script from S23.
   - Fixing what this finds. Anything larger becomes a new milestone before T32.
 - **Out of scope:** New features. Real outside providers.
 - **Acceptance criteria:**
   - Each line in the list links to a passing test, or to a written reason approved in this roadmap.
+  - A new route, table, function or export without a line fails a check.
   - No desktop text is missing a translation, and no serious accessibility problem remains.
   - Startup, first dashboard, a large query and memory use meet the written targets.
   - The long session ends with the server and the desktop in agreement.
-- **Readiness & verification:** All earlier test tools, a local Supabase, the development Mac, and the GitHub run from T33 for the other targets.
+- **Readiness & verification:** All earlier test tools, a local Supabase, the development Mac, and the GitHub run from
+  T33 for the other targets.
 - **Deferred to milestone spec:** The targets and how the list is kept current.
 
 ## T32: Full Release Rehearsal and Handover
 
-- **Outcome:** One workflow turns a version tag into complete release files for all targets. It has been run from start to finish with throwaway keys. The
-  user has one short, exact guide for the final stage.
+- **Outcome:** One workflow turns a version tag into complete release files for all targets. It has been run from start
+  to finish with throwaway keys. The owner has one short, exact guide for the final stage.
 - **Source issues:** `AVA-288` (release process).
 - **Dependencies:** T31.
 - **In scope:**
-  - The release workflow, with every signing and notarization step written and waiting for its secret. It refuses to publish if one is missing.
-  - A complete rehearsal with throwaway signatures. Its files stay with the GitHub run and are never published as a release. The repository is
-    public, so anyone signed in to GitHub can download them for as long as GitHub keeps them.
-  - Version numbers, release notes and the update description file.
-  - A rehearsal of the schema freeze from T30, inside the full release process, on an app that holds data.
-  - Runbooks for release, a bad release, a lost key and an expiring certificate.
-  - The step-by-step guide for U1 to U3, a results sheet to fill in, and an install page with its text and pictures.
-  - Moving finished desktop specs to the archive.
-- **Out of scope:** Real secrets, public releases, and production settings.
+  - The release workflow, with every signing, notarization and Store step written and waiting for its secret. It
+    refuses to publish if one is missing.
+  - A complete rehearsal with throwaway signatures. Its files stay with the GitHub run and are never published as a
+    release. The repository is public, so anyone signed in to GitHub can download them for as long as GitHub keeps them.
+  - Version numbers, release notes and the update feed.
+  - A rehearsal of an update that also changes the local database, using the test from S11.
+  - Guides for a release, a bad release, a lost key and an expiring certificate.
+  - The step-by-step guide for U1 to U3, with the exact production settings for browser sign-in, tested on local
+    Supabase. A results sheet to fill in, and an install page with its text and pictures.
+  - Moving the old Electrobun specs and the finished offline design to the archive.
+- **Out of scope:** Real secrets, public releases, and production settings. The Data Pages follow-up roadmap.
 - **Acceptance criteria:**
-  - The rehearsal produces installers, update files, signatures and a valid description file for all three targets.
+  - The rehearsal produces installers, update files, signatures and a valid feed for all targets.
   - Removing any one secret stops the workflow before it publishes, with a message that names it.
-  - An app updates from rehearsal version N to N+1 using exactly those files.
-  - The sample schema change reaches an app with data, and no data is lost.
-  - A fresh agent follows the user guide with stand-in values and finds no missing step.
+  - An app updates from rehearsal version N to N+1 using exactly those files, with a changed local database and unsent
+    work, and loses nothing.
+  - A fresh agent follows the owner's guide with stand-in values and finds no missing step.
 - **Readiness & verification:** GitHub's computers, under the approval from T33.
 - **Deferred to milestone spec:** The workflow layout and the version scheme.
 
-## Part 5: The Final Stage, Which Needs the User
+## Part 4: The Final Stage, Which Needs the Owner
 
-Everything above is finished before this starts. The guide from T32 has the exact clicks and commands.
+Everything above is finished before this starts, and so is the
+[Data Pages follow-up roadmap](#working-beside-data-pages). The guide from T32 has
+the exact clicks and commands.
 
-## U1: Needs the User: Accounts, Certificates and Secrets
+## U1: Needs the Owner: Accounts, Certificates and Secrets
 
-- **Outcome:** Every account, certificate and key exists, is backed up, and is stored where only the release workflow can use it.
+- **Outcome:** Every account, certificate and key exists, is backed up, and is stored where only the release
+  workflow can use it.
 - **Source issues:** `AVA-288`.
-- **Dependencies:** T32.
-- **In scope:** This list, in this order, because the first two can take days.
+- **Dependencies:** The Data Pages follow-up roadmap and its repeated checks. Decision D12.
+- **In scope:** This list, in this order, because the first three can take days.
 
-| # | What the user gets or does | Notes |
+| # | What the owner gets or does | Notes |
 | --- | --- | --- |
 | 1 | An Apple Developer Program membership | 99 USD a year. A company needs a [D-U-N-S number](https://developer.apple.com/support/D-U-N-S/), which is free and can take about five business days. The legal name is what people see on the Mac |
-| 2 | A Windows signing service and its identity check | [Microsoft's options](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options): its own Artifact Signing service, or a certificate from another company. Recommended: Artifact Signing, if the company or person is in an eligible country. Check the price and rules on that day |
-| 3 | A "Developer ID Application" certificate from Apple, exported with a password | Only the account holder can create it |
-| 4 | An App Store Connect API key for notarization | The key file, key ID and issuer ID. The file can be downloaded once |
-| 5 | The real update key and its password | Made on the user's computer with one command, no account needed. **Losing it means that installed apps can never update.** Keep two backups in different places |
-| 6 | A protected GitHub environment named `desktop-release` | The user is the required approver. Only version tags may use it |
-| 7 | The secrets below, added to that environment | None is ever pasted into a chat, a file in the repository or a pull request |
+| 2 | **Decide how people get the Windows app (D12)** | The Microsoft Store is the clearest way to avoid a warning. If it is chosen, open a [Store developer account](https://developer.microsoft.com/en-us/microsoft-store/register/) |
+| 3 | A Windows signing service and its identity check | Needed in both cases. [Microsoft's options](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options): its own Artifact Signing service, or a certificate from another company. Recommended: Artifact Signing. It is open to organizations in the USA, Canada, the EU and the UK, and to individuals in the USA and Canada. The more expensive EV certificates no longer avoid the warning. Check the price and rules on that day |
+| 4 | A "Developer ID Application" certificate from Apple, exported with a password | Only the account holder can create it |
+| 5 | An App Store Connect API key for notarization | The key file, key ID and issuer ID. The file can be downloaded once |
+| 6 | The real update key and its password | Made on the owner's computer with one command, no account needed. **Losing it means that installed apps can never update.** Keep two backups in different places |
+| 7 | A protected GitHub environment named `desktop-release` | The owner is the required approver. Only version tags may use it |
+| 8 | The secrets below, added to that environment | None is ever pasted into a chat, a file in the repository or a pull request |
 
 | Secret | From |
 | --- | --- |
-| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` | Item 3 |
+| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY` | Item 4 |
 | `KEYCHAIN_PASSWORD` | Any new random value, used only during the build |
-| `APPLE_API_ISSUER`, `APPLE_API_KEY`, `APPLE_API_PRIVATE_KEY` | Item 4 |
-| `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Item 5 |
-| The Windows signing values | Item 2. The names depend on the provider |
+| `APPLE_API_ISSUER`, `APPLE_API_KEY`, `APPLE_API_PRIVATE_KEY` | Item 5 |
+| `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Item 6 |
+| The Windows signing values | Item 3. The names depend on the provider |
 
 - **Out of scope:** Publishing anything.
 - **Acceptance criteria:**
   - The release workflow's secret check passes.
-  - A signed build that is not released finishes for all three targets, Apple accepts it, and both systems report the right publisher.
+  - A signed build that is not released finishes for all targets. Apple accepts the app, with DuckDB and its map
+    calculations, and the disk image. Both systems report the right publisher.
   - The update key was restored once from a backup and still works.
-- **Readiness & verification:** The user does the list. An agent reads the workflow results.
+- **Readiness & verification:** The owner does the list. An agent reads the workflow results.
 - **Deferred to milestone spec:** Nothing. The T32 guide covers it.
 
-## U2: Needs the User: Merge, Production Settings and Tests on Clean Computers
+## U2: Needs the Owner: Merge, Production Settings and Tests on Clean Computers
 
-- **Outcome:** A signed trial version works on computers that have never seen Avandar, against the real services.
-- **Source issues:** `AVA-288`, `AVA-289`, `AVA-791`.
+- **Outcome:** A signed test version works on computers that have never seen Avandar, against the real services.
+- **Source issues:** `AVA-288`, `AVA-289`, `AVA-791`, `AVA-659`.
 - **Dependencies:** U1.
 - **In scope, first the merge and the production settings:**
 
-| # | Step, done by the user |
+| # | Step, done by the owner |
 | --- | --- |
 | 1 | **Approve merging `feat/tauri` into `develop`.** This is the first time any of this work reaches `develop`. An agent prepares the pull request after one last sync, with all checks passing for desktop and web. **Merging starts the staging release at once** |
-| 2 | Look at the web app on staging. The desktop work must not have changed it |
-| 3 | Release `develop` to production the normal way, so that the database changes, server functions and web pages the desktop needs are live. This includes the build identity (T03), browser sign-in (T14), and the crash and problem reports (T25, T26) |
-| 4 | Supabase Auth: allow the desktop return address, if T14 uses one. Captcha stays on |
-| 5 | Google Cloud and the billing provider: add the return addresses T15 lists |
+| 2 | Check the web app on staging. The desktop milestones do not change it, but the offline milestones do: how edits are saved, conflicts that keep both versions, and dataset files with versions. The guide lists what to try |
+| 3 | Release `develop` to production the normal way, so that the database changes, server functions and web pages the desktop needs are live |
+| 4 | Supabase Auth: turn on the OAuth server, set the address of the sign-in page, and register the desktop app with its one exact return address. Captcha stays on |
+| 5 | Google Cloud and the billing provider: add the return addresses T15 lists, if any |
 | 6 | Web app settings: add any new values the guide lists |
 
 - **Then the tests,** on an Apple Silicon Mac, an Intel Mac and a Windows 11 x64 PC. Each is new or freshly reset, with no developer tools. One of them has 16 GB of memory:
 
 | # | Check on each computer |
 | --- | --- |
-| 1 | Download in a browser and install. Write down every warning the system shows |
+| 1 | Download in a browser and install, with the network off for the first opening. On Windows also install from the Store, if D12 chose it. Write down every warning the system shows |
 | 2 | Sign in through the browser with a real account and the real captcha |
 | 3 | Import a file, open a dashboard and a map, export a PDF |
 | 4 | Connect a real Google account and choose a sheet |
 | 5 | Start and cancel a checkout, and open the billing page |
 | 6 | Turn the network off, restart, make changes, reconnect, and see them on the web |
 | 7 | Use offline AI and judge its speed (`AVA-659`) |
-| 8 | Update from the first signed trial version to the second, from GitHub Releases. Still signed in, data intact |
+| 8 | Update from the first beta version to the second, from GitHub Releases. Still signed in with no new prompt, data intact |
 | 9 | Uninstall and check what remains |
 
-- **Out of scope:** New features. Fixes are made by agents, and the affected checks are repeated on a new trial version.
+- **Out of scope:** New features. Fixes are made by agents, and the affected checks are repeated on a new beta version.
 - **Acceptance criteria:**
   - Nothing reached `develop`, staging or production before the approval in step 1.
   - Every line passes on every computer, or has a fix or an accepted reason in the results sheet.
   - The Mac opens the app without a security block.
-  - Windows shows the right publisher. A SmartScreen warning is acceptable at first: Microsoft builds trust over time.
-- **Readiness & verification:** Three computers, a real Avandar account, a Google account, and trial versions marked as pre-releases. **Pre-releases on GitHub are visible to everyone.**
+  - Windows shows the right publisher. An app from the Store shows no warning. For a direct download a SmartScreen warning is acceptable at first.
+- **Readiness & verification:** Three computers, a real Avandar account, a Google account, and beta versions marked as pre-releases. **Pre-releases on GitHub are visible to everyone.**
 - **Deferred to milestone spec:** Nothing. The T32 guide covers it.
 
-## U3: Needs the User: Launch
+## U3: Needs the Owner: Launch
 
-- **Outcome:** The first version for real users is public, and from then on their data is always kept.
+- **Outcome:** The first version for real users is public.
 - **Source issues:** `AVA-288`.
 - **Dependencies:** U2.
 - **In scope:**
 
 | # | Step | Who |
 | --- | --- | --- |
-| 1 | Say "go" and confirm the version, 0.1.0 | User |
-| 2 | **Freeze the local database baseline** by switching on what T30 built. From here on, each new Postgres migration is also converted one to one, and local data is never discarded again | Agent prepares, user merges |
-| 3 | Make the check required that every new Postgres migration has its desktop version | Agent prepares, user merges |
-| 4 | Read the privacy notice and terms for local data, logs, crash reports and problem reports, and update them if needed | User |
-| 5 | Tag the version and approve the protected release | User |
-| 6 | Install the public version on one Mac and one Windows PC as a last check | User |
-| 7 | Publish the download page and announce it | User |
-| 8 | Release 0.1.1, even if small, to prove that the first public version can update | Agent prepares, user approves |
+| 1 | Say "go" and confirm the version, 0.1.0 | Owner |
+| 2 | Read the privacy notice and terms for local data, logs, crash records and problem reports, and update them if needed | Owner |
+| 3 | Tag the version and approve the protected release | Owner |
+| 4 | Submit the Windows app to the Store, if D12 chose it, and wait for its review | Owner |
+| 5 | Install the public version on one Mac and one Windows PC as a last check | Owner |
+| 6 | Publish the download page and announce it | Owner |
+| 7 | Release 0.1.1, even if small, to prove that the first public version can update | Agent prepares, owner approves |
 
-- **Out of scope:** Store listings and paid promotion.
+- **Out of scope:** Paid promotion. Freezing the local database: S11 makes that unnecessary, because the app rebuilds
+  the synced tables when the schema changes and keeps unsent work.
 - **Acceptance criteria:**
-  - The public version installs and updates to 0.1.1 with data intact.
-  - A migration merged after the freeze reaches an installed app without losing data.
-  - This roadmap and the Tauri design move to the archive.
-- **Readiness & verification:** The frozen-schema tests from T30 run in CI from step 2.
+  - The public version installs and updates to 0.1.1 with data intact, also from a beta version.
+  - A Postgres migration merged after the launch reaches an installed app without losing data and without a
+    hand-written local change.
+  - This roadmap and the desktop proposal move to the archive.
+- **Readiness & verification:** The upgrade tests from S11 run in CI.
 - **Deferred to milestone spec:** Nothing. The T32 guide covers it.
 
 ## What Stays Unproven, and Until When
 
-**Windows is unproven until T33.** Until then nobody has built the app for Windows or opened it there, because the development Mac cannot.
-Every milestone before T33 is finished on Mac evidence only. DuckDB, the credential store, file handling, the web view, the installer and
-updates all meet Windows for the first time in one milestone. This is the largest schedule risk in the roadmap, so expect T33 to find real
-work.
+**Nobody opens the app on Windows until T33,** because the development Mac cannot run it and CI stays off until
+everything is ready. This is the largest schedule risk in the roadmap. Expect T33 to find real work. The compile-only
+check from T01 finds missing or wrong code early. It says nothing about behavior.
 
-| Unproven | Until | Why | What lowers the risk earlier |
-| --- | --- | --- | --- |
-| The app on Windows, in any form | T33 | No Windows computer before then | Each milestone writes and lists its Windows code |
-| A real Intel Mac, and macOS 15 | T33 | The development Mac has Apple Silicon and macOS 26 | The Intel build runs through Rosetta all along |
-| Physical Intel Macs and Windows PCs | U2 | GitHub's computers are not a person's own computer | T33 and T31 run on GitHub |
-| Apple accepts the app | U1 | Needs a paid Apple account | T29 signs everything, uses hardened mode and runs strict checks |
-| No security block on a stranger's Mac | U2 | Needs Apple's approval and a clean Mac | T29 |
-| Windows publisher name and SmartScreen behavior | U2 | Needs a real certificate and time to build trust | T33 signs with a test certificate |
-| The saved session survives a real signed update | U2 | Depends on the real certificate | T29 tests it with one test certificate |
-| Updates from GitHub Releases | U2 | Needs a public release | T28 and T32 use the same files from a test place |
-| Sign-in with the real captcha | U2 | Needs production | T14 uses Cloudflare's test keys, which accept any address |
-| Real Google and billing flows | U2 | Need real accounts | T15 uses stand-ins |
-| Offline AI on Windows, and on a 16 GB laptop | U2 | GitHub's Windows computers have no suitable graphics card | T16 tests the real model on the development Mac |
+**An optional way to lower this risk:** a virtual machine with Windows 11 for Arm on the development Mac. It runs x64
+apps through emulation, needs no push and no certificate, and would show the first Windows problems much earlier. The owner would have to install and
+license it, so no milestone depends on it.
 
-If Apple's check fails in U1, the likely cause is the map extension. Decision D10 exists to avoid that.
+| Unproven | Until | What lowers the risk earlier |
+| --- | --- | --- |
+| The app on Windows, in any form | T33 | The compile-only check. Each milestone lists its Windows code |
+| The confined helper on Windows | T33 | The same tests as on the Mac. The backup is the browser engine on Windows only |
+| A real Intel Mac, and macOS 15 | T33 | The Intel app runs through Rosetta when native code changes |
+| Apple accepts the app | U1 | T34 and T29 sign everything, use hardened mode and run strict checks |
+| No security block on a stranger's Mac | U2 | T29 |
+| What Windows and the Store show | U2 | T33 signs with a test certificate. T29 builds the Store form |
+| The saved session survives a real signed update | U2 | T29 tests it with one test certificate |
+| Updates from GitHub Releases | U2 | T28 and T32 use the same files from a test place |
+| Sign-in with the real captcha | U2 | T14 uses Cloudflare's test keys, which accept any address |
+| Real Google and billing flows | U2 | T15 uses stand-ins |
+| Offline AI on Windows, and on a 16 GB laptop | U2 | T16 tests the real model on the development Mac |
+
+If Apple's check fails in U1, the likely cause is the map extension. Decision D10 has the backup.
 
 ## Linear Coverage
 
@@ -1186,21 +1211,21 @@ If Apple's check fails in U1, the likely cause is the map extension. Decision D1
 | --- | --- |
 | `AVA-285` | T08 and T09. It closes with T09 |
 | `AVA-286`, `AVA-287` | T02 |
-| `AVA-367` | T04. T30 builds the "one migration per Postgres migration" part, and U3 switches it on |
-| `AVA-368` | T05 and T07 |
-| `AVA-369` | T06 |
-| `AVA-370` | T05 |
 | `AVA-288` | T28, T29 and T32 without certificates. U1 to U3 with them |
 | `AVA-289` | T29, T33 and T31. U2 on a real PC |
-| `AVA-791` | T14. U2 with the real captcha |
-| `AVA-290`, `AVA-295` | T17 |
-| `AVA-291` | T19 and T20 for rows, T21 for files |
-| `AVA-292` | T18 |
-| `AVA-293` | T19. Decision D6 changes how a conflict is detected |
-| `AVA-294` | T23 |
-| `AVA-770` | T18 |
-| `AVA-483` | T25 |
+| `AVA-290`, `AVA-295` | S05 |
+| `AVA-291` | S05, S12 and S15 for rows, S16 for files |
+| `AVA-292` | S04 |
+| `AVA-293` | S06. Decision D6 changes how a conflict is detected |
+| `AVA-294` | S08 |
+| `AVA-367` | S01 and S03 for the local database, S11 for later changes. "One migration per Postgres migration" is no longer needed |
+| `AVA-368` | T05 and T07 |
+| `AVA-369` | T06 |
+| `AVA-370` | T35 and T05 |
 | `AVA-468` | T03 |
+| `AVA-483` | T25 |
+| `AVA-770` | S04 |
+| `AVA-791` | T14. U2 with the real captcha |
 
 Related issues that are not part of this roadmap's own scope:
 
@@ -1208,14 +1233,15 @@ Related issues that are not part of this roadmap's own scope:
 | --- | --- |
 | `AVA-471` (queue usage events offline) | T25 does the desktop part. The web part stays separate |
 | `AVA-380` (limits that follow free disk space) | T27 does the desktop part. The web part stays separate |
-| `AVA-302` (more offline assistant abilities) | Deferred. T16 brings the desktop level with the web app, and new abilities then arrive on both |
+| `AVA-302` (more offline assistant abilities) | Later. T16 brings the desktop level with the web app, and new abilities then arrive on both |
 | `AVA-659` (offline AI on a 16 GB laptop) | U2, because it needs a real laptop |
+| `AVA-987` (a smarter merge), `AVA-988` (an assistant made for the desktop), `AVA-989` (limits per workspace and person) | Later work named in D6, D4 and O1 |
 
 ## Deferred on Purpose
 
 | Item | Reason |
 | --- | --- |
-| Opening `.ava` plugin files by double-click | The file format does not exist yet. The plugin work can add it later |
+| The plugin marketplace, and opening `.ava` files by double-click | They belong to the plugin project. T36 proves that they will not need a new desktop build |
 | Shapefile import on the desktop | It has its own spec and should be built once for both |
 | Storing street-map backgrounds for whole regions | Depends on each provider's terms and is a feature of its own |
 | Smaller update downloads | The full download works. Add it if size becomes a complaint |
