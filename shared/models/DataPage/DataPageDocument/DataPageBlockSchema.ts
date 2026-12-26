@@ -156,6 +156,48 @@ function _getBlockType(value: unknown): unknown {
     : undefined;
 }
 
+/** Finds a structural key that strict Zod objects do not report. */
+export function hasOwnProto(value: unknown, seen = new Set<object>()): boolean {
+  if (typeof value !== "object" || value === null || seen.has(value)) {
+    return false;
+  }
+  seen.add(value);
+  return Object.hasOwn(value, "__proto__") || Object.values(value).some((child) => {
+    return hasOwnProto(child, seen);
+  });
+}
+
+/** Checks a block without inspecting child blocks or opaque gadget settings. */
+function _hasBlockProto(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  if (Object.hasOwn(value, "__proto__")) {
+    return true;
+  }
+  const record = value as Record<string, unknown>;
+  return Object.entries(record).some(([key, part]) => {
+    if (record.type === "gadget" && key === "settings") {
+      return false;
+    }
+    if (record.type === "container" && key === "blocks") {
+      return false;
+    }
+    if ((record.type === "row" && key === "columns") ||
+        (record.type === "canvas" && key === "items")) {
+      return Array.isArray(part) && part.some((cell) => {
+        if (typeof cell !== "object" || cell === null) {
+          return false;
+        }
+        return Object.hasOwn(cell, "__proto__") || Object.entries(cell).some(([cellKey, cellPart]) => {
+          return cellKey !== "blocks" && hasOwnProto(cellPart);
+        });
+      });
+    }
+    return hasOwnProto(part);
+  });
+}
+
 /**
  * Reads one block in one place. A block this version does not know, or one
  * whose fields do not fit, becomes `unknown` and never fails the page.
@@ -170,7 +212,7 @@ function _readBlock(options: {
     type: "unknown",
     raw: value as Json,
   };
-  const parsed = schema?.safeParse(value).data;
+  const parsed = _hasBlockProto(value) ? undefined : schema?.safeParse(value).data;
   if (
     parsed?.type === "gadget" && typeof value === "object" &&
     value !== null && "settings" in value

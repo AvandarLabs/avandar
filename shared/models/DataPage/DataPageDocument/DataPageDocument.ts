@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   DATA_PAGE_WIDTH_UNITS,
   getStoredBlockProblems,
+  hasOwnProto,
   PageBlockSchema,
 } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
 import {
@@ -155,7 +156,10 @@ function _isJson(value: unknown, ancestors = new Set<object>()): boolean {
   }
   const prototype = Object.getPrototypeOf(value);
   if (
-    !Array.isArray(value) && prototype !== Object.prototype && prototype !== null
+    !Array.isArray(value) && prototype !== null &&
+    (Object.getPrototypeOf(prototype) !== null ||
+      !Object.hasOwn(prototype, "constructor") ||
+      prototype.constructor?.name !== "Object")
   ) {
     return false;
   }
@@ -270,6 +274,13 @@ function _fromJson(
       status: "invalid",
       problems: ["blocks: must contain only JSON values"],
     };
+  }
+  if (typeof json === "object" && json !== null) {
+    const fields = json as Record<string, unknown>;
+    if (Object.hasOwn(json, "__proto__") ||
+        [fields.header, fields.style, fields.filters, fields.fieldLinks].some((field) => hasOwnProto(field))) {
+      return { status: "invalid", problems: ["Unrecognized key: __proto__"] };
+    }
   }
   const result = DocumentSchema.safeParse(json);
   return result.success

@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import { makeFullDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeFullDataPage.ts";
@@ -429,5 +430,49 @@ describe("DataPageDocument forward compatibility", () => {
     expect(stored.blocks).toEqual([gadget]);
     expect(Object.hasOwn(stored.blocks[0].settings, "__proto__")).toBe(true);
     expect(Object.hasOwn(stored.blocks[0].settings.nested, "__proto__")).toBe(true);
+  });
+});
+
+
+describe("DataPageDocument structural keys", () => {
+  it("keeps a known block with an extra proto key as unknown", () => {
+    const block = JSON.parse('{"type":"paragraph","id":"p","content":[{"type":"text","text":"x","__proto__":{}}]}') as Json;
+    expect(_readBlocks([block])).toEqual([{ type: "unknown", raw: block }]);
+    const direct = JSON.parse('{"type":"divider","id":"p","__proto__":{}}') as Json;
+    expect(_readBlocks([direct])).toEqual([{ type: "unknown", raw: direct }]);
+  });
+
+  it("locks only a malformed nested block rather than its container", () => {
+    const inner = JSON.parse('{"type":"divider","id":"p","__proto__":{}}') as Json;
+    const container = { type: "container", id: "c", surface: "card", blocks: [inner] };
+    expect(_readBlocks([container])).toEqual([{ ...container, blocks: [{ type: "unknown", raw: inner }] }]);
+  });
+
+  it.each(["root", "header", "filter", "link"])("rejects a proto key in version 1 page %s", (place) => {
+    const page = JSON.parse(JSON.stringify(_page({ blocks: [PARAGRAPH] })));
+    const holder = place === "root" ? page : place === "header" ? page.header : place === "filter" ? (page.filters = [{ id: "f", label: "", targets: [], mode: "contains", default: "" }])[0] : (page.fieldLinks = [{ id: "l", fields: [] }])[0];
+    Object.defineProperty(holder, "__proto__", { value: {}, enumerable: true });
+    expect(DataPageDocument.fromJson(page).status).toBe("invalid");
+  });
+
+  it("locks a malformed row child without locking its row", () => {
+    const inner = JSON.parse('{"type":"divider","id":"p","__proto__":{}}') as Json;
+    const row = _row([
+      { id: "a", width: 600, blocks: [inner] },
+      { id: "b", width: 600, blocks: [PARAGRAPH] },
+    ]);
+    expect(_readBlocks([row])).toMatchObject([{ type: "row", columns: [{ blocks: [{ type: "unknown", raw: inner }] }, {}] }]);
+  });
+
+  it("treats a proto key on a row column as a malformed row", () => {
+    const row = JSON.parse('{"type":"row","id":"r","columns":[{"id":"a","width":600,"blocks":[{"type":"divider","id":"p"}],"__proto__":{}},{"id":"b","width":600,"blocks":[{"type":"divider","id":"q"}]}]}') as Json;
+    expect(_readBlocks([row])).toEqual([{ type: "unknown", raw: row }]);
+  });
+
+  it("reads ordinary JSON objects and arrays from another realm", () => {
+    const json = JSON.stringify(_page({ blocks: [PARAGRAPH, { type: "future", payload: [1, { x: true }] }] }));
+    const foreignPage = runInNewContext(`JSON.parse(${JSON.stringify(json)})`) as unknown;
+    const result = DataPageDocument.fromJson(foreignPage);
+    expect(result).toMatchObject({ status: "ready", document: { blocks: [PARAGRAPH, { type: "unknown", raw: { type: "future", payload: [1, { x: true }] } }] } });
   });
 });
