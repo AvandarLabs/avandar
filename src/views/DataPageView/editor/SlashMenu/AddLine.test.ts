@@ -36,7 +36,12 @@ describe("AddLine", () => {
     const editor = _editor();
     editor.commands.setContent({
       type: "doc",
-      content: [{ type: "paragraph", attrs: { id: "hinted", hint: "Say why", align: "center" } }],
+      content: [
+        {
+          type: "paragraph",
+          attrs: { id: "hinted", hint: "Say why", align: "center" },
+        },
+      ],
     });
     editor.view.dispatch(closeHistory(editor.state.tr.insertText("abc", 1)));
     const typed = editor.getJSON();

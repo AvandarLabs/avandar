@@ -53,6 +53,39 @@ async function _settle(): Promise<void> {
   });
 }
 
+async function _open(editor: Editor): Promise<void> {
+  act(() => {
+    AddLine.open(editor.view, 0);
+  });
+  await _settle();
+}
+
+function _destroy(editor: Editor): void {
+  act(() => {
+    editor.destroy();
+  });
+}
+
+function _undo(editor: Editor): void {
+  act(() => {
+    undo(editor.state, editor.view.dispatch);
+  });
+}
+
+function _redo(editor: Editor): void {
+  act(() => {
+    redo(editor.state, editor.view.dispatch);
+  });
+}
+
+function _findOption(label: string): HTMLElement | undefined {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>('[role="option"]'),
+  ).find((element) => {
+    return element.textContent?.includes(label);
+  });
+}
+
 afterEach(() => {
   document.body.replaceChildren();
 });
@@ -61,44 +94,30 @@ describe("add line history", () => {
   it("undoes and redoes a filtered add-menu choice in one step", async () => {
     const editor = _editor();
     const before = editor.getJSON();
-    act(() => {
-      AddLine.open(editor.view, 0);
-    });
-    await _settle();
+    await _open(editor);
     act(() => {
       editor.view.dispatch(editor.state.tr.insertText("he"));
     });
     await _settle();
-    const option = Array.from(
-      document.querySelectorAll<HTMLElement>('[role="option"]'),
-    ).find((element) => element.textContent?.includes("Large heading"));
+    const option = _findOption("Large heading");
     expect(option).toBeDefined();
     act(() => {
       fireEvent.click(option!);
     });
     await _settle();
     const chosen = editor.getJSON();
-    act(() => {
-      undo(editor.state, editor.view.dispatch);
-    });
+    _undo(editor);
     expect(editor.getJSON()).toEqual(before);
     expect(undoDepth(editor.state)).toBe(0);
-    act(() => {
-      redo(editor.state, editor.view.dispatch);
-    });
+    _redo(editor);
     expect(editor.getJSON()).toEqual(chosen);
-    act(() => {
-      editor.destroy();
-    });
+    _destroy(editor);
   });
 
   it("promotes an escaped filtered query into one undoable edit", async () => {
     const editor = _editor();
     const before = editor.getJSON();
-    act(() => {
-      AddLine.open(editor.view, 0);
-    });
-    await _settle();
+    await _open(editor);
     act(() => {
       editor.view.dispatch(editor.state.tr.insertText("quo"));
     });
@@ -111,27 +130,18 @@ describe("add line history", () => {
     await _settle();
     expect(editor.state.doc.textContent).toBe("Hello/quo");
     const after = editor.getJSON();
-    act(() => {
-      undo(editor.state, editor.view.dispatch);
-    });
+    _undo(editor);
     expect(editor.getJSON()).toEqual(before);
     expect(undoDepth(editor.state)).toBe(0);
-    act(() => {
-      redo(editor.state, editor.view.dispatch);
-    });
+    _redo(editor);
     expect(editor.getJSON()).toEqual(after);
-    act(() => {
-      editor.destroy();
-    });
+    _destroy(editor);
   });
 
   it("cancels a query erased back to the slash without history", async () => {
     const editor = _editor();
     const before = editor.getJSON();
-    act(() => {
-      AddLine.open(editor.view, 0);
-    });
-    await _settle();
+    await _open(editor);
     act(() => {
       editor.view.dispatch(editor.state.tr.insertText("quo"));
     });
@@ -148,35 +158,24 @@ describe("add line history", () => {
     await _settle();
     expect(editor.getJSON()).toEqual(before);
     expect(undoDepth(editor.state)).toBe(0);
-    act(() => {
-      editor.destroy();
-    });
+    _destroy(editor);
   });
 
   it("promotes deleting a new temporary slash", async () => {
     const editor = _editor();
     const before = editor.getJSON();
-    act(() => {
-      AddLine.open(editor.view, 0);
-    });
-    await _settle();
+    await _open(editor);
     act(() => {
       editor.view.dispatch(editor.state.tr.delete(8, 9));
     });
     await _settle();
     expect(editor.state.doc.childCount).toBe(2);
     const after = editor.getJSON();
-    act(() => {
-      undo(editor.state, editor.view.dispatch);
-    });
+    _undo(editor);
     expect(editor.getJSON()).toEqual(before);
-    act(() => {
-      redo(editor.state, editor.view.dispatch);
-    });
+    _redo(editor);
     expect(editor.getJSON()).toEqual(after);
-    act(() => {
-      editor.destroy();
-    });
+    _destroy(editor);
   });
 
   it("restores a hinted blank after a filtered choice", async () => {
@@ -193,43 +192,29 @@ describe("add line history", () => {
       });
     });
     const before = editor.getJSON();
-    act(() => {
-      AddLine.open(editor.view, 0);
-    });
-    await _settle();
+    await _open(editor);
     act(() => {
       editor.view.dispatch(editor.state.tr.insertText("quo"));
     });
     await _settle();
-    const option = Array.from(
-      document.querySelectorAll<HTMLElement>('[role="option"]'),
-    ).find((element) => element.textContent?.includes("Quote"));
+    const option = _findOption("Quote");
     expect(option).toBeDefined();
     act(() => {
       fireEvent.click(option!);
     });
     await _settle();
     const after = editor.getJSON();
-    act(() => {
-      undo(editor.state, editor.view.dispatch);
-    });
+    _undo(editor);
     expect(editor.getJSON()).toEqual(before);
-    act(() => {
-      redo(editor.state, editor.view.dispatch);
-    });
+    _redo(editor);
     expect(editor.getJSON()).toEqual(after);
-    act(() => {
-      editor.destroy();
-    });
+    _destroy(editor);
   });
 
   it("promotes pasted content and cancels filtered search on undo", async () => {
     const editor = _editor();
     const before = editor.getJSON();
-    act(() => {
-      AddLine.open(editor.view, 0);
-    });
-    await _settle();
+    await _open(editor);
     act(() => {
       editor.view.dispatch(
         editor.state.tr.insertText("pasted", 9).setMeta("paste", true),
@@ -237,14 +222,9 @@ describe("add line history", () => {
     });
     await _settle();
     expect(editor.state.doc.textContent).toBe("Hello/pasted");
-    act(() => {
-      undo(editor.state, editor.view.dispatch);
-    });
+    _undo(editor);
     expect(editor.getJSON()).toEqual(before);
-    act(() => {
-      AddLine.open(editor.view, 0);
-    });
-    await _settle();
+    await _open(editor);
     act(() => {
       editor.view.dispatch(editor.state.tr.insertText("he"));
     });
@@ -260,18 +240,13 @@ describe("add line history", () => {
     });
     await _settle();
     expect(editor.getJSON()).toEqual(before);
-    act(() => {
-      editor.destroy();
-    });
+    _destroy(editor);
   });
 
   it("promotes splitting a search with no matching choices", async () => {
     const editor = _editor();
     const before = editor.getJSON();
-    act(() => {
-      AddLine.open(editor.view, 0);
-    });
-    await _settle();
+    await _open(editor);
     act(() => {
       editor.view.dispatch(editor.state.tr.insertText("xyz"));
     });
@@ -281,14 +256,10 @@ describe("add line history", () => {
       editor.commands.splitBlock();
     });
     await _settle();
-    act(() => {
-      undo(editor.state, editor.view.dispatch);
-    });
+    _undo(editor);
     expect(editor.getJSON()).toEqual(before);
     expect(undoDepth(editor.state)).toBe(0);
-    act(() => {
-      editor.destroy();
-    });
+    _destroy(editor);
   });
 
   it("keeps an earlier edit separate when an escaped search is undone", async () => {
@@ -297,10 +268,7 @@ describe("add line history", () => {
       editor.view.dispatch(editor.state.tr.insertText("CURRENT", 6));
     });
     const before = editor.getJSON();
-    act(() => {
-      AddLine.open(editor.view, 0);
-    });
-    await _settle();
+    await _open(editor);
     act(() => {
       editor.view.dispatch(editor.state.tr.insertText("quo"));
     });
@@ -311,93 +279,116 @@ describe("add line history", () => {
       );
     });
     await _settle();
-    act(() => {
-      undo(editor.state, editor.view.dispatch);
-    });
+    _undo(editor);
     expect(editor.getJSON()).toEqual(before);
-    act(() => {
-      editor.destroy();
-    });
+    _destroy(editor);
   });
 
   it("restores a hinted blank through escaped query undo and redo", async () => {
     const editor = _editor(true);
     const before = editor.getJSON();
-    act(() => { AddLine.open(editor.view, 0); });
-    await _settle();
-    act(() => { editor.view.dispatch(editor.state.tr.insertText("quo")); });
+    await _open(editor);
+    act(() => {
+      editor.view.dispatch(editor.state.tr.insertText("quo"));
+    });
     await _settle();
     act(() => {
-      editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      editor.view.dom.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
     });
     await _settle();
     expect(editor.state.doc.textContent).toBe("/quo");
     expect(document.querySelectorAll('[role="listbox"]')).toHaveLength(0);
     const after = editor.getJSON();
-    act(() => { undo(editor.state, editor.view.dispatch); });
+    act(() => {
+      undo(editor.state, editor.view.dispatch);
+    });
     expect(editor.getJSON()).toEqual(before);
-    act(() => { redo(editor.state, editor.view.dispatch); });
+    act(() => {
+      redo(editor.state, editor.view.dispatch);
+    });
     expect(editor.getJSON()).toEqual(after);
-    act(() => { editor.destroy(); });
+    _destroy(editor);
   });
 
   it("preserves pending redo after erasing and cancelling a query", async () => {
     const editor = _editor();
-    act(() => { editor.view.dispatch(editor.state.tr.insertText("!", 6)); });
+    act(() => {
+      editor.view.dispatch(editor.state.tr.insertText("!", 6));
+    });
     const edited = editor.getJSON();
-    act(() => { undo(editor.state, editor.view.dispatch); });
+    act(() => {
+      undo(editor.state, editor.view.dispatch);
+    });
     const before = editor.getJSON();
-    act(() => { AddLine.open(editor.view, 0); });
-    await _settle();
-    act(() => { editor.view.dispatch(editor.state.tr.insertText("quo")); });
-    await _settle();
-    act(() => { editor.view.dispatch(editor.state.tr.delete(9, 12)); });
+    await _open(editor);
+    act(() => {
+      editor.view.dispatch(editor.state.tr.insertText("quo"));
+    });
     await _settle();
     act(() => {
-      editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      editor.view.dispatch(editor.state.tr.delete(9, 12));
+    });
+    await _settle();
+    act(() => {
+      editor.view.dom.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
     });
     await _settle();
     expect(editor.getJSON()).toEqual(before);
-    act(() => { redo(editor.state, editor.view.dispatch); });
+    act(() => {
+      redo(editor.state, editor.view.dispatch);
+    });
     expect(editor.getJSON()).toEqual(edited);
-    act(() => { editor.destroy(); });
+    _destroy(editor);
   });
-
 
   it("preserves hinted text redo after erasing and cancelling a query", async () => {
     const editor = _editor(true);
-    act(() => { editor.view.dispatch(editor.state.tr.insertText("abc", 1)); });
+    act(() => {
+      editor.view.dispatch(editor.state.tr.insertText("abc", 1));
+    });
     const typed = editor.getJSON();
-    act(() => { undo(editor.state, editor.view.dispatch); });
+    act(() => {
+      undo(editor.state, editor.view.dispatch);
+    });
     const before = editor.getJSON();
-    act(() => { AddLine.open(editor.view, 0); });
-    await _settle();
-    act(() => { editor.view.dispatch(editor.state.tr.insertText("quo")); });
-    await _settle();
-    act(() => { editor.view.dispatch(editor.state.tr.delete(2, 5)); });
+    await _open(editor);
+    act(() => {
+      editor.view.dispatch(editor.state.tr.insertText("quo"));
+    });
     await _settle();
     act(() => {
-      editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      editor.view.dispatch(editor.state.tr.delete(2, 5));
+    });
+    await _settle();
+    act(() => {
+      editor.view.dom.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
     });
     await _settle();
     expect(editor.getJSON()).toEqual(before);
     expect(undoDepth(editor.state)).toBe(0);
-    act(() => { redo(editor.state, editor.view.dispatch); });
+    act(() => {
+      redo(editor.state, editor.view.dispatch);
+    });
     expect(editor.getJSON()).toEqual(typed);
-    act(() => { editor.destroy(); });
+    _destroy(editor);
   });
-
 
   it("restores the hint when deleting the slash on a reused blank", async () => {
     const editor = _editor(true);
     const before = editor.getJSON();
-    act(() => { AddLine.open(editor.view, 0); });
-    await _settle();
-    act(() => { editor.view.dispatch(editor.state.tr.delete(1, 2)); });
+    await _open(editor);
+    act(() => {
+      editor.view.dispatch(editor.state.tr.delete(1, 2));
+    });
     await _settle();
     expect(editor.getJSON()).toEqual(before);
     expect(undoDepth(editor.state)).toBe(0);
-    act(() => { editor.destroy(); });
+    _destroy(editor);
   });
-
 });
