@@ -148,10 +148,34 @@ test.describe("Data page: writing", () => {
           cite: "Nurse",
           content: [{ type: "text", text: "At end" }],
         },
+        {
+          type: "list",
+          id: "00000000-0000-4000-8000-000000000003",
+          align: "center",
+          list: { ordered: false, items: [{
+            content: [{ type: "text", text: "Centered item" }],
+            lists: [{ ordered: false, items: [{ content: [{ type: "text", text: "Nested item" }] }] }],
+          }] },
+        },
+        {
+          type: "list",
+          id: "00000000-0000-4000-8000-000000000004",
+          align: "end",
+          list: { ordered: true, items: [{ content: [{ type: "text", text: "End item" }] }] },
+        },
+        {
+          type: "list",
+          id: "00000000-0000-4000-8000-000000000005",
+          list: { ordered: false, items: [{ content: [{ type: "text", text: "Default item" }] }] },
+        },
       ],
     });
     const text = page.getByLabel("Page content");
-    await expect(text.locator("p")).toHaveCSS("text-align", "center");
+    await expect(text.getByText("Centered", { exact: true })).toHaveCSS("text-align", "center");
+    await expect(text.getByText("Centered item", { exact: true })).toHaveCSS("text-align", "center");
+    await expect(text.getByText("Nested item", { exact: true })).toHaveCSS("text-align", "center");
+    await expect(text.getByText("End item", { exact: true })).toHaveCSS("text-align", "end");
+    await expect(text.getByText("Default item", { exact: true })).toHaveCSS("text-align", "left");
     await expect(text.locator("blockquote")).toHaveCSS("text-align", "end");
   });
 

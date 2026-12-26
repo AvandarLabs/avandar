@@ -111,6 +111,13 @@
   text-align: right;
 }
 
+.textBlocks
+  :is(ul, ol):is([data-page-align='"center"'], [data-page-align='"end"'])
+  li
+  p {
+  text-align: inherit;
+}
+
 .textBlocks li + li {
   margin-block-start: 4px;
 }
