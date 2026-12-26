@@ -1,22 +1,22 @@
 /*
  * Source of truth for which Supabase tables the desktop mirrors to local
- * SQLite. The Postgres -> SQLite migration generator reads this manifest
- * and hard-errors when it encounters a CREATE/ALTER TABLE statement for a
- * table that is not listed in either set; the snapshot bootstrap reads it
- * to know which tables to pull on first launch.
+ * SQLite. The SQLite baseline generator reads this manifest and hard-errors
+ * on a `public` table in `supabase/schemas/` that neither list names; the
+ * snapshot bootstrap reads it to know which tables to pull on first launch.
+ * Both lists name only tables the schema declares today.
  *
- * Edit when adding a new table to `supabase/migrations/`:
+ * Edit when adding a table to `supabase/schemas/`:
  *   - User-owned artifact the desktop must render offline -> add to
- *     ACTIVE_TABLES.
+ *     SYNCABLE_TABLES.
  *   - Collaborative state, server-of-truth data, billing, audit, or
  *     permissions glue -> add to EXCLUDED_TABLES.
  *
  * Defaulting to "conservative" (excluded) is safer; the desktop just won't
  * be able to render that table's data offline until it is promoted to
- * ACTIVE_TABLES with a per-row sync strategy.
+ * SYNCABLE_TABLES with a per-row sync strategy.
  *
  * Today's split (every entry is a judgment call, review in the PR):
- *   - ACTIVE: dataset definitions and their per-format detail rows,
+ *   - SYNCABLE: dataset definitions and their per-format detail rows,
  *     catalog listings and their drives, dashboards, concepts + their
  *     statuses, attributes, and attribute mappings, data dictionaries and
  *     their contents, the dictionary bindings of dataset columns, the
@@ -25,18 +25,17 @@
  *     `workspaces` and `workspace_memberships` so the workspace picker
  *     renders offline.
  *   - EXCLUDED: collaborative invitation state, permissions tables,
- *     billing, sensitive OAuth tokens, admin-only signups, legacy role
- *     tables, the web-only `dexie_dbs` tracker, web GIS `maps`, and case
- *     activity (`comments`, `comment_reactions`, `comment_mentions`,
- *     `comment_gadget_refs`, `comment_revisions`, `activity_events`), and
- *     address lookup usage.
+ *     billing, sensitive OAuth tokens, the web-only `dexie_dbs` tracker,
+ *     web GIS `maps`, case activity (`comments`, `comment_reactions`,
+ *     `comment_mentions`, `comment_gadget_refs`, `comment_revisions`,
+ *     `activity_events`), server jobs, and address lookup usage.
  */
 
 /**
- * Tables that exist in the current Postgres schema and that the desktop
- * mirrors to local SQLite. New syncable tables should land here.
+ * Tables the desktop mirrors to local SQLite. The baseline generator creates
+ * them and the snapshot bootstrap pulls their rows from Supabase REST.
  */
-const ACTIVE_TABLES = [
+export const SYNCABLE_TABLES = [
   "datasets",
   "dataset_columns",
   "datasets__csv_file",
@@ -73,121 +72,21 @@ const ACTIVE_TABLES = [
   "workspace_memberships",
 ] as const;
 
-/*
- * Tables that USED TO exist in the Postgres schema and were syncable
- * while they were live, but have since been dropped or renamed.
- *
- * Why keep them?
- *
- * The migration generator processes the full Postgres history one file
- * at a time. Early migrations contain CREATE TABLE / ALTER TABLE /
- * CREATE INDEX statements for these tables, and intermediate migrations
- * may reference them in FK clauses before the final DROP TABLE lands.
- * If a deprecated name disappears from the manifest, the generator
- * hard-errors with "uncategorised table" the moment it walks past one
- * of those historical statements - even though the runtime SQLite
- * schema will never see the table.
- *
- * Listing the historical names here lets the generator recognise the
- * statements as syncable-at-the-time, transpile them, and emit them
- * to the matching `.gen.sql`. The SQLite migration runner then
- * applies the CREATE-then-eventually-DROP pair the same way Postgres
- * did, so the local schema stays in step with what Postgres ended up
- * with.
- *
- * Add an entry here when a Postgres migration drops a table that was
- * previously in ACTIVE_TABLES. Never remove an entry - that breaks
- * historical-migration parsing.
- */
-const DEPRECATED_TABLES = [
-  // Dropped by 20250929162612 ("Adding support for optimized datasets"),
-  // replaced by the unified datasets / datasets__csv_file model.
-  "datasets__local_csv",
-  // Renamed to `datasets__xlsx_file` by 20260504000020. Both names
-  // need to be recognised so the rename ALTER TABLEs partition
-  // cleanly.
-  "datasets__xls_file",
-  // Dropped by 20250929162612, folded into the unified datasets model.
-  "entity_field_values",
-  // Dropped by 20251101021213 ("Added aggregation support for value
-  // extractors"); aggregation was re-implemented without a dedicated
-  // table.
-  "value_extractors__aggregation",
-  // Renamed by 20260817020322 ("Renamed entity domain to Description Logic
-  // nomenclature"). The old names have to stay recognisable so the whole
-  // pre-rename history, and the rename ALTER TABLEs themselves, partition
-  // cleanly:
-  //   entity_configs       -> concepts
-  //   entity_field_configs -> concept_attributes
-  //   entities             -> individuals
-  //   value_extractors__dataset_column_value
-  //                        -> attribute_mappings__dataset_column
-  //   value_extractors__manual_entry
-  //                        -> attribute_mappings__manual_entry
-  "entity_configs",
-  "entity_field_configs",
-  "entities",
-  "value_extractors__dataset_column_value",
-  "value_extractors__manual_entry",
-  // Renamed by 20261017112819 ("rename catalog_entries to
-  // catalog_listings") and then by 20261017121944 ("rename catalog_listings
-  // to data_catalog_listings"). The old names have to stay recognisable so
-  // the whole pre-rename history, and both rename ALTER TABLEs themselves,
-  // partition cleanly:
-  //   catalog_entries__open_data      -> catalog_listings__open_data
-  //                                   -> data_catalog_listings
-  //   catalog_entries__dataset_column -> catalog_listings__dataset_column
-  //                                   -> data_catalog_listings
-  //                                      __relation_columns
-  "catalog_entries__open_data",
-  "catalog_entries__dataset_column",
-  "catalog_listings__open_data",
-  "catalog_listings__dataset_column",
-] as const;
-
-/**
- * Tables that the desktop mirrors to local SQLite. Union of
- * {@link ACTIVE_TABLES} (still in the live schema) and
- * {@link DEPRECATED_TABLES} (referenced by Postgres migration history,
- * preserved here so the generator's per-file partition step does not
- * hard-error on legacy DDL).
- *
- * For now, syncing is a one-shot Supabase REST pull on first launch;
- * incremental sync layers on top later.
- */
-export const SYNCABLE_TABLES = [
-  ...ACTIVE_TABLES,
-  ...DEPRECATED_TABLES,
-] as const;
-
 /**
  * Tables that the desktop intentionally does not mirror. Listed explicitly
- * so the migration generator can distinguish "deliberately excluded" from
- * "unhandled new table" and hard-error on the latter.
- *
- * Same rule as {@link DEPRECATED_TABLES}: an entry stays here even after the
- * table is dropped from the live schema. The generator walks the full Postgres
- * history one file at a time, so a name that disappears from this list makes
- * every historical CREATE / ALTER / CREATE INDEX for it partition as
- * "uncategorised table" and hard-errors the whole run.
+ * so the baseline generator can tell "deliberately excluded" from "new table
+ * nobody has categorised" and hard-error on the latter.
  */
 export const EXCLUDED_TABLES = [
   "dexie_dbs",
   "subscriptions",
   "tokens__google",
   "usage_analytics_events",
-  "user_roles",
-  // Dropped by 20260815141744 ("analytics growth events and waitlist
-  // removal"). Retained because 20251120033342, 20251122032910 and
-  // 20251124021247 still contain its DDL.
-  "waitlist_signups",
   "workspace_invites",
   "role_groups",
   "role_group_app_roles",
-  "user_app_roles",
   "user_groups",
   "user_group_memberships",
-  "resource_user_group_tags",
   "resource_shares",
   // Web GIS maps are not mirrored to desktop SQLite yet.
   "maps",
@@ -227,6 +126,11 @@ export const EXCLUDED_TABLES = [
   // Address lookups spent per workspace per UTC day. The server writes it
   // and checks the monthly allowance against it, which needs a network.
   "workspaces__geocoding_usage",
+  // Jobs the job server runs outside a request, with their claims and
+  // inputs. Following their progress needs a network.
+  "background_jobs",
+  "background_jobs__claims",
+  "background_jobs__payloads",
 ] as const;
 
 /**

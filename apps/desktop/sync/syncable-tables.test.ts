@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   EXCLUDED_TABLES,
@@ -6,7 +9,29 @@ import {
   SYNCABLE_TABLES,
 } from "./syncable-tables";
 
+const SCHEMAS_DIRECTORY = fileURLToPath(
+  new URL("../../../supabase/schemas", import.meta.url),
+);
+
+/** Names of the `public` tables the declarative schema creates. */
+function _readDeclaredPublicTables(): string[] {
+  const createTable =
+    /^\s*create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z0-9_]+)\s*\(/gim;
+  return readdirSync(SCHEMAS_DIRECTORY).flatMap((name) => {
+    const sql = readFileSync(join(SCHEMAS_DIRECTORY, name), "utf8");
+    return [...sql.matchAll(createTable)].map((match) => {
+      return match[1]!;
+    });
+  });
+}
+
 describe("syncable-tables manifest", () => {
+  it("lists exactly the public tables the schema declares", () => {
+    expect([...SYNCABLE_TABLES, ...EXCLUDED_TABLES].sort()).toEqual(
+      _readDeclaredPublicTables().sort(),
+    );
+  });
+
   it("SYNCABLE_TABLES contains no duplicates", () => {
     expect(new Set(SYNCABLE_TABLES).size).toBe(SYNCABLE_TABLES.length);
   });

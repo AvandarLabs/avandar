@@ -346,9 +346,7 @@ it manages, individuals, rather than for the layer they sit in.
 - `seed/SeedData.ts`: `entityConfigs` → `concepts`, `fields` → `attributes`.
 - `seed/SeedJobs.ts`: job `createEntityConfigs` → `createConcepts`.
 - `apps/desktop/sync/syncable-tables.ts`: the five new names go into
-  `ACTIVE_TABLES`; the five old names are **appended to `DEPRECATED_TABLES`**,
-  never removed. The generator walks the full Postgres migration history, and
-  dropping a historical name from the manifest hard-errors on legacy DDL.
+  `SYNCABLE_TABLES`. The manifest lists only tables the schema declares.
 - `src/components/layouts/RootLayout/WorkspaceLayout.tsx`, `src/config/*Links*`.
 - `src/views/DataExplorerApp/useDataExplorerUrlSync.ts`,
   `dataExplorerUrlHydration.ts` (`entityFieldConfigs` → `conceptAttributes`).
@@ -398,10 +396,6 @@ designer component.
 - `individuals.external_id` and the DuckDB `external_ids` CTE built in
   `getDatasetColumnAssertions.ts`.
 - The `app_type` and `resource_type` enums, which never carried entity values.
-- The historical table names in `DEPRECATED_TABLES`
-  (`apps/desktop/sync/syncable-tables.ts`). The SQLite generator walks the full
-  Postgres migration history, so the five pre-rename names must stay
-  recognisable there forever.
 - `EntityTable` (a Dexie type) and `DiceExtractor` / `FetchExtractorOptions`
   (QETL's own extraction step, unrelated to attribute mappings).
 - No `ontologies` table is introduced. A workspace is the ontology scope today;
@@ -422,10 +416,8 @@ rewritten and no row is touched.
 Two details worth keeping:
 
 - **Indexes are dropped and recreated, not renamed.** SQLite has no
-  `ALTER INDEX … RENAME`, and the desktop mirror replays this history through
-  the Postgres-to-SQLite generator. A statement the generator cannot express
-  would leave the local schema carrying the old index names forever, so the
-  four indexes take a rebuild instead.
+  `ALTER INDEX … RENAME`, and the desktop schema was converted from this
+  migration history when the rename landed.
 - **Two index names had to lose their `_id` suffixes**
   (`idx_attribute_mappings__dataset_column__attribute_workspace` and its
   `manual_entry` peer). The fully spelled version exceeds Postgres' 63-byte

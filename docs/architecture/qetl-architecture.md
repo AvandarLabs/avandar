@@ -536,8 +536,8 @@ come with proxying a connection to an arbitrary user-supplied host.
 | 3 | new `supabase/schemas/70.rpc_datasets__add_postgres_table_dataset.sql` | RPC calling `rpc_datasets__add_dataset` | inherent |
 | 4 | `supabase/migrations/` | `pnpm db:new-migration` (after `ava supabase switch` on a branch) | generated |
 | 5 | `shared/types/database.types.ts` | `pnpm db:gen-types`; widens the source-type union | generated |
-| 6 | `apps/desktop/migrations/<stem>.gen.sql` | `pnpm desktop:sqlite:gen-migrations` | generated |
-| 7 | `apps/desktop/sync/syncable-tables.ts` | add the table to `ACTIVE_TABLES` | the row 6 generator refuses to run until done |
+| 6 | `apps/desktop/migrations/00000000000000_baseline.gen.sql` | `pnpm desktop:sqlite:gen-migrations` | generated |
+| 7 | `apps/desktop/sync/syncable-tables.ts` | add the table to `SYNCABLE_TABLES` | the row 6 generator refuses to run until done |
 | 8 | new `shared/models/datasets/PostgresTableDataset/` | model, parsers, namespace | inherent |
 | 9 | `shared/models/datasets/DatasetSource/DatasetSource.types.ts` | registry entry | compiler |
 | 10 | `shared/models/datasets/DatasetSource/DatasetSourceModule.ts` | `SourceTypes`, exhaustive match | compiler |

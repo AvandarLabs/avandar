@@ -949,7 +949,7 @@ means TypeScript lists the site once the database enum gains the value;
 | 1 | `supabase/schemas/20.concept_attributes.sql` | Add the enum value; decide label and identifier eligibility (the trigger only consults dataset mappings) | Inherent |
 | 2 | New `supabase/schemas/30.attribute_mappings__computed.sql` | Table (`concept_attribute_id unique references concept_attributes on delete cascade`, `workspace_id`, config), four policies with a `using` on `UPDATE`, `updated_at` trigger, index | Inherent |
 | 3 | New `supabase/tests/database/permissions/rls_attribute_mappings__computed.test.sql` | Cross-tenant tests, plus an insider update | Inherent |
-| 4 | `apps/desktop/sync/syncable-tables.ts` | List the table in `ACTIVE_TABLES` or `EXCLUDED_TABLES` (the SQLite generator errors otherwise) | Inherent |
+| 4 | `apps/desktop/sync/syncable-tables.ts` | List the table in `SYNCABLE_TABLES` or `EXCLUDED_TABLES` (the SQLite generator errors otherwise) | Inherent |
 | 5, 6 | New `shared/models/ontology/AttributeMapping/ComputedMapping/ComputedMapping.types.ts` and `ComputedMappingParsers.ts` | Model and parsers | Inherent |
 | 7 | `shared/models/ontology/AttributeMapping/AttributeMapping.types.ts` | `AttributeMappingModelRegistry` key | Compile |
 | 8 | `shared/models/ontology/ConceptAttribute/ConceptAttributeParsers.ts` | Hard-coded `z.enum` | Compile (zod type test) |
@@ -977,7 +977,7 @@ means TypeScript lists the site once the database enum gains the value;
 
 Generated afterwards: the migration (`pnpm db:new-migration`, after the
 Supabase switch checks in `CLAUDE.md`), `shared/types/database.types.ts`, and
-`apps/desktop/migrations/*.gen.sql`. No change is needed in
+the desktop baseline in `apps/desktop/migrations/`. No change is needed in
 `ConceptRecordValuesClient`, the routes, `useHydratedConcept`,
 `getConceptRelationPlansFromSql` or `getNeededColumnsFromQuery`.
 
