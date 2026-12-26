@@ -43,18 +43,32 @@ function _chooseItem(options: {
   item: InsertItem;
 }): void {
   const { editor, range, item } = options;
-  const { view, state } = editor;
-  const tr = state.tr.delete(range.from, range.to);
-  const position = getDataPageBlockPosition(tr.selection);
+  const { view } = editor;
+  const cleanPosition = AddLine.prepareForChoice({ view, range });
+  const tr = view.state.tr;
+  if (cleanPosition === undefined) {
+    tr.delete(range.from, range.to);
+  }
+  const position = cleanPosition ?? getDataPageBlockPosition(tr.selection);
   if (position !== undefined) {
     insertDataPageBlock(tr, { block: item.makeBlock(), position });
   }
-  AddLine.chosen(view);
   view.dispatch(closeHistory(tr).scrollIntoView());
   view.focus();
 }
 
-function _createMenuRenderer() {
+type SlashMenuPluginState = { active: boolean; range: Range; decorationId?: string };
+
+function _createMenuRenderer(pluginKey: PluginKey<SlashMenuPluginState>) {
+  const isCurrent = (props: SuggestionProps<InsertItem, InsertItem>): boolean => {
+    if (props.editor.isDestroyed) {
+      return false;
+    }
+    const current = pluginKey.getState(props.editor.state);
+    return !!current?.active && current.range.from === props.range.from &&
+      current.range.to === props.range.to &&
+      props.decorationNode?.getAttribute("data-decoration-id") === current.decorationId;
+  };
   let renderer: ReactRenderer<SlashMenuHandle, SlashMenuProps> | undefined;
   const buildProps = (
     props: SuggestionProps<InsertItem, InsertItem>,
@@ -69,6 +83,11 @@ function _createMenuRenderer() {
   };
   return {
     onStart: (props: SuggestionProps<InsertItem, InsertItem>) => {
+      if (!isCurrent(props)) {
+        return;
+      }
+      renderer?.element.remove();
+      renderer?.destroy();
       renderer = new ReactRenderer(SlashMenu, {
         props: buildProps(props),
         editor: props.editor,
@@ -76,14 +95,18 @@ function _createMenuRenderer() {
       document.body.appendChild(renderer.element);
     },
     onUpdate: (props: SuggestionProps<InsertItem, InsertItem>) => {
-      renderer?.updateProps(buildProps(props));
+      if (isCurrent(props)) {
+        renderer?.updateProps(buildProps(props));
+      }
     },
     // The suggestion plugin closes the menu on Escape itself.
     onKeyDown: ({ event }: { event: KeyboardEvent }) => {
       return renderer?.ref?.onKeyDown(event) ?? false;
     },
     onExit: ({ editor }: SuggestionProps<InsertItem, InsertItem>) => {
-      AddLine.close({ view: editor.view });
+      if (!editor.isDestroyed) {
+        AddLine.close({ view: editor.view });
+      }
       renderer?.element.remove();
       renderer?.destroy();
       renderer = undefined;
@@ -139,12 +162,22 @@ function _createSlashSearchDecorationPlugin(
  * start of a line or after a space.
  */
 export function createSlashMenuExtension(): Extension {
+  const pluginKey = new PluginKey<SlashMenuPluginState>("slashMenu");
   return Extension.create({
     name: "slashMenu",
+    priority: 1000,
+    addKeyboardShortcuts() {
+      return {
+        "Mod-z": () => {
+          if (!AddLine.isUntouched(this.editor.view)) {
+            return false;
+          }
+          exitSuggestion(this.editor.view, pluginKey);
+          return true;
+        },
+      };
+    },
     addProseMirrorPlugins() {
-      const pluginKey = new PluginKey<{ active: boolean; range: Range }>(
-        "slashMenu",
-      );
       return [
         Suggestion<InsertItem, InsertItem>({
           editor: this.editor,
@@ -163,7 +196,7 @@ export function createSlashMenuExtension(): Extension {
           command: ({ editor, range, props }) => {
             _chooseItem({ editor, range, item: props });
           },
-          render: _createMenuRenderer,
+          render: () => _createMenuRenderer(pluginKey),
         }),
         _createSlashSearchDecorationPlugin(pluginKey),
       ];
