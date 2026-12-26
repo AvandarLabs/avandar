@@ -91,6 +91,7 @@ type GeneralAccessSelectPropsResult = {
   tooltip: string;
   ariaLabel: string;
   describedById: string | undefined;
+  showFocusRing: boolean;
   showPublicOptionDisabledReason: boolean;
 };
 
@@ -130,6 +131,7 @@ function useGeneralAccessSelectProps(
       i18n,
     }),
     ariaLabel: t`General access`,
+    showFocusRing: props.isPublicOptionAvailable,
     describedById: showPublicOptionDisabledReason
       ? _PUBLIC_OPTION_DISABLED_REASON_ID
       : undefined,

@@ -29,6 +29,7 @@ export function VanitySlugInput({
   return (
     <TextInput
       className={css.vanitySlugFieldInput}
+      classNames={{ input: css.input }}
       aria-label={t`Custom URL path`}
       placeholder={t`e.g. cholera-outbreak-2024`}
       value={slugInput}
