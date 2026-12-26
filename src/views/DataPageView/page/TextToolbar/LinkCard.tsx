@@ -11,7 +11,7 @@ type Props = { href: string; onChange: () => void };
 export function LinkCard({ href, onChange }: Props): ReactNode {
   const { editor } = useDataPageEditorSession();
   return (
-    <Group gap={4} wrap="nowrap" pl="xs">
+    <Group gap={4} wrap="nowrap" ps="xs">
       <Text size="sm" c="dimmed" truncate maw={240} dir="ltr">
         {href}
       </Text>

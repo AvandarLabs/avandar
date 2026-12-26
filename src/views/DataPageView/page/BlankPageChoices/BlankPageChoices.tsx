@@ -26,7 +26,7 @@ export function BlankPageChoices(): ReactNode {
     },
   });
   return isEmpty ? (
-    <Group role="group" aria-label={t`Start with`} gap="xs" mt="lg" ml={-8}>
+    <Group role="group" aria-label={t`Start with`} gap="xs" mt="lg" ms={-8}>
       {InsertItems.suggested.map(({ id, label, icon: Icon, makeBlock }) => {
         return (
           <Button
