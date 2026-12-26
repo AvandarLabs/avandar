@@ -36,10 +36,13 @@ describe("MentionMenuList accessibility", () => {
 
   it("restores the editing area's role and drops the combobox attributes on unmount", async () => {
     const editingArea = _createEditingArea();
+    editingArea.setAttribute("aria-multiline", "true");
     const { unmount } = _renderList({ editingArea });
     await screen.findByText("Priya Natarajan");
+    expect(editingArea).not.toHaveAttribute("aria-multiline");
     unmount();
     expect(editingArea).toHaveAttribute("role", "textbox");
+    expect(editingArea).toHaveAttribute("aria-multiline", "true");
     [
       "aria-activedescendant",
       "aria-autocomplete",

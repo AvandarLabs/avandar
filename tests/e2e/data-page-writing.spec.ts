@@ -46,6 +46,7 @@ test.describe("Data page: writing", () => {
       await expect(title).toBeFocused();
       await expect(text).toHaveRole("textbox");
       await expect(text).toHaveAccessibleName("Page content");
+      await expect(text).toHaveAttribute("aria-multiline", "true");
       // Typed without a pause: no letter may end up in the wrong place.
       await page.keyboard.type("County report");
       await page.keyboard.press("Enter");
@@ -56,7 +57,11 @@ test.describe("Data page: writing", () => {
       await page.keyboard.press("Enter");
       await page.keyboard.type("/large h");
       await expect(page.getByRole("option")).toHaveText(["Large heading#"]);
+      await expect(text).toHaveRole("combobox");
+      await expect(text).not.toHaveAttribute("aria-multiline");
       await page.keyboard.press("Enter");
+      await expect(text).toHaveRole("textbox");
+      await expect(text).toHaveAttribute("aria-multiline", "true");
       await page.keyboard.type("Cases fell");
       await page.keyboard.press("Enter");
       await page.keyboard.type("- one");
