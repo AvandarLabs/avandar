@@ -456,8 +456,8 @@ execute function private.dashboards__enforce_publish_publicly ();
 
 /**
  * Keeps page content separate from the choices in data_pages__publish_settings.
- * Saves omit publish_config. Publishing must use the separately stored choices,
- * so a snapshot change carrying publish_config is refused.
+ * Page inserts and saves omit publish_config. Snapshot writes require separate
+ * settings, whether or not the statement also names config.
  *
  * @returns NEW without publish_config, or raises 23514 with the hint
  * publish_settings_moved.
@@ -465,12 +465,20 @@ execute function private.dashboards__enforce_publish_publicly ();
 create or replace function private.dashboards__keep_publish_settings_apart () returns trigger language plpgsql
 set
   search_path = '' as $$
+declare
+  v_snapshot_is_changing boolean;
 begin
   if not (new.config ? 'publish_config') then
     return new;
   end if;
 
-  if new.snapshot_revision is distinct from old.snapshot_revision then
+  if tg_op = 'INSERT' then
+    v_snapshot_is_changing := new.snapshot_revision is not null;
+  else
+    v_snapshot_is_changing := new.snapshot_revision is distinct from old.snapshot_revision;
+  end if;
+
+  if v_snapshot_is_changing then
     raise exception 'Publish settings are stored in data_pages__publish_settings'
       using errcode = '23514',
         hint = 'publish_settings_moved';
@@ -489,7 +497,8 @@ from
   service_role;
 
 create trigger tr__dashboards__keep_publish_settings_apart before
-update of config on public.dashboards for each row
+insert or update of config,
+snapshot_revision on public.dashboards for each row
 execute function private.dashboards__keep_publish_settings_apart ();
 
 create trigger tr_dashboards__set_updated_at before

@@ -1,0 +1,54 @@
+[
+  {
+    "name": "saved publish settings must be an object",
+    "settings": []
+  },
+  {
+    "name": "saved slices must be an object",
+    "settings": { "slices": [] }
+  },
+  {
+    "name": "dataset identifiers must contain 32 hex digits",
+    "settings": { "slices": { "invalid": { "mode": "queried" } } }
+  },
+  {
+    "name": "slice modes must be supported",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": { "mode": "unknown" }
+      }
+    }
+  },
+  {
+    "name": "custom choices require an array of columns",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": "County",
+          "row_filters": []
+        }
+      }
+    }
+  },
+  {
+    "name": "custom choices require an array of row filters",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"]
+        }
+      }
+    }
+  },
+  {
+    "name": "each canonical dataset identifier has one choice",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": { "mode": "queried" },
+        "a1b2c3d4-e5f6-4711-8abc-def012345678": { "mode": "all_columns" }
+      }
+    }
+  }
+]

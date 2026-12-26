@@ -27,12 +27,20 @@ CREATE OR REPLACE FUNCTION private.dashboards__keep_publish_settings_apart()
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
+declare
+  v_snapshot_is_changing boolean;
 begin
   if not (new.config ? 'publish_config') then
     return new;
   end if;
 
-  if new.snapshot_revision is distinct from old.snapshot_revision then
+  if tg_op = 'INSERT' then
+    v_snapshot_is_changing := new.snapshot_revision is not null;
+  else
+    v_snapshot_is_changing := new.snapshot_revision is distinct from old.snapshot_revision;
+  end if;
+
+  if v_snapshot_is_changing then
     raise exception 'Publish settings are stored in data_pages__publish_settings'
       using errcode = '23514',
         hint = 'publish_settings_moved';
@@ -84,7 +92,7 @@ with check ((public.util__auth_user_may_select_dashboard(data_page_id) AND publi
 using ((public.util__auth_user_may_select_dashboard(data_page_id) AND public.util__auth_user_can_update_resource('dashboard'::public.resource_type, data_page_id)));
 
 
-CREATE TRIGGER tr__dashboards__keep_publish_settings_apart BEFORE UPDATE OF config ON public.dashboards FOR EACH ROW EXECUTE FUNCTION private.dashboards__keep_publish_settings_apart();
+CREATE TRIGGER tr__dashboards__keep_publish_settings_apart BEFORE INSERT OR UPDATE OF config, snapshot_revision ON public.dashboards FOR EACH ROW EXECUTE FUNCTION private.dashboards__keep_publish_settings_apart();
 
 CREATE TRIGGER tr__data_pages__publish_settings__set_updated_at BEFORE UPDATE ON public.data_pages__publish_settings FOR EACH ROW EXECUTE FUNCTION public.util__set_updated_at();
 

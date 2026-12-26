@@ -20,6 +20,43 @@ run_migration_replay() {
     --no-psqlrc
 }
 
+# Unsupported saved choices must stop the migration and identify their page.
+run_publish_settings_rejection() {
+  local prelude="$1"
+  local migration="$2"
+  local fixture="$3"
+  local name settings output
+  name="$(printf '%s' "$fixture" | jq -er '.name')"
+  settings="$(printf '%s' "$fixture" | jq -c '.settings')"
+
+  if output="$(
+    {
+      sed -n '1,$p' "$prelude"
+      printf '%s\n' \
+        "update public.dashboards" \
+        "set config = jsonb_set(config, '{publish_config}', :'publish_settings_fixture'::jsonb)" \
+        "where id = 'd2500001-0000-4000-8000-000000000001';"
+      sed -n '1,$p' "$migration"
+      printf '%s\n' 'rollback;'
+    } | psql "$database_url" \
+      --set=ON_ERROR_STOP=on \
+      --set=VERBOSITY=verbose \
+      --set=publish_settings_fixture="$settings" \
+      --no-psqlrc 2>&1
+  )"; then
+    printf 'FAIL: %s. The migration accepted unsupported settings.\n' "$name" >&2
+    return 1
+  fi
+
+  if [[ "$output" != *"ERROR:  P0001: Saved publish settings cannot be read for: d2500001-0000-4000-8000-000000000001"* ]]; then
+    printf 'FAIL: %s. The migration must identify the unreadable page.\n%s\n' \
+      "$name" "$output" >&2
+    return 1
+  fi
+
+  printf 'PASS: %s\n' "$name"
+}
+
 # Dashboard visibility migration: preserve public and draft dashboard state
 # while replacing the legacy is_public column with the generated equivalent.
 run_migration_replay \
@@ -81,7 +118,16 @@ run_migration_replay \
 
 # Publish settings: move each page's choices to their own row, with dataset
 # ids and filter keys as the app writes them.
+publish_settings_migration="$repo_root/supabase/migrations/20261226101458_data_pages_publish_settings.sql"
 run_migration_replay \
   "$repo_root/supabase/migration-upgrade-tests/data_pages_publish_settings.prelude.sql" \
-  "$repo_root/supabase/migrations/20261226101458_data_pages_publish_settings.sql" \
+  "$publish_settings_migration" \
   "$repo_root/supabase/migration-upgrade-tests/data_pages_publish_settings.assertions.sql"
+
+jq -c '.[]' "$repo_root/supabase/migration-upgrade-tests/data_pages_publish_settings.rejections.json" |
+  while IFS= read -r fixture; do
+    run_publish_settings_rejection \
+      "$repo_root/supabase/migration-upgrade-tests/data_pages_publish_settings.prelude.sql" \
+      "$publish_settings_migration" \
+      "$fixture"
+  done
