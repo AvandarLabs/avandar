@@ -184,7 +184,15 @@ function runOnceOverController({
   ctx: ControllerContext;
   callback: () => void;
 }>): void {
-  if (!isAppUpdateWaitEnabled() || readSavedWait() === undefined) {
+  if (!isAppUpdateWaitEnabled()) {
+    callback();
+    return;
+  }
+  if (ctx.options.getStatus() !== "idle") {
+    return;
+  }
+  resumeController(ctx);
+  if (ctx.resumeState === "unstarted") {
     callback();
     return;
   }
@@ -198,7 +206,6 @@ function runOnceOverController({
     ctx.runOnceOverTimer = undefined;
     flushRunOnceOverIfReady(ctx);
   }, ctx.options.tryIntervalMs);
-  resumeController(ctx);
 }
 
 /** Coordinates AppUpdateWait's resumed probes and deferred registration. */
