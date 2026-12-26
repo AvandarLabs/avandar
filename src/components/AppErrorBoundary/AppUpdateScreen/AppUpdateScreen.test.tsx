@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { useHotkeys } from "@mantine/hooks";
 import { Modal } from "@mantine/core";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -35,6 +36,11 @@ vi.mock("@/lib/offline/AppUpdateWait/AppUpdateWait", () => {
     },
   };
 });
+
+function BackgroundHotkeys({ onSave }: Readonly<{ onSave: () => void }>) {
+  useHotkeys([["mod+S", onSave]]);
+  return <button>Background action</button>;
+}
 
 describe("AppUpdateScreen", () => {
   afterEach(() => {
@@ -97,6 +103,49 @@ describe("AppUpdateScreen", () => {
     act(() => { waitMock.setStatus("idle"); });
     expect(container.inert).toBe(false);
     expect(other.inert).toBe(false);
+  });
+
+  it("keeps tab navigation within the dialog across retry transitions", () => {
+    waitMock.status = "held";
+    waitMock.tryAgain.mockImplementation(() => { waitMock.setStatus("waiting"); });
+    render(<><button>Background action</button><AppUpdateScreen /></>);
+    const button = screen.getByRole("button", { name: "Try again" });
+    button.focus();
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    button.dispatchEvent(enter);
+    button.dispatchEvent(space);
+    expect(enter.defaultPrevented).toBe(false);
+    expect(space.defaultPrevented).toBe(false);
+    fireEvent.click(button);
+    const dialog = screen.getByRole("dialog");
+    expect(document.activeElement).toBe(dialog);
+    fireEvent.keyDown(dialog, { key: "Tab", code: "Tab" });
+    expect(document.activeElement).not.toBe(screen.getByText("Background action"));
+    fireEvent.keyDown(dialog, { key: "Tab", code: "Tab", shiftKey: true });
+    expect(document.activeElement).not.toBe(screen.getByText("Background action"));
+    act(() => { waitMock.setStatus("held"); });
+    const retry = screen.getByRole("button", { name: "Try again" });
+    fireEvent.keyDown(dialog, { key: "Tab", code: "Tab" });
+    expect(document.activeElement).toBe(retry);
+  });
+
+  it("suppresses real Mantine hotkeys from the retry button and dialog", () => {
+    waitMock.status = "held";
+    waitMock.tryAgain.mockImplementation(() => { waitMock.setStatus("waiting"); });
+    const onSave = vi.fn();
+    render(<><BackgroundHotkeys onSave={onSave} /><AppUpdateScreen /></>);
+    const button = screen.getByRole("button", { name: "Try again" });
+    button.focus();
+    fireEvent.keyDown(button, { key: "s", ctrlKey: true });
+    fireEvent.keyDown(button, { key: "s", metaKey: true });
+    fireEvent.click(button);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.keyDown(dialog, { key: "s", ctrlKey: true });
+    fireEvent.keyDown(dialog, { key: "s", metaKey: true });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onSave).not.toHaveBeenCalled();
+    expect(dialog).toBeVisible();
   });
 
 });
