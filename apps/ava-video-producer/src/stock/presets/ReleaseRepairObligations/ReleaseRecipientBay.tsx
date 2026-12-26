@@ -1,31 +1,55 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../primitives/StockRect";
-import type { useReleaseRepairObligationsPresentation } from "./useReleaseRepairObligationsPresentation";
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SETUP_CUE } from "./getReleaseSchedule";
+import { BAY } from "./releaseLayout.constants";
+import type { Input } from "./ReleaseRepairObligations.schema";
 import type { ReactNode } from "react";
 
-type Props = Pick<
-  ReturnType<typeof useReleaseRepairObligationsPresentation>,
-  "motion" | "frame" | "scales" | "tokens" | "atomic" | "input"
->;
-/** Render the release recipient bay. */
-export function ReleaseRecipientBay(props: Readonly<Props>): ReactNode {
+type Props = Pick<Input, "recipientLabel"> & {
+  frame: number;
+  accent: string;
+};
+
+const ROOM = { y: 402, bottom: 438, width: BAY.width, maxLines: 3 };
+const CENTERED = { x: BAY.x + BAY.width / 2, anchor: "middle" } as const;
+
+/** The empty place for the page, with the name of who gets it under it. */
+export function ReleaseRecipientBay({
+  recipientLabel: text,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { corner } = GraphicThemeHooks.useGraphicTokens();
+  const { dash } = GraphicThemeHooks.useGraphicTheme().atomic;
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const type = useRoomyType({ step: "md", rooms: [{ ...ROOM, text }] });
   return (
-    <g opacity={props.motion.reveal(props.frame, 12)}>
-      <StockRect
+    <>
+      <SteadyRect
         data-recipient-bay="true"
-        x={550}
-        y={88}
-        width={350}
-        height={322}
-        rx={props.scales.corner(props.tokens.corner.card)}
+        x={BAY.x}
+        y={BAY.y}
+        width={BAY.width}
+        height={BAY.height}
+        rx={scales.corner(corner.card)}
         fill="none"
-        stroke={props.tokens.color.line}
-        strokeDasharray={props.atomic.dash.long.join(" ")}
+        stroke={useQuietLineColor({ accent, on: "ground" })}
+        strokeWidth={useCappedStroke("hairline")}
+        strokeDasharray={dash.long.join(" ")}
       />
-      <LabelSlots
-        labels={[[props.input.recipientLabel, 550, 35, 350, 16, 3]]}
-        fits={[{ slotId: "recipientLabel", fieldPath: ["recipientLabel"] }]}
-      />
-    </g>
+      <CueFadeIn frame={frame} {...SETUP_CUE}>
+        <RoomyLabel
+          {...ROOM}
+          {...{ text, type }}
+          {...CENTERED}
+          fit={{ slotId: "recipientLabel", fieldPath: ["recipientLabel"] }}
+        />
+      </CueFadeIn>
+    </>
   );
 }

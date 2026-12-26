@@ -1,20 +1,32 @@
 import type { Input } from "./ReleaseRepairObligations.schema";
+
+/** A point on the page with the number it has among all points. */
+export type NumberedIssue = {
+  issue: Input["issues"][number];
+  ordinal: number;
+};
+
 /**
- * The visible artifact rows preserve original issue keys when resolved rows
- * hide.
+ * The points shown on the page. They keep their own numbers when the resolved
+ * ones are hidden.
  */
-export function getVisibleReleaseIssueRowsFromInput(
-  input: Readonly<Input>,
-): Array<{ issue: Input["issues"][number]; y: number; ordinal: number }> {
-  return input.issues
-    .filter((issue) => {
-      return issue.state === "open" || input.showResolvedIssues;
-    })
+export function getVisibleReleaseIssueRowsFromInput({
+  issues,
+  showResolvedIssues,
+}: Readonly<Input>): NumberedIssue[] {
+  return issues
     .map((issue, index) => {
-      return {
-        issue,
-        y: 212 + index * 48,
-        ordinal: input.issues.indexOf(issue) + 1,
-      };
+      return { issue, ordinal: index + 1 };
+    })
+    .filter(({ issue }) => {
+      return issue.state === "open" || showResolvedIssues;
     });
+}
+
+/** Whether a point may stay open, because it has an owner and a date. */
+export function isOpenFollowUp({
+  state,
+  releaseRole,
+}: Readonly<Input["issues"][number]>): boolean {
+  return state === "open" && releaseRole === "follow-up";
 }

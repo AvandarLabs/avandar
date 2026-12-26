@@ -1,41 +1,60 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { type Point } from "./RepairRegisterShared.types";
+import { getLineSpan } from "../getReleaseSchedule";
+import { FIRST_LANE_X, LANE_GAP, type Point } from "../releaseLayout.constants";
+import { getLinePath } from "./getLinePath";
+import { LinePort } from "./LinePort";
 import type { ReactNode } from "react";
 
 type Props = {
   issueId: string;
+  /** Its place in the list, from 0. */
+  index: number;
+  /** Where the point's mark on the page has its outer edge. */
   source: Point;
-  lane: Point;
-  x: number;
-  opacity: number;
+  /** The outer edge and the middle of the point's mark in the list. */
+  target: Point;
+  frame: number;
   accent: string;
 };
-/** The dashed path a follow-up unfolds along, from its mark to the register. */
+
+/** The dashed line from a point on the page to its row, with its end. */
 export function ObligationUnfold({
   issueId,
+  index,
   source,
-  lane,
-  x,
-  opacity,
+  target,
+  frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const { dash } = GraphicThemeHooks.useGraphicTheme().atomic;
+  const { easing } = GraphicThemeHooks.useGraphicMotion().travel;
+  const strokeWidth = useCappedStroke("default");
+  const { from, to } = getLineSpan(index);
+  const port = { x: FIRST_LANE_X - LANE_GAP * index, y: target.y };
+  if (frame <= from) {
+    return undefined;
+  }
+  const progress = getSteadyProgress({ frame, from, to, easing });
   return (
-    <SketchedShape
-      shape={{
-        kind: "path",
-        d: `M${source.x} ${source.y} H${lane.x} V${lane.y} H${x - 12} V431`,
-      }}
-      profile={tokens.sketch.shape}
-      data-obligation-unfold={issueId}
-      fill="none"
-      stroke={accent}
-      strokeWidth={scales.stroke(tokens.stroke.outline)}
-      strokeDasharray={atomic.dash.spaced.join(" ")}
-      opacity={opacity}
-    />
+    <>
+      <SteadyShape
+        shape={{ kind: "path", d: getLinePath({ source, port, progress }) }}
+        data-obligation-unfold={issueId}
+        strokeDasharray={dash.spaced.join(" ")}
+        profile={sketch.shape}
+        stroke={accent}
+        strokeWidth={strokeWidth}
+      />
+      {progress < 1 ? undefined : (
+        <LinePort
+          markX={target.x}
+          {...{ issueId, port, accent, strokeWidth }}
+        />
+      )}
+    </>
   );
 }
