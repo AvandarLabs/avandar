@@ -35,7 +35,10 @@ test("IME confirmation does not leave the title", async ({
   await expect(title).toBeFocused();
 });
 
-test("an empty page starts with a blank paragraph and saves a valid titled page", async ({ page, e2eWorkerDb }) => {
+test("an empty page starts with a blank paragraph and saves a valid titled page", async ({
+  page,
+  e2eWorkerDb,
+}) => {
   const devPage = await openDevDataPage(page, { e2eWorkerDb, blocks: [] });
   const title = page.getByLabel("Page title");
   const paragraphs = page.getByLabel("Page content").locator("> p");

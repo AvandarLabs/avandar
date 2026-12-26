@@ -8,7 +8,12 @@ import {
   TextSelection,
 } from "@tiptap/pm/state";
 import { notifySuccess } from "@/utils/notifications/notify";
-import { getSelectedBlock, hasKeptBlock, hasLockedBlock, isGuardedSelection } from "@/views/DataPageView/editor/BlockGuards/blockGuardHelpers";
+import {
+  getSelectedBlock,
+  hasKeptBlock,
+  hasLockedBlock,
+  isGuardedSelection,
+} from "@/views/DataPageView/editor/BlockGuards/blockGuardHelpers";
 import { joinAdjacentListItem } from "@/views/DataPageView/editor/joinAdjacentListItem/joinAdjacentListItem";
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
@@ -30,7 +35,10 @@ function _getPositionBelow(options: {
   canStay: (index: number) => boolean;
 }): number {
   const { $to, to } = options.selection;
-  return $to.depth === 0 || (options.selection instanceof NodeSelection && options.canStay($to.index())) ? to : $to.after(1);
+  return $to.depth === 0 ||
+    (options.selection instanceof NodeSelection && options.canStay($to.index()))
+    ? to
+    : $to.after(1);
 }
 
 function _pasteBelow(options: { view: EditorView; slice: Slice }): boolean {
@@ -166,11 +174,19 @@ function _deleteTowards(options: {
     ? state.selection.$from.before()
     : getSelectedBlock(state)?.from;
   if (selectedPosition === undefined) {
-    return hasKeptBlock(state) || _selectNeighbor({
-      state,
-      dispatch: options.view.dispatch,
-      side: options.side,
-    }) || joinAdjacentListItem({ state, dispatch: options.view.dispatch, side: options.side });
+    return (
+      hasKeptBlock(state) ||
+      _selectNeighbor({
+        state,
+        dispatch: options.view.dispatch,
+        side: options.side,
+      }) ||
+      joinAdjacentListItem({
+        state,
+        dispatch: options.view.dispatch,
+        side: options.side,
+      })
+    );
   }
   const { tr } = state;
   removeDataPageBlock(tr, selectedPosition);
@@ -194,7 +210,9 @@ function _copyInsteadOfCut(options: {
   }
   event.preventDefault();
   if (event.clipboardData) {
-    const { dom, text } = view.serializeForClipboard(view.state.selection.content());
+    const { dom, text } = view.serializeForClipboard(
+      view.state.selection.content(),
+    );
     event.clipboardData.clearData();
     event.clipboardData.setData("text/html", dom.innerHTML);
     event.clipboardData.setData("text/plain", text);
@@ -209,8 +227,14 @@ function _ignoreInput(options: {
   event: InputEvent;
 }): boolean {
   const { view, event } = options;
-  if (!(isGuardedSelection(view.state) && event.inputType.startsWith("insert")) &&
-      !(!getSelectedBlock(view.state) && hasKeptBlock(view.state) && event.inputType.startsWith("delete"))) {
+  if (
+    !(isGuardedSelection(view.state) && event.inputType.startsWith("insert")) &&
+    !(
+      !getSelectedBlock(view.state) &&
+      hasKeptBlock(view.state) &&
+      event.inputType.startsWith("delete")
+    )
+  ) {
     return false;
   }
   event.preventDefault();
@@ -263,19 +287,37 @@ export const BlockGuards = Extension.create({
     const enter = () => {
       const { state } = editor;
       const { dispatch } = editor.view;
-      return _editText({ state, dispatch }) || _startTextBelow({ state, dispatch }) || hasKeptBlock(state);
+      return (
+        _editText({ state, dispatch }) ||
+        _startTextBelow({ state, dispatch }) ||
+        hasKeptBlock(state)
+      );
     };
-    const deleteBefore = () => _deleteTowards({ view: editor.view, side: "before" });
-    const deleteAfter = () => _deleteTowards({ view: editor.view, side: "after" });
+    const deleteBefore = () => {
+      return _deleteTowards({ view: editor.view, side: "before" });
+    };
+    const deleteAfter = () => {
+      return _deleteTowards({ view: editor.view, side: "after" });
+    };
     return {
-      Enter: enter, "Shift-Enter": enter, "Mod-Enter": enter,
-      Backspace: deleteBefore, "Mod-Backspace": deleteBefore, "Shift-Backspace": deleteBefore,
-      Delete: deleteAfter, "Mod-Delete": deleteAfter,
-      ...((isMacOS() || isiOS()) ? {
-        "Ctrl-h": deleteBefore, "Alt-Backspace": deleteBefore,
-        "Ctrl-d": deleteAfter, "Ctrl-Alt-Backspace": deleteAfter,
-        "Alt-Delete": deleteAfter, "Alt-d": deleteAfter,
-      } : {}),
+      Enter: enter,
+      "Shift-Enter": enter,
+      "Mod-Enter": enter,
+      Backspace: deleteBefore,
+      "Mod-Backspace": deleteBefore,
+      "Shift-Backspace": deleteBefore,
+      Delete: deleteAfter,
+      "Mod-Delete": deleteAfter,
+      ...(isMacOS() || isiOS()
+        ? {
+            "Ctrl-h": deleteBefore,
+            "Alt-Backspace": deleteBefore,
+            "Ctrl-d": deleteAfter,
+            "Ctrl-Alt-Backspace": deleteAfter,
+            "Alt-Delete": deleteAfter,
+            "Alt-d": deleteAfter,
+          }
+        : {}),
     };
   },
   addProseMirrorPlugins: () => {
@@ -286,7 +328,9 @@ export const BlockGuards = Extension.create({
           handleTextInput: (view) => {
             return isGuardedSelection(view.state);
           },
-          handleDrop: (_view, _event, slice, moved) => !moved && hasLockedBlock(slice.content),
+          handleDrop: (_view, _event, slice, moved) => {
+            return !moved && hasLockedBlock(slice.content);
+          },
           handlePaste: (view, _event, slice) => {
             return _pasteBelow({ view, slice });
           },

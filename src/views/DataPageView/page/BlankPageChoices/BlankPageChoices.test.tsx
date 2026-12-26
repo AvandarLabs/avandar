@@ -11,9 +11,21 @@ import { LinkCard } from "@/views/DataPageView/page/TextToolbar/LinkCard";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 
 it("uses logical inline spacing for starting choices and the link card", () => {
-  const editor = new Editor({ element: document.createElement("div"), extensions: createDataPageNodes() });
+  const editor = new Editor({
+    element: document.createElement("div"),
+    extensions: createDataPageNodes(),
+  });
   const session = { editor } as DataPageEditorSession;
-  const view = render(<I18nProvider i18n={i18n}><MantineProvider><DataPageEditorSessionContext.Provider value={session}><BlankPageChoices /><LinkCard href="https://example.org" onChange={() => {}} /></DataPageEditorSessionContext.Provider></MantineProvider></I18nProvider>);
+  const view = render(
+    <I18nProvider i18n={i18n}>
+      <MantineProvider>
+        <DataPageEditorSessionContext.Provider value={session}>
+          <BlankPageChoices />
+          <LinkCard href="https://example.org" onChange={() => {}} />
+        </DataPageEditorSessionContext.Provider>
+      </MantineProvider>
+    </I18nProvider>,
+  );
   const group = view.getByRole("group");
   expect(group.style.marginInlineStart).toBeTruthy();
   const card = view.getByText("https://example.org").parentElement!;

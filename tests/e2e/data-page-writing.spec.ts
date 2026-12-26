@@ -107,11 +107,28 @@ test.describe("Data page: writing", () => {
     });
   });
 
-  test("renders stored center and end alignment", async ({ page, e2eWorkerDb }) => {
-    await openDevDataPage(page, { e2eWorkerDb, blocks: [
-      { type: "paragraph", id: "00000000-0000-4000-8000-000000000001", align: "center", content: [{ type: "text", text: "Centered" }] },
-      { type: "quote", id: "00000000-0000-4000-8000-000000000002", align: "end", cite: "Nurse", content: [{ type: "text", text: "At end" }] },
-    ] });
+  test("renders stored center and end alignment", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          type: "paragraph",
+          id: "00000000-0000-4000-8000-000000000001",
+          align: "center",
+          content: [{ type: "text", text: "Centered" }],
+        },
+        {
+          type: "quote",
+          id: "00000000-0000-4000-8000-000000000002",
+          align: "end",
+          cite: "Nurse",
+          content: [{ type: "text", text: "At end" }],
+        },
+      ],
+    });
     const text = page.getByLabel("Page content");
     await expect(text.locator("p")).toHaveCSS("text-align", "center");
     await expect(text.locator("blockquote")).toHaveCSS("text-align", "end");
@@ -124,8 +141,15 @@ test.describe("Data page: writing", () => {
     });
     const text = page.locator("main [contenteditable]");
     const choices = page.getByRole("group");
-    const [choicesBox, textBox] = await Promise.all([choices.boundingBox(), text.boundingBox()]);
-    expect(Math.abs((choicesBox!.x + choicesBox!.width) - (textBox!.x + textBox!.width))).toBeLessThan(16);
+    const [choicesBox, textBox] = await Promise.all([
+      choices.boundingBox(),
+      text.boundingBox(),
+    ]);
+    expect(
+      Math.abs(
+        choicesBox!.x + choicesBox!.width - (textBox!.x + textBox!.width),
+      ),
+    ).toBeLessThan(16);
     await expect(page.locator("[data-page-title]")).toBeFocused();
     await page.keyboard.type("تقرير المقاطعة");
     await page.keyboard.press("Enter");
@@ -137,11 +161,13 @@ test.describe("Data page: writing", () => {
     await test.step("the grip is at the start of the line", async () => {
       await text.locator("li").hover();
       const grip = page.locator("[data-block-handles] button").last();
-      const [gripBox, textBox] = await Promise.all([
+      const [gripBox, gripTextBox] = await Promise.all([
         grip.boundingBox(),
         text.boundingBox(),
       ]);
-      expect(gripBox!.x).toBeGreaterThan(textBox!.x + textBox!.width - 1);
+      expect(gripBox!.x).toBeGreaterThan(
+        gripTextBox!.x + gripTextBox!.width - 1,
+      );
     });
 
     const { header, blocks } = await devPage.read();
@@ -159,15 +185,15 @@ test.describe("Data page: writing", () => {
       const slash = text.locator(".suggestion");
       const menu = page.getByRole("listbox");
       await expect(menu).toBeVisible();
-      const [slashBox, menuBox, textBox] = await Promise.all([
+      const [slashBox, menuBox, slashTextBox] = await Promise.all([
         slash.boundingBox(),
         menu.boundingBox(),
         text.boundingBox(),
       ]);
       const slashEnd = slashBox!.x + slashBox!.width;
-      expect(Math.abs(slashEnd - (textBox!.x + textBox!.width))).toBeLessThan(
-        16,
-      );
+      expect(
+        Math.abs(slashEnd - (slashTextBox!.x + slashTextBox!.width)),
+      ).toBeLessThan(16);
       expect(Math.abs(slashEnd - (menuBox!.x + menuBox!.width))).toBeLessThan(
         16,
       );

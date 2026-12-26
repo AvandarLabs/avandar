@@ -39,12 +39,15 @@ export function SlashMenuOptions(props: Props): ReactNode {
       />
     );
   };
-  const groups = items.reduce<Map<InsertItem["group"], InsertItem[]>>((result, item) => {
-    const group = result.get(item.group) ?? [];
-    group.push(item);
-    result.set(item.group, group);
-    return result;
-  }, new Map());
+  const groups = items.reduce<Map<InsertItem["group"], InsertItem[]>>(
+    (result, item) => {
+      const group = result.get(item.group) ?? [];
+      group.push(item);
+      result.set(item.group, group);
+      return result;
+    },
+    new Map(),
+  );
   return (
     <Combobox.Options
       id={listId}

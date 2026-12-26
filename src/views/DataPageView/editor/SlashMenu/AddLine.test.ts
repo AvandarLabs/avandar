@@ -23,7 +23,9 @@ describe("AddLine", () => {
   it("preserves other edits when closing an open line", () => {
     const editor = _editor();
     AddLine.open(editor.view, 0);
-    editor.view.dispatch(editor.state.tr.setDocAttribute("header", { title: "County report" }));
+    editor.view.dispatch(
+      editor.state.tr.setDocAttribute("header", { title: "County report" }),
+    );
     AddLine.close({ view: editor.view });
     expect(editor.state.doc.attrs.header.title).toBe("County report");
     expect(editor.state.doc.textContent).toBe("Hello");
@@ -32,10 +34,13 @@ describe("AddLine", () => {
 
   it("replaces an earlier open line", () => {
     const editor = _editor();
-    editor.commands.setContent({ type: "doc", content: [
-      { type: "paragraph", content: [{ type: "text", text: "First" }] },
-      { type: "paragraph", content: [{ type: "text", text: "Second" }] },
-    ] });
+    editor.commands.setContent({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "First" }] },
+        { type: "paragraph", content: [{ type: "text", text: "Second" }] },
+      ],
+    });
     AddLine.open(editor.view, 0);
     AddLine.open(editor.view, editor.state.doc.content.size - 8);
     expect(editor.state.doc.textContent.match(/\//g)).toHaveLength(1);
@@ -51,7 +56,10 @@ describe("AddLine", () => {
 
   it("marks temporary transactions and restores a reused blank line", () => {
     const editor = _editor();
-    editor.commands.setContent({ type: "doc", content: [{ type: "paragraph" }] });
+    editor.commands.setContent({
+      type: "doc",
+      content: [{ type: "paragraph" }],
+    });
     let temporary = false;
     editor.on("transaction", ({ transaction }) => {
       temporary ||= AddLine.isTemporaryTransaction(transaction);
@@ -86,7 +94,9 @@ describe("AddLine", () => {
 
   it("undoes opening without undoing earlier typing", () => {
     const editor = _editor();
-    editor.view.dispatch(closeHistory(editor.state.tr.insertText("CURRENT", 6)));
+    editor.view.dispatch(
+      closeHistory(editor.state.tr.insertText("CURRENT", 6)),
+    );
     AddLine.open(editor.view, 0);
     undo(editor.state, editor.view.dispatch);
     expect(editor.state.doc.textContent).toBe("HelloCURRENT");

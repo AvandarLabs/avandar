@@ -4,8 +4,8 @@ import { DOMParser as EditorDOMParser } from "@tiptap/pm/model";
 import { describe, expect, it } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
-import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { cleanPastedHtml } from "@/views/DataPageView/editor/cleanPastedHtml/cleanPastedHtml";
+import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 
 const editorParser = EditorDOMParser.fromSchema(
   getSchema(createDataPageNodes()),
@@ -288,45 +288,71 @@ describe("cleanPastedHtml", () => {
     ]);
   });
   it("keeps table captions and separates cell lines", () => {
-    expect(_paste("<table><caption>Cases</caption><tr><td>12<br>34</td><td><p>One</p><p>Two</p></td></tr></table>"))
-      .toEqual([_paragraph(_text("Cases")), _paragraph(_text("12 34\tOne Two"))]);
+    expect(
+      _paste(
+        "<table><caption>Cases</caption><tr><td>12<br>34</td><td><p>One</p><p>Two</p></td></tr></table>",
+      ),
+    ).toEqual([
+      _paragraph(_text("Cases")),
+      _paragraph(_text("12 34\tOne Two")),
+    ]);
   });
 
   it("retains closed slice metadata and rejects untrusted context", () => {
-    expect(cleanPastedHtml('<h2 data-pm-slice="0 0 []">Hello</h2>')).toContain('data-pm-slice="0 0 []"');
-    expect(cleanPastedHtml(`<h2 data-pm-slice='0 0 ["heading",{"level":99}]'>Hello</h2>`)).not.toContain("data-pm-slice");
+    expect(cleanPastedHtml('<h2 data-pm-slice="0 0 []">Hello</h2>')).toContain(
+      'data-pm-slice="0 0 []"',
+    );
+    expect(
+      cleanPastedHtml(
+        `<h2 data-pm-slice='0 0 ["heading",{"level":99}]'>Hello</h2>`,
+      ),
+    ).not.toContain("data-pm-slice");
   });
 
   it("preserves quote and list text without empty blocks", () => {
-    for (const html of [
+    [
       "<blockquote><p>a</p><p>b</p></blockquote>",
       "<blockquote><blockquote><p>a</p></blockquote></blockquote>",
       "<blockquote><ul><li><p>a</p><p>b</p></li></ul></blockquote>",
       "<blockquote><h2>Title</h2></blockquote>",
       "<ul><li><h2>Title</h2><p>text</p></li></ul>",
-    ]) {
+    ].forEach((html) => {
       const blocks = JSON.stringify(_paste(html));
       expect(blocks).not.toContain('"content":[]');
       expect(blocks).toContain(html.includes("Title") ? "Title" : "a");
-    }
+    });
   });
 
   it("pastes a copied whole heading as a separate block with a fresh id", () => {
     const editor = new Editor({
       element: document.createElement("div"),
       extensions: [...createDataPageNodes(), DataPageUpkeep],
-      content: '<h2 data-tile-id="heading">Hello</h2><p data-tile-id="paragraph">world</p>',
+      content:
+        '<h2 data-tile-id="heading">Hello</h2><p data-tile-id="paragraph">world</p>',
       editorProps: { transformPastedHTML: cleanPastedHtml },
     });
     const { doc } = editor.state;
-    const { dom } = editor.view.serializeForClipboard(doc.slice(0, doc.child(0).nodeSize));
+    const { dom } = editor.view.serializeForClipboard(
+      doc.slice(0, doc.child(0).nodeSize),
+    );
     editor.commands.setTextSelection(doc.content.size - 1);
     editor.view.pasteHTML(dom.innerHTML);
     const blocks = DataPageEditorAdapter.fromEditor(editor.getJSON()).blocks;
-    expect(blocks.map(({ type }) => type)).toEqual(["heading", "paragraph", "heading"]);
-    expect(blocks[2]).toMatchObject({ type: "heading", level: 2, content: [_text("Hello")] });
-    expect(blocks[0]?.id).not.toBe(blocks[2]?.id);
+    expect(
+      blocks.map(({ type }) => {
+        return type;
+      }),
+    ).toEqual(["heading", "paragraph", "heading"]);
+    expect(blocks[2]).toMatchObject({
+      type: "heading",
+      level: 2,
+      content: [_text("Hello")],
+    });
+    expect(blocks[0]?.type).toBe("heading");
+    expect(blocks[2]?.type).toBe("heading");
+    if (blocks[0]?.type === "heading" && blocks[2]?.type === "heading") {
+      expect(blocks[0].id).not.toBe(blocks[2].id);
+    }
     editor.destroy();
   });
-
 });

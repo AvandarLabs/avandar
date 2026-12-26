@@ -48,31 +48,53 @@ describe("TextKind", () => {
   });
 });
 
-it.each(["heading1", "quote", "text"] as const)("converts selected list items to %s and undoes", (kind) => {
-  const editor = _open("<p>before</p><ul><li><p>one</p></li><li><p>two</p></li></ul>");
-  const before = editor.getJSON();
-  expect(() => changeTextKind(editor, kind)).not.toThrow();
-  expect(editor.state.doc.textContent).toBe("beforeonetwo");
-  expect(editor.state.doc.children.every((node) => node.type.name !== "bulletList")).toBe(true);
-  editor.commands.undo();
-  expect(editor.getJSON()).toEqual(before);
-});
+it.each(["heading1", "quote", "text"] as const)(
+  "converts selected list items to %s and undoes",
+  (kind) => {
+    const editor = _open(
+      "<p>before</p><ul><li><p>one</p></li><li><p>two</p></li></ul>",
+    );
+    const before = editor.getJSON();
+    expect(() => {
+      return changeTextKind(editor, kind);
+    }).not.toThrow();
+    expect(editor.state.doc.textContent).toBe("beforeonetwo");
+    expect(
+      editor.state.doc.children.every((node) => {
+        return node.type.name !== "bulletList";
+      }),
+    ).toBe(true);
+    editor.commands.undo();
+    expect(editor.getJSON()).toEqual(before);
+  },
+);
 
 it("skips incompatible kinds within a list item", () => {
   const editor = _open("<ul><li><p>one</p></li></ul>");
-  expect(() => TextKind.set(editor.state.tr, "heading1")).not.toThrow();
+  expect(() => {
+    return TextKind.set(editor.state.tr, "heading1");
+  }).not.toThrow();
 });
 
-it.each(["heading1", "quote", "text"] as const)("converts a nested list line to %s without losing siblings", (kind) => {
-  const editor = _open("<ul><li><p>one</p><ul><li><p>nested</p><ul><li><p>deep</p></li></ul></li><li><p>sibling</p></li></ul></li><li><p>last</p></li></ul>");
-  let position = 0;
-  editor.state.doc.descendants((node, pos) => {
-    if (node.isText && node.text === "deep") position = pos;
-  });
-  editor.commands.setTextSelection(position + 1);
-  const before = editor.getJSON();
-  expect(() => changeTextKind(editor, kind)).not.toThrow();
-  expect(editor.state.doc.textContent).toBe("onenesteddeepsiblinglast");
-  editor.commands.undo();
-  expect(editor.getJSON()).toEqual(before);
-});
+it.each(["heading1", "quote", "text"] as const)(
+  "converts a nested list line to %s without losing siblings",
+  (kind) => {
+    const editor = _open(
+      "<ul><li><p>one</p><ul><li><p>nested</p><ul><li><p>deep</p></li></ul></li><li><p>sibling</p></li></ul></li><li><p>last</p></li></ul>",
+    );
+    let position = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === "deep") {
+        position = pos;
+      }
+    });
+    editor.commands.setTextSelection(position + 1);
+    const before = editor.getJSON();
+    expect(() => {
+      return changeTextKind(editor, kind);
+    }).not.toThrow();
+    expect(editor.state.doc.textContent).toBe("onenesteddeepsiblinglast");
+    editor.commands.undo();
+    expect(editor.getJSON()).toEqual(before);
+  },
+);

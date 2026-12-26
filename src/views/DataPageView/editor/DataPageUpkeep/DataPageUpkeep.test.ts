@@ -16,11 +16,17 @@ import { insertDataPageBlock } from "@/views/DataPageView/editor/insertDataPageB
 import type { Chooser } from "$/models/DataPage/DataPageDocument/fixtures/createChooser";
 import type { Json } from "$/types/database.types";
 
-function _replaceDataPage(editor: Editor, document: DataPageDocument.T): void {
+function _replaceDataPage(options: {
+  editor: Editor;
+  document: DataPageDocument.T;
+}): void {
+  const { editor, document } = options;
   const { tr, schema, doc } = editor.state;
   const page = schema.nodeFromJSON(DataPageEditorAdapter.toEditor(document));
   tr.replaceWith(0, doc.content.size, page.content);
-  Object.entries(page.attrs).forEach(([name, value]) => { tr.setDocAttribute(name, value); });
+  Object.entries(page.attrs).forEach(([name, value]) => {
+    tr.setDocAttribute(name, value);
+  });
   tr.setSelection(Selection.atStart(tr.doc));
   editor.view.dispatch(closeHistory(tr));
   editor.view.dispatch(closeHistory(editor.state.tr));
@@ -334,7 +340,7 @@ describe("DataPageUpkeep", () => {
   it("puts another page in place of the open one in one undo step", () => {
     const editor = _open(DataPageDocument.makeEmpty());
     const before = _save(editor);
-    _replaceDataPage(editor, makeFullDataPage());
+    _replaceDataPage({ editor, document: makeFullDataPage() });
     expect(_save(editor).header).toEqual(makeFullDataPage().header);
 
     editor.commands.undo();
@@ -371,7 +377,7 @@ describe("DataPageUpkeep", () => {
 
   it("undoes typing after replacement separately", () => {
     const editor = _open(DataPageDocument.makeEmpty());
-    _replaceDataPage(editor, makeFullDataPage());
+    _replaceDataPage({ editor, document: makeFullDataPage() });
     const replacement = _save(editor);
     editor.view.dispatch(editor.state.tr.insertText("typed"));
     editor.commands.undo();

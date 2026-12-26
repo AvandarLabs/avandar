@@ -9,12 +9,23 @@ import { PageHeader } from "@/views/DataPageView/page/PageHeader/PageHeader";
 import type { Editor } from "@tiptap/react";
 import type { KeyboardEvent, ReactNode } from "react";
 
-function _isIndependentField(options: { target: EventTarget | null; editorDom: HTMLElement }): boolean {
+function _isIndependentField(options: {
+  target: EventTarget | null;
+  editorDom: HTMLElement;
+}): boolean {
   const { target, editorDom } = options;
-  if (!(target instanceof HTMLElement) || target.matches("[data-page-title]")) return false;
-  if (target.matches("input, textarea")) return true;
+  if (!(target instanceof HTMLElement) || target.matches("[data-page-title]")) {
+    return false;
+  }
+  if (target.matches("input, textarea")) {
+    return true;
+  }
   const editable = target.closest("[contenteditable]");
-  return editable !== null && editable.getAttribute("contenteditable") !== "false" && editable !== editorDom;
+  return (
+    editable !== null &&
+    editable.getAttribute("contenteditable") !== "false" &&
+    editable !== editorDom
+  );
 }
 
 /**
@@ -29,7 +40,11 @@ function _onUndoKeys(options: { editor: Editor; event: KeyboardEvent }): void {
   const isUndo = isMod && !shiftKey && key.toLowerCase() === "z";
   const isRedo =
     isMod && ((shiftKey && key.toLowerCase() === "z") || key === "y");
-  if (event.defaultPrevented || _isIndependentField({ target, editorDom: editor.view.dom }) || !(isUndo || isRedo)) {
+  if (
+    event.defaultPrevented ||
+    _isIndependentField({ target, editorDom: editor.view.dom }) ||
+    !(isUndo || isRedo)
+  ) {
     return;
   }
   event.preventDefault();

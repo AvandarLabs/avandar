@@ -37,7 +37,8 @@ function _joinLists(options: {
 }
 
 /** Makes a list item of every selected line. */
-function _wrapLines(tr: Transaction, name: ListName): void {
+function _wrapLines(options: { tr: Transaction; name: ListName }): void {
+  const { tr, name } = options;
   const { nodes } = tr.doc.type.schema;
   const { from, to } = tr.selection;
   tr.setBlockType(from, to, nodes.paragraph!, ({ attrs }) => {
@@ -75,12 +76,19 @@ export function toggleDataPageList(name: ListName): Command {
     }
     const { $from, $to } = tr.selection;
     const range = $from.blockRange($to);
-    const isInOneList = lists.size === 1 && !lists.has(undefined) && range !== null && range.depth > 0 && ["listItem", "bulletList", "orderedList"].includes(range.parent.type.name);
+    const isInOneList =
+      lists.size === 1 &&
+      !lists.has(undefined) &&
+      range !== null &&
+      range.depth > 0 &&
+      ["listItem", "bulletList", "orderedList"].includes(
+        range.parent.type.name,
+      );
     if (isInOneList) {
       return commands.toggleList(name, "listItem");
     }
     leaveLists(tr);
-    _wrapLines(tr, name);
+    _wrapLines({ tr, name });
     return true;
   };
 }

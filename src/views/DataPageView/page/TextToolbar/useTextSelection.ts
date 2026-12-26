@@ -20,20 +20,29 @@ export type TextToolbarTarget =
   /** The caret is in a link. */
   | { type: "link"; from: number; to: number; href: string };
 
-function _getAllSelectionRange(doc: ProseMirrorNode): { from: number; to: number } | undefined {
+function _getAllSelectionRange(
+  doc: ProseMirrorNode,
+): { from: number; to: number } | undefined {
   let from: number | undefined;
   let to: number | undefined;
   let hasWords = false;
   let hasProtectedBlock = false;
   doc.descendants((node, pos) => {
-    if (node.type.name === "gadget" || node.type.name === "lockedBlock") hasProtectedBlock = true;
+    if (node.type.name === "gadget" || node.type.name === "lockedBlock") {
+      hasProtectedBlock = true;
+    }
     if (node.isTextblock && !node.type.spec.code) {
       from ??= pos + 1;
       to = pos + 1 + node.content.size;
       hasWords ||= node.textContent.trim() !== "";
     }
   });
-  return !hasProtectedBlock && hasWords && from !== undefined && to !== undefined ? { from, to } : undefined;
+  return !hasProtectedBlock &&
+    hasWords &&
+    from !== undefined &&
+    to !== undefined
+    ? { from, to }
+    : undefined;
 }
 
 function _getTarget(editor: Editor): TextToolbarTarget | undefined {

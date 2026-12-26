@@ -9,7 +9,11 @@ const ADD_LINE_META = "dataPageAddLine";
 type OpenLine = { doc: ProseMirrorNode; id: string | null; isNew: boolean };
 const openLines = new WeakMap<EditorView, OpenLine>();
 
-function _findPosition(doc: ProseMirrorNode, id: string | null): number | undefined {
+function _findPosition(options: {
+  doc: ProseMirrorNode;
+  id: string | null;
+}): number | undefined {
+  const { doc, id } = options;
   if (id === null) {
     return undefined;
   }
@@ -24,8 +28,12 @@ function _findPosition(doc: ProseMirrorNode, id: string | null): number | undefi
   return found;
 }
 
-function _removeLine(tr: Transaction, line: OpenLine): Transaction {
-  const position = _findPosition(tr.doc, line.id);
+function _removeLine(options: {
+  tr: Transaction;
+  line: OpenLine;
+}): Transaction {
+  const { tr, line } = options;
+  const position = _findPosition({ doc: tr.doc, id: line.id });
   if (position !== undefined && tr.doc.nodeAt(position)?.textContent === "/") {
     if (line.isNew) {
       removeDataPageBlock(tr, position);
@@ -43,19 +51,29 @@ export const AddLine = {
     const id: string | null = view.state.doc.nodeAt(position)?.attrs.id ?? null;
     AddLine.close({ view });
     const { tr, doc, schema } = view.state;
-    const blockPosition = _findPosition(doc, id) ?? position;
+    const blockPosition = _findPosition({ doc, id }) ?? position;
     const node = doc.nodeAt(blockPosition);
     if (!node) {
       return;
     }
     const isBlank = node.type.name === "paragraph" && node.content.size === 0;
-    const linePosition = isBlank ? blockPosition : blockPosition + node.nodeSize;
+    const linePosition = isBlank
+      ? blockPosition
+      : blockPosition + node.nodeSize;
     if (!isBlank) {
       tr.insert(linePosition, schema.nodes.paragraph!.create());
     }
     tr.setSelection(Selection.near(tr.doc.resolve(linePosition + 1)));
-    view.dispatch(closeHistory(tr.insertText("/").setMeta(ADD_LINE_META, true)).scrollIntoView());
-    openLines.set(view, { doc: view.state.doc, id: view.state.doc.nodeAt(linePosition)?.attrs.id ?? null, isNew: !isBlank });
+    view.dispatch(
+      closeHistory(
+        tr.insertText("/").setMeta(ADD_LINE_META, true),
+      ).scrollIntoView(),
+    );
+    openLines.set(view, {
+      doc: view.state.doc,
+      id: view.state.doc.nodeAt(linePosition)?.attrs.id ?? null,
+      isNew: !isBlank,
+    });
     view.focus();
   },
   /** Marks the menu line as used before inserting a chosen item. */
@@ -74,18 +92,27 @@ export const AddLine = {
       const isCaretInLine = $from.parent.textContent === "/";
       undo(view.state, (tr) => {
         const caret = tr.mapping.map($from.pos);
-        view.dispatch((isCaretInLine ? tr : tr.setSelection(Selection.near(tr.doc.resolve(caret)))).setMeta(ADD_LINE_META, true));
+        view.dispatch(
+          (isCaretInLine
+            ? tr
+            : tr.setSelection(Selection.near(tr.doc.resolve(caret)))
+          ).setMeta(ADD_LINE_META, true),
+        );
       });
       return;
     }
-    const tr = _removeLine(view.state.tr, line);
+    const tr = _removeLine({ tr: view.state.tr, line });
     if (tr.docChanged) {
       view.dispatch(tr.setMeta(ADD_LINE_META, true));
     }
   },
-  isTemporaryTransaction: (tr: Transaction): boolean => tr.getMeta(ADD_LINE_META) === true,
+  /** Returns whether a transaction only updates the temporary add line. */
+  isTemporaryTransaction: (tr: Transaction): boolean => {
+    return tr.getMeta(ADD_LINE_META) === true;
+  },
+  /** Returns the document with any unused temporary add line removed. */
   getCleanDoc: (view: EditorView): ProseMirrorNode => {
     const line = openLines.get(view);
-    return line ? _removeLine(view.state.tr, line).doc : view.state.doc;
+    return line ? _removeLine({ tr: view.state.tr, line }).doc : view.state.doc;
   },
 };

@@ -4,8 +4,8 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Mapping } from "@tiptap/pm/transform";
 import { uuid } from "$/lib/uuid";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import { splitDataPageBlock } from "@/views/DataPageView/editor/splitDataPageBlock";
 import { limitListDepth } from "@/views/DataPageView/editor/limitListDepth/limitListDepth";
+import { splitDataPageBlock } from "@/views/DataPageView/editor/splitDataPageBlock";
 import { toggleDataPageList } from "@/views/DataPageView/editor/toggleDataPageList/toggleDataPageList";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
@@ -158,7 +158,11 @@ function _repair(options: {
   _dropUsedHints({ tr, oldDoc: oldState.doc, mapping });
   limitListDepth(tr);
   const newNodes = _getNodesWithIds(tr.doc);
-  const nodeAt = new Map(newNodes.map(({ node, position }) => [position, node]));
+  const nodeAt = new Map(
+    newNodes.map(({ node, position }) => {
+      return [position, node];
+    }),
+  );
   const preserved = new Set<number>();
   _getNodesWithIds(oldState.doc).forEach(({ node, position }) => {
     const mapped = mapping.mapResult(position, 1);
@@ -186,7 +190,15 @@ function _repair(options: {
 export const DataPageUpkeep = Extension.create({
   name: "dataPageUpkeep",
   addCommands: () => {
-    return { splitBlock: splitDataPageBlock, toggleBulletList: () => toggleDataPageList("bulletList"), toggleOrderedList: () => toggleDataPageList("orderedList") };
+    return {
+      splitBlock: splitDataPageBlock,
+      toggleBulletList: () => {
+        return toggleDataPageList("bulletList");
+      },
+      toggleOrderedList: () => {
+        return toggleDataPageList("orderedList");
+      },
+    };
   },
   addProseMirrorPlugins() {
     return [

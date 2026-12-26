@@ -1,8 +1,8 @@
-import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { submitSignInForm } from "./auth";
 import { dismissBillingModalIfVisible } from "./dismissBillingModal";
 import { createSupabaseAdminClient } from "./supabaseAdminClient";
 import { LONG_WAIT } from "./timeouts";
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { E2EWorkerDb } from "../fixtures/e2e.fixture";
 import type { Page } from "@playwright/test";
 
@@ -98,7 +98,9 @@ export async function openDevDataPage(
         });
         return localStorage.getItem(storageKey);
       }, key);
-      if (value === null) throw new Error(`No stored data page found for key "${key}"`);
+      if (value === null) {
+        throw new Error(`No stored data page found for key "${key}"`);
+      }
       return JSON.parse(value).document;
     },
   };

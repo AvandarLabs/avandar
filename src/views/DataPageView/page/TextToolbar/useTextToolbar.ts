@@ -20,13 +20,41 @@ export type OpenTextToolbar = {
   onReset: () => void;
 };
 
+function _createOpenToolbar(options: {
+  target: TextToolbarTarget;
+  key: string;
+  view: Choice["view"] | undefined;
+  setChoice: (choice: Choice | undefined) => void;
+}): OpenTextToolbar | undefined {
+  const { target, key, view, setChoice } = options;
+  if (view === "closed") {
+    return undefined;
+  }
+  return {
+    target,
+    isLinkFieldOpen: view === "linkField",
+    onOpenLinkField: () => {
+      setChoice({ key, view: "linkField" });
+    },
+    onClose: () => {
+      setChoice({ key, view: "closed" });
+    },
+    onReset: () => {
+      setChoice(undefined);
+    },
+  };
+}
+
 /**
  * What the text toolbar shows now, or undefined while it is closed. It is open
  * while the page or the toolbar itself has the focus.
  */
 export function useTextToolbar(
   options: Readonly<{ editor: Editor; hasFocus: boolean }>,
-): { toolbar: OpenTextToolbar | undefined; onOpenLinkField: (() => void) | undefined } {
+): {
+  toolbar: OpenTextToolbar | undefined;
+  onOpenLinkField: (() => void) | undefined;
+} {
   const { editor, hasFocus } = options;
   const [choice, setChoice] = useState<Choice>();
   useEffect(() => {
@@ -46,21 +74,18 @@ export function useTextToolbar(
     },
   });
   const key = target ? `${target.type}:${target.from}:${target.to}` : undefined;
-  const onOpenLinkField = key && isPageFocused ? () => {
-    setChoice({ key, view: "linkField" });
-  } : undefined;
+  const onOpenLinkField =
+    key && isPageFocused
+      ? () => {
+          setChoice({ key, view: "linkField" });
+        }
+      : undefined;
   if (!target || !key || !(isPageFocused || hasFocus)) {
     return { toolbar: undefined, onOpenLinkField };
   }
   const view = choice?.key === key ? choice.view : undefined;
   return {
     onOpenLinkField,
-    toolbar: view === "closed" ? undefined : {
-      target,
-      isLinkFieldOpen: view === "linkField",
-      onOpenLinkField: () => { setChoice({ key, view: "linkField" }); },
-      onClose: () => { setChoice({ key, view: "closed" }); },
-      onReset: () => { setChoice(undefined); },
-    },
+    toolbar: _createOpenToolbar({ target, key, view, setChoice }),
   };
 }

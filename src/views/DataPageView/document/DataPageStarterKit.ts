@@ -1,7 +1,7 @@
 import { mergeAttributes, wrappingInputRule } from "@tiptap/core";
 import { StarterKit } from "@tiptap/starter-kit";
-import { canSinkListItemWithinDepth } from "@/views/DataPageView/editor/limitListDepth/limitListDepth";
 import { liftListItemsOneLevel } from "@/views/DataPageView/editor/leaveLists/leaveLists";
+import { canSinkListItemWithinDepth } from "@/views/DataPageView/editor/limitListDepth/limitListDepth";
 import type { AnyExtension, Node } from "@tiptap/core";
 
 /** Where every text block may go: on the page, in a column, in a box. */
@@ -84,13 +84,25 @@ function _limitToPageFormat(extension: AnyExtension): AnyExtension {
     case "orderedList":
       return _limitOrderedList(extension as Node);
     case "listItem":
-      return extension.extend({
+      return (extension as Node).extend({
         content: "paragraph (bulletList | orderedList)*",
         addKeyboardShortcuts() {
           return {
             ...this.parent?.(),
-            Tab: () => !canSinkListItemWithinDepth(this.editor.state) || this.editor.commands.sinkListItem(this.name),
-            "Shift-Tab": () => this.editor.commands.liftListItem(this.name) || this.editor.commands.command(({ tr }) => liftListItemsOneLevel(tr)),
+            Tab: () => {
+              return (
+                !canSinkListItemWithinDepth(this.editor.state) ||
+                this.editor.commands.sinkListItem(this.name)
+              );
+            },
+            "Shift-Tab": () => {
+              return (
+                this.editor.commands.liftListItem(this.name) ||
+                this.editor.commands.command(({ tr }) => {
+                  return liftListItemsOneLevel(tr);
+                })
+              );
+            },
           };
         },
       });

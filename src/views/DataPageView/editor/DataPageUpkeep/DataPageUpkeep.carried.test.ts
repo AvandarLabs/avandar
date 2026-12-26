@@ -62,7 +62,9 @@ describe("DataPageUpkeep carried blocks", () => {
     const editor = _open(page);
     const before = _save(editor);
     const { tr } = editor.state;
-    expect(insertDataPageBlock(tr, { block: row, position: 0 })).toBeUndefined();
+    expect(
+      insertDataPageBlock(tr, { block: row, position: 0 }),
+    ).toBeUndefined();
     editor.view.dispatch(tr);
     expect(_save(editor)).toEqual(before);
   });

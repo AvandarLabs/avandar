@@ -8,7 +8,38 @@ import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEdit
 import type { HandledBlock } from "@/views/DataPageView/page/BlockHandles/useBlockHandles";
 import type { ReactNode } from "react";
 
-type Props = { block: HandledBlock; onFocusChange: (hasFocus: boolean) => void };
+type Props = {
+  block: HandledBlock;
+  onFocusChange: (hasFocus: boolean) => void;
+};
+
+function _HandleButton({
+  label,
+  className,
+  onClick,
+  icon,
+}: {
+  label: string;
+  className?: string;
+  onClick: () => void;
+  icon: ReactNode;
+}): ReactNode {
+  return (
+    <Tooltip label={label}>
+      <ActionIcon
+        variant="subtle"
+        color="neutral"
+        size={24}
+        tabIndex={-1}
+        className={className}
+        aria-label={label}
+        onClick={onClick}
+      >
+        {icon}
+      </ActionIcon>
+    </Tooltip>
+  );
+}
 
 /**
  * The plus and the grip in the margin beside a block. Neither is a tab stop,
@@ -21,41 +52,33 @@ export function BlockHandles({ block, onFocusChange }: Props): ReactNode {
   return (
     <div
       data-block-handles=""
-      onMouseDown={(event) => { event.preventDefault(); }}
-      onFocus={() => { onFocusChange(true); }}
-      onBlur={({ currentTarget, relatedTarget }) => { onFocusChange(currentTarget.contains(relatedTarget)); }}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
+      onFocus={() => {
+        onFocusChange(true);
+      }}
+      onBlur={({ currentTarget, relatedTarget }) => {
+        onFocusChange(currentTarget.contains(relatedTarget));
+      }}
       className={css.handles}
       style={{ top, height: lineHeight }}
     >
-      <Tooltip label={t`Add below`}>
-        <ActionIcon
-          variant="subtle"
-          color="neutral"
-          size={24}
-          tabIndex={-1}
-          className={css.add}
-          aria-label={t`Add below`}
-          onClick={() => {
-            AddLine.open(editor.view, position);
-          }}
-        >
-          <IconPlus size={16} aria-hidden />
-        </ActionIcon>
-      </Tooltip>
-      <Tooltip label={t`Select`}>
-        <ActionIcon
-          variant="subtle"
-          color="neutral"
-          size={24}
-          tabIndex={-1}
-          aria-label={t`Select`}
-          onClick={() => {
-            selectDataPageBlock(editor.view, position);
-          }}
-        >
-          <IconGripVertical size={16} aria-hidden />
-        </ActionIcon>
-      </Tooltip>
+      <_HandleButton
+        label={t`Add below`}
+        className={css.add}
+        onClick={() => {
+          AddLine.open(editor.view, position);
+        }}
+        icon={<IconPlus size={16} aria-hidden />}
+      />
+      <_HandleButton
+        label={t`Select`}
+        onClick={() => {
+          selectDataPageBlock(editor.view, position);
+        }}
+        icon={<IconGripVertical size={16} aria-hidden />}
+      />
     </div>
   );
 }

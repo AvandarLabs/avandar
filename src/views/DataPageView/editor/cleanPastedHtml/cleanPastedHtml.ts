@@ -35,9 +35,20 @@ function _makeLevel4(heading: Element): void {
  * table reads once its grid is gone.
  */
 function _convertTable(table: Element): void {
-  const caption = table.querySelector("caption")?.textContent?.replaceAll(/\s+/g, " ").trim();
-  table.querySelectorAll("br").forEach((br) => { br.replaceWith(" "); });
-  table.querySelectorAll("td :is(p, div, li, h1, h2, h3, h4, blockquote), th :is(p, div, li, h1, h2, h3, h4, blockquote)").forEach((block) => { block.append(" "); });
+  const caption = table
+    .querySelector("caption")
+    ?.textContent?.replaceAll(/\s+/g, " ")
+    .trim();
+  table.querySelectorAll("br").forEach((br) => {
+    br.replaceWith(" ");
+  });
+  table
+    .querySelectorAll(
+      "td :is(p, div, li, h1, h2, h3, h4, blockquote), th :is(p, div, li, h1, h2, h3, h4, blockquote)",
+    )
+    .forEach((block) => {
+      block.append(" ");
+    });
   const lines = [...table.querySelectorAll("tr")].map((row) => {
     const line = table.ownerDocument.createElement("p");
     // Without this, the editor reads a tab as a space.
@@ -59,7 +70,9 @@ function _convertTable(table: Element): void {
 
 function _splitQuote(quote: Element): void {
   quote.querySelectorAll("p").forEach((paragraph) => {
-    if (paragraph.closest("ul, ol")) return;
+    if (paragraph.closest("ul, ol")) {
+      return;
+    }
     const replacement = quote.ownerDocument.createElement("blockquote");
     replacement.append(...paragraph.childNodes);
     paragraph.replaceWith(replacement);
@@ -106,9 +119,14 @@ export function cleanPastedHtml(html: string): string {
   const { body } = new DOMParser().parseFromString(html, "text/html");
   const slices = [...body.querySelectorAll(`[${SLICE_ATTRIBUTE}]`)];
   const hadSlice = slices.length > 0;
-  const isClosedCandidate = slices[0]?.getAttribute(SLICE_ATTRIBUTE) === "0 0 []" &&
-    body.querySelector("[data-page-locked], table, blockquote p, [style*='mso-list']") === null;
-  slices.forEach((element) => { element.removeAttribute(SLICE_ATTRIBUTE); });
+  const isClosedCandidate =
+    slices[0]?.getAttribute(SLICE_ATTRIBUTE) === "0 0 []" &&
+    body.querySelector(
+      "[data-page-locked], table, blockquote p, [style*='mso-list']",
+    ) === null;
+  slices.forEach((element) => {
+    element.removeAttribute(SLICE_ATTRIBUTE);
+  });
   body.querySelectorAll(DROPPED_SELECTOR).forEach((element) => {
     element.remove();
   });
@@ -121,8 +139,14 @@ export function cleanPastedHtml(html: string): string {
   // The innermost table goes first, so its text is in the cell around it.
   [...body.querySelectorAll("table")].reverse().forEach(_convertTable);
   [...body.querySelectorAll("blockquote")].reverse().forEach(_splitQuote);
-  body.querySelectorAll("li > :is(h1, h2, h3, h4, blockquote):first-child").forEach(_makeParagraph);
-  if (isClosedCandidate && body.firstElementChild && body.firstChild === body.firstElementChild) {
+  body
+    .querySelectorAll("li > :is(h1, h2, h3, h4, blockquote):first-child")
+    .forEach(_makeParagraph);
+  if (
+    isClosedCandidate &&
+    body.firstElementChild &&
+    body.firstChild === body.firstElementChild
+  ) {
     body.firstElementChild.setAttribute(SLICE_ATTRIBUTE, "0 0 []");
   } else if (hadSlice) {
     const wrapper = body.ownerDocument.createElement("div");

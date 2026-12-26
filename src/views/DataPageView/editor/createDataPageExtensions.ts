@@ -31,7 +31,10 @@ function _getPlaceholder(options: {
 }): string {
   const { editor, node, hasAnchor, pos } = options;
   const { parent } = editor.state.doc.resolve(pos);
-  const hint = parent.type.name === "listItem" && parent.firstChild === node ? parent.attrs.hint : node.attrs.hint;
+  const hint =
+    parent.type.name === "listItem" && parent.firstChild === node
+      ? parent.attrs.hint
+      : node.attrs.hint;
   if (hint) {
     return hint;
   }

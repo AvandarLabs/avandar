@@ -76,6 +76,20 @@ function _getSelectedPosition(editor: Editor): number | undefined {
     : undefined;
 }
 
+function _nextHoveredBlock(options: {
+  current: HoveredBlock | undefined;
+  doc: Editor["state"]["doc"];
+  hoveredPosition: number | undefined;
+}): HoveredBlock | undefined {
+  const { current, doc, hoveredPosition } = options;
+  if (hoveredPosition === undefined) {
+    return undefined;
+  }
+  return current?.doc === doc && current.position === hoveredPosition
+    ? current
+    : { doc, position: hoveredPosition };
+}
+
 /**
  * Tracks which block the pointer is level with, for `BlockHandles`. Without
  * one it is the selected block. An edit clears it until the pointer moves
@@ -99,7 +113,9 @@ export function useBlockHandles(editor: Editor): {
   const position =
     hovered?.doc === state.doc
       ? hovered.position
-      : isFocused || hasHandlesFocus ? _getSelectedPosition(editor) : undefined;
+      : isFocused || hasHandlesFocus
+        ? _getSelectedPosition(editor)
+        : undefined;
   return {
     block:
       position === undefined || editor.isDestroyed
@@ -109,13 +125,11 @@ export function useBlockHandles(editor: Editor): {
       if (buttons === 0 && pointerType === "mouse") {
         const hoveredPosition = _findPositionAt({ view, y: clientY });
         setHovered((current) => {
-          if (hoveredPosition === undefined) {
-            return undefined;
-          }
-          return current?.doc === state.doc &&
-            current.position === hoveredPosition
-            ? current
-            : { doc: state.doc, position: hoveredPosition };
+          return _nextHoveredBlock({
+            current,
+            doc: state.doc,
+            hoveredPosition,
+          });
         });
       }
     },

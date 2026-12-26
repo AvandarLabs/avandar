@@ -37,7 +37,10 @@ function _appendInline(
     inline.type === "text" &&
     JSON.stringify(last.marks) === JSON.stringify(inline.marks)
   ) {
-    inlines[inlines.length - 1] = { ...last, text: `${last.text}${inline.text}` };
+    inlines[inlines.length - 1] = {
+      ...last,
+      text: `${last.text}${inline.text}`,
+    };
   } else {
     inlines.push(inline);
   }

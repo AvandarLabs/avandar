@@ -98,7 +98,13 @@ function _createSlashSearchDecorationPlugin(
     props: {
       handleDOMEvents: {
         blur(view, event) {
-          if (pluginKey.getState(view.state)?.active && !(event.relatedTarget instanceof Element && event.relatedTarget.closest("[data-slash-menu]") !== null)) {
+          if (
+            pluginKey.getState(view.state)?.active &&
+            !(
+              event.relatedTarget instanceof Element &&
+              event.relatedTarget.closest("[data-slash-menu]") !== null
+            )
+          ) {
             exitSuggestion(view, pluginKey);
           }
           return false;
