@@ -35,6 +35,9 @@ function _makeLevel4(heading: Element): void {
  * table reads once its grid is gone.
  */
 function _convertTable(table: Element): void {
+  const caption = table.querySelector("caption")?.textContent?.replaceAll(/\s+/g, " ").trim();
+  table.querySelectorAll("br").forEach((br) => { br.replaceWith(" "); });
+  table.querySelectorAll("td :is(p, div, li, h1, h2, h3, h4, blockquote), th :is(p, div, li, h1, h2, h3, h4, blockquote)").forEach((block) => { block.append(" "); });
   const lines = [...table.querySelectorAll("tr")].map((row) => {
     const line = table.ownerDocument.createElement("p");
     // Without this, the editor reads a tab as a space.
@@ -46,7 +49,30 @@ function _convertTable(table: Element): void {
       .join("\t");
     return line;
   });
+  if (caption) {
+    const line = table.ownerDocument.createElement("p");
+    line.textContent = caption;
+    lines.unshift(line);
+  }
   table.replaceWith(...lines);
+}
+
+function _splitQuote(quote: Element): void {
+  quote.querySelectorAll("p").forEach((paragraph) => {
+    if (paragraph.closest("ul, ol")) return;
+    const replacement = quote.ownerDocument.createElement("blockquote");
+    replacement.append(...paragraph.childNodes);
+    paragraph.replaceWith(replacement);
+  });
+  if (quote.querySelector("blockquote, ul, ol, h1, h2, h3, h4, pre, hr")) {
+    _unwrap(quote);
+  }
+}
+
+function _makeParagraph(block: Element): void {
+  const paragraph = block.ownerDocument.createElement("p");
+  paragraph.append(...block.childNodes);
+  block.replaceWith(paragraph);
 }
 
 function _convertImage(image: Element): void {
@@ -78,12 +104,11 @@ function _isDeadLink(link: Element): boolean {
  */
 export function cleanPastedHtml(html: string): string {
   const { body } = new DOMParser().parseFromString(html, "text/html");
-  const copied = body.querySelector(`[${SLICE_ATTRIBUTE}]`);
-  if (copied) {
-    // The editor notes here how the copied part was cut. The note is wrong
-    // once a locked block is left out, and then pasting fails.
-    copied.removeAttribute(SLICE_ATTRIBUTE);
-  }
+  const slices = [...body.querySelectorAll(`[${SLICE_ATTRIBUTE}]`)];
+  const hadSlice = slices.length > 0;
+  const isClosedCandidate = slices[0]?.getAttribute(SLICE_ATTRIBUTE) === "0 0 []" &&
+    body.querySelector("[data-page-locked], table, blockquote p, [style*='mso-list']") === null;
+  slices.forEach((element) => { element.removeAttribute(SLICE_ATTRIBUTE); });
   body.querySelectorAll(DROPPED_SELECTOR).forEach((element) => {
     element.remove();
   });
@@ -95,5 +120,15 @@ export function cleanPastedHtml(html: string): string {
   body.querySelectorAll("h5, h6").forEach(_makeLevel4);
   // The innermost table goes first, so its text is in the cell around it.
   [...body.querySelectorAll("table")].reverse().forEach(_convertTable);
+  [...body.querySelectorAll("blockquote")].reverse().forEach(_splitQuote);
+  body.querySelectorAll("li > :is(h1, h2, h3, h4, blockquote):first-child").forEach(_makeParagraph);
+  if (isClosedCandidate && body.firstElementChild && body.firstChild === body.firstElementChild) {
+    body.firstElementChild.setAttribute(SLICE_ATTRIBUTE, "0 0 []");
+  } else if (hadSlice) {
+    const wrapper = body.ownerDocument.createElement("div");
+    wrapper.style.whiteSpace = "pre-wrap";
+    wrapper.append(...body.childNodes);
+    body.append(wrapper);
+  }
   return body.innerHTML;
 }
