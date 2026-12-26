@@ -152,40 +152,62 @@ type SavePreparedDashboardOptions = {
   sequence: number;
   saveDashboard: DashboardUpdateMutationResult[0];
   notifySaveFailure: (error: unknown) => void;
+  latestSequenceByDashboard: Map<Dashboard.Id, number>;
+  saveTailByDashboard: Map<Dashboard.Id, Promise<void>>;
 };
 
-function _prepareAndSaveDashboard({
-  savedData,
-  dashboardId,
-  dashboardTitle,
-  workspaceId,
-  queryClient,
-  pendingSavesRef,
-  editorSnapshot,
-  sequence,
-  saveDashboard,
-  notifySaveFailure,
-}: Readonly<SavePreparedDashboardOptions>): void {
-  void DashboardColumnBindingPreparation.prepareDocument({
-    data: savedData,
-    auth: { auth: "workspace", workspaceId },
-    queryClient,
-  })
-    .then((preparedData) => {
-      const variables = {
-        id: dashboardId,
-        data: {
-          name: getDashboardTitleFromPuckData(savedData) ?? dashboardTitle,
-          config: preparedData as Dashboard.T["config"],
-        },
-      };
-      pendingSavesRef.current.set(variables, {
-        editorData: editorSnapshot,
-        sequence,
-      });
-      return saveDashboard(variables);
-    })
-    .catch(notifySaveFailure);
+async function _prepareAndSaveDashboard(
+  options: Readonly<SavePreparedDashboardOptions>,
+): Promise<void> {
+  const { dashboardId, sequence, latestSequenceByDashboard, saveTailByDashboard } = options;
+  const tail = saveTailByDashboard.get(dashboardId);
+  if (tail) {
+    await tail;
+  }
+  if (latestSequenceByDashboard.get(dashboardId) !== sequence) {
+    return;
+  }
+  let preparedData: Awaited<ReturnType<typeof DashboardColumnBindingPreparation.prepareDocument>>;
+  try {
+    preparedData = await DashboardColumnBindingPreparation.prepareDocument({
+      data: options.savedData,
+      auth: { auth: "workspace", workspaceId: options.workspaceId },
+      queryClient: options.queryClient,
+    });
+  } catch (error: unknown) {
+    options.notifySaveFailure(error);
+    return;
+  }
+  if (latestSequenceByDashboard.get(dashboardId) !== sequence) {
+    return;
+  }
+  const variables = {
+    id: dashboardId,
+    data: {
+      name: getDashboardTitleFromPuckData(options.savedData) ?? options.dashboardTitle,
+      config: preparedData as Dashboard.T["config"],
+    },
+  };
+  options.pendingSavesRef.current.set(variables, {
+    editorData: options.editorSnapshot,
+    sequence,
+  });
+  const mutation = (async () => {
+    try {
+      if (options.saveDashboard.async) {
+        await options.saveDashboard.async(variables);
+      } else {
+        await options.saveDashboard(variables);
+      }
+    } catch {
+      // Mutation errors are handled by the mutation hook.
+    }
+  })();
+  saveTailByDashboard.set(dashboardId, mutation);
+  await mutation;
+  if (saveTailByDashboard.get(dashboardId) === mutation) {
+    saveTailByDashboard.delete(dashboardId);
+  }
 }
 
 function useNotifySaveFailure(): (error: unknown) => void {
@@ -208,6 +230,8 @@ function useSaveDashboard(
   const workspaceId = options.dashboard.workspaceId;
   const pendingSavesRef = useRef(new WeakMap<object, PendingSaveSnapshot>());
   const nextSaveSequenceRef = useRef(0);
+  const latestSequenceByDashboardRef = useRef(new Map<Dashboard.Id, number>());
+  const saveTailByDashboardRef = useRef(new Map<Dashboard.Id, Promise<void>>());
   const appliedSaveSequenceRef = useRef(0);
   const [saveDashboard] = useDashboardSaveMutation({
     dashboard: options.dashboard,
@@ -224,7 +248,9 @@ function useSaveDashboard(
   const { dashboardTitle, editorData } = options;
   return useCallback(
     (savedData: AvaPageData): void => {
-      _prepareAndSaveDashboard({
+      const sequence = ++nextSaveSequenceRef.current;
+      latestSequenceByDashboardRef.current.set(dashboardId, sequence);
+      void _prepareAndSaveDashboard({
         savedData,
         dashboardId,
         dashboardTitle,
@@ -232,7 +258,9 @@ function useSaveDashboard(
         queryClient,
         pendingSavesRef,
         editorSnapshot: editorData,
-        sequence: ++nextSaveSequenceRef.current,
+        sequence,
+        latestSequenceByDashboard: latestSequenceByDashboardRef.current,
+        saveTailByDashboard: saveTailByDashboardRef.current,
         saveDashboard,
         notifySaveFailure,
       });
