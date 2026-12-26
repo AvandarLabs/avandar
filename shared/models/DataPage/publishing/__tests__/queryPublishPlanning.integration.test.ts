@@ -57,6 +57,77 @@ function _planQuery(
 }
 
 describe("query dependencies in publishing", () => {
+  it.each([
+    `SELECT COUNT(*) AS n, n * 2 AS doubled FROM "d"`,
+    `SELECT COUNT(*) AS total, ROUND(total / 7.0, 1) AS per_day FROM "d"`,
+    `WITH t AS (SELECT COUNT(*) AS n, n + 1 AS m FROM "d") SELECT n, m FROM t`,
+  ])("publishes every column for a count with lateral aliases: %s", (sqlQuery) => {
+    const plan = _planQuery({
+      sqlQuery,
+      availableColumns: ["county", "notes"],
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toBe("all");
+    expect(plan.warnings).toEqual([EVERY_COLUMN]);
+  });
+
+  it.each([
+    { availableColumns: ["county", "n", "notes"], columns: ["county", "n"] },
+    { availableColumns: ["county", "notes"], columns: ["county"] },
+  ])("prefers a physical lateral-alias name when available: $availableColumns", ({ availableColumns, columns }) => {
+    const plan = _planQuery({
+      sqlQuery: `SELECT county AS n, n * 2 AS doubled FROM "d"`,
+      availableColumns,
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toEqual(columns);
+    expect(plan.warnings).toEqual([]);
+  });
+
+  it.each([
+    {
+      name: "a scalar lookup",
+      sqlQuery: `WITH r AS (SELECT region_name AS name, SUM(pop) AS n FROM "b" GROUP BY 1) SELECT county, (SELECT n FROM r WHERE name = region) AS n FROM "a" ORDER BY n, county`,
+      columns: ["county", "region"],
+    },
+    {
+      name: "an EXISTS predicate",
+      sqlQuery: `WITH r AS (SELECT region_name AS name, SUM(pop) AS n FROM "b" GROUP BY 1) SELECT county, cases FROM "a" WHERE EXISTS (SELECT 1 FROM r WHERE name = region AND n > 10) ORDER BY county`,
+      columns: ["county", "region", "cases"],
+    },
+  ])("publishes the outer region read by $name", ({ sqlQuery, columns }) => {
+    const plan = _planQuery({
+      sqlQuery,
+      availableColumns: ["county", "region", "cases", "notes"],
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toEqual(columns);
+    expect(plan.warnings).toEqual([]);
+  });
+
+  it("names the correlated outer region outside a custom selection", () => {
+    const plan = _planQuery({
+      sqlQuery: `WITH r AS (SELECT region_name AS name, SUM(pop) AS n FROM "b" GROUP BY 1) SELECT county, (SELECT n FROM r WHERE name = region) AS n FROM "a" ORDER BY n, county`,
+      availableColumns: ["county", "region", "cases", "notes"],
+      slice: { mode: "custom", columns: ["county"], rowFilters: [] },
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.warnings).toEqual([
+      {
+        kind: "held_back_columns",
+        datasetId: DATASET_ID,
+        datasetName: "Cases",
+        blockId: "chart-1",
+        chartName: "Total cases",
+        columnNames: ["region"],
+      },
+    ]);
+  });
+
   describe.each([
     {
       clause: "WHERE",

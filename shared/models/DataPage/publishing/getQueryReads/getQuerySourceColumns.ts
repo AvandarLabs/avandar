@@ -125,25 +125,28 @@ function _recordColumnRef({
   collector,
 }: Readonly<RecordColumnRefOptions>): void {
   const table = getIdentifierName(node["table"]);
+  const foldedName = foldSqlIdentifier(name);
   const isDerived =
     table !== undefined
       ? scope.derivedTables.has(foldSqlIdentifier(table))
-      : (!scope.hasBaseTable && scope.derivedTables.size > 0) ||
-        Array.from(scope.derivedTables.values()).some((names) => {
+      : Array.from(scope.derivedTables.values()).some((names) => {
           return names.some((derivedName) => {
-            return foldSqlIdentifier(derivedName) === foldSqlIdentifier(name);
+            return foldSqlIdentifier(derivedName) === foldedName;
           });
         });
+  if (isDerived) {
+    return;
+  }
   const isAlias =
     table === undefined &&
     aliasPrecedence !== "none" &&
-    scope.aliases.has(foldSqlIdentifier(name));
-  if (!isDerived) {
-    if (!isAlias) {
-      collector.columns.add(name);
-    } else if (aliasPrecedence === "source") {
-      collector.sourcePreferredColumns.add(name);
-    }
+    scope.aliases.has(foldedName);
+  const mayBeOuterColumn =
+    table === undefined && !scope.hasBaseTable && scope.derivedTables.size > 0;
+  if (isAlias ? aliasPrecedence === "source" : mayBeOuterColumn) {
+    collector.sourcePreferredColumns.add(name);
+  } else if (!isAlias) {
+    collector.columns.add(name);
   }
 }
 
@@ -205,6 +208,18 @@ function _visitSelectClause({
           collector,
         });
       }
+    });
+  } else if (key === "columns" && Array.isArray(value)) {
+    value.forEach((column, index) => {
+      _visitSourceNode({
+        node: column,
+        scope: {
+          ...selectScope,
+          aliases: _collectSelectAliases(value.slice(0, index)),
+        },
+        aliasPrecedence: "source",
+        collector,
+      });
     });
   } else if (key !== "with") {
     _visitSourceNode({
