@@ -15,9 +15,10 @@ import { pushdownStage } from "./pushdownStage";
 import type { Input } from "../PredicatePushdownBoundary.schema";
 
 type CameraKey = { at: number; x: number; y: number; zoom: number };
+type Anchor = { x: number; y: number; width: number; height: number };
 type Beat = {
   duration: number;
-  token?: { anchor: { x: number; y: number; width: number; height: number } };
+  token?: { anchor: Anchor };
   content: {
     request?: { preset: string; input: Input };
     camera: CameraKey[];
@@ -44,16 +45,38 @@ const FILMS = [
 const THEMES = ["classic", "avandar", "figtree-studio", "inter-studio"];
 const STAGE = { width: 1600, height: 840 };
 const GRAPHIC = { width: 960, height: 600 };
+/** Room between the button and what stands next to it, in stage pixels. */
+const LEAST_GAP = 6;
+/** The height of an evidence line, as a multiple of its type size. */
+const EVIDENCE_LINE_HEIGHT = 1.5;
+
+/** All beats of a film. */
+function _getBeats(film: string): Beat[] {
+  const file = readFileSync(`storyboards/explainers/${film}.json`, "utf8");
+  return JSON.parse(file).shots[0].props.beats;
+}
 
 /** The beat of a film that shows the preset. */
 function _getBeat(film: string): Beat {
-  const file = readFileSync(`storyboards/explainers/${film}.json`, "utf8");
-  const beats: Beat[] = JSON.parse(file).shots[0].props.beats;
-  const beat = beats.find(({ content }) => {
+  const beat = _getBeats(film).find(({ content }) => {
     return content.request?.preset === "predicate-pushdown-boundary";
   });
   assert.ok(beat, film);
   return beat;
+}
+
+/** The upper edge of the evidence line, which is painted over the button. */
+function _getEvidenceTop(themeName: string): number {
+  const { semantic, components } = getTheme(themeName);
+  const { bottom } = semantic.layout.stage.evidenceRow;
+  const { y } = components.EvidenceChip.padding;
+  assert.ok(bottom !== undefined && y !== undefined);
+  const line = EVIDENCE_LINE_HEIGHT * semantic.text.stage.evidence.fontSize;
+  return STAGE.height - bottom - 2 * y - line;
+}
+
+function _makeBox({ x, y, width, height }: Readonly<Anchor>): Box {
+  return { left: x, top: y, right: x + width, bottom: y + height };
 }
 
 /** One frame of a beat, with the camera where the film has it. */
@@ -103,12 +126,30 @@ function _getShot({
   };
 }
 
-FILMS.forEach(({ film, closeUps }) => {
+FILMS.forEach(({ film }) => {
+  test(`the shared button stands whole above the evidence line: ${film}`, () => {
+    const anchors = _getBeats(film).flatMap(({ token }) => {
+      return token ? [token.anchor] : [];
+    });
+    assert.ok(anchors.length > 0, film);
+    THEMES.forEach((themeName) => {
+      const lowest = _getEvidenceTop(themeName) - LEAST_GAP;
+      anchors.map(_makeBox).forEach(({ bottom }) => {
+        assert.ok(bottom <= lowest, `${themeName}: ${bottom} > ${lowest}`);
+      });
+    });
+  });
+
   test(`the shared button covers no word of the graphic: ${film}`, () => {
     const beat = _getBeat(film);
     assert.ok(beat.token);
-    const { x, y, width, height } = beat.token.anchor;
-    const button = { left: x, top: y, right: x + width, bottom: y + height };
+    const { left, top, right, bottom } = _makeBox(beat.token.anchor);
+    const button = {
+      left: left - LEAST_GAP,
+      top: top - LEAST_GAP,
+      right: right + LEAST_GAP,
+      bottom: bottom + LEAST_GAP,
+    };
     THEMES.forEach((themeName) => {
       for (let frame = 24; frame < beat.duration; frame += 3) {
         const shot = _getShot({ film, beat, frame, themeName });
@@ -119,7 +160,9 @@ FILMS.forEach(({ film, closeUps }) => {
       }
     });
   });
+});
 
+FILMS.forEach(({ film, closeUps }) => {
   test(`the docked condition is clear of the edge of the view: ${film}`, () => {
     const beat = _getBeat(film);
     const holds = beat.content.camera.filter((key, index, keys) => {
@@ -140,9 +183,13 @@ FILMS.forEach(({ film, closeUps }) => {
           }),
         );
         assert.ok(badge);
-        const { left, right } = shot.toStage(badge);
-        assert.ok(left >= shot.view.left + 6, `${shot.where} ${left}`);
-        assert.ok(right <= shot.view.right - 6, `${shot.where} ${right}`);
+        const { left, top, right } = shot.toStage(badge);
+        assert.ok(top >= shot.view.top + LEAST_GAP, `${shot.where} ${top}`);
+        assert.ok(left >= shot.view.left + LEAST_GAP, `${shot.where} ${left}`);
+        assert.ok(
+          right <= shot.view.right - LEAST_GAP,
+          `${shot.where} ${right}`,
+        );
       });
     });
   });
