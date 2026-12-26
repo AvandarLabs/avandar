@@ -23,6 +23,46 @@ const DATASET: PublishSliceDataset = {
 };
 
 describe("ColumnPicker", () => {
+  it("selects non-ASCII column spellings independently", () => {
+    const onChange = vi.fn();
+    render(
+      <CustomSliceEditor
+        dataset={{
+          ...DATASET,
+          columns: ["État", "état"].map((name) => {
+            return createPartialDoubleForTest<DatasetColumn.T>({
+              id: name,
+              datasetId: DATASET_ID,
+              name,
+              dataType: "varchar",
+            });
+          }),
+          queriedColumns: [],
+        }}
+        slice={{ mode: "custom", columns: ["État"], rowFilters: [] }}
+        onChange={onChange}
+      />,
+    );
+
+    const uppercase = screen.getByRole("checkbox", { name: /^État /u });
+    const lowercase = screen.getByRole("checkbox", { name: /^état /u });
+    expect(uppercase).toBeChecked();
+    expect(lowercase).not.toBeChecked();
+    fireEvent.click(uppercase);
+    expect(onChange).toHaveBeenLastCalledWith({
+      mode: "custom",
+      columns: [],
+      rowFilters: [],
+    });
+    expect(lowercase).not.toBeChecked();
+    fireEvent.click(lowercase);
+    expect(onChange).toHaveBeenLastCalledWith({
+      mode: "custom",
+      columns: ["État", "état"],
+      rowFilters: [],
+    });
+  });
+
   it("lists a selected column that the dataset no longer has and lets the author untick it", () => {
     const onChange = vi.fn();
     render(

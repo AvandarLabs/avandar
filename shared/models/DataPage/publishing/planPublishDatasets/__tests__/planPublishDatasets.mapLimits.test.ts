@@ -12,6 +12,25 @@ import {
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 
 describe("planPublishDatasets, maps", () => {
+  it("requires the map's exact non-ASCII column spelling to be chosen", () => {
+    const plan = makeDatasetPlan({
+      slice: makeCustomSlice({ columns: ["État"] }),
+      datasets: [{ ...CASES, availableColumns: ["État", "état"] }],
+      charts: [],
+      maps: [makePublishMap({ columnNames: ["état"] })],
+    });
+
+    expect(plan.blockers).toEqual([
+      {
+        kind: "map_shows_held_back_data",
+        reason: "columns",
+        columnNames: ["état"],
+        mapName: "Clinics map",
+        ...CASES_REF,
+      },
+    ]);
+  });
+
   it("publishing stops when a map reads a dataset with a row filter", () => {
     expect(
       makeDatasetPlan({

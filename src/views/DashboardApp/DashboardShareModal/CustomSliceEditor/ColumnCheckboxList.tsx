@@ -1,3 +1,4 @@
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { ScrollArea, Stack } from "@mantine/core";
 import { ColumnCheckbox } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckbox";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
@@ -40,7 +41,7 @@ export function ColumnCheckboxList(props: Readonly<Props>): ReactNode {
           );
         })}
         {dataset.columns.map((column) => {
-          const normalizedName = column.name.toLowerCase();
+          const normalizedName = foldSqlIdentifier(column.name);
           return (
             <ColumnCheckbox
               key={column.id}

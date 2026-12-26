@@ -1,3 +1,4 @@
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
 import { match } from "ts-pattern";
 import type {
   PublishBlocker,
@@ -25,7 +26,7 @@ export function findColumn({
       return name === columnName;
     }) ??
     availableColumns.find((name) => {
-      return name.toLowerCase() === columnName.toLowerCase();
+      return foldSqlIdentifier(name) === foldSqlIdentifier(columnName);
     })
   );
 }

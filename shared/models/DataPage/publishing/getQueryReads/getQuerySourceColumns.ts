@@ -1,3 +1,4 @@
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
 import { isPlainObject, isString, traverse } from "@avandar/utils";
 
 type SourceScope = {
@@ -85,9 +86,9 @@ function _collectFromRelations({
         ? _getResultNames(expression["ast"])
         : table === undefined
           ? undefined
-          : ctes.get(table.toLowerCase());
+          : ctes.get(foldSqlIdentifier(table));
     if (derivedColumns !== undefined && name !== undefined) {
-      derivedTables.set(name.toLowerCase(), derivedColumns);
+      derivedTables.set(foldSqlIdentifier(name), derivedColumns);
     } else if (table !== undefined) {
       hasBaseTable = true;
     }
@@ -102,7 +103,7 @@ function _collectSelectAliases(columns: unknown): Set<string> {
   }
   columns.forEach((column) => {
     if (isPlainObject(column) && isString(column["as"])) {
-      aliases.add(column["as"].toLowerCase());
+      aliases.add(foldSqlIdentifier(column["as"]));
     }
   });
   return aliases;
@@ -126,17 +127,17 @@ function _recordColumnRef({
   const table = getIdentifierName(node["table"]);
   const isDerived =
     table !== undefined
-      ? scope.derivedTables.has(table.toLowerCase())
+      ? scope.derivedTables.has(foldSqlIdentifier(table))
       : (!scope.hasBaseTable && scope.derivedTables.size > 0) ||
         Array.from(scope.derivedTables.values()).some((names) => {
           return names.some((derivedName) => {
-            return derivedName.toLowerCase() === name.toLowerCase();
+            return foldSqlIdentifier(derivedName) === foldSqlIdentifier(name);
           });
         });
   const isAlias =
     table === undefined &&
     aliasPrecedence !== "none" &&
-    scope.aliases.has(name.toLowerCase());
+    scope.aliases.has(foldSqlIdentifier(name));
   if (!isDerived) {
     if (!isAlias) {
       collector.columns.add(name);
@@ -171,7 +172,7 @@ function _collectSelectCtes({
     const name = getIdentifierName(cte["name"]);
     if (name !== undefined) {
       ctes.set(
-        name.toLowerCase(),
+        foldSqlIdentifier(name),
         Array.isArray(cte["columns"])
           ? getColumnRefNames(cte["columns"])
           : _getResultNames(cte["stmt"]),

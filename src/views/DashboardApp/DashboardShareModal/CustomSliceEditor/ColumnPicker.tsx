@@ -1,3 +1,4 @@
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { prop } from "@avandar/utils";
 import { Stack } from "@mantine/core";
 import { ColumnCheckboxList } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckboxList";
@@ -23,12 +24,12 @@ function _getMissingColumns({
 }>): Array<[string, string]> {
   const availableColumnNames = new Set(
     dataset.columns.map(({ name }) => {
-      return name.toLowerCase();
+      return foldSqlIdentifier(name);
     }),
   );
   return Array.from(
     sliceColumns.reduce((missing, name) => {
-      const normalizedName = name.toLowerCase();
+      const normalizedName = foldSqlIdentifier(name);
       if (
         !availableColumnNames.has(normalizedName) &&
         !missing.has(normalizedName)

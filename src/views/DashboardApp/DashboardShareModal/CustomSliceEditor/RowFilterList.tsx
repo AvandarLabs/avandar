@@ -1,3 +1,4 @@
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { propEq } from "@avandar/utils";
 import { Stack } from "@mantine/core";
 import { PublishSliceRowFilter } from "@/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilter";
@@ -44,7 +45,12 @@ function _findColumnType({
   filterableColumns: readonly FilterableColumn[];
   columnName: string;
 }): FilterableColumn["type"] {
-  return filterableColumns.find(propEq("name", columnName))?.type ?? "varchar";
+  return (
+    filterableColumns.find(propEq("name", columnName)) ??
+    filterableColumns.find((column) => {
+      return foldSqlIdentifier(column.name) === foldSqlIdentifier(columnName);
+    })
+  )?.type ?? "varchar";
 }
 
 /** Renders the editable list of row filters for a custom published slice. */

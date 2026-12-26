@@ -1,3 +1,4 @@
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { Stack } from "@mantine/core";
 import { ColumnPicker } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPicker";
 import { RowFilterEditor } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/RowFilterEditor";
@@ -27,12 +28,12 @@ export function CustomSliceEditor({
   );
   const selectedColumnNames = new Set(
     slice.columns.map((name) => {
-      return name.toLowerCase();
+      return foldSqlIdentifier(name);
     }),
   );
   const queriedColumnNames = new Set(
     dataset.queriedColumns.map((name) => {
-      return name.toLowerCase();
+      return foldSqlIdentifier(name);
     }),
   );
   const setColumns = (columns: readonly string[]): void => {

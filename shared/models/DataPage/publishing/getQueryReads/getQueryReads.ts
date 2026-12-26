@@ -1,3 +1,4 @@
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
 import { isPlainObject, isString, traverse } from "@avandar/utils";
 import { Parser } from "node-sql-parser";
 import {
@@ -129,7 +130,7 @@ export function getQueryReads(sqlQuery: string): QueryReads {
     const aliases = _getAliases(ast);
     const hasReferencedAlias = [...columns, ...usingColumns].some((name) => {
       return aliases.some((alias) => {
-        return alias.toLowerCase() === name.toLowerCase();
+        return foldSqlIdentifier(alias) === foldSqlIdentifier(name);
       });
     });
     return {

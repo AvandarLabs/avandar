@@ -10,6 +10,45 @@ import {
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 
 describe("planPublishDatasets, columns and rows the author chose", () => {
+  it.each([
+    ["selected", makeCustomSlice({ columns: ["État"] })],
+    [
+      "filtered",
+      makeCustomSlice({
+        columns: ["county"],
+        rowFilters: [makeRowFilter("État")],
+      }),
+    ],
+  ])("requires the exact non-ASCII case of a %s column", (_name, slice) => {
+    const plan = makeDatasetPlan({
+      slice,
+      datasets: [{ ...CASES, availableColumns: ["état", "county"] }],
+    });
+
+    expect(plan.blockers).toEqual([
+      { kind: "missing_columns", ...CASES_REF, columnNames: ["État"] },
+    ]);
+  });
+
+  it("publishes only the chosen non-ASCII spelling", () => {
+    const plan = makeDatasetPlan({
+      slice: makeCustomSlice({ columns: ["État"] }),
+      datasets: [{ ...CASES, availableColumns: ["État", "état"] }],
+      charts: [makePublishChart({ reads: ["état"] })],
+    });
+
+    expect(plan.datasets[0]?.columns).toEqual(["État"]);
+    expect(plan.warnings).toEqual([
+      {
+        kind: "held_back_columns",
+        blockId: "chart-1",
+        chartName: "Cases by county",
+        ...CASES_REF,
+        columnNames: ["état"],
+      },
+    ]);
+  });
+
   it("a chart that reads every column receives only the chosen ones", () => {
     expect(
       makeDatasetPlan({

@@ -1,3 +1,4 @@
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { Trans } from "@lingui/react/macro";
 import { Badge, Checkbox, Group, Text } from "@mantine/core";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
@@ -44,9 +45,9 @@ export function ColumnCheckbox({
       }
       checked={isSelected}
       onChange={(event) => {
-        const normalizedName = columnName.toLowerCase();
+        const normalizedName = foldSqlIdentifier(columnName);
         const otherColumns = selectedColumns.filter((name) => {
-          return name.toLowerCase() !== normalizedName;
+          return foldSqlIdentifier(name) !== normalizedName;
         });
         setColumns(
           event.currentTarget.checked
