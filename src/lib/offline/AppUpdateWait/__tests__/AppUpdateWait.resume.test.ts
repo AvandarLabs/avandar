@@ -110,4 +110,84 @@ describe("AppUpdateWait resumed probes", () => {
     expect(callback).toHaveBeenCalledTimes(1);
     expect(sessionStorage.getItem("ava:app-update-wait")).toBeNull();
   });
+  it("enters stopped after try 30 fails inconclusively and never restarts automatically on reconnect past marker expiry", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 28, lastTriedAtMs: Date.now() }),
+    );
+    const registerCallback = vi.fn();
+    readMainTableMock.mockRejectedValue(new TypeError("offline"));
+
+    AppUpdateWait.runOnceOver(registerCallback);
+    AppUpdateWait.resume();
+    // Advance past try 29 (60s), try 30 (120s), and past the 3-minute marker expiry (301s).
+    await vi.advanceTimersByTimeAsync(301 * SECOND_MS);
+
+    expect(AppUpdateWait.getStatus()).toBe("stopped");
+    expect(registerCallback).not.toHaveBeenCalled();
+    expect(readMainTableMock).toHaveBeenCalledTimes(3);
+
+    readMainTableMock.mockRejectedValue(MAIN_TABLE_IS_MISSING);
+    window.dispatchEvent(new Event("online"));
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+
+    expect(reloadMock).not.toHaveBeenCalled();
+    expect(AppUpdateWait.getStatus()).toBe("stopped");
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(30);
+
+    AppUpdateWait.tryAgain();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(AppUpdateWait.getStatus()).toBe("waiting");
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(1);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("enters stopped immediately when a resumed wait already at count 30 gets an inconclusive probe", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 30, lastTriedAtMs: Date.now() }),
+    );
+    const registerCallback = vi.fn();
+    readMainTableMock.mockRejectedValue(new TypeError("offline"));
+
+    AppUpdateWait.runOnceOver(registerCallback);
+    AppUpdateWait.resume();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(AppUpdateWait.getStatus()).toBe("stopped");
+    expect(registerCallback).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("uses the authoritative in-memory count in reportError after storage expires on a live tab", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 10, lastTriedAtMs: Date.now() }),
+    );
+    readMainTableMock.mockRejectedValue(new TypeError("offline"));
+
+    AppUpdateWait.resume();
+    await vi.advanceTimersByTimeAsync(0);
+    // Simulate marker expiry in storage while the live tab still holds count 10.
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 10, lastTriedAtMs: Date.now() - 4 * MINUTE_MS }),
+    );
+
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    expect(AppUpdateWait.getStatus()).toBe("waiting");
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS);
+    expect(reloadMock).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(55 * SECOND_MS);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(11);
+  });
 });

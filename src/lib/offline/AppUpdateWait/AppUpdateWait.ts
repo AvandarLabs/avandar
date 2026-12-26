@@ -1,9 +1,9 @@
+import { createResumedWaitController } from "@/lib/offline/AppUpdateWait/createResumedWaitController";
 import { isAppReachable } from "@/lib/offline/AppUpdateWait/isAppReachable";
 import { probeMainTable } from "@/lib/offline/AppUpdateWait/probeMainTable";
 import {
   readSavedWait,
   saveTryCount,
-  SAVED_WAIT_KEY,
 } from "@/lib/offline/AppUpdateWait/savedWait";
 import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy";
 import { isAppUpdateWaitEnabled } from "@/lib/offline/isAppUpdateWaitEnabled/isAppUpdateWaitEnabled";
@@ -31,14 +31,16 @@ let manualAttemptRequested = false;
 let probingWork = false;
 let activeTryCount: number | undefined;
 const listeners = new Set<() => void>();
-type ResumeState = "unstarted" | "checking" | "inconclusive" | "confirmed";
-let resumeState: ResumeState = "unstarted";
-let resumeRetryTimer: ReturnType<typeof setTimeout> | undefined;
-let resumeCheckInProgress = false;
-let resumeOnlineListenerAttached = false;
-const runOnceOverCallbacks = new Set<() => void>();
-let runOnceOverTimer: ReturnType<typeof setTimeout> | undefined;
-let runOnceOverWindowElapsed = false;
+
+const resumedWait = createResumedWaitController({
+  getStatus: () => status,
+  getActiveTryCount: () => activeTryCount,
+  setActiveTryCount: (count) => { activeTryCount = count; },
+  onMissingTable: _reportError,
+  onExhausted: () => { _setStatus("stopped"); },
+  tryIntervalMs: TRY_INTERVAL_MS,
+  maxTryCount: MAX_TRY_COUNT,
+});
 
 function _setStatus(nextStatus: AppUpdateWaitStatus): void {
   status = nextStatus;
@@ -168,8 +170,8 @@ function _reportError(error: unknown): void {
   if (status !== "idle" || !isAppUpdatingError(error)) {
     return;
   }
-  _stopResumeTracking();
-  const tryCount = readSavedWait()?.tryCount ?? 0;
+  resumedWait.stop();
+  const tryCount = activeTryCount ?? readSavedWait()?.tryCount ?? 0;
   activeTryCount = tryCount;
   if (tryCount >= MAX_TRY_COUNT) {
     _setStatus("stopped");
@@ -200,104 +202,8 @@ async function _checkForUpdate(): Promise<void> {
   }
 }
 
-function _stopResumeTracking(): void {
-  clearTimeout(resumeRetryTimer);
-  if (resumeOnlineListenerAttached) {
-    window.removeEventListener("online", _onResumeOnline);
-    resumeOnlineListenerAttached = false;
-  }
-  clearTimeout(runOnceOverTimer);
-  runOnceOverCallbacks.clear();
-}
-
-function _flushRunOnceOverIfReady(): void {
-  if (
-    status !== "idle" ||
-    !runOnceOverWindowElapsed ||
-    (resumeState !== "unstarted" && resumeState !== "confirmed")
-  ) {
-    return;
-  }
-  try {
-    sessionStorage.removeItem(SAVED_WAIT_KEY);
-  } catch {
-    // It expires by its age.
-  }
-  runOnceOverWindowElapsed = false;
-  resumeState = "unstarted";
-  const callbacks = [...runOnceOverCallbacks];
-  runOnceOverCallbacks.clear();
-  callbacks.forEach((callback) => {
-    callback();
-  });
-}
-
-function _onResumeOnline(): void {
-  void _runResumedProbe(false);
-}
-
-async function _runResumedProbe(countMinute: boolean): Promise<void> {
-  if (status !== "idle" || !isAppUpdateWaitEnabled() || resumeCheckInProgress) {
-    return;
-  }
-  resumeCheckInProgress = true;
-  if (countMinute) {
-    activeTryCount = (activeTryCount ?? readSavedWait()?.tryCount ?? 0) + 1;
-    saveTryCount(activeTryCount);
-  }
-  let result: Awaited<ReturnType<typeof probeMainTable>>;
-  try {
-    result = await probeMainTable();
-  } finally {
-    resumeCheckInProgress = false;
-  }
-  if (status !== "idle") {
-    _stopResumeTracking();
-    return;
-  }
-  if (result.kind === "missing") {
-    _reportError(result.error);
-  } else if (result.kind === "present") {
-    resumeState = "confirmed";
-    clearTimeout(resumeRetryTimer);
-    window.removeEventListener("online", _onResumeOnline);
-    resumeOnlineListenerAttached = false;
-    _flushRunOnceOverIfReady();
-  } else {
-    resumeState = "inconclusive";
-    saveTryCount(activeTryCount ?? readSavedWait()?.tryCount ?? 0);
-    if (!resumeOnlineListenerAttached) {
-      window.addEventListener("online", _onResumeOnline);
-      resumeOnlineListenerAttached = true;
-    }
-    clearTimeout(resumeRetryTimer);
-    if ((activeTryCount ?? 0) < MAX_TRY_COUNT) {
-      resumeRetryTimer = setTimeout(() => {
-        void _runResumedProbe(true);
-      }, TRY_INTERVAL_MS);
-    }
-  }
-}
-
-function _resume(): void {
-  if (
-    !isAppUpdateWaitEnabled() ||
-    status !== "idle" ||
-    resumeState !== "unstarted"
-  ) {
-    return;
-  }
-  const savedWait = readSavedWait();
-  if (savedWait === undefined) {
-    return;
-  }
-  activeTryCount = savedWait.tryCount;
-  resumeState = "checking";
-  void _runResumedProbe(false);
-}
-
 function _tryAgain(): void {
-  _stopResumeTracking();
+  resumedWait.stop();
   activeTryCount = 1;
   saveTryCount(1);
   _setStatus("waiting");
@@ -313,23 +219,6 @@ function _askWhileUploading(event: BeforeUnloadEvent): void {
   if (UploadsInProgress.hasAny()) {
     event.preventDefault();
   }
-}
-
-function _runOnceOver(callback: () => void): void {
-  if (!isAppUpdateWaitEnabled() || readSavedWait() === undefined) {
-    callback();
-    return;
-  }
-  runOnceOverCallbacks.add(callback);
-  if (runOnceOverWindowElapsed) {
-    _flushRunOnceOverIfReady();
-    return;
-  }
-  runOnceOverTimer ??= setTimeout(() => {
-    runOnceOverWindowElapsed = true;
-    runOnceOverTimer = undefined;
-    _flushRunOnceOverIfReady();
-  }, TRY_INTERVAL_MS);
 }
 
 /**
@@ -354,7 +243,7 @@ export const AppUpdateWait = {
    */
   assertNotUpdating: _assertNotUpdating,
   /** Goes on waiting when this page load is itself one of the tries. */
-  resume: _resume,
+  resume: resumedWait.resume,
   /** Starts a new round of tries, beginning now. */
   tryAgain: _tryAgain,
   /**
@@ -363,7 +252,7 @@ export const AppUpdateWait = {
    * Installing the app's offline copy goes through this, so that a waiting tab
    * does not download the whole app again on every try.
    */
-  runOnceOver: _runOnceOver,
+  runOnceOver: resumedWait.runOnceOver,
   /** Current status, for `useSyncExternalStore`. */
   getStatus: (): AppUpdateWaitStatus => {
     return status;
