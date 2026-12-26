@@ -206,4 +206,26 @@ describe("slash menu lifecycle", () => {
     act(() => { editor.destroy(); });
   });
 
+
+  it("keeps a new add line when leaving a manual filtered slash", async () => {
+    const editor = _editor(true);
+    act(() => { editor.view.dispatch(editor.state.tr.insertText("/he", 1, 6)); });
+    await _settle();
+    let otherPosition = 0;
+    editor.state.doc.descendants((node, position) => {
+      if (node.attrs.id === "other") { otherPosition = position; }
+    });
+    act(() => { AddLine.open(editor.view, otherPosition); });
+    await _settle();
+    expect(document.querySelectorAll('[role="listbox"]')).toHaveLength(1);
+    expect(editor.state.doc.textContent).toBe("/heOther/");
+    expect(editor.state.selection.from).toBe(editor.state.doc.content.size - 1);
+    act(() => {
+      editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await _settle();
+    expect(editor.state.doc.textContent).toBe("/heOther");
+    act(() => { editor.destroy(); });
+  });
+
 });
