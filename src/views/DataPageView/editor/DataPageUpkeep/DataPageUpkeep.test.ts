@@ -330,4 +330,78 @@ describe("DataPageUpkeep", () => {
     editor.commands.undo();
     expect(_save(editor)).toEqual(before);
   });
+  it("keeps the original gadget ids when pasted above it", () => {
+    const page = makeFullDataPage();
+    const gadget: DataPageDocument.Block = {
+      type: "gadget",
+      id: "original",
+      kind: "sample",
+      settings: {},
+      ownFilters: [{ ...page.filters[0]!, id: "original-filter" }],
+    };
+    const editor = _open({
+      ...page,
+      blocks: [{ type: "paragraph", id: "first", content: [] }, gadget],
+    });
+    const before = _save(editor).blocks[1];
+    const node = editor.state.doc.lastChild!;
+    const { dom } = editor.view.serializeForClipboard(
+      editor.state.doc.slice(2, 2 + node.nodeSize),
+    );
+    editor.commands.setTextSelection(1);
+    editor.view.pasteHTML(dom.innerHTML);
+    expect(_save(editor).blocks.at(-1)).toEqual(before);
+    expect(DataPageDocument.getStorageProblems(_save(editor))).toEqual([]);
+  });
+
+  it("undoes typing after replacement separately", () => {
+    const editor = _open(DataPageDocument.makeEmpty());
+    replaceDataPage(editor, makeFullDataPage());
+    const replacement = _save(editor);
+    editor.view.dispatch(editor.state.tr.insertText("typed"));
+    editor.commands.undo();
+    expect(_save(editor)).toEqual(replacement);
+  });
+
+  it("refuses insertion of a duplicate carried block", () => {
+    const page = makeFullDataPage();
+    const editor = _open(page);
+    const locked = editor.$nodes("lockedBlock")![0]!;
+    const block = locked.node.attrs.block as DataPageDocument.Block;
+    const before = _save(editor);
+    const { tr } = editor.state;
+    insertDataPageBlock(tr, { block, position: 0 });
+    editor.view.dispatch(tr);
+    expect(_save(editor)).toEqual(before);
+    expect(DataPageDocument.getStorageProblems(_save(editor))).toEqual([]);
+  });
+
+  it("refuses a copied row containing a carried block", () => {
+    const page = makeFullDataPage();
+    const row = page.blocks.find((block) => {
+      return block.type === "row" && block.columns.some((column) => {
+        return column.blocks.some((child) => child.type === "unknown");
+      });
+    })!;
+    const editor = _open(page);
+    const before = _save(editor);
+    const { tr } = editor.state;
+    insertDataPageBlock(tr, { block: row, position: 0 });
+    editor.view.dispatch(tr);
+    expect(_save(editor)).toEqual(before);
+  });
+
+  it("allows a new carried block with unique ids", () => {
+    const editor = _open(DataPageDocument.makeEmpty());
+    const block: DataPageDocument.Block = {
+      type: "unknown",
+      raw: { type: "future", id: "new" },
+    };
+    const { tr } = editor.state;
+    insertDataPageBlock(tr, { block, position: 0 });
+    editor.view.dispatch(tr);
+    expect(_save(editor).blocks).toContainEqual(block);
+    expect(DataPageDocument.getStorageProblems(_save(editor))).toEqual([]);
+  });
+
 });

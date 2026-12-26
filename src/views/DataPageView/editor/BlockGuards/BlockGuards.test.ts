@@ -133,6 +133,14 @@ describe("BlockGuards with a block selected", () => {
     expect(_outline(editor)).toEqual(["gadget", "pasted", "end"]);
   });
 
+  it("does nothing when an empty slice is pasted", () => {
+    const editor = _createEditor([MAP, _text("end")]);
+    editor.commands.setNodeSelection(0);
+    editor.view.pasteText("");
+    expect(_outline(editor)).toEqual(["gadget", "end"]);
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection);
+  });
+
   it("starts a line of text below a gadget on Enter", () => {
     const editor = _createEditor([MAP]);
     editor.commands.setNodeSelection(0);
@@ -171,6 +179,21 @@ describe("BlockGuards when something is cut", () => {
     expect(notifySuccess).toHaveBeenCalledExactlyOnceWith(
       "Copied. It stays here until you delete it.",
     );
+  });
+
+  it("preserves locked blocks in a mixed cut", () => {
+    const locked: JSONContent = {
+      type: "lockedBlock",
+      attrs: { block: { type: "divider", id: "locked" } },
+    };
+    const editor = _createEditor([_text("before"), locked, _text("after")]);
+    const before = editor.getJSON();
+    editor.commands.setTextSelection({
+      from: 1,
+      to: editor.state.doc.content.size - 1,
+    });
+    _cut(editor);
+    expect(editor.getJSON()).toEqual(before);
   });
 
   it("takes a text block away as usual", () => {

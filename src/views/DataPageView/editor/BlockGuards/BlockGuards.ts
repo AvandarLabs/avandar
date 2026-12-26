@@ -45,6 +45,9 @@ function _pasteBelow(options: { view: EditorView; slice: Slice }): boolean {
   if (!selection) {
     return false;
   }
+  if (slice.size === 0) {
+    return true;
+  }
   const { parent } = selection.$to;
   const paragraph = view.state.schema.nodes.paragraph!;
   const position = _getPositionBelow({
@@ -192,7 +195,13 @@ function _copyInsteadOfCut(options: {
 }): boolean {
   const { view, event } = options;
   const selected = _getSelectedBlock(view.state);
-  if (!selected?.node.isAtom || !event.clipboardData) {
+  let hasLocked = false;
+  view.state.selection.content().content.descendants((node) => {
+    if (node.type.name === "lockedBlock") {
+      hasLocked = true;
+    }
+  });
+  if ((!selected?.node.isAtom && !hasLocked) || !event.clipboardData) {
     return false;
   }
   const { dom, text } = view.serializeForClipboard(

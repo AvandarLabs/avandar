@@ -58,8 +58,8 @@ function _getLockedFilterIds(doc: ProseMirrorNode): string[] {
  * as in the copy of a gadget. A page where two filters share an id cannot be
  * stored or opened.
  */
-function _assignFilterIds(tr: Transaction): void {
-  const gadgets = _getNodesWithIds(tr.doc).filter(({ node }) => {
+function _assignFilterIds(tr: Transaction, nodes: PlacedNode[]): void {
+  const gadgets = nodes.filter(({ node }) => {
     return (node.attrs.ownFilters ?? []).length > 0;
   });
   if (gadgets.length === 0) {
@@ -93,9 +93,9 @@ function _assignFilterIds(tr: Transaction): void {
 }
 
 /** Names every block that has no id, or repeats one that is taken. */
-function _assignIds(tr: Transaction): void {
+function _assignIds(tr: Transaction, nodes: PlacedNode[]): void {
   const takenIds = new Set(DataPageDocument.getIds(_getLockedPage(tr.doc)));
-  _getNodesWithIds(tr.doc).forEach(({ node, position }) => {
+  nodes.forEach(({ node, position }) => {
     const id: string | null = node.attrs.id;
     if (id === null || takenIds.has(id)) {
       tr.setNodeAttribute(position, "id", uuid());
@@ -149,8 +149,18 @@ function _repair(options: {
   );
   const { tr } = newState;
   _dropUsedHints({ tr, oldDoc: oldState.doc, mapping });
-  _assignIds(tr);
-  _assignFilterIds(tr);
+  const preserved = new Set<number>();
+  _getNodesWithIds(oldState.doc).forEach(({ node, position }) => {
+    const mapped = mapping.mapResult(position, 1);
+    if (!mapped.deleted && tr.doc.nodeAt(mapped.pos)?.eq(node)) {
+      preserved.add(mapped.pos);
+    }
+  });
+  const nodes = _getNodesWithIds(tr.doc).sort((a, b) => {
+    return Number(preserved.has(b.position)) - Number(preserved.has(a.position));
+  });
+  _assignIds(tr, nodes);
+  _assignFilterIds(tr, nodes);
   return tr.docChanged ? tr : null;
 }
 

@@ -17,4 +17,5 @@ export function replaceDataPage(
   });
   tr.setSelection(Selection.atStart(tr.doc));
   editor.view.dispatch(closeHistory(tr));
+  editor.view.dispatch(closeHistory(editor.state.tr));
 }

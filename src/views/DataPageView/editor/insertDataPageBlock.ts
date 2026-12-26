@@ -1,7 +1,7 @@
 import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, Selection } from "@tiptap/pm/state";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
-import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { Editor } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 
@@ -33,6 +33,22 @@ export function insertDataPageBlock(
   const node = schema.nodeFromJSON(
     DataPageEditorAdapter.toEditorBlock(block, place),
   );
+  let hasLocked = node.type.name === "lockedBlock";
+  node.descendants((child) => {
+    if (child.type.name === "lockedBlock") {
+      hasLocked = true;
+    }
+  });
+  if (hasLocked) {
+    const currentPage = DataPageEditorAdapter.fromEditor(tr.doc.toJSON());
+    const candidate = { ...currentPage, blocks: [...currentPage.blocks, block] };
+    if (
+      DataPageDocument.getStorageProblems(candidate).length >
+      DataPageDocument.getStorageProblems(currentPage).length
+    ) {
+      return position;
+    }
+  }
   const index = $position.index();
   if (!$position.parent.canReplaceWith(index, index, node.type)) {
     return insertDataPageBlock(tr, { block, position: $position.before() });
