@@ -145,9 +145,7 @@ async function _publish(): Promise<Dashboard.T> {
   });
 }
 
-async function _withWarmNative(
-  tier: "queryable" | "storage",
-): Promise<void> {
+async function _withWarmNative(tier: "queryable" | "storage"): Promise<void> {
   await withWarmNative({
     tier,
     primaryDatasetId: primary.dataset.id,

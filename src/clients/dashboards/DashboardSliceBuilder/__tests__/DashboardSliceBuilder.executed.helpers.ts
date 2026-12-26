@@ -48,15 +48,13 @@ export async function createApplicationDuckDb(): Promise<DuckDBBindings> {
     {
       mvp: {
         mainModule: require.resolve("@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm"),
-        mainWorker: require.resolve(
-          "@duckdb/duckdb-wasm/dist/duckdb-node-mvp.worker.cjs",
-        ),
+        mainWorker:
+          require.resolve("@duckdb/duckdb-wasm/dist/duckdb-node-mvp.worker.cjs"),
       },
       eh: {
         mainModule: require.resolve("@duckdb/duckdb-wasm/dist/duckdb-eh.wasm"),
-        mainWorker: require.resolve(
-          "@duckdb/duckdb-wasm/dist/duckdb-node-eh.worker.cjs",
-        ),
+        mainWorker:
+          require.resolve("@duckdb/duckdb-wasm/dist/duckdb-node-eh.worker.cjs"),
       },
     },
     new VoidLogger(),

@@ -53,6 +53,26 @@ function _buildReorderedSettingsAndCharts({
   return { settings, charts };
 }
 
+function _mockReorderedDatasetFixtures(datasetIds: readonly Dataset.Id[]) {
+  getDatasetsMock.mockResolvedValue(
+    datasetIds.toReversed().map(makeCsvDataset),
+  );
+  getDatasetColumnsMock.mockResolvedValue(
+    datasetIds.toReversed().flatMap((datasetId) => {
+      return ["onset", "cases", "county"].map((name) => {
+        return makePublishColumn(datasetId, name);
+      });
+    }),
+  );
+  return datasetIds.map((id) => {
+    return {
+      id,
+      name: `Dataset ${id}`,
+      availableColumns: ["county", "cases", "onset"],
+    };
+  });
+}
+
 /** Builds a publish scenario where datasets and columns arrive reordered. */
 export function makeReorderedPublishScenario(mode: "queried" | "custom"): {
   plan: PublishDatasetsPlan;
@@ -70,19 +90,7 @@ export function makeReorderedPublishScenario(mode: "queried" | "custom"): {
   const chartReads = vi
     .spyOn(DashboardSliceBuilder, "getPublishCharts")
     .mockReturnValue(charts);
-  getDatasetsMock.mockResolvedValue(
-    datasetIds.toReversed().map(makeCsvDataset),
-  );
-  getDatasetColumnsMock.mockResolvedValue(
-    datasetIds.toReversed().flatMap((datasetId) => {
-      return ["onset", "cases", "county"].map((name) => {
-        return makePublishColumn(datasetId, name);
-      });
-    }),
-  );
-  const datasets = datasetIds.map((id) => {
-    return { id, name: `Dataset ${id}`, availableColumns: ["county", "cases", "onset"] };
-  });
+  const datasets = _mockReorderedDatasetFixtures(datasetIds);
   return {
     restore: () => {
       datasetReads.mockRestore();

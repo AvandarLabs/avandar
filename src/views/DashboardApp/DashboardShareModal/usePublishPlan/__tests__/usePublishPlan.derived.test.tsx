@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { usePublishPlan } from "../usePublishPlan";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import {
   loadPublishDatasetInputs,
@@ -9,6 +8,7 @@ import {
   loadPublishWorkspaceMetadata,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { fireEvent, screen, within } from "@/test-utils";
+import { usePublishPlan } from "../usePublishPlan";
 import {
   mockMapReads,
   DATASET_ID,
@@ -38,6 +38,44 @@ const limited = PublishSettings.withSlice({
   slice: { mode: "custom", columns: [], rowFilters: [] },
 });
 
+function makeCoverageMap(availableColumns?: string[]) {
+  return [
+    {
+      mapId: MAP_ID,
+      name: "Coverage",
+      reads: [
+        {
+          datasetId: DATASET_ID,
+          datasetName: "Cases",
+          columnNames: ["county"],
+          ...(availableColumns ? { availableColumns } : {}),
+        },
+      ],
+    },
+  ];
+}
+function makeEmptyInputs(
+  overrides: Partial<Awaited<ReturnType<typeof loadPublishDatasetInputs>>> = {},
+) {
+  return {
+    maps: [],
+    derivedDatasets: [],
+    datasets: [],
+    datasetColumns: [],
+    inputsByMapId: new Map(),
+    ...overrides,
+  };
+}
+function makeMetadata(sql: string) {
+  return {
+    datasets: [],
+    datasetColumns: [],
+    conceptAttributes: [],
+    placesDatasetIds: new Set<typeof DATASET_ID>(),
+    virtualSqlByDatasetId: new Map([[DATASET_ID, sql]]),
+  };
+}
+
 describe("derived dataset preview", () => {
   it("does not load map reads for a chart-only dashboard", async () => {
     const dashboard = makeDashboard(true);
@@ -59,47 +97,102 @@ describe("derived dataset preview", () => {
     expect(loadPublishWorkspaceMetadata).toHaveBeenCalledOnce();
     expect(result.current.issue).toBeUndefined();
   });
-
   it("retries metadata before reading map inputs", async () => {
-    const metadata = {} as Awaited<ReturnType<typeof loadPublishWorkspaceMetadata>>;
-    vi.mocked(loadPublishWorkspaceMetadata).mockRejectedValueOnce(new Error("unavailable")).mockResolvedValueOnce(metadata);
+    const metadata = {} as Awaited<
+      ReturnType<typeof loadPublishWorkspaceMetadata>
+    >;
+    vi.mocked(loadPublishWorkspaceMetadata)
+      .mockRejectedValueOnce(new Error("unavailable"))
+      .mockResolvedValueOnce(metadata);
     const { result } = renderPlan({ dashboard: makeDashboard(false) });
-    await waitFor(() => expect(result.current.issue?.kind).toBe("map_data"));
+    await waitFor(() => {
+      return expect(result.current.issue?.kind).toBe("map_data");
+    });
     expect(loadPublishMapInputs).not.toHaveBeenCalled();
-    act(() => result.current.retry());
-    await waitFor(() => expect(result.current.plan).toBeDefined());
+    act(() => {
+      return result.current.retry();
+    });
+    await waitFor(() => {
+      return expect(result.current.plan).toBeDefined();
+    });
     expect(loadPublishWorkspaceMetadata).toHaveBeenCalledTimes(2);
     expect(loadPublishMapInputs).toHaveBeenCalledOnce();
-    expect(loadPublishMapInputs).toHaveBeenCalledWith(expect.objectContaining({ visibility: "public", metadata }));
+    expect(loadPublishMapInputs).toHaveBeenCalledWith(
+      expect.objectContaining({ visibility: "public", metadata }),
+    );
   });
-
   it("retries a failed map read without refetching metadata", async () => {
-    vi.mocked(loadPublishMapInputs).mockRejectedValueOnce(new Error("unavailable")).mockResolvedValueOnce({ maps: [], derivedDatasets: [], datasets: [], datasetColumns: [], inputsByMapId: new Map() });
+    vi.mocked(loadPublishMapInputs)
+      .mockRejectedValueOnce(new Error("unavailable"))
+      .mockResolvedValueOnce(makeEmptyInputs());
     const { result } = renderPlan({ dashboard: makeDashboard(false) });
-    await waitFor(() => expect(result.current.issue?.kind).toBe("map_data"));
-    act(() => result.current.retry());
-    await waitFor(() => expect(result.current.plan).toBeDefined());
+    await waitFor(() => {
+      return expect(result.current.issue?.kind).toBe("map_data");
+    });
+    act(() => {
+      return result.current.retry();
+    });
+    await waitFor(() => {
+      return expect(result.current.plan).toBeDefined();
+    });
     expect(loadPublishMapInputs).toHaveBeenCalledTimes(2);
     expect(loadPublishWorkspaceMetadata).toHaveBeenCalledOnce();
   });
-
   it("refreshes chart and map inputs when metadata SQL changes", async () => {
-    const base = { datasets: [], datasetColumns: [], conceptAttributes: [], placesDatasetIds: new Set<typeof DATASET_ID>(), virtualSqlByDatasetId: new Map([[DATASET_ID, "SELECT lat FROM b"]]) };
-    const updated = { ...base, virtualSqlByDatasetId: new Map([[DATASET_ID, "SELECT lat, notes FROM b"]]) };
-    vi.mocked(loadPublishWorkspaceMetadata).mockResolvedValueOnce(base).mockResolvedValueOnce(updated);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const dashboard = makeDashboard(true);
-    const { result } = renderHook(() => usePublishPlan({ dashboard, settings: limited, savedSettings: limited, targetVisibility: "public" }), {
-      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    vi.mocked(loadPublishWorkspaceMetadata)
+      .mockResolvedValueOnce(makeMetadata("SELECT lat FROM b"))
+      .mockResolvedValueOnce(makeMetadata("SELECT lat, notes FROM b"));
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
     });
-    await waitFor(() => expect(result.current.plan).toBeDefined());
-    await act(async () => { await client.invalidateQueries({ queryKey: ["publish-workspace-metadata"] }); });
+    const dashboard = makeDashboard(true);
+    const { result } = renderHook(
+      () => {
+        return usePublishPlan({
+          dashboard,
+          settings: limited,
+          savedSettings: limited,
+          targetVisibility: "public",
+        });
+      },
+      {
+        wrapper: ({ children }) => {
+          return (
+            <QueryClientProvider client={client}>
+              {children}
+            </QueryClientProvider>
+          );
+        },
+      },
+    );
     await waitFor(() => {
-      expect(vi.mocked(loadPublishDatasetInputs).mock.calls.some(([input]) => input.visibility === "workspace" && input.metadata?.virtualSqlByDatasetId.get(DATASET_ID) === "SELECT lat, notes FROM b")).toBe(true);
-      expect(vi.mocked(loadPublishMapInputs).mock.calls.some(([input]) => input.metadata?.virtualSqlByDatasetId.get(DATASET_ID) === "SELECT lat, notes FROM b")).toBe(true);
+      return expect(result.current.plan).toBeDefined();
+    });
+    await act(async () => {
+      await client.invalidateQueries({
+        queryKey: ["publish-workspace-metadata"],
+      });
+    });
+    await waitFor(() => {
+      expect(
+        vi.mocked(loadPublishDatasetInputs).mock.calls.some(([input]) => {
+          return (
+            input.visibility === "workspace" &&
+            input.metadata?.virtualSqlByDatasetId.get(DATASET_ID) ===
+              "SELECT lat, notes FROM b"
+          );
+        }),
+      ).toBe(true);
+      expect(
+        vi.mocked(loadPublishMapInputs).mock.calls.some(([input]) => {
+          return (
+            input.metadata?.virtualSqlByDatasetId.get(DATASET_ID) ===
+            "SELECT lat, notes FROM b"
+          );
+        }),
+      ).toBe(true);
     });
   });
-
   it("shares workspace metadata between chart and map inputs", async () => {
     const metadata = {} as Awaited<
       ReturnType<typeof loadPublishWorkspaceMetadata>
@@ -117,7 +210,6 @@ describe("derived dataset preview", () => {
       expect.objectContaining({ visibility: "public", metadata }),
     );
   });
-
   it("skips workspace and map inputs when a chart query is unsafe", async () => {
     const dashboard = makeDashboard(true);
     const config = dashboard.config as {
@@ -145,7 +237,6 @@ describe("derived dataset preview", () => {
     expect(loadPublishDatasetInputs).not.toHaveBeenCalled();
     expect(loadPublishMapInputs).not.toHaveBeenCalled();
   });
-
   it.each(["public", "workspace"] as const)(
     "shows chart guidance for %s sharing",
     async (visibility) => {
@@ -154,13 +245,9 @@ describe("derived dataset preview", () => {
         datasetId: DATASET_ID,
         slice: { mode: "queried" },
       });
-      vi.mocked(loadPublishDatasetInputs).mockResolvedValue({
-        maps: [],
-        derivedDatasets: [derived],
-        datasets: [],
-        datasetColumns: [],
-        inputsByMapId: new Map(),
-      });
+      vi.mocked(loadPublishDatasetInputs).mockResolvedValue(
+        makeEmptyInputs({ derivedDatasets: [derived] }),
+      );
       renderShareDialog({ dashboard: makeDashboard(true) });
       if (visibility === "workspace") {
         fireEvent.click(
@@ -180,28 +267,11 @@ describe("derived dataset preview", () => {
       ).toBeDisabled();
     },
   );
-
   it("uses only chart dependencies after switching to workspace sharing", async () => {
     settingsState.current = limited;
-    vi.mocked(loadPublishDatasetInputs).mockResolvedValue({
-      maps: [
-        {
-          mapId: MAP_ID,
-          name: "Coverage",
-          reads: [
-            {
-              datasetId: DATASET_ID,
-              datasetName: "Cases",
-              columnNames: ["county"],
-            },
-          ],
-        },
-      ],
-      derivedDatasets: [derived],
-      datasets: [],
-      datasetColumns: [],
-      inputsByMapId: new Map(),
-    });
+    vi.mocked(loadPublishDatasetInputs).mockResolvedValue(
+      makeEmptyInputs({ maps: makeCoverageMap(), derivedDatasets: [derived] }),
+    );
     renderShareDialog({ dashboard: makeDashboard(false) });
     expect(
       await screen.findByText(/"Cases" uses Districts/u),
@@ -214,7 +284,6 @@ describe("derived dataset preview", () => {
     });
     expect(screen.getByRole("button", { name: "Make internal" })).toBeEnabled();
   });
-
   it("keeps chart guidance visible when public map inputs fail", async () => {
     settingsState.current = limited;
     vi.mocked(loadPublishDatasetInputs).mockImplementation(
@@ -222,13 +291,7 @@ describe("derived dataset preview", () => {
         if (visibility === "public") {
           throw new Error("Map inputs unavailable");
         }
-        return {
-          maps: [],
-          derivedDatasets: [derived],
-          datasets: [],
-          datasetColumns: [],
-          inputsByMapId: new Map(),
-        };
+        return makeEmptyInputs({ derivedDatasets: [derived] });
       },
     );
     renderShareDialog({ dashboard: makeDashboard(true) });
@@ -239,31 +302,16 @@ describe("derived dataset preview", () => {
       screen.getByRole("button", { name: "Update & republish" }),
     ).toBeDisabled();
   });
-
   it.each(["Whole dataset", "Custom selection"] as const)(
     "keeps the map dataset editor after choosing %s",
     async (choice) => {
       settingsState.current = limited;
-      vi.mocked(loadPublishDatasetInputs).mockResolvedValue({
-        maps: [
-          {
-            mapId: MAP_ID,
-            name: "Coverage",
-            reads: [
-              {
-                datasetId: DATASET_ID,
-                datasetName: "Cases",
-                columnNames: ["county"],
-                availableColumns: ["county", "cases"],
-              },
-            ],
-          },
-        ],
-        derivedDatasets: [derived],
-        datasets: [],
-        datasetColumns: [],
-        inputsByMapId: new Map(),
-      });
+      vi.mocked(loadPublishDatasetInputs).mockResolvedValue(
+        makeEmptyInputs({
+          maps: makeCoverageMap(["county", "cases"]),
+          derivedDatasets: [derived],
+        }),
+      );
       renderShareDialog({ dashboard: makeDashboard(false) });
       expect(
         await screen.findByText(/"Cases" uses Districts/u),
@@ -287,17 +335,12 @@ describe("derived dataset preview", () => {
       ).toHaveAttribute("aria-expanded", "true");
     },
   );
-
   it.each(["public", "workspace"] as const)(
     "requests a choice for a chart in %s",
     async (visibility) => {
-      vi.mocked(loadPublishDatasetInputs).mockResolvedValue({
-        maps: [],
-        derivedDatasets: [derived],
-        datasets: [],
-        datasetColumns: [],
-        inputsByMapId: new Map(),
-      });
+      vi.mocked(loadPublishDatasetInputs).mockResolvedValue(
+        makeEmptyInputs({ derivedDatasets: [derived] }),
+      );
       const settings = PublishSettings.withSlice({
         settings: limited,
         datasetId: DATASET_ID,
@@ -321,34 +364,16 @@ describe("derived dataset preview", () => {
       });
     },
   );
-
   it.each(["public", "workspace"] as const)(
     "includes map choices for %s visibility",
     async (visibility) => {
       vi.mocked(loadPublishDatasetInputs).mockImplementation(
         async ({ visibility: requested }) => {
-          return {
-            maps:
-              requested === "public"
-                ? [
-                    {
-                      mapId: MAP_ID,
-                      name: "Coverage",
-                      reads: [
-                        {
-                          datasetId: DATASET_ID,
-                          datasetName: "Cases",
-                          columnNames: ["county"],
-                        },
-                      ],
-                    },
-                  ]
-                : [],
-            derivedDatasets: requested === "public" ? [derived] : [],
-            datasets: [],
-            datasetColumns: [],
-            inputsByMapId: new Map(),
-          };
+          return makeEmptyInputs(
+            requested === "public"
+              ? { maps: makeCoverageMap(), derivedDatasets: [derived] }
+              : {},
+          );
         },
       );
       const { result } = renderPlan({

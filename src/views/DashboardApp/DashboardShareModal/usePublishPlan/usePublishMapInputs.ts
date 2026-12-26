@@ -61,28 +61,41 @@ function _getMapOnlyDatasets({
     }, new Map<Dataset.Id, string>());
 }
 
+type UsePublishMapReadsOptions = {
+  dashboard: Dashboard.T;
+  areMapsNeeded: boolean;
+  metadata: WorkspaceMapQueryMetadata | undefined;
+  metadataVersion: number | undefined;
+  isCheckingMetadata: boolean;
+};
+
+function _makeMapReadsQueryFn({
+  dashboard,
+  metadata,
+}: Readonly<{
+  dashboard: Dashboard.T;
+  metadata: WorkspaceMapQueryMetadata | undefined;
+}>) {
+  return async () => {
+    return loadPublishMapInputs({
+      dashboard,
+      visibility: "public",
+      metadata,
+    });
+  };
+}
+
 function usePublishMapReads({
   dashboard,
   areMapsNeeded,
   metadata,
   metadataVersion,
   isCheckingMetadata,
-}: Readonly<{
-  dashboard: Dashboard.T;
-  areMapsNeeded: boolean;
-  metadata: WorkspaceMapQueryMetadata | undefined;
-  metadataVersion: number | undefined;
-  isCheckingMetadata: boolean;
-}>) {
+}: Readonly<UsePublishMapReadsOptions>) {
+  const queryFn = _makeMapReadsQueryFn({ dashboard, metadata });
   const [inputs, , mapsQuery] = useQuery({
     queryKey: ["publish-map-reads", dashboard, metadataVersion],
-    queryFn: async () => {
-      return loadPublishMapInputs({
-        dashboard,
-        visibility: "public",
-        metadata,
-      });
-    },
+    queryFn,
     enabled: areMapsNeeded && metadata !== undefined,
     refetchOnMount: "always",
     staleTime: 0,
@@ -148,15 +161,19 @@ export function usePublishMapInputs(
   const { areMapsNeeded, chartDatasetIds, settings, savedSettings } = options;
   const mapOnlyDatasets = useMemo(() => {
     return _getMapOnlyDatasets({
-      maps: areMapsNeeded
-        ? (mapReads.inputs?.maps ?? EMPTY_MAPS)
-        : EMPTY_MAPS,
+      maps: areMapsNeeded ? (mapReads.inputs?.maps ?? EMPTY_MAPS) : EMPTY_MAPS,
       derivedDatasets: mapReads.inputs?.derivedDatasets ?? EMPTY_DERIVED,
       chartDatasetIds,
       settings,
       savedSettings,
     });
-  }, [areMapsNeeded, chartDatasetIds, settings, savedSettings, mapReads.inputs]);
+  }, [
+    areMapsNeeded,
+    chartDatasetIds,
+    settings,
+    savedSettings,
+    mapReads.inputs,
+  ]);
   const mapDatasetIds = useMemo(() => {
     return [...mapOnlyDatasets.keys()];
   }, [mapOnlyDatasets]);

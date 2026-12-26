@@ -249,9 +249,7 @@ export async function readUploadedNotes({
   await writeFile(
     path,
     new Uint8Array(
-      await (
-        upload![0] as { parquetBlob: Blob }
-      ).parquetBlob.arrayBuffer(),
+      await (upload![0] as { parquetBlob: Blob }).parquetBlob.arrayBuffer(),
     ),
   );
   return (

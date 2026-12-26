@@ -79,7 +79,11 @@ export function usePublishChartAnalysis(
 
 let nextWorkspaceMetadataVersion = 0;
 
-export type VersionedWorkspaceMetadata = { metadata: WorkspaceMapQueryMetadata; version: number };
+/** Workspace map query metadata paired with a monotonic version. */
+export type VersionedWorkspaceMetadata = {
+  metadata: WorkspaceMapQueryMetadata;
+  version: number;
+};
 
 /** Options for loading chart-side derived dataset inputs. */
 export type UsePublishChartInputsOptions = {
@@ -99,6 +103,22 @@ export type PublishChartInputsState = {
   chartInputsReady: boolean;
 };
 
+function _makeChartInputsQueryFn({
+  dashboard,
+  metadata,
+}: Readonly<{
+  dashboard: Dashboard.T;
+  metadata: WorkspaceMapQueryMetadata | undefined;
+}>) {
+  return async () => {
+    return loadPublishDatasetInputs({
+      dashboard,
+      visibility: "workspace",
+      metadata,
+    });
+  };
+}
+
 /**
  * Loads chart-side derived dataset inputs when custom publish limits are
  * active.
@@ -110,15 +130,10 @@ export function usePublishChartInputs({
   metadataVersion,
   isCheckingMetadata,
 }: Readonly<UsePublishChartInputsOptions>): PublishChartInputsState {
+  const queryFn = _makeChartInputsQueryFn({ dashboard, metadata });
   const [chartInputs, , chartInputsQuery] = useQuery({
     queryKey: ["publish-chart-inputs", dashboard, metadataVersion],
-    queryFn: async () => {
-      return loadPublishDatasetInputs({
-        dashboard,
-        visibility: "workspace",
-        metadata,
-      });
-    },
+    queryFn,
     enabled: needsChartInputs && metadata !== undefined,
     refetchOnMount: "always",
     staleTime: 0,
@@ -152,7 +167,9 @@ export function usePublishWorkspaceMetadata({
   return useQuery({
     queryKey: ["publish-workspace-metadata", dashboard, targetVisibility],
     queryFn: async () => {
-      const metadata = await loadPublishWorkspaceMetadata(dashboard.workspaceId);
+      const metadata = await loadPublishWorkspaceMetadata(
+        dashboard.workspaceId,
+      );
       nextWorkspaceMetadataVersion += 1;
       return { metadata, version: nextWorkspaceMetadataVersion };
     },

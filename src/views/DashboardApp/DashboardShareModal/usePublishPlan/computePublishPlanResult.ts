@@ -161,15 +161,13 @@ function usePublishPlanInputs(options: Readonly<ComputePublishPlanOptions>) {
   return { columnsByDataset, inputs };
 }
 
-/** Computes the publish plan preview and editable dataset slices. */
-export function useComputePublishPlanResult(
-  options: Readonly<ComputePublishPlanOptions>,
-): {
-  plan: PublishDatasetsPlan | undefined;
-  chartPlan: PublishDatasetsPlan | undefined;
-  sliceDatasets: PublishSliceDataset[];
-} {
-  const { columnsByDataset, inputs } = usePublishPlanInputs(options);
+function usePreviewPlan({
+  options,
+  inputs,
+}: Readonly<{
+  options: Readonly<ComputePublishPlanOptions>;
+  inputs: ReturnType<typeof _buildPlanInputs>;
+}>): PublishDatasetsPlan | undefined {
   const {
     hasUnsafeCharts,
     canPlanCharts,
@@ -178,7 +176,7 @@ export function useComputePublishPlanResult(
     chartDerivedDatasets,
     mapDerivedDatasets,
   } = options;
-  const preview = useMemo(() => {
+  return useMemo(() => {
     return _computePreviewPlan({
       options: {
         hasUnsafeCharts,
@@ -199,6 +197,18 @@ export function useComputePublishPlanResult(
     mapDerivedDatasets,
     inputs,
   ]);
+}
+
+/** Computes the publish plan preview and editable dataset slices. */
+export function useComputePublishPlanResult(
+  options: Readonly<ComputePublishPlanOptions>,
+): {
+  plan: PublishDatasetsPlan | undefined;
+  chartPlan: PublishDatasetsPlan | undefined;
+  sliceDatasets: PublishSliceDataset[];
+} {
+  const { columnsByDataset, inputs } = usePublishPlanInputs(options);
+  const preview = usePreviewPlan({ options, inputs });
   const defaultPlan = useMemo(() => {
     return planPublishDatasets({
       ...inputs,

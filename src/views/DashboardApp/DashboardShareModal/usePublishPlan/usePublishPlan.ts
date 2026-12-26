@@ -231,11 +231,12 @@ function usePublishPlanInputsData(
 ) {
   const { chartDatasetIds, analyzedCharts } = options.chartAnalysis;
   const { needsChartInputs, areMapsNeeded } = usePublishPlanFlags(options);
-  const [workspaceMetadata, , workspaceMetadataQuery] = usePublishWorkspaceMetadata({
-    dashboard: options.dashboard,
-    targetVisibility: options.targetVisibility,
-    enabled: needsChartInputs || areMapsNeeded,
-  });
+  const [workspaceMetadata, , workspaceMetadataQuery] =
+    usePublishWorkspaceMetadata({
+      dashboard: options.dashboard,
+      targetVisibility: options.targetVisibility,
+      enabled: needsChartInputs || areMapsNeeded,
+    });
   const metadata = workspaceMetadata?.metadata;
   const metadataVersion = workspaceMetadata?.version;
   const isCheckingMetadata =
