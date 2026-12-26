@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.kernel-density-spread.description
   message:
-    Each supplied point contributes a bounded kernel to a schematic grid. The
-    kernels add into one intensity field, then a second radius changes the smoothing
-    without creating or deleting any point observations.
+    Each supplied point adds a bounded part to a schematic grid. The parts add
+    up to one field, then a second radius changes the smoothing. The points,
+    their number and the scale of the colors stay as they are, and one marked
+    cell gives its value under both radii.
 category:
   id: motionAtlas.kernel-density-spread.category
   message: Spatial smoothing
@@ -16,21 +17,21 @@ useWhen:
 prompt:
   id: motionAtlas.kernel-density-spread.prompt
   message:
-    960x600 React/SVG with shared palette, deterministic 180 frames at 30fps.
-    Reveal at frames 0-12. Frames 13-55 raise a small cone over each point. Frames
-    56-105 add cone heights into a sampled grid intensity. Frames 106-139 widen or
-    narrow every cone to the second radius and recompute the grid while point markers
-    stay fixed. Hold the resolved state at 140-165; fade to the same opaque ground at
-    166-179. Reset is editorial.
+    Open on fixed points in an empty grid, each with a quiet circle that shows
+    how far it reaches, beside the first radius and one scale of colors. The
+    points add their parts to the grid one after the other. Mark one cell and
+    give its value on the scale. Then change the radius, so that the circles,
+    the cells and the marked value move together. End on both radii, both values
+    of the cell and the same number of points.
 creativeDirection:
   id: motionAtlas.kernel-density-spread.creativeDirection
   message:
-    960x600 React/SVG with shared palette, deterministic 180 frames at 30fps.
-    Reveal at frames 0-12. Frames 13-55 raise a small cone over each point. Frames
-    56-105 add cone heights into a sampled grid intensity. Frames 106-139 widen or
-    narrow every cone to the second radius and recompute the grid while point markers
-    stay fixed. Hold the resolved state at 140-165; fade to the same opaque ground at
-    166-179. Reset is editorial.
+    Open on fixed points in an empty grid, each with a quiet circle that shows
+    how far it reaches, beside the first radius and one scale of colors. The
+    points add their parts to the grid one after the other. Mark one cell and
+    give its value on the scale. Then change the radius, so that the circles,
+    the cells and the marked value move together. End on both radii, both values
+    of the cell and the same number of points.
 intent:
   id: motionAtlas.kernel-density-spread.intent
   message: Expose smoothing assumptions without presenting intensity as observed counts.
@@ -89,32 +90,38 @@ notFor:
       preserves supplied text without classifying its language or factual claims.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 11
     description:
       id: motionAtlas.kernel-density-spread.beat.0
-      message: Reveal fixed observations and legend.
-  - startFrame: 13
-    endFrame: 55
+      message: Show the points, the empty grid, the scale and the first radius.
+  - startFrame: 12
+    endFrame: 34
     description:
       id: motionAtlas.kernel-density-spread.beat.1
-      message: Raise one cone per supplied weighted point.
-  - startFrame: 56
-    endFrame: 105
+      message: Show how far each point reaches.
+  - startFrame: 35
+    endFrame: 61
     description:
       id: motionAtlas.kernel-density-spread.beat.2
-      message: Add cone contributions into cell-center samples.
-  - startFrame: 106
-    endFrame: 139
+      message: Add the part of each point to the field, one after the other.
+  - startFrame: 62
+    endFrame: 84
     description:
       id: motionAtlas.kernel-density-spread.beat.3
-      message: Change radius and recompute without moving points.
-  - startFrame: 140
-    endFrame: 165
+      message: Hold the first field and mark one cell with its value.
+  - startFrame: 85
+    endFrame: 128
     description:
       id: motionAtlas.kernel-density-spread.beat.4
-      message: Hold the resolved study.
-  - startFrame: 166
-    endFrame: 179
+      message: Change the radius of the circles, the cells and the marked value
+        together.
+  - startFrame: 129
+    endFrame: 167
     description:
       id: motionAtlas.kernel-density-spread.beat.5
+      message: Hold both radii, both values and the number of points.
+  - startFrame: 168
+    endFrame: 179
+    description:
+      id: motionAtlas.kernel-density-spread.beat.6
       message: The enclosing StockGraphic fades to opaque ground.
