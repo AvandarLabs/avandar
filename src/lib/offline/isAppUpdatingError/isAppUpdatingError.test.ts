@@ -1,0 +1,97 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
+
+function _makeApiError(options: {
+  code: string;
+  message: string;
+  hint?: string;
+}): Error {
+  return Object.assign(new Error(options.message), {
+    code: options.code,
+    hint: options.hint ?? "",
+  });
+}
+
+const MAIN_TABLE_IS_MISSING = _makeApiError({
+  code: "PGRST205",
+  message: "Could not find the table 'public.dashboards' in the schema cache",
+});
+
+describe("isAppUpdatingError", () => {
+  beforeEach(() => {
+    vi.stubEnv("DEV", false);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("is false on a development server, whose database may be behind", () => {
+    vi.stubEnv("DEV", true);
+
+    expect(isAppUpdatingError(MAIN_TABLE_IS_MISSING)).toBe(false);
+  });
+
+  it("recognizes the main table missing from the API's list", () => {
+    expect(isAppUpdatingError(MAIN_TABLE_IS_MISSING)).toBe(true);
+  });
+
+  it("recognizes the main table missing from the database", () => {
+    const error = _makeApiError({
+      code: "42P01",
+      message: 'relation "public.dashboards" does not exist',
+    });
+
+    expect(isAppUpdatingError(error)).toBe(true);
+  });
+
+  it("ignores another missing table, even if the hint suggests the main one", () => {
+    const error = _makeApiError({
+      code: "PGRST205",
+      message: "Could not find the table 'public.widgets' in the schema cache",
+      hint: "Perhaps you meant the table 'public.dashboards'",
+    });
+
+    expect(isAppUpdatingError(error)).toBe(false);
+  });
+
+  it("ignores a missing table whose name only starts like the main one", () => {
+    const error = _makeApiError({
+      code: "PGRST205",
+      message:
+        "Could not find the table 'public.dashboards__notes' in the schema cache",
+    });
+
+    expect(isAppUpdatingError(error)).toBe(false);
+  });
+
+  it.each([
+    ["a network failure", new TypeError("Failed to fetch")],
+    [
+      "a server that is not ready",
+      _makeApiError({
+        code: "PGRST002",
+        message:
+          "Could not query the database for the schema cache. Retrying.",
+      }),
+    ],
+    [
+      "refused access",
+      _makeApiError({
+        code: "42501",
+        message: "permission denied for table dashboards",
+      }),
+    ],
+    ["a missing error", undefined],
+    ["a plain string", "public.dashboards"],
+  ])("ignores %s", (_name, error) => {
+    expect(isAppUpdatingError(error)).toBe(false);
+  });
+
+  it("is off in the desktop app", () => {
+    vi.stubGlobal("window", { __AVA_PLATFORM__: "desktop" });
+
+    expect(isAppUpdatingError(MAIN_TABLE_IS_MISSING)).toBe(false);
+  });
+});

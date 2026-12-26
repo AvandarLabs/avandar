@@ -7,6 +7,7 @@ import {
   DIRECT_UPLOAD_MAX_BYTES,
   WORKSPACES_BUCKET_NAME,
 } from "@/clients/storage/DatasetParquetStorageClient/utils";
+import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -137,16 +138,16 @@ async function uploadOriginalFile(options: {
     fileExtension,
   });
 
-  if (file.size > DIRECT_UPLOAD_MAX_BYTES) {
-    await _resumableOriginalFileUpload({
-      workspaceId,
-      datasetId,
-      file,
-      objectPath,
-    });
-  } else {
-    await _oneShotOriginalFileUpload({ file, objectPath });
-  }
+  await UploadsInProgress.track(
+    file.size > DIRECT_UPLOAD_MAX_BYTES
+      ? _resumableOriginalFileUpload({
+          workspaceId,
+          datasetId,
+          file,
+          objectPath,
+        })
+      : _oneShotOriginalFileUpload({ file, objectPath }),
+  );
 }
 
 /**

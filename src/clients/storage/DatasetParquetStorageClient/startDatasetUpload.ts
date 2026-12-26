@@ -14,6 +14,7 @@ import {
   WORKSPACES_BUCKET_NAME,
 } from "@/clients/storage/DatasetParquetStorageClient/utils";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import { notifyError } from "@/utils/notifications/notify";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
@@ -250,14 +251,7 @@ async function _runTrackedUpload(
   }
 }
 
-/**
- * Starts syncing a dataset's Parquet to object storage. This requires that the
- * parquet to upload already be in local storage (IndexedDB).
- *
- * This is safe to call multiple times; duplicate calls for the same dataset
- * will reuse the same in-flight promise.
- */
-export async function startDatasetUpload(options: {
+async function _startDatasetUpload(options: {
   workspaceId: Workspace.Id;
   datasetId: DatasetId;
   sourceType: DatasetSource.SourceType;
@@ -271,4 +265,16 @@ export async function startDatasetUpload(options: {
   const uploadPromise = _runTrackedUpload({ ...options, parquetBlob, jobId });
   _uploadsInProgress.set(options.datasetId, uploadPromise);
   return await uploadPromise;
+}
+
+/**
+ * Syncs a dataset's local Parquet to object storage and tracks the operation
+ * from the start, including any wait for conversion.
+ */
+export function startDatasetUpload(options: {
+  workspaceId: Workspace.Id;
+  datasetId: DatasetId;
+  sourceType: DatasetSource.SourceType;
+}): Promise<void> {
+  return UploadsInProgress.track(_startDatasetUpload(options));
 }
