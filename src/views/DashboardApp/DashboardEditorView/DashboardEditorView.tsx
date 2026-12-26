@@ -1,7 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { useUserAppRoles } from "@/hooks/permissions/useUserAppRoles/useUserAppRoles";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
@@ -19,6 +18,8 @@ import "@puckeditor/core/puck.css";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { ReactElement } from "react";
+
+type PendingSaveSnapshot = { editorData: AvaPageData | undefined; sequence: number };
 
 type Props = {
   dashboard: Dashboard.T;
@@ -82,28 +83,30 @@ function useDashboardSaveMutation({
   dashboard,
   savedMessage,
   dispatch,
+  pendingSavesRef,
+  appliedSaveSequenceRef,
+  onDashboardSaved,
 }: {
   dashboard: Dashboard.T;
   savedMessage: string;
+  pendingSavesRef: React.RefObject<WeakMap<object, PendingSaveSnapshot>>;
+  appliedSaveSequenceRef: React.RefObject<number>;
+  onDashboardSaved: (dashboard: Dashboard.T) => void;
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
 }): ReturnType<typeof DashboardClient.useUpdate> {
-  const router = useRouter({ warn: false });
   return DashboardClient.useUpdate({
     queriesToInvalidate: [
       DashboardClient.QueryKeys.getAll(),
       DashboardClient.QueryKeys.getById({ id: dashboard.id }),
     ],
-    onSuccess: async () => {
-      await router?.invalidate({
-        filter: (match) => {
-          return (
-            match.routeId ===
-            "/_auth/$workspaceSlug/dashboards/edit/$dashboardId"
-          );
-        },
-      });
+    onSuccess: (updatedDashboard, variables) => {
+      const pending = pendingSavesRef.current.get(variables);
+      if (pending === undefined || pending.sequence > appliedSaveSequenceRef.current) {
+        appliedSaveSequenceRef.current = pending?.sequence ?? appliedSaveSequenceRef.current;
+        onDashboardSaved(updatedDashboard);
+      }
       notifySuccess(savedMessage);
-      dispatch.markSaved();
+      dispatch.markSaved(pending?.editorData);
     },
   });
 }
@@ -112,6 +115,8 @@ function useSaveDashboard(
   options: Readonly<{
     dashboard: Dashboard.T;
     dashboardTitle: string;
+    editorData: AvaPageData | undefined;
+    onDashboardSaved: (dashboard: Dashboard.T) => void;
     savedMessage: string;
     dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
   }>,
@@ -119,10 +124,16 @@ function useSaveDashboard(
   const queryClient = useQueryClient();
   const { t } = useLingui();
   const workspaceId = options.dashboard.workspaceId;
+  const pendingSavesRef = useRef(new WeakMap<object, PendingSaveSnapshot>());
+  const nextSaveSequenceRef = useRef(0);
+  const appliedSaveSequenceRef = useRef(0);
   const [saveDashboard] = useDashboardSaveMutation({
     dashboard: options.dashboard,
     savedMessage: options.savedMessage,
     dispatch: options.dispatch,
+    pendingSavesRef,
+    appliedSaveSequenceRef,
+    onDashboardSaved: options.onDashboardSaved,
   });
   // Depends on the primitives, not on `options`: the caller builds that object
   // inline, so a new identity arrives on every render and the callback would
@@ -131,19 +142,23 @@ function useSaveDashboard(
   const { dashboardTitle } = options;
   return useCallback(
     (savedData: AvaPageData): void => {
+      const editorSnapshot = options.editorData;
+      const sequence = ++nextSaveSequenceRef.current;
       void DashboardColumnBindingPreparation.prepareDocument({
         data: savedData,
         auth: { auth: "workspace", workspaceId },
         queryClient: queryClient,
       })
         .then((preparedData) => {
-          return saveDashboard({
+          const variables = {
             id: dashboardId,
             data: {
               name: getDashboardTitleFromPuckData(savedData) ?? dashboardTitle,
               config: preparedData as Dashboard.T["config"],
             },
-          });
+          };
+          pendingSavesRef.current.set(variables, { editorData: editorSnapshot, sequence });
+          return saveDashboard(variables);
         })
         .catch((error: unknown) => {
           return notifyError(
@@ -151,7 +166,7 @@ function useSaveDashboard(
           );
         });
     },
-    [dashboardId, dashboardTitle, saveDashboard, workspaceId, queryClient, t],
+    [dashboardId, dashboardTitle, saveDashboard, workspaceId, queryClient, t, options.editorData],
   );
 }
 
@@ -193,6 +208,7 @@ function useDashboardEditorMetadata(
 
 function useDashboardEditorViewState(
   dashboard: Readonly<Dashboard.T>,
+  onDashboardSaved: (dashboard: Dashboard.T) => void,
 ): DashboardEditorViewState {
   const { t, i18n } = useLingui();
   const [appRoles] = useUserAppRoles();
@@ -218,6 +234,8 @@ function useDashboardEditorViewState(
   const onSave = useSaveDashboard({
     dashboard,
     dashboardTitle,
+    editorData,
+    onDashboardSaved,
     savedMessage: t`Dashboard saved successfully!`,
     dispatch,
   });
@@ -241,10 +259,15 @@ export function DashboardEditorView({
   dashboard,
   workspaceSlug,
 }: Readonly<Props>): ReactElement {
-  const state = useDashboardEditorViewState(dashboard);
+  const [savedDashboard, setSavedDashboard] = useState<{ loaded: Dashboard.T; updated: Dashboard.T }>();
+  const currentDashboard = savedDashboard?.loaded === dashboard ? savedDashboard.updated : dashboard;
+  const onDashboardSaved = useCallback((updated: Dashboard.T) => {
+    setSavedDashboard({ loaded: dashboard, updated });
+  }, [dashboard]);
+  const state = useDashboardEditorViewState(currentDashboard, onDashboardSaved);
   return (
     <DashboardEditorContent
-      dashboard={dashboard}
+      dashboard={currentDashboard}
       state={state}
       workspaceSlug={workspaceSlug}
     />

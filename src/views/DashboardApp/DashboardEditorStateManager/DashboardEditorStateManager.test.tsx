@@ -187,6 +187,23 @@ describe("DashboardEditorStateManager", () => {
     expect(result.current.state.editorData?.content).toEqual([]);
   });
 
+  it("keeps edits made after the saved snapshot unsaved", () => {
+    const { result } = renderManagerHooks();
+    const initial = createEditorData();
+    const older = { ...initial, content: [createBlock("first")] };
+    const newer = { ...initial, content: [createBlock("first"), createBlock("second")] };
+    act(() => {
+      result.current.dispatch.setActiveDashboard({ dashboardId: "dashboard-id", editorData: initial });
+      result.current.dispatch.updateEditorData(older);
+      result.current.dispatch.updateEditorData(newer);
+      result.current.dispatch.markSaved(older);
+    });
+    expect(result.current.state.hasUnsavedChanges).toBe(true);
+    act(() => result.current.dispatch.markSaved(newer));
+    expect(result.current.state.hasUnsavedChanges).toBe(false);
+    expect(result.current.state.pendingBlocks).toEqual([]);
+  });
+
   it("does not mark unsaved changes when Puck echoes the same editor data", () => {
     const { result } = renderManagerHooks();
     const editorData = createEditorData();

@@ -312,7 +312,8 @@ export const DashboardEditorStateManager = createAppStateManager({
     },
 
     /** Mark the current editor data as persisted. */
-    markSaved: (state: DashboardEditorAppState): DashboardEditorAppState => {
+    markSaved: (state: DashboardEditorAppState, savedEditorData: AvaPageData | undefined): DashboardEditorAppState => {
+      if (state.editorData !== savedEditorData) return state;
       // Everything mounted has been persisted, so any remaining buffered blocks
       // are now saved too (or belong to a dashboard we're not editing).
       return { ...state, hasUnsavedChanges: false, pendingBlocks: [] };
