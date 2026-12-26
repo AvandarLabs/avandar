@@ -14,6 +14,8 @@ const DROPPED_SELECTOR = [
   "[style*='mso-element:comment']",
   "[style*='mso-element:footnote']",
   "a[href^='#_ftn']",
+  "a[name^='_ftn'][href*='#_ftn']",
+  "a[style*='mso-footnote-id']",
   "a[href^='#_msocom']",
 ].join(",");
 

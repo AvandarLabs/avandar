@@ -237,6 +237,11 @@ describe("cleanPastedHtml", () => {
     ["a picture's file", `<p><img src="x.png" alt="A map"></p>`, "A map"],
     ["deleted text", `<p>A<del>old</del>B</p>`, "AB"],
     ["a link to a footnote", `<p>A<a href="#_ftn1">[1]</a></p>`, "A"],
+    [
+      "a Word footnote with an absolute href",
+      `<p>A<a href="https://example.org/page#_ftn1" name="_ftnref1">[1]</a></p>`,
+      "A",
+    ],
     ["a link that runs script", `<p><a href="javascript:x()">A</a></p>`, "A"],
     ["colors and sizes", `<p><font color="red" size="7">A</font></p>`, "A"],
   ])("leaves out %s", (_name, html, text) => {
