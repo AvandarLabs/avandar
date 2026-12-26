@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SessionExpiredError } from "$/ServerApiClient";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
@@ -6,12 +7,12 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
-const { reportErrorMock } = vi.hoisted(() => {
-  return { reportErrorMock: vi.fn() };
+const { reportErrorMock, checkForUpdateMock } = vi.hoisted(() => {
+  return { reportErrorMock: vi.fn(), checkForUpdateMock: vi.fn().mockResolvedValue(undefined) };
 });
 vi.mock("@/lib/offline/AppUpdateWait/AppUpdateWait", () => {
   return {
-    AppUpdateWait: { reportError: reportErrorMock },
+    AppUpdateWait: { reportError: reportErrorMock, checkForUpdate: checkForUpdateMock },
   };
 });
 
@@ -98,6 +99,7 @@ describe("AvaQueryClient retry policy", () => {
 describe("AvaQueryClient error reporting", () => {
   afterEach(() => {
     reportErrorMock.mockReset();
+    checkForUpdateMock.mockClear();
     AvaQueryClient.clear();
   });
   it("reports a failed read while retaining saved data", async () => {
@@ -114,7 +116,7 @@ describe("AvaQueryClient error reporting", () => {
       }),
     ).rejects.toBe(error);
     expect(AvaQueryClient.getQueryData(["pages"])).toEqual(["saved"]);
-    expect(reportErrorMock).toHaveBeenCalledWith(error, expect.anything());
+    expect(reportErrorMock).toHaveBeenCalledWith(error);
   });
   it("reports a failed save", async () => {
     const error = new TypeError("Failed to fetch");
@@ -129,4 +131,16 @@ describe("AvaQueryClient error reporting", () => {
     ).rejects.toBe(error);
     expect(reportErrorMock.mock.calls[0]?.[0]).toBe(error);
   });
+  it.each([new z.ZodError([]), { code: "PGRST204" }, { code: "42703" }, { code: "22P02" }])("probes after schema mismatch %s", async (error) => {
+    AvaQueryClient.setQueryData(["workspace"], ["saved"]);
+    await expect(AvaQueryClient.fetchQuery({ queryKey: ["workspace"], queryFn: () => Promise.reject(error), staleTime: 0, retry: false })).rejects.toBe(error);
+    expect(AvaQueryClient.getQueryData(["workspace"])).toEqual(["saved"]);
+    expect(reportErrorMock).toHaveBeenCalledWith(error);
+    expect(checkForUpdateMock).toHaveBeenCalledTimes(1);
+  });
+  it.each([new TypeError("offline"), { code: "42501" }, { code: "PGRST205", message: "other table" }])("does not probe unrelated error %s", async (error) => {
+    await expect(AvaQueryClient.fetchQuery({ queryKey: ["failure"], queryFn: () => Promise.reject(error), retry: false })).rejects.toBe(error);
+    expect(checkForUpdateMock).not.toHaveBeenCalled();
+  });
+
 });
