@@ -1,6 +1,7 @@
 import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import {
   desktopDirectory,
   expectDesktopTauriWorkflow,
@@ -89,6 +90,17 @@ describe("Tauri desktop scaffold", () => {
     const workflow = await readDesktopTauriWorkflow();
 
     expectDesktopTauriWorkflow(workflow);
+  });
+
+  it("keeps the runner context out of job settings", async () => {
+    const workflow = parse(await readDesktopTauriWorkflow()) as {
+      jobs: Record<string, { env?: Record<string, string> }>;
+    };
+
+    // GitHub rejects the whole file when a job's `env` reads `runner`
+    expect(
+      JSON.stringify(workflow.jobs["compile-and-test"]?.env ?? {}),
+    ).not.toContain("runner.");
   });
 
   it("rejects a release action outside the permitted action set", async () => {

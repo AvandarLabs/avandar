@@ -31,9 +31,11 @@ jobs:
             target: x86_64-apple-darwin
           - runner: windows-latest
             target: x86_64-pc-windows-msvc
-    env:
-      LOG_DIRECTORY: ${{ runner.temp }}/desktop-tauri-spike-logs
     steps:
+      # A job's `env` cannot read the `runner` context, so a step sets this.
+      - name: Choose the log folder
+        shell: bash
+        run: echo "LOG_DIRECTORY=$RUNNER_TEMP/desktop-tauri-spike-logs" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
       - run: corepack enable
       - uses: actions/setup-node@v5
