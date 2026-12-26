@@ -1,4 +1,5 @@
-import { signInWithEmailPassword } from "./auth";
+import { submitSignInForm } from "./auth";
+import { dismissBillingModalIfVisible } from "./dismissBillingModal";
 import { createSupabaseAdminClient } from "./supabaseAdminClient";
 import { LONG_WAIT } from "./timeouts";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -74,7 +75,10 @@ export async function openDevDataPage(
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
   const workspaceId = await _getWorkspaceId(workspaceSlug);
   const key = `avandar:dev-data-page:${workspaceId}`;
-  await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
+  const editorPath = `/${workspaceSlug}/page-editor-dev`;
+  await page.goto(`/signin?redirect=${encodeURIComponent(editorPath)}`, {
+    waitUntil: "domcontentloaded",
+  });
   await _store({
     page,
     items: [
@@ -82,8 +86,9 @@ export async function openDevDataPage(
       [`avandar:workspace-language:${workspaceId}`, language],
     ],
   });
-  await page.goto(`/${workspaceSlug}/page-editor-dev`);
+  await submitSignInForm(page, primaryUser);
   await page.locator("[data-page-title]").waitFor({ timeout: LONG_WAIT });
+  await dismissBillingModalIfVisible(page);
   return {
     read: async () => {
       const value = await page.evaluate(async (storageKey) => {
