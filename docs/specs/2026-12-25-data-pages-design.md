@@ -1049,6 +1049,7 @@ Reasons are given only where the owner stated them.
 | J1, pauses, 2026-12-26 | Twice (S1 and S2), once at S1, also before M01, or never? | Twice. S1 is the last point before people are moved. At S2 only the owner can create the server and set its limit | Twice | Once, before M01, never | Yes | Unstated. Three runs, each planned after the pause before it |
 | J2, cases on public pages, 2026-12-26 | Members only, or allowed with approved fields? | Members only at first. Cases are records about people | Allowed | Members only | No | Unstated. M25 grows, and nothing is public until each field is approved |
 | Q1, early trial, 2026-12-26 | Five people try the trial branch during waves 1 and 2, or skip it? | Not asked | Skip, and try M06, M09 and M10 from the point of view of a non-technical person instead | Testing with people before those milestones | Not applicable | The owner cannot run a test with people before then. S1 is unchanged |
+| R1, text controls, 2026-12-26 | Should the second run give authors controls for text alignment and for the name under a quote, or leave them out? | Build both. Dashboards have both today | Build both, released when everyone moves to the new editor | Leave them out | Yes | Unstated. M19. The page format already stores both |
 | I1, delivery, 2026-12-25 | One pull request per milestone, through `/software-factory` | Not asked | As stated | None | Not applicable | Stated in the request for this spec |
 
 ### Made while writing this spec
