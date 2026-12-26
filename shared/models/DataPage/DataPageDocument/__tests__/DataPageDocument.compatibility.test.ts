@@ -73,14 +73,24 @@ describe("DataPageDocument reader regressions", () => {
     },
   );
 
-  it("locks gadgets with duplicate own filter IDs but permits reuse across gadgets", () => {
+  it("locks gadgets with duplicate own filter IDs and rejects filter IDs reused across filters", () => {
     const bad = { ...GADGET, ownFilters: [filter, filter] };
     const good = { ...GADGET, ownFilters: [filter] };
+    const distinct = { ...GADGET, id: "g2", ownFilters: [{ ...filter, id: "f2" }] };
+    const nested = {
+      type: "container",
+      id: "c1",
+      surface: "card",
+      blocks: [{ ...GADGET, id: "g3", ownFilters: [filter] }],
+    };
     expect(_readBlocks([bad])).toEqual([{ type: "unknown", raw: bad }]);
-    expect(_readBlocks([good, { ...good, id: "g2" }])).toEqual([
-      good,
-      { ...good, id: "g2" },
-    ]);
+    expect(
+      DataPageDocument.fromJson(_page({ filters: [filter], blocks: [good] })),
+    ).toEqual({ status: "invalid", problems: [": Id f is repeated"] });
+    expect(
+      DataPageDocument.fromJson(_page({ blocks: [good, nested] })),
+    ).toEqual({ status: "invalid", problems: [": Id f is repeated"] });
+    expect(_readBlocks([good, distinct])).toEqual([good, distinct]);
   });
 
   it.each([

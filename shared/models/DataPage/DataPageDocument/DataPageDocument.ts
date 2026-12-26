@@ -64,6 +64,28 @@ type ReadOptions = {
   isGadgetReadable?: (gadget: Readonly<DataPageGadgetBlock>) => boolean;
 };
 
+function _getRepeatedDocumentIds(options: {
+  blocks: readonly DataPageBlock[];
+  filters: readonly DataPageFilter[];
+  fieldLinks: readonly DataPageFieldLink[];
+}): string[] {
+  const { blocks, filters, fieldLinks } = options;
+  const allBlocks = getAllBlocks(blocks);
+  const filterIds = [
+    ...getItemIds(filters),
+    ...allBlocks.flatMap((block) => {
+      return block.type === "gadget" && block.ownFilters
+        ? getItemIds(block.ownFilters)
+        : [];
+    }),
+  ];
+  return [
+    ...getRepeatedIds(allBlocks.flatMap(getOwnBlockIds)),
+    ...getRepeatedIds(filterIds),
+    ...getRepeatedIds(getItemIds(fieldLinks)),
+  ];
+}
+
 /**
  * Builds the rules for a whole page. A page of this version uses strict
  * objects. For a newer page, plain ones leave out what is not known here.
@@ -102,11 +124,7 @@ function _createDocumentSchema(
     fieldLinks: z.array(FieldLinkSchema),
     blocks: z.array(PageBlockSchema).min(1),
   }).superRefine(({ blocks, filters, fieldLinks }, context) => {
-    [
-      ...getRepeatedIds(getAllBlocks(blocks).flatMap(getOwnBlockIds)),
-      ...getRepeatedIds(getItemIds(filters)),
-      ...getRepeatedIds(getItemIds(fieldLinks)),
-    ].forEach((id) => {
+    _getRepeatedDocumentIds({ blocks, filters, fieldLinks }).forEach((id) => {
       context.addIssue({ code: "custom", message: `Id ${id} is repeated` });
     });
   });
