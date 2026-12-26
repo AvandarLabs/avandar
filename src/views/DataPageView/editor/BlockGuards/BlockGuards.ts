@@ -9,6 +9,7 @@ import {
 } from "@tiptap/pm/state";
 import { notifySuccess } from "@/utils/notifications/notify";
 import { getSelectedBlock, hasKeptBlock, hasLockedBlock, isGuardedSelection } from "@/views/DataPageView/editor/BlockGuards/blockGuardHelpers";
+import { joinAdjacentListItem } from "@/views/DataPageView/editor/joinAdjacentListItem/joinAdjacentListItem";
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import type { Slice } from "@tiptap/pm/model";
@@ -169,7 +170,7 @@ function _deleteTowards(options: {
       state,
       dispatch: options.view.dispatch,
       side: options.side,
-    });
+    }) || joinAdjacentListItem({ state, dispatch: options.view.dispatch, side: options.side });
   }
   const { tr } = state;
   removeDataPageBlock(tr, selectedPosition);
