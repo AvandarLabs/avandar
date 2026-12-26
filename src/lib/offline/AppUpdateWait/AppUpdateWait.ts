@@ -26,6 +26,7 @@ const SAVED_WAIT_KEY = "ava:app-update-wait";
 const FIRST_TRY_DELAY_MS = 5_000;
 const TRY_INTERVAL_MS = 60_000;
 const REACHABILITY_TIMEOUT_MS = 10_000;
+const MAIN_TABLE_PROBE_TIMEOUT_MS = 10_000;
 const CLEANUP_WAIT_TIMEOUT_MS = 10_000;
 const MAX_TRY_COUNT = 30;
 const HELD_TRY_COUNT = 10;
@@ -240,16 +241,29 @@ function _reportError(error: unknown): void {
  * the client library reports no error for a `HEAD` without a body.
  */
 async function _assertNotUpdating(): Promise<void> {
+  const controller = new AbortController();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    await AvaSupabase.db()
-      .from(MAIN_TABLE_NAME)
-      .select("id")
-      .limit(1)
-      .throwOnError();
+    await Promise.race([
+      AvaSupabase.db()
+        .from(MAIN_TABLE_NAME)
+        .select("id")
+        .limit(1)
+        .abortSignal(controller.signal)
+        .throwOnError(),
+      new Promise<void>((resolve) => {
+        timeout = setTimeout(() => {
+          controller.abort();
+          resolve();
+        }, MAIN_TABLE_PROBE_TIMEOUT_MS);
+      }),
+    ]);
   } catch (error) {
     if (isAppUpdatingError(error)) {
       throw error;
     }
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

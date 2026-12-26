@@ -155,6 +155,7 @@ describe("RouteMiddleware.checkUserPermissions", () => {
         search: { app: "Data Sources" },
       },
     });
+    expect(assertNotUpdatingMock).toHaveBeenCalledTimes(1);
   });
 
   it("propagates update errors before refusing access", async () => {

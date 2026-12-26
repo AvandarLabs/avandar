@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppUpdateWait as AppUpdateWaitModule } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 
-const { readMainTableMock } = vi.hoisted(() => {
-  return { readMainTableMock: vi.fn() };
+const { readMainTableMock, abortSignalMock } = vi.hoisted(() => {
+  return { readMainTableMock: vi.fn(), abortSignalMock: vi.fn() };
 });
 
 vi.mock("$/db/supabase/AvaSupabase", () => {
@@ -15,6 +15,10 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
       return query;
     },
     limit: () => {
+      return query;
+    },
+    abortSignal: (signal: AbortSignal) => {
+      abortSignalMock(signal);
       return query;
     },
     throwOnError: readMainTableMock,
@@ -58,6 +62,7 @@ describe("AppUpdateWait", () => {
     vi.stubEnv("DEV", false);
     sessionStorage.clear();
     readMainTableMock.mockReset().mockResolvedValue({ data: [] });
+    abortSignalMock.mockReset();
     reloadMock = vi.fn();
     fetchMock = vi.fn().mockResolvedValue({ ok: true });
     unregisterMock = vi.fn().mockResolvedValue(true);
@@ -104,6 +109,43 @@ describe("AppUpdateWait", () => {
 
     await AppUpdateWait.checkForUpdate();
     await expect(AppUpdateWait.assertNotUpdating()).resolves.toBeUndefined();
+
+    expect(AppUpdateWait.getStatus()).toBe("idle");
+  });
+
+  it("propagates a missing-table answer and clears the probe timer", async () => {
+    readMainTableMock.mockRejectedValue(MAIN_TABLE_IS_MISSING);
+
+    await expect(AppUpdateWait.assertNotUpdating()).rejects.toBe(MAIN_TABLE_IS_MISSING);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("abandons and aborts a stalled main-table probe", async () => {
+    readMainTableMock.mockReturnValue(new Promise(() => {}));
+    let finished = false;
+    const probe = AppUpdateWait.assertNotUpdating().then(() => {
+      finished = true;
+    });
+
+    await vi.advanceTimersByTimeAsync(10 * SECOND_MS);
+
+    expect(finished).toBe(true);
+    expect(abortSignalMock).toHaveBeenCalledTimes(1);
+    expect(abortSignalMock.mock.calls[0]?.[0].aborted).toBe(true);
+    await probe;
+  });
+
+  it("ignores a missing-table answer that arrives after the timeout", async () => {
+    let rejectRead: (error: unknown) => void = () => {};
+    readMainTableMock.mockReturnValue(new Promise((_resolve, reject) => {
+      rejectRead = reject;
+    }));
+    const probe = AppUpdateWait.checkForUpdate();
+
+    await vi.advanceTimersByTimeAsync(10 * SECOND_MS);
+    await probe;
+    rejectRead(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(AppUpdateWait.getStatus()).toBe("idle");
   });
