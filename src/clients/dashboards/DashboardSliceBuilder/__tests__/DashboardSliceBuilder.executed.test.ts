@@ -1,83 +1,29 @@
 /** Slice SQL behavior on application and native DuckDB engines. */
-import { createRequire } from "node:module";
-import {
-  createDuckDB,
-  NODE_RUNTIME,
-  VoidLogger,
-} from "@duckdb/duckdb-wasm/blocking";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
-import { withDuckDb } from "../../../../../tests/integration/queries/executedDuckDb";
+import {
+  buildSingleValueSliceSql,
+  createApplicationDuckDb,
+  runApplicationSliceSql,
+  runNativeSliceSql,
+} from "./DashboardSliceBuilder.executed.helpers";
+import type { SqlRows } from "./DashboardSliceBuilder.executed.helpers";
 import type { DuckDBBindings } from "@duckdb/duckdb-wasm/blocking";
-
-type SqlRows = { columns: string[]; rows: string[][] };
-
-async function _runNativeSql(sql: string): Promise<SqlRows> {
-  return withDuckDb(async (connection) => {
-    await connection.run("SET TimeZone = 'UTC'");
-    const result = await connection.runAndReadAll(sql);
-    return {
-      columns: result.columnNames(),
-      rows: result.getRows().map((row) => {
-        return row.map(String);
-      }),
-    };
-  });
-}
 
 describe("slice SQL on application and native DuckDB", () => {
   let appDb: DuckDBBindings | undefined;
-
   beforeAll(async () => {
-    const require = createRequire(import.meta.url);
-    appDb = await createDuckDB(
-      {
-        mvp: {
-          mainModule:
-            require.resolve("@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm"),
-          mainWorker:
-            require.resolve("@duckdb/duckdb-wasm/dist/duckdb-node-mvp.worker.cjs"),
-        },
-        eh: {
-          mainModule:
-            require.resolve("@duckdb/duckdb-wasm/dist/duckdb-eh.wasm"),
-          mainWorker:
-            require.resolve("@duckdb/duckdb-wasm/dist/duckdb-node-eh.worker.cjs"),
-        },
-      },
-      new VoidLogger(),
-      NODE_RUNTIME,
-    );
-    await appDb.instantiate(() => {});
+    appDb = await createApplicationDuckDb();
   });
-
   afterAll(() => {
     appDb?.reset();
   });
-
   describe.each([
-    { engine: "native", runSql: _runNativeSql },
+    { engine: "native", runSql: runNativeSliceSql },
     {
       engine: "application",
       runSql: async (sql: string): Promise<SqlRows> => {
-        if (appDb === undefined) {
-          throw new Error("The application database must be initialized.");
-        }
-        const connection = appDb.connect();
-        try {
-          connection.query("SET TimeZone = 'UTC'");
-          const result = connection.query(sql);
-          return {
-            columns: result.schema.fields.map(({ name }) => {
-              return name;
-            }),
-            rows: result.toArray().map((row) => {
-              return Object.values(row.toJSON()).map(String);
-            }),
-          };
-        } finally {
-          connection.close();
-        }
+        return runApplicationSliceSql({ appDb, sql });
       },
     },
   ])("$engine engine", ({ runSql }) => {
@@ -367,14 +313,13 @@ describe("slice SQL on application and native DuckDB", () => {
     );
 
     it("matches a bare day to timestamp midnight", async () => {
-      const sql = DashboardSliceBuilder.buildSliceSql({
+      const sql = buildSingleValueSliceSql({
         baseSelectExpr:
           "SELECT * FROM (VALUES (TIMESTAMP '2025-01-31 00:00:00'), (TIMESTAMP '2025-01-31 15:00:00')) t(value)",
-        plan: {
-          columns: ["value"],
-          rowFilters: [
-            { kind: "enum", columnName: "value", values: ["2025-01-31"] },
-          ],
+        rowFilter: {
+          kind: "enum",
+          columnName: "value",
+          values: ["2025-01-31"],
         },
       });
       expect(
@@ -386,18 +331,13 @@ describe("slice SQL on application and native DuckDB", () => {
     it.each(["DATE", "TIMESTAMP", "TIMESTAMPTZ", "VARCHAR"])(
       "includes the entire final day for a %s range",
       async (type) => {
-        const sql = DashboardSliceBuilder.buildSliceSql({
+        const sql = buildSingleValueSliceSql({
           baseSelectExpr: `SELECT CAST(raw_value AS ${type}) AS value FROM (VALUES ('2025-01-31'), ('2025-01-31 15:00:00'), ('2025-02-01 00:00:00')) t(raw_value)`,
-          plan: {
-            columns: ["value"],
-            rowFilters: [
-              {
-                kind: "range_date",
-                columnName: "value",
-                start: "2025-01-31",
-                end: "2025-01-31",
-              },
-            ],
+          rowFilter: {
+            kind: "range_date",
+            columnName: "value",
+            start: "2025-01-31",
+            end: "2025-01-31",
           },
         });
         const result = await runSql(
@@ -415,13 +355,12 @@ describe("slice SQL on application and native DuckDB", () => {
     it.each(["DATE", "TIMESTAMP", "VARCHAR"])(
       "keeps a %s row before the last four-digit calendar end date",
       async (type) => {
-        const sql = DashboardSliceBuilder.buildSliceSql({
+        const sql = buildSingleValueSliceSql({
           baseSelectExpr: `SELECT CAST('2025-01-31' AS ${type}) AS value`,
-          plan: {
-            columns: ["value"],
-            rowFilters: [
-              { kind: "range_date", columnName: "value", end: "9999-12-31" },
-            ],
+          rowFilter: {
+            kind: "range_date",
+            columnName: "value",
+            end: "9999-12-31",
           },
         });
         expect((await runSql(sql)).rows).toHaveLength(1);
@@ -429,18 +368,13 @@ describe("slice SQL on application and native DuckDB", () => {
     );
 
     it("includes an explicit timestamp end without extending its precision", async () => {
-      const sql = DashboardSliceBuilder.buildSliceSql({
+      const sql = buildSingleValueSliceSql({
         baseSelectExpr:
           "SELECT * FROM (VALUES (TIMESTAMP '2025-01-31 12:00:00'), (TIMESTAMP '2025-01-31 12:00:01')) t(value)",
-        plan: {
-          columns: ["value"],
-          rowFilters: [
-            {
-              kind: "range_date",
-              columnName: "value",
-              end: "2025-01-31T12:00:00",
-            },
-          ],
+        rowFilter: {
+          kind: "range_date",
+          columnName: "value",
+          end: "2025-01-31T12:00:00",
         },
       });
       expect(
@@ -450,13 +384,12 @@ describe("slice SQL on application and native DuckDB", () => {
     });
 
     it("requires a valid calendar end date for a timestamp range", async () => {
-      const sql = DashboardSliceBuilder.buildSliceSql({
+      const sql = buildSingleValueSliceSql({
         baseSelectExpr: "SELECT TIMESTAMP '2025-01-31 12:00:00' AS value",
-        plan: {
-          columns: ["value"],
-          rowFilters: [
-            { kind: "range_date", columnName: "value", end: "2025-02-30" },
-          ],
+        rowFilter: {
+          kind: "range_date",
+          columnName: "value",
+          end: "2025-02-30",
         },
       });
       await expect(runSql(sql)).rejects.toThrow(/Conversion Error/u);

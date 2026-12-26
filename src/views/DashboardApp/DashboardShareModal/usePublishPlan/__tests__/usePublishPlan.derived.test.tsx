@@ -1,10 +1,14 @@
 import { waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { loadPublishDatasetInputs, loadPublishMapInputs, loadPublishWorkspaceMetadata } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
-import { mockMapReads } from "./usePublishPlanTestHelpers";
+import {
+  loadPublishDatasetInputs,
+  loadPublishMapInputs,
+  loadPublishWorkspaceMetadata,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { fireEvent, screen, within } from "@/test-utils";
 import {
+  mockMapReads,
   DATASET_ID,
   MAP_DATASET_ID,
   MAP_ID,
@@ -35,9 +39,19 @@ const limited = PublishSettings.withSlice({
 describe("derived dataset preview", () => {
   it("does not load map reads for a chart-only dashboard", async () => {
     const dashboard = makeDashboard(true);
-    dashboard.config = { ...dashboard.config, content: dashboard.config.content.filter((block) => block.type !== "Map") };
+    const config = dashboard.config as {
+      content: Array<{ type: string; props: Record<string, unknown> }>;
+    };
+    dashboard.config = {
+      ...config,
+      content: config.content.filter((block) => {
+        return block.type !== "Map";
+      }),
+    } as typeof dashboard.config;
     const { result } = renderPlan({ dashboard });
-    await waitFor(() => expect(result.current.plan).toBeDefined());
+    await waitFor(() => {
+      return expect(result.current.plan).toBeDefined();
+    });
     expect(mockMapReads).not.toHaveBeenCalled();
     expect(loadPublishMapInputs).not.toHaveBeenCalled();
     expect(loadPublishWorkspaceMetadata).toHaveBeenCalledOnce();
@@ -45,20 +59,46 @@ describe("derived dataset preview", () => {
   });
 
   it("shares workspace metadata between chart and map inputs", async () => {
-    const metadata = {} as Awaited<ReturnType<typeof loadPublishWorkspaceMetadata>>;
+    const metadata = {} as Awaited<
+      ReturnType<typeof loadPublishWorkspaceMetadata>
+    >;
     vi.mocked(loadPublishWorkspaceMetadata).mockResolvedValue(metadata);
     const { result } = renderPlan({ dashboard: makeDashboard(true) });
-    await waitFor(() => expect(result.current.plan).toBeDefined());
+    await waitFor(() => {
+      return expect(result.current.plan).toBeDefined();
+    });
     expect(loadPublishWorkspaceMetadata).toHaveBeenCalledOnce();
-    expect(loadPublishDatasetInputs).toHaveBeenCalledWith(expect.objectContaining({ visibility: "workspace", metadata }));
-    expect(loadPublishMapInputs).toHaveBeenCalledWith(expect.objectContaining({ visibility: "public", metadata }));
+    expect(loadPublishDatasetInputs).toHaveBeenCalledWith(
+      expect.objectContaining({ visibility: "workspace", metadata }),
+    );
+    expect(loadPublishMapInputs).toHaveBeenCalledWith(
+      expect.objectContaining({ visibility: "public", metadata }),
+    );
   });
 
   it("skips workspace and map inputs when a chart query is unsafe", async () => {
     const dashboard = makeDashboard(true);
-    dashboard.config = { ...dashboard.config, content: dashboard.config.content.map((block) => block.type === "DataViz" ? { ...block, props: { ...block.props, nlQuery: { rawSql: "SELECT * FROM query_table(dataset_name)" } } } : block) } as typeof dashboard.config;
+    const config = dashboard.config as {
+      content: Array<{ type: string; props: Record<string, unknown> }>;
+    };
+    dashboard.config = {
+      ...config,
+      content: config.content.map((block) => {
+        return block.type === "DataViz"
+          ? {
+              ...block,
+              props: {
+                ...block.props,
+                nlQuery: { rawSql: "SELECT * FROM query_table(dataset_name)" },
+              },
+            }
+          : block;
+      }),
+    } as typeof dashboard.config;
     const { result } = renderPlan({ dashboard });
-    await waitFor(() => expect(result.current.issue?.kind).toBe("unsafe_chart_queries"));
+    await waitFor(() => {
+      return expect(result.current.issue?.kind).toBe("unsafe_chart_queries");
+    });
     expect(loadPublishWorkspaceMetadata).not.toHaveBeenCalled();
     expect(loadPublishDatasetInputs).not.toHaveBeenCalled();
     expect(loadPublishMapInputs).not.toHaveBeenCalled();

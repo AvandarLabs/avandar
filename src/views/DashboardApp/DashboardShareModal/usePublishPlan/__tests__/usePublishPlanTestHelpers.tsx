@@ -94,7 +94,11 @@ type MetadataQueryOptions = {
 vi.mock(
   "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads",
   () => {
-    return { loadPublishMapInputs: vi.fn(), loadPublishWorkspaceMetadata: vi.fn(), loadPublishDatasetInputs: vi.fn() };
+    return {
+      loadPublishMapInputs: vi.fn(),
+      loadPublishWorkspaceMetadata: vi.fn(),
+      loadPublishDatasetInputs: vi.fn(),
+    };
   },
 );
 
@@ -279,7 +283,6 @@ vi.mock("../../PublishDashboardStatus/PublishDashboardStatus", () => {
 vi.mock("../../ShareableLimitReachedModal/ShareableLimitReachedModal", () => {
   return { ShareableLimitReachedModal: _nullComponent };
 });
-
 vi.mock("../../useShareableDashboardLimit/useShareableDashboardLimit", () => {
   return {
     useShareableDashboardLimit: () => {
@@ -287,35 +290,30 @@ vi.mock("../../useShareableDashboardLimit/useShareableDashboardLimit", () => {
     },
   };
 });
-
 /** Shared values and setup for publication tests. */
 export function makeDashboard(withChart: boolean): Dashboard.T {
   const dashboard = createTestDashboard("public");
+  const chartBlock = {
+    type: "DataViz",
+    props: {
+      id: "chart",
+      nlQuery: {
+        rawSql: `SELECT county FROM "${DATASET_ID}"`,
+        prompt: "Counties",
+      },
+    },
+  };
   return {
     ...dashboard,
     config: {
       ...(dashboard.config as Record<string, unknown>),
       content: [
         { type: "Map", props: { id: "map", mapId: MAP_ID } },
-        ...(withChart
-          ? [
-              {
-                type: "DataViz",
-                props: {
-                  id: "chart",
-                  nlQuery: {
-                    rawSql: `SELECT county FROM "${DATASET_ID}"`,
-                    prompt: "Counties",
-                  },
-                },
-              },
-            ]
-          : []),
+        ...(withChart ? [chartBlock] : []),
       ],
     },
   };
 }
-
 /** Shared values and setup for publication tests. */
 export function renderPlan(
   options: Partial<Parameters<typeof usePublishPlan>[0]> = {},
@@ -345,7 +343,6 @@ export function renderPlan(
     },
   });
 }
-
 /** Shared values and setup for publication tests. */
 export function renderShareDialog({
   dashboard,
@@ -369,7 +366,6 @@ export function renderShareDialog({
   );
   return queryClient;
 }
-
 beforeEach(() => {
   readDatasets.mockReset().mockResolvedValue(undefined);
   readColumns.mockReset().mockResolvedValue(undefined);
@@ -377,17 +373,20 @@ beforeEach(() => {
   unpublish.mockReset();
   settingsState.current = CUSTOM;
   mockMapReads.mockReset().mockResolvedValue(MAPS);
-  vi.mocked(loadPublishWorkspaceMetadata).mockReset().mockResolvedValue({} as never);
-  vi.mocked(loadPublishMapInputs).mockReset().mockImplementation((options) => loadPublishDatasetInputs(options));
+  vi.mocked(loadPublishWorkspaceMetadata)
+    .mockReset()
+    .mockResolvedValue({} as never);
+  vi.mocked(loadPublishMapInputs)
+    .mockReset()
+    .mockImplementation((o) => {
+      return loadPublishDatasetInputs(o);
+    });
   vi.mocked(loadPublishDatasetInputs)
     .mockReset()
     .mockImplementation(async ({ visibility }) => {
       const maps =
         visibility === "public"
-          ? await mockMapReads({
-              dashboard: makeDashboard(false),
-              visibility,
-            })
+          ? await mockMapReads({ dashboard: makeDashboard(false), visibility })
           : [];
       return {
         maps,

@@ -1,18 +1,21 @@
 import { useQuery } from "@avandar/query-hooks";
 import { useMemo } from "react";
 import { analyzeDashboardCharts } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
-import { loadPublishDatasetInputs, loadPublishWorkspaceMetadata } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import {
+  loadPublishDatasetInputs,
+  loadPublishWorkspaceMetadata,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import {
   DashboardSliceBuilder,
   getPublishChartsFromAnalysis,
 } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
-import type { WorkspaceMapQueryMetadata } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishChart } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { PreviewChart } from "./usePublishChartMetadata";
 import type { AnalyzedDashboardChart } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
 import type { PublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
-import type { PreviewChart } from "./usePublishChartMetadata";
+import type { WorkspaceMapQueryMetadata } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
 
 /** Result of analyzing dashboard charts for publish planning. */
 export type PublishChartAnalysis = {
@@ -102,9 +105,13 @@ export function usePublishChartInputs({
   isCheckingMetadata,
 }: Readonly<UsePublishChartInputsOptions>): PublishChartInputsState {
   const [chartInputs, , chartInputsQuery] = useQuery({
-    queryKey: ["publish-chart-inputs", dashboard],
+    queryKey: ["publish-chart-inputs", dashboard, metadata],
     queryFn: async () => {
-      return loadPublishDatasetInputs({ dashboard, visibility: "workspace", metadata });
+      return loadPublishDatasetInputs({
+        dashboard,
+        visibility: "workspace",
+        metadata,
+      });
     },
     enabled: needsChartInputs && metadata !== undefined,
     refetchOnMount: "always",
@@ -113,7 +120,8 @@ export function usePublishChartInputs({
     meta: { persist: false },
   });
   const isCheckingChartInputs =
-    needsChartInputs && (isCheckingMetadata || chartInputsQuery.fetchStatus !== "idle");
+    needsChartInputs &&
+    (isCheckingMetadata || chartInputsQuery.fetchStatus !== "idle");
   const chartInputsReady =
     !needsChartInputs || (chartInputsQuery.isSuccess && !isCheckingChartInputs);
   return {
@@ -126,14 +134,20 @@ export function usePublishChartInputs({
 }
 
 /** Loads shared workspace metadata for dashboard publication previews. */
-export function usePublishWorkspaceMetadata({ dashboard, targetVisibility, enabled }: Readonly<{
+export function usePublishWorkspaceMetadata({
+  dashboard,
+  targetVisibility,
+  enabled,
+}: Readonly<{
   dashboard: Dashboard.T;
   targetVisibility: Dashboard.Visibility;
   enabled: boolean;
-}>) {
+}>): ReturnType<typeof useQuery<WorkspaceMapQueryMetadata>> {
   return useQuery({
     queryKey: ["publish-workspace-metadata", dashboard, targetVisibility],
-    queryFn: () => loadPublishWorkspaceMetadata(dashboard.workspaceId),
+    queryFn: () => {
+      return loadPublishWorkspaceMetadata(dashboard.workspaceId);
+    },
     enabled,
     refetchOnMount: "always",
     staleTime: 0,

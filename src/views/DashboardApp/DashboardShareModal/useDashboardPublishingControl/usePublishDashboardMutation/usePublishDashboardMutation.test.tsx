@@ -17,8 +17,16 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
 
-const invalidate = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ invalidate }) }));
+const invalidate = vi.hoisted(() => {
+  return vi.fn().mockResolvedValue(undefined);
+});
+vi.mock("@tanstack/react-router", () => {
+  return {
+    useRouter: () => {
+      return { invalidate };
+    },
+  };
+});
 
 const { logEventMock } = vi.hoisted(() => {
   return { logEventMock: vi.fn() };
@@ -31,7 +39,9 @@ let publishOnError: ((error: Error) => void) | undefined;
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {
     DashboardClient: {
-      useUnpublishDashboard: (options: { onSuccess: (updatedDashboard: Dashboard.T) => void }) => {
+      useUnpublishDashboard: (options: {
+        onSuccess: (updatedDashboard: Dashboard.T) => void;
+      }) => {
         unpublishOnSuccess = options.onSuccess;
         return [vi.fn(), false] as const;
       },
@@ -84,35 +94,69 @@ describe("usePublishDashboardMutation", () => {
     publishOnError = undefined;
   });
 
-  it.each(["stale", "success", "ordinary"])("refreshes the edit route for %s", (outcome) => {
-    renderHook(() => usePublishDashboardMutation({
-      currentDashboard: makeDashboard("draft"), onPublished: vi.fn(), onShareableLimitReached: vi.fn(),
-    }), { wrapper: TestWrapper });
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    if (outcome === "stale") {
-      publishOnError?.(new PublishPreviewStaleError(makeDashboard("draft").id));
-    } else if (outcome === "success") {
-      publishOnSuccess?.(makeDashboard("public"));
-    } else {
-      publishOnError?.(new Error("upload unavailable"));
-    }
-    if (outcome === "ordinary") {
-      expect(invalidate).not.toHaveBeenCalled();
-    } else {
-      expect(invalidate).toHaveBeenCalledOnce();
-      const { filter } = invalidate.mock.calls[0][0];
-      expect(filter({ routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" })).toBe(true);
-      expect(filter({ routeId: "/other" })).toBe(false);
-    }
-    consoleError.mockRestore();
-  });
+  it.each(["stale", "success", "ordinary"])(
+    "refreshes the edit route for %s",
+    (outcome) => {
+      renderHook(
+        () => {
+          return usePublishDashboardMutation({
+            currentDashboard: makeDashboard("draft"),
+            onPublished: vi.fn(),
+            onShareableLimitReached: vi.fn(),
+          });
+        },
+        { wrapper: TestWrapper },
+      );
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      if (outcome === "stale") {
+        publishOnError?.(
+          new PublishPreviewStaleError(makeDashboard("draft").id),
+        );
+      } else if (outcome === "success") {
+        publishOnSuccess?.(makeDashboard("public"));
+      } else {
+        publishOnError?.(new Error("upload unavailable"));
+      }
+      if (outcome === "ordinary") {
+        expect(invalidate).not.toHaveBeenCalled();
+      } else {
+        expect(invalidate).toHaveBeenCalledOnce();
+        const firstCall = invalidate.mock.calls[0]?.[0] as {
+          filter: (match: { routeId: string }) => boolean;
+        };
+        const { filter } = firstCall;
+        expect(
+          filter({
+            routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId",
+          }),
+        ).toBe(true);
+        expect(filter({ routeId: "/other" })).toBe(false);
+      }
+      consoleError.mockRestore();
+    },
+  );
 
   it("refreshes the edit route after unpublishing", () => {
-    renderHook(() => useUnpublishDashboardMutation({ currentDashboard: makeDashboard("public"), onUnpublished: vi.fn() }), { wrapper: TestWrapper });
+    renderHook(
+      () => {
+        return useUnpublishDashboardMutation({
+          currentDashboard: makeDashboard("public"),
+          onUnpublished: vi.fn(),
+        });
+      },
+      { wrapper: TestWrapper },
+    );
     unpublishOnSuccess?.(makeDashboard("draft"));
     expect(invalidate).toHaveBeenCalledOnce();
-    const { filter } = invalidate.mock.calls[0][0];
-    expect(filter({ routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" })).toBe(true);
+    const firstCall = invalidate.mock.calls[0]?.[0] as {
+      filter: (match: { routeId: string }) => boolean;
+    };
+    const { filter } = firstCall;
+    expect(
+      filter({ routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" }),
+    ).toBe(true);
     expect(filter({ routeId: "/other" })).toBe(false);
   });
 
@@ -122,16 +166,7 @@ describe("usePublishDashboardMutation", () => {
       .mockImplementation(() => {
         return undefined;
       });
-    renderHook(
-      () => {
-        return usePublishDashboardMutation({
-          currentDashboard: makeDashboard("draft"),
-          onPublished: vi.fn(),
-          onShareableLimitReached: vi.fn(),
-        });
-      },
-      { wrapper: TestWrapper },
-    );
+    _renderPublishMutation(makeDashboard("draft"));
 
     publishOnError?.(
       new MapSnapshotPublishError({
@@ -156,16 +191,7 @@ describe("usePublishDashboardMutation", () => {
       .mockImplementation(() => {
         return undefined;
       });
-    renderHook(
-      () => {
-        return usePublishDashboardMutation({
-          currentDashboard: makeDashboard("draft"),
-          onPublished: vi.fn(),
-          onShareableLimitReached: vi.fn(),
-        });
-      },
-      { wrapper: TestWrapper },
-    );
+    _renderPublishMutation(makeDashboard("draft"));
 
     publishOnError?.(
       new MapSnapshotPublishError({
@@ -218,22 +244,26 @@ describe("usePublishDashboardMutation", () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it("names the map and layers to change when a hidden column sets both size and color", () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {
-        return undefined;
-      });
+  function _renderPublishMutation(dashboard: Dashboard.T): void {
     renderHook(
       () => {
         return usePublishDashboardMutation({
-          currentDashboard: makeDashboard("draft"),
+          currentDashboard: dashboard,
           onPublished: vi.fn(),
           onShareableLimitReached: vi.fn(),
         });
       },
       { wrapper: TestWrapper },
     );
+  }
+
+  it("names the map and layers to change when a hidden column sets both size and color", () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {
+        return undefined;
+      });
+    _renderPublishMutation(makeDashboard("draft"));
 
     publishOnError?.(
       new MapSnapshotPublishError({
@@ -307,16 +337,7 @@ describe("usePublishDashboardMutation", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
-    renderHook(
-      () => {
-        return usePublishDashboardMutation({
-          currentDashboard: makeDashboard("public"),
-          onPublished: vi.fn(),
-          onShareableLimitReached: vi.fn(),
-        });
-      },
-      { wrapper: TestWrapper },
-    );
+    _renderPublishMutation(makeDashboard("public"));
 
     publishOnError?.(error);
 
@@ -331,16 +352,7 @@ describe("usePublishDashboardMutation", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
-    renderHook(
-      () => {
-        return usePublishDashboardMutation({
-          currentDashboard: makeDashboard("draft"),
-          onPublished: vi.fn(),
-          onShareableLimitReached: vi.fn(),
-        });
-      },
-      { wrapper: TestWrapper },
-    );
+    _renderPublishMutation(makeDashboard("draft"));
     publishOnError?.(
       new MapPublishInputError({
         mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
@@ -361,16 +373,7 @@ describe("usePublishDashboardMutation", () => {
     const draft = makeDashboard("draft");
     const published = makeDashboard("workspace");
 
-    renderHook(
-      () => {
-        return usePublishDashboardMutation({
-          currentDashboard: draft,
-          onPublished: vi.fn(),
-          onShareableLimitReached: vi.fn(),
-        });
-      },
-      { wrapper: TestWrapper },
-    );
+    _renderPublishMutation(draft);
 
     publishOnSuccess?.(published);
 
@@ -387,16 +390,7 @@ describe("usePublishDashboardMutation", () => {
     const workspace = makeDashboard("workspace");
     const republished = { ...workspace, slug: "q3-revenue" };
 
-    renderHook(
-      () => {
-        return usePublishDashboardMutation({
-          currentDashboard: workspace,
-          onPublished: vi.fn(),
-          onShareableLimitReached: vi.fn(),
-        });
-      },
-      { wrapper: TestWrapper },
-    );
+    _renderPublishMutation(workspace);
 
     publishOnSuccess?.(republished);
 

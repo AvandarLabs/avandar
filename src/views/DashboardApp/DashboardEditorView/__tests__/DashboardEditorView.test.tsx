@@ -113,7 +113,9 @@ vi.mock(
   },
 );
 
-const invalidateRouter = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+const invalidateRouter = vi.hoisted(() => {
+  return vi.fn().mockResolvedValue(undefined);
+});
 
 const { saveDashboard } = vi.hoisted<{
   saveDashboard: ReturnType<typeof vi.fn>;
@@ -157,7 +159,9 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
     await importOriginal<typeof import("@tanstack/react-router")>();
   return {
     ...actual,
-    useRouter: () => ({ invalidate: invalidateRouter }),
+    useRouter: () => {
+      return { invalidate: invalidateRouter };
+    },
     useNavigate: (): ReturnType<typeof vi.fn> => {
       return vi.fn();
     },
@@ -167,10 +171,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 const { renderWithProviders, _makeDashboard } = DashboardEditorTestFixtures;
 
 describe("DashboardEditorView", () => {
-  // Publishing copies the PERSISTED config, so the share button must learn
-  // about unsaved edits: it is what blocks the modal's publish action. These
-  // three cases pin the flag's transitions; `PublishingActions` covers what the
-  // modal does with it.
   it("reports unsaved changes to the share button after a component is added", () => {
     renderWithProviders(
       <DashboardEditorView
@@ -178,18 +178,12 @@ describe("DashboardEditorView", () => {
         workspaceSlug="test-workspace"
       />,
     );
-
-    // Sanity check: the dashboard starts with no components and nothing to
-    // save yet.
     expect(screen.getByTestId("puck-content-count")).toHaveTextContent("0");
     expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute(
       "data-has-unsaved-changes",
       "false",
     );
-
-    // Add a random component (a HeadingBlock) via the Puck editor.
     fireEvent.click(screen.getByTestId("puck-add-component"));
-
     expect(screen.getByTestId("puck-content-count")).toHaveTextContent("1");
     expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute(
       "data-has-unsaved-changes",
@@ -222,37 +216,90 @@ describe("DashboardEditorView", () => {
 
   it("keeps unsaved changes until the edit route reloads", async () => {
     let resolveInvalidation!: () => void;
-    invalidateRouter.mockReturnValue(new Promise<void>((resolve) => {
-      resolveInvalidation = resolve;
-    }));
-    renderWithProviders(<DashboardEditorView dashboard={_makeDashboard()} workspaceSlug="test" />);
+    invalidateRouter.mockReturnValue(
+      new Promise<void>((resolve) => {
+        resolveInvalidation = resolve;
+      }),
+    );
+    renderWithProviders(
+      <DashboardEditorView dashboard={_makeDashboard()} workspaceSlug="test" />,
+    );
     fireEvent.click(screen.getByTestId("puck-add-component"));
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
-    await waitFor(() => expect(invalidateRouter).toHaveBeenCalledOnce());
-    const { filter } = invalidateRouter.mock.calls[0][0];
-    expect(filter({ routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" })).toBe(true);
+    await waitFor(() => {
+      return expect(invalidateRouter).toHaveBeenCalledOnce();
+    });
+    const firstCall = invalidateRouter.mock.calls[0]?.[0] as {
+      filter: (match: { routeId: string }) => boolean;
+    };
+    const { filter } = firstCall;
+    expect(
+      filter({ routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" }),
+    ).toBe(true);
     expect(filter({ routeId: "/other" })).toBe(false);
-    expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "true");
+    expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute(
+      "data-has-unsaved-changes",
+      "true",
+    );
     resolveInvalidation();
-    await waitFor(() => expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "false"));
+    await waitFor(() => {
+      return expect(
+        screen.getByTestId("dashboard-share-button"),
+      ).toHaveAttribute("data-has-unsaved-changes", "false");
+    });
   });
 
   it("passes the saved configuration to sharing without remounting the editor", async () => {
     const dashboard = _makeDashboard();
-    const view = renderWithProviders(<><EditorRevisionProbe /><DashboardEditorView dashboard={dashboard} workspaceSlug="test" /></>);
+    const view = renderWithProviders(
+      <>
+        <EditorRevisionProbe />
+        <DashboardEditorView dashboard={dashboard} workspaceSlug="test" />
+      </>,
+    );
     const revision = screen.getByTestId("editor-revision").textContent;
     invalidateRouter.mockImplementation(async () => {
-      const saved = saveDashboard.mock.calls[0][0] as { data: { config: Dashboard.T["config"] } };
-      view.rerender(<><EditorRevisionProbe /><DashboardEditorView dashboard={{ ...dashboard, config: saved.data.config }} workspaceSlug="test" /></>);
+      const saved = saveDashboard.mock.calls[0]?.[0] as {
+        data: { config: Dashboard.T["config"] };
+      };
+      view.rerender(
+        <>
+          <EditorRevisionProbe />
+          <DashboardEditorView
+            dashboard={{ ...dashboard, config: saved.data.config }}
+            workspaceSlug="test"
+          />
+        </>,
+      );
     });
     fireEvent.click(screen.getByTestId("puck-add-component"));
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
-    await waitFor(() => expect(invalidateRouter).toHaveBeenCalledOnce());
-    await waitFor(() => expect(JSON.parse(screen.getByTestId("dashboard-share-button").getAttribute("data-config") ?? "{}").content).toHaveLength(1));
-    await waitFor(() => expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "false"));
-    const config = JSON.parse(screen.getByTestId("dashboard-share-button").getAttribute("data-config") ?? "{}");
+    await waitFor(() => {
+      return expect(invalidateRouter).toHaveBeenCalledOnce();
+    });
+    await waitFor(() => {
+      return expect(
+        JSON.parse(
+          screen
+            .getByTestId("dashboard-share-button")
+            .getAttribute("data-config") ?? "{}",
+        ).content,
+      ).toHaveLength(1);
+    });
+    await waitFor(() => {
+      return expect(
+        screen.getByTestId("dashboard-share-button"),
+      ).toHaveAttribute("data-has-unsaved-changes", "false");
+    });
+    const config = JSON.parse(
+      screen
+        .getByTestId("dashboard-share-button")
+        .getAttribute("data-config") ?? "{}",
+    );
     expect(config.content).toHaveLength(1);
-    expect(screen.getByTestId("editor-revision")).toHaveTextContent(revision ?? "");
+    expect(screen.getByTestId("editor-revision")).toHaveTextContent(
+      revision ?? "",
+    );
   });
 
   it("saves the dashboard when mod+S is pressed", async () => {
@@ -342,14 +389,12 @@ it("loading the same legacy chart twice neither saves nor changes its stored nam
     ],
   } as Dashboard.T["config"];
   const original = JSON.stringify(dashboard.config);
-  const first = renderWithProviders(
+  renderWithProviders(
     <DashboardEditorView dashboard={dashboard} workspaceSlug="test" />,
-  );
-  first.unmount();
-  const second = renderWithProviders(
+  ).unmount();
+  renderWithProviders(
     <DashboardEditorView dashboard={dashboard} workspaceSlug="test" />,
-  );
+  ).unmount();
   expect(saveDashboard).not.toHaveBeenCalled();
   expect(JSON.stringify(dashboard.config)).toBe(original);
-  second.unmount();
 });

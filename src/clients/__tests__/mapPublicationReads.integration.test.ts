@@ -24,7 +24,9 @@ import {
 } from "./mapPublicationReadTestHelpers";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
-async function readPublishMaps(options: Parameters<typeof loadPublishMapInputs>[0]) {
+async function readPublishMaps(
+  options: Parameters<typeof loadPublishMapInputs>[0],
+) {
   return (await loadPublishMapInputs(options)).maps;
 }
 

@@ -2,13 +2,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads";
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
+import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
+import { makeReorderedPublishScenario } from "./DashboardClient.publishSettings.helpers";
 import {
   DashboardClient,
   dbUpdateMock,
   deleteSnapshotGenerationMock,
   getDashboardByIdMock,
-  getDatasetsMock,
   getDatasetColumnsMock,
   loadPublishMapsMock,
   persistedVisibilityState,
@@ -17,8 +18,6 @@ import {
   uploadDatasetMock,
   uploadMapSnapshotsMock,
 } from "./DashboardClient.transitions.fixtures";
-import * as DashboardDatasetReads from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
-import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import {
   DASHBOARD_ID,
   DASHBOARD,
@@ -26,22 +25,21 @@ import {
   WINNING_REVISION,
 } from "./dashboardTransitionConstants";
 import {
-  makeCsvDataset,
   makePublishColumn,
   makePublishSettings,
   setUpDashboardTransitionMocks,
 } from "./dashboardTransitionScenarios";
-import type {
-  PublishChart,
-  PublishDatasetsPlan,
-} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
-import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { PublishChart } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 const DATASET_ID = DATASET_IDS[1];
 
 beforeEach(() => {
   setUpDashboardTransitionMocks();
+});
+
+await vi.hoisted(async () => {
+  await import("./DashboardClient.transitions.fixtures");
 });
 
 function _makeReviewedPlan(
@@ -69,76 +67,11 @@ function _makeReviewedPlan(
   });
 }
 
-function _makeReorderedPublishScenario(mode: "queried" | "custom"): {
-  plan: PublishDatasetsPlan;
-  restore: () => void;
-  settings: PublishSettings.T;
-} {
-  const datasetIds = [DATASET_IDS[0], DATASET_IDS[1]];
-  const settings: PublishSettings.T = {
-    version: 1,
-    slices: Object.fromEntries(
-      datasetIds.map((datasetId) => {
-        return [
-          datasetId,
-          mode === "queried"
-            ? { mode: "queried" }
-            : { mode: "custom", columns: ["county"], rowFilters: [] },
-        ];
-      }),
-    ),
-  };
-  const charts: PublishChart[] = datasetIds.map((datasetId) => {
-    return {
-      blockId: `chart-${datasetId}`,
-      name: "Cases",
-      datasetIds: [datasetId],
-      reads: getQueryReads(
-        `SELECT ${mode === "queried" ? "county, cases, onset" : "*"} FROM "${datasetId}"`,
-      ),
-    };
-  });
-  const datasetReads = vi
-    .spyOn(DashboardDatasetReads, "getDatasetIdsFromDashboardConfig")
-    .mockReturnValue(datasetIds);
-  const chartReads = vi
-    .spyOn(DashboardSliceBuilder, "getPublishCharts")
-    .mockReturnValue(charts);
-  getDatasetsMock.mockResolvedValue(datasetIds.toReversed().map(makeCsvDataset));
-  getDatasetColumnsMock.mockResolvedValue(
-    datasetIds.toReversed().flatMap((datasetId) => {
-      return ["onset", "cases", "county"].map((name) => {
-        return makePublishColumn(datasetId, name);
-      });
-    }),
-  );
-  return {
-    restore: () => {
-      datasetReads.mockRestore();
-      chartReads.mockRestore();
-    },
-    settings,
-    plan: planPublishDatasets({
-      settings,
-      datasets: datasetIds.map((datasetId) => {
-        return {
-          id: datasetId,
-          name: `Dataset ${datasetId}`,
-          availableColumns: ["county", "cases", "onset"],
-        };
-      }),
-      charts,
-      maps: [],
-      pageFilterColumns: [],
-    }),
-  };
-}
-
 describe("DashboardClient publish settings", () => {
   it.each(["queried", "custom"] as const)(
     "publishes an unchanged %s plan when datasets, columns, and warnings arrive in a different order",
     async (mode) => {
-      const { plan, settings, restore } = _makeReorderedPublishScenario(mode);
+      const { plan, settings, restore } = makeReorderedPublishScenario(mode);
 
       const dashboard = await DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
@@ -156,7 +89,8 @@ describe("DashboardClient publish settings", () => {
   it.each(["column", "row filter", "warning"] as const)(
     "rejects a changed %s in a reordered plan before map preparation or writes",
     async (change) => {
-      const { plan, settings, restore } = _makeReorderedPublishScenario("custom");
+      const { plan, settings, restore } =
+        makeReorderedPublishScenario("custom");
       if (change === "warning") {
         plan.warnings = plan.warnings.map((warning, index) => {
           return index === 0 && warning.kind === "held_back_columns"

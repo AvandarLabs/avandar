@@ -1,5 +1,5 @@
-import { useRouter } from "@tanstack/react-router";
 import { useLingui } from "@lingui/react/macro";
+import { useRouter } from "@tanstack/react-router";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
@@ -28,7 +28,14 @@ export function useUnpublishDashboardMutation(
 
   return DashboardClient.useUnpublishDashboard({
     onSuccess: (updatedDashboard) => {
-      void router?.invalidate({ filter: (match) => match.routeId === "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" });
+      void router?.invalidate({
+        filter: (match) => {
+          return (
+            match.routeId ===
+            "/_auth/$workspaceSlug/dashboards/edit/$dashboardId"
+          );
+        },
+      });
       notifySuccess(t`Dashboard unpublished.`);
       void AnalyticsClient.logEvent({
         event: "dashboard.unpublished",

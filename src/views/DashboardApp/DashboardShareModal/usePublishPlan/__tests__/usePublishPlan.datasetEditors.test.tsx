@@ -4,11 +4,11 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { mockMapReads } from "./usePublishPlanTestHelpers";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { PublishingAdvancedOptions } from "../../PublishingAdvancedOptions";
 import { usePublishPlan } from "../usePublishPlan";
 import {
+  mockMapReads,
   DATASET_ID,
   MAP_DATASET_ID,
   MAP_ID,
@@ -225,7 +225,9 @@ describe("usePublishPlan", () => {
     choice.focus();
     fireEvent.click(choice);
 
-    await waitFor(() => expect(mockMapReads).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      return expect(mockMapReads).toHaveBeenCalledTimes(1);
+    });
     expect(screen.getByRole("radio", { name: "Custom selection" })).toBe(
       choice,
     );

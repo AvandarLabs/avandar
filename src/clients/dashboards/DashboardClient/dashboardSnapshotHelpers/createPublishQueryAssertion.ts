@@ -4,8 +4,8 @@ import { msg } from "@lingui/core/macro";
 import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources";
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
-import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { getDatasetReadsFromSql } from "@/clients/dashboards/getDerivedDatasetReads/getDatasetReadsFromSql";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type {
@@ -95,7 +95,10 @@ function _getAssertionSourceReads({
 
 function _buildAssertionLookup(
   options: Readonly<
-    Pick<PublishQueryAssertionOptions, "workspaceId" | "datasets" | "datasetColumns">
+    Pick<
+      PublishQueryAssertionOptions,
+      "workspaceId" | "datasets" | "datasetColumns"
+    >
   >,
 ) {
   const datasets = new Map(
@@ -119,6 +122,44 @@ function _buildAssertionLookup(
   return { columnsByDataset, availableColumnsByDatasetId, getDataset };
 }
 
+function _requireMapDataset({
+  datasetId,
+  getDataset,
+  map,
+}: Readonly<{
+  datasetId: Dataset.Id;
+  getDataset: (datasetId: Dataset.Id) => Dataset.T | undefined;
+  map: PublishQueryAssertionOptions["map"];
+}>): Dataset.T {
+  const dataset = getDataset(datasetId);
+  if (!dataset) {
+    throw new MapPublishInputError({
+      mapId: map.mapId,
+      mapName: map.name,
+    });
+  }
+  return dataset;
+}
+
+function _assertMapPublishReads({
+  options,
+  reads,
+}: Readonly<{
+  options: Readonly<PublishQueryAssertionOptions>;
+  reads: readonly PublishDatasetRead[];
+}>): void {
+  const { blockers } = planPublishDatasets({
+    settings: options.settings,
+    datasets: [],
+    charts: [],
+    pageFilterColumns: [],
+    maps: [{ ...options.map, reads }],
+  });
+  if (blockers.length > 0) {
+    throw new PublishBlockedError(blockers);
+  }
+}
+
 /** Validates live dataset sources while compiling public map queries. */
 export function createPublishQueryAssertion(
   options: Readonly<PublishQueryAssertionOptions>,
@@ -128,22 +169,16 @@ export function createPublishQueryAssertion(
   });
   const { columnsByDataset, availableColumnsByDatasetId, getDataset } =
     _buildAssertionLookup(options);
-  const requireDataset = (datasetId: Dataset.Id): Dataset.T => {
-    const dataset = getDataset(datasetId);
-    if (!dataset) {
-      throw new MapPublishInputError({
-        mapId: options.map.mapId,
-        mapName: options.map.name,
-      });
-    }
-    return dataset;
-  };
   return (check) => {
     const reads: PublishDatasetRead[] = _getAssertionSourceReads({
       check,
       availableColumnsByDatasetId,
     }).map((read) => {
-      const dataset = requireDataset(read.datasetId);
+      const dataset = _requireMapDataset({
+        datasetId: read.datasetId,
+        getDataset,
+        map: options.map,
+      });
       return {
         ...read,
         datasetName: dataset.name,
@@ -152,22 +187,17 @@ export function createPublishQueryAssertion(
     });
     if (check.derivedDatasetId !== undefined) {
       _assertDerivedDatasetQuery({
-        dataset: requireDataset(check.derivedDatasetId),
+        dataset: _requireMapDataset({
+          datasetId: check.derivedDatasetId,
+          getDataset,
+          map: options.map,
+        }),
         reads,
         settings: options.settings,
       });
       return;
     }
-    const { blockers } = planPublishDatasets({
-      settings: options.settings,
-      datasets: [],
-      charts: [],
-      pageFilterColumns: [],
-      maps: [{ ...options.map, reads }],
-    });
-    if (blockers.length > 0) {
-      throw new PublishBlockedError(blockers);
-    }
+    _assertMapPublishReads({ options, reads });
   };
 }
 

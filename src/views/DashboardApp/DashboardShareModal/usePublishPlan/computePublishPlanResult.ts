@@ -107,7 +107,17 @@ function _computePreviewPlan({
   options,
   inputs,
 }: Readonly<{
-  options: Readonly<Pick<ComputePublishPlanOptions, "hasUnsafeCharts" | "canPlanCharts" | "settings" | "verifiedMaps" | "chartDerivedDatasets" | "mapDerivedDatasets">>;
+  options: Readonly<
+    Pick<
+      ComputePublishPlanOptions,
+      | "hasUnsafeCharts"
+      | "canPlanCharts"
+      | "settings"
+      | "verifiedMaps"
+      | "chartDerivedDatasets"
+      | "mapDerivedDatasets"
+    >
+  >;
   inputs: ReturnType<typeof _buildPlanInputs>;
 }>): PublishDatasetsPlan | undefined {
   if (
@@ -160,9 +170,35 @@ export function useComputePublishPlanResult(
   sliceDatasets: PublishSliceDataset[];
 } {
   const { columnsByDataset, inputs } = usePublishPlanInputs(options);
+  const {
+    hasUnsafeCharts,
+    canPlanCharts,
+    settings,
+    verifiedMaps,
+    chartDerivedDatasets,
+    mapDerivedDatasets,
+  } = options;
   const preview = useMemo(() => {
-    return _computePreviewPlan({ options, inputs });
-  }, [options.hasUnsafeCharts, options.canPlanCharts, options.settings, options.verifiedMaps, options.chartDerivedDatasets, options.mapDerivedDatasets, inputs]);
+    return _computePreviewPlan({
+      options: {
+        hasUnsafeCharts,
+        canPlanCharts,
+        settings,
+        verifiedMaps,
+        chartDerivedDatasets,
+        mapDerivedDatasets,
+      },
+      inputs,
+    });
+  }, [
+    hasUnsafeCharts,
+    canPlanCharts,
+    settings,
+    verifiedMaps,
+    chartDerivedDatasets,
+    mapDerivedDatasets,
+    inputs,
+  ]);
   const defaultPlan = useMemo(() => {
     return planPublishDatasets({
       ...inputs,

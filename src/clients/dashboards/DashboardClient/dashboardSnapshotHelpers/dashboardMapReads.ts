@@ -180,7 +180,8 @@ async function _loadPublishMapMetadata({
     });
   };
   const metadata =
-    suppliedMetadata ?? await loadWorkspaceMapQueryMetadata(workspaceId).catch(onInputError);
+    suppliedMetadata ??
+    (await loadWorkspaceMapQueryMetadata(workspaceId).catch(onInputError));
   const loadedMaps = avaMaps.map((avaMap) => {
     return {
       avaMap,
@@ -235,6 +236,16 @@ function _buildPublishDatasetInputs({
   };
 }
 
+function _makeEmptyPublishInputs(): PublishDatasetInputs {
+  return {
+    maps: [],
+    derivedDatasets: [],
+    datasets: [],
+    datasetColumns: [],
+    inputsByMapId: new Map(),
+  };
+}
+
 async function _loadPublishInputs({
   dashboard,
   visibility,
@@ -254,13 +265,7 @@ async function _loadPublishInputs({
     ? (getDatasetIdsFromDashboardConfig(dashboard.config) as Dataset.Id[])
     : [];
   if (mapIds.length === 0 && chartIds.length === 0) {
-    return {
-      maps: [],
-      derivedDatasets: [],
-      datasets: [],
-      datasetColumns: [],
-      inputsByMapId: new Map(),
-    };
+    return _makeEmptyPublishInputs();
   }
   const { metadata, loadedMaps, onInputError } = await _loadPublishMapMetadata({
     mapIds,

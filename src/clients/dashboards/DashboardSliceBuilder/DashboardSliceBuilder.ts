@@ -120,25 +120,38 @@ function _isExactDouble(plainDecimal: string): boolean {
   return _toPlainDecimal(String(Number(plainDecimal))) === plainDecimal;
 }
 
+function _isInSql({
+  expression,
+  literals,
+}: Readonly<{ expression: string; literals: readonly string[] }>): string {
+  return literals.length > 0
+    ? `${expression} IN (${literals.join(", ")})`
+    : "FALSE";
+}
+
+function _isInAsSql({
+  text,
+  sqlType,
+  typed,
+}: Readonly<{
+  text: string;
+  sqlType: string;
+  typed: readonly string[];
+}>): string {
+  return _isInSql({
+    expression: `TRY_CAST(${text} AS ${sqlType})`,
+    literals: typed.map((value) => {
+      return `TRY_CAST(${_formatLiteral(value)} AS ${sqlType})`;
+    }),
+  });
+}
+
 function _getValueFilterSql({
   columnName,
   values,
 }: Readonly<{ columnName: string; values: readonly string[] }>): string {
   const text = `CAST(${columnName} AS VARCHAR)`;
   const type = `typeof(${columnName})`;
-  const isIn = (expression: string, literals: readonly string[]): string => {
-    return literals.length > 0
-      ? `${expression} IN (${literals.join(", ")})`
-      : "FALSE";
-  };
-  const isInAs = (sqlType: string, typed: readonly string[]): string => {
-    return isIn(
-      `TRY_CAST(${text} AS ${sqlType})`,
-      typed.map((value) => {
-        return `TRY_CAST(${_formatLiteral(value)} AS ${sqlType})`;
-      }),
-    );
-  };
   const decimals = values.map(_toPlainDecimal).filter(isDefined);
   const microseconds = values.filter((value) => {
     return !/\.\d{6}\d*[1-9]/u.test(value);
@@ -149,25 +162,28 @@ function _getValueFilterSql({
   const timeValues = microseconds.filter((value) => {
     return /^\s*\d{1,2}:\d{2}/u.test(value);
   });
-  return `${isIn(text, values.map(_formatLiteral))} OR CASE
-    WHEN ${type} = 'BOOLEAN' THEN ${isIn(
-      text,
-      values.map((value) => {
+  return `${_isInSql({ expression: text, literals: values.map(_formatLiteral) })} OR CASE
+    WHEN ${type} = 'BOOLEAN' THEN ${_isInSql({
+      expression: text,
+      literals: values.map((value) => {
         return _formatLiteral(value.trim().toLowerCase());
       }),
+    })}
+    WHEN ${type} IN ('FLOAT', 'DOUBLE') THEN ${_isInAsSql({
+      text,
+      sqlType: "DOUBLE",
+      typed: decimals.filter(_isExactDouble),
+    })}
+    WHEN ${type} IN (${INTEGER_SQL_TYPES}) OR starts_with(${type}, 'DECIMAL(') THEN ${_isInSql(
+      {
+        expression: `regexp_replace(regexp_replace(${text}, '^(-?)\\.', '\\10.'), '\\.0*$|(\\.[0-9]*[1-9])0+$', '\\1')`,
+        literals: decimals.map(_formatLiteral),
+      },
     )}
-    WHEN ${type} IN ('FLOAT', 'DOUBLE') THEN ${isInAs(
-      "DOUBLE",
-      decimals.filter(_isExactDouble),
-    )}
-    WHEN ${type} IN (${INTEGER_SQL_TYPES}) OR starts_with(${type}, 'DECIMAL(') THEN ${isIn(
-      `regexp_replace(regexp_replace(${text}, '^(-?)\\.', '\\10.'), '\\.0*$|(\\.[0-9]*[1-9])0+$', '\\1')`,
-      decimals.map(_formatLiteral),
-    )}
-    WHEN ${type} IN ('DATE', 'TIMESTAMP', 'TIMESTAMP_S', 'TIMESTAMP_MS') THEN ${isInAs("TIMESTAMP", microseconds)}
-    WHEN ${type} = 'TIMESTAMP_NS' THEN ${isInAs("TIMESTAMP_NS", nanoseconds)}
-    WHEN ${type} = 'TIMESTAMP WITH TIME ZONE' THEN ${isInAs("TIMESTAMPTZ", microseconds)}
-    WHEN ${type} = 'TIME' THEN ${isInAs("TIME", timeValues)}
+    WHEN ${type} IN ('DATE', 'TIMESTAMP', 'TIMESTAMP_S', 'TIMESTAMP_MS') THEN ${_isInAsSql({ text, sqlType: "TIMESTAMP", typed: microseconds })}
+    WHEN ${type} = 'TIMESTAMP_NS' THEN ${_isInAsSql({ text, sqlType: "TIMESTAMP_NS", typed: nanoseconds })}
+    WHEN ${type} = 'TIMESTAMP WITH TIME ZONE' THEN ${_isInAsSql({ text, sqlType: "TIMESTAMPTZ", typed: microseconds })}
+    WHEN ${type} = 'TIME' THEN ${_isInAsSql({ text, sqlType: "TIME", typed: timeValues })}
     ELSE FALSE
   END`;
 }

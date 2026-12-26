@@ -2,8 +2,8 @@ import { assertIsDefined, prop, propEq, where } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
-import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import { buildDashboardPublishPlan } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/buildDashboardPublishPlan";
 import { createDerivedDatasetQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/createPublishQueryAssertion";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
@@ -23,64 +23,20 @@ import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatas
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { notifyError } from "@/utils/notifications/notify";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type {
-  PublishDatasetPlan,
-  PublishDerivedDataset,
-  PublishMap,
-} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type {
+  PreparePublishSnapshotOptions,
+  SnapshotDatasetOptions,
+  UploadDashboardSnapshotsOptions,
+  UploadDatasetSnapshotOptions,
+  WorkspaceSnapshotQueryOptions,
+} from "./dashboardPublishSnapshots.types";
 import type {
   PreparedPublishSnapshot,
   PublishDatasets,
   StagePublishSnapshotOptions,
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
-import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
-import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
-import type { ILogger } from "@avandar/logger";
-
-type SnapshotDatasetOptions = {
-  dataset: Dataset.T;
-  /** Whether the catalog renames, casts, or converts a stored column. */
-  hasColumnReplacements: boolean;
-  slice: PublishSliceConfig.T;
-  plan: PublishDatasetPlan;
-  workspaceId: Dashboard.T["workspaceId"];
-  derivedSnapshotAssertionContext?: PreparedPublishSnapshot["derivedSnapshotAssertionContext"];
-};
-
-type PreparePublishSnapshotOptions = {
-  dashboard: Dashboard.T;
-  settings: PublishSettings.T;
-  maps: readonly PublishMap[];
-  derivedDatasets?: readonly PublishDerivedDataset[];
-  workspaceDatasets?: readonly Dataset.T[];
-  workspaceDatasetColumns?: readonly DatasetColumn.T[];
-};
-
-type UploadDatasetSnapshotOptions = SnapshotDatasetOptions & {
-  bucket: SnapshotBucketName;
-  dashboardId: Dashboard.Id;
-  snapshotRevision: string;
-};
-
-type WorkspaceSnapshotQueryOptions = Omit<SnapshotDatasetOptions, "dataset"> & {
-  baseSelectExpr: string;
-  assertQueryRelations?: QueryRelationAssertion;
-  derivedDatasetId?: Dataset.Id;
-};
-
-type UploadDashboardSnapshotsOptions = {
-  bucket: SnapshotBucketName;
-  datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
-  dashboard: Dashboard.T;
-  datasets: readonly Dataset.T[];
-  logger: ILogger;
-  slices: PublishSettings.T["slices"];
-  plansByDataset: ReadonlyMap<Dataset.Id, PublishDatasetPlan>;
-  snapshotRevision: string;
-  derivedSnapshotAssertionContext?: PreparedPublishSnapshot["derivedSnapshotAssertionContext"];
-};
 
 async function _runWorkspaceSnapshotQuery(
   options: Readonly<WorkspaceSnapshotQueryOptions>,
@@ -349,45 +305,51 @@ export async function preparePublishSnapshot(
   };
 }
 
+async function _uploadOneDashboardSnapshot({
+  options,
+  dataset,
+}: Readonly<{
+  options: Readonly<UploadDashboardSnapshotsOptions>;
+  dataset: Dataset.T;
+}>): Promise<void> {
+  const slice = options.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
+  try {
+    const plan = options.plansByDataset.get(dataset.id);
+    assertIsDefined(plan, { name: `publish plan for dataset ${dataset.id}` });
+    await _uploadDatasetSnapshot({
+      plan,
+      bucket: options.bucket,
+      dashboardId: options.dashboard.id,
+      dataset,
+      hasColumnReplacements: options.datasetIdsWithColumnReplacements.has(
+        dataset.id,
+      ),
+      slice,
+      snapshotRevision: options.snapshotRevision,
+      workspaceId: options.dashboard.workspaceId,
+      derivedSnapshotAssertionContext: options.derivedSnapshotAssertionContext,
+    });
+  } catch (error: unknown) {
+    if (error instanceof PublishBlockedError) {
+      throw error;
+    }
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    notifyError({
+      title: i18n._(msg`Unable to publish dashboard`),
+      message: i18n._(
+        msg`Some datasets are not synced online yet or failed to publish. ${errorMessage}`,
+      ),
+    });
+    throw error;
+  }
+}
+
 async function _uploadDashboardSnapshots(
   options: Readonly<UploadDashboardSnapshotsOptions>,
 ): Promise<void> {
   const uploadResults = await Promise.allSettled(
-    options.datasets.map(async (dataset) => {
-      const slice = options.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
-      try {
-        const plan = options.plansByDataset.get(dataset.id);
-        assertIsDefined(plan, {
-          name: `publish plan for dataset ${dataset.id}`,
-        });
-        await _uploadDatasetSnapshot({
-          plan,
-          bucket: options.bucket,
-          dashboardId: options.dashboard.id,
-          dataset,
-          hasColumnReplacements: options.datasetIdsWithColumnReplacements.has(
-            dataset.id,
-          ),
-          slice,
-          snapshotRevision: options.snapshotRevision,
-          workspaceId: options.dashboard.workspaceId,
-          derivedSnapshotAssertionContext:
-            options.derivedSnapshotAssertionContext,
-        });
-      } catch (error: unknown) {
-        if (error instanceof PublishBlockedError) {
-          throw error;
-        }
-        const errorMessage =
-          error instanceof Error ? error.message : String(error);
-        notifyError({
-          title: i18n._(msg`Unable to publish dashboard`),
-          message: i18n._(
-            msg`Some datasets are not synced online yet or failed to publish. ${errorMessage}`,
-          ),
-        });
-        throw error;
-      }
+    options.datasets.map((dataset) => {
+      return _uploadOneDashboardSnapshot({ options, dataset });
     }),
   );
   const failedUpload = uploadResults.find(propEq("status", "rejected"));

@@ -1,0 +1,391 @@
+/** Module mocks for virtual chart cache publication integration tests. */
+import { vi } from "vitest";
+import { uuid } from "$/lib/uuid";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { DashboardMutationContext } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
+import type {
+  createConceptPublicationFixture,
+  createMapPublicationFixture,
+} from "./mapPublication.fixtures";
+
+const mocks = vi.hoisted(() => {
+  return {
+    datasets: vi.fn(),
+    columns: vi.fn(),
+    virtualDatasets: vi.fn(),
+    virtualDataset: vi.fn(),
+    attributes: vi.fn(),
+    mappings: vi.fn(),
+    resolvedMappings: vi.fn(),
+    concepts: vi.fn(),
+    individuals: vi.fn(),
+    statuses: vi.fn(),
+    session: vi.fn(),
+    workspaces: vi.fn(),
+    map: vi.fn(),
+    query: vi.fn(),
+    loadParquet: vi.fn(),
+    loadCsv: vi.fn(),
+    tables: vi.fn(),
+    claim: vi.fn(),
+    commit: vi.fn(),
+    abort: vi.fn(),
+    notify: vi.fn(),
+    uploadDataset:
+      vi.fn<
+        (options: { datasetId: Dataset.Id; parquetBlob: Blob }) => Promise<void>
+      >(),
+    uploadMap: vi.fn<(options: { snapshot: MapSnapshot }) => Promise<void>>(),
+    save: vi.fn<DashboardMutationContext["savePublishSettings"]>(),
+  };
+});
+
+/** Shared Vitest mocks for virtual chart cache publication tests. */
+export const virtualChartCacheMocks = mocks;
+
+vi.mock("@/clients/AuthClient/AuthClient", () => {
+  return { AuthClient: { getCurrentSession: virtualChartCacheMocks.session } };
+});
+vi.mock("@/clients/WorkspaceClient", () => {
+  return {
+    WorkspaceClient: {
+      withCache: () => {
+        return {
+          withFetchQuery: () => {
+            return {
+              getWorkspacesOfCurrentUser: virtualChartCacheMocks.workspaces,
+            };
+          },
+        };
+      },
+    },
+  };
+});
+vi.mock("$/db/supabase/AvaSupabase", () => {
+  return {
+    AvaSupabase: {
+      db: () => {
+        return {};
+      },
+    },
+  };
+});
+vi.mock("@lingui/core/macro", () => {
+  return {
+    msg: (strings: TemplateStringsArray, ...values: unknown[]) => {
+      return strings.reduce((acc, part, index) => {
+        return `${acc}${part}${String(values[index] ?? "")}`;
+      }, "");
+    },
+  };
+});
+vi.mock("@/utils/notifications/notify", () => {
+  return { notifyError: virtualChartCacheMocks.notify };
+});
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
+  return {
+    DatasetClient: {
+      getAll: virtualChartCacheMocks.datasets,
+      withCache: () => {
+        return {
+          withEnsureQueryData: () => {
+            return { getAll: virtualChartCacheMocks.datasets };
+          },
+          withFetchQuery: () => {
+            return { getAll: virtualChartCacheMocks.datasets };
+          },
+        };
+      },
+    },
+  };
+});
+vi.mock("@/clients/datasets/DatasetColumnClient", () => {
+  return {
+    DatasetColumnClient: {
+      getAll: virtualChartCacheMocks.columns,
+      QueryKeys: {
+        getAll: () => {
+          return ["DatasetColumnClient", "getAll"];
+        },
+      },
+      withCache: () => {
+        return {
+          withEnsureQueryData: () => {
+            return { getAll: virtualChartCacheMocks.columns };
+          },
+          withFetchQuery: () => {
+            return { getAll: virtualChartCacheMocks.columns };
+          },
+        };
+      },
+    },
+  };
+});
+vi.mock(
+  "@/clients/datasets/source-datasets/VirtualDatasetClient",
+  async (importOriginal) => {
+    const { VirtualDatasetClient: client } =
+      await importOriginal<
+        typeof import("@/clients/datasets/source-datasets/VirtualDatasetClient")
+      >();
+    const { withQueryHooks } = await import("@avandar/query-hooks");
+    return {
+      VirtualDatasetClient: withQueryHooks(
+        {
+          ...client,
+          getAll: virtualChartCacheMocks.virtualDatasets,
+          getOne: virtualChartCacheMocks.virtualDataset,
+        },
+        { queryFns: ["getAll", "getOne"] },
+      ),
+    };
+  },
+);
+vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
+  return {
+    CsvFileDatasetClient: {
+      withCache: () => {
+        return {
+          withEnsureQueryData: () => {
+            return { getAll: virtualChartCacheMocks.datasets };
+          },
+        };
+      },
+    },
+  };
+});
+vi.mock("@/clients/ontology/ConceptClient", () => {
+  return {
+    ConceptClient: {
+      withCache: () => {
+        return {
+          withEnsureQueryData: () => {
+            return { getAll: virtualChartCacheMocks.concepts };
+          },
+        };
+      },
+    },
+  };
+});
+vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
+  return {
+    ConceptAttributeClient: {
+      getAll: virtualChartCacheMocks.attributes,
+      getAllAttributeMappings: virtualChartCacheMocks.resolvedMappings,
+    },
+  };
+});
+vi.mock("@/clients/ontology/DatasetColumnMappingClient", () => {
+  return {
+    DatasetColumnMappingClient: { getAll: virtualChartCacheMocks.mappings },
+  };
+});
+vi.mock("@/clients/ontology/IndividualClient", () => {
+  return { IndividualClient: { getAll: virtualChartCacheMocks.individuals } };
+});
+vi.mock("@/clients/ontology/ConceptStatusClient", () => {
+  return { ConceptStatusClient: { getAll: virtualChartCacheMocks.statuses } };
+});
+vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
+  const { NO_DICTIONARY_BINDINGS_CLIENT_MODULE } =
+    await import("@/lib/dataDictionaries/loadColumnReplacements/__tests__/noDictionaryBindingsClient");
+  return {
+    DictionaryBindingClient: {
+      ...NO_DICTIONARY_BINDINGS_CLIENT_MODULE.DictionaryBindingClient,
+      getAll: async () => {
+        return [];
+      },
+    },
+  };
+});
+vi.mock("@/clients/maps/AvaMapClient/AvaMapClient", () => {
+  return {
+    AvaMapClient: {
+      getById: virtualChartCacheMocks.map,
+      getJitterSalt: async () => {
+        return "map-salt";
+      },
+    },
+  };
+});
+vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
+  return {
+    DuckDbClient: {
+      ensureSpatial: async () => {
+        return true;
+      },
+      runRawQuery: virtualChartCacheMocks.query,
+      loadParquet: virtualChartCacheMocks.loadParquet,
+      loadCsv: virtualChartCacheMocks.loadCsv,
+      getTableOrViewNames: virtualChartCacheMocks.tables,
+    },
+  };
+});
+vi.mock(
+  "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient",
+  () => {
+    return {
+      PublicDatasetParquetStorageClient: {
+        uploadDataset: virtualChartCacheMocks.uploadDataset,
+        reconcileDatasetsForDashboard: async () => {},
+      },
+    };
+  },
+);
+vi.mock(
+  "@/clients/storage/PublicMapSnapshotStorageClient/PublicMapSnapshotStorageClient",
+  () => {
+    return {
+      PublicMapSnapshotStorageClient: {
+        uploadMapSnapshot: virtualChartCacheMocks.uploadMap,
+      },
+    };
+  },
+);
+vi.mock(
+  "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions",
+  async (importOriginal) => {
+    return {
+      ...(await importOriginal<
+        typeof import("@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions")
+      >()),
+      createTransitionClaim: virtualChartCacheMocks.claim,
+      updateDashboardModelIfUnchanged: virtualChartCacheMocks.commit,
+      abortPublishTransition: virtualChartCacheMocks.abort,
+    };
+  },
+);
+
+type FilterShape = {
+  where?: {
+    id?: { in?: readonly string[] };
+    dataset_id?: { in?: readonly string[]; eq?: string };
+  };
+};
+
+function _resetDatasetAndVirtualMocks({
+  allDatasets,
+  allColumns,
+  sqlById,
+}: Readonly<{
+  allDatasets: readonly Dataset.T[];
+  allColumns: readonly DatasetColumn.T[];
+  sqlById: ReadonlyMap<Dataset.Id, string>;
+}>): void {
+  const mocks = virtualChartCacheMocks;
+  mocks.datasets.mockImplementation(async (filters?: FilterShape) => {
+    const sources = filters?.where?.dataset_id?.in;
+    return sources
+      ? sources.map((datasetId) => {
+          return { datasetId };
+        })
+      : allDatasets.filter(({ id }) => {
+          return !filters?.where?.id?.in || filters.where.id.in.includes(id);
+        });
+  });
+  mocks.columns.mockImplementation(async (filters?: FilterShape) => {
+    return allColumns.filter((column) => {
+      return (
+        !filters?.where?.dataset_id?.in ||
+        filters.where.dataset_id.in.includes(column.datasetId)
+      );
+    });
+  });
+  mocks.virtualDatasets.mockImplementation(async (filters?: FilterShape) => {
+    return [...sqlById]
+      .filter(([id]) => {
+        return (
+          !filters?.where?.dataset_id?.in ||
+          filters.where.dataset_id.in.includes(id)
+        );
+      })
+      .map(([datasetId, rawSql]) => {
+        return { datasetId, rawSql };
+      });
+  });
+  mocks.virtualDataset.mockImplementation(async (filters: FilterShape) => {
+    const datasetId = filters.where?.dataset_id?.eq as Dataset.Id;
+    return { datasetId, rawSql: sqlById.get(datasetId) };
+  });
+}
+
+type ResetVirtualChartCacheMocksOptions = {
+  allDatasets: readonly Dataset.T[];
+  allColumns: readonly DatasetColumn.T[];
+  sqlById: ReadonlyMap<Dataset.Id, string>;
+  concept: ReturnType<typeof createConceptPublicationFixture>;
+  conceptId: string;
+  root: ReturnType<typeof createMapPublicationFixture>;
+  rootDataset: Dataset.T;
+  claim: (current: Dashboard.T) => Dashboard.T;
+};
+
+function _resetPublishTransitionMocks(
+  claim: (current: Dashboard.T) => Dashboard.T,
+): void {
+  const mocks = virtualChartCacheMocks;
+  mocks.claim.mockImplementation(
+    async ({ dashboard: current }: { dashboard: Dashboard.T }) => {
+      return claim(current);
+    },
+  );
+  mocks.commit.mockImplementation(
+    async ({
+      dashboard: current,
+      updateModel,
+    }: {
+      dashboard: Dashboard.T;
+      updateModel: Partial<Dashboard.T>;
+    }) => {
+      return { ...current, ...updateModel };
+    },
+  );
+  mocks.save.mockImplementation(async (options) => {
+    return { settings: options.settings, updatedAt: "2026-12-26T00:00:00Z" };
+  });
+}
+
+/** Resets all virtual chart cache publication mocks for one test run. */
+export function resetVirtualChartCacheMocks({
+  allDatasets,
+  allColumns,
+  sqlById,
+  concept,
+  conceptId,
+  root,
+  rootDataset,
+  claim,
+}: Readonly<ResetVirtualChartCacheMocksOptions>): void {
+  _resetDatasetAndVirtualMocks({ allDatasets, allColumns, sqlById });
+  _resetPublishTransitionMocks(claim);
+  const mocks = virtualChartCacheMocks;
+  mocks.attributes.mockResolvedValue(
+    concept.conceptAttributes.map((attribute) => {
+      return { ...attribute, isIdentifier: attribute.name === "lat" };
+    }),
+  );
+  mocks.mappings.mockResolvedValue(concept.datasetColumnMappings);
+  mocks.resolvedMappings.mockResolvedValue(concept.datasetColumnMappings);
+  mocks.concepts.mockResolvedValue([{ id: conceptId }]);
+  mocks.individuals.mockResolvedValue([
+    { id: uuid(), externalId: "40.0", statusId: "active" },
+  ]);
+  mocks.statuses.mockResolvedValue([{ id: "active", name: "Active" }]);
+  mocks.session.mockResolvedValue({ user: { id: root.dataset.ownerId } });
+  mocks.workspaces.mockResolvedValue([{ id: root.dataset.workspaceId }]);
+  mocks.map.mockResolvedValue({
+    ...root.map,
+    config: {
+      ...root.map.config,
+      layers: [
+        {
+          ...root.layer,
+          source: { ...root.layer.source, dataSource: rootDataset },
+        },
+      ],
+    },
+  });
+}

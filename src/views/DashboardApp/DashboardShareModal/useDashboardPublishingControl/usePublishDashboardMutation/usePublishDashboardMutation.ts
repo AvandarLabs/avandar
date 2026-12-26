@@ -1,5 +1,5 @@
-import { useRouter } from "@tanstack/react-router";
 import { useLingui } from "@lingui/react/macro";
+import { useRouter } from "@tanstack/react-router";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
@@ -72,6 +72,47 @@ function _recordDashboardPublished({
   }
 }
 
+function _invalidateDashboardEditorRoute(
+  router: ReturnType<typeof useRouter> | undefined,
+): void {
+  void router?.invalidate({
+    filter: (match) => {
+      return (
+        match.routeId === "/_auth/$workspaceSlug/dashboards/edit/$dashboardId"
+      );
+    },
+  });
+}
+
+type HandlePublishErrorOptions = {
+  error: Error;
+  router: ReturnType<typeof useRouter> | undefined;
+  onShareableLimitReached: () => void;
+  getPublishErrorMessage: (error: Error) => string;
+  title: string;
+};
+
+function _reportPublishError({
+  error,
+  router,
+  onShareableLimitReached,
+  getPublishErrorMessage,
+  title,
+}: Readonly<HandlePublishErrorOptions>): void {
+  if (error instanceof PublishPreviewStaleError) {
+    _invalidateDashboardEditorRoute(router);
+  }
+  console.error(error);
+  if (isShareableDashboardLimitError(error)) {
+    onShareableLimitReached();
+    return;
+  }
+  notifyError({
+    title,
+    message: getPublishErrorMessage(error),
+  });
+}
+
 /**
  * The publish mutation plus everything the user hears about it: the toast, the
  * analytics event, and the two ways a publish can be refused.
@@ -100,10 +141,9 @@ export function usePublishDashboardMutation(
   const getPublishErrorMessage = usePublishErrorMessage(
     currentDashboard.visibility,
   );
-
   return DashboardClient.usePublishDashboard({
     onSuccess: (updatedDashboard, params) => {
-      void router?.invalidate({ filter: (match) => match.routeId === "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" });
+      _invalidateDashboardEditorRoute(router);
       notifySuccess(
         currentDashboard.visibility === "draft"
           ? t`Dashboard published!`
@@ -116,31 +156,12 @@ export function usePublishDashboardMutation(
       onPublished(updatedDashboard, params);
     },
     onError: (error: Error) => {
-      if (error instanceof PublishPreviewStaleError) {
-        void router?.invalidate({ filter: (match) => match.routeId === "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" });
-      }
-      console.error(error);
-      // The UI gate in `DashboardShareModal` is deliberately optimistic while
-      // its permission query is in flight, and the answer it caches counts the
-      // whole workspace while the exemption is per dashboard, so a publish
-      // elsewhere in the workspace can leave the gate stale. In that window the
-      // database trigger is the only thing that stops the publish, and the
-      // generic toast would tell the user to "try again" at something that can
-      // never succeed on this plan.
-      //
-      // The upgrade modal rather than a toast, because it is the SAME surface
-      // the gate offers when it does manage to answer in time. The two paths
-      // are the same refusal found at different moments, and answering them
-      // differently would make an upgrade reachable or not depending on how
-      // fast a query returned. The modal also names the plan and its limit,
-      // which a toast cannot do without restating that copy a third time.
-      if (isShareableDashboardLimitError(error)) {
-        onShareableLimitReached();
-        return;
-      }
-      notifyError({
+      _reportPublishError({
+        error,
+        router,
+        onShareableLimitReached,
+        getPublishErrorMessage,
         title: t`Could not publish dashboard`,
-        message: getPublishErrorMessage(error),
       });
     },
   });

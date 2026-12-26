@@ -73,7 +73,10 @@ export function hasMatchingEffectivePlan({
       plan.datasets.map(({ datasetId, columns, rowFilters }) => {
         return [
           datasetId,
-          { columns: columns === "all" ? columns : columns.toSorted(), rowFilters },
+          {
+            columns: columns === "all" ? columns : columns.toSorted(),
+            rowFilters,
+          },
         ];
       }),
     );

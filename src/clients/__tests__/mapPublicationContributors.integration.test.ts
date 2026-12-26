@@ -24,7 +24,9 @@ import {
   dynamicMap,
 } from "./mapPublicationReadTestHelpers";
 
-async function readPublishMaps(options: Parameters<typeof loadPublishMapInputs>[0]) {
+async function readPublishMaps(
+  options: Parameters<typeof loadPublishMapInputs>[0],
+) {
   return (await loadPublishMapInputs(options)).maps;
 }
 

@@ -25,7 +25,15 @@ export function createTestHeadingBlock(): TestHeadingBlock {
 }
 
 /** The Puck data made available to toolbar hooks. */
-export const puckState = { appState: { data: { content: [] as unknown[], root: { props: {} as Record<string, unknown> } } } };
+export const puckState = {
+  /** Current Puck editor application state for toolbar hooks. */
+  appState: {
+    data: {
+      content: [] as unknown[],
+      root: { props: {} as Record<string, unknown> },
+    },
+  },
+};
 
 /** Stub for Puck's `createUsePuck` factory in editor unit tests. */
 export function createUsePuckMock<T = unknown>(): (
