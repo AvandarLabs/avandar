@@ -139,8 +139,16 @@ describe("DataPageDocument.filterBlocks", () => {
       return width;
     });
     expect(widths).toHaveLength(800);
-    expect(widths.every((width) => Number.isInteger(width) && width > 0)).toBe(true);
-    expect(widths.reduce((sum, width) => sum + width, 0)).toBe(1200);
+    expect(
+      widths.every((width) => {
+        return Number.isInteger(width) && width > 0;
+      }),
+    ).toBe(true);
+    expect(
+      widths.reduce((sum, width) => {
+        return sum + width;
+      }, 0),
+    ).toBe(1200);
     expect(DataPageDocument.getStorageProblems(filtered)).toEqual([]);
   });
 

@@ -98,7 +98,12 @@ const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> = z.strictObject({
   ownFilters: z
     .array(FilterSchema)
     .refine(
-      (filters) => new Set(filters.map(({ id }) => id)).size === filters.length,
+      (filters) => {
+        const ids = filters.map(({ id }) => {
+          return id;
+        });
+        return new Set(ids).size === filters.length;
+      },
       { message: "Filter ids must be unique" },
     )
     .optional(),
@@ -162,9 +167,12 @@ export function hasOwnProto(value: unknown, seen = new Set<object>()): boolean {
     return false;
   }
   seen.add(value);
-  return Object.hasOwn(value, "__proto__") || Object.values(value).some((child) => {
-    return hasOwnProto(child, seen);
-  });
+  return (
+    Object.hasOwn(value, "__proto__") ||
+    Object.values(value).some((child) => {
+      return hasOwnProto(child, seen);
+    })
+  );
 }
 
 /** Checks a block without inspecting child blocks or opaque gadget settings. */
@@ -183,16 +191,24 @@ function _hasBlockProto(value: unknown): boolean {
     if (record.type === "container" && key === "blocks") {
       return false;
     }
-    if ((record.type === "row" && key === "columns") ||
-        (record.type === "canvas" && key === "items")) {
-      return Array.isArray(part) && part.some((cell) => {
-        if (typeof cell !== "object" || cell === null) {
-          return false;
-        }
-        return Object.hasOwn(cell, "__proto__") || Object.entries(cell).some(([cellKey, cellPart]) => {
-          return cellKey !== "blocks" && hasOwnProto(cellPart);
-        });
-      });
+    if (
+      (record.type === "row" && key === "columns") ||
+      (record.type === "canvas" && key === "items")
+    ) {
+      return (
+        Array.isArray(part) &&
+        part.some((cell) => {
+          if (typeof cell !== "object" || cell === null) {
+            return false;
+          }
+          return (
+            Object.hasOwn(cell, "__proto__") ||
+            Object.entries(cell).some(([cellKey, cellPart]) => {
+              return cellKey !== "blocks" && hasOwnProto(cellPart);
+            })
+          );
+        })
+      );
     }
     return hasOwnProto(part);
   });
@@ -212,10 +228,14 @@ function _readBlock(options: {
     type: "unknown",
     raw: value as Json,
   };
-  const parsed = _hasBlockProto(value) ? undefined : schema?.safeParse(value).data;
+  const parsed = _hasBlockProto(value)
+    ? undefined
+    : schema?.safeParse(value).data;
   if (
-    parsed?.type === "gadget" && typeof value === "object" &&
-    value !== null && "settings" in value
+    parsed?.type === "gadget" &&
+    typeof value === "object" &&
+    value !== null &&
+    "settings" in value
   ) {
     // Zod validates settings but can discard JSON object keys while parsing.
     return { ...parsed, settings: value.settings as Json };

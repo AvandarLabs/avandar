@@ -311,7 +311,12 @@ export function makeFullDataPage(
     blocks: [
       ...TEXT_BLOCKS,
       PICTURE,
-      { type: "image", id: "image-url", picture: { url: "https://example.org/image.png" }, alt: "" },
+      {
+        type: "image",
+        id: "image-url",
+        picture: { url: "https://example.org/image.png" },
+        alt: "",
+      },
       { type: "image", id: "image-empty", picture: null, alt: "" },
       _makeGadget({ gadget, id: "gadget-wide", wide: true, height: 320 }),
       _makeGadget({ gadget, id: "gadget-alone", pageFilters: "none" }),

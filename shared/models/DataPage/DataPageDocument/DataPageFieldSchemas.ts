@@ -84,11 +84,15 @@ const CASE_FIELD = { caseTypeId: IdSchema, fieldId: IdSchema };
 
 type ObjectFactory = typeof z.object | typeof z.strictObject;
 
-function _createFieldTargetSchema(createObject: ObjectFactory): z.ZodType<DataPageFieldTarget> {
+function _createFieldTargetSchema(
+  createObject: ObjectFactory,
+): z.ZodType<DataPageFieldTarget> {
   return z.union([createObject(DATASET_FIELD), createObject(CASE_FIELD)]);
 }
 
-function _createFilterSchema(createObject: ObjectFactory): z.ZodType<DataPageFilter> {
+function _createFilterSchema(
+  createObject: ObjectFactory,
+): z.ZodType<DataPageFilter> {
   const base = {
     id: IdSchema,
     label: z.string(),
@@ -112,14 +116,18 @@ function _createFilterSchema(createObject: ObjectFactory): z.ZodType<DataPageFil
   ]);
 }
 
-function _createFieldLinkSchema(createObject: ObjectFactory): z.ZodType<DataPageFieldLink> {
+function _createFieldLinkSchema(
+  createObject: ObjectFactory,
+): z.ZodType<DataPageFieldLink> {
   const ignoreEnding = { ignoreEnding: z.string().optional() };
   return createObject({
     id: IdSchema,
-    fields: z.array(z.union([
-      createObject({ ...DATASET_FIELD, ...ignoreEnding }),
-      createObject({ ...CASE_FIELD, ...ignoreEnding }),
-    ])),
+    fields: z.array(
+      z.union([
+        createObject({ ...DATASET_FIELD, ...ignoreEnding }),
+        createObject({ ...CASE_FIELD, ...ignoreEnding }),
+      ]),
+    ),
   });
 }
 

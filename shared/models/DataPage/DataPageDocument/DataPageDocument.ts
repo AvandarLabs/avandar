@@ -3,16 +3,23 @@ import { z } from "zod";
 import {
   DATA_PAGE_WIDTH_UNITS,
   getStoredBlockProblems,
-  hasOwnProto,
   PageBlockSchema,
 } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
 import {
   FieldLinkSchema,
   FilterSchema,
-  NewerFieldLinkSchema,
-  NewerFilterSchema,
   PictureSchema,
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
+import {
+  blocksToJson,
+  documentToJson,
+  getItemIds,
+  getNewerSource,
+  getOwnBlockIds,
+  getRepeatedIds,
+  hasDisallowedRootProto,
+  isJsonValue,
+} from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
 import {
   filterAllBlocks,
   getAllBlocks,
@@ -57,41 +64,6 @@ type ReadOptions = {
   isGadgetReadable?: (gadget: Readonly<DataPageGadgetBlock>) => boolean;
 };
 
-/** An id that can clash with another one on the page. */
-function _getOwnIds(block: DataPageBlock): string[] {
-  switch (block.type) {
-    case "unknown": {
-      const { raw } = block;
-      const id =
-        typeof raw === "object" && raw !== null && "id" in raw
-          ? raw.id
-          : undefined;
-      return typeof id === "string" ? [id] : [];
-    }
-    case "row":
-      return [block.id, ..._getIds(block.columns)];
-    case "canvas":
-      return [block.id, ..._getIds(block.items)];
-    default:
-      return [block.id];
-  }
-}
-
-function _getIds(items: ReadonlyArray<{ id: string }>): string[] {
-  return items.map(({ id }) => {
-    return id;
-  });
-}
-
-function _getRepeatedIds(ids: readonly string[]): string[] {
-  const seenIds = new Set<string>();
-  return ids.filter((id) => {
-    const isRepeated = seenIds.has(id);
-    seenIds.add(id);
-    return isRepeated;
-  });
-}
-
 /**
  * Builds the rules for a whole page. A page of this version uses strict
  * objects. For a newer page, plain ones leave out what is not known here.
@@ -131,9 +103,9 @@ function _createDocumentSchema(
     blocks: z.array(PageBlockSchema).min(1),
   }).superRefine(({ blocks, filters, fieldLinks }, context) => {
     [
-      ..._getRepeatedIds(getAllBlocks(blocks).flatMap(_getOwnIds)),
-      ..._getRepeatedIds(_getIds(filters)),
-      ..._getRepeatedIds(_getIds(fieldLinks)),
+      ...getRepeatedIds(getAllBlocks(blocks).flatMap(getOwnBlockIds)),
+      ...getRepeatedIds(getItemIds(filters)),
+      ...getRepeatedIds(getItemIds(fieldLinks)),
     ].forEach((id) => {
       context.addIssue({ code: "custom", message: `Id ${id} is repeated` });
     });
@@ -142,90 +114,6 @@ function _createDocumentSchema(
 
 const DocumentSchema = _createDocumentSchema(z.strictObject);
 const NewerDocumentSchema = _createDocumentSchema(z.object);
-
-/** Checks block input once before the reader preserves unknown values. */
-function _isJson(value: unknown, ancestors = new Set<object>()): boolean {
-  if (
-    value === null || typeof value === "string" || typeof value === "boolean"
-  ) {
-    return true;
-  }
-  if (typeof value === "number") {
-    return Number.isFinite(value);
-  }
-  if (typeof value !== "object" || ancestors.has(value)) {
-    return false;
-  }
-  const prototype = Object.getPrototypeOf(value);
-  if (
-    !Array.isArray(value) && prototype !== null &&
-    (Object.getPrototypeOf(prototype) !== null ||
-      !Object.hasOwn(prototype, "constructor") ||
-      prototype.constructor?.name !== "Object")
-  ) {
-    return false;
-  }
-  ancestors.add(value);
-  const valid = Array.isArray(value)
-    ? Reflect.ownKeys(value).every((key) => {
-        if (key === "length") {
-          return true;
-        }
-        if (typeof key !== "string") {
-          return false;
-        }
-        const index = Number(key);
-        return Number.isInteger(index) && index >= 0 && index < value.length &&
-          String(index) === key;
-      }) && Array.from({ length: value.length }, (_, index) => {
-        return Object.hasOwn(value, index) && _isJson(value[index], ancestors);
-      }).every(Boolean)
-    : Reflect.ownKeys(value).every((key) => {
-        return typeof key === "string" &&
-          _isJson((value as Record<string, unknown>)[key], ancestors);
-      });
-  ancestors.delete(value);
-  return valid;
-}
-
-/** Retains independently readable metadata for a read-only newer page. */
-function _getNewerSource(
-  json: Record<string, unknown>,
-): Record<string, unknown> {
-  const header = json.header;
-  const headerSchema = z.object({
-    title: z.string(),
-    hideTitle: z.literal(true).optional().catch(undefined),
-    subtitle: z.string().optional().catch(undefined),
-    author: z.string().optional().catch(undefined),
-    date: z.string().optional().catch(undefined),
-    cover: z.object({ picture: PictureSchema.nullable(), alt: z.string() })
-      .optional().catch(undefined),
-    logo: z.object({ picture: PictureSchema.nullable(), alt: z.string() })
-      .optional().catch(undefined),
-  });
-  const validEntries = <T extends { id: string }>(
-    value: unknown,
-    schema: z.ZodType<T>,
-  ): T[] => {
-    const ids = new Set<string>();
-    return Array.isArray(value) ? value.flatMap((entry) => {
-      const result = schema.safeParse(entry);
-      if (!result.success || ids.has(result.data.id)) {
-        return [];
-      }
-      ids.add(result.data.id);
-      return [result.data];
-    }) : [];
-  };
-  return {
-    ...json,
-    version: DATA_PAGE_VERSION,
-    header: headerSchema.safeParse(header).data ?? header,
-    filters: validEntries(json.filters, NewerFilterSchema),
-    fieldLinks: validEntries(json.fieldLinks, NewerFieldLinkSchema),
-  };
-}
 
 /** Keeps gadgets this version cannot draw as they were found. */
 function _lockUnreadableGadgets(
@@ -244,32 +132,42 @@ function _lockUnreadableGadgets(
     : document;
 }
 
+function _readNewerJson(options: {
+  json: Record<string, unknown>;
+  version: number;
+  hasJsonBlocks: boolean;
+  readOptions: Readonly<ReadOptions>;
+}): DataPageReadResult {
+  const { json, version, hasJsonBlocks, readOptions } = options;
+  const { data } = hasJsonBlocks
+    ? NewerDocumentSchema.safeParse(
+        getNewerSource({ json, version: DATA_PAGE_VERSION }),
+      )
+    : { data: undefined };
+  return {
+    status: "newer",
+    version,
+    document: data
+      ? _lockUnreadableGadgets({ ...readOptions, document: data })
+      : undefined,
+  };
+}
+
 function _fromJson(
   json: unknown,
   options: Readonly<ReadOptions> = {},
 ): DataPageReadResult {
-  const version =
-    typeof json === "object" && json !== null && "version" in json
-      ? json.version
-      : undefined;
-  const blocks =
-    typeof json === "object" && json !== null && "blocks" in json
-      ? json.blocks
-      : undefined;
-  const hasJsonBlocks = _isJson(blocks);
+  const isObject = typeof json === "object" && json !== null;
+  const version = isObject && "version" in json ? json.version : undefined;
+  const blocks = isObject && "blocks" in json ? json.blocks : undefined;
+  const hasJsonBlocks = isJsonValue({ value: blocks });
   if (typeof version === "number" && version > DATA_PAGE_VERSION) {
-    const { data } = hasJsonBlocks
-      ? NewerDocumentSchema.safeParse(
-          _getNewerSource(json as Record<string, unknown>),
-        )
-      : { data: undefined };
-    return {
-      status: "newer",
+    return _readNewerJson({
+      json: json as Record<string, unknown>,
       version,
-      document: data
-        ? _lockUnreadableGadgets({ ...options, document: data })
-        : undefined,
-    };
+      hasJsonBlocks,
+      readOptions: options,
+    });
   }
   if (!hasJsonBlocks) {
     return {
@@ -277,12 +175,8 @@ function _fromJson(
       problems: ["blocks: must contain only JSON values"],
     };
   }
-  if (typeof json === "object" && json !== null) {
-    const fields = json as Record<string, unknown>;
-    if (Object.hasOwn(json, "__proto__") ||
-        [fields.header, fields.style, fields.filters, fields.fieldLinks].some((field) => hasOwnProto(field))) {
-      return { status: "invalid", problems: ["Unrecognized key: __proto__"] };
-    }
+  if (hasDisallowedRootProto(json)) {
+    return { status: "invalid", problems: ["Unrecognized key: __proto__"] };
   }
   const result = DocumentSchema.safeParse(json);
   return result.success
@@ -298,33 +192,8 @@ function _fromJson(
       };
 }
 
-/** Puts blocks back in their stored form, unknown ones as found. */
-function _blocksToJson(blocks: readonly DataPageBlock[]): Json[] {
-  const cellToJson = (cell: DataPageColumn | DataPageCanvasItem): Json => {
-    return { ...cell, blocks: _blocksToJson(cell.blocks) };
-  };
-  return blocks.map((block): Json => {
-    switch (block.type) {
-      case "unknown":
-        return block.raw;
-      case "container":
-        return { ...block, blocks: _blocksToJson(block.blocks) } as Json;
-      case "row":
-        return { ...block, columns: block.columns.map(cellToJson) };
-      case "canvas":
-        return { ...block, items: block.items.map(cellToJson) };
-      default:
-        return block as Json;
-    }
-  });
-}
-
-function _toJson(document: Readonly<DataPageDocumentT>): Json {
-  return { ...document, blocks: _blocksToJson(document.blocks) } as Json;
-}
-
 function _getStorageProblems(document: Readonly<DataPageDocumentT>): string[] {
-  const result = _fromJson(_toJson(document));
+  const result = _fromJson(documentToJson(document));
   if (result.status !== "ready") {
     return result.status === "invalid"
       ? result.problems
@@ -339,7 +208,7 @@ function _getStorageProblems(document: Readonly<DataPageDocumentT>): string[] {
     if (block.type === "unknown" || readIds.has(block.id)) {
       return [];
     }
-    const problems = getStoredBlockProblems(_blocksToJson([block])[0]);
+    const problems = getStoredBlockProblems(blocksToJson([block])[0]);
     return problems.length > 0
       ? problems.map((problem) => {
           return `Block ${block.id}: ${problem}`;
@@ -381,7 +250,7 @@ export const DataPageDocument = {
   fromJson: _fromJson,
 
   /** The JSON to store for a page. Unknown blocks go back as found. */
-  toJson: _toJson,
+  toJson: documentToJson,
 
   /**
    * Why a page would not read back the way it is now, for logs. Check it
@@ -403,7 +272,7 @@ export const DataPageDocument = {
    * canvas items, and of blocks this version cannot read.
    */
   getIds: (document: Readonly<DataPageDocumentT>): string[] => {
-    return getAllBlocks(document.blocks).flatMap(_getOwnIds);
+    return getAllBlocks(document.blocks).flatMap(getOwnBlockIds);
   },
 
   /** Every gadget on a page, wherever it sits. */
