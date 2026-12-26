@@ -355,6 +355,18 @@ function _readBlock(options: {
   return _hydrateBlockChildren({ block: parsed, place, depth });
 }
 
+/**
+ * Whether a raw stored block parses on the page itself but not inside a
+ * column or canvas area, so lifting it out of a cell would unlock it.
+ */
+export function isPageOnlyStoredBlock(value: unknown): boolean {
+  const blockType = _getBlockType(value);
+  if (blockType !== "row" && blockType !== "canvas") {
+    return false;
+  }
+  return _readBlock({ value, place: "page", depth: 0 }).type !== "unknown";
+}
+
 /** Any block, on the page itself or in a container on it. */
 export const PageBlockSchema: z.ZodType<DataPageBlock> = z
   .unknown()

@@ -211,4 +211,80 @@ describe("DataPageDocument.filterBlocks", () => {
 
     expect(brokenSeeds).toEqual([]);
   });
+
+  it.each([
+    ["with a colliding inner id", "x", false],
+    ["without a colliding inner id", "z", false],
+    ["inside a cell container", "x", true],
+  ])(
+    "keeps a cell-locked row locked when filtering empties its sibling column %s",
+    (_label, firstInnerId, wrapInContainer) => {
+      const innerRow = {
+        type: "row",
+        id: "inner-row",
+        columns: [
+          {
+            id: "inner-c1",
+            width: 600,
+            blocks: [{ type: "divider", id: firstInnerId }],
+          },
+          {
+            id: "inner-c2",
+            width: 600,
+            blocks: [{ type: "divider", id: "y" }],
+          },
+        ],
+      };
+      const firstColumnBlock = wrapInContainer
+        ? {
+            type: "container",
+            id: "cell-box",
+            surface: "card",
+            blocks: [innerRow],
+          }
+        : innerRow;
+      const source = {
+        ...(DataPageDocument.toJson(DataPageDocument.makeEmpty()) as object),
+        blocks: [
+          { type: "divider", id: "x" },
+          {
+            type: "row",
+            id: "outer-row",
+            columns: [
+              { id: "c1", width: 600, blocks: [firstColumnBlock] },
+              {
+                id: "c2",
+                width: 600,
+                blocks: [{ type: "divider", id: "remove" }],
+              },
+            ],
+          },
+        ],
+      };
+
+      const opened = DataPageDocument.fromJson(source);
+      expect(opened.status).toBe("ready");
+      if (opened.status !== "ready") {
+        throw new Error("Expected a readable page");
+      }
+
+      const filtered = DataPageDocument.filterBlocks(
+        opened.document,
+        (block) => {
+          return block.type === "unknown" || block.id !== "remove";
+        },
+      );
+      expect(DataPageDocument.getStorageProblems(filtered)).toEqual([]);
+      expect(DataPageDocument.getIds(filtered)).not.toContain("remove");
+
+      const roundTrip = DataPageDocument.fromJson(
+        JSON.parse(JSON.stringify(DataPageDocument.toJson(filtered))),
+      );
+      expect(roundTrip).toEqual({ status: "ready", document: filtered });
+      expect(DataPageDocument.getBlocks(filtered)).toContainEqual({
+        type: "unknown",
+        raw: innerRow,
+      });
+    },
+  );
 });

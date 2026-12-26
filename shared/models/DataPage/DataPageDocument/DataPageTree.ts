@@ -2,6 +2,7 @@ import { uuid } from "$/lib/uuid.ts";
 import {
   DATA_PAGE_WIDTH_UNITS,
   getStoredBlockProblems,
+  isPageOnlyStoredBlock,
   MAX_BLOCK_DEPTH,
 } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
 import { blocksToJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
@@ -11,6 +12,7 @@ import type {
   DataPageColumn,
   DataPageDocumentT,
   DataPagePlacedPicture,
+  DataPageRowBlock,
   DataPageTextBlock,
 } from "$/models/DataPage/DataPageDocument/DataPageDocument.types.ts";
 
@@ -220,17 +222,69 @@ export function makeBlankParagraph(): DataPageTextBlock {
   return { type: "paragraph", id: uuid(), content: [] };
 }
 
+function _hasPageOnlyUnknown(blocks: readonly DataPageBlock[]): boolean {
+  return getAllBlocks(blocks).some((block) => {
+    return block.type === "unknown" && isPageOnlyStoredBlock(block.raw);
+  });
+}
+
+function _keepRowWithBlankColumn(options: {
+  row: DataPageRowBlock;
+  survivingColumn: DataPageColumn;
+}): DataPageRowBlock {
+  const { row, survivingColumn } = options;
+  const vacatedColumn = row.columns.find((column) => {
+    return column.id !== survivingColumn.id;
+  });
+  const keptColumns = vacatedColumn
+    ? row.columns.flatMap((column) => {
+        if (column.id === survivingColumn.id) {
+          return [survivingColumn];
+        }
+        if (column.id === vacatedColumn.id) {
+          return [{ ...vacatedColumn, blocks: [makeBlankParagraph()] }];
+        }
+        return [];
+      })
+    : [
+        survivingColumn,
+        {
+          id: uuid(),
+          width: survivingColumn.width,
+          blocks: [makeBlankParagraph()],
+        },
+      ];
+  const widths = makeFullRowWidths(
+    keptColumns.map(({ width }) => {
+      return width;
+    }),
+  );
+  return {
+    ...row,
+    columns: keptColumns.map((column, index) => {
+      return { ...column, width: widths[index]! };
+    }),
+  };
+}
+
 /** The blocks a row becomes once some of its columns are gone. */
 function _repairRow(options: {
-  row: Extract<DataPageBlock, { type: "row" }>;
+  row: DataPageRowBlock;
   columns: DataPageColumn[];
 }): DataPageBlock[] {
   const { row, columns } = options;
   if (columns.length === row.columns.length) {
     return [{ ...row, columns }];
   }
-  if (columns.length < 2) {
-    const [first, ...rest] = columns[0]?.blocks ?? [];
+  if (columns.length === 0) {
+    return [];
+  }
+  if (columns.length === 1) {
+    const survivingColumn = columns[0]!;
+    if (_hasPageOnlyUnknown(survivingColumn.blocks)) {
+      return [_keepRowWithBlankColumn({ row, survivingColumn })];
+    }
+    const [first, ...rest] = survivingColumn.blocks;
     // The space above belongs to the line, so what is left takes it over.
     return first === undefined
       ? []
