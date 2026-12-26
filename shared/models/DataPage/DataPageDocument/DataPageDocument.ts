@@ -5,9 +5,10 @@ import {
   PageBlockSchema,
 } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
 import {
+  createHeaderSchema,
+  createStyleSchema,
   FieldLinkSchema,
   FilterSchema,
-  PictureSchema,
   withOmittedUndefinedKeys,
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
 import {
@@ -94,45 +95,27 @@ function _getRepeatedDocumentIds(options: {
  * Builds the rules for a whole page. A page of this version uses strict
  * objects. For a newer page, plain ones leave out what is not known here.
  */
-function _createDocumentSchema(
-  options: {
-    createObject: typeof z.strictObject | typeof z.object;
-    includeFilterIds: boolean;
-  },
-): z.ZodType<DataPageDocumentT> {
+function _createDocumentSchema(options: {
+  createObject: typeof z.strictObject | typeof z.object;
+  includeFilterIds: boolean;
+}): z.ZodType<DataPageDocumentT> {
   const { createObject, includeFilterIds } = options;
-  const headerPicture = withOmittedUndefinedKeys(createObject({
-    picture: PictureSchema.nullable(),
-    alt: z.string(),
-  })).optional();
-  return withOmittedUndefinedKeys(createObject({
-    version: z.literal(DATA_PAGE_VERSION),
-    header: withOmittedUndefinedKeys(createObject({
-      title: z.string(),
-      hideTitle: z.literal(true).optional(),
-      subtitle: z.string().optional(),
-      author: z.string().optional(),
-      date: z.string().optional(),
-      cover: headerPicture,
-      logo: headerPicture,
-    })),
-    style: withOmittedUndefinedKeys(createObject({
-      width: z.enum(["narrow", "standard", "full"]),
-      theme: z.enum([
-        "default",
-        "ocean",
-        "forest",
-        "rose",
-        "amber",
-        "graphite",
-      ]),
-      typography: z.enum(["system", "serif", "mono"]),
-    })),
-    filters: z.array(FilterSchema),
-    fieldLinks: z.array(FieldLinkSchema),
-    blocks: z.array(PageBlockSchema).min(1),
-  })).superRefine(({ blocks, filters, fieldLinks }, context) => {
-    _getRepeatedDocumentIds({ blocks, filters, fieldLinks, includeFilterIds }).forEach((id) => {
+  return withOmittedUndefinedKeys(
+    createObject({
+      version: z.literal(DATA_PAGE_VERSION),
+      header: createHeaderSchema(createObject),
+      style: createStyleSchema(createObject),
+      filters: z.array(FilterSchema),
+      fieldLinks: z.array(FieldLinkSchema),
+      blocks: z.array(PageBlockSchema).min(1),
+    }),
+  ).superRefine(({ blocks, filters, fieldLinks }, context) => {
+    _getRepeatedDocumentIds({
+      blocks,
+      filters,
+      fieldLinks,
+      includeFilterIds,
+    }).forEach((id) => {
       context.addIssue({ code: "custom", message: `Id ${id} is repeated` });
     });
   });

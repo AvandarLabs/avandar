@@ -40,9 +40,8 @@ const TEXT_BASE = {
   align: z.enum(["center", "end"]).optional(),
 };
 
-const TextBlockSchema: z.ZodType<DataPageTextBlock> = withOmittedUndefinedKeys(z.discriminatedUnion(
-  "type",
-  [
+const TextBlockSchema: z.ZodType<DataPageTextBlock> = withOmittedUndefinedKeys(
+  z.discriminatedUnion("type", [
     z.strictObject({
       ...TEXT_BASE,
       type: z.literal("paragraph"),
@@ -71,53 +70,66 @@ const TextBlockSchema: z.ZodType<DataPageTextBlock> = withOmittedUndefinedKeys(z
       language: z.string().optional(),
     }),
     z.strictObject({ ...TEXT_BASE, type: z.literal("divider") }),
-  ],
-));
+  ]),
+);
 
-const ImageBlockSchema: z.ZodType<DataPageImageBlock> = withOmittedUndefinedKeys(z.strictObject({
-  ...BLOCK_BASE,
-  type: z.literal("image"),
-  picture: PictureSchema.nullable(),
-  alt: z.string(),
-  caption: z.string().optional(),
-  width: PixelsSchema.optional(),
-  height: PixelsSchema.optional(),
-  wide: WideSchema,
-}));
+const ImageBlockSchema: z.ZodType<DataPageImageBlock> =
+  withOmittedUndefinedKeys(
+    z.strictObject({
+      ...BLOCK_BASE,
+      type: z.literal("image"),
+      picture: PictureSchema.nullable(),
+      alt: z.string(),
+      caption: z.string().optional(),
+      width: PixelsSchema.optional(),
+      height: PixelsSchema.optional(),
+      wide: WideSchema,
+    }),
+  );
 
-const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> = withOmittedUndefinedKeys(z.strictObject({
-  ...BLOCK_BASE,
-  type: z.literal("gadget"),
-  kind: z.string().min(1),
-  name: z.string().optional(),
-  hideName: z.literal(true).optional(),
-  height: PixelsSchema.optional(),
-  wide: WideSchema,
-  // Boundary JSON validation runs before block parsing; keep the value as-is.
-  settings: z.custom<Json>((settings) => {
-    return settings !== undefined;
-  }),
-  pageFilters: z
-    .union([z.literal("none"), withOmittedUndefinedKeys(z.strictObject({ except: z.array(IdSchema) }))])
-    .optional(),
-  ownFilters: z
-    .array(FilterSchema)
-    .refine(
-      (filters) => {
-        const ids = filters.map(({ id }) => {
-          return id;
-        });
-        return new Set(ids).size === filters.length;
-      },
-      { message: "Filter ids must be unique" },
-    )
-    .optional(),
-  onSelect: withOmittedUndefinedKeys(z.strictObject({
-      action: z.enum(["none", "filter", "openDataPage"]),
-      targetId: z.string().optional(),
-    }))
-    .optional(),
-}));
+const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> =
+  withOmittedUndefinedKeys(
+    z.strictObject({
+      ...BLOCK_BASE,
+      type: z.literal("gadget"),
+      kind: z.string().min(1),
+      name: z.string().optional(),
+      hideName: z.literal(true).optional(),
+      height: PixelsSchema.optional(),
+      wide: WideSchema,
+      // Boundary JSON validation runs before block parsing; keep the value
+      // as-is.
+      settings: z.custom<Json>((settings) => {
+        return settings !== undefined;
+      }),
+      pageFilters: z
+        .union([
+          z.literal("none"),
+          withOmittedUndefinedKeys(
+            z.strictObject({ except: z.array(IdSchema) }),
+          ),
+        ])
+        .optional(),
+      ownFilters: z
+        .array(FilterSchema)
+        .refine(
+          (filters) => {
+            const ids = filters.map(({ id }) => {
+              return id;
+            });
+            return new Set(ids).size === filters.length;
+          },
+          { message: "Filter ids must be unique" },
+        )
+        .optional(),
+      onSelect: withOmittedUndefinedKeys(
+        z.strictObject({
+          action: z.enum(["none", "filter", "openDataPage"]),
+          targetId: z.string().optional(),
+        }),
+      ).optional(),
+    }),
+  );
 
 const CONTAINER_BASE = {
   ...BLOCK_BASE,
@@ -129,50 +141,61 @@ const CONTAINER_BASE = {
 
 const RAW_CELL = { id: IdSchema, blocks: z.array(z.unknown()).min(1) };
 
-const ContainerShellSchema = withOmittedUndefinedKeys(z.strictObject({
-  ...CONTAINER_BASE,
-  blocks: z.array(z.unknown()).min(1),
-}));
+const ContainerShellSchema = withOmittedUndefinedKeys(
+  z.strictObject({
+    ...CONTAINER_BASE,
+    blocks: z.array(z.unknown()).min(1),
+  }),
+);
 
-const RowShellSchema = withOmittedUndefinedKeys(z.strictObject({
-  ...BLOCK_BASE,
-  type: z.literal("row"),
-  wide: WideSchema,
-  columns: z
-    .array(withOmittedUndefinedKeys(z.strictObject({ ...RAW_CELL, width: UnitsSchema })))
-    .min(2)
-    .refine(
-      (columns) => {
-        const total = columns.reduce((sum, { width }) => {
-          return sum + width;
-        }, 0);
-        return total === DATA_PAGE_WIDTH_UNITS;
-      },
-      { message: `Column widths must add up to ${DATA_PAGE_WIDTH_UNITS}` },
-    ),
-}));
-
-const CanvasShellSchema = withOmittedUndefinedKeys(z.strictObject({
-  ...BLOCK_BASE,
-  type: z.literal("canvas"),
-  height: PixelsSchema,
-  wide: WideSchema,
-  items: z.array(
-    withOmittedUndefinedKeys(z.strictObject({
-        ...RAW_CELL,
-        x: PositionSchema,
-        y: PositionSchema,
-        width: UnitsSchema,
-        height: PixelsSchema,
-      }))
+const RowShellSchema = withOmittedUndefinedKeys(
+  z.strictObject({
+    ...BLOCK_BASE,
+    type: z.literal("row"),
+    wide: WideSchema,
+    columns: z
+      .array(
+        withOmittedUndefinedKeys(
+          z.strictObject({ ...RAW_CELL, width: UnitsSchema }),
+        ),
+      )
+      .min(2)
       .refine(
+        (columns) => {
+          const total = columns.reduce((sum, { width }) => {
+            return sum + width;
+          }, 0);
+          return total === DATA_PAGE_WIDTH_UNITS;
+        },
+        { message: `Column widths must add up to ${DATA_PAGE_WIDTH_UNITS}` },
+      ),
+  }),
+);
+
+const CanvasShellSchema = withOmittedUndefinedKeys(
+  z.strictObject({
+    ...BLOCK_BASE,
+    type: z.literal("canvas"),
+    height: PixelsSchema,
+    wide: WideSchema,
+    items: z.array(
+      withOmittedUndefinedKeys(
+        z.strictObject({
+          ...RAW_CELL,
+          x: PositionSchema,
+          y: PositionSchema,
+          width: UnitsSchema,
+          height: PixelsSchema,
+        }),
+      ).refine(
         ({ x, width }) => {
           return x + width <= DATA_PAGE_WIDTH_UNITS;
         },
         { message: "A canvas item must fit the area's width" },
       ),
-  ),
-}));
+    ),
+  }),
+);
 
 type ParsedBlockShell =
   | DataPageTextBlock
