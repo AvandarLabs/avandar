@@ -1,8 +1,12 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { EndTicks } from "./EndTicks";
+import { HollowStops } from "./HollowStops";
 import { NETWORK_CUES } from "./networkCues.constants";
 import { NetworkLabels } from "./NetworkLabels";
-import { EndTicks, PlainRoads, TraveledRoads } from "./NetworkRoads";
-import { HollowStops, ReachedStops, StopGrounds } from "./NetworkStops";
+import { PlainRoads } from "./PlainRoads";
+import { ReachedStops } from "./ReachedStops";
+import { StopGrounds } from "./StopGrounds";
+import { TraveledRoads } from "./TraveledRoads";
 import type { NetworkLabelPlaces } from "./getNetworkLabelPlaces";
 import type { NetworkState } from "./getNetworkStateFromInput";
 import type { ReactNode } from "react";

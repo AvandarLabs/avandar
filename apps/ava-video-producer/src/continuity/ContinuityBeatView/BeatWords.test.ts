@@ -159,23 +159,23 @@ function _drawWords({
 test("a diagram fades its labels alone, and any other beat as a whole", () => {
   assert.match(
     _drawWords({ words: "labels", frame: 18 }),
-    /class="continuityBeatViewLabels"/,
+    /class="beatWordsLabels"/,
   );
   assert.match(
     _drawWords({ words: "everything", frame: 18 }),
-    /class="continuityBeatViewWords"/,
+    /class="beatWords"/,
   );
   const styles = readFileSync(
-    new URL("./ContinuityBeatView.module.css", import.meta.url),
+    new URL("./BeatWords.module.css", import.meta.url),
     "utf8",
   );
   assert.match(
     styles,
-    /\.continuityBeatViewLabels text \{\s*filter: opacity\(var\(--continuity-beat-ink\)\);/,
+    /\.beatWordsLabels text \{\s*filter: opacity\(var\(--continuity-beat-ink\)\);/,
   );
   assert.match(
     styles,
-    /\.continuityBeatViewWords \{\s*opacity: var\(--continuity-beat-ink\);/,
+    /\.beatWords \{\s*opacity: var\(--continuity-beat-ink\);/,
   );
 });
 
@@ -188,7 +188,7 @@ test("words are wrapped in one element before, during and after their fade", () 
   });
   assert.doesNotMatch(
     _drawWords({ words: "everything", frame: 24 }),
-    /continuityBeatViewWords/,
+    /beatWords/,
   );
   assert.doesNotMatch(
     _drawWords({ words: "everything", frame: 18, hasInk: false }),

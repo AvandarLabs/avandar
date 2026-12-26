@@ -1,5 +1,5 @@
 import { FoundationCopy } from "../FoundationCopy";
-import { FoundationSlab } from "../FoundationSlab";
+import { FoundationSlab } from "../FoundationSlab/FoundationSlab";
 import { FoundationSupports } from "../FoundationSupports";
 import type { GraphicProps } from "../../../graphics-common/graphicCommon.types";
 import type { Input } from "../SharedFoundation.schema";

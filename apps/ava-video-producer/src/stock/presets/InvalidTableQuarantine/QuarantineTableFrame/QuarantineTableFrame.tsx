@@ -3,12 +3,10 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { QUARANTINE_LAYOUT } from "../InvalidTableQuarantine.constants";
 import { QuarantinedRows } from "../QuarantinedRows";
 import { QuarantineIncomingSheet } from "../QuarantineIncomingSheet/QuarantineIncomingSheet";
+import { UncoveredRowsClip } from "./UncoveredRowsClip";
 import type { QuarantineState } from "../getQuarantineStateFromFrame";
 import type { Input } from "../InvalidTableQuarantine.schema";
 import type { ReactNode } from "react";
-
-/** Room beside a row for its own outline, drawn by hand or not. */
-const ROW_OUTLINE = 2;
 
 type Props = {
   id: string;
@@ -23,24 +21,6 @@ type Props = {
     | "isReadable"
   >;
 };
-
-/** The part of the rows below the shutter's edge. */
-function _UncoveredRowsClip({
-  id,
-  cover,
-}: Readonly<{ id: string; cover: number }>): ReactNode {
-  const { x, y, width, height } = QUARANTINE_LAYOUT.rows;
-  return (
-    <clipPath id={id}>
-      <rect
-        x={x - ROW_OUTLINE}
-        y={y + height * cover}
-        width={width + 2 * ROW_OUTLINE}
-        height={height * (1 - cover)}
-      />
-    </clipPath>
-  );
-}
 
 /**
  * The table with everything its rows are drawn in. No row, committed or on
@@ -66,7 +46,7 @@ export function QuarantineTableFrame({
         fill="none"
         stroke={tokens.color.line}
       />
-      <_UncoveredRowsClip id={clipId} cover={state.cover} />
+      <UncoveredRowsClip id={clipId} cover={state.cover} />
       <g clipPath={`url(#${clipId})`} data-table-contents="true">
         <QuarantinedRows
           rows={state.rows}

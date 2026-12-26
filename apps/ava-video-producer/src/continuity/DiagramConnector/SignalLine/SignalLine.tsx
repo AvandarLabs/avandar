@@ -56,7 +56,7 @@ export function SignalLine({
     <svg
       className={css.signalLine}
       viewBox={`0 0 ${width} ${height}`}
-      style={{ inset: 0, width, height, opacity }}
+      style={{ width, height, opacity }}
       fill="none"
     >
       <SignalStroke

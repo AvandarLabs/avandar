@@ -96,10 +96,9 @@ function _renderScene({
 /** The outgoing title's opacity, or 0 once the beat no longer draws it. */
 function _getTitleOpacity({ plan, frame }: Readonly<SceneFrame>): number {
   const markup = _renderScene({ plan, frame });
-  const style =
-    /<header class="continuityBeatViewHeading" style="([^"]*)"/.exec(
-      markup,
-    )?.[1];
+  const style = /<header class="continuityHeading" style="([^"]*)"/.exec(
+    markup,
+  )?.[1];
   return style === undefined
     ? 0
     : Number(/(?:^|;)opacity:([-0-9.e]+)/.exec(style)?.[1] ?? 1);

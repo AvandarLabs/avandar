@@ -4,8 +4,8 @@ import {
   useVideoProps,
   useVideoTokens,
 } from "../../../videoTheme/videoThemeHelpers";
-import css from "../ContinuityThesis.module.css";
 import { ContinuityThesisEmphasis } from "../ContinuityThesisEmphasis/ContinuityThesisEmphasis";
+import css from "./StaggeredThesis.module.css";
 import type { ContinuityBeat } from "../../continuitySchema/continuitySchema";
 import type { ReactNode } from "react";
 
@@ -35,11 +35,11 @@ export function StaggeredThesis({
     fields: [],
   });
   return (
-    <div className={css.continuityThesis}>
+    <div className={css.staggeredThesis}>
       {content.lines.map((line, index) => {
         return (
           <div
-            className={css.continuityThesisLine}
+            className={css.staggeredThesisLine}
             key={line}
             style={{
               ...thesisTextStyle,

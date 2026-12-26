@@ -7,7 +7,7 @@ import {
 import { getSolidColor } from "../../DiagramConnector/DiagramConnectorShared/getSolidColor";
 import { getStillFades } from "../../OverlayMotion/getStillFades";
 import { getStillOpacity } from "../../OverlayMotion/getStillOpacity";
-import css from "./StillDiagram.module.css";
+import css from "./StillDiagramCard.module.css";
 import { StillDiagramEdge } from "./StillDiagramEdge";
 import type { StillDiagramSource } from "./StillDiagram.types";
 import type { ComponentProps, ReactNode } from "react";

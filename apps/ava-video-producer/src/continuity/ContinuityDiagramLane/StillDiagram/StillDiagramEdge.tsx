@@ -4,7 +4,7 @@ import {
   useVideoProps,
   useVideoTokens,
 } from "../../../videoTheme/videoThemeHelpers";
-import css from "./StillDiagram.module.css";
+import css from "./StillDiagramEdge.module.css";
 import type { ReactNode } from "react";
 
 type Props = {

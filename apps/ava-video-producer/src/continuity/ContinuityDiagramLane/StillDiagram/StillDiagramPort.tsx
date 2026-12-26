@@ -2,7 +2,7 @@ import { SteadyShape } from "../../../stock/primitives/SteadyShape/SteadyShape";
 import { useVideoShapeScales } from "../../../videoTheme/useVideoShapeScales";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
 import { getSolidColor } from "../../DiagramConnector/DiagramConnectorShared/getSolidColor";
-import css from "./StillDiagram.module.css";
+import css from "./StillDiagramPort.module.css";
 import type { ContinuityAnchor } from "../../continuitySchema/continuitySchema";
 import type { ReactNode } from "react";
 

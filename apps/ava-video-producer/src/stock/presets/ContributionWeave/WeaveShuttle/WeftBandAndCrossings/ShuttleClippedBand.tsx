@@ -1,0 +1,63 @@
+import { WeaveCrossing } from "../../WeaveCrossing";
+import {
+  getBandPath,
+  getWeaveJoint,
+  WEAVE_CUT_CLEARANCE,
+} from "../../weaveGeometry";
+import type { WeftBandProps } from "./WeftBandAndCrossings.types";
+import type { ReactNode } from "react";
+
+function _getWeftBandPath(options: Readonly<WeftBandProps>): string {
+  const {
+    band,
+    input,
+    crossingProps: { row },
+  } = options;
+  const cuts = input.warp.map((_, column) => {
+    const { patch, weftCut } = getWeaveJoint(input, row, column);
+    return getBandPath({
+      ...patch,
+      x: patch.x - weftCut,
+      width: patch.width + 2 * weftCut,
+    });
+  });
+  return [getBandPath({ ...band, width: 530 }), ...cuts].join("");
+}
+
+/** The band as far as the shuttle has come, under and over the warp. */
+export function ShuttleClippedBand(
+  options: Readonly<WeftBandProps>,
+): ReactNode {
+  const { band, clipId } = options;
+  return (
+    <>
+      <defs>
+        <clipPath id={clipId}>
+          <rect
+            data-weft-band={options.contributor.id}
+            {...band}
+            y={band.y - WEAVE_CUT_CLEARANCE}
+            height={band.height + 2 * WEAVE_CUT_CLEARANCE}
+          />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>
+        <path
+          fillRule="evenodd"
+          fill={options.pattern}
+          d={_getWeftBandPath(options)}
+        />
+        {options.input.warp.map((warp, column) => {
+          return (
+            <WeaveCrossing
+              key={warp.id}
+              warp={warp}
+              column={column}
+              {...options.crossingProps}
+            />
+          );
+        })}
+      </g>
+    </>
+  );
+}

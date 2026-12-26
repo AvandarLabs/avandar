@@ -1,16 +1,5 @@
-/* Covers the stage, so a row keeps its place when its paragraph moves in. */
-.placedThesisLine,
+/* Covers the stage, because every row stands at its own place on it. */
 .placedThesisTakeaway {
   inset: 0;
   position: absolute;
-}
-
-.placedThesisRow {
-  position: absolute;
-  white-space: pre;
-}
-
-/* Spacing behind the last letter would carry the line on past it. */
-.placedThesisLastLetter {
-  letter-spacing: normal;
 }

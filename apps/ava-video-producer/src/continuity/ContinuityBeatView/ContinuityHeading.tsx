@@ -8,7 +8,7 @@ import {
 } from "../../videoTheme/videoThemeHelpers";
 import { getSettledHeadingScale } from "../ContinuityThesis/thesisLayout/getSettledHeadingScale";
 import { useThesisLayout } from "../ContinuityThesis/thesisLayout/useThesisLayout";
-import css from "./ContinuityBeatView.module.css";
+import css from "./ContinuityHeading.module.css";
 import { getTitleAppearFrame } from "./getTitleAppearFrame";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
 import type { CSSProperties, ReactNode } from "react";
@@ -131,7 +131,7 @@ export function ContinuityHeading({
       : _getShrunkStageStyle({ role, scale });
   };
   return (
-    <header className={css.continuityBeatViewHeading} style={style}>
+    <header className={css.continuityHeading} style={style}>
       <h1 style={getStyle(stage.heading)}>{beat.title}</h1>
       <p style={getStyle(stage.subtitle)}>{beat.subtitle}</p>
     </header>

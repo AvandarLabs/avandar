@@ -4,7 +4,7 @@ import { ExitArrow } from "./ExitArrow";
 import { ExportTray } from "./ExportTray";
 import { LandSteward } from "./LandSteward";
 import { SedimentLoad } from "./SedimentLoad/SedimentLoad";
-import { SedimentQuantities } from "./SedimentQuantities";
+import { SedimentQuantities } from "./SedimentQuantities/SedimentQuantities";
 import { SlopeGround } from "./SlopeGround";
 import { useSedimentScene } from "./useSedimentScene";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";

@@ -6,6 +6,7 @@ import { RaceBadge } from "./RaceBadge";
 import { RaceCounter } from "./RaceCounter";
 import { RaceLabel } from "./RaceLabel";
 import { RaceStat } from "./RaceStat";
+import css from "./RaceStats.module.css";
 import { type StatLineProps } from "./RaceStatsShared/RaceStatsShared.types";
 import type { RaceColumn, TiltedWindowSceneProps } from "../../scenes.types";
 import type { CSSProperties, ReactNode } from "react";
@@ -99,11 +100,8 @@ export function RaceStats({
   const line: StatLineProps = { width, height, side, fontWeight, arrive };
   return (
     <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        opacity: _getExitOpacity({ frame, exit, motion }),
-      }}
+      className={css.raceStats}
+      style={{ opacity: _getExitOpacity({ frame, exit, motion }) }}
     >
       <RaceLabel {...line} label={column.label} badge={ownBadge} />
       {ownBadge ? <RaceBadge {...line} badge={ownBadge} /> : null}

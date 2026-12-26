@@ -2,7 +2,7 @@ import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HANDOVER_LABEL_SIZE } from "../handoverLabels.constants";
-import { HandoverUnit } from "../HandoverUnit/HandoverUnit";
+import { OfferedUnits } from "./OfferedUnits";
 import { QuantityLine } from "./QuantityLine";
 import type { getHandoverSchedule } from "../getHandoverSchedule";
 import type { Input } from "../RecipientConfirmedHandover.schema";
@@ -16,33 +16,6 @@ type Props = {
   selections: ReturnType<typeof getHandoverSchedule>;
   received: number;
 };
-function OfferedUnits({
-  input,
-  index,
-  frame,
-  accent,
-  selections,
-}: Readonly<Omit<Props, "received">>): ReactNode {
-  const content = input.contents[index];
-  return Array.from({ length: content.offeredUnits }, (_, unitIndex) => {
-    return (
-      <HandoverUnit
-        key={unitIndex}
-        selection={selections.find((selection) => {
-          return (
-            selection.contentIndex === index &&
-            selection.unitIndex === unitIndex
-          );
-        })}
-        input={input}
-        frame={frame}
-        contentIndex={index}
-        unitIndex={unitIndex}
-        accent={accent}
-      />
-    );
-  });
-}
 
 /** One offered-good row preserves its full units and optional quantity list. */
 export function HandoverGoodsRow(props: Readonly<Props>): ReactNode {

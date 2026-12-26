@@ -11,7 +11,7 @@ import {
 import { HandoverFurniture } from "./HandoverFurniture";
 import { HandoverGoodsRow } from "./HandoverGoodsRow/HandoverGoodsRow";
 import { HandoverLabels } from "./HandoverLabels";
-import { HandoverReceipt } from "./HandoverReceipt";
+import { HandoverReceipt } from "./HandoverReceipt/HandoverReceipt";
 import { HandoverRecipient } from "./HandoverRecipient";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./RecipientConfirmedHandover.schema";

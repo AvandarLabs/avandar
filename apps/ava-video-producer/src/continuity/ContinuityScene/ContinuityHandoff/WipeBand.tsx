@@ -1,7 +1,7 @@
 import { getWipeBandBounds } from "../../../motion-components/getSceneTransitionStyle";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
 import { CONTINUITY_STAGE } from "../../continuityStage";
-import css from "./ContinuityHandoff.module.css";
+import css from "./WipeBand.module.css";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -23,7 +23,7 @@ export function WipeBand({ band, progress }: Readonly<Props>): ReactNode {
   });
   return (
     <div
-      className={css.continuityHandoffBand}
+      className={css.wipeBand}
       style={{
         left,
         width: band.width,

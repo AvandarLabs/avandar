@@ -1,6 +1,6 @@
 import { StageTheme } from "../../../scenes/StageTheme/StageTheme";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
-import css from "./StillDiagram.module.css";
+import css from "./StillDiagramLabel.module.css";
 import type { StillDiagramLayout } from "./getStillDiagramLayout";
 import type { ReactNode } from "react";
 

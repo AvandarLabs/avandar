@@ -1,4 +1,4 @@
-import { CellLiteralValue } from "./CellLiteralValue";
+import { CellLiteralValue } from "./CellLiteralValue/CellLiteralValue";
 import { CleanupEditBracket } from "./CleanupEditBracket";
 import { getCleanupEditRanges } from "./getCleanupEditRanges";
 import type { Input } from "./CellNormalization.schema";

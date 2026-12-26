@@ -3,7 +3,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DashboardContext } from "./DashboardContext";
 import { DashboardGuides } from "./DashboardGuides";
-import { DashboardWidgetPanel } from "./DashboardWidgetPanel";
+import { DashboardWidgetPanel } from "./DashboardWidgetPanel/DashboardWidgetPanel";
 import { GUIDES_END } from "./getWidgetRectFromInput";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./DashboardSlotAssembly.schema";

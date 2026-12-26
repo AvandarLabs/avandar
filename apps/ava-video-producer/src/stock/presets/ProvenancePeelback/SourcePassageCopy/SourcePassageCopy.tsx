@@ -34,7 +34,10 @@ export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
   const { schedule } = props;
   const words = [
     { name: "title", copy: <LabelInRoom {...title} /> },
-    { name: "locator", copy: locator && <OneLineLabel {...locator} /> },
+    {
+      name: "locator",
+      copy: locator ? <OneLineLabel {...locator} /> : undefined,
+    },
     { name: "excerpt", copy: <PaintedFitText fitted={fitted} /> },
   ] as const;
   return (

@@ -76,7 +76,7 @@ export function WindowChapter({
         />
       ) : null}
       <div
-        className={css.chapter}
+        className={css.windowChapter}
         style={{
           ..._getLineStyle({ row, fontSize, text }),
           color: color.scene.foreground,

@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CellLiteralValue } from "./CellLiteralValue";
+import { CellLiteralValue } from "./CellLiteralValue/CellLiteralValue";
 import { CleanupLaneHeading } from "./CleanupLaneHeading";
 import { RAIL_CUE, TITLE_CUE } from "./cleanupTiming";
 import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";

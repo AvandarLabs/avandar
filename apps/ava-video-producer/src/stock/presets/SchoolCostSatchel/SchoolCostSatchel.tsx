@@ -1,6 +1,6 @@
 import { SatchelHeading } from "./SatchelHeading";
 import { SatchelSetting } from "./SatchelSetting";
-import { SatchelTotal } from "./SatchelTotal";
+import { SatchelTotal } from "./SatchelTotal/SatchelTotal";
 import { SatchelWorksurface } from "./SatchelWorksurface";
 import { SceneText } from "./SceneText";
 import { useSchoolCostSatchelPresentation } from "./useSchoolCostSatchelPresentation";

@@ -1,4 +1,4 @@
-import css from "./PlacedThesis.module.css";
+import css from "./PlacedThesisRow.module.css";
 import type { PlacedCopy } from "../thesisLayout/getThesisLayoutFromContent";
 import type { ReactNode } from "react";
 

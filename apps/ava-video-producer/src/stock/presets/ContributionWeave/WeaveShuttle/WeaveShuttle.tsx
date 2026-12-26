@@ -1,7 +1,7 @@
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getShuttleBand, getWeaveStagger } from "../weaveGeometry";
-import { WeftBandAndCrossings } from "./WeftBandAndCrossings";
+import { WeftBandAndCrossings } from "./WeftBandAndCrossings/WeftBandAndCrossings";
 import type { Input } from "../ContributionWeave.schema";
 import type { ComponentProps, ReactNode } from "react";
 

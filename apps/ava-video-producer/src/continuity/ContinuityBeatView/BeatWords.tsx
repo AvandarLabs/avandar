@@ -1,5 +1,5 @@
 import { useVideoMotion } from "../../videoTheme/useVideoMotion";
-import css from "./ContinuityBeatView.module.css";
+import css from "./BeatWords.module.css";
 import { getInkStrength } from "./getBeatInk";
 import type { BeatInk } from "./getBeatInk";
 import type { CSSProperties, ReactNode } from "react";
@@ -31,10 +31,7 @@ export function BeatWords({
   }
   const strength = getInkStrength({ ink, frame, motion });
   const style = { "--continuity-beat-ink": strength } as CSSProperties;
-  const fading =
-    words === "labels"
-      ? css.continuityBeatViewLabels
-      : css.continuityBeatViewWords;
+  const fading = words === "labels" ? css.beatWordsLabels : css.beatWords;
   return (
     <div
       className={strength < 1 ? fading : undefined}
