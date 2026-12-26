@@ -1,56 +1,71 @@
-import { Motion } from "../../../motion";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getStepCue } from "../../primitives/CueFadeIn/getStepCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ComparisonVerdict } from "./ComparisonVerdict/ComparisonVerdict";
-import { StationCaptions } from "./StationCaptions";
-import { StationSheets } from "./StationSheets";
+import { CHECK_CUES } from "./expectationCues.constants";
+import { getCaseState } from "./getCaseState";
+import { OverlayZone } from "./OverlayZone/OverlayZone";
+import { StationLabel } from "./StationLabel";
+import { STATIONS } from "./stationLayout.constants";
+import { StationPair } from "./StationPair/StationPair";
+import { StationResult } from "./StationResult";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./ExpectationOverlayCheck.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  item: Input["tests"][number];
-  index: number;
   frame: number;
   input: Input;
+  index: number;
   accent: string;
+  type: RoomyType;
 };
-/** Frames between neighbouring stations appearing. */
-const STATION_STAGGER_FRAMES = 8;
-/** Frames a station takes to fade in. */
-const STATION_FRAMES = 14;
-/**
- * One station retains both values, with explicit mismatch or missing evidence.
- */
+
+/** Frames from one case to the next, and those the last one keeps. */
+const CASE_STEP = 8;
+const LEAST_FADE = 8;
+
+/** One case: what it is, both values, the outlines, and what came of it. */
 export function ExpectationStation({
-  item,
-  index,
   frame,
   input,
+  index,
   accent,
+  type,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const state =
-    item.observed === null
-      ? "unobserved"
-      : item.expected === item.observed
-        ? "match"
-        : "mismatch";
-  const judged = frame >= 109;
-  const y = 130 + index * 145;
-  const comparison = { item, index, y, frame, input, state, accent };
+  const item = input.tests[index];
+  const state = getCaseState(item);
+  const y = STATIONS.y + index * STATIONS.step;
+  const { show, shown, judge } = CHECK_CUES;
+  const cue = getStepCue({
+    cue: show,
+    end: shown,
+    index,
+    numSteps: input.tests.length,
+    needed: LEAST_FADE,
+    stagger: motion.scaleStagger(CASE_STEP),
+  });
+  const opacity = getCueProgress({
+    ...{ frame, cue, last: shown, easing: motion.reveal.easing },
+    frames: motion.reveal.duration,
+  });
+  const label = { item, index, y, type };
   return (
-    <g
-      data-case={item.id}
-      data-state={state}
-      opacity={Motion.ramp({
-        frame,
-        at: 12 + index * motion.scaleStagger(STATION_STAGGER_FRAMES),
-        dur: motion.scale(STATION_FRAMES),
-        easing: motion.reveal.easing,
-      })}
-    >
-      <StationCaptions {...{ item, index, input, y }} />
-      <StationSheets {...comparison} />
-      {judged ? <ComparisonVerdict {...comparison} /> : undefined}
+    <g data-case={item.id} data-state={state} opacity={opacity}>
+      <StationLabel {...label} field="name" />
+      {input.showInputs ? (
+        <g data-input={item.id}>
+          <StationLabel {...label} field="input" />
+        </g>
+      ) : null}
+      <StationPair {...label} labels={input.labels} accent={accent} />
+      <OverlayZone
+        {...{ frame, item, state, y, accent }}
+        sheetMotion={input.sheetMotion}
+      />
+      {frame >= judge ? (
+        <StationResult {...{ input, index, state, y, accent, type }} />
+      ) : null}
     </g>
   );
 }
