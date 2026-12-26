@@ -24,13 +24,29 @@ vi.mock("@mantine/notifications", async (importOriginal) => {
 
 vi.mock("$/db/supabase/AvaSupabase", () => {
   const query = {
-    from: () => query,
-    select: () => query,
-    limit: () => query,
-    abortSignal: () => query,
-    throwOnError: () => Promise.resolve({ data: [] }),
+    from: () => {
+      return query;
+    },
+    select: () => {
+      return query;
+    },
+    limit: () => {
+      return query;
+    },
+    abortSignal: () => {
+      return query;
+    },
+    throwOnError: () => {
+      return Promise.resolve({ data: [] });
+    },
   };
-  return { AvaSupabase: { db: () => query } };
+  return {
+    AvaSupabase: {
+      db: () => {
+        return query;
+      },
+    },
+  };
 });
 
 type FakeWaitingWorker = {

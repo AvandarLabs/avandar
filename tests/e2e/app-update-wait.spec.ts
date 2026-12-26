@@ -287,9 +287,9 @@ test("a signed-in person opening a case type during an update sees the update sc
         await expect(_getUpdateScreen(page)).toBeVisible({
           timeout: MEDIUM_WAIT,
         });
-        await expect(page.getByText("This case type failed to load")).toHaveCount(
-          0,
-        );
+        await expect(
+          page.getByText("This case type failed to load"),
+        ).toHaveCount(0);
       },
     });
   } finally {

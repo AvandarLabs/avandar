@@ -154,7 +154,11 @@ describe("AvaQueryClient error reporting", () => {
 
     await expect(
       AvaQueryClient.getMutationCache()
-        .build(AvaQueryClient, { mutationFn: () => Promise.reject(throwingGetterError) })
+        .build(AvaQueryClient, {
+          mutationFn: () => {
+            return Promise.reject(throwingGetterError);
+          },
+        })
         .execute(undefined),
     ).rejects.toBe(throwingGetterError);
 

@@ -89,17 +89,28 @@ describe("AppUpdateWait resumed probes", () => {
   });
 
   it("handles synchronous builder failures and permits subsequent probes", async () => {
-    readMainTableMock.mockImplementationOnce(() => { throw new Error("builder failure"); });
+    readMainTableMock.mockImplementationOnce(() => {
+      throw new Error("builder failure");
+    });
     await expect(AppUpdateWait.assertNotUpdating()).resolves.toBeUndefined();
     expect(AppUpdateWait.getStatus()).toBe("idle");
     readMainTableMock.mockRejectedValueOnce(MAIN_TABLE_IS_MISSING);
-    await expect(AppUpdateWait.assertNotUpdating()).rejects.toBe(MAIN_TABLE_IS_MISSING);
+    await expect(AppUpdateWait.assertNotUpdating()).rejects.toBe(
+      MAIN_TABLE_IS_MISSING,
+    );
   });
 
   it("retries a synchronously failing resumed probe", async () => {
-    sessionStorage.setItem("ava:app-update-wait", JSON.stringify({ tryCount: 3, lastTriedAtMs: Date.now() }));
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 3, lastTriedAtMs: Date.now() }),
+    );
     const callback = vi.fn();
-    readMainTableMock.mockImplementationOnce(() => { throw new Error("builder failure"); }).mockResolvedValueOnce({ data: [] });
+    readMainTableMock
+      .mockImplementationOnce(() => {
+        throw new Error("builder failure");
+      })
+      .mockResolvedValueOnce({ data: [] });
     AppUpdateWait.runOnceOver(callback);
     AppUpdateWait.resume();
     await vi.advanceTimersByTimeAsync(0);
@@ -120,7 +131,8 @@ describe("AppUpdateWait resumed probes", () => {
 
     AppUpdateWait.runOnceOver(registerCallback);
     AppUpdateWait.resume();
-    // Advance past try 29 (60s), try 30 (120s), and past the 3-minute marker expiry (301s).
+    // Advance past try 29 (60s), try 30 (120s), and the 3-minute marker
+    // expiry (301s).
     await vi.advanceTimersByTimeAsync(301 * SECOND_MS);
 
     expect(AppUpdateWait.getStatus()).toBe("stopped");
@@ -173,10 +185,14 @@ describe("AppUpdateWait resumed probes", () => {
 
     AppUpdateWait.resume();
     await vi.advanceTimersByTimeAsync(0);
-    // Simulate marker expiry in storage while the live tab still holds count 10.
+    // Simulate marker expiry in storage while the live tab still holds
+    // count 10.
     sessionStorage.setItem(
       "ava:app-update-wait",
-      JSON.stringify({ tryCount: 10, lastTriedAtMs: Date.now() - 4 * MINUTE_MS }),
+      JSON.stringify({
+        tryCount: 10,
+        lastTriedAtMs: Date.now() - 4 * MINUTE_MS,
+      }),
     );
 
     AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);

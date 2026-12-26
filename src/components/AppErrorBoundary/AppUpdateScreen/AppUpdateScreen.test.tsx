@@ -216,34 +216,29 @@ describe("AppUpdateScreen", () => {
       waitMock.setStatus("waiting");
     });
     const onLaterAction = vi.fn();
-    function Harness({ showSecondModal }: Readonly<{ showSecondModal: boolean }>) {
-      return (
-        <>
-          <AppUpdateScreen />
-          {showSecondModal ? (
-            <Modal
-              opened
-              onClose={noop}
-              title="Late modal"
-              transitionProps={{ duration: 0 }}
-            >
-              <button data-autofocus onClick={onLaterAction}>
-                Late action
-              </button>
-            </Modal>
-          ) : null}
-        </>
-      );
-    }
 
-    const { rerender } = render(<Harness showSecondModal={false} />);
+    const { rerender } = render(<AppUpdateScreen />);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     const updateDialog = screen.getByRole("dialog", {
       name: "Avandar is being updated",
     });
     expect(document.activeElement).toBe(updateDialog);
 
-    rerender(<Harness showSecondModal />);
+    rerender(
+      <>
+        <AppUpdateScreen />
+        <Modal
+          opened
+          onClose={noop}
+          title="Late modal"
+          transitionProps={{ duration: 0 }}
+        >
+          <button data-autofocus onClick={onLaterAction}>
+            Late action
+          </button>
+        </Modal>
+      </>,
+    );
     await act(async () => {
       await new Promise((resolve) => {
         setTimeout(resolve, 0);
@@ -301,7 +296,9 @@ describe("AppUpdateScreen", () => {
     const late = document.createElement("div");
     document.body.appendChild(late);
     try {
-      await act(async () => { await Promise.resolve(); });
+      await act(async () => {
+        await Promise.resolve();
+      });
       expect(late.inert).toBe(true);
     } finally {
       late.remove();

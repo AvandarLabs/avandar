@@ -6,7 +6,6 @@ import {
   saveTryCount,
 } from "@/lib/offline/AppUpdateWait/savedWait";
 import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy";
-import { isAppUpdateWaitEnabled } from "@/lib/offline/isAppUpdateWaitEnabled/isAppUpdateWaitEnabled";
 import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 
@@ -33,11 +32,19 @@ let activeTryCount: number | undefined;
 const listeners = new Set<() => void>();
 
 const resumedWait = createResumedWaitController({
-  getStatus: () => status,
-  getActiveTryCount: () => activeTryCount,
-  setActiveTryCount: (count) => { activeTryCount = count; },
+  getStatus: () => {
+    return status;
+  },
+  getActiveTryCount: () => {
+    return activeTryCount;
+  },
+  setActiveTryCount: (count) => {
+    activeTryCount = count;
+  },
   onMissingTable: _reportError,
-  onExhausted: () => { _setStatus("stopped"); },
+  onExhausted: () => {
+    _setStatus("stopped");
+  },
   tryIntervalMs: TRY_INTERVAL_MS,
   maxTryCount: MAX_TRY_COUNT,
 });

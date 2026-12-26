@@ -13,10 +13,19 @@ export type MainTableProbeResult =
 
 let activeProbe: Promise<MainTableProbeResult> | undefined;
 
-async function _runProbeRequest(options: Readonly<{ signal: AbortSignal; isTimedOut: () => boolean }>): Promise<MainTableProbeResult> {
+async function _runProbeRequest(
+  options: Readonly<{ signal: AbortSignal; isTimedOut: () => boolean }>,
+): Promise<MainTableProbeResult> {
   try {
-    await AvaSupabase.db().from(MAIN_TABLE_NAME).select("id").limit(1).abortSignal(options.signal).throwOnError();
-    return options.isTimedOut() ? { kind: "inconclusive" } : { kind: "present" };
+    await AvaSupabase.db()
+      .from(MAIN_TABLE_NAME)
+      .select("id")
+      .limit(1)
+      .abortSignal(options.signal)
+      .throwOnError();
+    return options.isTimedOut()
+      ? { kind: "inconclusive" }
+      : { kind: "present" };
   } catch (error) {
     if (!options.isTimedOut() && isAppUpdatingError(error)) {
       return { kind: "missing", error };
@@ -36,7 +45,12 @@ export function probeMainTable(): Promise<MainTableProbeResult> {
   const controller = new AbortController();
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
-  const request = _runProbeRequest({ signal: controller.signal, isTimedOut: () => timedOut });
+  const request = _runProbeRequest({
+    signal: controller.signal,
+    isTimedOut: () => {
+      return timedOut;
+    },
+  });
   activeProbe = Promise.race([
     request,
     new Promise<MainTableProbeResult>((resolve) => {

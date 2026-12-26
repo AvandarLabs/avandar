@@ -1,38 +1,60 @@
-import type { AppUpdateWaitStatus } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import { probeMainTable } from "@/lib/offline/AppUpdateWait/probeMainTable";
-import { readSavedWait, saveTryCount, SAVED_WAIT_KEY } from "@/lib/offline/AppUpdateWait/savedWait";
+import {
+  readSavedWait,
+  saveTryCount,
+  SAVED_WAIT_KEY,
+} from "@/lib/offline/AppUpdateWait/savedWait";
 import { isAppUpdateWaitEnabled } from "@/lib/offline/isAppUpdateWaitEnabled/isAppUpdateWaitEnabled";
+import type { AppUpdateWaitStatus } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 
-type Options = { getStatus: () => AppUpdateWaitStatus; getActiveTryCount: () => number | undefined; setActiveTryCount: (count: number | undefined) => void; onMissingTable: (error: unknown) => void; onExhausted: () => void; tryIntervalMs: number; maxTryCount: number };
+type Options = {
+  getStatus: () => AppUpdateWaitStatus;
+  getActiveTryCount: () => number | undefined;
+  setActiveTryCount: (count: number | undefined) => void;
+  onMissingTable: (error: unknown) => void;
+  onExhausted: () => void;
+  tryIntervalMs: number;
+  maxTryCount: number;
+};
 
-/** Coordinates AppUpdateWait's resumed probes and deferred registration. */
-export function createResumedWaitController(options: Readonly<Options>) {
+/** Controller for resumed update wait probes and deferred callbacks. */
+export type ResumedWaitController = {
+  resume: () => void;
+  runOnceOver: (callback: () => void) => void;
+  stop: () => void;
+};
+
 type ResumeState = "unstarted" | "checking" | "inconclusive" | "confirmed";
-let resumeState: ResumeState = "unstarted";
-let resumeRetryTimer: ReturnType<typeof setTimeout> | undefined;
-let resumeCheckInProgress = false;
-let resumeOnlineListenerAttached = false;
-const runOnceOverCallbacks = new Set<() => void>();
-let runOnceOverTimer: ReturnType<typeof setTimeout> | undefined;
-let runOnceOverWindowElapsed = false;
 
-function stop(): void {
-  clearTimeout(resumeRetryTimer);
-  resumeRetryTimer = undefined;
-  if (resumeOnlineListenerAttached) {
-    window.removeEventListener("online", _onResumeOnline);
-    resumeOnlineListenerAttached = false;
+type ControllerContext = {
+  options: Readonly<Options>;
+  resumeState: ResumeState;
+  resumeRetryTimer: ReturnType<typeof setTimeout> | undefined;
+  resumeCheckInProgress: boolean;
+  resumeOnlineListenerAttached: boolean;
+  runOnceOverCallbacks: Set<() => void>;
+  runOnceOverTimer: ReturnType<typeof setTimeout> | undefined;
+  runOnceOverWindowElapsed: boolean;
+  onResumeOnline: () => void;
+};
+
+function stopController(ctx: ControllerContext): void {
+  clearTimeout(ctx.resumeRetryTimer);
+  ctx.resumeRetryTimer = undefined;
+  if (ctx.resumeOnlineListenerAttached) {
+    window.removeEventListener("online", ctx.onResumeOnline);
+    ctx.resumeOnlineListenerAttached = false;
   }
-  clearTimeout(runOnceOverTimer);
-  runOnceOverTimer = undefined;
-  runOnceOverCallbacks.clear();
+  clearTimeout(ctx.runOnceOverTimer);
+  ctx.runOnceOverTimer = undefined;
+  ctx.runOnceOverCallbacks.clear();
 }
 
-function _flushRunOnceOverIfReady(): void {
+function flushRunOnceOverIfReady(ctx: ControllerContext): void {
   if (
-    options.getStatus() !== "idle" ||
-    !runOnceOverWindowElapsed ||
-    resumeState !== "confirmed"
+    ctx.options.getStatus() !== "idle" ||
+    !ctx.runOnceOverWindowElapsed ||
+    ctx.resumeState !== "confirmed"
   ) {
     return;
   }
@@ -41,85 +63,107 @@ function _flushRunOnceOverIfReady(): void {
   } catch {
     // It expires by its age.
   }
-  runOnceOverWindowElapsed = false;
-  options.setActiveTryCount(undefined);
-  resumeState = "unstarted";
-  const callbacks = [...runOnceOverCallbacks];
-  runOnceOverCallbacks.clear();
+  ctx.runOnceOverWindowElapsed = false;
+  ctx.options.setActiveTryCount(undefined);
+  ctx.resumeState = "unstarted";
+  const callbacks = [...ctx.runOnceOverCallbacks];
+  ctx.runOnceOverCallbacks.clear();
   callbacks.forEach((callback) => {
     callback();
   });
 }
 
-function _onResumeOnline(): void {
-  void _runResumedProbe();
-}
-
-function _ensureMinuteSchedule(): void {
-  if (resumeRetryTimer !== undefined || (options.getActiveTryCount() ?? 0) >= options.maxTryCount) {
+function ensureMinuteSchedule(ctx: ControllerContext): void {
+  if (
+    ctx.resumeRetryTimer !== undefined ||
+    (ctx.options.getActiveTryCount() ?? 0) >= ctx.options.maxTryCount
+  ) {
     return;
   }
-  resumeRetryTimer = setTimeout(_onResumeMinuteTick, options.tryIntervalMs);
+  ctx.resumeRetryTimer = setTimeout(() => {
+    onResumeMinuteTick(ctx);
+  }, ctx.options.tryIntervalMs);
 }
 
-function _onResumeMinuteTick(): void {
-  resumeRetryTimer = undefined;
-  if (options.getStatus() !== "idle" || !isAppUpdateWaitEnabled() || resumeState === "confirmed") {
+function onResumeMinuteTick(ctx: ControllerContext): void {
+  ctx.resumeRetryTimer = undefined;
+  if (
+    ctx.options.getStatus() !== "idle" ||
+    !isAppUpdateWaitEnabled() ||
+    ctx.resumeState === "confirmed"
+  ) {
     return;
   }
-  const nextCount = (options.getActiveTryCount() ?? readSavedWait()?.tryCount ?? 0) + 1;
-  options.setActiveTryCount(nextCount);
+  const nextCount =
+    (ctx.options.getActiveTryCount() ?? readSavedWait()?.tryCount ?? 0) + 1;
+  ctx.options.setActiveTryCount(nextCount);
   saveTryCount(nextCount);
-  _ensureMinuteSchedule();
-  void _runResumedProbe();
+  ensureMinuteSchedule(ctx);
+  void runResumedProbe(ctx);
 }
 
-async function _runResumedProbe(): Promise<void> {
-  if (options.getStatus() !== "idle" || !isAppUpdateWaitEnabled() || resumeCheckInProgress) {
+function onPresentProbe(ctx: ControllerContext): void {
+  ctx.resumeState = "confirmed";
+  clearTimeout(ctx.resumeRetryTimer);
+  ctx.resumeRetryTimer = undefined;
+  window.removeEventListener("online", ctx.onResumeOnline);
+  ctx.resumeOnlineListenerAttached = false;
+  if (ctx.runOnceOverCallbacks.size === 0) {
+    ctx.options.setActiveTryCount(undefined);
+  }
+  flushRunOnceOverIfReady(ctx);
+}
+
+function onInconclusiveProbe(ctx: ControllerContext): void {
+  ctx.resumeState = "inconclusive";
+  saveTryCount(
+    ctx.options.getActiveTryCount() ?? readSavedWait()?.tryCount ?? 0,
+  );
+  if ((ctx.options.getActiveTryCount() ?? 0) >= ctx.options.maxTryCount) {
+    stopController(ctx);
+    ctx.options.onExhausted();
     return;
   }
-  resumeCheckInProgress = true;
+  if (!ctx.resumeOnlineListenerAttached) {
+    window.addEventListener("online", ctx.onResumeOnline);
+    ctx.resumeOnlineListenerAttached = true;
+  }
+  ensureMinuteSchedule(ctx);
+}
+
+async function runResumedProbe(ctx: ControllerContext): Promise<void> {
+  if (
+    ctx.options.getStatus() !== "idle" ||
+    !isAppUpdateWaitEnabled() ||
+    ctx.resumeCheckInProgress
+  ) {
+    return;
+  }
+  ctx.resumeCheckInProgress = true;
   let result: Awaited<ReturnType<typeof probeMainTable>>;
   try {
     result = await probeMainTable();
   } finally {
-    resumeCheckInProgress = false;
+    ctx.resumeCheckInProgress = false;
   }
-  if (options.getStatus() !== "idle") {
-    stop();
+  if (ctx.options.getStatus() !== "idle") {
+    stopController(ctx);
     return;
   }
   if (result.kind === "missing") {
-    options.onMissingTable(result.error);
+    ctx.options.onMissingTable(result.error);
   } else if (result.kind === "present") {
-    resumeState = "confirmed";
-    clearTimeout(resumeRetryTimer);
-    resumeRetryTimer = undefined;
-    window.removeEventListener("online", _onResumeOnline);
-    resumeOnlineListenerAttached = false;
-    if (runOnceOverCallbacks.size === 0) { options.setActiveTryCount(undefined); }
-    _flushRunOnceOverIfReady();
+    onPresentProbe(ctx);
   } else {
-    resumeState = "inconclusive";
-    saveTryCount(options.getActiveTryCount() ?? readSavedWait()?.tryCount ?? 0);
-    if ((options.getActiveTryCount() ?? 0) >= options.maxTryCount) {
-      stop();
-      options.onExhausted();
-      return;
-    }
-    if (!resumeOnlineListenerAttached) {
-      window.addEventListener("online", _onResumeOnline);
-      resumeOnlineListenerAttached = true;
-    }
-    _ensureMinuteSchedule();
+    onInconclusiveProbe(ctx);
   }
 }
 
-function _resume(): void {
+function resumeController(ctx: ControllerContext): void {
   if (
     !isAppUpdateWaitEnabled() ||
-    options.getStatus() !== "idle" ||
-    resumeState !== "unstarted"
+    ctx.options.getStatus() !== "idle" ||
+    ctx.resumeState !== "unstarted"
   ) {
     return;
   }
@@ -127,30 +171,63 @@ function _resume(): void {
   if (savedWait === undefined) {
     return;
   }
-  options.setActiveTryCount(savedWait.tryCount);
-  resumeState = "checking";
-  _ensureMinuteSchedule();
-  void _runResumedProbe();
+  ctx.options.setActiveTryCount(savedWait.tryCount);
+  ctx.resumeState = "checking";
+  ensureMinuteSchedule(ctx);
+  void runResumedProbe(ctx);
 }
 
-function _runOnceOver(callback: () => void): void {
+function runOnceOverController({
+  ctx,
+  callback,
+}: Readonly<{
+  ctx: ControllerContext;
+  callback: () => void;
+}>): void {
   if (!isAppUpdateWaitEnabled() || readSavedWait() === undefined) {
     callback();
     return;
   }
-  runOnceOverCallbacks.add(callback);
-  if (runOnceOverWindowElapsed) {
-    _flushRunOnceOverIfReady();
+  ctx.runOnceOverCallbacks.add(callback);
+  if (ctx.runOnceOverWindowElapsed) {
+    flushRunOnceOverIfReady(ctx);
     return;
   }
-  runOnceOverTimer ??= setTimeout(() => {
-    runOnceOverWindowElapsed = true;
-    runOnceOverTimer = undefined;
-    _flushRunOnceOverIfReady();
-  }, options.tryIntervalMs);
-  _resume();
+  ctx.runOnceOverTimer ??= setTimeout(() => {
+    ctx.runOnceOverWindowElapsed = true;
+    ctx.runOnceOverTimer = undefined;
+    flushRunOnceOverIfReady(ctx);
+  }, ctx.options.tryIntervalMs);
+  resumeController(ctx);
 }
 
+/** Coordinates AppUpdateWait's resumed probes and deferred registration. */
+export function createResumedWaitController(
+  options: Readonly<Options>,
+): ResumedWaitController {
+  const ctx: ControllerContext = {
+    options,
+    resumeState: "unstarted",
+    resumeRetryTimer: undefined,
+    resumeCheckInProgress: false,
+    resumeOnlineListenerAttached: false,
+    runOnceOverCallbacks: new Set<() => void>(),
+    runOnceOverTimer: undefined,
+    runOnceOverWindowElapsed: false,
+    onResumeOnline: () => {
+      void runResumedProbe(ctx);
+    },
+  };
 
-return { resume: _resume, runOnceOver: _runOnceOver, stop };
+  return {
+    resume: () => {
+      resumeController(ctx);
+    },
+    runOnceOver: (callback: () => void) => {
+      runOnceOverController({ ctx, callback });
+    },
+    stop: () => {
+      stopController(ctx);
+    },
+  };
 }
