@@ -1,9 +1,13 @@
 import { makeBucketRecord } from "@avandar/utils";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources";
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { getDatasetReadsFromSql } from "@/clients/dashboards/getDerivedDatasetReads/getDatasetReadsFromSql";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type {
   PublishDatasetRead,
   PublishMap,
@@ -22,12 +26,20 @@ type PublishQueryAssertionOptions = {
   map: Pick<PublishMap, "mapId" | "name">;
 };
 
+type DerivedDatasetQueryAssertionOptions = Omit<
+  PublishQueryAssertionOptions,
+  "map"
+> & {
+  rootDatasetId: Dataset.Id;
+  baseSql: string;
+};
+
 function _assertDerivedDatasetQuery({
   dataset,
   reads,
   settings,
 }: Readonly<{
-  dataset: Dataset.T;
+  dataset: Pick<Dataset.T, "id" | "name">;
   reads: readonly PublishDatasetRead[];
   settings: PublishSettings.T;
 }>): void {
@@ -82,7 +94,9 @@ function _getAssertionSourceReads({
 }
 
 function _buildAssertionLookup(
-  options: Readonly<PublishQueryAssertionOptions>,
+  options: Readonly<
+    Pick<PublishQueryAssertionOptions, "workspaceId" | "datasets" | "datasetColumns">
+  >,
 ) {
   const datasets = new Map(
     options.datasets.map((dataset) => {
@@ -98,9 +112,25 @@ function _buildAssertionLookup(
       return [dataset.id, columnsByDataset[dataset.id] ?? []];
     }),
   );
-  const requireDataset = (datasetId: Dataset.Id): Dataset.T => {
+  const getDataset = (datasetId: Dataset.Id): Dataset.T | undefined => {
     const dataset = datasets.get(datasetId);
-    if (!dataset || dataset.workspaceId !== options.workspaceId) {
+    return dataset?.workspaceId === options.workspaceId ? dataset : undefined;
+  };
+  return { columnsByDataset, availableColumnsByDatasetId, getDataset };
+}
+
+/** Validates live dataset sources while compiling public map queries. */
+export function createPublishQueryAssertion(
+  options: Readonly<PublishQueryAssertionOptions>,
+): QueryRelationAssertion {
+  AvaQueryClient.removeQueries({
+    queryKey: [VirtualDatasetClient.getClientName()],
+  });
+  const { columnsByDataset, availableColumnsByDatasetId, getDataset } =
+    _buildAssertionLookup(options);
+  const requireDataset = (datasetId: Dataset.Id): Dataset.T => {
+    const dataset = getDataset(datasetId);
+    if (!dataset) {
       throw new MapPublishInputError({
         mapId: options.map.mapId,
         mapName: options.map.name,
@@ -108,15 +138,6 @@ function _buildAssertionLookup(
     }
     return dataset;
   };
-  return { columnsByDataset, availableColumnsByDatasetId, requireDataset };
-}
-
-/** Validates live dataset sources while compiling public map queries. */
-export function createPublishQueryAssertion(
-  options: Readonly<PublishQueryAssertionOptions>,
-): QueryRelationAssertion {
-  const { columnsByDataset, availableColumnsByDatasetId, requireDataset } =
-    _buildAssertionLookup(options);
   return (check) => {
     const reads: PublishDatasetRead[] = _getAssertionSourceReads({
       check,
@@ -147,5 +168,43 @@ export function createPublishQueryAssertion(
     if (blockers.length > 0) {
       throw new PublishBlockedError(blockers);
     }
+  };
+}
+
+/** Validates live sources while publishing a derived chart dataset's rows. */
+export function createDerivedDatasetQueryAssertion(
+  options: Readonly<DerivedDatasetQueryAssertionOptions>,
+): QueryRelationAssertion {
+  const { columnsByDataset, availableColumnsByDatasetId, getDataset } =
+    _buildAssertionLookup(options);
+  return (check) => {
+    const reads: PublishDatasetRead[] = _getAssertionSourceReads({
+      check: {
+        ...check,
+        rawSql: check.isNested ? check.rawSql : options.baseSql,
+        derivedDatasetId: options.rootDatasetId,
+      },
+      availableColumnsByDatasetId,
+    }).map((read) => {
+      const dataset = getDataset(read.datasetId);
+      return {
+        ...read,
+        datasetName: dataset?.name ?? i18n._(msg`a dataset hidden from you`),
+        availableColumns: dataset
+          ? (columnsByDataset[dataset.id] ?? [])
+          : undefined,
+        columnNames: dataset ? read.columnNames : "unknown",
+      };
+    });
+    _assertDerivedDatasetQuery({
+      dataset: {
+        id: options.rootDatasetId,
+        name:
+          getDataset(options.rootDatasetId)?.name ??
+          i18n._(msg`a dataset hidden from you`),
+      },
+      reads,
+      settings: options.settings,
+    });
   };
 }

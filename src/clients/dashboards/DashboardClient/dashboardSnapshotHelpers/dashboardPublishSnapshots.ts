@@ -3,7 +3,10 @@ import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { buildDashboardPublishPlan } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/buildDashboardPublishPlan";
+import { createDerivedDatasetQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/createPublishQueryAssertion";
+import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
@@ -17,6 +20,7 @@ import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/Work
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { OpenDatasetParquetStorageClient } from "@/clients/storage/OpenDatasetParquetStorageClient/OpenDatasetParquetStorageClient";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { notifyError } from "@/utils/notifications/notify";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
@@ -24,7 +28,6 @@ import type {
   PublishDerivedDataset,
   PublishMap,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
-import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type {
@@ -33,6 +36,7 @@ import type {
   StagePublishSnapshotOptions,
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
+import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { ILogger } from "@avandar/logger";
 
 type SnapshotDatasetOptions = {
@@ -42,6 +46,16 @@ type SnapshotDatasetOptions = {
   slice: PublishSliceConfig.T;
   plan: PublishDatasetPlan;
   workspaceId: Dashboard.T["workspaceId"];
+  derivedSnapshotAssertionContext?: PreparedPublishSnapshot["derivedSnapshotAssertionContext"];
+};
+
+type PreparePublishSnapshotOptions = {
+  dashboard: Dashboard.T;
+  settings: PublishSettings.T;
+  maps: readonly PublishMap[];
+  derivedDatasets?: readonly PublishDerivedDataset[];
+  workspaceDatasets?: readonly Dataset.T[];
+  workspaceDatasetColumns?: readonly DatasetColumn.T[];
 };
 
 type UploadDatasetSnapshotOptions = SnapshotDatasetOptions & {
@@ -52,6 +66,8 @@ type UploadDatasetSnapshotOptions = SnapshotDatasetOptions & {
 
 type WorkspaceSnapshotQueryOptions = Omit<SnapshotDatasetOptions, "dataset"> & {
   baseSelectExpr: string;
+  assertQueryRelations?: QueryRelationAssertion;
+  derivedDatasetId?: Dataset.Id;
 };
 
 type UploadDashboardSnapshotsOptions = {
@@ -63,6 +79,7 @@ type UploadDashboardSnapshotsOptions = {
   slices: PublishSettings.T["slices"];
   plansByDataset: ReadonlyMap<Dataset.Id, PublishDatasetPlan>;
   snapshotRevision: string;
+  derivedSnapshotAssertionContext?: PreparedPublishSnapshot["derivedSnapshotAssertionContext"];
 };
 
 async function _runWorkspaceSnapshotQuery(
@@ -76,6 +93,12 @@ async function _runWorkspaceSnapshotQuery(
     rawSql: materializedSql,
     workspaceId: options.workspaceId,
     returnType: "parquet",
+    ...(options.assertQueryRelations
+      ? {
+          assertQueryRelations: options.assertQueryRelations,
+          derivedDatasetId: options.derivedDatasetId,
+        }
+      : {}),
   });
 }
 
@@ -105,6 +128,17 @@ async function _getVirtualDatasetSnapshotBlob(
   return await _runWorkspaceSnapshotQuery({
     ...options,
     baseSelectExpr: virtualDataset.rawSql,
+    ...(options.derivedSnapshotAssertionContext
+      ? {
+          assertQueryRelations: createDerivedDatasetQueryAssertion({
+            ...options.derivedSnapshotAssertionContext,
+            workspaceId: options.workspaceId,
+            rootDatasetId: options.dataset.id,
+            baseSql: virtualDataset.rawSql,
+          }),
+          derivedDatasetId: options.dataset.id,
+        }
+      : {}),
   });
 }
 
@@ -270,12 +304,7 @@ async function _getPublishDatasetColumns({
 
 /** Validates the dataset files required by a dashboard publication. */
 export async function preparePublishSnapshot(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    settings: PublishSettings.T;
-    maps: readonly PublishMap[];
-    derivedDatasets?: readonly PublishDerivedDataset[];
-  }>,
+  options: Readonly<PreparePublishSnapshotOptions>,
 ): Promise<PreparedPublishSnapshot> {
   const { dashboard, settings, maps } = options;
   const { datasets, datasetIds } = await _getPublishDatasets(dashboard);
@@ -310,6 +339,13 @@ export async function preparePublishSnapshot(
         return [dataset.datasetId, dataset];
       }),
     ),
+    derivedSnapshotAssertionContext: PublishSettings.hasLimits(settings)
+      ? {
+          settings,
+          datasets: options.workspaceDatasets ?? datasets,
+          datasetColumns: options.workspaceDatasetColumns ?? columns,
+        }
+      : undefined,
   };
 }
 
@@ -335,8 +371,13 @@ async function _uploadDashboardSnapshots(
           slice,
           snapshotRevision: options.snapshotRevision,
           workspaceId: options.dashboard.workspaceId,
+          derivedSnapshotAssertionContext:
+            options.derivedSnapshotAssertionContext,
         });
       } catch (error: unknown) {
+        if (error instanceof PublishBlockedError) {
+          throw error;
+        }
         const errorMessage =
           error instanceof Error ? error.message : String(error);
         notifyError({
@@ -362,6 +403,12 @@ export async function uploadPreparedSnapshots(
   if (options.prepared.datasetIds.length === 0) {
     return;
   }
+  if (options.prepared.derivedSnapshotAssertionContext) {
+    // Refresh definitions before the concurrent dataset uploads start.
+    AvaQueryClient.removeQueries({
+      queryKey: [VirtualDatasetClient.getClientName()],
+    });
+  }
   options.logger.log("Copying dataset parquet blobs to the snapshot bucket", {
     dashboardId: options.dashboard.id,
     dependentDatasetIds: options.prepared.datasetIds,
@@ -377,5 +424,7 @@ export async function uploadPreparedSnapshots(
     slices: options.prepared.slices,
     plansByDataset: options.prepared.plansByDataset,
     snapshotRevision: options.snapshotRevision,
+    derivedSnapshotAssertionContext:
+      options.prepared.derivedSnapshotAssertionContext,
   });
 }

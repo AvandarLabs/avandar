@@ -191,6 +191,9 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
+      getClientName: () => {
+        return "VirtualDatasetClient";
+      },
       getAll: getVirtualDatasetsMock,
       withCache: () => {
         return {

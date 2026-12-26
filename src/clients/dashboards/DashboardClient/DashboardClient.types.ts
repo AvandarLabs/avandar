@@ -6,6 +6,7 @@ import type {
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
 import type {
@@ -85,6 +86,11 @@ export type PreparedPublishSnapshot = PublishDatasets & {
   datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
   slices: PublishSettings.T["slices"];
   plansByDataset: ReadonlyMap<Dataset.Id, PublishDatasetPlan>;
+  derivedSnapshotAssertionContext?: Readonly<{
+    settings: PublishSettings.T;
+    datasets: readonly Dataset.T[];
+    datasetColumns: readonly DatasetColumn.T[];
+  }>;
 };
 
 /** Options for staging a publish snapshot into its bucket. */

@@ -160,6 +160,8 @@ async function _prepareDashboardSnapshots(
     settings,
     maps: mapInputs?.maps ?? [],
     derivedDatasets: mapInputs?.derivedDatasets ?? [],
+    workspaceDatasets: mapInputs?.datasets,
+    workspaceDatasetColumns: mapInputs?.datasetColumns,
   });
   if (
     options.reviewedPublish &&
