@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { createBrowserDataPageStore } from "@/views/DataPageView/storage/BrowserDataPageStore/BrowserDataPageStore";
+import { createDataPageSaver } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -90,68 +91,34 @@ describe("createBrowserDataPageStore", () => {
   });
 });
 
-it("serializes concurrent saves across store instances", async () => {
-  let tail = Promise.resolve();
-  const request = vi.fn((_name: string, callback: () => unknown) => {
-    const result = tail.then(async () => {
-      await Promise.resolve();
-      return callback();
-    });
-    tail = result.then(() => {
-      return undefined;
-    });
-    return result;
+it("stores the latest edit synchronously on pagehide after an earlier save", async () => {
+  vi.stubGlobal("navigator", {
+    locks: { request: vi.fn(() => new Promise(() => {})) },
   });
-  vi.stubGlobal("navigator", { locks: { request } });
-  const first = createBrowserDataPageStore({ key: "a" });
-  const second = createBrowserDataPageStore({ key: "a" });
-  expect(
-    await Promise.all([
-      first.save(PAGE, 0),
-      second.save(DataPageDocument.makeEmpty(), 0),
-    ]),
-  ).toEqual([{ status: "saved", revision: 1 }, { status: "stale" }]);
-  expect(request).toHaveBeenCalledTimes(2);
-  expect(request).toHaveBeenCalledWith(
-    "avandar:data-page-store:a",
-    expect.any(Function),
-  );
-  expect(await first.load()).toMatchObject({ document: PAGE });
-});
-
-it("writes synchronously during pagehide even when the lock is unavailable", () => {
-  const request = vi.fn(() => {
-    return new Promise(() => {});
-  });
-  vi.stubGlobal("navigator", { locks: { request } });
   const store = createBrowserDataPageStore({ key: "a" });
+  let document = PAGE;
+  const saver = createDataPageSaver({
+    store,
+    revision: 0,
+    getDocument: () => document,
+  });
+  saver.markChanged();
+  const firstSave = saver.saveNow();
+  expect(JSON.parse(localStorage.getItem("a")!)).toMatchObject({ revision: 1 });
+  await firstSave;
+  document = { ...PAGE, header: { title: "Latest" } };
+  saver.markChanged();
   const save = () => {
-    void store.save(PAGE, 0);
+    void saver.saveNow();
   };
   window.addEventListener("pagehide", save, { once: true });
   window.dispatchEvent(new Event("pagehide"));
-  expect(JSON.parse(localStorage.getItem("a")!)).toMatchObject({ revision: 1 });
-  expect(request).not.toHaveBeenCalled();
+  expect(JSON.parse(localStorage.getItem("a")!)).toMatchObject({
+    revision: 2,
+    document: { header: { title: "Latest" } },
+  });
+  expect(await createBrowserDataPageStore({ key: "a" }).save(PAGE, 0)).toEqual({
+    status: "stale",
+  });
+  saver.dispose();
 });
-
-it.each(["throw", "reject"])(
-  "saves when the lock manager %ss",
-  async (failure) => {
-    await Promise.resolve();
-    vi.stubGlobal("navigator", {
-      locks: {
-        request: () => {
-          if (failure === "throw") {
-            throw new DOMException("unavailable", "SecurityError");
-          }
-          return Promise.reject(
-            new DOMException("unavailable", "SecurityError"),
-          );
-        },
-      },
-    });
-    expect(
-      await createBrowserDataPageStore({ key: "a" }).save(PAGE, 0),
-    ).toEqual({ status: "saved", revision: 1 });
-  },
-);

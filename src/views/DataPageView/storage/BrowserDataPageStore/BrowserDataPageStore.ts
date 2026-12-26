@@ -27,20 +27,6 @@ function _read(key: string): StoredPage | undefined {
   return { revision: stored.revision, document: stored.document };
 }
 
-let isHandlingPageHide = false;
-if (typeof window !== "undefined") {
-  window.addEventListener(
-    "pagehide",
-    () => {
-      isHandlingPageHide = true;
-      queueMicrotask(() => {
-        isHandlingPageHide = false;
-      });
-    },
-    { capture: true },
-  );
-}
-
 function _saveSync(options: {
   key: string;
   document: DataPageDocument.T;
@@ -67,8 +53,7 @@ function _saveSync(options: {
 
 /**
  * Keeps one page in this browser, for trying the editor without a server. It
- * follows the same rules as a server: a save with an old revision is refused,
- * for example from a second tab.
+ * checks the stored revision before writing, so an older save is refused.
  */
 export function createBrowserDataPageStore(
   options: Readonly<{ key: string }>,
@@ -89,24 +74,7 @@ export function createBrowserDataPageStore(
           };
     },
     save: async (document, revision) => {
-      const save = () => {
-        return _saveSync({ key, document, revision });
-      };
-      if (
-        isHandlingPageHide ||
-        typeof navigator === "undefined" ||
-        !navigator.locks
-      ) {
-        return save();
-      }
-      try {
-        return await navigator.locks.request(
-          `avandar:data-page-store:${key}`,
-          save,
-        );
-      } catch {
-        return save();
-      }
+      return _saveSync({ key, document, revision });
     },
   };
 }

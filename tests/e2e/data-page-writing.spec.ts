@@ -107,6 +107,27 @@ test.describe("Data page: writing", () => {
     });
   });
 
+  test("keeps words typed right before leaving the page", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          type: "paragraph",
+          id: "00000000-0000-4000-8000-000000000001",
+          content: [{ type: "text", text: "Hello" }],
+        },
+      ],
+    });
+    await page.getByText("Hello", { exact: true }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" world");
+    await page.reload();
+    await expect(page.getByLabel("Page content")).toContainText("Hello world");
+  });
+
   test("renders stored center and end alignment", async ({
     page,
     e2eWorkerDb,
