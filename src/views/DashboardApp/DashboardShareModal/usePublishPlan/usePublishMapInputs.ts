@@ -65,15 +65,17 @@ function usePublishMapReads({
   dashboard,
   areMapsNeeded,
   metadata,
+  metadataVersion,
   isCheckingMetadata,
 }: Readonly<{
   dashboard: Dashboard.T;
   areMapsNeeded: boolean;
   metadata: WorkspaceMapQueryMetadata | undefined;
+  metadataVersion: number | undefined;
   isCheckingMetadata: boolean;
 }>) {
   const [inputs, , mapsQuery] = useQuery({
-    queryKey: ["publish-map-reads", dashboard, metadata],
+    queryKey: ["publish-map-reads", dashboard, metadataVersion],
     queryFn: async () => {
       return loadPublishMapInputs({
         dashboard,
@@ -105,6 +107,7 @@ export type UsePublishMapInputsOptions = {
   savedSettings: PublishSettings.T | undefined;
   areMapsNeeded: boolean;
   metadata: WorkspaceMapQueryMetadata | undefined;
+  metadataVersion: number | undefined;
   isCheckingMetadata: boolean;
   failedMetadata: boolean;
   needsChartInputs: boolean;

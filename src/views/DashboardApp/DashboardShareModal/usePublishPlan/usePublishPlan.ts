@@ -105,7 +105,7 @@ function _retryPublishPlanPreview({
   if (chartMeta.failedChartColumns) {
     void chartMeta.chartColumnsQuery.refetch();
   }
-  if (mapInputs.failedMaps) {
+  if (mapInputs.mapsQuery.isError) {
     void mapInputs.mapsQuery.refetch();
   }
 }
@@ -231,11 +231,13 @@ function usePublishPlanInputsData(
 ) {
   const { chartDatasetIds, analyzedCharts } = options.chartAnalysis;
   const { needsChartInputs, areMapsNeeded } = usePublishPlanFlags(options);
-  const [metadata, , workspaceMetadataQuery] = usePublishWorkspaceMetadata({
+  const [workspaceMetadata, , workspaceMetadataQuery] = usePublishWorkspaceMetadata({
     dashboard: options.dashboard,
     targetVisibility: options.targetVisibility,
     enabled: needsChartInputs || areMapsNeeded,
   });
+  const metadata = workspaceMetadata?.metadata;
+  const metadataVersion = workspaceMetadata?.version;
   const isCheckingMetadata =
     (needsChartInputs || areMapsNeeded) &&
     workspaceMetadataQuery.fetchStatus !== "idle";
@@ -243,6 +245,7 @@ function usePublishPlanInputsData(
     dashboard: options.dashboard,
     needsChartInputs,
     metadata,
+    metadataVersion,
     isCheckingMetadata,
   });
   const mapInputs = usePublishMapInputs({
@@ -250,6 +253,7 @@ function usePublishPlanInputsData(
     chartDatasetIds,
     areMapsNeeded,
     metadata,
+    metadataVersion,
     isCheckingMetadata,
     failedMetadata: workspaceMetadataQuery.isError,
     needsChartInputs,

@@ -1,5 +1,7 @@
-import { waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { usePublishPlan } from "../usePublishPlan";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import {
   loadPublishDatasetInputs,
@@ -56,6 +58,46 @@ describe("derived dataset preview", () => {
     expect(loadPublishMapInputs).not.toHaveBeenCalled();
     expect(loadPublishWorkspaceMetadata).toHaveBeenCalledOnce();
     expect(result.current.issue).toBeUndefined();
+  });
+
+  it("retries metadata before reading map inputs", async () => {
+    const metadata = {} as Awaited<ReturnType<typeof loadPublishWorkspaceMetadata>>;
+    vi.mocked(loadPublishWorkspaceMetadata).mockRejectedValueOnce(new Error("unavailable")).mockResolvedValueOnce(metadata);
+    const { result } = renderPlan({ dashboard: makeDashboard(false) });
+    await waitFor(() => expect(result.current.issue?.kind).toBe("map_data"));
+    expect(loadPublishMapInputs).not.toHaveBeenCalled();
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.plan).toBeDefined());
+    expect(loadPublishWorkspaceMetadata).toHaveBeenCalledTimes(2);
+    expect(loadPublishMapInputs).toHaveBeenCalledOnce();
+    expect(loadPublishMapInputs).toHaveBeenCalledWith(expect.objectContaining({ visibility: "public", metadata }));
+  });
+
+  it("retries a failed map read without refetching metadata", async () => {
+    vi.mocked(loadPublishMapInputs).mockRejectedValueOnce(new Error("unavailable")).mockResolvedValueOnce({ maps: [], derivedDatasets: [], datasets: [], datasetColumns: [], inputsByMapId: new Map() });
+    const { result } = renderPlan({ dashboard: makeDashboard(false) });
+    await waitFor(() => expect(result.current.issue?.kind).toBe("map_data"));
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.plan).toBeDefined());
+    expect(loadPublishMapInputs).toHaveBeenCalledTimes(2);
+    expect(loadPublishWorkspaceMetadata).toHaveBeenCalledOnce();
+  });
+
+  it("refreshes chart and map inputs when metadata SQL changes", async () => {
+    const base = { datasets: [], datasetColumns: [], conceptAttributes: [], placesDatasetIds: new Set(), virtualSqlByDatasetId: new Map([[DATASET_ID, "SELECT lat FROM b"]]) };
+    const updated = { ...base, virtualSqlByDatasetId: new Map([[DATASET_ID, "SELECT lat, notes FROM b"]]) };
+    vi.mocked(loadPublishWorkspaceMetadata).mockResolvedValueOnce(base).mockResolvedValueOnce(updated);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const dashboard = makeDashboard(true);
+    const { result } = renderHook(() => usePublishPlan({ dashboard, settings: limited, savedSettings: limited, targetVisibility: "public" }), {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+    await waitFor(() => expect(result.current.plan).toBeDefined());
+    await act(async () => { await client.invalidateQueries({ queryKey: ["publish-workspace-metadata"] }); });
+    await waitFor(() => {
+      expect(vi.mocked(loadPublishDatasetInputs).mock.calls.some(([input]) => input.visibility === "workspace" && input.metadata?.virtualSqlByDatasetId.get(DATASET_ID) === "SELECT lat, notes FROM b")).toBe(true);
+      expect(vi.mocked(loadPublishMapInputs).mock.calls.some(([input]) => input.metadata?.virtualSqlByDatasetId.get(DATASET_ID) === "SELECT lat, notes FROM b")).toBe(true);
+    });
   });
 
   it("shares workspace metadata between chart and map inputs", async () => {

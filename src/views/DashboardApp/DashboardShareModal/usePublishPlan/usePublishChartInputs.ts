@@ -77,11 +77,16 @@ export function usePublishChartAnalysis(
   };
 }
 
+let nextWorkspaceMetadataVersion = 0;
+
+export type VersionedWorkspaceMetadata = { metadata: WorkspaceMapQueryMetadata; version: number };
+
 /** Options for loading chart-side derived dataset inputs. */
 export type UsePublishChartInputsOptions = {
   dashboard: Dashboard.T;
   needsChartInputs: boolean;
   metadata: WorkspaceMapQueryMetadata | undefined;
+  metadataVersion: number | undefined;
   isCheckingMetadata: boolean;
 };
 
@@ -102,10 +107,11 @@ export function usePublishChartInputs({
   dashboard,
   needsChartInputs,
   metadata,
+  metadataVersion,
   isCheckingMetadata,
 }: Readonly<UsePublishChartInputsOptions>): PublishChartInputsState {
   const [chartInputs, , chartInputsQuery] = useQuery({
-    queryKey: ["publish-chart-inputs", dashboard, metadata],
+    queryKey: ["publish-chart-inputs", dashboard, metadataVersion],
     queryFn: async () => {
       return loadPublishDatasetInputs({
         dashboard,
@@ -142,11 +148,13 @@ export function usePublishWorkspaceMetadata({
   dashboard: Dashboard.T;
   targetVisibility: Dashboard.Visibility;
   enabled: boolean;
-}>): ReturnType<typeof useQuery<WorkspaceMapQueryMetadata>> {
+}>): ReturnType<typeof useQuery<VersionedWorkspaceMetadata>> {
   return useQuery({
     queryKey: ["publish-workspace-metadata", dashboard, targetVisibility],
-    queryFn: () => {
-      return loadPublishWorkspaceMetadata(dashboard.workspaceId);
+    queryFn: async () => {
+      const metadata = await loadPublishWorkspaceMetadata(dashboard.workspaceId);
+      nextWorkspaceMetadataVersion += 1;
+      return { metadata, version: nextWorkspaceMetadataVersion };
     },
     enabled,
     refetchOnMount: "always",
