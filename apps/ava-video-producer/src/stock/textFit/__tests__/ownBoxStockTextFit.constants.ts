@@ -139,7 +139,7 @@ export const REJECTED_FIXTURES: Partial<
   "schema-plan-local-execution": [],
   "coordinate-quality-triage": ["changed"],
   "surveillance-reporting-backfill": [],
-  "travel-time-network-frontier": ["minimum"],
+  "travel-time-network-frontier": [],
   "vaccination-session-balance": ["dense"],
   "voluntary-family-reunion": [],
   "atomic-outbox-commit": [],
