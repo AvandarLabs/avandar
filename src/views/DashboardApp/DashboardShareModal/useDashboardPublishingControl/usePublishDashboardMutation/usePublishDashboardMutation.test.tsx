@@ -225,6 +225,17 @@ describe("usePublishDashboardMutation", () => {
       "A map could not be prepared for publishing. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
     ],
     [
+      new PublishBlockedError([{
+        kind: "map_shows_held_back_data",
+        datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+        datasetName: "Cases",
+        mapName: "Coverage",
+        reason: "columns",
+        columnNames: ["county"],
+      }]),
+      'The map "Coverage" shows county from "Cases", which you chose not to publish. Let the map use a dataset that holds only what may be public, take it off this dashboard, or change what you publish from "Cases". Please try again. The published dashboard has not changed, so your new choices don\'t apply to it yet.',
+    ],
+    [
       new Error("upload unavailable"),
       "Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
     ],

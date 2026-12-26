@@ -3528,6 +3528,10 @@ msgid "Apply it to a dataset to explain its values and describe its columns. "
 "The datasets it is applied to are listed here."
 msgstr "將其套用至資料集，以說明其值並描述其欄位。套用此字典的資料集會列於此處。"
 
+#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
+msgid "Map settings decide what each map publishes from this dataset."
+msgstr "地圖設定決定每張地圖從此資料集發布哪些內容。"
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/useValuePickerOptions.ts
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationOperationSelect.tsx
@@ -10496,6 +10500,7 @@ msgstr "甜甜圈樣式"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusList.tsx
+#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusListRow.tsx
 msgid "Default"
 msgstr "預設"
@@ -11255,6 +11260,7 @@ msgstr "這是一個會讀取 {datasetName} 並在載入時轉換其值的新資
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/config/AppLinks/AppLinks.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
 #: src/views/GisApp/MapListView/MapListView.tsx
 msgid "Maps"
 msgstr "地圖"

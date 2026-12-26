@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
-import { fireEvent, render, screen } from "@/test-utils";
+import { fireEvent, render, screen, within } from "@/test-utils";
 import { DashboardShareModal } from "../DashboardShareModal";
 import { PublishingAdvancedOptions } from "../PublishingAdvancedOptions";
 import { createTestDashboard } from "../useDashboardPublishingControl/__tests__/useDashboardPublishingControl.testFixtures";
@@ -36,6 +36,7 @@ const MAPS = [{
   name: "Coverage",
   reads: [{ datasetId: DATASET_ID, datasetName: "Cases", columnNames: ["county"] }],
 }];
+const readDatasets = vi.fn<(ids: Dataset.Id[]) => Promise<void>>();
 const readColumns = vi.fn<(ids: Dataset.Id[]) => Promise<void>>();
 const publish = vi.fn();
 const unpublish = vi.fn();
@@ -45,6 +46,12 @@ const COLUMNS = ["county", "cases"].map((name) => {
   return createPartialDoubleForTest<DatasetColumn.T>({ id: name, datasetId: DATASET_ID, name, dataType: "varchar" });
 });
 
+type MetadataQueryOptions = {
+  enabled: boolean;
+  refetchOnMount?: "always";
+  staleTime?: number;
+};
+
 vi.mock("@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads", () => {
   return { loadPublishMaps: vi.fn() };
 });
@@ -52,12 +59,15 @@ vi.mock("@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboard
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
-      useGetAll: (options: { where: { id: { in: Dataset.Id[] } }; useQueryOptions: { enabled: boolean } }) => {
+      useGetAll: (options: { where: { id: { in: Dataset.Id[] } }; useQueryOptions: MetadataQueryOptions }) => {
         const ids = options.where.id.in;
         const query = useQuery({
           queryKey: ["datasets", ids],
-          queryFn: async () => [DATASET].filter(({ id }) => ids.includes(id)),
-          enabled: options.useQueryOptions.enabled,
+          queryFn: async () => {
+            await readDatasets(ids);
+            return [DATASET].filter(({ id }) => ids.includes(id));
+          },
+          ...options.useQueryOptions,
         });
         return [query.data, query.isLoading, query];
       },
@@ -68,7 +78,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return {
     DatasetColumnClient: {
-      useGetAll: (options: { where: { dataset_id: { in: Dataset.Id[] } }; useQueryOptions: { enabled: boolean } }) => {
+      useGetAll: (options: { where: { dataset_id: { in: Dataset.Id[] } }; useQueryOptions: MetadataQueryOptions }) => {
         const ids = options.where.dataset_id.in;
         const query = useQuery({
           queryKey: ["columns", ids],
@@ -79,7 +89,7 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
             });
             return [...COLUMNS, mapColumn].filter(({ datasetId }) => ids.includes(datasetId));
           },
-          enabled: options.useQueryOptions.enabled,
+          ...options.useQueryOptions,
         });
         return [query.data, query.isLoading, query];
       },
@@ -190,19 +200,24 @@ function renderPlan(
   });
 }
 
-function renderShareDialog(dashboard: Dashboard.T, staleTime = Infinity): void {
-  const queryClient = new QueryClient({ defaultOptions: {
-    queries: { retry: false, staleTime },
+function renderShareDialog(
+  dashboard: Dashboard.T,
+  options: { staleTime?: number; queryClient?: QueryClient } = {},
+): QueryClient {
+  const queryClient = options.queryClient ?? new QueryClient({ defaultOptions: {
+    queries: { retry: false, staleTime: options.staleTime ?? Infinity },
   } });
   render(
     <QueryClientProvider client={queryClient}>
       <DashboardShareModal dashboard={dashboard} hasUnsavedChanges={false} onClose={vi.fn()} />
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 describe("usePublishPlan", () => {
   beforeEach(() => {
+    readDatasets.mockReset().mockResolvedValue(undefined);
     readColumns.mockReset().mockResolvedValue(undefined);
     publish.mockReset();
     unpublish.mockReset();
@@ -243,6 +258,7 @@ describe("usePublishPlan", () => {
     rerender({ dashboard, settings: WHOLE_DATASET, savedSettings: CUSTOM, targetVisibility: "public" });
 
     expect(result.current.sliceDatasets.map(({ name }) => name)).toEqual(["Cases"]);
+    expect(result.current.plan?.datasets).toEqual([]);
     expect(result.current.plan?.blockers).toEqual([]);
   });
 
@@ -270,6 +286,80 @@ describe("usePublishPlan", () => {
     expect(result.current.issue).toBeUndefined();
   });
 
+  it("verifies cached chart metadata when the share dialog opens", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    queryClient.setQueryData(["datasets", [DATASET_ID]], [DATASET]);
+    queryClient.setQueryData(["columns", [DATASET_ID]], COLUMNS);
+    const datasets = Promise.withResolvers<void>();
+    const columns = Promise.withResolvers<void>();
+    readDatasets.mockReturnValueOnce(datasets.promise);
+    readColumns.mockReturnValueOnce(columns.promise);
+    vi.mocked(loadPublishMaps).mockResolvedValue([]);
+
+    renderShareDialog(makeDashboard(true), { queryClient });
+    const action = screen.getByRole("button", { name: "Update & republish" });
+    expect(readDatasets).toHaveBeenCalledTimes(1);
+    expect(readColumns).toHaveBeenCalledTimes(1);
+    expect(action).toBeDisabled();
+
+    await act(async () => {
+      datasets.resolve();
+    });
+    expect(action).toBeDisabled();
+
+    await act(async () => {
+      columns.resolve();
+    });
+    await waitFor(() => expect(action).toBeEnabled());
+    expect(screen.getByText(/"Counties" uses county from "Cases"/u)).toBeInTheDocument();
+    expect(readDatasets).toHaveBeenCalledTimes(1);
+    expect(readColumns).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["datasets", "columns"] as const)("waits for chart %s during a background refresh without remounting the editor", async (queryName) => {
+    vi.mocked(loadPublishMaps).mockResolvedValue([]);
+    const queryClient = renderShareDialog(makeDashboard(true));
+    const action = screen.getByRole("button", { name: "Update & republish" });
+    await waitFor(() => expect(action).toBeEnabled());
+
+    fireEvent.click(screen.getByRole("button", { name: "Advanced options" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cases Custom" }));
+    const county = await screen.findByRole("checkbox", { name: /^county/u });
+    expect(county).not.toBeChecked();
+    fireEvent.click(county);
+    county.focus();
+
+    const refresh = Promise.withResolvers<void>();
+    const readMetadata = queryName === "datasets" ? readDatasets : readColumns;
+    readMetadata.mockReturnValueOnce(refresh.promise);
+    act(() => {
+      void queryClient.invalidateQueries({ queryKey: [queryName, [DATASET_ID]] });
+    });
+    await waitFor(() => {
+      expect(readMetadata).toHaveBeenCalledTimes(2);
+      expect(action).toBeDisabled();
+    });
+    expect(screen.getByRole("checkbox", { name: /^county/u })).toBe(county);
+    expect(county).toHaveFocus();
+    expect(county).toBeChecked();
+    fireEvent.click(action);
+    expect(publish).not.toHaveBeenCalled();
+
+    await act(async () => {
+      refresh.reject(new Error("Metadata refresh unavailable"));
+    });
+    expect(await screen.findByText("We couldn't load the data needed to check what this dashboard will publish.")).toBeInTheDocument();
+    expect(action).toBeDisabled();
+    expect(county).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(action).toBeEnabled());
+    expect(screen.getByRole("checkbox", { name: /^county/u })).toBe(county);
+    expect(county).toBeChecked();
+    expect(readMetadata).toHaveBeenCalledTimes(3);
+  });
+
   it("identifies a failed public map check while retaining the chart choices", async () => {
     const error = new Error("map unavailable");
     vi.mocked(loadPublishMaps).mockRejectedValue(error);
@@ -295,6 +385,42 @@ describe("usePublishPlan", () => {
     const action = screen.getByRole("button", { name: "Update & republish" });
     expect(action).toBeDisabled();
     fireEvent.click(action);
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("describes a map-only dataset using map settings (chart dataset included: %s)", async (withChart) => {
+    vi.mocked(loadPublishMaps).mockResolvedValue([{
+      mapId: MAP_ID,
+      name: "Coverage",
+      reads: [{ datasetId: MAP_DATASET_ID, datasetName: "Districts", columnNames: ["district"] }],
+    }]);
+    savedSettings = PublishSettings.withSlice({
+      settings: CUSTOM,
+      datasetId: MAP_DATASET_ID,
+      slice: { mode: "custom", columns: ["district"], rowFilters: [] },
+    });
+    renderShareDialog(makeDashboard(withChart));
+    fireEvent.click(screen.getByRole("button", { name: "Advanced options" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Districts Custom" }));
+
+    const hint = "Map settings decide what each map publishes from this dataset.";
+    expect(await screen.findByText(hint)).toBeInTheDocument();
+    expect(screen.queryByText(/uploads just the columns your visualizations read/u)).not.toBeInTheDocument();
+
+    const mapEditor = within(screen.getByRole("region", { name: "Districts Custom" }));
+    expect(mapEditor.queryByText(/Publish only the columns your dashboard reads/u)).not.toBeInTheDocument();
+    expect(mapEditor.queryByText(/Publish every column, all rows/u)).not.toBeInTheDocument();
+    fireEvent.click(await mapEditor.findByRole("radio", { name: "Default" }));
+    expect(screen.getByRole("button", { name: "Districts Maps" })).toBeInTheDocument();
+    expect(screen.queryByText(/so every column will be published/u)).not.toBeInTheDocument();
+
+    if (withChart) {
+      fireEvent.click(screen.getByRole("button", { name: "Cases Custom" }));
+      const chartEditor = within(await screen.findByRole("region", { name: "Cases Custom" }));
+      expect(chartEditor.queryByText(hint)).not.toBeInTheDocument();
+      expect(chartEditor.getByText(/Publish every column, all rows/u)).toBeInTheDocument();
+      expect(chartEditor.getByRole("radio", { name: "Only what's queried (recommended)" })).toBeInTheDocument();
+    }
     expect(publish).not.toHaveBeenCalled();
   });
 
@@ -340,7 +466,7 @@ describe("usePublishPlan", () => {
       reads: [{ datasetId: DATASET_ID, datasetName: "Cases", columnNames: ["cases"] }],
     }];
     vi.mocked(loadPublishMaps).mockResolvedValueOnce(validatedMaps).mockReturnValueOnce(mapRefresh.promise).mockResolvedValue(MAPS);
-    renderShareDialog(makeDashboard(true), staleTime);
+    renderShareDialog(makeDashboard(true), { staleTime });
     const action = screen.getByRole("button", { name: "Update & republish" });
     await waitFor(() => expect(action).toBeEnabled());
 

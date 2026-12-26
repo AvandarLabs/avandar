@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   mode: PublishSliceConfig.T["mode"];
-  descriptions: Record<PublishSliceConfig.T["mode"], string>;
+  descriptions: Record<PublishSliceConfig.T["mode"], string | undefined>;
   labels: Record<PublishSliceConfig.T["mode"], string>;
   onModeChange: (mode: string) => void;
 };

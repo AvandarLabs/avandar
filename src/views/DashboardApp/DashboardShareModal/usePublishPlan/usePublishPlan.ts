@@ -49,6 +49,7 @@ type PublishPlanPreview = {
 };
 
 const EMPTY_MAPS: readonly PublishMap[] = [];
+const CHART_METADATA_FRESHNESS = { refetchOnMount: "always", staleTime: 0 } as const;
 
 function _getMapOnlyDatasets({
   maps,
@@ -106,16 +107,24 @@ function _getChartsWithMissingDatasets(
   return [...charts.values()];
 }
 
-function usePublishDatasetColumns(
-  workspaceId: Dashboard.T["workspaceId"],
-  datasetIds: Dataset.Id[],
-): ReturnType<typeof DatasetColumnClient.useGetAll> {
+function usePublishDatasetColumns({
+  workspaceId,
+  datasetIds,
+  verifyOnMount = false,
+}: Readonly<{
+  workspaceId: Dashboard.T["workspaceId"];
+  datasetIds: Dataset.Id[];
+  verifyOnMount?: boolean;
+}>): ReturnType<typeof DatasetColumnClient.useGetAll> {
   return DatasetColumnClient.useGetAll({
     where: {
       dataset_id: { in: datasetIds },
       workspace_id: { eq: workspaceId },
     },
-    useQueryOptions: { enabled: datasetIds.length > 0 },
+    useQueryOptions: {
+      enabled: datasetIds.length > 0,
+      ...(verifyOnMount ? CHART_METADATA_FRESHNESS : {}),
+    },
   });
 }
 
@@ -156,32 +165,42 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
     });
   }, [areMapsNeeded, maps, chartDatasetIds, settings, savedSettings]);
 
-  const [chartDatasets, areDatasetsLoading, datasetsQuery] =
+  const hasChartDatasets = chartDatasetIds.length > 0;
+  const [chartDatasets, , datasetsQuery] =
     DatasetClient.useGetAll({
       where: { id: { in: chartDatasetIds }, workspace_id: { eq: workspaceId } },
-      useQueryOptions: { enabled: chartDatasetIds.length > 0 },
+      useQueryOptions: { enabled: hasChartDatasets, ...CHART_METADATA_FRESHNESS },
     });
   // Chart metadata stays available while a custom choice checks map inputs.
   const mapDatasetIds = useMemo(() => {
     return [...mapOnlyDatasets.keys()];
   }, [mapOnlyDatasets]);
-  const [chartColumns, areChartColumnsLoading, chartColumnsQuery] =
-    usePublishDatasetColumns(workspaceId, chartDatasetIds);
-  const [mapColumns, , mapColumnsQuery] =
-    usePublishDatasetColumns(workspaceId, mapDatasetIds);
-  const isLoading = isCheckingMaps || areDatasetsLoading || areChartColumnsLoading;
+  const [chartColumns, , chartColumnsQuery] = usePublishDatasetColumns({
+    workspaceId,
+    datasetIds: chartDatasetIds,
+    verifyOnMount: true,
+  });
+  const [mapColumns, , mapColumnsQuery] = usePublishDatasetColumns({
+    workspaceId,
+    datasetIds: mapDatasetIds,
+  });
+  const isCheckingChartMetadata = hasChartDatasets &&
+    (datasetsQuery.fetchStatus !== "idle" || chartColumnsQuery.fetchStatus !== "idle");
+  const isLoading = isCheckingMaps || isCheckingChartMetadata;
   const missingDatasetIds = useMemo(() => {
     const availableIds = new Set((chartDatasets ?? []).map(prop("id")));
     return new Set(chartDatasetIds.filter((id) => !availableIds.has(id)));
   }, [chartDatasetIds, chartDatasets]);
+  const hasVerifiedMissingDatasets =
+    datasetsQuery.isSuccess && datasetsQuery.fetchStatus === "idle" && missingDatasetIds.size > 0;
   const chartsWithMissingDatasets = useMemo(() => {
-    return chartDatasets === undefined
-      ? []
-      : _getChartsWithMissingDatasets(config, missingDatasetIds);
-  }, [chartDatasets, config, missingDatasetIds]);
-  const failedDatasets = chartDatasetIds.length > 0 &&
-    (datasetsQuery.isError || (chartDatasets !== undefined && missingDatasetIds.size > 0));
-  const failedChartColumns = chartDatasetIds.length > 0 && chartColumnsQuery.isError;
+    return hasVerifiedMissingDatasets
+      ? _getChartsWithMissingDatasets(config, missingDatasetIds)
+      : [];
+  }, [hasVerifiedMissingDatasets, config, missingDatasetIds]);
+  const failedDatasets = hasChartDatasets &&
+    (datasetsQuery.isError || hasVerifiedMissingDatasets);
+  const failedChartColumns = hasChartDatasets && chartColumnsQuery.isError;
   const failedMaps = areMapsNeeded && mapsQuery.isError;
   const failedMapColumns = mapDatasetIds.length > 0 && mapColumnsQuery.isError;
   const mapEditorColumnsStatus = failedMapColumns
@@ -198,10 +217,11 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
     issue = { kind: "map_data", error: mapsQuery.error };
   }
   const canPlanCharts =
+    !isCheckingChartMetadata &&
     !failedDatasets &&
     !failedChartColumns &&
     missingDatasetIds.size === 0 &&
-    (chartDatasetIds.length === 0 || chartColumns !== undefined);
+    (!hasChartDatasets || chartColumns !== undefined);
   const retry = (): void => {
     if (failedDatasets) {
       void datasetsQuery.refetch();
@@ -264,7 +284,8 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
         name,
         columns: columnsByDataset[id] ?? [],
         queriedColumns: [],
-        treatAsAllColumns: true,
+        treatAsAllColumns: false,
+        isMapOnly: true,
       });
     }
     return {

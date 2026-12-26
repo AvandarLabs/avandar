@@ -20,17 +20,23 @@ function usePublishErrorMessage(
     if (error instanceof PublishSettingsConflictError) {
       return t`Someone else changed what this dashboard publishes, or your access changed. Close this window, open it again, and check the choices.`;
     }
+    const assurance = visibility === "draft"
+      ? undefined
+      : t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`;
     if (error instanceof PublishBlockedError) {
-      return error.blockers.flatMap((blocker) => {
+      const guidance = error.blockers.flatMap((blocker) => {
         return getPublishBlockerMessages(blocker, i18n);
       }).join(" ");
+      const hasMapBlocker = error.blockers.some((blocker) => {
+        return blocker.kind === "map_shows_held_back_data";
+      });
+      return hasMapBlocker && assurance ? `${guidance} ${assurance}` : guidance;
     }
     const mapMessage = getMapPublishErrorMessage(error, i18n);
-    if (visibility === "draft") {
-      return mapMessage ?? t`Please try again. Your dashboard has not been published.`;
+    if (mapMessage !== undefined) {
+      return assurance ? `${mapMessage} ${assurance}` : mapMessage;
     }
-    const assurance = t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`;
-    return mapMessage === undefined ? assurance : `${mapMessage} ${assurance}`;
+    return assurance ?? t`Please try again. Your dashboard has not been published.`;
   };
 }
 

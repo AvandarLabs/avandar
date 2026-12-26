@@ -1,7 +1,8 @@
 import { Tooltip } from "@avandar/ui";
 import { Trans } from "@lingui/react/macro";
-import { Box, Button, Group } from "@mantine/core";
+import { Box, Button, Group, VisuallyHidden } from "@mantine/core";
 import { IconWorld } from "@tabler/icons-react";
+import { useId } from "react";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import { PrimaryActionLabel } from "@/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel";
 import type { PublishActionKind } from "@/views/DashboardApp/DashboardShareModal/DashboardPublishingModule/DashboardPublishingModule";
@@ -35,6 +36,8 @@ export function PublishingActions({
   onUpgrade,
   onPrimaryAction,
 }: Readonly<Props>): ReactNode {
+  const blockedReasonId = useId();
+  const describedBy = isBlockedReason ? blockedReasonId : undefined;
   const isDisabled =
     actionKind === "disabled_no_audience" || isBlockedReason !== undefined;
   return (
@@ -48,10 +51,12 @@ export function PublishingActions({
         <Box
           {...NuxAnchors.props(NuxAnchors.ids.dashboardPublishButton)}
           tabIndex={isBlockedReason ? 0 : undefined}
+          aria-describedby={describedBy}
         >
           <Button
             loading={isBusy}
             disabled={isDisabled}
+            aria-describedby={describedBy}
             onClick={onPrimaryAction}
             color={actionKind === "unpublish" ? "red" : undefined}
             variant={actionKind === "unpublish" ? "light" : "filled"}
@@ -63,6 +68,9 @@ export function PublishingActions({
           </Button>
         </Box>
       </Tooltip>
+      {isBlockedReason ? (
+        <VisuallyHidden id={blockedReasonId}>{isBlockedReason}</VisuallyHidden>
+      ) : null}
     </Group>
   );
 }

@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
-import { useLingui } from "@lingui/react/macro";
-import { Stack } from "@mantine/core";
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Stack, Text } from "@mantine/core";
 import { CustomSliceEditor } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/CustomSliceEditor";
 import { QueriedSlicePreview } from "@/views/DashboardApp/DashboardShareModal/QueriedSlicePreview";
 import { SliceModeOptions } from "@/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeOptions";
@@ -47,18 +47,23 @@ export function SliceModeEditor({
   onChange,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const descriptions: Record<PublishSliceConfig.T["mode"], string> = {
-    queried: t`Publish only the columns your dashboard reads. Narrowest, most private.`,
-    all_columns: t`Publish every column, all rows. Maximum flexibility for viewers, maximum exposure.`,
+  const descriptions = {
+    queried: dataset.isMapOnly ? undefined : t`Publish only the columns your dashboard reads. Narrowest, most private.`,
+    all_columns: dataset.isMapOnly ? undefined : t`Publish every column, all rows. Maximum flexibility for viewers, maximum exposure.`,
     custom: t`Pick columns and add row constraints (enum, number range, date range).`,
   };
   const labels: Record<PublishSliceConfig.T["mode"], string> = {
-    queried: t`Only what's queried (recommended)`,
+    queried: dataset.isMapOnly ? t`Default` : t`Only what's queried (recommended)`,
     custom: t`Custom selection`,
     all_columns: t`Whole dataset`,
   };
   return (
     <Stack gap="md">
+      {dataset.isMapOnly ? (
+        <Text size="xs" c="dimmed">
+          <Trans>Map settings decide what each map publishes from this dataset.</Trans>
+        </Text>
+      ) : null}
       <SliceModeOptions
         mode={slice.mode}
         descriptions={descriptions}
@@ -67,7 +72,7 @@ export function SliceModeEditor({
           onChange(_getSliceFromMode({ dataset, mode, slice }));
         }}
       />
-      {slice.mode === "queried" ? (
+      {slice.mode === "queried" && !dataset.isMapOnly ? (
         <QueriedSlicePreview dataset={dataset} />
       ) : null}
       {slice.mode === "custom" ? (

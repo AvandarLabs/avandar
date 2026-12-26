@@ -18,7 +18,7 @@ type Props = {
 };
 
 /** The section title and the explanation of the data scope choices. */
-function _renderSliceHeading(): ReactNode {
+function _renderSliceHeading(showChartDescription: boolean): ReactNode {
   return (
     <>
       <Group gap={6} align="center">
@@ -27,14 +27,16 @@ function _renderSliceHeading(): ReactNode {
           <Trans>Data scope</Trans>
         </Title>
       </Group>
-      <Text size="xs" c="dimmed">
-        <Trans>
-          Choose how much of each dataset to publish. The default: "Only what's
-          queried": uploads just the columns your visualizations read. Widen the
-          scope if you've added viewer-editable filters and want viewers to be
-          able to filter beyond your defaults.
-        </Trans>
-      </Text>
+      {showChartDescription ? (
+        <Text size="xs" c="dimmed">
+          <Trans>
+            Choose how much of each dataset to publish. The default: "Only what's
+            queried": uploads just the columns your visualizations read. Widen the
+            scope if you've added viewer-editable filters and want viewers to be
+            able to filter beyond your defaults.
+          </Trans>
+        </Text>
+      ) : null}
     </>
   );
 }
@@ -47,9 +49,12 @@ export function PublishSliceSection(props: Readonly<Props>): ReactNode {
     return <PublishSliceEmptyState />;
   }
 
+  const showChartDescription = hasConfiguredDatasets && !sliceDatasets.some((dataset) => {
+    return dataset.isMapOnly;
+  });
   return (
     <Stack gap="xs">
-      {_renderSliceHeading()}
+      {_renderSliceHeading(showChartDescription)}
       <Accordion variant="separated" multiple defaultValue={[]}>
         {sliceDatasets.map((dataset) => {
           const slice =

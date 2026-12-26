@@ -35,10 +35,12 @@ export function PublishSliceDatasetAccordionItem(
           <Badge
             size="xs"
             variant="light"
-            color={isCustom ? "blue" : allColumns ? "yellow" : "teal"}
+            color={isCustom ? "blue" : dataset.isMapOnly ? "neutral" : allColumns ? "yellow" : "teal"}
           >
             {isCustom ? (
               <Trans>Custom</Trans>
+            ) : dataset.isMapOnly ? (
+              <Trans>Maps</Trans>
             ) : allColumns ? (
               <Trans>All columns</Trans>
             ) : (

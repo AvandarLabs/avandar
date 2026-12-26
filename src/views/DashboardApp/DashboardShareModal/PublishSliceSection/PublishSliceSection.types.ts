@@ -9,6 +9,8 @@ export type PublishSliceDataset = {
   columns: readonly DatasetColumn.T[];
   queriedColumns: readonly string[];
   treatAsAllColumns: boolean;
+  /** This row edits restrictions for a map input without its own dataset file. */
+  isMapOnly?: boolean;
 };
 
 /** Column metadata needed to select a supported row-filter editor. */
