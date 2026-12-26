@@ -62,11 +62,7 @@ function _removeLine(options: {
   } else {
     tr.delete(position + 1, position + 2);
     if (line.originalHint !== null) {
-      const node = tr.doc.nodeAt(position)!;
-      tr.setNodeMarkup(position, undefined, {
-        ...node.attrs,
-        hint: line.originalHint,
-      });
+      tr.setNodeAttribute(position, "hint", line.originalHint);
     }
   }
   return tr;
@@ -145,8 +141,15 @@ export const AddLine = {
     });
   },
   /** Removes an unused menu line while preserving subsequent edits. */
-  close: ({ view }: Readonly<{ view: EditorView }>): Mapping | undefined => {
+  close: ({ view, exceptRange }: Readonly<{ view: EditorView; exceptRange?: Range }>): Mapping | undefined => {
     const line = openLines.get(view);
+    if (line && exceptRange && !view.isDestroyed) {
+      const position = _findPosition({ doc: view.state.doc, line });
+      const node = position === undefined ? null : view.state.doc.nodeAt(position);
+      if (position !== undefined && node && exceptRange.from >= position && exceptRange.to <= position + node.nodeSize) {
+        return undefined;
+      }
+    }
     openLines.delete(view);
     if (!line || view.isDestroyed) {
       return undefined;

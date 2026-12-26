@@ -32,6 +32,32 @@ describe("AddLine", () => {
     editor.destroy();
   });
 
+  it("preserves the hint-clearing redo after canceling a reused line", () => {
+    const editor = _editor();
+    editor.commands.setContent({
+      type: "doc",
+      content: [{ type: "paragraph", attrs: { id: "hinted", hint: "Say why", align: "center" } }],
+    });
+    editor.view.dispatch(closeHistory(editor.state.tr.insertText("abc", 1)));
+    const typed = editor.getJSON();
+    undo(editor.state, editor.view.dispatch);
+    AddLine.open(editor.view, 0);
+    AddLine.close({ view: editor.view });
+    redo(editor.state, editor.view.dispatch);
+    expect(editor.getJSON()).toEqual(typed);
+    editor.destroy();
+  });
+
+  it("keeps the open line when the active range belongs to it", () => {
+    const editor = _editor();
+    AddLine.open(editor.view, 0);
+    AddLine.close({ view: editor.view, exceptRange: { from: 8, to: 9 } });
+    expect(AddLine.isUntouched(editor.view)).toBe(true);
+    AddLine.close({ view: editor.view, exceptRange: { from: 1, to: 4 } });
+    expect(editor.state.doc.textContent).toBe("Hello");
+    editor.destroy();
+  });
+
   it("preserves a hint in clean snapshots and on close", () => {
     const editor = _editor();
     editor.commands.setContent({

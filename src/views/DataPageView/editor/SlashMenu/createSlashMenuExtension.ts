@@ -119,7 +119,11 @@ function _createMenuRenderer(pluginKey: PluginKey<SlashMenuPluginState>) {
     },
     onExit: ({ editor }: SuggestionProps<InsertItem, InsertItem>) => {
       if (!editor.isDestroyed) {
-        AddLine.close({ view: editor.view });
+        const current = pluginKey.getState(editor.state);
+        AddLine.close({
+          view: editor.view,
+          exceptRange: current?.active ? current.range : undefined,
+        });
       }
       renderer?.element.remove();
       renderer?.destroy();
