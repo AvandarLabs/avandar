@@ -115,7 +115,7 @@ describe("usePublishPlan", () => {
           chartEditor.getByText(/Publish every column, all rows/u),
         ).toBeInTheDocument();
         expect(
-          chartEditor.getByRole("radio", {
+          await chartEditor.findByRole("radio", {
             name: "Only what's queried (recommended)",
           }),
         ).toBeInTheDocument();
