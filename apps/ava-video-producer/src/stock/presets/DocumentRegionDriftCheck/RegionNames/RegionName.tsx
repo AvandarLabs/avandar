@@ -6,7 +6,6 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { DocumentRegionFitBounds } from "../DocumentRegionFitBounds";
 import { COLUMN_X } from "../driftLayout.constants";
 import { getRegionFromInput } from "../getRegionFromInput";
-import { useDriftInk } from "../useDriftInk";
 import { KEY, NAME_ROOM, NAME_WIDTHS } from "./regionNames.constants";
 import type { Input } from "../DocumentRegionDriftCheck.schema";
 import type { Side } from "../driftLayout.constants";
@@ -17,10 +16,11 @@ export function RegionName({
   input,
   side,
 }: Readonly<{ input: Input; side: Side }>): ReactNode {
-  const { sketch, stroke, alpha } = GraphicThemeHooks.useGraphicTokens();
+  const { sketch, stroke, alpha, text } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const strokeWidth = useCappedStroke("hairline");
-  const ink = useDriftInk("surface");
+  // The key stands on the stage, like the name beside it.
+  const ink = text.graphic.data.color;
   const { isTiny } = getRegionFromInput(input);
   const width = NAME_WIDTHS[isTiny ? "own" : "only"];
   const room = { ...NAME_ROOM, width, text: input.labels.geometry };
