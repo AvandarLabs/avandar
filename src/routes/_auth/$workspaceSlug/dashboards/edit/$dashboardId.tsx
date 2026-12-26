@@ -37,6 +37,8 @@ export const Route = createFileRoute(
 
     return { dashboard };
   },
+  // The editor seeds its canvas once from the loaded dashboard.
+  gcTime: 0,
   component: DashboardEditorPage,
 });
 
