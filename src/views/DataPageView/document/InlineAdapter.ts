@@ -32,11 +32,16 @@ function _appendInline(
   inline: DataPageDocument.Inline,
 ): DataPageDocument.Inline[] {
   const last = inlines.at(-1);
-  return last?.type === "text" &&
+  if (
+    last?.type === "text" &&
     inline.type === "text" &&
     JSON.stringify(last.marks) === JSON.stringify(inline.marks)
-    ? [...inlines.slice(0, -1), { ...last, text: last.text + inline.text }]
-    : [...inlines, inline];
+  ) {
+    inlines[inlines.length - 1] = { ...last, text: `${last.text}${inline.text}` };
+  } else {
+    inlines.push(inline);
+  }
+  return inlines;
 }
 
 /**

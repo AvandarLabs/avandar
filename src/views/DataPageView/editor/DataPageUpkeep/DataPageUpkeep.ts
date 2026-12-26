@@ -157,18 +157,21 @@ function _repair(options: {
   const { tr } = newState;
   _dropUsedHints({ tr, oldDoc: oldState.doc, mapping });
   limitListDepth(tr);
+  const newNodes = _getNodesWithIds(tr.doc);
+  const nodeAt = new Map(newNodes.map(({ node, position }) => [position, node]));
   const preserved = new Set<number>();
   _getNodesWithIds(oldState.doc).forEach(({ node, position }) => {
     const mapped = mapping.mapResult(position, 1);
-    if (!mapped.deleted && tr.doc.nodeAt(mapped.pos)?.eq(node)) {
+    if (!mapped.deleted && nodeAt.get(mapped.pos)?.eq(node)) {
       preserved.add(mapped.pos);
     }
   });
-  const nodes = _getNodesWithIds(tr.doc).sort((a, b) => {
-    return (
-      Number(preserved.has(b.position)) - Number(preserved.has(a.position))
-    );
+  const preservedNodes: PlacedNode[] = [];
+  const otherNodes: PlacedNode[] = [];
+  newNodes.forEach((placed) => {
+    (preserved.has(placed.position) ? preservedNodes : otherNodes).push(placed);
   });
+  const nodes = [...preservedNodes, ...otherNodes];
   _assignIds({ tr, nodes });
   _assignFilterIds({ tr, nodes });
   return tr.docChanged ? tr : null;
