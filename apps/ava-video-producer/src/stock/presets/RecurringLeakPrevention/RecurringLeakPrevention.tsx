@@ -1,7 +1,15 @@
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LEAK_CUES } from "./getLeakSchedule";
 import { LeakPipe } from "./LeakPipe/LeakPipe";
-import { LeakRepairWorker } from "./LeakRepairWorker/LeakRepairWorker";
+import { PipeWalls } from "./LeakPipe/PipeWalls";
+import { LeakHeadlines } from "./LeakWords/LeakHeadlines";
+import { SetupWords } from "./LeakWords/SetupWords";
+import { CatchTray } from "./LeakWorker/CatchTray";
+import { JointRing } from "./LeakWorker/JointRing";
+import { LeakWorker } from "./LeakWorker/LeakWorker";
+import { RepairPart } from "./LeakWorker/RepairPart";
+import { useLeakScene } from "./useLeakScene";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./RecurringLeakPrevention.schema";
 import type { ReactNode } from "react";
@@ -11,90 +19,41 @@ type Props = GraphicProps & { input: Input };
 const EXAMPLE_FITS = [
   { slotId: "labels.example", fieldPath: ["labels", "example"] },
 ];
-const SETUP_FITS = [
-  { slotId: "fixtureLabel", fieldPath: ["fixtureLabel"] },
-  { slotId: "workerLabel", fieldPath: ["workerLabel"] },
-];
-const REPAIR_FITS = [
-  { slotId: "repair.label", fieldPath: ["repair", "label"] },
-];
-
-/** The retest's observation and the caption of the current phase. */
-function _getLeakLabelFits(label: keyof Input["labels"]) {
-  return [{ slotId: `labels.${label}`, fieldPath: ["labels", label] }];
-}
-
-/** The retest observation and current caption are distinct input fields. */
-function _getLeakCaptions({
-  input,
-  frame,
-}: Readonly<{ input: Input; frame: number }>) {
-  const observation =
-    input.retest === "stopped"
-      ? "stopped"
-      : input.retest === "still-leaking"
-        ? "continued"
-        : "untested";
-  const phase =
-    frame < 63
-      ? "containment"
-      : frame < 107 || input.retest === "not-tested"
-        ? "repair"
-        : "test";
-  return { observation, phase } as const;
-}
-
-function _getSetupLabels(
-  input: Readonly<Input>,
-): React.ComponentProps<typeof LabelSlots>["labels"] {
-  return [
-    [input.fixtureLabel, 340, 145, 320, 18, 3],
-    [input.workerLabel, 60, 475, 250, 16, 4],
-  ];
-}
 
 /**
- * Containment, source repair and observed retest remain separate physical
- * beats.
+ * A tray catches the drops, only the repair can stop them, and only a test with
+ * running water shows whether it did.
  */
-export function RecurringLeakPrevention(props: Readonly<Props>): ReactNode {
-  const { input, frame, accent } = props;
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { observation, phase } = _getLeakCaptions({ input, frame });
+export function RecurringLeakPrevention({
+  input,
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const scene = useLeakScene({ frame, input });
+  const { fixtureLabel, workerLabel, repair, retest, labels } = input;
+  const { hand, seal, turn, trayX, exits } = scene;
+  const setup = { frame, ...LEAK_CUES.setup };
   return (
     <g>
       <LabelSlots
         fits={EXAMPLE_FITS}
-        labels={[[input.labels.example, 60, 570, 840, 14, 2]]}
+        labels={[[labels.example, 60, 570, 840, 14, 2]]}
       />
-      <g opacity={motion.reveal(frame, 12)}>
-        <LabelSlots fits={SETUP_FITS} labels={_getSetupLabels(input)} />
-      </g>
-      <LeakPipe input={input} frame={frame} accent={accent} />
-      <LeakRepairWorker input={input} frame={frame} accent={accent} />
-      {input.showPhaseCaptions ? (
-        <g
-          data-phase-caption="true"
-          opacity={motion.ramp(frame, 39, motion.scale(10))}
-        >
-          <LabelSlots
-            fits={_getLeakLabelFits(phase)}
-            labels={[[input.labels[phase], 330, 485, 270, 14, 3]]}
-          />
-        </g>
-      ) : undefined}
-      <g opacity={motion.reveal(frame, 63)}>
-        <LabelSlots
-          fits={REPAIR_FITS}
-          labels={[[input.repair.label, 60, 100, 260, 16, 4]]}
-        />
-      </g>
-      <g opacity={motion.reveal(frame, 107)}>
-        <LabelSlots
-          fits={_getLeakLabelFits(observation)}
-          labels={[[input.labels[observation], 630, 485, 270, 16, 3]]}
-        />
-      </g>
+      <PipeWalls accent={accent} />
+      <CueFadeIn {...setup}>
+        <SetupWords {...{ fixtureLabel, workerLabel }} />
+        <LeakPipe {...scene} {...{ retest, frame }} />
+      </CueFadeIn>
+      <JointRing {...{ frame, accent }} />
+      <CatchTray {...{ trayX, frame, accent }} />
+      <RepairPart
+        {...{ hand, seal, turn, frame, accent }}
+        gesture={repair.gesture}
+      />
+      <CueFadeIn {...setup}>
+        <LeakWorker {...{ hand, accent }} />
+      </CueFadeIn>
+      <LeakHeadlines {...{ input, exits, frame }} />
     </g>
   );
 }

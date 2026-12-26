@@ -1,38 +1,34 @@
-import { Motion } from "../../../../motion";
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LeakPipeShared } from "./LeakPipeShared";
+import { getWaterPath } from "./getWaterPath";
+import type { LeakScene } from "../useLeakScene";
 import type { ReactNode } from "react";
 
-type Props = {
-  frame: number;
-};
-/** Water running through the pipe and out of the outlet. */
-export function OutletFlow({ frame }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  return (
+/** The dashes of the water, and how far they run in one frame. */
+const DASH = { on: 12, off: 12, speed: 2 };
+/** The widest the water can be between the walls of the pipe. */
+const WIDEST = 10;
+
+/** Water running through the pipe and out of its outlet. */
+export function OutletFlow({
+  water,
+  frame,
+}: Readonly<Pick<LeakScene, "water"> & { frame: number }>): ReactNode {
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const strokeWidth = Math.min(2 * useCappedStroke("emphasis"), WIDEST);
+  const path = getWaterPath(water);
+  const run = (frame * DASH.speed) % (DASH.on + DASH.off);
+  return path ? (
     <g data-outlet-flow="true">
-      <SketchedShape
-        shape={{ kind: "path", d: "M220 260 H735 V430" }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.accentAlt}
-        strokeWidth={scales.stroke(5)}
-        strokeDasharray={LeakPipeShared.FLOW_DASH}
-        strokeDashoffset={
-          -Motion.loopPhase({
-            frame,
-            period: 48,
-          }) * 48
-        }
-        fill="none"
-      />
-      <SketchedShape
-        shape={{ kind: "path", d: "M720 440 h30" }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.accentAlt}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+      <SteadyShape
+        shape={{ kind: "path", d: path.d }}
+        profile={sketch.shape}
+        stroke={color.accentAlt}
+        strokeWidth={strokeWidth}
+        strokeDasharray={`${DASH.on} ${DASH.off}`}
+        strokeDashoffset={path.start - run}
       />
     </g>
-  );
+  ) : undefined;
 }
