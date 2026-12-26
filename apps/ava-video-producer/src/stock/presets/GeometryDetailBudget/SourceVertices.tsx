@@ -1,59 +1,80 @@
-import { Motion } from "../../../motion";
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { getStepCue } from "../../primitives/CueFadeIn/getStepCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { makeDetailSimplificationFromInput } from "./makeDetailSimplificationFromInput";
+import { DETAIL_CUES } from "./detailCues.constants";
+import { getPlotPointFromVertex } from "./getPlotPointFromVertex";
+import { useVertexNumberPlaces } from "./useVertexNumberPlaces";
+import { VertexLeader } from "./VertexLeader";
+import { VertexMark } from "./VertexMark";
+import { VertexNumber } from "./VertexNumber";
 import type { Input } from "./GeometryDetailBudget.schema";
+import type { VertexState } from "./getDetailStateFromInput";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
   frame: number;
   accent: string;
+  vertexStates: readonly VertexState[];
 };
-const VERTEX_AT = 13;
-const VERTEX_FRAMES = 23;
-const KEPT_AT = 111;
-const KEPT_FRAMES = 28;
-/**
- * All source vertices stay fixed, including removed and backtracking vertices.
- */
+
+/** Whether a point that stays lies on the same place as this one. */
+function _isAroundKept({
+  vertices,
+  vertexStates,
+  index,
+}: Readonly<{
+  vertices: Input["vertices"];
+  vertexStates: readonly VertexState[];
+  index: number;
+}>): boolean {
+  const [x, y] = vertices[index];
+  return (
+    vertexStates[index] !== "kept" &&
+    vertices.some(([otherX, otherY], other) => {
+      return vertexStates[other] === "kept" && otherX === x && otherY === y;
+    })
+  );
+}
+
+/** Every point of the original line with its number. None of them moves. */
 export function SourceVertices({
-  input,
+  input: { vertices, ...input },
   frame,
   accent,
+  vertexStates,
 }: Readonly<Props>): ReactNode {
-  const { color } = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const keptT = motion.ramp(frame, KEPT_AT, motion.scale(KEPT_FRAMES));
-  const { keptIndices } = makeDetailSimplificationFromInput(input);
-  const kept = new Set(keptIndices);
-  return (
-    <g>
-      {input.vertices.map(([x, y], index) => {
-        return (
-          <circle
-            key={index}
-            data-source-vertex={index}
-            data-kept-index={kept.has(index) ? index : undefined}
-            cx={60 + x * 3.6}
-            cy={160 + y * 3.6}
-            r={5}
-            fill={
-              kept.has(index)
-                ? Motion.mixToken({
-                    t: keptT,
-                    from: color.inactive,
-                    to: accent,
-                  })
-                : color.inactive
-            }
-            opacity={motion.ramp(
-              frame,
-              VERTEX_AT + index * motion.stagger.list,
-              motion.scale(VERTEX_FRAMES),
-            )}
-          />
-        );
-      })}
-    </g>
-  );
+  const { reveal, stagger } = GraphicThemeHooks.useGraphicMotion();
+  const places = useVertexNumberPlaces({ vertices, ...input });
+  return vertices.map((vertex, index) => {
+    const point = getPlotPointFromVertex(vertex);
+    const { x, y, hasLeader } = places[index];
+    const cue = getStepCue({
+      cue: DETAIL_CUES.original,
+      end: DETAIL_CUES.originalWhole,
+      index,
+      numSteps: vertices.length,
+      needed: reveal.duration,
+      stagger: stagger.list,
+    });
+    return (
+      <CueFadeIn
+        key={index}
+        {...{ frame, cue }}
+        last={DETAIL_CUES.originalWhole}
+        step="reveal"
+        data-vertex-number={index}
+      >
+        {hasLeader ? (
+          <VertexLeader from={point} to={{ x, y }} accent={accent} />
+        ) : undefined}
+        <VertexMark
+          {...{ ...point, accent, index }}
+          state={vertexStates[index]}
+          isAround={_isAroundKept({ vertices, vertexStates, index })}
+        />
+        <VertexNumber {...{ index, x, y }} />
+      </CueFadeIn>
+    );
+  });
 }

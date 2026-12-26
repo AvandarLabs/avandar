@@ -114,7 +114,7 @@ test("every removed guide ends at its own finite retained segment without moving
 });
 
 test("near-threshold displayed deviations preserve the exact comparison on both sides", () => {
-  [16.004, 15.996, 16.000000000000004, 15.999999999999996].forEach(
+  [16.004, 15.996, 16.000000000000004, 15.999999999999996, 16].forEach(
     (middleY) => {
       const input = inputSchema.parse({
         ...DEFAULT_INPUT,
@@ -135,9 +135,10 @@ test("near-threshold displayed deviations preserve the exact comparison on both 
         })
         .map(prop("text"))
         .join(" ");
-      assert.ok(comparisons.includes(String(distance)), comparisons);
-      assert.equal(Number(String(distance)) > 6, distance > 6);
-      assert.ok(comparisons.includes(distance > 6 ? ">" : "≤"));
+      const figure = distance === 6 ? "6" : "≈ 6";
+      const underSign = distance === 6 ? "=" : "≤";
+      const verdict = `${distance > 6 ? ">" : underSign} 6`;
+      assert.ok(comparisons.endsWith(` ${figure} ${verdict}`), comparisons);
     },
   );
 });
