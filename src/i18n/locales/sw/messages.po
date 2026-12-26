@@ -6536,6 +6536,10 @@ msgstr "Thamani sawa"
 msgid "Some coordinates are 0, 0."
 msgstr "Baadhi ya viwianishi ni 0, 0."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+msgid "We couldn't load the columns for datasets used by maps."
+msgstr "Hatukuweza kupakia safu wima za seti za data zinazotumiwa na ramani."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/MeaningMatchStatusLine.tsx
 msgid "Looking for columns that mean the same thing"
 msgstr "Inatafuta safu zenye maana sawa"
@@ -7667,6 +7671,12 @@ msgid "No datasets match your search and filters. Try fewer filters or "
 msgstr "Hakuna seti za data zinazolingana na utafutaji na vichujio vyako. "
 "Jaribu kutumia vichujio vichache au maneno tofauti."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "A dataset used by {charts} is unavailable. Open each affected chart and "
+"choose a dataset you can access."
+msgstr "Seti ya data inayotumiwa na {charts} haipatikani. Fungua kila chati "
+"iliyoathiriwa na uchague seti ya data unayoweza kufikia."
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is true"
 msgstr "ni kweli"
@@ -8775,6 +8785,7 @@ msgstr "Unda Mahali pa Kazi"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -15181,6 +15192,7 @@ msgstr "Iliyopangwa kwa viwango"
 msgid "More from the source"
 msgstr "Maelezo zaidi kutoka kwa chanzo"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
 msgid "Please try again. Your dashboard is still published."
 msgstr "Tafadhali jaribu tena. Dashibodi yako bado imechapishwa."

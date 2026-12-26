@@ -6248,6 +6248,10 @@ msgstr "相同值"
 msgid "Some coordinates are 0, 0."
 msgstr "部分座標為 0, 0。"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+msgid "We couldn't load the columns for datasets used by maps."
+msgstr "我們無法載入地圖所使用資料集的欄位。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/MeaningMatchStatusLine.tsx
 msgid "Looking for columns that mean the same thing"
 msgstr "正在尋找意義相同的欄"
@@ -7338,6 +7342,11 @@ msgid "No datasets match your search and filters. Try fewer filters or "
 "different words."
 msgstr "沒有資料集符合您的搜尋和篩選條件。請嘗試減少篩選條件或使用不同的關鍵字。"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "A dataset used by {charts} is unavailable. Open each affected chart and "
+"choose a dataset you can access."
+msgstr "{charts} 所使用的資料集無法使用。請開啟每個受影響的圖表，然後選擇您有權存取的資料集。"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is true"
 msgstr "為真"
@@ -8396,6 +8405,7 @@ msgstr "創建工作區"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -14549,6 +14559,7 @@ msgstr "分級"
 msgid "More from the source"
 msgstr "來自來源的更多資訊"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
 msgid "Please try again. Your dashboard is still published."
 msgstr "請再試一次。您的儀表板仍已發布。"

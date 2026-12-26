@@ -6439,6 +6439,10 @@ msgstr "القيم نفسها"
 msgid "Some coordinates are 0, 0."
 msgstr "بعض الإحداثيات هي 0، 0."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+msgid "We couldn't load the columns for datasets used by maps."
+msgstr "تعذّر تحميل الأعمدة لمجموعات البيانات المستخدمة في الخرائط."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/MeaningMatchStatusLine.tsx
 msgid "Looking for columns that mean the same thing"
 msgstr "البحث عن أعمدة لها المعنى نفسه"
@@ -7560,6 +7564,12 @@ msgid "No datasets match your search and filters. Try fewer filters or "
 msgstr "لا تتطابق أي مجموعات بيانات مع بحثك وعوامل التصفية. جرّب استخدام عوامل "
 "تصفية أقل أو كلمات مختلفة."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "A dataset used by {charts} is unavailable. Open each affected chart and "
+"choose a dataset you can access."
+msgstr "إحدى مجموعات البيانات المستخدمة بواسطة {charts} غير متاحة. افتح كل مخطط "
+"متأثر واختر مجموعة بيانات يمكنك الوصول إليها."
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is true"
 msgstr "صحيح"
@@ -8654,6 +8664,7 @@ msgstr "إنشاء مساحة عمل"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -14982,6 +14993,7 @@ msgstr "متدرج"
 msgid "More from the source"
 msgstr "مزيد من المعلومات من المصدر"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
 msgid "Please try again. Your dashboard is still published."
 msgstr "يرجى المحاولة مرة أخرى. لا تزال لوحة المعلومات منشورة."

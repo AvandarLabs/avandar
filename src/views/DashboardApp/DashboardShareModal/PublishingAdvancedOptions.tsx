@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import { Accordion, Stack } from "@mantine/core";
+import { Accordion, Button, Group, Stack, Text } from "@mantine/core";
 import { PublishMapLayersPreview } from "@/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview";
 import { PublishSliceSection } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection";
 import type { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
@@ -13,6 +13,9 @@ type Props = {
 export function PublishingAdvancedOptions({
   publishing,
 }: Readonly<Props>): ReactNode {
+  const mapColumnsFailed = publishing.mapEditorColumnsStatus === "failed";
+  const shouldShowEmptyState = !publishing.isPublishPlanLoading &&
+    publishing.mapEditorColumnsStatus !== "loading" && !mapColumnsFailed;
   return (
     <Accordion defaultValue={null} variant="separated" keepMounted={false}>
       <Accordion.Item value="advanced">
@@ -22,13 +25,23 @@ export function PublishingAdvancedOptions({
         <Accordion.Panel>
           <Stack gap="lg">
             {publishing.publishSettings &&
-            (publishing.sliceDatasets.length > 0 || !publishing.isPublishPlanLoading) ? (
+            (publishing.sliceDatasets.length > 0 || shouldShowEmptyState) ? (
               <PublishSliceSection
                 dashboard={publishing.currentDashboard}
                 publishSettings={publishing.publishSettings}
                 sliceDatasets={publishing.sliceDatasets}
                 onChange={publishing.onPublishSettingsChange}
               />
+            ) : null}
+            {mapColumnsFailed ? (
+              <Group>
+                <Text size="sm" c="danger" role="alert">
+                  <Trans>We couldn't load the columns for datasets used by maps.</Trans>
+                </Text>
+                <Button variant="light" size="xs" onClick={publishing.onRetryMapEditorColumns}>
+                  <Trans>Try again</Trans>
+                </Button>
+              </Group>
             ) : null}
             {publishing.targetVisibility === "public" ? (
               <PublishMapLayersPreview

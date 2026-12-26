@@ -6555,6 +6555,11 @@ msgstr "Mesmos valores"
 msgid "Some coordinates are 0, 0."
 msgstr "Algumas coordenadas são 0, 0."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+msgid "We couldn't load the columns for datasets used by maps."
+msgstr "Não foi possível carregar as colunas dos conjuntos de dados usados "
+"pelos mapas."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/MeaningMatchStatusLine.tsx
 msgid "Looking for columns that mean the same thing"
 msgstr "Procurando colunas com o mesmo significado"
@@ -7687,6 +7692,13 @@ msgid "No datasets match your search and filters. Try fewer filters or "
 msgstr "Nenhum conjunto de dados corresponde à sua pesquisa e aos filtros. "
 "Tente usar menos filtros ou palavras diferentes."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "A dataset used by {charts} is unavailable. Open each affected chart and "
+"choose a dataset you can access."
+msgstr "Um conjunto de dados usado por {charts} está indisponível. Abra cada "
+"gráfico afetado e escolha um conjunto de dados ao qual você tenha "
+"acesso."
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is true"
 msgstr "é verdadeiro"
@@ -8799,6 +8811,7 @@ msgstr "Criar Espaço de Trabalho"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -15229,6 +15242,7 @@ msgstr "Graduado"
 msgid "More from the source"
 msgstr "Mais informações da fonte"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
 #: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
 msgid "Please try again. Your dashboard is still published."
 msgstr "Tente novamente. Seu dashboard ainda está publicado."

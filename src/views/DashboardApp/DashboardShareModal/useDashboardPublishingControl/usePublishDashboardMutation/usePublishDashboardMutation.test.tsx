@@ -215,14 +215,14 @@ describe("usePublishDashboardMutation", () => {
         mapName: "Coverage",
         cause: new Error("Internal map request details"),
       }),
-      'We couldn\'t load what the map "Coverage" needs to publish. Open it in Maps to check its layers.',
+      'We couldn\'t load what the map "Coverage" needs to publish. Open it in Maps to check its layers. Please try again. Your dashboard is still published.',
     ],
     [
       new MapPublishInputError({
         mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
         cause: new Error("Internal map request details"),
       }),
-      "A map could not be prepared for publishing. Open it in Maps to check its layers.",
+      "A map could not be prepared for publishing. Open it in Maps to check its layers. Please try again. Your dashboard is still published.",
     ],
     [
       new Error("upload unavailable"),
@@ -258,6 +258,27 @@ describe("usePublishDashboardMutation", () => {
     expect(notifyError).toHaveBeenCalledWith({
       title: "Could not publish dashboard",
       message,
+    });
+    consoleError.mockRestore();
+  });
+
+  it("reports only the map guidance when publishing a draft", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderHook(
+      () => usePublishDashboardMutation({
+        currentDashboard: makeDashboard("draft"),
+        onPublished: vi.fn(),
+        onShareableLimitReached: vi.fn(),
+      }),
+      { wrapper: TestWrapper },
+    );
+    publishOnError?.(new MapPublishInputError({
+      mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+    }));
+
+    expect(notifyError).toHaveBeenCalledWith({
+      title: "Could not publish dashboard",
+      message: "A map could not be prepared for publishing. Open it in Maps to check its layers.",
     });
     consoleError.mockRestore();
   });

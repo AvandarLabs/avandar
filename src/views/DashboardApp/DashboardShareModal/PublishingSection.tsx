@@ -43,7 +43,7 @@ export function PublishingSection({ publishing }: Readonly<Props>): ReactNode {
         />
       ) : null}
       {publishing.targetVisibility !== "draft" ? (
-        <PublishPlanMessages plan={publishing.publishPlan} />
+        <PublishPlanMessages plan={publishing.publishPlan ?? publishing.chartPublishPlan} />
       ) : null}
       <PublishDashboardStatus
         visibility={publishing.currentDashboard.visibility}

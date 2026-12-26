@@ -1,10 +1,11 @@
 import { useQuery } from "@avandar/query-hooks";
-import { makeBucketRecord, prop } from "@avandar/utils";
+import { isPlainObject, makeBucketRecord, prop } from "@avandar/utils";
 import { useMemo } from "react";
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
+import { collectDataVizNodes } from "@/clients/dashboards/findDashboardTile/findDashboardTile";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
@@ -26,14 +27,20 @@ type Options = {
 /** Identifies the inputs that need attention before a dashboard can be published. */
 export type PublishPreviewIssue =
   | { kind: "chart_data" }
+  | { kind: "missing_chart_datasets"; chartNames: readonly string[] }
   | { kind: "map_data"; error: unknown };
 
 type PublishPlanPreview = {
+  /** Validated plan used by the publish action. */
   plan: PublishDatasetsPlan | undefined;
+  /** Chart messages available while required map inputs are unverified. */
+  chartPlan: PublishDatasetsPlan | undefined;
   sliceDatasets: readonly PublishSliceDataset[];
   isLoading: boolean;
   issue: PublishPreviewIssue | undefined;
   retry: () => void;
+  mapEditorColumnsStatus: "loading" | "failed" | "ready";
+  retryMapEditorColumns: () => void;
 };
 
 const EMPTY_MAPS: readonly PublishMap[] = [];
@@ -63,6 +70,27 @@ function _getMapOnlyDatasets({
     }
   }
   return mapOnlyDatasets;
+}
+
+function _getMissingDatasetChartNames(
+  config: Dashboard.T["config"],
+  missingDatasetIds: ReadonlySet<string>,
+): string[] {
+  if (missingDatasetIds.size === 0) {
+    return [];
+  }
+  const names = collectDataVizNodes(config).flatMap((tile) => {
+    const query = tile.props["nlQuery"];
+    const name = isPlainObject(query) ? query["prompt"] : undefined;
+    if (typeof name !== "string" || name.trim() === "") {
+      return [];
+    }
+    const referencesMissingDataset = getDatasetIdsFromDashboardConfig(tile).some((id) => {
+      return missingDatasetIds.has(id);
+    });
+    return referencesMissingDataset ? [name] : [];
+  });
+  return [...new Set(names)];
 }
 
 function usePublishDatasetColumns(
@@ -96,18 +124,24 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
     },
     enabled: areMapsNeeded,
     refetchOnMount: "always",
+    staleTime: 0,
     gcTime: 0,
     meta: { persist: false },
   });
-  const publishMaps = areMapsNeeded ? maps : EMPTY_MAPS;
+  const isCheckingMaps = areMapsNeeded && mapsQuery.fetchStatus !== "idle";
+  const verifiedMaps = !areMapsNeeded
+    ? EMPTY_MAPS
+    : mapsQuery.isSuccess && !isCheckingMaps
+      ? maps
+      : undefined;
   const mapOnlyDatasets = useMemo(() => {
     return _getMapOnlyDatasets({
-      maps: publishMaps ?? EMPTY_MAPS,
+      maps: areMapsNeeded ? maps ?? EMPTY_MAPS : EMPTY_MAPS,
       chartDatasetIds,
       settings,
       savedSettings,
     });
-  }, [publishMaps, chartDatasetIds, settings, savedSettings]);
+  }, [areMapsNeeded, maps, chartDatasetIds, settings, savedSettings]);
 
   const [chartDatasets, areDatasetsLoading, datasetsQuery] =
     DatasetClient.useGetAll({
@@ -120,35 +154,41 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
   }, [mapOnlyDatasets]);
   const [chartColumns, areChartColumnsLoading, chartColumnsQuery] =
     usePublishDatasetColumns(workspaceId, chartDatasetIds);
-  const [mapColumns, areMapColumnsLoading, mapColumnsQuery] =
+  const [mapColumns, , mapColumnsQuery] =
     usePublishDatasetColumns(workspaceId, mapDatasetIds);
-  const isLoading =
-    (areMapsNeeded && mapsQuery.isLoading) ||
-    areDatasetsLoading ||
-    areChartColumnsLoading ||
-    areMapColumnsLoading;
-
-  const hasChartDatasets = chartDatasetIds.length === 0 ||
-    (chartDatasets !== undefined && chartDatasetIds.every((id) => {
-      return chartDatasets.some((dataset) => dataset.id === id);
-    }));
+  const isLoading = isCheckingMaps || areDatasetsLoading || areChartColumnsLoading;
+  const missingDatasetIds = useMemo(() => {
+    const availableIds = new Set((chartDatasets ?? []).map(prop("id")));
+    return new Set(chartDatasetIds.filter((id) => !availableIds.has(id)));
+  }, [chartDatasetIds, chartDatasets]);
+  const missingDatasetChartNames = useMemo(() => {
+    return chartDatasets === undefined
+      ? []
+      : _getMissingDatasetChartNames(config, missingDatasetIds);
+  }, [chartDatasets, config, missingDatasetIds]);
   const failedDatasets = chartDatasetIds.length > 0 &&
-    (datasetsQuery.isError || (chartDatasets !== undefined && !hasChartDatasets));
+    (datasetsQuery.isError || (chartDatasets !== undefined && missingDatasetIds.size > 0));
   const failedChartColumns = chartDatasetIds.length > 0 && chartColumnsQuery.isError;
   const failedMaps = areMapsNeeded && mapsQuery.isError;
   const failedMapColumns = mapDatasetIds.length > 0 && mapColumnsQuery.isError;
+  const mapEditorColumnsStatus = failedMapColumns
+    ? "failed"
+    : mapDatasetIds.length > 0 && mapColumns === undefined
+      ? "loading"
+      : "ready";
   let issue: PublishPreviewIssue | undefined;
-  if (failedDatasets || failedChartColumns) {
+  if (missingDatasetChartNames.length > 0) {
+    issue = { kind: "missing_chart_datasets", chartNames: missingDatasetChartNames };
+  } else if (failedDatasets || failedChartColumns) {
     issue = { kind: "chart_data" };
-  } else if (failedMaps || failedMapColumns) {
-    issue = {
-      kind: "map_data",
-      error: failedMaps ? mapsQuery.error : mapColumnsQuery.error,
-    };
+  } else if (failedMaps) {
+    issue = { kind: "map_data", error: mapsQuery.error };
   }
-  const canPlan = issue === undefined && hasChartDatasets &&
-    (chartDatasetIds.length === 0 || chartColumns !== undefined) &&
-    (mapDatasetIds.length === 0 || mapColumns !== undefined);
+  const canPlanCharts =
+    !failedDatasets &&
+    !failedChartColumns &&
+    missingDatasetIds.size === 0 &&
+    (chartDatasetIds.length === 0 || chartColumns !== undefined);
   const retry = (): void => {
     if (failedDatasets) {
       void datasetsQuery.refetch();
@@ -159,12 +199,12 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
     if (failedMaps) {
       void mapsQuery.refetch();
     }
-    if (failedMapColumns) {
-      void mapColumnsQuery.refetch();
-    }
+  };
+  const retryMapEditorColumns = (): void => {
+    void mapColumnsQuery.refetch();
   };
 
-  const { plan, sliceDatasets } = useMemo(() => {
+  const { plan, chartPlan, sliceDatasets } = useMemo(() => {
     const columnsByDataset = makeBucketRecord(
       [...(chartColumns ?? []), ...(mapColumns ?? [])],
       { key: "datasetId" },
@@ -184,10 +224,10 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
       }),
       pageFilterColumns: DashboardSliceBuilder.getPageFilterColumns(config),
     };
-    const plan =
-      canPlan && settings !== undefined && publishMaps !== undefined
-        ? planPublishDatasets({ ...inputs, maps: publishMaps, settings })
-        : undefined;
+    // The same planner can describe the chart data while map validation runs.
+    const preview = canPlanCharts && settings !== undefined
+      ? planPublishDatasets({ ...inputs, maps: verifiedMaps ?? EMPTY_MAPS, settings })
+      : undefined;
     const defaultPlan = planPublishDatasets({
       ...inputs,
       maps: EMPTY_MAPS,
@@ -214,16 +254,29 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
         treatAsAllColumns: true,
       });
     }
-    return { plan, sliceDatasets };
+    return {
+      plan: verifiedMaps === undefined ? undefined : preview,
+      chartPlan: verifiedMaps === undefined ? preview : undefined,
+      sliceDatasets,
+    };
   }, [
-    canPlan,
+    canPlanCharts,
     chartColumns,
     chartDatasets,
     config,
     mapColumns,
     mapOnlyDatasets,
-    publishMaps,
+    verifiedMaps,
     settings,
   ]);
-  return { plan, sliceDatasets, isLoading, issue, retry };
+  return {
+    plan,
+    chartPlan,
+    sliceDatasets,
+    isLoading,
+    issue,
+    retry,
+    mapEditorColumnsStatus,
+    retryMapEditorColumns,
+  };
 }

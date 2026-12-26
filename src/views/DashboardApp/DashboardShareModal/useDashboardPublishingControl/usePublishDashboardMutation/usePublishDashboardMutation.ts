@@ -25,10 +25,15 @@ function usePublishErrorMessage(
         return getPublishBlockerMessages(blocker, i18n);
       }).join(" ");
     }
-    return getMapPublishErrorMessage(error, i18n) ??
-      (visibility === "draft"
-        ? t`Please try again. Your dashboard has not been published.`
-        : t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`);
+    const mapMessage = getMapPublishErrorMessage(error, i18n);
+    if (mapMessage !== undefined) {
+      return visibility === "draft"
+        ? mapMessage
+        : `${mapMessage} ${t`Please try again. Your dashboard is still published.`}`;
+    }
+    return visibility === "draft"
+      ? t`Please try again. Your dashboard has not been published.`
+      : t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`;
   };
 }
 

@@ -32,10 +32,13 @@ type DashboardPublishingControl = SlugValidationState & {
   publishSettings: PublishSettings.T | undefined;
   settingsStatus: SettingsStatus;
   publishPlan: PublishPlanPreview["plan"];
+  chartPublishPlan: PublishPlanPreview["chartPlan"];
   sliceDatasets: PublishPlanPreview["sliceDatasets"];
   isPublishPlanLoading: boolean;
   publishPreviewIssue: PublishPlanPreview["issue"];
   onRetryPublishPreview: () => void;
+  mapEditorColumnsStatus: PublishPlanPreview["mapEditorColumnsStatus"];
+  onRetryMapEditorColumns: () => void;
   onSlugInputChange: (slugInput: string) => void;
   onPublishSettingsChange: (settings: PublishSettings.T) => void;
   onGeneralAccessChange: (value: GeneralAccessValue) => void;
@@ -208,10 +211,13 @@ export function useDashboardPublishingControl(
     usePublishSettingsState(currentDashboard.id);
   const {
     plan,
+    chartPlan: chartPublishPlan,
     sliceDatasets,
     isLoading: isPublishPlanLoading,
     issue: publishPreviewIssue,
     retry: onRetryPublishPreview,
+    mapEditorColumnsStatus,
+    retryMapEditorColumns: onRetryMapEditorColumns,
   } = usePublishPlan({
     dashboard: currentDashboard,
     targetVisibility,
@@ -304,10 +310,13 @@ export function useDashboardPublishingControl(
     publishSettings: settings,
     settingsStatus: status,
     publishPlan: plan,
+    chartPublishPlan,
     sliceDatasets,
     isPublishPlanLoading,
     publishPreviewIssue,
     onRetryPublishPreview,
+    mapEditorColumnsStatus,
+    onRetryMapEditorColumns,
     onSlugInputChange: form.setSlugInput,
     onPublishSettingsChange: setEditedSettings,
     onGeneralAccessChange: (value) => {
