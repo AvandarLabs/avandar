@@ -5,6 +5,7 @@ import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilde
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   PublishDatasetsPlan,
+  PublishDerivedDataset,
   PublishMap,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
@@ -18,6 +19,7 @@ type BuildDashboardPublishPlanOptions = {
   datasets: readonly Dataset.T[];
   datasetIds: readonly Dataset.Id[];
   columns: readonly DatasetColumn.T[];
+  derivedDatasets?: readonly PublishDerivedDataset[];
 };
 
 /** Computes and validates the publish dataset plan, throwing on blockers. */
@@ -32,6 +34,7 @@ export function buildDashboardPublishPlan(
   const plan = planPublishDatasets({
     settings,
     maps,
+    derivedDatasets: options.derivedDatasets,
     datasets: datasets.map((dataset) => {
       return {
         id: dataset.id,

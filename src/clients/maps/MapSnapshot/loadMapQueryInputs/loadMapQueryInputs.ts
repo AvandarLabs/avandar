@@ -15,13 +15,16 @@ import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/Concep
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 /** Hydrated settings and metadata for map publication checks and queries. */
-export type MapQueryInputs = {
-  config: AvaMapConfig.T;
+export type WorkspaceMapQueryMetadata = {
   datasets: Dataset.T[];
   datasetColumns: DatasetColumn.T[];
   conceptAttributes: ConceptAttribute.T[];
   placesDatasetIds: ReadonlySet<Dataset.Id>;
+  virtualSqlByDatasetId: ReadonlyMap<Dataset.Id, string>;
 };
+
+/** Hydrated map configuration and shared workspace metadata for queries. */
+export type MapQueryInputs = WorkspaceMapQueryMetadata & { config: AvaMapConfig.T };
 
 /** One readable map version and the metadata used to hydrate its config. */
 export type LoadedMapQueryInputs = {
@@ -33,15 +36,6 @@ type HydrationMetadata = {
   datasetColumns: readonly DatasetColumn.T[];
   conceptAttributes: readonly ConceptAttribute.T[];
 };
-
-async function _getPlacesDatasetIds(
-  workspaceId: Workspace.Id,
-): Promise<ReadonlySet<Dataset.Id>> {
-  const virtualDatasets = await VirtualDatasetClient.getAll({
-    where: { workspace_id: { eq: workspaceId }, is_places: { eq: true } },
-  });
-  return new Set(virtualDatasets.map(prop("datasetId")));
-}
 
 function _getLayerNamesWithInvalidFilters(
   options: Readonly<{ config: AvaMapConfig.T; metadata: HydrationMetadata }>,
@@ -108,29 +102,26 @@ export async function getMapForPublish(
 export async function loadMapQueryInputs(
   avaMap: Readonly<AvaMap.T>,
 ): Promise<MapQueryInputs> {
-  const inWorkspace = where("workspace_id", "eq", avaMap.workspaceId);
-  const [datasets, datasetColumns, conceptAttributes, placesDatasetIds] =
-    await Promise.all([
-      DatasetClient.getAll(inWorkspace),
-      DatasetColumnClient.getAll(inWorkspace),
-      ConceptAttributeClient.getAll(inWorkspace),
-      _getPlacesDatasetIds(avaMap.workspaceId),
-    ]).catch((cause: unknown) => {
-      throw new MapPublishInputError({
-        mapId: avaMap.id,
-        mapName: avaMap.name,
-        cause,
-      });
-    });
-  const config = _hydrateMapConfig({
-    avaMap,
-    metadata: { datasetColumns, conceptAttributes },
+  const metadata = await loadWorkspaceMapQueryMetadata(avaMap.workspaceId).catch((cause: unknown) => {
+    throw new MapPublishInputError({ mapId: avaMap.id, mapName: avaMap.name, cause });
   });
+  return hydrateMapQueryInputs({ avaMap, metadata });
+}
+
+/** Reads reusable workspace metadata for publication planning and map queries. */
+export async function loadWorkspaceMapQueryMetadata(workspaceId: Workspace.Id): Promise<WorkspaceMapQueryMetadata> {
+  const inWorkspace = where("workspace_id", "eq", workspaceId);
+  const [datasets, datasetColumns, conceptAttributes, virtualDatasets] = await Promise.all([
+    DatasetClient.getAll(inWorkspace), DatasetColumnClient.getAll(inWorkspace), ConceptAttributeClient.getAll(inWorkspace), VirtualDatasetClient.getAll(inWorkspace),
+  ]);
   return {
-    config,
-    datasets,
-    datasetColumns,
-    conceptAttributes,
-    placesDatasetIds,
+    datasets, datasetColumns, conceptAttributes,
+    placesDatasetIds: new Set(virtualDatasets.filter((dataset) => dataset.isPlaces).map(prop("datasetId"))),
+    virtualSqlByDatasetId: new Map(virtualDatasets.flatMap((dataset) => typeof dataset.rawSql === "string" ? [[dataset.datasetId, dataset.rawSql] as const] : [])),
   };
+}
+
+/** Hydrates one captured map against the metadata shared by a publication. */
+export function hydrateMapQueryInputs({ avaMap, metadata }: Readonly<{ avaMap: AvaMap.T; metadata: WorkspaceMapQueryMetadata }>): MapQueryInputs {
+  return { ...metadata, config: _hydrateMapConfig({ avaMap, metadata }) };
 }

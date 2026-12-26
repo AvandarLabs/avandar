@@ -1,5 +1,6 @@
 import { isDefined, prop } from "@avandar/utils";
 import { match } from "ts-pattern";
+import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources.ts";
 import {
   findColumn,
   getCustomBlockers,
@@ -338,6 +339,13 @@ export function planPublishDatasets(
     maps,
     settings,
   });
+  const derivedBlockers = Array.from(new Map((options.derivedDatasets ?? []).map((derived) => [derived.datasetId, derived]))).flatMap(([, derived]): PublishBlocker[] => {
+    const slice = settings.slices[derived.datasetId];
+    const limitedSources = getLimitedDerivedDatasetSources({ derivedDataset: derived, settings });
+    return (slice === undefined || slice.mode === "queried") && limitedSources.length > 0
+      ? [{ kind: "derived_dataset_needs_choice", datasetId: derived.datasetId, datasetName: derived.datasetName, limitedSources }]
+      : [];
+  });
   return {
     datasets: plans.map(({ columns, datasetId, rowFilters, usedBy }) => {
       return { datasetId, columns, rowFilters, usedBy };
@@ -348,6 +356,7 @@ export function planPublishDatasets(
       }),
       ...mapBlockers,
       ...mapOnlyCustomBlockers,
+      ...derivedBlockers,
     ],
     warnings: plans.flatMap(({ warnings }) => {
       return warnings;

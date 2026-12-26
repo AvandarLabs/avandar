@@ -45,7 +45,8 @@ describe("loadMapQueryInputs", () => {
     getDatasetColumnsMock.mockResolvedValue(fixture.datasetColumns);
     getConceptAttributesMock.mockResolvedValue(concept.conceptAttributes);
     getVirtualDatasetsMock.mockResolvedValue([
-      { datasetId: fixture.dataset.id, isPlaces: true },
+      { datasetId: fixture.dataset.id, isPlaces: true, rawSql: "SELECT 1" },
+      { datasetId: "another", isPlaces: false, rawSql: "SELECT 2" },
     ]);
   });
 
@@ -56,6 +57,7 @@ describe("loadMapQueryInputs", () => {
     expect(inputs.datasetColumns).toEqual(fixture.datasetColumns);
     expect(inputs.conceptAttributes).toEqual(concept.conceptAttributes);
     expect(inputs.placesDatasetIds).toEqual(new Set([fixture.dataset.id]));
+    expect(inputs.virtualSqlByDatasetId).toEqual(new Map([[fixture.dataset.id, "SELECT 1"], ["another", "SELECT 2"]]));
     expect(
       inputs.config.layers[0]!.source.sourceColumns?.map((column) => {
         return column.baseColumn.name;
@@ -73,11 +75,6 @@ describe("loadMapQueryInputs", () => {
     expect(getDatasetsMock).toHaveBeenCalledWith(workspaceFilter);
     expect(getDatasetColumnsMock).toHaveBeenCalledWith(workspaceFilter);
     expect(getConceptAttributesMock).toHaveBeenCalledWith(workspaceFilter);
-    expect(getVirtualDatasetsMock).toHaveBeenCalledWith({
-      where: {
-        workspace_id: { eq: fixture.map.workspaceId },
-        is_places: { eq: true },
-      },
-    });
+    expect(getVirtualDatasetsMock).toHaveBeenCalledExactlyOnceWith(workspaceFilter);
   });
 });

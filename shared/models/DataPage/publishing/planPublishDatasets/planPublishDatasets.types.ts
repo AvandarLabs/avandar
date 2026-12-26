@@ -13,18 +13,28 @@ export type PublishChart = {
   reads: QueryReads;
 };
 
-/** A map on the page, and what it reads. */
-export type PublishMap = {
-  mapId: AvaMap.Id;
-  name: string;
-  reads: ReadonlyArray<{
+/** One dataset dependency named by a publication query. */
+export type PublishDatasetRead = {
     datasetId: Dataset.Id;
     datasetName: string;
     /** `"unknown"` when nobody can list what the map reads. */
     columnNames: readonly string[] | "unknown";
     /** Current dataset column names, when visible to the publisher. */
     availableColumns?: readonly string[];
-  }>;
+};
+
+/** A derived dataset and the transitive sources its definition reads. */
+export type PublishDerivedDataset = {
+  datasetId: Dataset.Id;
+  datasetName: string;
+  sourceReads: readonly PublishDatasetRead[];
+};
+
+/** A map on the page, and what it reads directly. */
+export type PublishMap = {
+  mapId: AvaMap.Id;
+  name: string;
+  reads: readonly PublishDatasetRead[];
 };
 
 /** A dataset the page's charts use, and the columns it has now. */
@@ -47,6 +57,7 @@ type DatasetRef = { datasetId: Dataset.Id; datasetName: string };
 
 /** A reason the page cannot be published until someone changes something. */
 export type PublishBlocker =
+  | (DatasetRef & { kind: "derived_dataset_needs_choice"; limitedSources: readonly DatasetRef[] })
   | (DatasetRef & { kind: "missing_columns"; columnNames: readonly string[] })
   | (DatasetRef & { kind: "no_columns_selected" })
   | (DatasetRef & { kind: "incomplete_row_filter"; columnName: string })
@@ -84,6 +95,8 @@ export type PlanPublishDatasetsOptions = {
   /** Empty for a workspace publish, which writes no file for a map. */
   maps: readonly PublishMap[];
   pageFilterColumns: readonly string[];
+  /** Derived datasets used by charts or public maps. */
+  derivedDatasets?: readonly PublishDerivedDataset[];
 };
 
 /** Planned dataset slices, blockers, and warnings for publishing a page. */

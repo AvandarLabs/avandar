@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createConceptPublicationFixture, createMapPublicationFixture } from "./mapPublication.fixtures";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
 import * as publishPlanner from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
@@ -44,6 +45,23 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 
 describe("captured map publication inputs", () => {
+  it.each(["public", "workspace"] as const)("requires a derived chart choice for a limited source in %s publication", async (visibility) => {
+    const source = createMapPublicationFixture({ name: "Source records" });
+    const root = { ...dataset, sourceType: "virtual" as const };
+    const chartDashboard = { ...dashboard, config: { content: [{ type: "DataViz", props: { id: "derived-chart", nlQuery: { rawSql: `SELECT notes FROM "${root.id}"` } } }] } };
+    getDatasetsMock.mockImplementation(async (filters?: { where?: { id?: { in?: string[] } } }) => [root, source.dataset].filter((entry) => !filters?.where?.id?.in || filters.where.id.in.includes(entry.id)));
+    getColumnsMock.mockResolvedValue([...fixture.datasetColumns, ...source.datasetColumns]);
+    getVirtualDatasetsMock.mockResolvedValue([{ datasetId: root.id, rawSql: `SELECT lat, lon, notes FROM "${source.dataset.id}"` }]);
+    await expect(publishDashboard({ context: { ...context, getDashboardById: async () => chartDashboard }, params: {
+      dashboardId: dashboard.id, visibility,
+      publishSettings: { settings: { version: 1, slices: { [source.dataset.id]: { mode: "custom", columns: ["lat", "lon"], rowFilters: [] } } }, expectedUpdatedAt: undefined },
+    } })).rejects.toMatchObject({ blockers: [{ kind: "derived_dataset_needs_choice", datasetId: root.id, limitedSources: [{ datasetId: source.dataset.id, datasetName: "Source records" }] }] });
+    expect(getMapMock).not.toHaveBeenCalled();
+    expect(saveSettings).not.toHaveBeenCalled();
+    expect(claimMock).not.toHaveBeenCalled();
+    expect(uploadMock).not.toHaveBeenCalled();
+  });
+
   it("requires canonical UUID keys before map publication preparation", async () => {
     const compiler = vi.spyOn(mapCompiler, "compileMapSnapshot");
     const result = publishDashboard({
@@ -72,6 +90,17 @@ describe("captured map publication inputs", () => {
     expect(compiler).not.toHaveBeenCalled();
     expect(getMapMock).not.toHaveBeenCalled();
     expect(runQueryMock).not.toHaveBeenCalled();
+    expect(saveSettings).not.toHaveBeenCalled();
+    expect(claimMock).not.toHaveBeenCalled();
+    expect(uploadMock).not.toHaveBeenCalled();
+  });
+
+  it("validates every selected map-only column before publication writes", async () => {
+    await expect(publishDashboard({ context, params: {
+      dashboardId: dashboard.id, visibility: "public", publishSettings: {
+        settings: { version: 1, slices: { [dataset.id]: { mode: "custom", columns: ["lat", "lon", "notes", "missing"], rowFilters: [] } } }, expectedUpdatedAt: undefined,
+      },
+    } })).rejects.toMatchObject({ blockers: [{ kind: "missing_columns", datasetId: dataset.id, columnNames: ["missing"] }] });
     expect(saveSettings).not.toHaveBeenCalled();
     expect(claimMock).not.toHaveBeenCalled();
     expect(uploadMock).not.toHaveBeenCalled();
@@ -178,6 +207,7 @@ describe("captured map publication inputs", () => {
             datasetId: dataset.id,
             datasetName: dataset.name,
             columnNames: ["lat", "lon", "notes"],
+            availableColumns: ["lat", "lon", "notes"],
           },
         ],
       },
@@ -201,7 +231,7 @@ describe("captured map publication inputs", () => {
     expect(getDatasetsMock).toHaveBeenCalledTimes(1);
     expect(getAttributesMock).toHaveBeenCalledTimes(1);
     expect(getVirtualDatasetsMock).toHaveBeenCalledTimes(1);
-    expect(getMappingsMock).toHaveBeenCalledTimes(1);
+    expect(getMappingsMock).not.toHaveBeenCalled();
     expect(getSaltMock).toHaveBeenCalledExactlyOnceWith({ mapId: savedMap.id });
     expect(saveSettings).toHaveBeenCalledExactlyOnceWith({
       dashboardId: dashboard.id,
@@ -241,9 +271,10 @@ describe("captured map publication inputs", () => {
           workspaceId: uuid<Workspace.Id>(),
         });
       } else if (condition === "unavailable mappings") {
-        getMappingsMock.mockRejectedValueOnce(
-          new Error("Mappings unavailable"),
-        );
+        getMappingsMock.mockRejectedValueOnce(new Error("Mappings unavailable"));
+        const concept = createConceptPublicationFixture(fixture);
+        getAttributesMock.mockResolvedValue(concept.conceptAttributes);
+        getMapMock.mockResolvedValue({ ...savedMap, config: { ...savedMap.config, layers: [concept.layer] } });
       } else if (condition === "invalid filter") {
         getMapMock.mockResolvedValue({
           ...savedMap,

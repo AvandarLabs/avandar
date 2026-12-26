@@ -21,6 +21,7 @@ import { notifyError } from "@/utils/notifications/notify";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   PublishDatasetPlan,
+  PublishDerivedDataset,
   PublishMap,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
@@ -255,6 +256,7 @@ export async function preparePublishSnapshot(
     dashboard: Dashboard.T;
     settings: PublishSettings.T;
     maps: readonly PublishMap[];
+    derivedDatasets?: readonly PublishDerivedDataset[];
   }>,
 ): Promise<PreparedPublishSnapshot> {
   const { dashboard, settings, maps } = options;
@@ -275,6 +277,7 @@ export async function preparePublishSnapshot(
     datasets,
     datasetIds,
     columns,
+    derivedDatasets: options.derivedDatasets,
   });
   const convertedDatasetIds = await _getConvertedDatasetIds({
     datasetIds,

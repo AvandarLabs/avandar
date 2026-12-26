@@ -1,6 +1,6 @@
 import { assertIsDefined } from "@avandar/utils";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import {
   prepareMapSnapshots,
   uploadMapSnapshots,
@@ -128,12 +128,13 @@ async function _prepareDashboardSnapshots(
 }> {
   const { dashboard, settings, visibility } = options;
   const mapInputs = PublishSettings.hasLimits(settings)
-    ? await loadPublishMapInputs({ dashboard, visibility })
+    ? await loadPublishDatasetInputs({ dashboard, visibility })
     : undefined;
   const prepared = await preparePublishSnapshot({
     dashboard,
     settings,
     maps: mapInputs?.maps ?? [],
+    derivedDatasets: mapInputs?.derivedDatasets ?? [],
   });
   // Compiled before the claim, so a map that cannot be published stops the
   // whole publish with nothing staged and nothing to abort.

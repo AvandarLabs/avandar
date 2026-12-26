@@ -60,6 +60,7 @@ describe("map publication reads", () => {
         datasetId: contributor.dataset.id,
         datasetName: "Eligibility",
         columnNames: "unknown",
+        availableColumns: ["flag", "group_id", "label"],
       });
       expect(
         getPublicationBlockers({
@@ -192,6 +193,7 @@ describe("map publication reads", () => {
         datasetId: dataset.id,
         datasetName: dataset.name,
         columnNames: ["lat", "lon", "availability"],
+        availableColumns: ["lat", "lon", "availability"],
       },
     ]);
     expect(

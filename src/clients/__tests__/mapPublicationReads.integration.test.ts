@@ -14,6 +14,7 @@ import {
   getDatasetColumnsMock,
   getConceptAttributesMock,
   getMappingsMock,
+  getVirtualDatasetsMock,
   runQueryMock,
   fixture,
   dashboard,
@@ -36,11 +37,27 @@ describe("map publication reads", () => {
             datasetId: dataset.id,
             datasetName: "Clinics",
             columnNames: ["lat", "lon", "notes"],
+            availableColumns: ["lat", "lon", "notes"],
           },
         ],
       },
     ]);
     expect(getMapByIdMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares workspace metadata across distinct public maps", async () => {
+    const secondMap = { ...map, id: uuid<typeof map.id>() };
+    getMapByIdMock.mockImplementation(async ({ id }) => id === map.id ? map : secondMap);
+    await loadPublishMaps({ dashboard: { ...dashboard, config: { content: [
+      { type: "Map", props: { id: "map-a", mapId: map.id } },
+      { type: "Map", props: { id: "map-b", mapId: secondMap.id } },
+    ] } }, visibility: "public" });
+    expect(getMapByIdMock).toHaveBeenCalledTimes(2);
+    expect(getDatasetsMock).toHaveBeenCalledTimes(1);
+    expect(getDatasetColumnsMock).toHaveBeenCalledTimes(1);
+    expect(getConceptAttributesMock).toHaveBeenCalledTimes(1);
+    expect(getVirtualDatasetsMock).toHaveBeenCalledTimes(1);
+    expect(getMappingsMock).not.toHaveBeenCalled();
   });
 
   it("uses current column names for both the plan and snapshot queries", async () => {
@@ -67,6 +84,7 @@ describe("map publication reads", () => {
         datasetId: dataset.id,
         datasetName: "Clinics",
         columnNames: ["latitude", "lon", "notes"],
+        availableColumns: ["latitude", "lon", "notes"],
       },
     ]);
     const sql = getSentSql(runQueryMock).join("\n");
@@ -101,6 +119,7 @@ describe("map publication reads", () => {
         datasetId: dataset.id,
         datasetName: "Clinics",
         columnNames: "unknown",
+        availableColumns: ["lat", "lon", "notes"],
       },
     ]);
     expect(getSentSql(runQueryMock).join("\n")).toContain('"notes"');
@@ -189,7 +208,7 @@ describe("map publication reads", () => {
   });
 
   it("stops planning when workspace metadata cannot be read", async () => {
-    getMappingsMock.mockRejectedValue(new Error("Metadata unavailable"));
+    getDatasetsMock.mockRejectedValue(new Error("Metadata unavailable"));
     await expect(
       loadPublishMaps({ dashboard, visibility: "public" }),
     ).rejects.toMatchObject({

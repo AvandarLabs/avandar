@@ -334,11 +334,14 @@ vi.mock(
   "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads",
   () => {
     return {
-      loadPublishMapInputs: async (
+      loadPublishDatasetInputs: async (
         options: Parameters<typeof loadPublishMapsMock>[0],
       ) => {
         return {
           maps: await loadPublishMapsMock(options),
+          derivedDatasets: [],
+          datasets: [],
+          datasetColumns: [],
           inputsByMapId: new Map(),
         };
       },
