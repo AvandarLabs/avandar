@@ -185,6 +185,14 @@ export const CLUSTER_INPUTS = {
       return { id: `day-${index}`, label };
     }),
   },
+  /** Dates without a space, beside an unknown name of several words. */
+  isoDates: {
+    ...SPREAD,
+    timeBins: SPREAD.timeBins.map((bin, index) => {
+      return { ...bin, label: `2025-12-2${index + 4}` };
+    }),
+    copy: { ...SPREAD.copy, unknown: "Symptom onset not yet known" },
+  },
   /** The bracket would run through two pins that it does not hold. */
   nearEdge: {
     ...defaultInput,

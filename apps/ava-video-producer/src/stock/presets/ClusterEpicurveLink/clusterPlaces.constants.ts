@@ -59,6 +59,8 @@ export const UNKNOWN_NAME = {
   bottom: 468,
   /** The lines they may take. */
   maxLines: 8,
+  /** The widths that are tried for them beside the name of the last day. */
+  widths: [82, 76, 70, 64, 58],
 } as const;
 /** The strips between the map and the chart that a line may go along. */
 export const GUTTERS = [300, 296, 304] as const;

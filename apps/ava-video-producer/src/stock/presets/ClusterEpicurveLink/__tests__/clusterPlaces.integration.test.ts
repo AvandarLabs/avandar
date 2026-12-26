@@ -58,7 +58,7 @@ test("columns keep the order of the days, 54 apart or more, and unknown 12 on", 
     const input = CLUSTER_INPUTS[name];
     const markup = draw({ frame: 150, input });
     const days = getWordsFromMarkup(markup).filter(({ top, left }) => {
-      return top > 336 && top < 366 && left > 292 && left < 735;
+      return top > 336 && top < 420 && left > 292 && left < 735;
     });
     const middles = days
       .map((word) => {
@@ -109,6 +109,7 @@ const LINE_INPUTS = [
   "spread",
   "onePlace",
   "weekdays",
+  "isoDates",
 ] as const;
 
 test("no line passes over a word, a block or another pin", () => {

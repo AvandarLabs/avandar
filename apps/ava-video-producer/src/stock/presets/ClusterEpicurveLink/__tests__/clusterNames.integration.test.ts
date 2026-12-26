@@ -14,39 +14,10 @@ import {
   getUnits,
   getWords,
 } from "./clusterStage";
+import { getNameLines } from "./getNameLines";
 import type { Input } from "../ClusterEpicurveLink.schema";
 
 const { draw } = clusterStage;
-
-/** The lines of a text, whose letters may each be painted on their own. */
-function _getLines(spans: string): string[] {
-  const letters = [
-    ...spans.matchAll(/<tspan[^>]* (d?y="[^"]*")[^>]*>([^<]*)<\/tspan>/g),
-  ];
-  return letters
-    .reduce<Array<{ y: string; line: string }>>((lines, [, y, letter]) => {
-      const last = lines[lines.length - 1];
-      return last && last.y === y && y.startsWith("y")
-        ? [...lines.slice(0, -1), { y, line: last.line + letter }]
-        : [...lines, { y, line: letter }];
-    }, [])
-    .map(({ line }) => {
-      return line.trim();
-    });
-}
-
-/** The lines of all names of a frame. */
-function _getNameLines(
-  shot: Readonly<{ input: Input; themeName: string }>,
-): string[] {
-  return [
-    ...draw({ ...shot, frame: 150 }).matchAll(
-      /<text[^>]*>(<tspan.*?)<\/text>/g,
-    ),
-  ].flatMap(([, spans]) => {
-    return _getLines(spans);
-  });
-}
 
 test("day names keep words that fit their column whole", () => {
   const { spread } = CLUSTER_INPUTS;
@@ -58,14 +29,14 @@ test("day names keep words that fit their column whole", () => {
     }),
   };
   BUILT_IN_THEMES.forEach((themeName) => {
-    const lines = _getNameLines({ input: spread, themeName });
+    const lines = getNameLines({ input: spread, themeName });
     ["March", "2025"].forEach((word) => {
       const numWhole = lines.filter((line) => {
         return line.split(" ").includes(word);
       }).length;
       assert.ok(numWhole >= 6, `${themeName} ${word} ${numWhole}`);
     });
-    const names = _getNameLines({ input, themeName });
+    const names = getNameLines({ input, themeName });
     days.forEach((day) => {
       assert.ok(names.includes(day), `${themeName} ${day}`);
     });
@@ -111,7 +82,7 @@ test("no name of a weekday is ever split, however many days there are", () => {
   BUILT_IN_THEMES.forEach((themeName) => {
     const split = WEEKS.flatMap((week) => {
       const input = _getWeekInput(week);
-      const lines = _getNameLines({ input, themeName });
+      const lines = getNameLines({ input, themeName });
       return input.timeBins.flatMap(({ label }) => {
         return lines.includes(label) ? [] : [`${week.numDays} days: ${label}`];
       });
@@ -185,7 +156,7 @@ test("names of two words keep apart from each other and from the map", () => {
         copy: { ...spread.copy, unknown: "Symptom onset not yet known" },
       };
       const where = `${themeName} ${names[0]}`;
-      const lines = _getNameLines({ input, themeName }).flatMap((line) => {
+      const lines = getNameLines({ input, themeName }).flatMap((line) => {
         return line.split(" ");
       });
       names
@@ -212,7 +183,7 @@ test("letters move closer before a word is split", () => {
     (themeName) => {
       WEEKS.forEach((week) => {
         const input = _getWeekInput(week);
-        const lines = _getNameLines({ input, themeName });
+        const lines = getNameLines({ input, themeName });
         input.timeBins.forEach(({ label }) => {
           const where = `${themeName} ${week.numDays} from ${WEEK[week.first]}`;
           assert.ok(lines.includes(label), `${where} ${label}`);

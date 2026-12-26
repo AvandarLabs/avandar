@@ -105,6 +105,7 @@ const MIXED_INPUTS: readonly string[] = [
   "emptyDay",
   "widest",
   "weekdays",
+  "isoDates",
   "tight",
 ];
 

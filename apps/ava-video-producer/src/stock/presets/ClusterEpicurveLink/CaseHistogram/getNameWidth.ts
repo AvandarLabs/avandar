@@ -1,6 +1,7 @@
 import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
+import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 
 /** How much wider than the column a name is tried, the widest first. */
@@ -14,46 +15,58 @@ type GetNameWidthOptions = {
   maxLines: number;
 };
 
-/**
- * The width to break a name at so that its painted lines stay in a column.
- * Letters are painted narrower than a line is broken for, so a word such as
- * "Monday" can stay whole in a column that would break it. A letter that is
- * wider than the column gets the least width that holds it.
- */
-export function getNameWidth({
-  role,
-  fontSize,
-  text,
-  width,
-  maxLines,
-}: Readonly<GetNameWidthOptions>): number {
+function _getLayout({
+  role: { letterSpacing: _letterSpacing, ...unspaced },
+  ...label
+}: Readonly<GetNameWidthOptions>): StockTextLayout | undefined {
   // `ColumnName` moves letters closer before it refuses a name, so whether a
   // column holds one is measured without the theme's letter spacing.
-  const { letterSpacing = 0, ...unspaced } = role;
-  const measure = (tried: number) => {
-    return getRoomyLabelLayout({
-      ...{ fontSize, text, maxLines },
-      role: unspaced,
-      width: tried,
-    });
-  };
-  const widths = WIDENINGS.map((share) => {
+  return getRoomyLabelLayout({ ...label, role: unspaced });
+}
+
+function _getWidenedWidths(width: number): number[] {
+  return WIDENINGS.map((share) => {
     return share * width;
   });
+}
+
+/**
+ * The width to break a name at so that its painted lines stay in a column, or
+ * undefined if there is none. Letters are painted narrower than a line is
+ * broken for, so a word such as "Monday" can stay whole in a column that would
+ * break it.
+ */
+export function getNameWidthInColumn(
+  options: Readonly<GetNameWidthOptions>,
+): number | undefined {
+  const { role, width } = options;
+  const { letterSpacing = 0 } = role;
   // Letters that are set apart are broken at the very width of the column.
   const painted =
     letterSpacing > 0
       ? undefined
-      : widths.find((tried) => {
-          const layout = measure(tried);
+      : _getWidenedWidths(width).find((tried) => {
+          const layout = _getLayout({ ...options, width: tried });
           return (
             layout !== undefined && getPaintedWidthFromLayout(layout) <= width
           );
         });
-  const holding = measure(width)
-    ? width
-    : [...widths].reverse().find((tried) => {
-        return measure(tried) !== undefined;
-      });
-  return painted ?? holding ?? width;
+  return painted ?? (_getLayout(options) ? width : undefined);
+}
+
+/**
+ * The width to break a name at in its column, or a little more if the column
+ * does not hold the name, as with a letter that is wider than it.
+ */
+export function getNameWidth(options: Readonly<GetNameWidthOptions>): number {
+  const { width } = options;
+  return (
+    getNameWidthInColumn(options) ??
+    _getWidenedWidths(width)
+      .reverse()
+      .find((tried) => {
+        return _getLayout({ ...options, width: tried }) !== undefined;
+      }) ??
+    width
+  );
 }
