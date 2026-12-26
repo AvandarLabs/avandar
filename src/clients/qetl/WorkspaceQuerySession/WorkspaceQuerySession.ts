@@ -18,7 +18,10 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
-import type { ConceptSpineRestriction } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type {
+  ConceptRelationAssertion,
+  ConceptSpineRestriction,
+} from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type {
   NeededColumnsByDatasetId,
@@ -41,6 +44,7 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+          assertConceptRelations?: ConceptRelationAssertion;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<QueryResult.T<RowObject>>;
@@ -52,6 +56,7 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+          assertConceptRelations?: ConceptRelationAssertion;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<Blob>;
@@ -190,6 +195,7 @@ type RunQueryOptions = {
   signal?: AbortSignal;
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+  assertConceptRelations?: ConceptRelationAssertion;
   onRelationFetched?: RelationFetchedListener;
 };
 
@@ -206,6 +212,7 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
         signal,
         neededColumnsByDatasetId,
         conceptSpineRestrictions,
+        assertConceptRelations,
         onRelationFetched,
       }: Readonly<RunQueryOptions>): Promise<
         QueryResult.T<RowObject> | Blob
@@ -225,6 +232,7 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
             signal,
             neededColumnsByDatasetId,
             conceptSpineRestrictions,
+            ...(assertConceptRelations ? { assertConceptRelations } : {}),
             onRelationFetched,
           });
         }
@@ -235,6 +243,7 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
           signal,
           neededColumnsByDatasetId,
           conceptSpineRestrictions,
+          ...(assertConceptRelations ? { assertConceptRelations } : {}),
           onRelationFetched,
         });
       },

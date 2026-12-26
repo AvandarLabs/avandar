@@ -46,3 +46,12 @@ export type ConceptRelationPlan = {
   spineRows: ConceptSpineRow[];
   attributeColumns: ConceptAttributeColumn[];
 };
+
+/**
+ * Checks the resolved concept plans before a query can load or read them,
+ * for example against a publication's permitted dataset contributions.
+ * A rejected assertion stops the query.
+ */
+export type ConceptRelationAssertion = (
+  plans: readonly ConceptRelationPlan[],
+) => void | Promise<void>;

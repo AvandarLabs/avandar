@@ -135,7 +135,9 @@ async function _prepareDashboardForPublish(
   const mapSnapshots = await prepareMapSnapshots({
     dashboard,
     visibility: options.params.visibility,
-    ...(mapInputs ? { inputsByMapId: mapInputs.inputsByMapId } : {}),
+    ...(mapInputs
+      ? { inputsByMapId: mapInputs.inputsByMapId, publishSettings: settings }
+      : {}),
   });
   if (options.params.publishSettings) {
     const { expectedUpdatedAt, onSaved } = options.params.publishSettings;

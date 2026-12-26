@@ -16,6 +16,7 @@ import type {
   SpatialFilterCompileOptions,
 } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
+import type { ConceptRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 
 /** Everything a layer query reads besides the layer itself. */
 export type MapLayerQueryContext = {
@@ -38,6 +39,8 @@ export type MapLayerQueryContext = {
    * published displaced points cannot be reversed. Never publish it.
    */
   jitterSalt: string;
+  /** Publication checks on the exact concept plans used by every query. */
+  assertConceptRelations?: ConceptRelationAssertion;
 };
 
 type RunMapLayerQueryOptions = Readonly<{
@@ -70,6 +73,7 @@ function _createMetadataResolver(
 type LayerCompileOptions = SpatialFilterCompileOptions & {
   workspaceId: Workspace.Id;
   signal: AbortSignal | undefined;
+  assertConceptRelations?: ConceptRelationAssertion;
 };
 
 /** The flat options both the spatial and the lat/lng compilers read. */
@@ -86,6 +90,9 @@ function _createCompileOptions(
     stack: context.stack,
     resolveMetadata: _createMetadataResolver(context),
     signal,
+    ...(context.assertConceptRelations
+      ? { assertConceptRelations: context.assertConceptRelations }
+      : {}),
   };
 }
 
@@ -103,6 +110,9 @@ async function _runSpatialLayer(
     rawSql: plan.rawSql,
     workspaceId: compileOptions.workspaceId,
     signal: compileOptions.signal,
+    ...(compileOptions.assertConceptRelations
+      ? { assertConceptRelations: compileOptions.assertConceptRelations }
+      : {}),
   });
   const parsed = parseMapLayerSpatialResult({
     queryResult,

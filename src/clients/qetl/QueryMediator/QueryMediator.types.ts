@@ -20,6 +20,7 @@ import type {
 } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type {
+  ConceptRelationAssertion,
   ConceptRelationPlan,
   ConceptSpineRestriction,
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
@@ -229,6 +230,8 @@ export type RunQetlQueryOptions = {
    * data to the concept planner, never into the SQL.
    */
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+  /** Checks this query's resolved plans and those of its nested queries. */
+  assertConceptRelations?: ConceptRelationAssertion;
   /** Reports each dataset as its relation is in hand. */
   onRelationFetched?: RelationFetchedListener;
 };

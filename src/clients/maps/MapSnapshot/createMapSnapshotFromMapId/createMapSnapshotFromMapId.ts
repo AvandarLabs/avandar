@@ -17,6 +17,7 @@ import type {
   MapQueryInputs,
 } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
+import type { ConceptRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 
 /** True when a visible layer's query uses DuckDB Spatial functions. */
 function _layerNeedsSpatial({
@@ -108,6 +109,7 @@ export async function createMapSnapshotFromMapId(
     mapId: AvaMap.Id;
     workspaceId: Workspace.Id;
     loadedMap?: LoadedMapQueryInputs;
+    assertConceptRelations?: ConceptRelationAssertion;
   }>,
 ): Promise<MapSnapshot> {
   const avaMap = options.loadedMap?.avaMap ?? (await getMapForPublish(options));
@@ -123,7 +125,12 @@ export async function createMapSnapshotFromMapId(
     mapId: avaMap.id,
     mapName: avaMap.name,
     mapConfig: inputs.config,
-    queryContext: _createQueryContext({ avaMap, inputs, jitterSalt }),
+    queryContext: {
+      ..._createQueryContext({ avaMap, inputs, jitterSalt }),
+      ...(options.assertConceptRelations
+        ? { assertConceptRelations: options.assertConceptRelations }
+        : {}),
+    },
     placesDatasetIds: inputs.placesDatasetIds,
   });
 }

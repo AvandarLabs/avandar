@@ -197,7 +197,12 @@ describe("map publication reads", () => {
 
   it("stops planning when workspace metadata cannot be read", async () => {
     getMappingsMock.mockRejectedValue(new Error("Metadata unavailable"));
-    await expect(loadPublishMaps({ dashboard, visibility: "public" })).rejects.toThrow("Metadata unavailable");
+    await expect(loadPublishMaps({ dashboard, visibility: "public" })).rejects.toMatchObject({
+      name: "MapPublishInputError",
+      mapId: map.id,
+      mapName: map.name,
+      cause: { message: "Metadata unavailable" },
+    });
   });
 
   it.each(["join", "nested", "subqueryJoin"] as const)(

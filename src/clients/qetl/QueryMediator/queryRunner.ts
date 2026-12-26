@@ -108,6 +108,9 @@ async function _getConceptRelationPlans(
   const conceptSpineRestrictions =
     options.queryOptions.conceptSpineRestrictions ?? [];
   if (planConceptRelations === undefined) {
+    if (options.queryOptions.assertConceptRelations) {
+      throw new Error("This query session cannot validate concept relations.");
+    }
     if (conceptSpineRestrictions.length > 0) {
       throw new Error(
         "This query session cannot plan concepts, so it cannot restrict a " +
@@ -156,6 +159,7 @@ async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
     options.queryOptions.rawSql,
   );
   const conceptRelations = await _getConceptRelationPlans(options);
+  await options.queryOptions.assertConceptRelations?.(conceptRelations);
   const queryDependencies = _getExpandedQueryDependencies({
     datasetIds: namedDatasetIds,
     conceptRelations,
@@ -190,8 +194,23 @@ async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
 export function createQetlQueryRunner(
   runnerOptions: Readonly<QetlRunnerOptions>,
 ): QetlRunQuery {
-  const runQuery = (queryOptions: Readonly<RunQetlQueryOptions>) => {
-    return _runQuery({ runnerOptions, queryOptions, runQuery });
+  const runQuery = (
+    queryOptions: Readonly<RunQetlQueryOptions>,
+  ): Promise<Blob | QueryResult.T<UnknownRow>> => {
+    // The assertion belongs to this execution, including nested acquisitions.
+    const runNestedQuery = (nestedOptions: Readonly<RunQetlQueryOptions>) => {
+      return runQuery({
+        ...nestedOptions,
+        ...(queryOptions.assertConceptRelations
+          ? { assertConceptRelations: queryOptions.assertConceptRelations }
+          : {}),
+      });
+    };
+    return _runQuery({
+      runnerOptions,
+      queryOptions,
+      runQuery: runNestedQuery as QetlRunQuery,
+    });
   };
   return runQuery as QetlRunQuery;
 }
