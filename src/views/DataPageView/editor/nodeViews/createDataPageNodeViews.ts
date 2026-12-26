@@ -1,6 +1,6 @@
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { createGadgetNodeView } from "@/views/DataPageView/editor/nodeViews/createGadgetNodeView";
-import { LockedBlockView } from "@/views/DataPageView/editor/nodeViews/LockedBlockView";
+import { LockedBlockNodeView } from "@/views/DataPageView/editor/nodeViews/LockedBlockNodeView";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext";
 import type { NodeViewRenderer } from "@tiptap/core";
 
@@ -13,6 +13,6 @@ export function createDataPageNodeViews(
 ): Record<string, NodeViewRenderer> {
   return {
     gadget: createGadgetNodeView(context),
-    lockedBlock: ReactNodeViewRenderer(LockedBlockView),
+    lockedBlock: ReactNodeViewRenderer(LockedBlockNodeView),
   };
 }
