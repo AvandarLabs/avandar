@@ -3,6 +3,8 @@ import {
   createDataPageNodeAttributes,
   createFieldCheck,
 } from "@/views/DataPageView/document/createDataPageNodeAttributes";
+import { isGadgetReadable } from "@/views/DataPageView/gadgets/isGadgetReadable";
+import type { Json } from "$/types/database.types";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { DataPageBlockAdapter } from "@/views/DataPageView/document/DataPageBlockAdapter.types";
 
@@ -42,7 +44,16 @@ const GadgetNode = Node.create({
     });
   },
   parseHTML: () => {
-    return [{ tag: "div[data-page-gadget]" }];
+    return [{ tag: "div[data-page-gadget]", getAttrs: (element) => {
+      try {
+        const kind: unknown = JSON.parse(element.getAttribute("data-page-kind") ?? "null");
+        const settings: Json = JSON.parse(element.getAttribute("data-page-settings") ?? "null");
+        if (typeof kind !== "string" || !canStore("kind")(kind) || !canStore("settings")(settings)) return false;
+        return isGadgetReadable({ type: "gadget", id: "gadget", kind, settings }) ? null : false;
+      } catch {
+        return false;
+      }
+    } }];
   },
   renderHTML: ({ HTMLAttributes }) => {
     return ["div", mergeAttributes(HTMLAttributes, { "data-page-gadget": "" })];

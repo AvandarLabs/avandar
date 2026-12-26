@@ -1,5 +1,6 @@
 import { mergeAttributes, wrappingInputRule } from "@tiptap/core";
 import { StarterKit } from "@tiptap/starter-kit";
+import { canSinkListItemWithinDepth } from "@/views/DataPageView/editor/limitListDepth/limitListDepth";
 import { liftListItemsOneLevel } from "@/views/DataPageView/editor/leaveLists/leaveLists";
 import type { AnyExtension, Node } from "@tiptap/core";
 
@@ -8,7 +9,7 @@ const TEXT_BLOCK_GROUPS = "pageBlock cellBlock";
 const LIST_GROUPS = `${TEXT_BLOCK_GROUPS} list`;
 
 /** How a numbered list starts when someone types `3. `. One is the usual. */
-const NUMBERED_LINE_PATTERN = /^(\d+)\.\s$/;
+const NUMBERED_LINE_PATTERN = /^(\d{1,9})\.\s$/;
 
 const HEADING_LEVELS = [1, 2, 3, 4] as const;
 
@@ -48,7 +49,7 @@ function _limitOrderedList(orderedList: Node): Node {
           default: null,
           parseHTML: (element: HTMLElement) => {
             const start = Number(element.getAttribute("start") ?? 1);
-            return Number.isInteger(start) && start !== 1 ? start : null;
+            return Number.isSafeInteger(start) && start !== 1 ? start : null;
           },
         },
       };
@@ -88,6 +89,7 @@ function _limitToPageFormat(extension: AnyExtension): AnyExtension {
         addKeyboardShortcuts() {
           return {
             ...this.parent?.(),
+            Tab: () => !canSinkListItemWithinDepth(this.editor.state) || this.editor.commands.sinkListItem(this.name),
             "Shift-Tab": () => this.editor.commands.liftListItem(this.name) || this.editor.commands.command(({ tr }) => liftListItemsOneLevel(tr)),
           };
         },

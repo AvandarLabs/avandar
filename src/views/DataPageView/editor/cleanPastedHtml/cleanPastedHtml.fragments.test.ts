@@ -347,11 +347,11 @@ describe("cleanPastedHtml fragments and editors", () => {
   it("keeps the blocks and fields of content copied from a data page", () => {
     expect(
       _paste(
-        `<p data-tile-id="p" data-page-align="&quot;center&quot;" data-pm-slice="0 0 []">Cases</p><div data-page-gadget="" data-page-kind="&quot;chart&quot;" data-page-settings="{}"></div>`,
+        `<p data-tile-id="p" data-page-align="&quot;center&quot;" data-pm-slice="0 0 []">Cases</p><div data-page-gadget="" data-page-kind="&quot;sample&quot;" data-page-settings="{}"></div>`,
       ),
     ).toEqual([
       { type: "paragraph", align: "center", content: [_text("Cases")] },
-      { type: "gadget", kind: "chart", settings: {} },
+      { type: "gadget", kind: "sample", settings: {} },
     ]);
   });
 

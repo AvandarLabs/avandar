@@ -5,6 +5,7 @@ import { Mapping } from "@tiptap/pm/transform";
 import { uuid } from "$/lib/uuid";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { splitDataPageBlock } from "@/views/DataPageView/editor/splitDataPageBlock";
+import { limitListDepth } from "@/views/DataPageView/editor/limitListDepth/limitListDepth";
 import { toggleDataPageList } from "@/views/DataPageView/editor/toggleDataPageList/toggleDataPageList";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
@@ -155,6 +156,7 @@ function _repair(options: {
   );
   const { tr } = newState;
   _dropUsedHints({ tr, oldDoc: oldState.doc, mapping });
+  limitListDepth(tr);
   const preserved = new Set<number>();
   _getNodesWithIds(oldState.doc).forEach(({ node, position }) => {
     const mapped = mapping.mapResult(position, 1);
