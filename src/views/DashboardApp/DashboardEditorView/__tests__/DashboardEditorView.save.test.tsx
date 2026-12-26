@@ -6,8 +6,9 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@/test-utils";
+import { act, fireEvent, screen, waitFor } from "@/test-utils";
 import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
 import { EditorRevisionProbe } from "./EditorRevisionProbe";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -70,6 +71,7 @@ vi.mock(
         return createElement("div", {
           "data-testid": "dashboard-share-button",
           "data-has-unsaved-changes": String(hasUnsavedChanges),
+          "data-dashboard-id": dashboard.id,
           "data-config": JSON.stringify(dashboard.config),
         });
       },
@@ -130,7 +132,12 @@ const { saveDashboard } = vi.hoisted<{
 }>(() => {
   return { saveDashboard: vi.fn() };
 });
+const saveControl = vi.hoisted(() => ({ deferred: false, retained: false, completions: [] as Array<() => void> }));
+
 beforeEach(() => {
+  saveControl.deferred = false;
+  saveControl.retained = false;
+  saveControl.completions = [];
   saveDashboard.mockClear();
   getById.mockReset();
 });
@@ -148,19 +155,27 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
           },
         ) => void;
       }): [(...args: unknown[]) => void, boolean] => {
+        const latestConfig = useRef(config);
+        latestConfig.current = config;
         const saveFn = (...args: unknown[]) => {
           saveDashboard(...args);
           const variables = args[0] as {
             id: Dashboard.Id;
             data: { name: string; config: Dashboard.T["config"] };
           };
-          config.onSuccess?.(
+          const complete = () => (saveControl.retained ? config : latestConfig.current).onSuccess?.(
             {
               ...DashboardEditorTestFixtures._makeDashboard(),
+              id: variables.id,
               ...variables.data,
             },
             variables,
           );
+          if (saveControl.deferred) {
+            saveControl.completions.push(complete);
+          } else {
+            complete();
+          }
         };
         return [saveFn, false];
       },
@@ -263,4 +278,32 @@ describe("DashboardEditorView save route", () => {
     expect(screen.queryByTestId("route-error")).not.toBeInTheDocument();
     expect(getById).toHaveBeenCalledOnce();
   });
+});
+
+it.each([false, true])("keeps the open dashboard when another dashboard save completes (retained callback: %s)", async (retained) => {
+  saveControl.retained = retained;
+  saveControl.deferred = true;
+  const dashboardA = _makeDashboard();
+  const dashboardB = { ..._makeDashboard(), id: "22222222-2222-4222-8222-222222222222" as Dashboard.Id, name: "Dashboard B" };
+  const view = renderWithProviders(<><EditorRevisionProbe /><DashboardEditorView dashboard={dashboardA} workspaceSlug="test" /></>);
+  fireEvent.click(screen.getByTestId("puck-add-component"));
+  fireEvent.click(screen.getByRole("button", { name: /save/i }));
+  await waitFor(() => expect(saveControl.completions).toHaveLength(1));
+  view.rerender(<><EditorRevisionProbe /><DashboardEditorView dashboard={dashboardB} workspaceSlug="test" /></>);
+  const revision = screen.getByTestId("editor-revision").textContent;
+  fireEvent.click(screen.getByTestId("puck-add-component"));
+  expect(screen.getByTestId("puck-content-count")).toHaveTextContent("1");
+  expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "true");
+  act(() => { saveControl.completions[0]?.(); });
+  expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-dashboard-id", dashboardB.id);
+  expect(savedConfig().content).toHaveLength(0);
+  expect(screen.getByTestId("puck-content-count")).toHaveTextContent("1");
+  expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "true");
+  expect(screen.getByTestId("editor-revision")).toHaveTextContent(revision ?? "");
+  fireEvent.click(screen.getByRole("button", { name: /save/i }));
+  await waitFor(() => expect(saveControl.completions).toHaveLength(2));
+  act(() => { saveControl.completions[1]?.(); });
+  expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "false");
+  expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-dashboard-id", dashboardB.id);
+  expect(savedConfig().content).toHaveLength(1);
 });

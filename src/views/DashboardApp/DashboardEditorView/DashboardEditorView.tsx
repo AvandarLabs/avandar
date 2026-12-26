@@ -103,12 +103,20 @@ function useDashboardSaveMutation({
   appliedSaveSequenceRef,
   onDashboardSaved,
 }: UseDashboardSaveMutationOptions): DashboardUpdateMutationResult {
+  const activeDashboardIdRef = useRef(dashboard.id);
+  activeDashboardIdRef.current = dashboard.id;
   return DashboardClient.useUpdate({
     queriesToInvalidate: [
       DashboardClient.QueryKeys.getAll(),
       DashboardClient.QueryKeys.getById({ id: dashboard.id }),
     ],
     onSuccess: (updatedDashboard, variables) => {
+      if (
+        variables.id !== activeDashboardIdRef.current ||
+        updatedDashboard.id !== activeDashboardIdRef.current
+      ) {
+        return;
+      }
       const pending = pendingSavesRef.current.get(variables);
       if (
         pending === undefined ||
