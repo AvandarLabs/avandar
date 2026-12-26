@@ -6,7 +6,7 @@ import {
 import type { WaterBalance } from "./getWaterBalance";
 
 /** The color of each destination, on the scene and in every key. */
-export type WaterColors = Readonly<Record<WaterDestination, string>>;
+export type WaterColors = Record<WaterDestination, string>;
 
 /**
  * The color each destination has in the theme's palette. Without an excess the

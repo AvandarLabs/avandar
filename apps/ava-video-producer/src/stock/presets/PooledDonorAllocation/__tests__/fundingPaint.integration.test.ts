@@ -24,7 +24,7 @@ import {
   type FundingFrame,
 } from "./fundingStage";
 
-type Colors = Readonly<Record<string, unknown>>;
+type Colors = Record<string, unknown>;
 
 /** The contrast from which WCAG 2 calls a text or a shape clear. */
 const CLEAR = { text: 4.5, shape: 3 };
@@ -34,7 +34,7 @@ const HIDDEN = "#ffffff00";
 const [GROUND, SURFACE] = ["#0b1219", "#101e28"];
 
 const THEMES: ReadonlyArray<
-  Readonly<{ name: string; color: Colors; behind: readonly string[] }>
+  Readonly<{ name: string; color: Readonly<Colors>; behind: readonly string[] }>
 > = [
   { name: "Classic", color: {}, behind: [GROUND] },
   {
@@ -162,7 +162,7 @@ function _getFace({
   })[0];
 }
 
-type Painted = Readonly<{ color: Colors; behind: readonly string[] }>;
+type Painted = { color: Colors; behind: readonly string[] };
 
 /** The least contrast of a color with the grounds it may be painted on. */
 function _getLeastContrast({
@@ -181,7 +181,7 @@ function _getFaintNumbers({
   frame,
   color,
   behind,
-}: Painted & Readonly<{ frame: number }>): string[] {
+}: Readonly<Painted & Readonly<{ frame: number }>>): string[] {
   const { texts, ink } = _drawFrame({ frame, color });
   const numbers = texts.filter(({ label }) => {
     return /^(?:\d+|[A-C])$/.test(label);
@@ -235,7 +235,7 @@ function _getFaintHolders({
   frame,
   color,
   behind,
-}: Painted & Readonly<{ frame: number }>): string[] {
+}: Readonly<Painted & Readonly<{ frame: number }>>): string[] {
   const { ink } = _drawFrame({ frame, color });
   const faint = HOLDERS.flatMap((name) => {
     const lines = getInkByData({ ink, name }).filter((part) => {

@@ -86,7 +86,7 @@ function _assertRoomForLargest(input: Input): void {
 
 /** Fails where the figure or a key stands on a line, a point or an edge. */
 function _assertFreePage(
-  shot: Shot<Input> & Readonly<{ input: Input; where: string }>,
+  shot: Readonly<Shot<Input> & Readonly<{ input: Input; where: string }>>,
 ): void {
   const { input, where } = shot;
   const from = getPagePoint(input.figure);

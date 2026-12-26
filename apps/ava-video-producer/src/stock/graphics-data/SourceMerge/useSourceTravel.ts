@@ -11,7 +11,7 @@ import { useMergeLayout } from "./useMergeLayout";
 import type { Point } from "../../graphics-common/graphicCommon.types";
 
 /** One source's route into the hub and how far it has come this frame. */
-export type SourceTravelGeometry = Readonly<{
+export type SourceTravelGeometry = {
   from: Point;
   port: Point;
   contact: number;
@@ -20,7 +20,7 @@ export type SourceTravelGeometry = Readonly<{
   samples: readonly Point[];
   /** The front's tip, which the traveling dot sits on. */
   tip: Point;
-}>;
+};
 
 /** Length of the route already painted on the frame travel launches. */
 const LAUNCH_LENGTH = 8;
@@ -33,17 +33,17 @@ const LAUNCH_LENGTH = 8;
  */
 export function useSourceTravel({
   index,
-  count,
+  numSources,
   frame,
 }: Readonly<{
   index: number;
-  count: number;
+  numSources: number;
   frame: number;
 }>): SourceTravelGeometry {
   const edge = GraphicThemeHooks.useGraphicProps({ name: "Edge", props: {} });
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { sourceEdge, hubReach } = useMergeLayout();
-  const centerY = MERGE.y + (index - (count - 1) / 2) * SOURCE_STEP;
+  const centerY = MERGE.y + (index - (numSources - 1) / 2) * SOURCE_STEP;
   const from = { x: sourceEdge, y: centerY };
   const distance = Math.hypot(from.x - MERGE.x, from.y - MERGE.y);
   const port = {

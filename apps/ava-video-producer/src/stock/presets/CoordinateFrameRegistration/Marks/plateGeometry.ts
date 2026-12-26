@@ -42,7 +42,11 @@ export type Candidate = {
 };
 
 /** How far a point is from a box, or 0 inside it. */
-function _getGap({ x, y, box }: Point & Readonly<{ box: Box }>): number {
+function _getGap({
+  x,
+  y,
+  box,
+}: Readonly<Point & Readonly<{ box: Box }>>): number {
   return Math.hypot(
     Math.max(0, box.left - x, x - box.right),
     Math.max(0, box.top - y, y - box.bottom),

@@ -27,12 +27,13 @@ import {
 import type { Input } from "../CatchmentUnionGaps.schema";
 
 const { getTheme, paintThemes } = catchmentStage;
-type Shot = Readonly<{ input: Input; frame: number; themeName?: string }>;
 const NAMES = Object.keys(CATCHMENT_INPUTS) as Array<
   keyof typeof CATCHMENT_INPUTS
 >;
 
-function draw(shot: Shot): string {
+function draw(
+  shot: Readonly<{ input: Input; frame: number; themeName?: string }>,
+): string {
   return getMarkupWithoutMask(catchmentStage.draw(shot));
 }
 

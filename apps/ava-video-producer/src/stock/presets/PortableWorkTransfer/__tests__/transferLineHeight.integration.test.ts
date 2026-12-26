@@ -1,6 +1,7 @@
 /** A theme's line height is kept wherever a label has room for it. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -290,9 +291,7 @@ const MOST_UNUSED = 3.5;
           });
         });
         return Object.keys(FIXED).map((label) => {
-          const text = texts.find((drawn) => {
-            return drawn.label === label;
-          });
+          const text = texts.find(propEq("label", label));
           return text && _getLineHeight(text);
         });
       });
@@ -318,13 +317,9 @@ test("a name keeps its lines apart alike over a lowercase and an uppercase ID", 
       input,
       themeName: "inter-studio-line-height-3.5",
     });
-    const heights = texts
-      .filter((text) => {
-        return text.label === label;
-      })
-      .map((text) => {
-        return _getLineHeight(text)?.toFixed(6);
-      });
+    const heights = texts.filter(propEq("label", label)).map((text) => {
+      return _getLineHeight(text)?.toFixed(6);
+    });
     assert.equal(heights.length, 4);
     assert.equal(heights[0], heights[1], `f${frame}: originals`);
     assert.equal(heights[2], heights[3], `f${frame}: copies`);

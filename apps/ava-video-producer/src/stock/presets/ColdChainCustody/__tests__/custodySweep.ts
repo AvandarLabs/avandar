@@ -17,17 +17,11 @@ import type { Input } from "../ColdChainCustody.schema";
 /** The last frame of the last arrival, whatever the theme. */
 const LATEST_ARRIVAL = 115;
 
-type SweepOptions = Readonly<{
-  themeName: string;
-  inputName: InputName;
-  step: number;
-}>;
-
 /** One frame of a sweep. */
-type SweptFrame = Readonly<{ frame: number; drawn: CustodyFrame }>;
+type SweptFrame = { frame: number; drawn: CustodyFrame };
 
 /** Every frame of one input from just before the first leg to the hold. */
-type Sweep = Readonly<{ input: Input; name: string; frames: SweptFrame[] }>;
+type Sweep = { input: Input; name: string; frames: SweptFrame[] };
 
 /** The facts of one container at one stop, or undefined without any. */
 export function getFacts({
@@ -49,7 +43,15 @@ export function getFacts({
 }
 
 /** Draws every frame in which something on the route changes. */
-export function readSweep({ themeName, inputName, step }: SweepOptions): Sweep {
+export function readSweep({
+  themeName,
+  inputName,
+  step,
+}: Readonly<{
+  themeName: string;
+  inputName: InputName;
+  step: number;
+}>): Sweep {
   const input = withoutGlobe(INPUTS[inputName]);
   return {
     input,
@@ -61,7 +63,7 @@ export function readSweep({ themeName, inputName, step }: SweepOptions): Sweep {
 }
 
 /** Containers only move on, and never past the last stop. */
-function _assertContainersMoveOn({ name, frames }: Sweep): void {
+function _assertContainersMoveOn({ name, frames }: Readonly<Sweep>): void {
   frames.forEach(({ frame, drawn }, index) => {
     const previous = frames[Math.max(0, index - 1)].drawn.containers;
     drawn.containers.forEach(({ x }, crate) => {
@@ -73,7 +75,7 @@ function _assertContainersMoveOn({ name, frames }: Sweep): void {
 }
 
 /** Checks every arrival against its facts, frame by frame. */
-export function assertFactsFollowArrivals(sweep: Sweep): void {
+export function assertFactsFollowArrivals(sweep: Readonly<Sweep>): void {
   const { input, name, frames } = sweep;
   _assertContainersMoveOn(sweep);
   input.crates.forEach((_, crate) => {
@@ -100,7 +102,7 @@ export function assertFactsFollowArrivals(sweep: Sweep): void {
 }
 
 /** Every container rests on the way, and sets out on its cue. */
-function _assertContainersRest({ input, name, frames }: Sweep): void {
+function _assertContainersRest({ input, name, frames }: Readonly<Sweep>): void {
   input.crates.forEach((_, crate) => {
     const still = frames.filter(({ drawn }) => {
       return Math.abs(drawn.containers[crate].x - PORTS[1]) < 1e-9;

@@ -29,7 +29,7 @@ export function CustodyReceipt({
         <g data-ledger="custody" opacity={opacity}>
           <LastStopBracket place={layout.bracket} />
           <CustodyCount
-            count={crates.length}
+            numCrates={crates.length}
             slotId="totals.total"
             x={total.markX}
             y={{ baseline: total.label.y }}
@@ -44,7 +44,7 @@ export function CustodyReceipt({
       <g data-physical-receipt={crates.length} opacity={opacity}>
         {showLedger ? (
           <CustodyCount
-            count={crates.length}
+            numCrates={crates.length}
             slotId="totals.arrival"
             x={arrival.markX}
             y={{ baseline: arrival.label.y }}

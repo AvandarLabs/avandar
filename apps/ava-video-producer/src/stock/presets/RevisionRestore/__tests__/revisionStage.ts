@@ -74,18 +74,18 @@ export const INPUTS: Readonly<Record<string, Input>> = Object.fromEntries(
   }),
 );
 
-type StageOptions = Readonly<{
+type StageOptions = {
   frame: number;
   inputName?: string;
   themeName?: string;
-}>;
+};
 
 /** One frame's element for a named input and theme. */
 export function makeRevisionElement({
   frame,
   inputName = "default",
   themeName = "classic",
-}: StageOptions): ReactElement {
+}: Readonly<StageOptions>): ReactElement {
   return createElement(VideoThemeProvider, {
     source: getThemeSource({ themeName, presetId: PRESET_ID }),
     element: "none",
@@ -99,14 +99,14 @@ export function makeRevisionElement({
 }
 
 /** One frame's SVG markup, drawn on its own. */
-export function drawRevision(options: StageOptions): string {
+export function drawRevision(options: Readonly<StageOptions>): string {
   return renderToStaticMarkup(
     createElement("svg", {}, makeRevisionElement(options)),
   );
 }
 
 /** One frame read back as painted shapes and texts. */
-export function getRevisionInk(options: StageOptions): FrameInk {
+export function getRevisionInk(options: Readonly<StageOptions>): FrameInk {
   return getInkFromMarkup(drawRevision(options));
 }
 

@@ -30,7 +30,7 @@ const RING_EXTREMES = [
       video: {
         semantic: {
           motion: {
-            drawOn: { easing: easing as [number, number, number, number] },
+            drawOn: { easing },
           },
         },
       },
@@ -131,7 +131,7 @@ const TITLE_THEMES: ReadonlyArray<{
 ];
 
 /** Where one line of title over one of subtitle ends, as the CSS sets them. */
-function _getTitleBottom({ theme }: StudyScene): number {
+function _getTitleBottom({ theme }: Readonly<StudyScene>): number {
   const variables: Record<string, string> =
     makeVideoCssVariablesFromTheme(theme);
   const read = (name: string) => {

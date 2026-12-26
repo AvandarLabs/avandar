@@ -15,17 +15,15 @@ import { getTraversalScheduleFromRoute } from "../getTraversalScheduleFromRoute"
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 
-type RenderOptions = Readonly<{
-  input: NodeTraversalInput;
-  frame: number;
-  patches?: VideoThemePatch[];
-}>;
-
 function _renderTraversal({
   input,
   frame,
   patches = [],
-}: RenderOptions): string {
+}: Readonly<{
+  input: NodeTraversalInput;
+  frame: number;
+  patches?: VideoThemePatch[];
+}>): string {
   if (patches.length === 0) {
     return renderToStaticMarkup(
       createElement(StockGraphic, { preset: "node-traversal", frame, input }),
@@ -177,12 +175,12 @@ function _getMarkerPositions(
   return positions;
 }
 
-type HopObservation = Readonly<{
+type HopObservation = {
   firstMove: number;
   dock: number;
   largestStep: number;
   distance: number;
-}>;
+};
 
 function _getLargestStep(
   options: Readonly<{
@@ -284,7 +282,7 @@ test("the reversed dense walk keeps eight frames of travel per hop at slow stagg
   const reversed: NodeTraversalInput = {
     nodes: nodeTraversalDenseInput.nodes,
     edges: nodeTraversalDenseInput.edges.map(([from, to]) => {
-      return [to, from] as [number, number];
+      return [to, from];
     }),
     route: [6, 5, 4, 3, 2, 1, 0],
     showRouteLabel: true,

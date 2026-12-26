@@ -132,14 +132,14 @@ function _getSource({
   board,
   zone,
   index,
-  count,
+  numZoneParts,
 }: Readonly<{
   board: MaterialBoard;
   zone: MaterialZoneName;
   index: number;
-  count: number;
+  numZoneParts: number;
 }>): Point {
-  const numUpper = Math.max(0, count - board.numColumns);
+  const numUpper = Math.max(0, numZoneParts - board.numColumns);
   return index < numUpper
     ? _getPlace({ board, zone, column: index, row: 1 })
     : _getPlace({ board, zone, column: index - numUpper, row: 0 });
@@ -159,7 +159,9 @@ export function getMaterialPlaces({
         board,
         zone: isReturned ? "returned" : "replacement",
         index: isReturned ? index : index - input.parts.length,
-        count: isReturned ? input.parts.length : input.replacementInputs.length,
+        numZoneParts: isReturned
+          ? input.parts.length
+          : input.replacementInputs.length,
       }),
       target: _getPlace({
         board,

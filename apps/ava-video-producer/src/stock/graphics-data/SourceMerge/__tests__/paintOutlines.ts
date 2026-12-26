@@ -1,19 +1,19 @@
 /** One point of a drawing, in canvas units. */
-export type PaintPoint = Readonly<{ x: number; y: number }>;
+export type PaintPoint = { x: number; y: number };
 
 /** One run of a shape's edge, flattened to straight pieces. */
-export type PaintOutline = Readonly<{
+export type PaintOutline = {
   points: readonly PaintPoint[];
   isClosed: boolean;
-}>;
+};
 
 /** The parts of a drawn shape that decide where its stroke lands. */
-type StrokedLine = Readonly<{
+type StrokedLine = {
   outlines: readonly PaintOutline[];
   strokeWidth: number;
   hasRoundCap: boolean;
   hasRoundJoin: boolean;
-}>;
+};
 
 /** Straight pieces per curve or circle. */
 const CURVE_PIECES = 24;
@@ -21,9 +21,9 @@ const CIRCLE_PIECES = 72;
 /** SVG cuts a corner off flat once its miter is this much longer. */
 const MITER_LIMIT = 4;
 
-type PointPair = Readonly<{ from: PaintPoint; to: PaintPoint }>;
+type PointPair = { from: PaintPoint; to: PaintPoint };
 
-function _getOffset({ from, to }: PointPair): PaintPoint {
+function _getOffset({ from, to }: Readonly<PointPair>): PaintPoint {
   return { x: to.x - from.x, y: to.y - from.y };
 }
 
@@ -35,7 +35,7 @@ function _getHeadway({
   return relative.x * direction.x + relative.y * direction.y;
 }
 
-function _getDirection(pair: PointPair): PaintPoint {
+function _getDirection(pair: Readonly<PointPair>): PaintPoint {
   const { x, y } = _getOffset(pair);
   const length = Math.hypot(x, y) || 1;
   return { x: x / length, y: y / length };
@@ -245,7 +245,7 @@ export function isOnStroke({
   point,
 }: Readonly<{ line: StrokedLine; point: PaintPoint }>): boolean {
   const half = strokeWidth / 2;
-  const isNear = (center: PaintPoint): boolean => {
+  const isNear = (center: Readonly<PaintPoint>): boolean => {
     return Math.hypot(point.x - center.x, point.y - center.y) <= half;
   };
   return outlines.some(({ points, isClosed }) => {

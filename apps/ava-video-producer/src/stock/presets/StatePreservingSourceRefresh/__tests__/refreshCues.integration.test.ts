@@ -10,28 +10,37 @@ import { REFRESH_INPUTS, refreshStage } from "./refreshStage";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 
 const { draw, makeElement, timingThemes } = refreshStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
-function _draw({ input = REFRESH_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = REFRESH_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
 /** The values of a data attribute, in the order they are painted. */
-function _getMarked({ name, ...shot }: Shot & { name: string }): string[] {
+function _getMarked({
+  name,
+  ...shot
+}: Readonly<Shot & { name: string }>): string[] {
   const pattern = new RegExp(`${name}="([^"]*)"`, "g");
   return [..._draw(shot).matchAll(pattern)].map(([, value]) => {
     return value;
   });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
 /** The painted box of everything with a data attribute at a value. */
-function _getBox({ mark, ...shot }: Shot & { mark: [string, string] }) {
+function _getBox({
+  mark,
+  ...shot
+}: Readonly<Shot & { mark: [string, string] }>) {
   const box = getUnion(
     getPaintedInkFromMarkup(_draw(shot)).filter(({ data }) => {
       return data[mark[0]] === mark[1];
@@ -79,7 +88,7 @@ test("what will change is marked between the rail and the case from f68", () => 
 });
 
 test("nothing is applied before f139 and all of it is on that frame", () => {
-  const getState = (shot: Shot) => {
+  const getState = (shot: Readonly<Shot>) => {
     return {
       labels: _getMarked({ name: "data-label", ...shot }),
       missing: _getMarked({ name: "data-missing", ...shot }),
@@ -133,7 +142,7 @@ test("the new name takes the very place of the old one", () => {
 });
 
 test("the people's side is the same on every frame of every theme", () => {
-  const getPaint = (shot: Shot) => {
+  const getPaint = (shot: Readonly<Shot>) => {
     const isRight = ({ left }: { left: number }) => {
       return left > 590;
     };
@@ -194,7 +203,7 @@ test("the order of the source rows changes nothing", () => {
 });
 
 test("without its count the refresh only loses the count and its marks", () => {
-  const getRest = (shot: Shot): string => {
+  const getRest = (shot: Readonly<Shot>): string => {
     const markup = _draw(shot).replace(
       /<g data-(?:counted|write-count)="[^"]*">.*?<\/g>/g,
       "",

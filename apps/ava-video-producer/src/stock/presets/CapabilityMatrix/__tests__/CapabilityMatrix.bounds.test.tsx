@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getCutPaint,
   getLetters,
@@ -65,9 +66,7 @@ test("every mark stays in its cell, clear of its note", () => {
 
 test("the lines of the table follow the theme's lines", () => {
   const getWidths = (name: string) => {
-    const extreme = THEME_ROWS.find((row) => {
-      return row.name === name;
-    })!;
+    const extreme = THEME_ROWS.find(propEq("name", name))!;
     const drawing = readMatrix({ frame: 150, extreme });
     return new Set(
       drawing.all("line").map((line) => {

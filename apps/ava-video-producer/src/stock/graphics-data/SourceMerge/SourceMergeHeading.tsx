@@ -15,7 +15,7 @@ type Props = SourceMergeHeadingData;
  */
 export function SourceMergeHeading(options: Readonly<Props>): ReactNode {
   const { input, frame, accent, tokens } = options;
-  const count = input.sources.length;
+  const numSources = input.sources.length;
   const colors = input.sources.map(({ color }, index) => {
     return index === 1
       ? accent
@@ -37,7 +37,7 @@ export function SourceMergeHeading(options: Readonly<Props>): ReactNode {
         return (
           <SourceRow
             key={index}
-            {...{ source, index, count, frame }}
+            {...{ source, index, numSources, frame }}
             color={colors[index]}
           />
         );
@@ -46,7 +46,7 @@ export function SourceMergeHeading(options: Readonly<Props>): ReactNode {
         return (
           <SourceTravel
             key={index}
-            {...{ index, count, frame, color }}
+            {...{ index, numSources, frame, color }}
             showPackets={input.showPackets}
           />
         );

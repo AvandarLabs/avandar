@@ -57,7 +57,10 @@ function _getCenter({ left, right }: { left: number; right: number }): number {
 }
 
 /** How strongly the marks of a name are painted, or 0 if they are not. */
-function _getOpacity({ name, ...shot }: Shot & { name: string }): number {
+function _getOpacity({
+  name,
+  ...shot
+}: Readonly<Shot & { name: string }>): number {
   const markup = drawBoundary(shot);
   const tag = markup.match(new RegExp(`<g[^>]*${name}[^>]*>`))?.[0];
   return tag ? Number(tag.match(/opacity="([^"]+)"/)?.[1] ?? 1) : 0;

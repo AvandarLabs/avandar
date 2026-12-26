@@ -60,7 +60,7 @@ export function getShopperPose({
   layout,
   frame,
   motion,
-}: PoseOptions): PersonPose {
+}: Readonly<PoseOptions>): PersonPose {
   const station = { x: layout.shopper.atStation, y: 0 };
   const shelf = { x: layout.shopper.atShelf, y: 0 };
   const { x } = getPointOnTrack({

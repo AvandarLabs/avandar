@@ -5,10 +5,10 @@ import { useMergeHub } from "./useMergeHub";
 import { useMergeLines } from "./useMergeLines";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ accent: string }>;
+type Props = { accent: string };
 
 /** The hub's disc and merge glyph, without its label or confirmation ring. */
-export function MergeHubShape({ accent }: Props): ReactNode {
+export function MergeHubShape({ accent }: Readonly<Props>): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SourceMerge",
     props: {},

@@ -9,8 +9,6 @@ import { getRepresentativePose } from "./getRepresentativePose";
 import type { CoordinationPlan } from "../coordinationPlan/coordinationPlan.types";
 import type { CoordinationPose, PlanState } from "./coordinationPose.types";
 
-type Options = Readonly<{ plan: CoordinationPlan; frame: number }>;
-
 /** Finds what the plan says on a frame. */
 function _getState(frame: number): PlanState {
   if (frame >= CUE.contact) {
@@ -26,7 +24,7 @@ function _getState(frame: number): PlanState {
 export function useCoordinationPose({
   plan,
   frame,
-}: Options): CoordinationPose {
+}: Readonly<{ plan: CoordinationPlan; frame: number }>): CoordinationPose {
   const { travel, reveal, depart } = GraphicThemeHooks.useGraphicMotion();
   const easing = getLandingEasingFromCurve(travel.easing);
   const getProgress = (from: number, to: number): number => {

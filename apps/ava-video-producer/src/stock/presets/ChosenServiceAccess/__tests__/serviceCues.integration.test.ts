@@ -15,12 +15,15 @@ import {
 import type { Input } from "../ChosenServiceAccess.schema";
 import type { ServiceInk } from "./servicePaint/getServiceInkFromMarkup";
 
-type Drawing = Readonly<{ input: Input; frame: number; themeName?: string }>;
+type Drawing = { input: Input; frame: number; themeName?: string };
 
 const CHOICE = 30;
 
 /** An entrance's shapes seen from its own middle, with how they are painted. */
-function _getEntrance({ id, ...drawing }: Drawing & { id: string }): string[] {
+function _getEntrance({
+  id,
+  ...drawing
+}: Readonly<Drawing & { id: string }>): string[] {
   const ink = getMarked({
     ink: getInk(drawing),
     mark: "data-entrance",
@@ -210,7 +213,9 @@ SHAPE_THEMES.forEach((themeName) => {
 });
 
 /** The participant's pointing arm, from the shoulder to the hand. */
-function _getPointingArm(drawing: Drawing): Array<{ x: number; y: number }> {
+function _getPointingArm(
+  drawing: Readonly<Drawing>,
+): Array<{ x: number; y: number }> {
   const [arm] = getMarked({
     ink: getInk(drawing),
     mark: "data-participant-arm",

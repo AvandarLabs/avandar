@@ -14,10 +14,13 @@ import {
 import type { Input } from "../BoundedLocationDisplacement.schema";
 
 const { draw, makeElement, timingThemes } = displacementStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 type Tag = Record<string, string>;
 
-function _draw({ input = DISPLACEMENT_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = DISPLACEMENT_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
@@ -31,7 +34,10 @@ function _getTagsFromMarkup({
   });
 }
 
-function _listTags({ name, ...shot }: Shot & { name: string }): Tag[] {
+function _listTags({
+  name,
+  ...shot
+}: Readonly<Shot & { name: string }>): Tag[] {
   return _getTagsFromMarkup({ markup: _draw(shot), name });
 }
 
@@ -45,14 +51,14 @@ function _getFrames({
   });
 }
 
-function _listLabels(shot: Shot): string[] {
+function _listLabels(shot: Readonly<Shot>): string[] {
   return listWordOpacities(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
 /** Everything the display side draws, up to the end of its group. */
-function _getDisplayMarkup(shot: Shot): string {
+function _getDisplayMarkup(shot: Readonly<Shot>): string {
   const markup = _draw(shot);
   const start = markup.indexOf("<g data-display-map");
   assert.ok(start >= 0);

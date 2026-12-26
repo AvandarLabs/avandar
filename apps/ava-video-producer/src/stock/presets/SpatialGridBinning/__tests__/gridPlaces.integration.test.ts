@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { cloneElement, createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
@@ -82,9 +83,7 @@ test("every number of a token is whole inside it", () => {
         const number = words.find((word) => {
           return isInside({ left: x, right: x, top: y, bottom: y }, word);
         });
-        const index = input.points.findIndex((point) => {
-          return point.id === id;
-        });
+        const index = input.points.findIndex(propEq("id", id));
         assert.equal(number?.label, String(index + 1), where);
         const reach = Math.hypot(
           Math.max(x - number!.left, number!.right - x),

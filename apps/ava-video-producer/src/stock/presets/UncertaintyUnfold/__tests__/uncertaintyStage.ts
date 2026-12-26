@@ -127,18 +127,18 @@ export const INPUTS: Readonly<Record<string, Input>> = Object.fromEntries(
   }),
 );
 
-type StageOptions = Readonly<{
+type StageOptions = {
   frame: number;
   inputName?: string;
   themeName?: string;
-}>;
+};
 
 /** One frame's element for a named input and theme. */
 export function makeUncertaintyElement({
   frame,
   inputName = "default",
   themeName = "classic",
-}: StageOptions): ReactElement {
+}: Readonly<StageOptions>): ReactElement {
   return createElement(VideoThemeProvider, {
     source: getUncertaintyThemeSource(themeName),
     element: "none",
@@ -152,7 +152,7 @@ export function makeUncertaintyElement({
 }
 
 /** One frame's SVG markup, drawn on its own. */
-export function drawUncertainty(options: StageOptions): string {
+export function drawUncertainty(options: Readonly<StageOptions>): string {
   return renderToStaticMarkup(
     createElement("svg", {}, makeUncertaintyElement(options)),
   );
@@ -165,7 +165,7 @@ export function getUncertaintyInk({
   frame,
   inputName = "default",
   themeName = "classic",
-}: StageOptions): FrameInk {
+}: Readonly<StageOptions>): FrameInk {
   const options = { frame, inputName, themeName };
   const key = JSON.stringify(options);
   const ink = INKS.get(key) ?? getInkFromMarkup(drawUncertainty(options));

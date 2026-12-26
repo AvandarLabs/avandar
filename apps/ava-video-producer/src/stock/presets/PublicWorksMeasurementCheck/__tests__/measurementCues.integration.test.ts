@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -14,12 +15,12 @@ import type { Input } from "../PublicWorksMeasurementCheck.schema";
 
 const { drawShot, getMarkedBox, getMarkedInk, timingThemes } = measurementStage;
 
-function _getWords(shot: Shot<Input>) {
+function _getWords(shot: Readonly<Shot<Input>>) {
   return getWordsFromMarkup(drawShot(shot));
 }
 
 /** The middle and the ends of a marked part, across. */
-function _getSpan(shot: Shot<Input> & Readonly<{ name: string }>) {
+function _getSpan(shot: Readonly<Shot<Input> & Readonly<{ name: string }>>) {
   const box = getMarkedBox(shot);
   return (
     box && {
@@ -31,7 +32,7 @@ function _getSpan(shot: Shot<Input> & Readonly<{ name: string }>) {
 }
 
 /** The numbers that stand by the two ends. */
-function _getEndNumbers(shot: Shot<Input>): string[] {
+function _getEndNumbers(shot: Readonly<Shot<Input>>): string[] {
   return _getWords(shot)
     .filter(({ top, bottom }) => {
       return top > 296 && bottom < 326;
@@ -132,9 +133,7 @@ test("the name of whoever pulls goes with them, and the other name stays", () =>
   const { observers } = MEASUREMENT_INPUTS.default;
   const [holder, puller] = observers.map(({ label }) => {
     return (frame: number) => {
-      const word = _getWords({ frame }).find((candidate) => {
-        return candidate.label === label;
-      })!;
+      const word = _getWords({ frame }).find(propEq("label", label))!;
       return (word.left + word.right) / 2;
     };
   });

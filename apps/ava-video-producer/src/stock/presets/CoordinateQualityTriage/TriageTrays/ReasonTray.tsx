@@ -17,7 +17,7 @@ type Props = {
   place: number;
   words: LabelRoom;
   type: RoomyType;
-  count: number;
+  numOutcomeRows: number;
   numRows: number;
 };
 
@@ -32,7 +32,7 @@ export function ReasonTray({
   place,
   words,
   type,
-  count,
+  numOutcomeRows,
   numRows,
 }: Readonly<Props>): ReactNode {
   const { color, corner } = GraphicThemeHooks.useGraphicTokens();
@@ -52,7 +52,7 @@ export function ReasonTray({
         strokeWidth={Math.min(useCappedStroke("hairline"), HEAVIEST)}
       />
       <OutcomeTally
-        {...{ count, numRows }}
+        {...{ numOutcomeRows, numRows }}
         outcome={reason}
         at={{
           x: x + TRAY.tally,

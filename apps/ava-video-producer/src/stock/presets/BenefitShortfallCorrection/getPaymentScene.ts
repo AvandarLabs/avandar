@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
@@ -185,12 +186,8 @@ function _getTotals({
       return total + getUnits(payment);
     }, 0);
   };
-  const stated = sum((payment) => {
-    return payment.statedUnits;
-  });
-  const received = sum((payment) => {
-    return payment.receivedUnits;
-  });
+  const stated = sum(prop("statedUnits"));
+  const received = sum(prop("receivedUnits"));
   const unresolved = rows
     .flatMap(({ units }) => {
       return units;

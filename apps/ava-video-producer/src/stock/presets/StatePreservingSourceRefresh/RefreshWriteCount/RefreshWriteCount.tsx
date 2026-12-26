@@ -31,8 +31,8 @@ export function RefreshWriteCount({
   const writes = plan.filter(({ kind }) => {
     return kind !== "same";
   }).length;
-  const count = isApplied ? writes : 0;
-  const text = String(count);
+  const numShownWrites = isApplied ? writes : 0;
+  const text = String(numShownWrites);
   const { fontSize, drop } = useRoomyType({
     step: "md",
     rooms: [{ ...NUMBER, text, bottom: NUMBER_BOTTOM }],
@@ -55,7 +55,7 @@ export function RefreshWriteCount({
     slot: { ...slot, envelopeTexts: ["0", String(writes)] },
   });
   return (
-    <g data-write-count={count}>
+    <g data-write-count={numShownWrites}>
       <RefreshPencil {...PENCIL} />
       <PaintedFitText fitted={fitted} />
       {isApplied ? <RefreshCountTerms {...{ input, plan }} /> : null}

@@ -3,7 +3,7 @@ import { makeSource } from "../../TiltedWindowScene/__tests__/windowFilm.fixture
 import { THEME_ROWS } from "../../TiltedWindowScene/__tests__/windowThemeRows.fixtures";
 import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
 
-type Row = Readonly<{ name: string; source: VideoThemeSource }>;
+type Row = { name: string; source: VideoThemeSource };
 
 const ANTICIPATING = [0.25, -1, 0.75, 2];
 const CARD_TITLE_PATCHES = [
@@ -19,7 +19,7 @@ const CARD_TITLE_PATCHES = [
  * The rows every film scene is held to, and rows for what only a graph reads:
  * the words of its cards, its lines, and the curves of its packets and marks.
  */
-export const GRAPH_THEME_ROWS: readonly Row[] = [
+export const GRAPH_THEME_ROWS: ReadonlyArray<Readonly<Row>> = [
   ...THEME_ROWS,
   ...CARD_TITLE_PATCHES.map((cardTitle) => {
     return {

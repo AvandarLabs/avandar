@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -143,9 +144,7 @@ test("the refused share and the start line step back", () => {
     const markup = drawAquifer({ frame: 130, themeName });
     const contrasts = getWordContrastsFromMarkup({ markup, ground });
     const read = (label: string) => {
-      return contrasts.find((word) => {
-        return word.label === label;
-      })!.contrast;
+      return contrasts.find(propEq("label", label))!.contrast;
     };
     assert.ok(read("50") <= read("150"), `${themeName} refused share`);
     if (themeName === "classic") {

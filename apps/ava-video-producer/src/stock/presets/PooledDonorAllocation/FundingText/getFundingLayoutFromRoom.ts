@@ -14,14 +14,14 @@ import type { FundingLabelRoom } from "./fundingLabel.types";
 /** How far the tallest letters reach over their baseline, by type size. */
 const LETTER_RISE = 0.785;
 
-type Options = Readonly<{
+type Options = {
   room: FundingLabelRoom;
   fontSize: FitTextSize;
   /** The theme's type style for words. */
   role: ResolvedTypeStyle;
   /** The graphic a failure names. */
   item: string;
-}>;
+};
 
 /** Some words where they are to be painted. */
 export type FundingLabelLayout = {
@@ -36,7 +36,7 @@ function _getSlotFromTop({
   fontSize,
   role,
   item,
-}: Options): WrappedTextSlot {
+}: Readonly<Options>): WrappedTextSlot {
   const { text, x, anchor, width, maxLines, top, bottom } = room;
   const { slotId, fieldPath } = room;
   const asked = getRoomyLabelSlot({
@@ -54,7 +54,9 @@ function _getSlotFromTop({
  * follow the theme's letter spacing and line height as far as the room
  * allows, and start at its top or end at its bottom.
  */
-export function getFundingLayoutFromRoom(options: Options): FundingLabelLayout {
+export function getFundingLayoutFromRoom(
+  options: Readonly<Options>,
+): FundingLabelLayout {
   const { room } = options;
   const slot = _getSlotFromTop(options);
   const measured = getTextFitInsideOwnBounds(slot);

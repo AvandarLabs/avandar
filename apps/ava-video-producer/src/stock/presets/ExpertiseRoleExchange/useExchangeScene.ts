@@ -37,12 +37,12 @@ export type ExchangeScene = {
   isPassing: boolean;
 };
 
-type Reading = Readonly<{
+type Reading = {
   frame: number;
   schedule: ExchangeSchedule;
   /** How far a move has come, from 0 to 1. */
   read: (span: Span) => number;
-}>;
+};
 
 function _mix({
   t,
@@ -142,7 +142,10 @@ function _getTopicState({
   frame,
   schedule: { putAway, release },
   read,
-}: Reading): Pick<ExchangeScene, "topicIndex" | "topicExit" | "toolExit"> & {
+}: Readonly<Reading>): Pick<
+  ExchangeScene,
+  "topicIndex" | "topicExit" | "toolExit"
+> & {
   hasTool: boolean;
 } {
   const [firstCue, secondCue] = TOPIC_CUES;

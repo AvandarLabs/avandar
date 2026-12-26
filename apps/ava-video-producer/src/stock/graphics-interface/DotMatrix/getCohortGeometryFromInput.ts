@@ -8,19 +8,19 @@ const COLUMN_SPACING = 30;
 const ROW_SPACING = 48;
 
 /** One example of the cohort. */
-export type CohortDot = Readonly<{
+export type CohortDot = {
   x: number;
   y: number;
   /** Frame a selected dot fills on. Unselected dots never fill. */
   fillsAt: number | undefined;
-}>;
+};
 
 /** The cohort of an input on its grid, with the frames its dots fill on. */
-export type Cohort = Readonly<{
+export type Cohort = {
   selectedTotal: number;
   cohortTotal: number;
   dots: readonly CohortDot[];
-}>;
+};
 
 function _getTotal(groups: DotMatrixInput["groups"]): number {
   return groups.reduce((total, group) => {

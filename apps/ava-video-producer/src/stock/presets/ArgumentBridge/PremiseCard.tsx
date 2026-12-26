@@ -29,7 +29,7 @@ type Props = {
   accent: string;
   premise: Input["premises"][number];
   index: number;
-  count: number;
+  numPremises: number;
   layout: ArgumentLayout;
   hasPost: boolean;
 };
@@ -91,12 +91,13 @@ function useArrivalOpacity({
 /** The card of one reason. All cards are equal and fill the deck. */
 function useCard({
   index,
-  count,
+  numPremises,
   layout,
-}: Readonly<Pick<Props, "index" | "count" | "layout">>): Card {
+}: Readonly<Pick<Props, "index" | "numPremises" | "layout">>): Card {
   const { corner } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const width = (DECK.right - DECK.left - DECK.gap * (count - 1)) / count;
+  const width =
+    (DECK.right - DECK.left - DECK.gap * (numPremises - 1)) / numPremises;
   return {
     x: DECK.left + index * (width + DECK.gap),
     y: layout.cardTop,
@@ -113,12 +114,12 @@ export function PremiseCard({
   accent,
   premise,
   index,
-  count,
+  numPremises,
   layout,
   hasPost,
 }: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
-  const card = useCard({ index, count, layout });
+  const card = useCard({ index, numPremises, layout });
   const box = useBorderedBox(card);
   const center = card.x + card.width / 2;
   const { fitted, height, ascent } = useReason({

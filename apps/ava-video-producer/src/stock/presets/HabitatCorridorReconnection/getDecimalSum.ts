@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getDigitsFromAmount } from "./getDigitsFromAmount";
 
 /**
@@ -8,12 +9,7 @@ import { getDigitsFromAmount } from "./getDigitsFromAmount";
  */
 export function getDecimalSum(amounts: readonly number[]): number {
   const parts = amounts.map(getDigitsFromAmount);
-  const numDecimals = Math.max(
-    0,
-    ...parts.map((part) => {
-      return part.numDecimals;
-    }),
-  );
+  const numDecimals = Math.max(0, ...parts.map(prop("numDecimals")));
   const sum = parts.reduce((total, part) => {
     const shift = BigInt(numDecimals - part.numDecimals);
     return total + BigInt(part.digits) * 10n ** shift;

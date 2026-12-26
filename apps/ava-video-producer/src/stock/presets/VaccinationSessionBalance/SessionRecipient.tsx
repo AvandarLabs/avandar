@@ -46,7 +46,7 @@ function _getPocketPath({
     usedPanel.terminalY + unit.height / 2 + wallClearance + strokeWidth / 2;
   const floorY = smoothFloorY + give;
   const firstUnitX = pocket.x + unitInset;
-  const lastUnitX = firstUnitX + widthPerUnit * (pocket.k - 1);
+  const lastUnitX = firstUnitX + widthPerUnit * (pocket.numUnits - 1);
   const top = smoothFloorY - POCKET_WALL_HEIGHT;
   return `M${firstUnitX - POCKET_REACH} ${top} V${floorY} H${lastUnitX + POCKET_REACH} V${top}`;
 }

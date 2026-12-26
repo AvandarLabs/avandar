@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { StageTheme } from "../../../scenes/StageTheme/StageTheme";
 import { getTextLayoutFromText } from "../../../textMetrics/getTextLayoutFromText";
 import { TEXT_METRICS_LIMITS } from "../../../textMetrics/textMetrics.constants";
@@ -20,14 +20,14 @@ type CopyOptions = {
   width: number;
 };
 /** One row of words and how far its letters reach from its baseline. */
-export type StageRow = Readonly<{
+export type StageRow = {
   text: string;
   width: number;
   above: number;
   below: number;
-}>;
+};
 /** Words broken into rows, and the type to draw them in. */
-export type StageCopy = Readonly<{
+export type StageCopy = {
   rows: readonly StageRow[];
   fontSize: number;
   lineHeight: number;
@@ -38,7 +38,7 @@ export type StageCopy = Readonly<{
   /** How thick the upright strokes of the letters are. */
   upright: number;
   style: CSSProperties;
-}>;
+};
 
 /**
  * The faces without a metric record, each with a recorded face that sets the
@@ -67,9 +67,7 @@ function _getMeasuredStyle({
 }: Readonly<Pick<CopyOptions, "role" | "fontSize">>): TextStyle {
   const fontId = MEASURED_FONTS[role.fontId] ?? role.fontId;
   const [fontWeight] = CuratedFontInstances.all
-    .filter((instance) => {
-      return instance.fontId === fontId;
-    })
+    .filter(propEq("fontId", fontId))
     .map(({ font }) => {
       return font.weight;
     })

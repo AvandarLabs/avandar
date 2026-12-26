@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   BUILT_IN_THEME_IDS,
   drawFrame,
@@ -307,11 +308,7 @@ function _getHeadlineRights({
     return getStyle(element)["font-size"] === getStyle(first)["font-size"];
   });
   assert.equal(
-    drawn
-      .map((element) => {
-        return element.textContent;
-      })
-      .join(" "),
+    drawn.map(prop("textContent")).join(" "),
     words,
     "every word is drawn",
   );

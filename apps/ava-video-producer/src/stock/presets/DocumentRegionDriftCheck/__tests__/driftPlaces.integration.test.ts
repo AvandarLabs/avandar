@@ -31,7 +31,9 @@ const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
 const TIMING_THEMES = driftStage.timingThemes;
 
 /** Where the page number is: the words "Page: 2". */
-function _getPageNumber(shot: Shot<Input> & Readonly<{ input: Input }>): Box {
+function _getPageNumber(
+  shot: Readonly<Shot<Input> & Readonly<{ input: Input }>>,
+): Box {
   return getTexts(shot).find(({ label }) => {
     return label === `Page: ${shot.input.saved.page}`;
   })!;

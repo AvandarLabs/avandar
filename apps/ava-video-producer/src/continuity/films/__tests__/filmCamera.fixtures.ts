@@ -30,11 +30,11 @@ export type Shot = {
   where: string;
 };
 /** One beat of a film and what its camera shows. */
-export type FilmCamera = Readonly<{
+export type FilmCamera = {
   duration: number;
   keys: readonly CameraKeyframe[];
   getShot: (options: Readonly<{ frame: number; themeName: string }>) => Shot;
-}>;
+};
 type StockBeat<Input> = {
   duration: number;
   content: {

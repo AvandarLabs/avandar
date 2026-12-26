@@ -17,11 +17,11 @@ import type { BarRaceInput } from "../../../presets/BarRace/BarRace.schema";
 import type { ReactElement } from "react";
 
 /** One bar-race frame to draw in a test. */
-export type BarRaceRenderOptions = Readonly<{
+export type BarRaceRenderOptions = {
   frame: number;
   input?: BarRaceInput;
   extreme?: StockThemeExtreme;
-}>;
+};
 
 type BarRow = readonly [
   label: string,
@@ -103,7 +103,7 @@ export function makeBarRaceElement({
   frame,
   input = barRaceDefaultInput,
   extreme = CLASSIC,
-}: BarRaceRenderOptions): ReactElement {
+}: Readonly<BarRaceRenderOptions>): ReactElement {
   return createElement(VideoThemeProvider, {
     source: _getSourceFromExtreme(extreme),
     element: "none",
@@ -112,7 +112,7 @@ export function makeBarRaceElement({
 }
 
 /** Draws one bar-race frame on its own. */
-export function renderBarRace(options: BarRaceRenderOptions): string {
+export function renderBarRace(options: Readonly<BarRaceRenderOptions>): string {
   return renderToStaticMarkup(makeBarRaceElement(options));
 }
 

@@ -4,20 +4,20 @@ import { getRowHeights } from "./getRowHeights";
 import type { StackRoom } from "../WordStack/getWordStack";
 import type { Account, AccountRooms } from "./shelterLayout.types";
 
-type RowOptions = Readonly<{
+type RowOptions = {
   account: Account;
   /** The line around the boxes. */
   line: number;
-}>;
+};
 
 /** From the edge of a row to the middle of the line of its box, if any. */
-function _getBoxInset({ account, line }: RowOptions): number {
+function _getBoxInset({ account, line }: Readonly<RowOptions>): number {
   const isBoxed = account === "shortfall" || account === "spare";
   return isBoxed ? (TABLE.box.gap + line) / 2 : 0;
 }
 
 /** What a row's words leave free of it, over them and under them alike. */
-function _getInset(options: RowOptions): number {
+function _getInset(options: Readonly<RowOptions>): number {
   const boxInset = _getBoxInset(options);
   return TABLE.margin + boxInset + (boxInset > 0 ? options.line / 2 : 0);
 }

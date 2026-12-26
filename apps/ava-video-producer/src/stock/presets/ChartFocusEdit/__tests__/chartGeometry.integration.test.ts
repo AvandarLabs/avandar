@@ -1,7 +1,7 @@
 /** Where bars, rules, names and numbers stand. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { getDashFromOpenings } from "../getDashFromOpenings";
 import { assertTextsStandAtBars, getRule } from "./chartClearance";
 import {
@@ -112,9 +112,7 @@ test("the longest numbers in the largest type leave the plot its room", () => {
     });
     assert.ok(maximum.left - zero.left > 235, `${themeName}: narrow plot`);
     const [first, last] = ["0", String(input.axisMaximum)].map((label) => {
-      return texts.find((text) => {
-        return text.label === label;
-      })!;
+      return texts.find(propEq("label", label))!;
     });
     // The reader rounds every character of Arial up, which hides 11 units.
     assert.ok(last.left - first.right >= 4, `${themeName}: ends of the scale`);

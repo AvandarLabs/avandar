@@ -13,14 +13,17 @@ import {
 } from "./catchmentStage";
 import type { Input } from "../CatchmentUnionGaps.schema";
 
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 type Named = Shot & { name: string };
 
 const { draw, timingThemes } = catchmentStage;
 const VISIBLE = 0.02;
 
 /** A frame without its mask, which the helpers that read words refuse. */
-function _draw({ input = CATCHMENT_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = CATCHMENT_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return getMarkupWithoutMask(draw({ input, ...shot }));
 }
 
@@ -29,21 +32,21 @@ function _getMarkupWithoutIds(markup: string): string {
   return markup.replace(/(id="|url\(#)[^-")]*-/g, "$1-");
 }
 
-function _getInk({ name, ...shot }: Named): Ink[] {
+function _getInk({ name, ...shot }: Readonly<Named>): Ink[] {
   return getPaintedInkFromMarkup(_draw(shot)).filter(({ data, opacity }) => {
     return data[name] !== undefined && opacity > VISIBLE;
   });
 }
 
 /** The values of a `data-*` name among what can be seen. */
-function _getIds(named: Named): string[] {
+function _getIds(named: Readonly<Named>): string[] {
   const ids = _getInk(named).map(({ data }) => {
     return data[named.name];
   });
   return [...new Set(ids)].sort();
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
@@ -146,7 +149,7 @@ test("both areas answer on the one badge of the home that is in both", () => {
 });
 
 test("three and four areas answer in two pairs, none in a quiet hold", () => {
-  const getIds = (shot: Shot): string[] => {
+  const getIds = (shot: Readonly<Shot>): string[] => {
     return _getIds({ name: "data-area-answer", ...shot });
   };
   const [three, four] = [_makeAreas(3), _makeAreas(4)];

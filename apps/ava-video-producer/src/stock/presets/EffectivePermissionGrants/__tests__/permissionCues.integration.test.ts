@@ -10,36 +10,45 @@ import { PERMISSION_INPUTS, permissionStage } from "./permissionStage";
 import type { Input } from "../EffectivePermissionGrants.schema";
 
 const { draw, makeElement, timingThemes } = permissionStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 const REASONS = ["Restricted app default", "Ineligible"];
 
-function _draw({ input = PERMISSION_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = PERMISSION_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
 /** The values of a data attribute, in the order they are painted. */
-function _getMarked({ name, ...shot }: Shot & { name: string }): string[] {
+function _getMarked({
+  name,
+  ...shot
+}: Readonly<Shot & { name: string }>): string[] {
   const pattern = new RegExp(` ${name}="([^"]*)"`, "g");
   return [..._draw(shot).matchAll(pattern)].map(([, value]) => {
     return value;
   });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
-function _getReasons(shot: Shot): string[] {
+function _getReasons(shot: Readonly<Shot>): string[] {
   return _getLabels(shot).filter((label) => {
     return REASONS.includes(label);
   });
 }
 
 /** The painted box of everything with a data attribute at a value. */
-function _findBox({ mark, ...shot }: Shot & { mark: [string, string] }) {
+function _findBox({
+  mark,
+  ...shot
+}: Readonly<Shot & { mark: [string, string] }>) {
   return getUnion(
     getPaintedInkFromMarkup(_draw(shot)).filter(({ data }) => {
       return data[mark[0]] === mark[1];
@@ -47,7 +56,7 @@ function _findBox({ mark, ...shot }: Shot & { mark: [string, string] }) {
   );
 }
 
-function _getMiddle(shot: Shot & { mark: [string, string] }) {
+function _getMiddle(shot: Readonly<Shot & { mark: [string, string] }>) {
   const box = _findBox(shot);
   assert.ok(box, `${shot.mark.join(" ")} at f${shot.frame}`);
   return {
@@ -77,7 +86,7 @@ test("the ring waits apart from the ladder while the required mark is pinned", (
 });
 
 test("grants stand on the lowest line until f35 and at their roles by f57", () => {
-  const getHeights = (shot: Shot): number[] => {
+  const getHeights = (shot: Readonly<Shot>): number[] => {
     return ["app", "team", "direct"].map((id) => {
       return _getMiddle({ ...shot, mark: ["data-grant-token", id] }).y;
     });

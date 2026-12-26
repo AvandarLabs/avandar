@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import {
   getDistance,
@@ -43,13 +44,9 @@ test("the stage changes when the learner arrives, not on the way", () => {
       frames.forEach((frame) => {
         const texts = listTexts({ frame, themeName });
         assert.deepEqual(
-          stages
-            .map((stage) => {
-              return stage.text;
-            })
-            .filter((other) => {
-              return texts.includes(other);
-            }),
+          stages.map(prop("text")).filter((other) => {
+            return texts.includes(other);
+          }),
           [text],
           `${themeName} f${frame}`,
         );

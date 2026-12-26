@@ -15,13 +15,11 @@ type Point = { x: number; y: number };
 /** Someone at the desk, and the hand they have on something. */
 export type ConsentPerson = Point & { hand?: Point };
 
-type Options = Readonly<
-  ConsentSchedule & {
-    frame: number;
-    slips: readonly SlipPose[];
-    contacts: readonly ContactPose[];
-  }
->;
+type Options = ConsentSchedule & {
+  frame: number;
+  slips: readonly SlipPose[];
+  contacts: readonly ContactPose[];
+};
 
 /** One thing a person sees to, and when. */
 type Errand = { span: Span; row: number };
@@ -49,7 +47,7 @@ export function getParticipantFromScene({
   frame,
   turns,
   slips,
-}: Options): ConsentPerson {
+}: Readonly<Options>): ConsentPerson {
   const errands = slips.flatMap(({ index, permission }) => {
     const span = turns.get(permission.id);
     return span ? [{ span, row: index }] : [];
@@ -83,8 +81,9 @@ export function getWorkerFromScene({
   slides,
   contacts,
   easing,
-}: Options &
-  Readonly<{ easing: (progress: number) => number }>): ConsentPerson {
+}: Readonly<
+  Options & Readonly<{ easing: (progress: number) => number }>
+>): ConsentPerson {
   const errands = contacts
     .flatMap(({ index, contact }) => {
       const span = slides.get(contact.id);

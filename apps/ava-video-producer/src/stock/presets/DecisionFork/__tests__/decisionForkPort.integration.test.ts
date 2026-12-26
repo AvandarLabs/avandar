@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { DECISION_FORK_DEFAULT_INPUT } from "../DecisionFork.fixtures";
 import { GATE_Y } from "../DecisionRoute/DecisionRoute";
 import {
@@ -101,9 +102,7 @@ function _getRoughOutcomeTopsFromMarkup({
   const chunk = getBranchChunkFromMarkup({
     markup,
     branchId: "ready",
-    branchIds: DECISION_FORK_DEFAULT_INPUT.branches.map((branch) => {
-      return branch.id;
-    }),
+    branchIds: DECISION_FORK_DEFAULT_INPUT.branches.map(prop("id")),
   });
   const afterGate = chunk.slice(chunk.indexOf("data-closed-gate"));
   const groups = [

@@ -12,20 +12,26 @@ import { listWordOpacities } from "./listWordOpacities";
 import type { Input } from "../BoundaryRegroupingEffect.schema";
 
 const { draw, makeElement, timingThemes } = groupingStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
-function _draw({ input = GROUPING_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = GROUPING_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
 /** The painted borders of one grouping. */
-function _getBorders({ grouping, ...shot }: Shot & { grouping: 0 | 1 }): Ink[] {
+function _getBorders({
+  grouping,
+  ...shot
+}: Readonly<Shot & { grouping: 0 | 1 }>): Ink[] {
   return getPaintedInkFromMarkup(_draw(shot)).filter(({ data }) => {
     return (
       data["data-seam-partition"] === String(grouping) &&
@@ -35,11 +41,11 @@ function _getBorders({ grouping, ...shot }: Shot & { grouping: 0 | 1 }): Ink[] {
 }
 
 /** What one kind of mark paints, to compare one frame with another. */
-function _getCells(shot: Shot): string[] {
+function _getCells(shot: Readonly<Shot>): string[] {
   return _draw(shot).match(/<rect[^>]*data-atomic-cell[^>]*>/g) ?? [];
 }
 
-function _getPlacedWords(shot: Shot): string[] {
+function _getPlacedWords(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label, left, top }) => {
     return [label, left, top].join(" ");
   });
@@ -97,7 +103,7 @@ test("squares, their values and the totals are the same on every frame", () => {
 });
 
 test("the first borders fade where they stand and are gone by f66", () => {
-  const getPlace = (shot: Shot) => {
+  const getPlace = (shot: Readonly<Shot>) => {
     const box = getUnion(_getBorders({ ...shot, grouping: 0 }));
     return box && [box.left, box.top, box.right, box.bottom].map(Math.round);
   };

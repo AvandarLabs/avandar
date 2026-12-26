@@ -1,7 +1,7 @@
 import { MARKER_HALF } from "./coordinationPlan.constants";
 import type { RodGrip, StagePoint } from "./coordinationPlan.types";
 
-type Options = Readonly<{
+type Options = {
   /** The slot the marker is lifted from. */
   from: StagePoint;
 
@@ -13,10 +13,10 @@ type Options = Readonly<{
 
   /** Which corner of every place is the marker's: -1 or 1 on each axis. */
   corner: StagePoint;
-}>;
+};
 
 /** A way to hold the marker, and how much worse it is than the best one. */
-export type PricedGrip = Readonly<{ grip: RodGrip; price: number }>;
+export type PricedGrip = { grip: RodGrip; price: number };
 
 /** How far the end of the rod is from the edges of the marker's corner. */
 const CORNER_ROOM = 2.5;
@@ -104,7 +104,7 @@ export function getRodGrips({
   to,
   places,
   corner,
-}: Options): readonly PricedGrip[] {
+}: Readonly<Options>): readonly PricedGrip[] {
   const contact = {
     x: corner.x * (MARKER_HALF.width + CORNER_ROOM),
     y: corner.y * (MARKER_HALF.height + CORNER_ROOM),

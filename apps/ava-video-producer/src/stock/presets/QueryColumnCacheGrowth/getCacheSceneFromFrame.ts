@@ -39,9 +39,10 @@ export type CacheScene = {
 };
 
 /** The columns the cache already holds, and those the second request adds. */
-function _getColumnsFromInput(
-  input: Input,
-): Readonly<{ original: Column[]; additions: Column[] }> {
+function _getColumnsFromInput(input: Input): {
+  original: Column[];
+  additions: Column[];
+} {
   const cachedIds = new Set(input.cachedColumnIds);
   const requestedIds = new Set(input.requests[1].columnIds);
   return {

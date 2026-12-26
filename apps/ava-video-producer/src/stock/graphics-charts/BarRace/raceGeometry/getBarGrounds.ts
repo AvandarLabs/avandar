@@ -8,19 +8,19 @@ import {
 import type { BarBox, BarRun, LeaderLane } from "./raceGeometry.types";
 
 /** The runs from one upright line to the next one. */
-type Column = Readonly<{ from: number; runs: readonly BarRun[] }>;
-type Columns = Readonly<{
+type Column = { from: number; runs: readonly BarRun[] };
+type Columns = {
   columns: readonly Column[];
   lanes: readonly LeaderLane[];
-}>;
+};
 
 /** The ground of every bar, and the lane its leader leaves it in. */
-export type BarGrounds = Readonly<{
+export type BarGrounds = {
   /** Each bar's own rectangles. Nothing else may paint there. */
   patches: ReadonlyArray<readonly BarBox[]>;
   /** One lane per bar, in the order of the bars. */
   lanes: readonly LeaderLane[];
-}>;
+};
 
 /** The least height in which a leader has room, where a bar has that much. */
 const LANE_ROOM = 4;
@@ -127,8 +127,11 @@ function _getInkFromRuns({
 }
 
 /** Adds a piece, or makes one longer that ends where it starts. */
-function _joinToLevelPiece(pieces: readonly BarBox[], piece: BarBox): BarBox[] {
-  const isLevel = ({ right, top, bottom }: BarBox): boolean => {
+function _joinToLevelPiece(
+  pieces: readonly BarBox[],
+  piece: Readonly<BarBox>,
+): BarBox[] {
+  const isLevel = ({ right, top, bottom }: Readonly<BarBox>): boolean => {
     return right === piece.left && top === piece.top && bottom === piece.bottom;
   };
   return pieces.some(isLevel)

@@ -1,6 +1,7 @@
 /** Nothing before its cue, one of each label, and the theme's own sizes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { DEFAULT_INPUT } from "../RejectAndReplace.fixtures";
@@ -108,9 +109,7 @@ themeNames.forEach((themeName) => {
       themeName,
     });
     const getContrast = (label: string): number => {
-      const { fill } = texts.find((text) => {
-        return text.label === label;
-      })!.attributes;
+      const { fill } = texts.find(propEq("label", label))!.attributes;
       return TextContrast.getContrastRatioFromColors({
         foreground: fill,
         background: surface,
@@ -131,9 +130,7 @@ function _getSize({
   label,
 }: Readonly<{ themeName: string; label: string }>): number {
   return readFrame({ frame: 149, input: DEFAULT_INPUT, themeName }).texts.find(
-    (text) => {
-      return text.label === label;
-    },
+    propEq("label", label),
   )!.fontSize;
 }
 

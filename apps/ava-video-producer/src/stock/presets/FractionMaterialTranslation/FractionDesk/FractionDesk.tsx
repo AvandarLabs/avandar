@@ -40,11 +40,11 @@ export function FractionDesk({
 }: Readonly<Props>): ReactNode {
   const { fraction, representations } = input;
   const { id, learnerLabel, material } = representations[index];
-  const count = representations.length === 2 ? 2 : 3;
+  const numDesks = representations.length === 2 ? 2 : 3;
   const x = Motion.mix({
     t: gathered,
-    from: desks.x[count][index],
-    to: shared.x[count][index],
+    from: desks.x[numDesks][index],
+    to: shared.x[numDesks][index],
   });
   const y = Motion.mix({ t: gathered, from: desks.y, to: shared.y });
   return (

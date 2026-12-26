@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   DECISION_FORK_DEFAULT_INPUT,
   DECISION_FORK_DENSE_INPUT,
@@ -159,12 +160,12 @@ test("the marker dwells beside the chosen condition and contacts at f112", () =>
   });
 });
 
-type _Rect = Readonly<{
+type _Rect = {
   left: number;
   right: number;
   top: number;
   bottom: number;
-}>;
+};
 
 function _pointRectDistance({
   x,
@@ -205,9 +206,7 @@ test("the trace tip follows the marker clear of condition text and outcome cards
       const paint = getDrawnStockPaintFromMarkup(markup);
       input.branches.forEach((branch) => {
         paint.texts
-          .filter((item) => {
-            return item.ariaLabel === branch.condition;
-          })
+          .filter(propEq("ariaLabel", branch.condition))
           .forEach((text) => {
             assert.ok(
               _pointRectDistance({ x: mx, y: my, rect: text }) - 13 >= 10,
@@ -240,9 +239,7 @@ test("the selection label sits near its column inside the canvas", async () => {
   };
   const markup = renderForkFrame({ input, frame: 150 });
   const paint = getDrawnStockPaintFromMarkup(markup);
-  const texts = paint.texts.filter((item) => {
-    return item.text === label;
-  });
+  const texts = paint.texts.filter(propEq("text", label));
   assert.equal(texts.length, 1);
   assert.ok(
     texts[0].left >= 0 && texts[0].right <= 960,

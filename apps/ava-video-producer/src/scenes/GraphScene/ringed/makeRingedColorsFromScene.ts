@@ -9,14 +9,14 @@ type SceneColors = ResolvedVideoSemantic["color"]["scene"];
 const LEAST_LINE_CONTRAST = 1.15;
 
 /** The scene colors of a graph, by what they are painted on. */
-export type RingedColors = Readonly<{
+export type RingedColors = {
   /** Lines, labels and packets, on the open ground. */
   edges: SceneColors;
   /** A card of corner ticks, which has no fill of its own. */
   ticks: SceneColors;
   /** A filled card. */
   card: SceneColors;
-}>;
+};
 
 /** A color as it is painted over an opaque one that may show through. */
 function _getPaintedColor({

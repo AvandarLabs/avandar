@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useMemo } from "react";
 import { getSteadySketchProfile } from "../../../stock/primitives/SteadyShape/getSteadySketchProfile";
 import { getSketchPathsFromShape } from "../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
@@ -37,13 +38,7 @@ export function useSignalLine({
     });
     const sketched = getSketchPathsFromShape({ shape, paint, profile });
     return getLineFromPath(
-      sketched.length
-        ? sketched
-            .map((path) => {
-              return path.d;
-            })
-            .join(" ")
-        : d,
+      sketched.length ? sketched.map(prop("d")).join(" ") : d,
     );
   }, [source, port, card, bend, strokeWidth, sketch.shape]);
 }

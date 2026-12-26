@@ -19,15 +19,19 @@ export type TraversalHop = {
   dockFrame: number;
 };
 
-type ScheduleOptions = Readonly<{
+type ScheduleOptions = {
   nodes: NodeTraversalInput["nodes"];
   route: NodeTraversalInput["route"];
   trim: number;
   /** Per hop, the frame its nodes and edge have arrived by, when known. */
   hopReadyFrames?: readonly number[];
-}>;
+};
 
-function _getTrimmedLengths({ nodes, route, trim }: ScheduleOptions): number[] {
+function _getTrimmedLengths({
+  nodes,
+  route,
+  trim,
+}: Readonly<ScheduleOptions>): number[] {
   return route.slice(0, -1).map((fromIndex, hopIndex) => {
     const from = nodes[fromIndex];
     const to = nodes[route[hopIndex + 1]];
@@ -177,7 +181,7 @@ function _getLatePlan({
  * its last dock frame whenever the minimums fit before it.
  */
 export function getTraversalScheduleFromRoute(
-  options: ScheduleOptions,
+  options: Readonly<ScheduleOptions>,
 ): TraversalHop[] {
   const lengths = _getTrimmedLengths(options);
   if (lengths.length === 0) {

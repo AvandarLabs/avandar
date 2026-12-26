@@ -19,15 +19,15 @@ const COMMIT_FRAMES: Readonly<Record<number, readonly number[]>> = {
 /** What one stage is doing on a frame. */
 export type StagePhase = "pending" | "active" | "complete";
 /** One stage on a frame, with the frames its phase changes on. */
-export type StageState = Readonly<{
+export type StageState = {
   phase: StagePhase;
   /** Frame the stage starts working on. */
   activeFrom: number;
   /** Frame its check and the meter commit on. */
   commitsAt: number;
-}>;
+};
 /** The one handoff in progress between two stages. */
-export type StageTransfer = Readonly<{
+export type StageTransfer = {
   /** Index of the stage the marker leaves. */
   stageIndex: number;
   /** Frame the marker appears at the port it leaves. */
@@ -36,13 +36,13 @@ export type StageTransfer = Readonly<{
   contactsAt: number;
   /** Frame the seated marker has dissolved by. */
   endsAt: number;
-}>;
+};
 /** Everything the stages, the connectors and the meter agree on in a frame. */
-export type PipelineState = Readonly<{
+export type PipelineState = {
   stages: readonly StageState[];
   completedCount: number;
   transfer: StageTransfer | undefined;
-}>;
+};
 
 function _getStageState({
   frame,
@@ -77,14 +77,14 @@ function _getStageState({
  */
 export function getPipelineStateFromFrame({
   frame,
-  count,
+  numStages,
   resolveFrames,
 }: Readonly<{
   frame: number;
-  count: number;
+  numStages: number;
   resolveFrames: number;
 }>): PipelineState {
-  const commits = COMMIT_FRAMES[count];
+  const commits = COMMIT_FRAMES[numStages];
   const stages = commits.map((_, index) => {
     return _getStageState({ frame, index, commits });
   });

@@ -5,7 +5,7 @@ import { getPaintedWidthFromLayout } from "./getPaintedWidthFromLayout";
 import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
 /** The room a label is painted in. */
-type Room = Readonly<{ width: number; bottom: number }>;
+type Room = { width: number; bottom: number };
 
 /** How much of the theme's letter spacing to try, all of it first. */
 const TRACKING_SHARES = [1, 0.75, 0.5, 0.25];

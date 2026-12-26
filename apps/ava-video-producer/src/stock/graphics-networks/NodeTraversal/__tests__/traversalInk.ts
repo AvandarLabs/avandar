@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import {
   SvgTextEnvelopes,
@@ -5,13 +6,13 @@ import {
 } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { ClassicTextMetrics } from "../../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 
-type Point = Readonly<{ x: number; y: number }>;
-type Box = Readonly<{
+type Point = { x: number; y: number };
+type Box = {
   left: number;
   right: number;
   top: number;
   bottom: number;
-}>;
+};
 
 /** One painted stroke, as the points its line runs through on this frame. */
 export type InkStroke = {
@@ -224,11 +225,7 @@ export function readTraversalInk(markup: string): TraversalInk {
     marker: "data-arrowhead",
     attribute: "data-traversal-edge",
   });
-  const headOrders = new Set(
-    neutralHeads.map((stroke) => {
-      return stroke.order;
-    }),
-  );
+  const headOrders = new Set(neutralHeads.map(prop("order")));
   return {
     neutralHeads,
     shafts: edges.filter((stroke) => {

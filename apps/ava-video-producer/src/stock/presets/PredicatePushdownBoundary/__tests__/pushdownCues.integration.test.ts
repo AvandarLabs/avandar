@@ -17,20 +17,26 @@ import {
 import type { Input } from "../PredicatePushdownBoundary.schema";
 
 const { draw, makeElement, paintThemes, timingThemes } = pushdownStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 /** The frame of the beat that a film's beat shows the preset on. */
 const FILM = { from: 12, speed: 0.85, last: 150 };
 
-function _draw({ input = PUSHDOWN_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = PUSHDOWN_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getValues({ name, ...shot }: Shot & { name: string }): string[] {
+function _getValues({
+  name,
+  ...shot
+}: Readonly<Shot & { name: string }>): string[] {
   return getMarkValues({ markup: _draw(shot), name });
 }
 
-function _getWords(shot: Shot): string[] {
+function _getWords(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
@@ -41,7 +47,7 @@ function _getBox({
   name,
   value,
   ...shot
-}: Shot & { name: string; value?: string }): Box | undefined {
+}: Readonly<Shot & { name: string; value?: string }>): Box | undefined {
   return getUnion(
     getPaintedInkFromMarkup(_draw(shot)).filter(({ data }) => {
       const found = data[`data-${name}`];

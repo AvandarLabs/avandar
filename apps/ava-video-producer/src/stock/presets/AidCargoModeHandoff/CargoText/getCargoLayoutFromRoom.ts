@@ -14,14 +14,14 @@ import type { CargoLabelRoom } from "./cargoLabel.types";
 /** How far the tallest letters reach over their baseline, by type size. */
 const LETTER_RISE = 0.785;
 
-type Options = Readonly<{
+type Options = {
   room: CargoLabelRoom;
   fontSize: FitTextSize;
   /** The theme's type style for words. */
   role: ResolvedTypeStyle;
   /** The graphic a failure names. */
   item: string;
-}>;
+};
 
 /** Some words where they are to be painted. */
 export type CargoLabelLayout = {
@@ -36,7 +36,7 @@ function _getSlotFromTop({
   fontSize,
   role,
   item,
-}: Options): WrappedTextSlot {
+}: Readonly<Options>): WrappedTextSlot {
   const { text, x, anchor, width, maxLines, top, bottom } = room;
   const { slotId, fieldPath, isExact } = room;
   const asked = getRoomyLabelSlot({
@@ -57,7 +57,9 @@ function _getSlotFromTop({
  * follow the theme's letter spacing and line height as far as the room
  * allows, and start at its top or end at its bottom.
  */
-export function getCargoLayoutFromRoom(options: Options): CargoLabelLayout {
+export function getCargoLayoutFromRoom(
+  options: Readonly<Options>,
+): CargoLabelLayout {
   const { room } = options;
   const slot = _getSlotFromTop(options);
   const measured = getTextFitInsideOwnBounds(slot);

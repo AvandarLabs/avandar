@@ -15,7 +15,7 @@ import {
 const { timingThemes } = carbonStage;
 
 /** The numbers and signs of a frame, in alphabetical order. */
-function _listFigures(shot: Shot): string {
+function _listFigures(shot: Readonly<Shot>): string {
   return getWordsFromMarkup(drawCarbon(shot))
     .map(({ label }) => {
       return label;
@@ -27,14 +27,14 @@ function _listFigures(shot: Shot): string {
     .join(" ");
 }
 
-function _getHand(shot: Shot): { x: number; y: number } {
+function _getHand(shot: Readonly<Shot>): { x: number; y: number } {
   const [, x, y] = drawCarbon(shot).match(
     /<circle\b[^>]*data-operator-hand[^>]*?cx="([^"]*)"[^>]*?cy="([^"]*)"/,
   )!;
   return { x: Number(x), y: Number(y) };
 }
 
-function _getWheel(shot: Shot): { x: number; y: number } {
+function _getWheel(shot: Readonly<Shot>): { x: number; y: number } {
   const wheel = getMarkedBox({
     markup: drawCarbon(shot),
     name: "data-transfer-valve",

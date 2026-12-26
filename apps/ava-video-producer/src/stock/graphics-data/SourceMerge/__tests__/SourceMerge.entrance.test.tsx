@@ -15,10 +15,10 @@ const LINE_CUES = [24, 27, 30];
 /** Right of every card in any outline, and left of where the lines end. */
 const CARDS_END = 400;
 
-type Scene = Readonly<{ extreme: StockThemeExtreme; count: number }>;
+type Scene = { extreme: StockThemeExtreme; count: number };
 
 /** Every built-in theme, the thickest and wildest lines, and every count. */
-const SCENES: readonly Scene[] = [
+const SCENES: ReadonlyArray<Readonly<Scene>> = [
   ...BUILT_IN_EXTREMES.map((extreme) => {
     return { extreme, count: 3 };
   }),
@@ -49,7 +49,7 @@ function _getPainted({
   });
 }
 
-function _getRight(layer: PaintLayer): number {
+function _getRight(layer: Readonly<PaintLayer>): number {
   return Math.max(
     ...layer.outlines.flatMap(({ points }) => {
       return points.map(({ x }) => {
@@ -59,7 +59,7 @@ function _getRight(layer: PaintLayer): number {
   );
 }
 
-function _getSceneName({ extreme, count }: Scene): string {
+function _getSceneName({ extreme, count }: Readonly<Scene>): string {
   return `${extreme.name}, ${count} sources`;
 }
 

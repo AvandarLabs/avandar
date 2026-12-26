@@ -14,7 +14,7 @@ import type { Input } from "../ClusterEpicurveLink.schema";
  * Where the pins of a crowd are tried. The next one is only used when pins
  * have no room in the one before it, as for many cases in a corner of the map.
  */
-const [USUAL_GRID, ...WIDER_GRIDS]: readonly PinSearchGrid[] = [
+const [USUAL_GRID, ...WIDER_GRIDS]: ReadonlyArray<Readonly<PinSearchGrid>> = [
   { radius: 28, turn: 15, longestWayOut: 110 },
   { radius: 44, turn: 15, longestWayOut: 110 },
   { radius: 60, turn: 7.5, longestWayOut: 110 },
@@ -22,7 +22,11 @@ const [USUAL_GRID, ...WIDER_GRIDS]: readonly PinSearchGrid[] = [
   { radius: 108, turn: 7.5, longestWayOut: 110 },
 ];
 /** Where a pin is tried that would only have to move because of the bracket. */
-const WAY_OUT_GRID: PinSearchGrid = { radius: 28, turn: 15, longestWayOut: 80 };
+const WAY_OUT_GRID: Readonly<PinSearchGrid> = {
+  radius: 28,
+  turn: 15,
+  longestWayOut: 80,
+};
 
 /** A place on the map in canvas units. */
 function _getPlace({ x, y }: Readonly<Point>): Point {

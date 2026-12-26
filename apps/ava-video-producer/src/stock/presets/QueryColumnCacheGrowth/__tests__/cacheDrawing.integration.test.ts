@@ -1,6 +1,7 @@
 /** The cache reads in nested crops and draws from frame and theme alone. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
@@ -70,17 +71,13 @@ BUILT_IN.forEach((themeName) => {
         const inside = texts.filter((text) => {
           return text.right > left && text.left < right && text.top > 250;
         });
-        const { label } = input.columns.find((column) => {
-          return column.id === id;
-        })!;
+        const { label } = input.columns.find(propEq("id", id))!;
         assert.deepEqual(
           inside
             .filter(({ top }) => {
               return top < 560;
             })
-            .map((text) => {
-              return text.label;
-            }),
+            .map(prop("label")),
           [label],
         );
         assert.ok(inside[0].left >= left && inside[0].right <= right, name);

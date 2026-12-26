@@ -6,7 +6,7 @@ import {
 import { BUILT_IN_THEME_IDS, makeSource } from "./windowFilm.fixtures";
 import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
 
-type Row = Readonly<{ name: string; source: VideoThemeSource }>;
+type Row = { name: string; source: VideoThemeSource };
 
 const STAGE_ROLES = ["windowHeadline", "windowSubtitle", "sceneBody"] as const;
 /** Falls below its start, then runs past its end. */
@@ -32,7 +32,7 @@ function _makeRow({
 
 function _makeStageText(
   patch: Readonly<Record<string, unknown>>,
-): Readonly<Record<string, unknown>> {
+): Record<string, unknown> {
   return {
     text: {
       stage: Object.fromEntries(
@@ -45,7 +45,7 @@ function _makeStageText(
 }
 
 /** Letters set wide apart, and rows set close or far apart. */
-export const TYPE_ROWS: readonly Row[] = [
+export const TYPE_ROWS: ReadonlyArray<Readonly<Row>> = [
   ...[0.125, 0.24, 0.4].map((letterSpacing) => {
     return _makeRow({
       name: `letters-${letterSpacing}em`,
@@ -66,7 +66,7 @@ export const TYPE_ROWS: readonly Row[] = [
 ];
 
 /** White or see-through where a built-in theme has a color that stands out. */
-export const COLOR_ROWS: readonly Row[] = [
+export const COLOR_ROWS: ReadonlyArray<Readonly<Row>> = [
   _makeRow({
     name: "light-surface",
     semantic: { color: { surface: "#eef2f5" } },
@@ -110,13 +110,13 @@ export const COLOR_ROWS: readonly Row[] = [
 ];
 
 /** A tempo no theme editor offers: every duration ends in infinity. */
-export const STOPPED_ROW: Row = _makeRow({
+export const STOPPED_ROW: Readonly<Row> = _makeRow({
   name: "tempo-0-without-stagger",
   semantic: { motion: { tempo: 0, staggerScale: 0 } },
 });
 
 /** The built-in themes, the shared extremes, and extremes of these scenes. */
-export const THEME_ROWS: readonly Row[] = [
+export const THEME_ROWS: ReadonlyArray<Readonly<Row>> = [
   ...BUILT_IN_THEME_IDS.map((themeId) => {
     return { name: themeId, source: makeSource({ themeId }) };
   }),

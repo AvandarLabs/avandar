@@ -207,7 +207,7 @@ export function getItems({ draft }: Readonly<Input>): Item[] {
 export type SeenText = Box & { label: string; opacity: number; size: number };
 
 /** Every text of a frame. */
-export function getTexts(shot: Shot<Input>): SeenText[] {
+export function getTexts(shot: Readonly<Shot<Input>>): SeenText[] {
   return getDrawnStockPaintFromMarkup(draftStage.drawShot(shot)).texts.map(
     (drawn) => {
       const { left, top, right, bottom } = getLetterBoxFromDrawnText(drawn);
@@ -222,7 +222,7 @@ export function getTexts(shot: Shot<Input>): SeenText[] {
  * Every place where words run into something they do not belong to. The parts
  * of the sentence are left out among themselves: they are one line of text.
  */
-export function listDraftClashes(shot: Shot<Input>): string[] {
+export function listDraftClashes(shot: Readonly<Shot<Input>>): string[] {
   const { input = DEFAULT_INPUT } = shot;
   const pieces = input.sentenceParts.map(({ text }) => {
     return JSON.stringify(text).toLowerCase();
@@ -244,7 +244,7 @@ export function listDraftClashes(shot: Shot<Input>): string[] {
 export function getCard({
   id,
   ...shot
-}: Shot<Input> & Readonly<{ id: string }>): Box | undefined {
+}: Readonly<Shot<Input> & Readonly<{ id: string }>>): Box | undefined {
   return draftStage.getMarkedBox({
     ...shot,
     name: "data-model-item",
@@ -254,7 +254,7 @@ export function getCard({
 
 /** The role and the label on the card of an item, from the top down. */
 export function getCardTexts(
-  shot: Shot<Input> & Readonly<{ id: string }>,
+  shot: Readonly<Shot<Input> & Readonly<{ id: string }>>,
 ): SeenText[] {
   const card = getCard(shot);
   return card
@@ -295,7 +295,7 @@ export function getTimedItems(input: Readonly<Input>): TimedItem[] {
 export function getCopy({
   id,
   ...shot
-}: Shot<Input> & Readonly<{ id: string }>): Box | undefined {
+}: Readonly<Shot<Input> & Readonly<{ id: string }>>): Box | undefined {
   return draftStage.getMarkedBox({
     ...shot,
     name: "data-phrase-copy",

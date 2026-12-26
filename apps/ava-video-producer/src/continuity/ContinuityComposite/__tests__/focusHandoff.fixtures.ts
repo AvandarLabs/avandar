@@ -31,21 +31,21 @@ const { ContinuityThemePlans } =
   await import("../../ContinuityThemePlans/ContinuityThemePlans");
 
 /** A rectangle in stage pixels. */
-export type Rect = Readonly<{
+export type Rect = {
   x: number;
   y: number;
   width: number;
   height: number;
-}>;
+};
 /** The study fitted to a theme, the way the players and the export do it. */
-export type Handoff = Readonly<{
+export type Handoff = {
   plan: ContinuityPlan;
   theme: ResolvedVideoTheme;
   source: VideoThemeSource;
-}>;
+};
 type Shown = Rect & Readonly<{ opacity: number }>;
 /** One drawn film frame. */
-export type HandoffFrame = Readonly<{
+export type HandoffFrame = {
   /** The drawn scene itself. */
   root: ParentNode;
   /** The product's own frame. */
@@ -60,7 +60,7 @@ export type HandoffFrame = Readonly<{
   /** Hand-drawn marks the plan authors. */
   annotations: readonly Rect[];
   connectors: number;
-}>;
+};
 
 /** Film frame on which the interface's beat starts. */
 export const BEAT_START = 150;
@@ -80,7 +80,7 @@ export const CONTROLS = {
   evidenceBadge: { x: 32, y: 784, width: 434, height: 40 },
   titleBadge: { x: 1342, y: 784, width: 226, height: 40 },
   caption: { x: 0, y: 840, width: 1600, height: 160 },
-} as const satisfies Record<string, Rect>;
+} as const satisfies Record<string, Readonly<Rect>>;
 
 const PARSER = new new JSDOM().window.DOMParser();
 const CUT = '<hr data-cut=""/>';
@@ -157,7 +157,7 @@ function _readShown(element: Element): Shown {
   return { x, y, width, height, opacity: Number(style.opacity || 1) };
 }
 
-function _isShown({ opacity }: Shown): boolean {
+function _isShown({ opacity }: Readonly<Shown>): boolean {
   return opacity > 0;
 }
 
@@ -228,12 +228,12 @@ export function drawHandoff({
 }
 
 /** A label of a picture's artwork that its crop shows, in stock units. */
-export type CroppedText = Readonly<{
+export type CroppedText = {
   words: string;
   x: number;
   y: number;
   fontSize: number;
-}>;
+};
 
 /** The labels a picture shows inside its crop, by where they start. */
 export function listCroppedTexts(picture: Element): CroppedText[] {
@@ -255,7 +255,10 @@ export function listCroppedTexts(picture: Element): CroppedText[] {
 }
 
 /** How far two rectangles overlap on each axis. Both above 0 is a collision. */
-export function getOverlap(a: Rect, b: Rect): { x: number; y: number } {
+export function getOverlap(
+  a: Readonly<Rect>,
+  b: Readonly<Rect>,
+): { x: number; y: number } {
   return {
     x: Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x),
     y: Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y),
@@ -263,7 +266,10 @@ export function getOverlap(a: Rect, b: Rect): { x: number; y: number } {
 }
 
 /** Whether one rectangle covers all of another. */
-export function isAround(outer: Rect, inner: Rect): boolean {
+export function isAround(
+  outer: Readonly<Rect>,
+  inner: Readonly<Rect>,
+): boolean {
   return (
     outer.x <= inner.x &&
     outer.y <= inner.y &&

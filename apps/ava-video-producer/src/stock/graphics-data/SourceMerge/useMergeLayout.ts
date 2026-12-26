@@ -5,7 +5,7 @@ import { useMergeHub } from "./useMergeHub";
 import { useMergeLines } from "./useMergeLines";
 
 /** Where the cards stand, and the painted edges the lines run between. */
-export type MergeLayout = Readonly<{
+export type MergeLayout = {
   /** Distance from the canvas edges to the cards and the caption. */
   margin: number;
   /** Right edge of a source card, outline included. */
@@ -16,7 +16,7 @@ export type MergeLayout = Readonly<{
   destinationX: number;
   /** Left edge of the destination card, outline included. */
   destinationEdge: number;
-}>;
+};
 
 /** The least bare canvas a line crosses on either side of the hub. */
 const SHORTEST_RUN = 40;

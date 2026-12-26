@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -80,9 +81,7 @@ test("a leader touches only the point and the row it joins", () => {
             return id === row;
           })!;
           const isOfOtherPlace = (id: string): boolean => {
-            const other = input.rows.find((candidate) => {
-              return candidate.id === id;
-            })!;
+            const other = input.rows.find(propEq("id", id))!;
             return other.latitude !== latitude || other.longitude !== longitude;
           };
           const struck = [

@@ -22,9 +22,9 @@ function _getColumns(sites: readonly Site[]) {
   }).length;
   const numOthers = sites.length - numSelected;
   return [
-    { field: "selected", count: numSelected, path: "selectedSiteIds" },
-    { field: "eligible", count: sites.length, path: "sites" },
-    { field: "unsampled", count: numOthers, path: "selectedSiteIds" },
+    { field: "selected", numSites: numSelected, path: "selectedSiteIds" },
+    { field: "eligible", numSites: sites.length, path: "sites" },
+    { field: "unsampled", numSites: numOthers, path: "selectedSiteIds" },
   ] as const;
 }
 

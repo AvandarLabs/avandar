@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /*
  * Draws whole film frames, transitions included, and reads the two shots of a
  * handover on them.
@@ -169,11 +170,7 @@ export function isSamePicture({
 
 /** The color a text is painted in, its own or the one it inherits. */
 export function getTextColor(element: Element): string {
-  return getAncestors(element)
-    .map(getStyle)
-    .find((style) => {
-      return style.color;
-    })!.color;
+  return getAncestors(element).map(getStyle).find(prop("color"))!.color;
 }
 
 /** A color as painted on a surface it may let through. */
@@ -197,9 +194,7 @@ function _getOpaqueColor({
 export function getTextContrast(element: Element): number {
   const surface = getAncestors(element)
     .map(getStyle)
-    .find((style) => {
-      return style.background;
-    })!.background;
+    .find(prop("background"))!.background;
   return TextContrast.getContrastRatioFromColors({
     foreground: _getOpaqueColor({ color: getTextColor(element), surface }),
     background: surface,

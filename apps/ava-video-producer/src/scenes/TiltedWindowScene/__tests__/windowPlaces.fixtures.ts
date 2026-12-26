@@ -14,18 +14,18 @@ import {
 } from "./windowFilm.fixtures";
 
 /** A point of the canvas, in its own units. */
-export type Point = Readonly<{ x: number; y: number }>;
+export type Point = { x: number; y: number };
 /** An upright box of the canvas. */
-export type Box = Readonly<{
+export type Box = {
   left: number;
   top: number;
   right: number;
   bottom: number;
-}>;
+};
 /** The four corners of a drawn window, clockwise from the top left. */
 export type Quad = readonly [Point, Point, Point, Point];
 
-type Size = Readonly<{ width: number; height: number }>;
+type Size = { width: number; height: number };
 
 const CANVAS = { width: 1920, height: 1080 };
 
@@ -324,7 +324,7 @@ export function getSharedArea({
 }
 
 /** The corners of an upright box, clockwise. */
-export function getCornersFromBox(box: Box): Quad {
+export function getCornersFromBox(box: Readonly<Box>): Quad {
   return [
     { x: box.left, y: box.top },
     { x: box.right, y: box.top },

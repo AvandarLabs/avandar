@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getPaintedInkFromMarkup,
@@ -20,18 +21,21 @@ import {
 } from "./triageStage";
 import type { Input } from "../CoordinateQualityTriage.schema";
 
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 const { draw, timingThemes } = triageStage;
 const READABLE = 0.9;
 const TRAVEL = 27;
 
-function _draw({ input = TRIAGE_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = TRIAGE_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
 /** The ink that carries a `data-*` name. */
-function _getInk({ name, ...shot }: Shot & { name: string }): Ink[] {
+function _getInk({ name, ...shot }: Readonly<Shot & { name: string }>): Ink[] {
   return getPaintedInkFromMarkup(_draw(shot)).filter(({ data }) => {
     return data[name] !== undefined;
   });
@@ -79,9 +83,7 @@ test("the columns are named, and nothing is counted or plotted, before any key l
 test("each column name stands over the values it names", () => {
   const words = getWordsFromMarkup(_draw({ frame: 45 }));
   const getWord = (label: string) => {
-    return words.find((word) => {
-      return word.label === label;
-    })!;
+    return words.find(propEq("label", label))!;
   };
   [
     ["latitude ±90", "20"],
@@ -139,7 +141,7 @@ test("a key reaches its seat on its landing frame, not before and not after", ()
 });
 
 test("a value lights up before its key leaves, and only the ones that decide", () => {
-  const getLit = (shot: Shot): string[] => {
+  const getLit = (shot: Readonly<Shot>): string[] => {
     return getMarked({ markup: _draw(shot), name: "data-lit-value" }).map(
       (cell) => {
         return cell["data-lit-value"];

@@ -28,7 +28,7 @@ export const anchorSchema = z
     return box.x + box.width <= 1600 && box.y + box.height <= 840;
   }, "Anchor must fit the stage");
 
-type Anchor = Readonly<z.infer<typeof anchorSchema>>;
+type Anchor = z.infer<typeof anchorSchema>;
 
 const overlaySchema = z.strictObject({
   at: frame,

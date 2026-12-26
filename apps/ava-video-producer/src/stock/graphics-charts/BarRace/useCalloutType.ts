@@ -11,17 +11,17 @@ import type { TextFitHint } from "../../textFit/textFit.types";
 import type { RaceBar } from "./BarRace.types";
 
 /** The type every callout is set in, and where its two lines stand. */
-export type CalloutType = Readonly<{
+export type CalloutType = {
   /** Size of the names, or none to keep the theme's own step. */
   nameSize: number | undefined;
   /** Size of the values, or none to keep the theme's own role. */
   valueSize: number | undefined;
   /** From the middle of the callout down to the baseline of its value. */
   valueDrop: number;
-}>;
+};
 
 /** What one line of type takes up, or that the theme's size cannot be set. */
-type Line = Readonly<{ width: number; above: number; below: number }>;
+type Line = { width: number; above: number; below: number };
 
 /** The share of the type size that the figures of any font stay within. */
 const FIGURE_RISE = 0.76;

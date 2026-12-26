@@ -189,12 +189,12 @@ test("wildest lines keep the drawer emphasis inside the stage with a themed stro
   );
 });
 
-type SeekCase = Readonly<{
+type SeekCase = {
   name: string;
   options: Omit<LedgerRenderOptions, "frame">;
   frames: number[];
   read: (markup: string) => unknown;
-}>;
+};
 
 function _getSeekCases(): SeekCase[] {
   return [

@@ -8,14 +8,14 @@ export const ENDPOINT_NUMBER_SIZE = "11";
 export const CARD_SPACING = 260;
 
 /** A size in canvas units. */
-type Size = Readonly<{
+type Size = {
   /** Extent from left to right. */
   width: number;
   /** Extent from top to bottom. */
   height: number;
-}>;
+};
 /** The box of the shared bus every endpoint connects to. */
-export const CAPSULE: Size &
+export const CAPSULE: Readonly<Size> &
   Readonly<{
     /** Left edge. */
     x: number;
@@ -23,18 +23,26 @@ export const CAPSULE: Size &
     y: number;
   }> = { x: 136, y: 277, width: 688, height: 58 };
 /** The box of one producer or subscriber card. */
-export const CARD: Size = { width: 120, height: 72 };
+export const CARD: Readonly<Size> = { width: 120, height: 72 };
 
 /** Where the parts of one row of cards stand. */
-type Row = Readonly<{
+type Row = {
   /** Top edge of the cards. */
   cardTop: number;
   /** Baseline of the names. */
   labelY: number;
   /** Baseline of the numbers outside the cards. */
   numberY: number;
-}>;
+};
 /** Where the producers stand over the bus. */
-export const PRODUCER_ROW: Row = { cardTop: 121, labelY: 163, numberY: 101 };
+export const PRODUCER_ROW: Readonly<Row> = {
+  cardTop: 121,
+  labelY: 163,
+  numberY: 101,
+};
 /** Where the subscribers stand under the bus. */
-export const SUBSCRIBER_ROW: Row = { cardTop: 418, labelY: 460, numberY: 520 };
+export const SUBSCRIBER_ROW: Readonly<Row> = {
+  cardTop: 418,
+  labelY: 460,
+  numberY: 520,
+};

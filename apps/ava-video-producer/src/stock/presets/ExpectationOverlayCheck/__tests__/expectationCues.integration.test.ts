@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getDistance,
@@ -31,7 +32,9 @@ const READABLE = 0.9;
 const [MATCH, MISMATCH, UNTESTED] = [0, 1, 2];
 
 /** Every result word of a frame that can be seen at all. */
-function _listVerdicts(shot: Shot): Array<{ label: string; opacity: number }> {
+function _listVerdicts(
+  shot: Readonly<Shot>,
+): Array<{ label: string; opacity: number }> {
   const { labels } = shot.input ?? usual;
   const words = [labels.match, labels.mismatch, labels.untested];
   return listTexts(shot).filter(({ label, opacity }) => {
@@ -58,9 +61,7 @@ test("the cases come one after another, and stand by f42", () => {
       return opacity > 0;
     });
     return three.tests.filter(({ label }) => {
-      return seen.some((text) => {
-        return text.label === label;
-      });
+      return seen.some(propEq("label", label));
     }).length;
   };
   assert.deepEqual([11.75, 12, 20, 28].map(count), [0, 1, 2, 3]);
@@ -227,7 +228,7 @@ test("everything stands still from f109 to the loop fade", () => {
 });
 
 test("marks come with the words, and only where they are wanted", () => {
-  const read = (shot: Shot): string[] => {
+  const read = (shot: Readonly<Shot>): string[] => {
     return [
       ...drawExpectation(shot).matchAll(/data-state-glyph="([^"]*)"/g),
     ].map(([, state]) => {

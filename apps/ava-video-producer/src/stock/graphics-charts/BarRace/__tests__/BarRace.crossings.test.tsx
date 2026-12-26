@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getBarInk,
   getInkRuns,
@@ -81,7 +82,7 @@ function _getCutXs(bars: readonly BarInk[]): number[] {
 }
 
 /** Points on both edges of a line, half its width off the middle. */
-function _getEdgePoints(piece: LinePiece): RacePoint[] {
+function _getEdgePoints(piece: Readonly<LinePiece>): RacePoint[] {
   const points = getPointsAlongPiece(piece);
   return points.slice(1).flatMap(({ x, y }, index) => {
     const from = points[index];
@@ -97,9 +98,9 @@ function _getEdgePoints(piece: LinePiece): RacePoint[] {
 }
 
 /** One line's drawn pieces, and the bar it belongs to. */
-type DrawnLine = Readonly<{ index: number; pieces: readonly LinePiece[] }>;
+type DrawnLine = { index: number; pieces: readonly LinePiece[] };
 
-function _assertLineEndsAtCallout({ pieces }: DrawnLine): void {
+function _assertLineEndsAtCallout({ pieces }: Readonly<DrawnLine>): void {
   const xs = pieces.flatMap(({ points }) => {
     return points.map(({ x }) => {
       return x;
@@ -130,9 +131,7 @@ function _assertLineClearsBars({
 
 function _assertLinesClearEachOther(lines: readonly DrawnLine[]): void {
   lines.forEach(({ index, pieces }) => {
-    const later = lines.slice(index + 1).flatMap((line) => {
-      return line.pieces;
-    });
+    const later = lines.slice(index + 1).flatMap(prop("pieces"));
     pieces.forEach((first) => {
       later.forEach((second) => {
         const room = getRoomBetweenPieces({ first, second });

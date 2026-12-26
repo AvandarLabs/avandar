@@ -7,7 +7,7 @@ import { useEventRoute } from "./useEventRoute";
 import type { BusIngress } from "./busSchedule";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ frame: number; ingress: BusIngress; centerX: number }>;
+type Props = { frame: number; ingress: BusIngress; centerX: number };
 
 /** How much larger an event is than the theme's smaller packets. */
 const RADIUS_SCALE = 1.5;
@@ -19,7 +19,11 @@ const LARGEST_RADIUS = 12;
  * the bus on its last frame and is gone on the next. Its halo closes in as it
  * nears either of them.
  */
-export function IngressMark({ frame, ingress, centerX }: Props): ReactNode {
+export function IngressMark({
+  frame,
+  ingress,
+  centerX,
+}: Readonly<Props>): ReactNode {
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const packet = GraphicThemeHooks.useGraphicProps({

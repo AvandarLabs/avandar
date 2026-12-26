@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -216,11 +217,7 @@ function _readTable({
 function _getReaderNumbers({ input, index }: Readonly<Table>): string {
   return input.readingGroups[index].learnerIds
     .map((id) => {
-      return (
-        input.learners.findIndex((learner) => {
-          return learner.id === id;
-        }) + 1
-      );
+      return input.learners.findIndex(propEq("id", id)) + 1;
     })
     .join(",");
 }

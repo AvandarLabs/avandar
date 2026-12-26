@@ -71,22 +71,22 @@ export const READING_INPUT_NAMES = Object.keys(READING_INPUTS) as ReadonlyArray<
 >;
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
 export function drawReading({
   input = READING_INPUTS.default,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   return readingStage.draw({ input, ...shot });
 }
 
 /** The texts of a frame. */
-export function listTexts(shot: Shot): string[] {
+export function listTexts(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(drawReading(shot)).map(({ label }) => {
     return label;
   });

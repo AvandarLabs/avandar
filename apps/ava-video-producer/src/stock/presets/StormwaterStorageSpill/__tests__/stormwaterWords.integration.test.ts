@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -97,9 +98,7 @@ test("the equation repeats the rail: same order, numbers and colors", () => {
     const input = STORMWATER_INPUTS[name];
     const keys = _listKeys(input);
     const pick = (place: string) => {
-      return keys.filter((key) => {
-        return key.place === place;
-      });
+      return keys.filter(propEq("place", place));
     };
     const [rail, equation, physical] = ["caption", "equation", "physical"].map(
       (place) => {

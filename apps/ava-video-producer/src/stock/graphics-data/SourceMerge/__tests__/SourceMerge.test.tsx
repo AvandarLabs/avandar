@@ -85,9 +85,7 @@ function _pathPoints(d: string): Array<[number, number]> {
     return Number(match[0]);
   });
   return numbers.flatMap((value, index) => {
-    return index % 2 === 0
-      ? [[value, numbers[index + 1]] as [number, number]]
-      : [];
+    return index % 2 === 0 ? [[value, numbers[index + 1]]] : [];
   });
 }
 

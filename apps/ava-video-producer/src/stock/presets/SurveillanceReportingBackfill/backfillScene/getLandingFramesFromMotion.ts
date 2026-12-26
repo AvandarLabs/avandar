@@ -7,11 +7,11 @@ import {
 } from "../backfillCues.constants";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
-type Options = Readonly<{
+type Options = {
   /** How many reports arrive late. */
   numLate: number;
   motion: Pick<VideoMotion, "scale" | "scaleStagger">;
-}>;
+};
 
 /** Whether late reports are few enough to be followed one by one. */
 export function isFewReports(numLate: number): boolean {
@@ -24,7 +24,10 @@ export function getPaceFromCount(numLate: number): ArrivalPace {
 }
 
 /** How long one report travels at most, at the theme's tempo. */
-export function getTravelFrames({ numLate, motion }: Options): number {
+export function getTravelFrames({
+  numLate,
+  motion,
+}: Readonly<Options>): number {
   const { travel, longestTravel } = getPaceFromCount(numLate);
   return Math.min(motion.scale(travel), longestTravel);
 }
@@ -38,7 +41,7 @@ export function getTravelFrames({ numLate, motion }: Options): number {
 export function getLandingFramesFromMotion({
   numLate,
   motion,
-}: Options): number[] {
+}: Readonly<Options>): number[] {
   const { step, leastStep } = getPaceFromCount(numLate);
   const first =
     BACKFILL_CUES.firstPickUp + getTravelFrames({ numLate, motion });

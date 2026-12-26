@@ -1,7 +1,7 @@
 import type { RacePoint, RaceShape } from "../raceGeometry/raceGeometry.types";
 
 /** One bar's drawn body and the ground its paint is held inside. */
-export type BarInk = Readonly<{
+export type BarInk = {
   /** The bar's position in the input, where the drawing names it. */
   index: number;
   left: number;
@@ -10,24 +10,24 @@ export type BarInk = Readonly<{
   bottom: number;
   shown: readonly RaceShape[];
   hidden: readonly RaceShape[];
-}>;
+};
 
 /** A stretch of one upright cut, and the bars that are painted in it. */
-export type InkRun = Readonly<{
+export type InkRun = {
   top: number;
   bottom: number;
   owners: readonly number[];
-}>;
+};
 
-type Span = Readonly<{ top: number; bottom: number }>;
-type InkCutOptions = Readonly<{
+type Span = { top: number; bottom: number };
+type InkCutOptions = {
   bars: readonly BarInk[];
   /** Where the upright line stands. */
   x: number;
-}>;
+};
 
 /** One drawn piece of a line: points close enough to call it straight. */
-export type LinePiece = Readonly<{ points: RacePoint[]; width: number }>;
+export type LinePiece = { points: RacePoint[]; width: number };
 
 /** The body of a bar, whose opacity only this fill has. */
 const BODY_FILL = `rect[fill-opacity="0.85"]`;
@@ -111,11 +111,11 @@ function _getSpan({
     : undefined;
 }
 
-type Cut = Readonly<{
+type Cut = {
   position: number;
   shown: readonly Span[];
   hidden: readonly Span[];
-}>;
+};
 
 function _isInAny({
   spans,
@@ -126,7 +126,7 @@ function _isInAny({
   });
 }
 
-function _getCuts({ bars, x }: InkCutOptions): Cut[] {
+function _getCuts({ bars, x }: Readonly<InkCutOptions>): Cut[] {
   return bars.flatMap((bar, position) => {
     if (x <= bar.left || x >= bar.right) {
       return [];
@@ -143,7 +143,7 @@ function _getCuts({ bars, x }: InkCutOptions): Cut[] {
 }
 
 /** Who is painted where along one upright line, by position in paint order. */
-export function getInkRuns(options: InkCutOptions): InkRun[] {
+export function getInkRuns(options: Readonly<InkCutOptions>): InkRun[] {
   const cuts = _getCuts(options);
   const edges = [
     ...new Set(
@@ -245,7 +245,9 @@ export function getLeaderPieces({
 }
 
 /** Points along a piece, close enough together to miss no crossing. */
-export function getPointsAlongPiece({ points }: LinePiece): RacePoint[] {
+export function getPointsAlongPiece({
+  points,
+}: Readonly<LinePiece>): RacePoint[] {
   return points.slice(1).flatMap((to, index) => {
     const from = points[index];
     const count = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 2) + 1;

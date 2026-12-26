@@ -6,7 +6,7 @@ import { DOT_RADIUS, LEGEND_CUE } from "./DotMatrix.constants";
 import type { CohortDot } from "./getCohortGeometryFromInput";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ dot: CohortDot; frame: number; accent: string }>;
+type Props = { dot: CohortDot; frame: number; accent: string };
 
 /** How far the ring opens around a dot, well short of its neighbors. */
 const RING_REACH = 5;
@@ -19,7 +19,7 @@ const LONGEST_RING = 6;
  * The hollow ring that opens around a dot as it fills, and clears again. The
  * last rings are short, because the picture is still from the final count on.
  */
-export function CohortRing({ dot, frame, accent }: Props): ReactNode {
+export function CohortRing({ dot, frame, accent }: Readonly<Props>): ReactNode {
   const { sketch, stroke } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();

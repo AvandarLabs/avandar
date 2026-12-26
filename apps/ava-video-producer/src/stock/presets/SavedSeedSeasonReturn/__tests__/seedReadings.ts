@@ -28,7 +28,7 @@ const OVER_PLACES = 330;
 /** A name and its amount stand in one column, one of them maybe indented. */
 const MOST_INDENT = 30;
 
-type Frame = Readonly<{ markup: string; input: Input }>;
+type Frame = { markup: string; input: Input };
 
 /** The hundredths a text says, or undefined when it is no amount. */
 function _getHundredths({
@@ -43,7 +43,7 @@ function _getHundredths({
 type Amount = Word & { hundredths: number };
 
 /** Every amount a frame writes, from the top down. */
-export function listAmounts({ markup, input }: Frame): Amount[] {
+export function listAmounts({ markup, input }: Readonly<Frame>): Amount[] {
   return getWordsFromMarkup(markup)
     .flatMap((word) => {
       const hundredths = _getHundredths({
@@ -91,7 +91,10 @@ function _getAmountInColumn({
  * The amounts a frame writes, by the place each one stands at. An amount over
  * the places is on its way. The total of the kept seed at the end is left out.
  */
-export function readSeedAmounts({ markup, input }: Frame): SeedReading {
+export function readSeedAmounts({
+  markup,
+  input,
+}: Readonly<Frame>): SeedReading {
   const words = getWordsFromMarkup(markup);
   const amounts = listAmounts({ markup, input });
   const placed = amounts.filter(({ top }) => {

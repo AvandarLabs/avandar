@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   drawFrame,
   drawFrames,
@@ -28,7 +29,7 @@ import {
 import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
 import type { GraphSceneProps } from "../../scenes.types";
 
-const FRAME: Ink = { left: 0, top: 0, right: 1920, bottom: 1080 };
+const FRAME: Readonly<Ink> = { left: 0, top: 0, right: 1920, bottom: 1080 };
 /** Where the content of a scene with a heading starts. */
 const HEADING_BOTTOM = 214;
 
@@ -92,9 +93,7 @@ function _assertLabelsClear({
       ...getCards(root).values(),
       ..._getLineRooms(root),
       ...getArrowheads(root),
-      ...labels.slice(index + 1).map((other) => {
-        return other.pill;
-      }),
+      ...labels.slice(index + 1).map(prop("pill")),
     ];
     others.forEach((other) => {
       [pill, words].forEach((ink) => {

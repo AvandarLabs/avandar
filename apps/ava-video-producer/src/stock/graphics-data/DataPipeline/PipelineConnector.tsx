@@ -5,7 +5,7 @@ import { useConnectorSpan } from "./useConnectorSpan";
 import { usePipelineEntrance } from "./usePipelineEntrance";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ frame: number; stageIndex: number; stageX: number }>;
+type Props = { frame: number; stageIndex: number; stageX: number };
 
 /** The heaviest line that still reads as one behind a marker. */
 const HEAVIEST_LINE = 5;
@@ -17,7 +17,7 @@ export function PipelineConnector({
   frame,
   stageIndex,
   stageX,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const { left, right } = useConnectorSpan(stageX);

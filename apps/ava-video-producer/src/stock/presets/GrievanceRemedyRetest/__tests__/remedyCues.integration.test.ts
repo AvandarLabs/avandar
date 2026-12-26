@@ -24,14 +24,14 @@ const {
   timingThemes,
 } = remedyStage;
 
-function _getWords(shot: Shot<Input>): string[] {
+function _getWords(shot: Readonly<Shot<Input>>): string[] {
   return getWordsFromMarkup(drawShot(shot)).map(({ label }) => {
     return label;
   });
 }
 
 /** Where the handle or the switch is that the resident tries. */
-function _getControl(shot: Shot<Input>): { x: number; y: number } {
+function _getControl(shot: Readonly<Shot<Input>>): { x: number; y: number } {
   return getMarkedPoint({
     ...shot,
     name: "data-control",
@@ -42,13 +42,13 @@ function _getControl(shot: Shot<Input>): { x: number; y: number } {
 
 /** The end of an arm that somebody holds out. */
 function _getHand(
-  shot: Shot<Input> & Readonly<{ name: string }>,
+  shot: Readonly<Shot<Input> & Readonly<{ name: string }>>,
 ): { x: number; y: number } | undefined {
   return getMarkedPoint({ ...shot, x: "data-hand-x", y: "data-hand-y" });
 }
 
 /** What the object looks like: its door, its handle or its light. */
-function _getObjectLook(shot: Shot<Input>): string {
+function _getObjectLook(shot: Readonly<Shot<Input>>): string {
   const marks = ["data-locker-door", "data-light", "data-control"];
   return JSON.stringify(
     marks.map((name) => {
@@ -62,7 +62,7 @@ function _getObjectLook(shot: Shot<Input>): string {
 }
 
 /** How far the hand is from the control that it works. */
-function _getMiss(shot: Shot<Input>): number {
+function _getMiss(shot: Readonly<Shot<Input>>): number {
   const hand = _getHand({ ...shot, name: "data-operation" });
   const control = _getControl(shot);
   return hand

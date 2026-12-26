@@ -19,14 +19,14 @@ import {
 
 const { draw, timingThemes } = shelterStage;
 
-type Look = Readonly<{ name: keyof typeof SHELTER_INPUTS; themeName: string }>;
+type Look = { name: keyof typeof SHELTER_INPUTS; themeName: string };
 
 /** Checks the shares of one frame, and returns how many there are. */
 function _assertSharesAreFree({
   frame,
   name,
   themeName,
-}: Look & Readonly<{ frame: number }>): number {
+}: Readonly<Look & Readonly<{ frame: number }>>): number {
   const input = SHELTER_INPUTS[name];
   const markup = draw({ frame, input, themeName });
   const where = `${name} ${themeName} f${frame}`;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   CONSENT_INPUTS,
@@ -30,7 +31,7 @@ function _isAmber({
   name,
   value,
   ...shot
-}: Shot & Readonly<{ name: string; value: string }>): boolean {
+}: Readonly<Shot & Readonly<{ name: string; value: string }>>): boolean {
   const { highlight } = getTheme(shot.themeName ?? "classic").semantic.color;
   return getMarkedInk({ ...shot, name, value }).some(({ color }) => {
     return color === highlight;
@@ -75,7 +76,7 @@ test("the turned slip, its link and its contact are amber at f41, and the visit 
 });
 
 /** The contacts at which a permission's link ends, and whether it has one. */
-function _getLinkEnds(shot: Shot & Readonly<{ id: string }>) {
+function _getLinkEnds(shot: Readonly<Shot & Readonly<{ id: string }>>) {
   const { id, ...rest } = shot;
   const link = getMarkedInk({ ...rest, name: "data-link", value: id });
   const slip = getMarkedBox({ ...rest, name: "data-slip", value: id })!;
@@ -84,9 +85,7 @@ function _getLinkEnds(shot: Shot & Readonly<{ id: string }>) {
       return Math.abs(left - slip.right) < 6;
     }),
     contactIds: (shot.input ?? CONSENT_INPUTS.default).plannedContacts
-      .map((contact) => {
-        return contact.id;
-      })
+      .map(prop("id"))
       .filter((contactId) => {
         const card = getMarkedBox({
           ...rest,
@@ -113,9 +112,7 @@ test("every permission has one link that ends at each of its own contacts", () =
           .filter(({ permissionId }) => {
             return permissionId === id;
           })
-          .map((contact) => {
-            return contact.id;
-          });
+          .map(prop("id"));
         assert.deepEqual(
           _getLinkEnds({ frame, input, id }),
           { hasStart: own.length > 0, contactIds: own },

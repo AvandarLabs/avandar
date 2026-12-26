@@ -2,17 +2,17 @@ import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   box: Readonly<{ x: number; y: number; width: number; height: number }>;
   children: ReactNode;
-}>;
+};
 
 /**
  * The themed panel behind one stage. It is drawn here and not as a `Panel`
  * because a hand-drawn outline has to stay on its box, clear of the next
  * card and the rail.
  */
-export function StageCard({ box, children }: Props): ReactNode {
+export function StageCard({ box, children }: Readonly<Props>): ReactNode {
   const panel = GraphicThemeHooks.useGraphicProps({ name: "Panel", props: {} });
   const filter = GraphicThemeHooks.useGraphicFilter(
     "components.Panel.elevation",

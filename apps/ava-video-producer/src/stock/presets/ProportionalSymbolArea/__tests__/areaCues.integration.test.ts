@@ -16,25 +16,28 @@ import {
 
 const { draw, getMotion, timingThemes } = areaStage;
 
-function _draw({ input = AREA_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = AREA_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getTexts(shot: Shot): string[] {
+function _getTexts(shot: Readonly<Shot>): string[] {
   return getDrawnStockPaintFromMarkup(_draw(shot)).texts.map(({ label }) => {
     return label;
   });
 }
 
 /** The texts of a frame that compare the first two sites. */
-function _getRatios(shot: Shot): string[] {
+function _getRatios(shot: Readonly<Shot>): string[] {
   return _getTexts(shot).filter((text) => {
     return text.startsWith("A₂") || text.startsWith("r₂");
   });
 }
 
 /** The value in every disc, or beside it. */
-function _getSiteValues(shot: Shot): string[] {
+function _getSiteValues(shot: Readonly<Shot>): string[] {
   return [..._draw(shot).matchAll(/ data-site-value="([^"]*)"/g)].map(
     ([, value]) => {
       return value;

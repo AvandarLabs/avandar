@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
   type Box,
@@ -45,7 +45,7 @@ function _getSentence(input: Input): string {
 function _getMarkedWords({
   role,
   ...shot
-}: Shot<Input> & Readonly<{ input: Input; role: string }>): string {
+}: Readonly<Shot<Input> & Readonly<{ input: Input; role: string }>>): string {
   const marks = getMarkedInk({
     ...shot,
     name: "data-source-span",
@@ -106,9 +106,7 @@ test("each part starts right at its word", () => {
   LEDGER_NAMES.forEach((name) => {
     const input = LEDGER_INPUTS[name];
     ROLES.forEach((role) => {
-      const part = input.fragments.findIndex((fragment) => {
-        return fragment.role === role;
-      });
+      const part = input.fragments.findIndex(propEq("role", role));
       const start =
         _getSentence({ ...input, fragments: input.fragments.slice(0, part) })
           .length + input.fragments[part].contentStart;

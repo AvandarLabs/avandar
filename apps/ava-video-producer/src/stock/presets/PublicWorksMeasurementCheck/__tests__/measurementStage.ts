@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeMarkedStage } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import { PublicWorksMeasurementCheck } from "../PublicWorksMeasurementCheck";
 import {
@@ -16,9 +17,7 @@ export const measurementStage = makeMarkedStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 /** The default input with two other lengths. */

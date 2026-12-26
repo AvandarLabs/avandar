@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getPaintedInkFromMarkup,
   isInside,
@@ -26,14 +27,14 @@ const ONE_LEVEL_NAMES = DRILL_INPUT_NAMES.filter((name) => {
   return DRILL_INPUTS[name].selectionPath.length === 1;
 });
 
-type Shot = Readonly<{ frame: number; input: Input; themeName?: string }>;
+type Shot = { frame: number; input: Input; themeName?: string };
 
-function _getTexts(shot: Shot): Word[] {
+function _getTexts(shot: Readonly<Shot>): Word[] {
   return getTextsFromMarkup(draw(shot));
 }
 
 /** The levels of the path that are painted under its root, in order. */
-function _getPath(shot: Shot): string[] {
+function _getPath(shot: Readonly<Shot>): string[] {
   return _getTexts(shot)
     .filter(({ data }) => {
       return data["data-breadcrumb-level"] !== undefined;
@@ -45,7 +46,7 @@ function _getPath(shot: Shot): string[] {
 }
 
 /** Every input in Classic and two of them under every way to time them. */
-const SHOTS: Array<Omit<Shot, "frame"> & { where: string }> = [
+const SHOTS: Array<Omit<Readonly<Shot>, "frame"> & { where: string }> = [
   ...DRILL_INPUT_NAMES.map((name) => {
     return { input: DRILL_INPUTS[name], themeName: "classic", where: name };
   }),
@@ -152,7 +153,10 @@ LEVELS.forEach(({ numLevels, leave, commit }) => {
 function _getValues({
   records,
   ...shot
-}: Shot & Readonly<{ records: Input["records"] }>): Map<string, Word[]> {
+}: Readonly<Shot & Readonly<{ records: Input["records"] }>>): Map<
+  string,
+  Word[]
+> {
   const texts = _getTexts(shot);
   return new Map(
     records.map(({ id, label }) => {
@@ -245,18 +249,14 @@ test("a path of one level is finished on f66 and tells no second dimension", () 
 function _getOpacities({
   labels,
   ...shot
-}: Shot & Readonly<{ labels: readonly string[] }>): number[] {
+}: Readonly<Shot & Readonly<{ labels: readonly string[] }>>): number[] {
   const texts = _getTexts(shot);
   return labels.map((label) => {
     return Math.max(
       0,
-      ...texts
-        .filter((text) => {
-          return text.label === label;
-        })
-        .map(({ opacity }) => {
-          return opacity;
-        }),
+      ...texts.filter(propEq("label", label)).map(({ opacity }) => {
+        return opacity;
+      }),
     );
   });
 }

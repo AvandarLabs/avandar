@@ -9,11 +9,11 @@ import { useMergeLines } from "./useMergeLines";
 import { useSourceTravel } from "./useSourceTravel";
 
 /** Where the hub's label is set, and how large. */
-export type MergeLabelPlace = Readonly<{
+export type MergeLabelPlace = {
   /** The label's baseline. */
   y: number;
   fontSize: number;
-}>;
+};
 
 /** The baseline under a hub of any size, while the type leaves room for it. */
 const USUAL_BASELINE = 394;
@@ -36,7 +36,7 @@ export function useMergeLabel(text: string): MergeLabelPlace {
   const { route } = useMergeLines();
   const { samples } = useSourceTravel({
     index: MOST_SOURCES - 1,
-    count: MOST_SOURCES,
+    numSources: MOST_SOURCES,
     frame: 0,
   });
   const measured = getTextFitInsideOwnBounds(

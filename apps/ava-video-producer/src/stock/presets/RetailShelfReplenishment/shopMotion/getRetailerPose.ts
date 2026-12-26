@@ -11,13 +11,13 @@ import type { ShopLayout } from "../shopLayout/getShopLayout";
 import type { Point } from "./getPointOnPath";
 
 /** One frame of the shop, as far as it moves a person. */
-export type PoseOptions = Readonly<{
+export type PoseOptions = {
   input: Input;
   units: readonly ShelfUnitCustody[];
   layout: ShopLayout;
   frame: number;
   motion: VideoMotion;
-}>;
+};
 
 /** Where a person stands and what their working hand does. */
 export type PersonPose = { x: number; hand: Point; isHolding: boolean };
@@ -62,7 +62,7 @@ export function getRetailerPose({
   layout,
   frame,
   motion,
-}: PoseOptions): PersonPose {
+}: Readonly<PoseOptions>): PersonPose {
   const shelf = { x: layout.retailer.atShelf, y: 0 };
   const carrier = { x: layout.retailer.atCarrier, y: 0 };
   const { x } = getPointOnTrack({

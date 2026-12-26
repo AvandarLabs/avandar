@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
@@ -22,9 +23,7 @@ function _hasWord({
   words: ReturnType<typeof readCalendar>["words"];
   label: string;
 }>): boolean {
-  return words.some((word) => {
-    return word.label === label;
-  });
+  return words.some(propEq("label", label));
 }
 
 test("the visit waits outside the calendar with its name inside it", () => {

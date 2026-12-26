@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /** An amount as whole digits and how many of them are decimals. */
 function _getDigitsFromAmount(amount: number): {
   digits: string;
@@ -18,12 +19,7 @@ function _getDigitsFromAmount(amount: number): {
  */
 export function getDecimalSum(amounts: readonly number[]): number {
   const parts = amounts.map(_getDigitsFromAmount);
-  const numDecimals = Math.max(
-    0,
-    ...parts.map((part) => {
-      return part.numDecimals;
-    }),
-  );
+  const numDecimals = Math.max(0, ...parts.map(prop("numDecimals")));
   const sum = parts.reduce((total, part) => {
     const shift = BigInt(numDecimals - part.numDecimals);
     return total + BigInt(part.digits) * 10n ** shift;

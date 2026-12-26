@@ -31,7 +31,13 @@ function _draw(change?: Change): SignalFrame[] {
 }
 
 /** What a frame shows, without ids that number the tree. */
-function _readParts({ line, port, tile, sum, drawn }: SignalFrame): object {
+function _readParts({
+  line,
+  port,
+  tile,
+  sum,
+  drawn,
+}: Readonly<SignalFrame>): object {
   return {
     line,
     port,

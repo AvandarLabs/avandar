@@ -57,7 +57,7 @@ function _getPointsAlong([from, to]: readonly [Point, Point]): Point[] {
 }
 
 /** The colleague's reaching arm, from the shoulder to the painted hand. */
-function _getArmPoints(shot: Shot<Input>): Point[] {
+function _getArmPoints(shot: Readonly<Shot<Input>>): Point[] {
   const { x, y } = getMakerAndColleague(shot)[1].place;
   const hand = getMarkedPoint({
     ...shot,
@@ -69,7 +69,7 @@ function _getArmPoints(shot: Shot<Input>): Point[] {
 }
 
 /** The thread of credit, which always comes down to the left. */
-function _getThreadPoints(shot: Shot<Input>): Point[] {
+function _getThreadPoints(shot: Readonly<Shot<Input>>): Point[] {
   const box = getMarkedBox({ ...shot, name: "data-credit-thread" });
   return box
     ? _getPointsAlong([
@@ -83,7 +83,7 @@ function _getThreadPoints(shot: Shot<Input>): Point[] {
  * Arm and thread as small boxes along them, since a box around all of a
  * slanted line is mostly empty.
  */
-function _getSlantedInk(shot: Shot<Input>): Box[] {
+function _getSlantedInk(shot: Readonly<Shot<Input>>): Box[] {
   return [..._getArmPoints(shot), ..._getThreadPoints(shot)].map(({ x, y }) => {
     return { left: x - 3, right: x + 3, top: y - 3, bottom: y + 3 };
   });
@@ -91,7 +91,7 @@ function _getSlantedInk(shot: Shot<Input>): Box[] {
 
 /** Fails where words meet words, a line, or the edge of any box. */
 function _assertFreeWords(
-  shot: Shot<Input> & Readonly<{ input: Input; where: string }>,
+  shot: Readonly<Shot<Input> & Readonly<{ input: Input; where: string }>>,
 ) {
   const { where, input } = shot;
   const markup = drawShot(shot);

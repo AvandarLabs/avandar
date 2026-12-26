@@ -14,26 +14,26 @@ import type {
 } from "./coordinationPlan.types";
 
 /** Something that stays where it is, seen from its center. */
-type Shape = Readonly<{
+type Shape = {
   center: StagePoint;
 
   /** The directions its sides face. */
   sides: readonly StagePoint[];
 
   /** How far it reaches from its center in one direction. */
-  getReach: (side: StagePoint) => number;
-}>;
+  getReach: (side: Readonly<StagePoint>) => number;
+};
 
 /** How a rod is held, and whether its thicker end runs along all of it. */
-type RodOptions = Readonly<{
+type RodOptions = {
   grip: RodGrip;
 
   /** Whether the rod grows out to the marker or goes back in. */
   isExtending?: boolean;
-}>;
+};
 
 /** A straight stretch of the rod, seen from the marker's center. */
-type RodPart = Readonly<{ from: StagePoint; to: StagePoint }>;
+type RodPart = { from: StagePoint; to: StagePoint };
 
 /** How far the marker's center stays inside the table's edge. */
 const TABLE_ROOM = { side: 11, top: 14, bottom: 51 } as const;
@@ -51,7 +51,7 @@ const OUTLINE_ROOM = 0.6;
 const NUM_DISC_SIDES = 16;
 
 /** The four directions the sides of an upright box face. */
-const BOX_SIDES: readonly StagePoint[] = [
+const BOX_SIDES: ReadonlyArray<Readonly<StagePoint>> = [
   { x: 1, y: 0 },
   { x: -1, y: 0 },
   { x: 0, y: 1 },
@@ -59,7 +59,7 @@ const BOX_SIDES: readonly StagePoint[] = [
 ];
 
 /** The directions the sides of a place face. */
-const DISC_SIDES: readonly StagePoint[] = Array.from(
+const DISC_SIDES: ReadonlyArray<Readonly<StagePoint>> = Array.from(
   { length: NUM_DISC_SIDES },
   (_unused, index) => {
     const angle = (index / NUM_DISC_SIDES) * Math.PI * 2;
@@ -128,7 +128,11 @@ function _getPartObstacle({
 }
 
 /** Splits a held rod into its arm and the long part down to the hand. */
-function _getRodParts({ contact, bend, lean }: RodGrip): readonly RodPart[] {
+function _getRodParts({
+  contact,
+  bend,
+  lean,
+}: Readonly<RodGrip>): readonly RodPart[] {
   // Nothing stands below the hand, so the rod may as well be longer.
   const depth = ROD_FOOT_Y;
   return [
@@ -207,7 +211,10 @@ export function getRodPlaceObstacles({
 }
 
 /** Keeps the foot of the rod where the handler can stand. */
-export function getFootObstacles({ bend, lean }: RodGrip): readonly Obstacle[] {
+export function getFootObstacles({
+  bend,
+  lean,
+}: Readonly<RodGrip>): readonly Obstacle[] {
   const shift = bend.x + lean * (ROD_FOOT_Y - bend.y);
   return [
     [{ x: 1, y: -lean, limit: ROD_FOOT_RANGE.left - shift }],
@@ -216,7 +223,9 @@ export function getFootObstacles({ bend, lean }: RodGrip): readonly Obstacle[] {
 }
 
 /** Keeps the bend of the rod on the table. */
-export function getBendObstacles({ bend }: RodGrip): readonly Obstacle[] {
+export function getBendObstacles({
+  bend,
+}: Readonly<RodGrip>): readonly Obstacle[] {
   const { x, y, width } = TABLE;
   return [
     [{ x: 1, y: 0, limit: x + BEND_ROOM - bend.x }],
@@ -236,7 +245,7 @@ function _getTableObstacles(): readonly Obstacle[] {
 }
 
 /** Where the center of a shape as large as a marker would touch another. */
-const CENTER: RodPart = { from: { x: 0, y: 0 }, to: { x: 0, y: 0 } };
+const CENTER: Readonly<RodPart> = { from: { x: 0, y: 0 }, to: { x: 0, y: 0 } };
 
 /** Lists where the carried marker itself would touch something. */
 export function getMarkerObstacles(
@@ -257,7 +266,7 @@ export function getMarkerObstacles(
 }
 
 /** The area where a carried marker would cover part of a place's outline. */
-export function getPlaceObstacle(center: StagePoint): Obstacle {
+export function getPlaceObstacle(center: Readonly<StagePoint>): Obstacle {
   return DISC_SIDES.map((side) => {
     return {
       ...side,

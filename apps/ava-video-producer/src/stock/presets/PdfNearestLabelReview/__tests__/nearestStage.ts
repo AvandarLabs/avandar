@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   makeMarkedStage,
@@ -19,9 +20,7 @@ export const nearestStage = makeMarkedStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 const [WEST, EAST] = DEFAULT_INPUT.labels;
@@ -87,7 +86,7 @@ export type SeenText = Box & {
 };
 
 /** Every text of a frame. */
-export function getTexts(shot: Shot<Input>): SeenText[] {
+export function getTexts(shot: Readonly<Shot<Input>>): SeenText[] {
   return getDrawnStockPaintFromMarkup(nearestStage.drawShot(shot)).texts.map(
     (drawn) => {
       const { left, top, right, bottom } = getLetterBoxFromDrawnText(drawn);
@@ -104,7 +103,7 @@ export function getTexts(shot: Shot<Input>): SeenText[] {
 export function getOpacity({
   text,
   ...shot
-}: Shot<Input> & Readonly<{ text: string }>): number {
+}: Readonly<Shot<Input> & Readonly<{ text: string }>>): number {
   return Math.max(
     0,
     ...getTexts(shot)

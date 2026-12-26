@@ -36,12 +36,12 @@ export type LeakScene = {
   exits: { containment: number; repair: number; test: number };
 };
 
-type Reading = Readonly<{
+type Reading = {
   frame: number;
   schedule: LeakSchedule;
   /** How far a move has come, from 0 to 1. */
   read: (span: Span) => number;
-}>;
+};
 
 function _mix({
   t,

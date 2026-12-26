@@ -11,16 +11,6 @@ import type {
 } from "../coordinationPlan/coordinationPlan.types";
 import type { PersonPose } from "./coordinationPose.types";
 
-type Options = Readonly<{
-  plan: CoordinationPlan;
-
-  /** Where the marker that moves is on this frame. */
-  marker: StagePoint;
-
-  /** Eased progress from 0 to 1 between two frames. */
-  getProgress: (from: number, to: number) => number;
-}>;
-
 /** How far the shoulder is from the hand that holds the rod. */
 const SHOULDER = { right: 14, down: 10 } as const;
 
@@ -86,7 +76,15 @@ export function getHandlerPose({
   plan: { carryPath, grip },
   marker,
   getProgress,
-}: Options): PersonPose {
+}: Readonly<{
+  plan: CoordinationPlan;
+
+  /** Where the marker that moves is on this frame. */
+  marker: StagePoint;
+
+  /** Eased progress from 0 to 1 between two frames. */
+  getProgress: (from: number, to: number) => number;
+}>): PersonPose {
   const [start, end] = [carryPath[0], carryPath[carryPath.length - 1]].map(
     (slot) => {
       return getRodFromMarker({ marker: slot, grip }).hand.x;

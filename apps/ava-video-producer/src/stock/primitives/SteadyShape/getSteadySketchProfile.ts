@@ -8,13 +8,13 @@ import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types
 /** How far a hand-drawn line may stray from the edge it draws. */
 const MAX_STRAY = 1.5;
 
-type SketchedOutline = Readonly<{
+type SketchedOutline = {
   shape: SketchShape;
   profile: ResolvedSketchProfile;
   paint: SketchPaint;
-}>;
+};
 
-function _getCoordinates(outline: SketchedOutline): number[] {
+function _getCoordinates(outline: Readonly<SketchedOutline>): number[] {
   return getSketchPathsFromShape(outline).flatMap(({ d }) => {
     return d
       .split(/[\sA-Z,]+/)
@@ -36,7 +36,7 @@ export function getSteadySketchProfile({
   shape,
   profile,
   paint,
-}: SketchedOutline): ResolvedSketchProfile {
+}: Readonly<SketchedOutline>): ResolvedSketchProfile {
   const { roughness } = profile;
   const halfway = _getCoordinates({
     shape,

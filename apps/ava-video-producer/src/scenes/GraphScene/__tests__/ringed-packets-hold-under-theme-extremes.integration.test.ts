@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   drawFrame,
   drawFrames,
@@ -52,9 +53,7 @@ test("under any theme a packet leaves after its cue and arrives on its frame", (
     const drawn = drawFrames({ plan, frames, source });
     TRIPS.forEach(({ key, start, arrival }) => {
       const getKeys = (frame: number): Array<string | undefined> => {
-        return getPackets(drawn.get(frame)!).map((packet) => {
-          return packet.key;
-        });
+        return getPackets(drawn.get(frame)!).map(prop("key"));
       };
       const label = `${name}: ${key}`;
       assert.deepEqual(getKeys(start), [], label);

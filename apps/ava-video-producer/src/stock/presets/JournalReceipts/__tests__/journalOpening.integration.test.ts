@@ -1,6 +1,6 @@
 /** The folded journal, its opening, and the words it opens to. */
 import assert from "node:assert/strict";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import {
   isInside,
   isOverlapping,
@@ -23,9 +23,7 @@ function _getTextsWithLabel({
   texts,
   label,
 }: Readonly<{ texts: readonly DrawnText[]; label: string }>): DrawnText[] {
-  return texts.filter((text) => {
-    return text.label === label;
-  });
+  return texts.filter(propEq("label", label));
 }
 
 /** How many entries use a label, so that equal labels are all accounted for. */
@@ -33,9 +31,7 @@ function _getCount({
   input,
   label,
 }: Readonly<{ input: Input; label: string }>): number {
-  return input.entries.filter((entry) => {
-    return entry.label === label;
-  }).length;
+  return input.entries.filter(propEq("label", label)).length;
 }
 
 testUnderEveryTheme(

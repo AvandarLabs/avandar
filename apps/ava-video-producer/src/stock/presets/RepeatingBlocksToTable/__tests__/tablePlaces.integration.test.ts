@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -50,16 +51,8 @@ test("every section stands beside its own row and none reaches the next", () => 
           assert.ok(right < row.left, `${where} ${label}`);
         });
         return {
-          top: Math.min(
-            ...words.map((word) => {
-              return word.top;
-            }),
-          ),
-          bottom: Math.max(
-            ...words.map((word) => {
-              return word.bottom;
-            }),
-          ),
+          top: Math.min(...words.map(prop("top"))),
+          bottom: Math.max(...words.map(prop("bottom"))),
         };
       });
       tops.slice(1).forEach(({ top }, index) => {
@@ -97,9 +90,7 @@ test("each head stands over its own column", () => {
     const cells = getBoxesByMark({ markup, mark: "data-output-cell" });
     input.fields.forEach(({ id, label }) => {
       const head = heads.get(id)!;
-      const words = getWordsInBox({ markup, box: head }).map((word) => {
-        return word.label;
-      });
+      const words = getWordsInBox({ markup, box: head }).map(prop("label"));
       assert.equal(words.join(""), label, name);
       input.blocks.forEach((block) => {
         const cell = cells.get(`${block.id}:${id}`)!;

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getPeopleFromMarkup,
@@ -26,9 +27,7 @@ export const recognitionStage = makeMarkedStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 const DENSE = _getFixture("dense");
@@ -83,7 +82,7 @@ export type SeenLabel = Box & { opacity: number; fill: string };
 export function getLabels({
   text,
   ...shot
-}: Shot<Input> & Readonly<{ text: string }>): SeenLabel[] {
+}: Readonly<Shot<Input> & Readonly<{ text: string }>>): SeenLabel[] {
   return getDrawnStockPaintFromMarkup(recognitionStage.drawShot(shot))
     .texts.filter(({ label }) => {
       return label === text;
@@ -99,13 +98,17 @@ export function getLabels({
 }
 
 /** The maker's name under their figure, which stands lowest of its copies. */
-export function getMakerName(shot: Shot<Input>): SeenLabel | undefined {
+export function getMakerName(
+  shot: Readonly<Shot<Input>>,
+): SeenLabel | undefined {
   const { input = DEFAULT_INPUT } = shot;
   return getLabels({ ...shot, text: input.people.contributor }).at(-1);
 }
 
 /** The maker and the colleague as drawn, in this order. */
-export function getMakerAndColleague(shot: Shot<Input>): PaintedPerson[] {
+export function getMakerAndColleague(
+  shot: Readonly<Shot<Input>>,
+): PaintedPerson[] {
   return getPeopleFromMarkup(recognitionStage.drawShot(shot)).sort(
     (one, other) => {
       return one.place.x - other.place.x;

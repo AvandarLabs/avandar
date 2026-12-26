@@ -9,7 +9,7 @@ import type { TraversalEdgesData } from "./NodeTraversal.types";
 import type { TraversalEdgeLayout } from "./useTraversalLayout";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   options: Pick<TraversalEdgesData, "frame" | "motion">;
   layout: TraversalEdgeLayout;
   /** Whether the walk has docked across it and points it in the accent. */
@@ -17,7 +17,7 @@ type Props = Readonly<{
   edge: ReturnType<typeof GraphicThemeHooks.useGraphicProps<"Edge", object>>;
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   keyed: ReturnType<typeof getKeyedEdgesFromNodes>[number];
-}>;
+};
 
 /**
  * One neutral directed edge, trimmed to both painted perimeters. Its shaft
@@ -31,7 +31,7 @@ export function TraversalEdge({
   edge,
   scales,
   keyed,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { segment, neutralHead } = layout;
   const drawn = Motion.ramp({
     frame: options.frame,

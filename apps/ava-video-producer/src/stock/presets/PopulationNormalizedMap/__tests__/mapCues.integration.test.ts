@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
@@ -12,28 +13,31 @@ import { MAP_INPUTS, mapStage } from "./mapStage";
 import type { Input } from "../PopulationNormalizedMap.schema";
 
 const { draw, getTheme, makeElement, timingThemes, paintThemes } = mapStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 const { countLegend, normalizedLegend } = MAP_INPUTS.default.copy;
 const UNIT = "per 100 residents";
 
-function _draw({ input = MAP_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = MAP_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
-function _getInk({ mark, ...shot }: Shot & { mark: string }): Ink[] {
+function _getInk({ mark, ...shot }: Readonly<Shot & { mark: string }>): Ink[] {
   return getPaintedInkFromMarkup(_draw(shot)).filter(({ data }) => {
     return data[mark] !== undefined;
   });
 }
 
-function _getOpacities(shot: Shot & { mark: string }): number[] {
+function _getOpacities(shot: Readonly<Shot & { mark: string }>): number[] {
   return _getInk(shot).map(({ opacity }) => {
     return opacity;
   });
@@ -73,9 +77,7 @@ test("the counts stand alone with their own scale until people come in at f38", 
 test("the people stand under the count in one fraction", () => {
   const words = getWordsFromMarkup(_draw({ frame: 74 }));
   const find = (label: string) => {
-    return words.find((word) => {
-      return word.label === label;
-    })!;
+    return words.find(propEq("label", label))!;
   };
   const [count, people] = [find("4"), find("40")];
   const [rule] = _getInk({ frame: 74, mark: "data-fraction-rule" });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getDistance,
@@ -152,9 +153,7 @@ test("a copy never leaps at the end of its way", () => {
           .filter(Number.isInteger)
           .flatMap((frame) => {
             return getCopies(draw({ input, frame, themeName })).filter(
-              (copy) => {
-                return copy.id === id;
-              },
+              propEq("id", id),
             );
           });
         const steps = places

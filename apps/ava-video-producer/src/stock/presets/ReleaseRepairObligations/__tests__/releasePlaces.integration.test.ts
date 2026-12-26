@@ -74,7 +74,7 @@ function _getWords({ page, markup }: Readonly<{ page: Box; markup: string }>): {
 
 /** Fails where words meet words, a line, a mark or an edge of the page. */
 function _assertFreeWords(
-  shot: Shot<Input> & Readonly<{ input: Input; where: string }>,
+  shot: Readonly<Shot<Input> & Readonly<{ input: Input; where: string }>>,
 ) {
   const { where, input } = shot;
   const page = getMarkedBox({ ...shot, name: "data-release-artifact" })!;

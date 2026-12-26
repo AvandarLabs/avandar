@@ -28,7 +28,7 @@ const { THEMED_SCENES, VARIANT_SCENES, getNodes, listOpenings } =
 const CAPTURE_SCALE = study.delivery.width / study.width;
 
 /** The hub stands still under the ring, then under the opening. */
-function _assertHubOnOrigin(scene: StudyScene): void {
+function _assertHubOnOrigin(scene: Readonly<StudyScene>): void {
   const [point] = getNodes(scene);
   const { start, overlap } = scene;
   listFrames({ from: start - 17, until: start + overlap }).forEach((frame) => {
@@ -62,7 +62,7 @@ function _getPorts(
   });
 }
 
-function _assertFirstOpeningShowsArtwork(scene: StudyScene): void {
+function _assertFirstOpeningShowsArtwork(scene: Readonly<StudyScene>): void {
   const openings = listOpenings(scene);
   const beatFrame = openings.findIndex(({ radius }) => {
     return radius > 0;
@@ -110,7 +110,7 @@ function _listReadableLabels({
 }
 
 /** The most frames in a row on which three same labels are readable. */
-function _getLongestReading(scene: StudyScene): number {
+function _getLongestReading(scene: Readonly<StudyScene>): number {
   const frames = listOpenings(scene).map((opening, beatFrame) => {
     return _listReadableLabels({ scene, beatFrame, opening });
   });

@@ -28,7 +28,7 @@ export function CoordinateQualityTriage({
       <TriageHeadings copy={copy} />
       <TriageMap
         label={labels.plotted}
-        count={tallies.plotted}
+        numOutcomeRows={tallies.plotted}
         numRows={rows.length}
       />
       <TriageTrays triage={triage} labels={labels} />

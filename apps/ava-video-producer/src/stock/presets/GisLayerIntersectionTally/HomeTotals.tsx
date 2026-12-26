@@ -32,7 +32,7 @@ export function HomeTotals({
           <HomeTotal
             key={field}
             {...{ copy, field, measure }}
-            count={counts[field]}
+            numHomes={counts[field]}
             x={40 + index * 460}
           />
         );

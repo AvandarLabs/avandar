@@ -12,7 +12,7 @@ import {
 import type { Input } from "../ChoroplethClassBreaks.schema";
 
 const { draw, getMotion, timingThemes } = classBreakStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 /** What one frame says about the border and the zones. */
 type Reading = {
@@ -25,11 +25,14 @@ type Reading = {
   classes: string[];
 };
 
-function _draw({ input = CLASS_BREAK_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = CLASS_BREAK_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _read(shot: Shot): Reading {
+function _read(shot: Readonly<Shot>): Reading {
   const markup = _draw(shot);
   const [border] = getMarkAttributes({
     ...{ markup, name: "threshold", attribute: "data-value" },

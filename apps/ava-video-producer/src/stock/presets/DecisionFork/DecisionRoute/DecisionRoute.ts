@@ -9,10 +9,16 @@ import {
 import { getForwardProgress } from "./getForwardProgress";
 
 /** One point on a branch rail, in canvas units. */
-export type DecisionRoutePoint = Readonly<{ x: number; y: number }>;
+export type DecisionRoutePoint = { x: number; y: number };
 
 /** The junction every branch rail leaves from. */
-export const JUNCTION: DecisionRoutePoint = { x: 480, y: 235 };
+export const JUNCTION: Readonly<DecisionRoutePoint> = {
+  /** The center of the stage. */
+  x: 480,
+
+  /** Below the decision. */
+  y: 235,
+};
 /** Baseline row of the condition cards the rails run beside. */
 export const CONDITION_CENTER_Y = 338;
 /** The common line every unused gate closes on, above the outcomes. */

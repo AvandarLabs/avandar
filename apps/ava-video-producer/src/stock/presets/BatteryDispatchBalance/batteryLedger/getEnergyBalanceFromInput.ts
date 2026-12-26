@@ -34,10 +34,10 @@ function _getDecimalFromNumber(value: number): Decimal {
 function _getWrittenSum(amounts: readonly number[]): number {
   const terms = amounts.map(_getDecimalFromNumber);
   const numDecimals = Math.max(...terms.map(prop("numDecimals")));
-  const count = terms.reduce((sum, term) => {
+  const totalUnits = terms.reduce((sum, term) => {
     return sum + term.count * 10n ** BigInt(numDecimals - term.numDecimals);
   }, 0n);
-  return Number(`${count}e-${numDecimals}`);
+  return Number(`${totalUnits}e-${numDecimals}`);
 }
 
 /** What the battery holds after some amounts went in and out of it. */

@@ -59,22 +59,22 @@ export const FRACTION_INPUT_NAMES = Object.keys(
 ) as ReadonlyArray<keyof typeof FRACTION_INPUTS>;
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
 export function drawFraction({
   input = FRACTION_INPUTS.default,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   return fractionStage.draw({ input, ...shot });
 }
 
 /** The texts of a frame. */
-export function listTexts(shot: Shot): string[] {
+export function listTexts(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(drawFraction(shot)).map(({ label }) => {
     return label;
   });
@@ -94,7 +94,7 @@ export function getMarkedInk({
 }
 
 /** The outer edge of each counter, from left to right. */
-export function listCounters(shot: Shot): Ink[] {
+export function listCounters(shot: Readonly<Shot>): Ink[] {
   return getMarkedInk({
     markup: drawFraction(shot),
     name: "data-piece-owner",

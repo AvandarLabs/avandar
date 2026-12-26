@@ -49,12 +49,12 @@ export type RemedyScene = {
   response: Input["participantResponse"];
 };
 
-type Reading = Readonly<{
+type Reading = {
   input: Input;
   schedule: RemedySchedule;
   /** How far a move has come, from 0 to 1. */
   read: (span: Span) => number;
-}>;
+};
 
 function _mix({
   t,
@@ -107,7 +107,7 @@ function _getRepair({
   input: { object },
   schedule: { repair },
   read,
-}: Reading): { part: PartPose | undefined; hand: Point | undefined } {
+}: Readonly<Reading>): { part: PartPose | undefined; hand: Point | undefined } {
   const place = PART_PLACES[object.kind];
   const rest = getRestingHand({ shoulder: WORKER, side: "left" });
   const [reached, removed, placed, returned] = [
@@ -135,7 +135,7 @@ function _getComplaint({
   input: { showComplaintMarker },
   schedule: { complaint },
   read,
-}: Reading): { marker: Point | undefined; hand: Point | undefined } {
+}: Readonly<Reading>): { marker: Point | undefined; hand: Point | undefined } {
   const rest = getRestingHand({ shoulder: RESIDENT, side: "left" });
   const put = read(complaint.put);
   const grip = { x: COMPLAINT.x, y: COMPLAINT.y + GRIP };
@@ -157,7 +157,7 @@ function _getComplaint({
 }
 
 /** The object, which only answers to a second press if there is one. */
-function _getObject({ input, schedule, read }: Reading): ObjectPose {
+function _getObject({ input, schedule, read }: Readonly<Reading>): ObjectPose {
   const { after } = input.testResults;
   return getObjectPose({
     kind: input.object.kind,

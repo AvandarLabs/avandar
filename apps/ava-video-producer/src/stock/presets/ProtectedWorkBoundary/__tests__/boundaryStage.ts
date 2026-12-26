@@ -185,19 +185,22 @@ export const MOVED_INPUTS: Input[] = [
 ];
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
-export function drawBoundary({ input = DEFAULT_INPUT, ...shot }: Shot): string {
+export function drawBoundary({
+  input = DEFAULT_INPUT,
+  ...shot
+}: Readonly<Shot>): string {
   return boundaryStage.draw({ input, ...shot });
 }
 
 /** The painted boxes of the marks of a frame that is read more than once. */
-export function readFrame(shot: Shot): {
+export function readFrame(shot: Readonly<Shot>): {
   get: (name: string, value?: string) => Box | undefined;
 } {
   const ink = getPaintedInkFromMarkup(drawBoundary(shot));
@@ -210,7 +213,7 @@ export function readFrame(shot: Shot): {
 
 /** Every text of a frame that can be seen, with how strongly. */
 export function listTexts(
-  shot: Shot,
+  shot: Readonly<Shot>,
 ): Array<{ label: string; opacity: number }> {
   return getDrawnStockPaintFromMarkup(drawBoundary(shot))
     .texts.map(({ label, lines }) => {

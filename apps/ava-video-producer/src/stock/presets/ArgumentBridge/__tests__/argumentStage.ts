@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -173,7 +174,5 @@ export function getWord(
   frame: Readonly<ArgumentFrame>,
   label: string,
 ): (Box & { label: string; opacity: number }) | undefined {
-  return getWords(frame).find((word) => {
-    return word.label === label;
-  });
+  return getWords(frame).find(propEq("label", label));
 }

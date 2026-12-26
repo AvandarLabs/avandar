@@ -13,11 +13,11 @@ const SHARED_EXIT = 12;
 /** The route helper takes points between 0 and 1, so the stage is one unit. */
 const STAGE_WIDTH = 960;
 
-type EntrySource = Readonly<{
+type EntrySource = {
   /** The person who acts, counted from the top of the stage. */
   personIndex: number;
   phase: Input["events"][number]["phase"];
-}>;
+};
 
 /** The middle of a person's head. */
 export function getHeadY(personIndex: number): number {
@@ -60,7 +60,9 @@ export function getMarkPlace({
   phase,
   row,
   progress,
-}: EntrySource & Readonly<{ row: number; progress: number }>): RoutePoint {
+}: Readonly<
+  EntrySource & Readonly<{ row: number; progress: number }>
+>): RoutePoint {
   const isShared = phase === "shared";
   const startY = isShared
     ? getStampY("shared") + (personIndex === 0 ? -SHARED_EXIT : SHARED_EXIT)
@@ -81,7 +83,10 @@ export function getMarkPlace({
 }
 
 /** The line from the person who acts to the stamp they use. */
-export function getGuidePath({ personIndex, phase }: EntrySource): string {
+export function getGuidePath({
+  personIndex,
+  phase,
+}: Readonly<EntrySource>): string {
   const y = getStampY(personIndex);
   const start = `M${PERSON.reach.x} ${y}`;
   if (phase === "individual") {

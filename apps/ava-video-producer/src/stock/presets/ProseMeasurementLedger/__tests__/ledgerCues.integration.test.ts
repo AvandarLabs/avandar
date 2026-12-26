@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
   type Box,
@@ -45,7 +45,7 @@ function _getSentence(input: Input): string {
 function _getMarkedWords({
   role,
   ...shot
-}: Shot<Input> & Readonly<{ input: Input; role: string }>): string {
+}: Readonly<Shot<Input> & Readonly<{ input: Input; role: string }>>): string {
   const marks = getMarkedInk({
     ...shot,
     name: "data-source-span",
@@ -218,9 +218,7 @@ test("method and review state are two notes that come together at f114", () => {
       { note: method, label: "Rules" },
       { note: review, label: "Needs review" },
     ].forEach(({ note, label }) => {
-      const text = texts.find((seen) => {
-        return seen.label === label;
-      })!;
+      const text = texts.find(propEq("label", label))!;
       assert.ok(text.opacity >= 0.9 && isInside(text, note), label);
     });
   });

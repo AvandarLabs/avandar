@@ -35,7 +35,7 @@ const FILM = {
   complete: 368,
   end: 456,
 };
-const VISITS: StudyChanges = {
+const VISITS: Readonly<StudyChanges> = {
   incomingInput: {
     columns: [
       { id: "key", label: "Case", cells: ["HF-01", "HF-02", "HF-02"] },

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { makePresetStage } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { CatchmentUnionGaps } from "../CatchmentUnionGaps";
@@ -57,9 +58,7 @@ export const totalsStage = makePresetStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 /** The dense one in letters that fit in the widest spacing of any theme. */

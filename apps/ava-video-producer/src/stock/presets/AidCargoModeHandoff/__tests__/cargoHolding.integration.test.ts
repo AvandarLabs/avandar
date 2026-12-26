@@ -1,7 +1,7 @@
 /** What holds each parcel on its way, and that nothing ever turns back. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { getFrames, readFrame, type CargoFrame } from "./cargoStage";
 import {
   getStrongest,
@@ -47,9 +47,7 @@ function _assertHeld({
       assert.ok(strongest >= VISIBLE, `nothing holds parcel ${id} ${at}`);
       return;
     }
-    const carrier = drawn.carriers.find((candidate) => {
-      return candidate.id === owner;
-    });
+    const carrier = drawn.carriers.find(propEq("id", owner));
     assert.ok(carrier, `parcel ${id} belongs to nobody ${at}`);
     assert.equal(y, SEAT_Y, `parcel ${id} floats over ${owner} ${at}`);
     const slip = Math.abs(x - carrier.x - slots[index]);

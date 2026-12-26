@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getNetworkPointFromNode } from "./getNetworkPointFromNode";
 import { getReachedIntervalsFromRoad } from "./getReachedIntervalsFromRoad";
 import { getTravelCostsFromInput } from "./getTravelCostsFromInput";
@@ -83,9 +84,7 @@ function _getRoad({
   time: number;
 }>): NetworkRoad {
   const [first, second] = [fromId, toId].map((nodeId) => {
-    return stops.findIndex((stop) => {
-      return stop.id === nodeId;
-    });
+    return stops.findIndex(propEq("id", nodeId));
   });
   const stretches = getReachedIntervalsFromRoad({
     time,

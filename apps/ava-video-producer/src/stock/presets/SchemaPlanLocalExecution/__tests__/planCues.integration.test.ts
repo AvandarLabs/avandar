@@ -30,7 +30,7 @@ function _getBox({
   card,
   input = PLAN_INPUTS.default,
   ...shot
-}: PlanShot & { card: Card }): Box | undefined {
+}: Readonly<PlanShot & { card: Card }>): Box | undefined {
   return getUnion(
     card === "data-inbound-label"
       ? getWordsFromMarkup(drawPlan({ input, ...shot })).filter(({ label }) => {
@@ -41,13 +41,13 @@ function _getBox({
 }
 
 /** Where a card is, without its opacity. */
-function _getPlacedBox(shot: PlanShot & { card: Card }): Box {
+function _getPlacedBox(shot: Readonly<PlanShot & { card: Card }>): Box {
   const box = _getBox(shot);
   assert.ok(box, `${shot.themeName} ${shot.card} f${shot.frame}`);
   return box;
 }
 
-function _listLabels(shot: PlanShot): string[] {
+function _listLabels(shot: Readonly<PlanShot>): string[] {
   return getDrawnStockPaintFromMarkup(drawPlan(shot))
     .texts.filter(({ lines }) => {
       return lines.every(({ opacity = 1, fillOpacity = 1 }) => {
@@ -155,7 +155,7 @@ test("the plan and its description travel as one from f82 and stand from f104", 
 });
 
 test("the rows that were asked for are marked from top to bottom, f111 to f129", () => {
-  const count = (shot: PlanShot): number => {
+  const count = (shot: Readonly<PlanShot>): number => {
     return drawPlan(shot).split("data-row-selected=").length - 1;
   };
   const wanted = { default: 2, south: 1, rowsHidden: 1, changed: 3 };

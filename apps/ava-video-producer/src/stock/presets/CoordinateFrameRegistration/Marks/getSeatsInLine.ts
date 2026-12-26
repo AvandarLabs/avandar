@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { GRID, type GridName } from "../registrationPlaces.constants";
 import {
   CLEARANCE,
@@ -125,9 +125,7 @@ function _getSeats({
   );
   const edge = side * (outermost + distance);
   return open.map((mark) => {
-    const rank = places.findIndex((place) => {
-      return place.mark === mark;
-    });
+    const rank = places.findIndex(propEq("mark", mark));
     const { width } = places[rank];
     const before = start + _getSum(sizes.slice(0, rank));
     const near = side === 1 ? edge : edge - (isRow ? PLATE.height : width);

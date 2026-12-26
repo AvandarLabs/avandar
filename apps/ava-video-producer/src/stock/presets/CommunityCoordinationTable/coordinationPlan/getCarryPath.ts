@@ -17,7 +17,7 @@ import type {
   StagePoint,
 } from "./coordinationPlan.types";
 
-type Options = Readonly<{
+type Options = {
   /** The slot the marker is lifted from. */
   from: StagePoint;
 
@@ -35,7 +35,7 @@ type Options = Readonly<{
 
   /** Which corner of every place is the marker's: -1 or 1 on each axis. */
   corner: StagePoint;
-}>;
+};
 
 type CarryPath = Pick<CoordinationPlan, "carryPath" | "grip">;
 
@@ -43,17 +43,17 @@ type CarryPath = Pick<CoordinationPlan, "carryPath" | "grip">;
 type SteadyGrip = PricedGrip & Readonly<{ hindrances: Hindrances }>;
 
 /** A route for one way to hold the marker, and what it keeps clear of. */
-type GrippedRoute = Readonly<{
+type GrippedRoute = {
   grip: RodGrip;
   obstacles: readonly Obstacle[];
   route: CarryRoute;
-}>;
+};
 
-type SearchOptions = Readonly<{
+type SearchOptions = {
   options: Options;
   grips: readonly PricedGrip[];
   getHindrances: GetHindrances;
-}>;
+};
 
 /** The distances from an obstacle at which a route may turn. */
 const TURN_ROOMS = [0.1, 7] as const;
@@ -174,7 +174,7 @@ function _getSteadyGrips({
   options: { from, to },
   grips,
   getHindrances,
-}: SearchOptions): readonly SteadyGrip[] {
+}: Readonly<SearchOptions>): readonly SteadyGrip[] {
   return grips.reduce<readonly SteadyGrip[]>((steady, priced) => {
     if (steady.length === MOST_TRIES) {
       return steady;
@@ -195,7 +195,7 @@ function _getSteadyGrips({
 function _getBestRoute({
   numCompared,
   ...search
-}: SearchOptions & Readonly<{ numCompared: number }>):
+}: Readonly<SearchOptions & Readonly<{ numCompared: number }>>):
   | GrippedRoute
   | undefined {
   const { options } = search;
@@ -227,7 +227,7 @@ function _getBestRoute({
 }
 
 /** Plans the way of one marker and how it is held on it. */
-function _planCarryPath(options: Options): CarryPath {
+function _planCarryPath(options: Readonly<Options>): CarryPath {
   const { from, to, otherPlaces } = options;
   const grips = getRodGrips(options);
   const best = getHindranceViews(options).reduce<GrippedRoute | undefined>(
@@ -263,7 +263,7 @@ function _planCarryPath(options: Options): CarryPath {
  * The latest plans are remembered, because a crowded one takes a while and a
  * preset that is drawn without a mounted tree asks again on every frame.
  */
-export function getCarryPath(options: Options): CarryPath {
+export function getCarryPath(options: Readonly<Options>): CarryPath {
   const key = JSON.stringify(options);
   const known = CACHE.get(key);
   if (known) {

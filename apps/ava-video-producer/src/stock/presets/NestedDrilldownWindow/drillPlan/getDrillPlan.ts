@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   CARD,
   CARD_ROOMS,
@@ -16,7 +17,7 @@ import type {
   PlanColumn,
 } from "./drillPlan.types";
 
-type Records = Readonly<Input["records"]>;
+type Records = Input["records"];
 type Room = { top: number; bottom: number };
 
 const WINDOW: PlanBox = {
@@ -101,9 +102,7 @@ function _getRowBox({
   height,
 }: Readonly<GetRowBoxOptions>): PlanBox {
   const name = record.groups[level];
-  const { box } = columns.find((column) => {
-    return column.name === name;
-  })!;
+  const { box } = columns.find(propEq("name", name))!;
   const row = records
     .filter(({ groups }) => {
       return groups[level] === name;

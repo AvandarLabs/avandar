@@ -25,13 +25,13 @@ function getLabelFit({
   };
 }
 
-type LabelProps = Readonly<{
+type LabelProps = {
   frame: number;
   index: number;
   placement: NodeLabelPlacement;
   label: string;
   detail?: string;
-}>;
+};
 
 /** One node's label and optional detail, each in its own bounded slot. */
 export function TraversalNodeLabels({
@@ -40,7 +40,7 @@ export function TraversalNodeLabels({
   placement,
   label,
   detail,
-}: LabelProps): ReactNode {
+}: Readonly<LabelProps>): ReactNode {
   const { x, labelY, detailY, detailSize, anchor } = placement;
   return (
     <>

@@ -15,7 +15,7 @@ import { listQuarters, readCalendar, type Shot } from "./readCalendar";
 const { draw, getTheme, paintThemes, timingThemes } = calendarStage;
 const MOVING = listQuarters(12, 142);
 
-function _assertClearWay(shot: Shot): void {
+function _assertClearWay(shot: Readonly<Shot>): void {
   const { markup, visit, face, taken, arms } = readCalendar(shot);
   const where = `${shot.themeName ?? "classic"} f${shot.frame}`;
   taken.forEach((card) => {

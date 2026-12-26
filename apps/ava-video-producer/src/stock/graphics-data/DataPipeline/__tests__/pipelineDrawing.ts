@@ -30,7 +30,7 @@ export function readPipeline(
 }
 
 /** What one frame says about every stage, the meter and the handoff. */
-export function summarize(drawing: StockDrawing): {
+export function summarize(drawing: Readonly<StockDrawing>): {
   phases: string;
   numChecks: number;
   meter: string | undefined;

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import type { BarBox, BarRun, LeaderLane } from "./raceGeometry.types";
 
 /** Two edges closer than this are one edge. */
@@ -48,16 +49,12 @@ export function getJoinedRuns({
   runs,
   index,
 }: Readonly<{ runs: readonly BarRun[]; index: number }>): BarRun[] {
-  return runs
-    .filter((run) => {
-      return run.index === index;
-    })
-    .reduce<BarRun[]>((joined, run) => {
-      const last = joined.at(-1);
-      return last && isRunAbove({ upper: last, lower: run })
-        ? [...joined.slice(0, -1), { ...last, bottom: run.bottom }]
-        : [...joined, run];
-    }, []);
+  return runs.filter(propEq("index", index)).reduce<BarRun[]>((joined, run) => {
+    const last = joined.at(-1);
+    return last && isRunAbove({ upper: last, lower: run })
+      ? [...joined.slice(0, -1), { ...last, bottom: run.bottom }]
+      : [...joined, run];
+  }, []);
 }
 
 /** Where the ground of a bar that ended is cut between the next two bars. */
@@ -71,7 +68,7 @@ function _getCutFromRun({
   lane: LeaderLane;
   hasUpper: boolean;
   hasLower: boolean;
-}>): Readonly<{ upTo: number; from: number }> {
+}>): { upTo: number; from: number } {
   if (y + half > top && y - half < bottom) {
     return { upTo: Math.max(top, y - half), from: Math.min(bottom, y + half) };
   }

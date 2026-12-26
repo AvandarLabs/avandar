@@ -35,11 +35,11 @@ export type FittedFields = {
 
 /** The width words are broken at, and the width their ink then takes. */
 type Need = { room: number; width: number };
-type Text = Readonly<{
+type Text = {
   text: string;
   style: ResolvedTypeStyle;
   fontSize: FitTextSize;
-}>;
+};
 type Sizes = Pick<FittedFields, "number" | "words">;
 
 /** Wider than any one word or name. */
@@ -62,7 +62,7 @@ const ROW_ROOM = ROW_ORDER.reduce((total, role) => {
 }, 0);
 
 /** The width a text is broken at when it only just stays on one line. */
-function _getLineRoom({ text, style, fontSize }: Text): number {
+function _getLineRoom({ text, style, fontSize }: Readonly<Text>): number {
   const label = { text, width: WIDEST, role: style, fontSize };
   return Math.ceil(getRoomyLabelLayout(label)?.width ?? WIDEST);
 }
@@ -71,7 +71,7 @@ function _getLineRoom({ text, style, fontSize }: Text): number {
 function _getInkWidth({
   room,
   ...text
-}: Text & Readonly<{ room: number }>): number {
+}: Readonly<Text & Readonly<{ room: number }>>): number {
   const { style: role, ...label } = text;
   const layout = getRoomyLabelLayout({ ...label, width: room, role });
   return layout ? Math.ceil(getPaintedWidthFromLayout(layout)) : WIDEST;
@@ -139,17 +139,19 @@ function _getSizes(numbers: readonly FitTextSize[]): Sizes[] {
   ];
 }
 
-type FieldsOptions = Readonly<{
+type FieldsOptions = {
   fields: readonly FieldText[];
   style: ResolvedTypeStyle;
-}>;
+};
 
 /** The fields at two sizes, or undefined when they are too wide for the row. */
 function _getFieldsAtSizes({
   fields,
   style,
   sizes,
-}: FieldsOptions & Readonly<{ sizes: Sizes }>): FittedFields | undefined {
+}: Readonly<FieldsOptions & Readonly<{ sizes: Sizes }>>):
+  | FittedFields
+  | undefined {
   const needs = fields.map((field) => {
     return { ...field, ..._getNeed({ field, style, sizes }) };
   });
@@ -185,11 +187,13 @@ function _getFieldsAtSizes({
 export function getFittedFields({
   numbers,
   ...options
-}: FieldsOptions &
-  Readonly<{
-    /** The sizes the number may have, the largest first. */
-    numbers: readonly FitTextSize[];
-  }>): FittedFields | undefined {
+}: Readonly<
+  FieldsOptions &
+    Readonly<{
+      /** The sizes the number may have, the largest first. */
+      numbers: readonly FitTextSize[];
+    }>
+>): FittedFields | undefined {
   return _getSizes(numbers).reduce<FittedFields | undefined>((found, sizes) => {
     return found ?? _getFieldsAtSizes({ ...options, sizes });
   }, undefined);
@@ -201,7 +205,7 @@ export function hasWholeWords({
   style: role,
   fontSize,
   room: width,
-}: Text & Readonly<{ room: number }>): boolean {
+}: Readonly<Text & Readonly<{ room: number }>>): boolean {
   const layout = getRoomyLabelLayout({ text, width, role, fontSize });
   const words = text.trim().split(/\s+/u).join(" ");
   return (

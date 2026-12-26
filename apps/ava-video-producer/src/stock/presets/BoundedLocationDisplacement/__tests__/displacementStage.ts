@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { BoundedLocationDisplacement } from "../BoundedLocationDisplacement";
 import {
@@ -16,9 +17,7 @@ export const displacementStage = makeCardStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 const [first, second] = DEFAULT_INPUT.locations;

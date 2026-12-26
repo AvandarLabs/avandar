@@ -18,12 +18,12 @@ export function DataPipeline(props: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const count = props.input.stages.length;
-  const layout = usePipelineLayout(count);
+  const numStages = props.input.stages.length;
+  const layout = usePipelineLayout(numStages);
   const { opacity: frameOpacity } = usePipelineEntrance({ frame: props.frame });
   const state = getPipelineStateFromFrame({
     frame: props.frame,
-    count,
+    numStages,
     resolveFrames: motion.press.duration,
   });
   const drawing = {

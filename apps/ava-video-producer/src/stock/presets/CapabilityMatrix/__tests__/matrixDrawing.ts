@@ -76,6 +76,6 @@ export function readMatrix({
 }
 
 /** Opacity of every row, from the top. */
-export function getRowOpacities(drawing: StockDrawing): number[] {
+export function getRowOpacities(drawing: Readonly<StockDrawing>): number[] {
   return drawing.all("[data-capability]").map(drawing.opacity);
 }

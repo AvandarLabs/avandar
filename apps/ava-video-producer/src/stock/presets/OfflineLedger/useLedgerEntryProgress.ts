@@ -7,11 +7,11 @@ import {
 } from "./offlineLedgerSchedule";
 
 /** One entry's writing and mark-fill progress on this frame. */
-export type LedgerEntryProgress = Readonly<{
+export type LedgerEntryProgress = {
   writeAt: number;
   writing: number;
   fill: number;
-}>;
+};
 
 /** What one entry shows at least on the frame it starts being written. */
 const FAINTEST = 0.2;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -241,16 +242,12 @@ test("the number of a title is right beside it", () => {
         })!;
         const tableX = getTableX({ markup, bookId });
         const [number, title] = [String(index + 1), label].map((text) => {
-          return words
-            .filter((word) => {
-              return word.label === text;
-            })
-            .sort((first, second) => {
-              return (
-                Math.abs((first.left + first.right) / 2 - tableX) -
-                Math.abs((second.left + second.right) / 2 - tableX)
-              );
-            })[0];
+          return words.filter(propEq("label", text)).sort((first, second) => {
+            return (
+              Math.abs((first.left + first.right) / 2 - tableX) -
+              Math.abs((second.left + second.right) / 2 - tableX)
+            );
+          })[0];
         });
         const where = `${themeName} ${name} ${index}`;
         assert.ok(number && title, where);

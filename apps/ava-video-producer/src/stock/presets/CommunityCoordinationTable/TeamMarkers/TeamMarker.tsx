@@ -29,9 +29,10 @@ function _getBox({
   x,
   y,
   isFlag,
-}: Readonly<StagePoint & { isFlag: boolean }>): Readonly<
-  StagePoint & { width: number; height: number }
-> {
+}: Readonly<StagePoint & { isFlag: boolean }>): StagePoint & {
+  width: number;
+  height: number;
+} {
   return isFlag
     ? { x: x - 6, y: y - 9, width: 13, height: 16 }
     : { x: x - 7, y: y - 9, width: 14, height: 18 };

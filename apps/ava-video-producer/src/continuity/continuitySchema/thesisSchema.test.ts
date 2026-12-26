@@ -10,14 +10,18 @@ const STATEMENT = {
   emphasis: "One thing to remember.",
 };
 
-type Change = Readonly<{
+type Change = {
   content?: object;
   transition?: object;
   duration?: number;
-}>;
+};
 
 /** The two statements of the study, with the second one changed. */
-function _parseSecond({ content, transition, duration = 210 }: Change = {}) {
+function _parseSecond({
+  content,
+  transition,
+  duration = 210,
+}: Readonly<Change> = {}) {
   const [shot] = structuredClone(study.shots);
   const [first, second] = shot.props.beats;
   return continuitySchema.safeParse({
@@ -35,7 +39,7 @@ function _parseSecond({ content, transition, duration = 210 }: Change = {}) {
 }
 
 function _getSecondContent(
-  change: Change = {},
+  change: Readonly<Change> = {},
 ): ContinuityPlan["beats"][number]["content"] {
   const parsed = _parseSecond(change);
   assert.ok(parsed.success, parsed.error?.message);

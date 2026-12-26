@@ -9,12 +9,12 @@ import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/
 
 type Pick = ReturnType<typeof getMarketPicks>[number];
 type Point = { x: number; y: number };
-type PoseOptions = Readonly<{
+type PoseOptions = {
   frame: number;
   motion: VideoMotion;
   picks: readonly Pick[];
   payment: ReturnType<typeof getMarketPayment>;
-}>;
+};
 
 /** Where the shopper pays: beside the basket, over the tender. */
 const TILL = { x: 288, y: 418 } as const;
@@ -41,7 +41,12 @@ function _getShoulder({
 }
 
 /** Walks along the shelf front and never through the basket. */
-function _getBody({ frame, motion, picks, payment }: PoseOptions): Point {
+function _getBody({
+  frame,
+  motion,
+  picks,
+  payment,
+}: Readonly<PoseOptions>): Point {
   const nextPick = picks.find(({ dock }) => {
     return frame <= dock;
   });
@@ -118,7 +123,7 @@ export function getShopperPoseFromInputAndFrame({
   motion,
   picks,
   payment,
-}: PoseOptions): Point & { handX: number; handY: number } {
+}: Readonly<PoseOptions>): Point & { handX: number; handY: number } {
   const pick =
     picks
       .filter((entry) => {

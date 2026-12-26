@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   makeMarkedStage,
@@ -19,9 +20,7 @@ export const gridStage = makeMarkedStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 const DENSE = _getFixture("dense");
@@ -74,7 +73,7 @@ export const TABLE_SIDE = 480;
 export type SeenText = Box & { label: string; opacity: number };
 
 /** Every text of a frame with letters in it. */
-export function getTexts(shot: Shot<Input>): SeenText[] {
+export function getTexts(shot: Readonly<Shot<Input>>): SeenText[] {
   return getDrawnStockPaintFromMarkup(gridStage.drawShot(shot)).texts.map(
     (drawn) => {
       const { left, top, right, bottom } = getLetterBoxFromDrawnText(drawn);
@@ -85,7 +84,7 @@ export function getTexts(shot: Shot<Input>): SeenText[] {
 }
 
 /** The texts right of the page, below the headings of the picture. */
-export function getTableTexts(shot: Shot<Input>): SeenText[] {
+export function getTableTexts(shot: Readonly<Shot<Input>>): SeenText[] {
   return getTexts(shot).filter(({ left, top }) => {
     return left > TABLE_SIDE && top > 190;
   });

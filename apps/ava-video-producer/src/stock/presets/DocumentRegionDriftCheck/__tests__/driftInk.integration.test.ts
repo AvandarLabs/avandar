@@ -34,20 +34,18 @@ const darkCardsStage = makePresetStage<Input>({
   ],
 });
 
-type Look = Readonly<{
-  mark: string;
-  side: string;
-  name: "tinyBox" | "tinyCorner";
-  themeName: string;
-}>;
-
 /** The least contrast of a mark with everything it is painted over. */
 function _getContrasts({
   mark,
   side,
   name,
   themeName,
-}: Look): Record<"page" | "stage", number> {
+}: Readonly<{
+  mark: string;
+  side: string;
+  name: "tinyBox" | "tinyCorner";
+  themeName: string;
+}>): Record<"page" | "stage", number> {
   const stage = themeName === DARK_CARDS ? darkCardsStage : driftStage;
   const { ground, surface } = stage.getTheme(themeName).semantic.color;
   // A page that lets the stage through is nearly the stage's color.

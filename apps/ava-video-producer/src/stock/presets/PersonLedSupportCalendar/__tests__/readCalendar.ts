@@ -12,11 +12,11 @@ import { calendarStage } from "./calendarStage";
 import type { Input } from "../PersonLedSupportCalendar.schema";
 
 /** A frame of the calendar under a theme, Classic by default. */
-export type Shot = Readonly<{
+export type Shot = {
   input: Input;
   frame: number;
   themeName?: string;
-}>;
+};
 type Person = "participant" | "worker";
 
 /** What a test looks at in one frame. */
@@ -100,7 +100,7 @@ function _getBookings({
 }
 
 /** Where both hands are, without reading anything else of the frame. */
-export function readHands(shot: Shot): CalendarFrame["hands"] {
+export function readHands(shot: Readonly<Shot>): CalendarFrame["hands"] {
   const markup = calendarStage.draw(shot);
   return {
     participant: _getHand({ markup, person: "participant" }),
@@ -109,7 +109,7 @@ export function readHands(shot: Shot): CalendarFrame["hands"] {
 }
 
 /** Reads the painted calendar. Boxes are those of a theme with smooth lines. */
-export function readCalendar(shot: Shot): CalendarFrame {
+export function readCalendar(shot: Readonly<Shot>): CalendarFrame {
   const markup = calendarStage.draw(shot);
   const support = shot.input.commitments.find(({ kind }) => {
     return kind === "support";

@@ -15,10 +15,10 @@ import {
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import type { InputName } from "./transferStage";
 
-type Scene = Readonly<{ name: InputName; themeName: string }>;
+type Scene = { name: InputName; themeName: string };
 
 /** Every input under Classic, and one of them in other fonts and tempos. */
-const SCENES: readonly Scene[] = [
+const SCENES: ReadonlyArray<Readonly<Scene>> = [
   ...(Object.keys(INPUTS) as InputName[]).map((name) => {
     return { name, themeName: "classic" };
   }),

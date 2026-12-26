@@ -35,7 +35,7 @@ const NAMED_THEMES = [
 ];
 
 /** Each name is plainly nearer to its own pin, and apart from the other. */
-function _assertNamesTellPins({ drawn, input, name }: Scene): void {
+function _assertNamesTellPins({ drawn, input, name }: Readonly<Scene>): void {
   const pins = input.sites.map(({ id: value }) => {
     const { ink } = drawn;
     return getUnion(getInkByData({ ink, name: "data-site-id", value }))!;

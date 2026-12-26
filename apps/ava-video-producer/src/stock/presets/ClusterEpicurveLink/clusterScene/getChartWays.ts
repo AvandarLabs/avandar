@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CHART, GUTTERS } from "../clusterPlaces.constants";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 import type { ClusterChart } from "./getChartFromInput";
@@ -19,11 +20,7 @@ export function getChartWays({
   const column = columns.findIndex((candidate) => {
     return Math.abs(candidate.x - x - width / 2) < 1;
   });
-  const top = Math.min(
-    ...columns.slice(0, column).map((other) => {
-      return other.top;
-    }),
-  );
+  const top = Math.min(...columns.slice(0, column).map(prop("top")));
   if (end.y <= top - LANE_ROOMS[0]) {
     return GUTTERS.map((gutter) => {
       return [{ x: gutter, y: end.y }, end];

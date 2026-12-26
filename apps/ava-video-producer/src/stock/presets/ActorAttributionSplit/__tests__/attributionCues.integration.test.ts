@@ -26,7 +26,7 @@ const RECORD_LEFT = 555;
 function _getTextOpacity({
   text,
   ...shot
-}: Shot & Readonly<{ text: string }>): number {
+}: Readonly<Shot & Readonly<{ text: string }>>): number {
   return Math.max(
     0,
     ...listTextOpacities(shot)
@@ -40,7 +40,7 @@ function _getTextOpacity({
 }
 
 /** What the written rows of a frame say, from the top down. */
-function _listRows(shot: Shot): string[][] {
+function _listRows(shot: Readonly<Shot>): string[][] {
   const markup = drawAttribution(shot);
   const words = getWordsFromMarkup(markup);
   const { input = usual } = shot;
@@ -68,7 +68,7 @@ function _listRows(shot: Shot): string[][] {
 function _getMark({
   index,
   ...shot
-}: Shot & Readonly<{ index: number }>): Box | undefined {
+}: Readonly<Shot & Readonly<{ index: number }>>): Box | undefined {
   const { id } = (shot.input ?? usual).events[index];
   const markup = drawAttribution(shot);
   return getMarkedBox({ markup, name: "data-record-mark", value: id });

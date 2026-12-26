@@ -2,7 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { useMergeLines } from "./useMergeLines";
 
 /** The hub's drawn sizes, all measured from its center. */
-export type MergeHub = Readonly<{
+export type MergeHub = {
   /** To the middle of the rim. */
   radius: number;
   /** To the hub's painted edge, rim included. */
@@ -11,7 +11,7 @@ export type MergeHub = Readonly<{
   ringRadius: number;
   /** To the painted edge of that ring. */
   ringReach: number;
-}>;
+};
 
 /** From the hub's center to the end of its glyph's stem. */
 const GLYPH_REACH = 23;

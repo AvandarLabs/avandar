@@ -33,12 +33,12 @@ export type RaisedLabel = {
 const LETTERS = { above: 0.785, below: 0.25 };
 const SMALLEST_TYPE = 12;
 
-type Options = Readonly<{
+type Options = {
   role: ResolvedTypeStyle;
   /** The size the theme names. A label that has no room for it is smaller. */
   themeSize: number;
   room: RaisedRoom;
-}>;
+};
 
 function _getLabel({
   role,
@@ -79,7 +79,7 @@ export function getRaisedLabelFromRoom({
   role,
   themeSize,
   room,
-}: Options): RaisedLabel | undefined {
+}: Readonly<Options>): RaisedLabel | undefined {
   const labels = getRoomySizes(themeSize).flatMap((fontSize) => {
     const label = _getLabel({ role, fontSize, room });
     return label ? [label] : [];

@@ -1,12 +1,12 @@
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
 import { getOpaqueColor } from "./getOpaqueColor";
 
-type ColorOnGrounds = Readonly<{
+type ColorOnGrounds = {
   color: string;
 
   /** Every opaque color that it may be painted on. */
   grounds: readonly string[];
-}>;
+};
 
 /** From one color to another in equal steps. */
 const SHARES = Array.from({ length: 21 }, (_unused, index) => {
@@ -14,7 +14,10 @@ const SHARES = Array.from({ length: 21 }, (_unused, index) => {
 });
 
 /** Measures the least contrast of a color with anything it is painted on. */
-export function getLeastContrast({ color, grounds }: ColorOnGrounds): number {
+export function getLeastContrast({
+  color,
+  grounds,
+}: Readonly<ColorOnGrounds>): number {
   return Math.min(
     ...grounds.map((ground) => {
       return TextContrast.getContrastRatioFromColors({
@@ -35,12 +38,14 @@ export function getClearColor({
   grounds,
   goals,
   least,
-}: ColorOnGrounds &
-  Readonly<{
-    /** What it may be mixed with, the best one first. */
-    goals: readonly string[];
-    least: number;
-  }>): string {
+}: Readonly<
+  ColorOnGrounds &
+    Readonly<{
+      /** What it may be mixed with, the best one first. */
+      goals: readonly string[];
+      least: number;
+    }>
+>): string {
   if (getLeastContrast({ color, grounds }) >= least) {
     return color;
   }

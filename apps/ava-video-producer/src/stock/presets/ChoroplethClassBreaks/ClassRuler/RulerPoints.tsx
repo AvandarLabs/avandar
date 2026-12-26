@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RULER } from "../classBreakPlaces.constants";
 import type { Input } from "../ChoroplethClassBreaks.schema";
@@ -13,9 +14,9 @@ type Props = {
 export function RulerPoints({ zones, getX }: Readonly<Props>): ReactNode {
   const { text } = GraphicThemeHooks.useGraphicTokens().color;
   return zones.map(({ id, value }, index) => {
-    const numBefore = zones.slice(0, index).filter((other) => {
-      return other.value === value;
-    }).length;
+    const numBefore = zones
+      .slice(0, index)
+      .filter(propEq("value", value)).length;
     return value === null ? null : (
       <circle
         key={id}

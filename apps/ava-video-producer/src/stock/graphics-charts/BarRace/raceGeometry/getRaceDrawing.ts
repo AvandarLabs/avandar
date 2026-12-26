@@ -14,7 +14,7 @@ import type {
 } from "./raceGeometry.types";
 
 /** Everything one bar paints at one moment, apart from its colors. */
-export type BarDrawing = Readonly<{
+export type BarDrawing = {
   value: number;
   box: BarBox;
   /** The parts of its row that only this bar may paint. */
@@ -24,10 +24,10 @@ export type BarDrawing = Readonly<{
   originGlyph: RacePoint;
   /** The middle of the callout's row, which never moves. */
   slotY: number;
-}>;
+};
 
 /** Widths of the painted lines, as the theme draws them. */
-export type RaceLineWidths = Readonly<{ leader: number; tick: number }>;
+export type RaceLineWidths = { leader: number; tick: number };
 
 function _getBox({
   value,
@@ -92,7 +92,7 @@ export function getRaceDrawing({
   progress: RaceProgress;
   widths: RaceLineWidths;
 }>): BarDrawing[] {
-  const getBoxes = ({ t, enter }: RaceProgress): BarBox[] => {
+  const getBoxes = ({ t, enter }: Readonly<RaceProgress>): BarBox[] => {
     return bars.map((bar) => {
       const pose = getBarPoseFromProgress({ t, enter, bar });
       return _getBox({ ...pose, tick: widths.tick });

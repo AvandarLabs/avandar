@@ -25,7 +25,7 @@ const NECK = 35;
 /** An arm as long as those of a person this tall. */
 const ARM_LENGTH = 52;
 
-function _getHandle(shot: Shot<Input>): { x: number; y: number } {
+function _getHandle(shot: Readonly<Shot<Input>>): { x: number; y: number } {
   return getMarkedPoint({
     ...shot,
     name: "data-locker-handle",
@@ -34,7 +34,9 @@ function _getHandle(shot: Shot<Input>): { x: number; y: number } {
   })!;
 }
 
-function _getHand(shot: Shot<Input>): { x: number; y: number } | undefined {
+function _getHand(
+  shot: Readonly<Shot<Input>>,
+): { x: number; y: number } | undefined {
   return getMarkedPoint({
     ...shot,
     name: "data-locker-hand",
@@ -44,14 +46,14 @@ function _getHand(shot: Shot<Input>): { x: number; y: number } | undefined {
 }
 
 /** How far the hand is from the handle, or infinitely far when it hangs. */
-function _getMiss(shot: Shot<Input>): number {
+function _getMiss(shot: Readonly<Shot<Input>>): number {
   const [hand, handle] = [_getHand(shot), _getHandle(shot)];
   return hand
     ? Math.hypot(hand.x - handle.x, hand.y - handle.y)
     : Number.POSITIVE_INFINITY;
 }
 
-function _getAngle(shot: Shot<Input>): number {
+function _getAngle(shot: Readonly<Shot<Input>>): number {
   return getMarkedPoint({
     ...shot,
     name: "data-door-angle",
@@ -60,7 +62,7 @@ function _getAngle(shot: Shot<Input>): number {
   })!.x;
 }
 
-function _getDoorWidth(shot: Shot<Input>): number {
+function _getDoorWidth(shot: Readonly<Shot<Input>>): number {
   const box = getMarkedBox({ ...shot, name: "data-locker-door" })!;
   return box.right - box.left;
 }
@@ -68,12 +70,14 @@ function _getDoorWidth(shot: Shot<Input>): number {
 function _getPersonX({
   name,
   ...shot
-}: Shot<Input> & Readonly<{ name: "learner" | "companion" }>): number {
+}: Readonly<
+  Shot<Input> & Readonly<{ name: "learner" | "companion" }>
+>): number {
   return getMarkedPoint({ ...shot, name: `data-${name}`, x: "cx", y: "cy" })!.x;
 }
 
 /** What each step's card says about it: upcoming, active or done. */
-function _getStepStates(shot: Shot<Input>): string[] {
+function _getStepStates(shot: Readonly<Shot<Input>>): string[] {
   return [...drawShot(shot).matchAll(/data-step-state="(\w+)"/g)].map(
     ([, state]) => {
       return state;
@@ -303,7 +307,7 @@ test("a companion who stands back stops by f96, while the learner goes on", () =
 });
 
 test("only a companion who comes along holds out a hand, at the end", () => {
-  const getHand = (shot: Shot<Input>) => {
+  const getHand = (shot: Readonly<Shot<Input>>) => {
     return getMarkedInk({ ...shot, name: "data-support-gesture" });
   };
   getQuarterFrames({ from: 12, to: 150 }).forEach((frame) => {
@@ -318,7 +322,7 @@ test("the choice turns to the accent when the companion has done what it says", 
   timingThemes.forEach((themeName) => {
     const arrival = _getArrival(themeName);
     const { accent } = getTheme(themeName).semantic.color;
-    const getColors = (shot: Shot<Input>) => {
+    const getColors = (shot: Readonly<Shot<Input>>) => {
       return getMarkedInk({
         ...shot,
         themeName,
@@ -350,7 +354,7 @@ test("the choice turns to the accent when the companion has done what it says", 
 });
 
 test("footprints stay behind the learner, and are left out on request", () => {
-  const getPrints = (shot: Shot<Input>) => {
+  const getPrints = (shot: Readonly<Shot<Input>>) => {
     return getMarkedInk({ ...shot, name: "data-footprint" });
   };
   const input = REHEARSAL_INPUTS.changed;

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -175,9 +176,7 @@ export function getWords(
   { texts }: Readonly<SelectionFrame>,
   label: string,
 ): (Box & { opacity: number }) | undefined {
-  const text = texts.find((drawn) => {
-    return drawn.label === label;
-  });
+  const text = texts.find(propEq("label", label));
   return (
     text && {
       ...getLetterBoxFromDrawnText(text),

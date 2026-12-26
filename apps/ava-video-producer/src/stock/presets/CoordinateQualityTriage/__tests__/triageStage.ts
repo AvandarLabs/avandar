@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { CoordinateQualityTriage } from "../CoordinateQualityTriage";
@@ -33,9 +34,7 @@ function _getRows(
 }
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 const LONG = -179.123456;

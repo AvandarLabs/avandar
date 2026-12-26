@@ -54,7 +54,7 @@ export function readCohort({
 }
 
 /** Every visible text, top to bottom as it is painted. */
-export function getVisibleTexts(drawing: StockDrawing): string[] {
+export function getVisibleTexts(drawing: Readonly<StockDrawing>): string[] {
   return drawing
     .all("text")
     .filter((text) => {
@@ -66,7 +66,9 @@ export function getVisibleTexts(drawing: StockDrawing): string[] {
 }
 
 /** The count on screen, or undefined while its place is bare. */
-export function getPaintedCount(drawing: StockDrawing): number | undefined {
+export function getPaintedCount(
+  drawing: Readonly<StockDrawing>,
+): number | undefined {
   const count = getVisibleTexts(drawing).find((text) => {
     return /^-?\d+$/u.test(text);
   });
@@ -74,7 +76,7 @@ export function getPaintedCount(drawing: StockDrawing): number | undefined {
 }
 
 /** Indices of the dots painted solid. */
-export function getFilledDots(drawing: StockDrawing): number[] {
+export function getFilledDots(drawing: Readonly<StockDrawing>): number[] {
   return drawing.all("[data-cohort-dot]").flatMap((dot, index) => {
     const disc = dot.querySelector("circle")!;
     return disc.getAttribute("fill-opacity") === null ? [index] : [];

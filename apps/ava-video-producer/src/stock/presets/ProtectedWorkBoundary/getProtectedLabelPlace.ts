@@ -22,11 +22,11 @@ export type ProtectedLabelPlace = {
 /** The lowest that the card gets on its way over the plan. */
 const LANE_BOTTOM = CARD.laneY + CARD.height;
 
-type Options = Readonly<{
+type Options = {
   input: Input;
   role: ResolvedTypeStyle;
   fontSize: FitTextSize;
-}>;
+};
 
 /** A place, and whether the label breaks between words only there. */
 type Candidate = { isWhole: boolean; place: ProtectedLabelPlace };
@@ -39,7 +39,7 @@ function _listPlaces({
   input,
   narrowest,
   ...type
-}: Options & Readonly<{ narrowest: number }>): Candidate[] {
+}: Readonly<Options & Readonly<{ narrowest: number }>>): Candidate[] {
   const bottom = PLAN.y - GROUP.label;
   const groups = [...getProtectedGroups(input)].sort((first, second) => {
     return second.right - second.left - (first.right - first.left);
@@ -67,7 +67,9 @@ function _listPlaces({
  * more lines over its own blocks, or reaches out of the plan where those have
  * no room for its words.
  */
-export function getProtectedLabelPlace(options: Options): ProtectedLabelPlace {
+export function getProtectedLabelPlace(
+  options: Readonly<Options>,
+): ProtectedLabelPlace {
   const { slots, request } = options.input;
   const index = slots.findIndex(propEq("id", request.agreedSlotId ?? ""));
   const agreed =

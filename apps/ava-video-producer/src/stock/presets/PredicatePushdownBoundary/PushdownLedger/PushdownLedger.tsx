@@ -24,7 +24,6 @@ const COLUMNS = {
     width: PUSHDOWN_TRAY.width - 2 * PUSHDOWN_TRAY.inset,
   },
 };
-type PushdownTotal = Readonly<{ kind: keyof typeof COLUMNS; value: number }>;
 
 /** The counts are fully there a few frames after they appear. */
 const FADE = 4;
@@ -38,7 +37,10 @@ export function PushdownLedger({
   fontSize,
 }: Readonly<Props>): ReactNode {
   const { judged, land } = PUSHDOWN_CUES;
-  const getCount = ({ kind, value }: PushdownTotal) => {
+  const getCount = ({
+    kind,
+    value,
+  }: Readonly<{ kind: keyof typeof COLUMNS; value: number }>) => {
     const field = kind === "excluded" ? "retained" : kind;
     const name = { text: input.labels[field], fieldPath: ["labels", field] };
     const column = COLUMNS[kind];

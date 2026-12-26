@@ -2,18 +2,16 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { BusSide } from "./EventBus.types";
 
-type Options = Readonly<{
-  panel: Readonly<{ x: number; y: number; width: number; height: number }>;
-  side: BusSide;
-  index: number;
-}>;
-
 /** Builds the fit hint for an endpoint label and its painted card. */
 export function useEndpointCardFit({
   panel,
   side,
   index,
-}: Options): TextFitHint {
+}: Readonly<{
+  panel: Readonly<{ x: number; y: number; width: number; height: number }>;
+  side: BusSide;
+  index: number;
+}>): TextFitHint {
   const style = GraphicThemeHooks.useGraphicProps({ name: "Panel", props: {} });
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();

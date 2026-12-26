@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { GeometryDetailBudget } from "../GeometryDetailBudget";
 import {
@@ -16,9 +17,7 @@ export const detailStage = makeCardStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 /** Every kind of line the rules of the preset are checked with. */

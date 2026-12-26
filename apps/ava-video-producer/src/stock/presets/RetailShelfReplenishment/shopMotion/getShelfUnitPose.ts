@@ -10,12 +10,12 @@ import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromToke
 import type { ShelfUnitCustody } from "../getShelfUnitsFromInputAndFrame";
 import type { ShopLayout } from "../shopLayout/getShopLayout";
 
-type Options = Readonly<{
+type Options = {
   unit: ShelfUnitCustody;
   layout: ShopLayout;
   frame: number;
   motion: VideoMotion;
-}>;
+};
 
 /** How far to the right of its dock the carrier still is. */
 export function getCarrierOffset({
@@ -38,7 +38,7 @@ export function getShelfUnitPose({
   layout,
   frame,
   motion,
-}: Options): Point {
+}: Readonly<Options>): Point {
   const getCarried = ({
     points,
     transfer: { lift, land },

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
 import {
   getRoomyLabelLayout,
@@ -30,13 +31,13 @@ type Stack = {
   isWhole: boolean;
 };
 
-type StackRoom = Readonly<{
+type StackRoom = {
   /** The wordings each label can have, from the top down. */
   labels: ReadonlyArray<readonly string[]>;
   width: number;
   top: number;
   bottom: number;
-}>;
+};
 
 /** The lines one wording takes at a size, and whether its words stay whole. */
 function _measureWording({
@@ -63,19 +64,16 @@ function _getStack({
   bottom,
   role,
   fontSize,
-}: StackRoom &
-  Readonly<{ role: ResolvedTypeStyle; fontSize: FitTextSize }>): Stack {
+}: Readonly<
+  StackRoom & Readonly<{ role: ResolvedTypeStyle; fontSize: FitTextSize }>
+>): Stack {
   const measured = labels.map((texts) => {
     return texts.map((text) => {
       return _measureWording({ text, width, role, fontSize });
     });
   });
   const numLines = measured.map((texts) => {
-    return Math.max(
-      ...texts.map((label) => {
-        return label.numLines;
-      }),
-    );
+    return Math.max(...texts.map(prop("numLines")));
   });
   const height = numLines.reduce((sum, lines) => {
     return sum + lines * fontSize * LINE.pitch;
@@ -124,7 +122,7 @@ function _getPlacesFromStack({
  * and the free height is shared between them. A theme's larger type is
  * followed as far as whole words fit.
  */
-export function useStackedLabels(room: StackRoom): StackedLabel[] {
+export function useStackedLabels(room: Readonly<StackRoom>): StackedLabel[] {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const themeSize = GraphicThemeHooks.useGraphicFontSize("3xs");
   const stacks = getRoomySizes(themeSize).map((fontSize) => {

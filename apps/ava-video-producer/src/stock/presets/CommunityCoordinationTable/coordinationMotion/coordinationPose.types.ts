@@ -8,7 +8,7 @@ export type PlanState = "initial" | "transit" | "agreed";
 export type PersonPose = HeldRod & Readonly<{ shoulder: StagePoint }>;
 
 /** Where everything that moves is on one frame. */
-export type CoordinationPose = Readonly<{
+export type CoordinationPose = {
   state: PlanState;
 
   /** The center of the one marker that moves. */
@@ -18,4 +18,4 @@ export type CoordinationPose = Readonly<{
 
   /** How brightly the chosen place is lit, from 0 to 1. */
   light: number;
-}>;
+};

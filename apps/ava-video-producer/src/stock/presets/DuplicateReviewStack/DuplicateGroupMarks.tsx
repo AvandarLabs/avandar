@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { DuplicateAlternativesLabel } from "./DuplicateAlternativesLabel";
 import { DuplicateValueRail } from "./DuplicateValueRail";
 import type { DuplicateReview } from "./useDuplicateReview";
@@ -20,9 +21,7 @@ export function DuplicateGroupMarks({
   if (input.finalView === "comparison-pair") {
     return compared > 0 ? (
       <DuplicateValueRail
-        cards={review.comparedCards.filter((card) => {
-          return card.groupIndex === groupIndex;
-        })}
+        cards={review.comparedCards.filter(propEq("groupIndex", groupIndex))}
         reached={reached}
         opacity={compared}
         accent={accent}
@@ -32,9 +31,7 @@ export function DuplicateGroupMarks({
   return input.groups[groupIndex].retainedId === null ? undefined : (
     <DuplicateAlternativesLabel
       labels={input.labels}
-      cards={review.cards.filter((card) => {
-        return card.groupIndex === groupIndex;
-      })}
+      cards={review.cards.filter(propEq("groupIndex", groupIndex))}
       opacity={review.named}
     />
   );

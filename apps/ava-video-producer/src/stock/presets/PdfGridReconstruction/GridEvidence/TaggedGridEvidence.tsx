@@ -23,7 +23,7 @@ function _getArms({
 }
 
 /** Marks at the corners of every tagged cell, without lines between them. */
-export function TaggedGridEvidence(props: EvidenceProps): ReactNode {
+export function TaggedGridEvidence(props: Readonly<EvidenceProps>): ReactNode {
   const { accent } = props;
   const grid = useGridEvidence(props);
   const { numColumns, numRows, columnWidth, strength, getProgress } = grid;
@@ -41,8 +41,8 @@ export function TaggedGridEvidence(props: EvidenceProps): ReactNode {
       bottom: y + (row === 0 ? HEAD.height : ROW_HEIGHT) - INSET,
     });
     const steps = [
-      { division: "columns", index: column, count: numColumns },
-      { division: "rows", index: row, count: numRows + 1 },
+      { division: "columns", index: column, numDivisions: numColumns },
+      { division: "rows", index: row, numDivisions: numRows + 1 },
     ] as const;
     return (
       <g key={index} data-tagged-outline={`${row}:${column}`}>

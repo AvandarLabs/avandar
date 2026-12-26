@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getOutcomeFromRow, type Outcome } from "./getOutcomeFromRow";
 import {
   getTrayOrderFromOutcomes,
@@ -68,9 +69,7 @@ function _getPlaces({
         other.row.longitude === row.longitude
       );
     });
-    const indices = shared.map((other) => {
-      return other.index;
-    });
+    const indices = shared.map(prop("index"));
     return indices[0] === index
       ? [{ point: _getPointFromRow(row), rows: indices }]
       : [];

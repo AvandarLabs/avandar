@@ -5,7 +5,7 @@ import {
 } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getSegmentsFromPath } from "../../PrivateCaseConversation/__tests__/getSegmentsFromPath";
 
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 type Stroke = { from: Point; to: Point; reach: number };
 
 /** How closely a slanted line is followed. */

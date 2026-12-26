@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { SatchelExpense } from "./SatchelExpense";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -27,9 +28,9 @@ export function SatchelWorksurface(options: Readonly<Props>): ReactNode {
           <SatchelExpense
             key={expense.id}
             expense={expense}
-            originalIndex={options.props.input.expenses.findIndex((entry) => {
-              return entry.id === expense.id;
-            })}
+            originalIndex={options.props.input.expenses.findIndex(
+              propEq("id", expense.id),
+            )}
             layout={options.presentation.layout}
             total={options.presentation.total}
             frame={options.props.frame}

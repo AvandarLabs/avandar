@@ -12,11 +12,11 @@ import { COLOR_ROWS } from "../../TiltedWindowScene/__tests__/windowThemeRows.fi
 import { makeGraphPlan } from "./ringedGraphPlans.fixtures";
 import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
 
-type Row = Readonly<{
+type Row = {
   name: string;
   source: VideoThemeSource;
   theme?: Record<string, string> | null;
-}>;
+};
 
 const LIGHT = {
   ground: "#f8fafc",
@@ -36,7 +36,7 @@ const DARK = {
 };
 
 /** Themes and authored colors, also ones that are lost on their ground. */
-const ROWS: readonly Row[] = [
+const ROWS: ReadonlyArray<Readonly<Row>> = [
   ...BUILT_IN_THEME_IDS.flatMap((themeId) => {
     const source = makeSource({ themeId });
     return [
@@ -76,10 +76,10 @@ const ROWS: readonly Row[] = [
   }),
 ];
 
-type Painted = Readonly<{ color: string; surface: string }>;
+type Painted = { color: string; surface: string };
 
 /** A color over an opaque one, with everything that lets some through. */
-function _paint({ color, surface }: Painted): string {
+function _paint({ color, surface }: Readonly<Painted>): string {
   // A card mixes in none of its highlight unless a traversal lights it.
   const [, plain = color] =
     /^color-mix\(in oklab, .+ 0%, (.+)\)$/.exec(color) ?? [];
@@ -92,7 +92,7 @@ function _paint({ color, surface }: Painted): string {
   return `#${channels.join("")}`;
 }
 
-function _getContrast({ color, surface }: Painted): number {
+function _getContrast({ color, surface }: Readonly<Painted>): number {
   return TextContrast.getContrastRatioFromColors({
     foreground: _paint({ color, surface }),
     background: surface,
@@ -128,7 +128,7 @@ function _readCard({
 }
 
 /** How strongly a line, a label, a packet and an arrival stand out. */
-function _readContrasts({ source, theme }: Row) {
+function _readContrasts({ source, theme }: Readonly<Row>) {
   const plan = makeGraphPlan(() => {
     return {};
   }, theme);

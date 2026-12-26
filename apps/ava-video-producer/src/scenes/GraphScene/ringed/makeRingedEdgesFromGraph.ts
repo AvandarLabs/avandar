@@ -23,19 +23,19 @@ const SMALLER_SCALES = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
 
 type LabelTheme = Parameters<typeof getEdgeLabelSize>[0]["theme"];
 type EdgeBody = Omit<RingedEdge, "label">;
-type EdgeOptions = Readonly<{
+type EdgeOptions = {
   edge: GraphEdge;
   rects: NodeRects;
   lane: Lane;
   edgeWidth: number;
-}>;
-type GraphOptions = Readonly<{
+};
+type GraphOptions = {
   edges: readonly GraphEdge[];
   rects: NodeRects;
   bounds: Rect;
   edgeWidth: number;
   labelTheme: LabelTheme;
-}>;
+};
 
 /** Where a ray that starts inside a card leaves it. */
 function _getPort({
@@ -77,7 +77,7 @@ function _getPort({
 }
 
 /** Both ends of an edge, on the cards it connects. */
-function _getPorts({ edge, rects, lane, edgeWidth }: EdgeOptions): {
+function _getPorts({ edge, rects, lane, edgeWidth }: Readonly<EdgeOptions>): {
   start: Port;
   end: Port;
 } {
@@ -107,7 +107,7 @@ function _getPorts({ edge, rects, lane, edgeWidth }: EdgeOptions): {
   };
 }
 
-function _makeEdgeBody(options: EdgeOptions): EdgeBody {
+function _makeEdgeBody(options: Readonly<EdgeOptions>): EdgeBody {
   const { edge, edgeWidth } = options;
   const { start, end } = _getPorts(options);
   const arrowLength = edge.arrow === false ? 0 : ARROW_LENGTH * edgeWidth;
@@ -211,7 +211,7 @@ function _makeLabels({
 export function makeRingedEdgesFromGraph({
   edgeWidth,
   ...graph
-}: GraphOptions): Map<string, RingedEdge> {
+}: Readonly<GraphOptions>): Map<string, RingedEdge> {
   const { edges, rects } = graph;
   const { radius } = getPacketSizeFromStroke({ strokeWidth: edgeWidth });
   const lanes = getLaneOffsets({ edges, rects, packetRadius: radius });

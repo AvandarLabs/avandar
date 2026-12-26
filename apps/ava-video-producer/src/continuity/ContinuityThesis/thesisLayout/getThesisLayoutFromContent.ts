@@ -27,20 +27,20 @@ type PlacedRow = StageRow & Readonly<{ top: number }>;
 export type PlacedCopy = Omit<StageCopy, "rows"> &
   Readonly<{ rows: readonly PlacedRow[] }>;
 /** The line under the takeaway, the same for each of its rows. */
-export type ThesisMark = Readonly<{
+export type ThesisMark = {
   strokeWidth: number;
   /** From the baseline to the middle of the line. */
   drop: number;
   /** The most a rough line may be moved at its ends, before its roughness. */
   randomness: number;
-}>;
+};
 /** Where a statement and its line stand on the stage. */
-export type ThesisLayout = Readonly<{
+export type ThesisLayout = {
   left: number;
   lines: readonly PlacedCopy[];
   emphasis: PlacedCopy;
   mark: ThesisMark;
-}>;
+};
 
 /** How far the hand-drawn library moves the ends of a line on its own. */
 const LIBRARY_RANDOMNESS = 5;

@@ -1,6 +1,7 @@
 /** Contact timing, column alignment, brace span and total-line layout. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
@@ -62,9 +63,7 @@ function _getLabeledText({
   label,
 }: Readonly<{ markup: string; label: string }>) {
   return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).find(
-    (entry) => {
-      return entry.ariaLabel === label;
-    },
+    propEq("ariaLabel", label),
   );
 }
 function _getLandedObjects(markup: string): Array<{ id: string; x: number }> {
@@ -119,9 +118,7 @@ test("landed object, name and amount centers stay within 2 units from f83", () =
   const objects = _getLandedObjects(markup);
   assert.equal(objects.length, 3);
   DEFAULT_INPUT.expenses.forEach((expense) => {
-    const object = objects.find((entry) => {
-      return entry.id === expense.id;
-    });
+    const object = objects.find(propEq("id", expense.id));
     const name = _getLabeledText({ markup, label: expense.label });
     const amount = _getLabeledText({
       markup,
@@ -156,9 +153,7 @@ test("the listed total reads as one line of label, value and unit under the brac
   const value = _getLabeledText({ markup, label: "6" });
   const units = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
     markup,
-  ).filter((entry) => {
-    return entry.ariaLabel === "example credits";
-  });
+  ).filter(propEq("ariaLabel", "example credits"));
   const brace = getSatchelBraceEnds(markup);
   assert.ok(label && value);
   assert.equal(units.length, 2);
@@ -248,11 +243,7 @@ test("two-column and five-column name and amount boxes stay disjoint", () => {
     const names = _getColumnTexts({
       markup,
       fontSize: 14,
-      labels: new Set(
-        input.expenses.map((expense) => {
-          return expense.label;
-        }),
-      ),
+      labels: new Set(input.expenses.map(prop("label"))),
     });
     const amounts = _getColumnTexts({
       markup,

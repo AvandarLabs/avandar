@@ -42,7 +42,7 @@ function _getAllRows(options: Parameters<typeof getOneRow>[0]): NameRows[] {
  * unknown cases. They leave a clear gap between them unless a smaller one
  * breaks fewer words.
  */
-export function getDayNameRooms(options: NameOptions): NameRoom[] {
+export function getDayNameRooms(options: Readonly<NameOptions>): NameRoom[] {
   const [best] = GAPS.reduce<NameRows[]>((found, gaps) => {
     return found.some(_isWhole)
       ? found

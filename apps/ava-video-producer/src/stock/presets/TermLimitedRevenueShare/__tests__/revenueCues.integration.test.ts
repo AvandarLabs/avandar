@@ -30,7 +30,7 @@ const FILLS = [
 function _getMarkOpacity({
   name,
   ...shot
-}: Shot & Readonly<{ name: string }>): number {
+}: Readonly<Shot & Readonly<{ name: string }>>): number {
   const ink = getPaintedInkFromMarkup(drawRevenue(shot));
   return Math.max(
     0,
@@ -41,7 +41,7 @@ function _getMarkOpacity({
 }
 
 /** How far the handle of the sign has turned, in degrees. */
-function _getTurn(shot: Shot): number {
+function _getTurn(shot: Readonly<Shot>): number {
   const turn = /data-term-turn="true"[^>]*rotate\(([^ )]*)/.exec(
     drawRevenue(shot),
   );
@@ -50,7 +50,9 @@ function _getTurn(shot: Shot): number {
 }
 
 /** How wide the filled part of a period is. */
-function _getFilledWidth(shot: Shot & Readonly<{ index: number }>): number {
+function _getFilledWidth(
+  shot: Readonly<Shot & Readonly<{ index: number }>>,
+): number {
   return listFilledParts(shot).reduce((sum, { left, right }) => {
     return sum + right - left;
   }, 0);

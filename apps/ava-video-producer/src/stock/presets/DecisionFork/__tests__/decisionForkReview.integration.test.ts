@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import {
@@ -20,9 +21,7 @@ import {
 import { mountInDom } from "./mountInDom";
 import type { DecisionForkInput } from "../DecisionFork.schema";
 
-const BRANCH_IDS = DECISION_FORK_DEFAULT_INPUT.branches.map((branch) => {
-  return branch.id;
-});
+const BRANCH_IDS = DECISION_FORK_DEFAULT_INPUT.branches.map(prop("id"));
 
 function _contrastOfOutcome({
   markup,
@@ -52,9 +51,9 @@ function _outcomeWordAt({
     branchId,
     branchIds: BRANCH_IDS,
   });
-  const outcome = DECISION_FORK_DEFAULT_INPUT.branches.find((branch) => {
-    return branch.id === branchId;
-  })?.outcome;
+  const outcome = DECISION_FORK_DEFAULT_INPUT.branches.find(
+    propEq("id", branchId),
+  )?.outcome;
   const word = chunk.match(
     new RegExp(
       `aria-label="${outcome}"[\\s\\S]*?(<text[\\s\\S]*?</text>)`,

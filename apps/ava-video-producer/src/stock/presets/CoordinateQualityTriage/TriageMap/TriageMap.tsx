@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 type Props = {
   /** The authored word for rows that end on the map. */
   label: string;
-  count: number;
+  numOutcomeRows: number;
   numRows: number;
 };
 
@@ -17,7 +17,7 @@ const TALLY_X = 370;
 /** The map with its own word and tally over it. */
 export function TriageMap({
   label,
-  count,
+  numOutcomeRows,
   numRows,
 }: Readonly<Props>): ReactNode {
   const words = {
@@ -39,7 +39,7 @@ export function TriageMap({
       />
       <OutcomeTally
         outcome="plotted"
-        {...{ count, numRows }}
+        {...{ numOutcomeRows, numRows }}
         at={{ x: TALLY_X, y: HEAD_Y }}
       />
     </g>

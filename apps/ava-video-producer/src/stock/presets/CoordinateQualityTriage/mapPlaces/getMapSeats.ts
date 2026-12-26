@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { KEY, MAP } from "../triagePlaces.constants";
 import { findClearRoute } from "./getMapRoute";
 import { getGapToLine } from "./lineGaps";
@@ -105,9 +106,7 @@ function _canAllArrive(seated: readonly Seated[]): boolean {
     const earlier = seated.filter((other) => {
       return other.row < row;
     });
-    const keys = earlier.map((other) => {
-      return other.seat;
-    });
+    const keys = earlier.map(prop("seat"));
     const points = earlier.map(({ point }) => {
       return point;
     });
@@ -144,9 +143,7 @@ export function getMapSeats(search: Readonly<Search>): Point[][] {
   }, []);
   return search.places.map(({ rows }) => {
     return rows.map((row) => {
-      return seated.find((key) => {
-        return key.row === row;
-      })!.seat;
+      return seated.find(propEq("row", row))!.seat;
     });
   });
 }

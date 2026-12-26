@@ -14,11 +14,11 @@ import {
 import type { Input } from "../PdfGridReconstruction.schema";
 
 /** What every kind of evidence is drawn from. */
-export type EvidenceProps = Readonly<{
+export type EvidenceProps = {
   input: Input;
   frame: number;
   accent: string;
-}>;
+};
 
 type UseGridEvidenceResult = {
   numColumns: number;
@@ -29,7 +29,11 @@ type UseGridEvidenceResult = {
   /** How strong the traced lines are, less so beside the finished table. */
   strength: number;
   getProgress: (
-    division: Readonly<{ division: Division; index: number; count: number }>,
+    division: Readonly<{
+      division: Division;
+      index: number;
+      numDivisions: number;
+    }>,
   ) => number;
 };
 

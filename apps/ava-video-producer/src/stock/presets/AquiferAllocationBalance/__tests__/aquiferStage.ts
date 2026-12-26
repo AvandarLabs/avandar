@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -15,9 +16,7 @@ export const aquiferStage = makeCardStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 const LONG_NAME = "Withdrawal at the west gate";
@@ -79,22 +78,22 @@ export const AQUIFER_INPUT_NAMES = Object.keys(AQUIFER_INPUTS) as ReadonlyArray<
 >;
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
 export function drawAquifer({
   input = AQUIFER_INPUTS.default,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   return aquiferStage.draw({ input, ...shot });
 }
 
 /** Every amount a frame shows, as a sorted list without the key numbers. */
-export function listAmounts(shot: Shot): string[] {
+export function listAmounts(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(drawAquifer(shot))
     .map(({ label }) => {
       return label;
@@ -119,7 +118,7 @@ export function getMarkedInk({
 }
 
 /** How high the water stands over the bottom of the tank. */
-export function getLevel(shot: Shot): number {
+export function getLevel(shot: Readonly<Shot>): number {
   const [fill] = drawAquifer(shot).match(/<rect[^>]*data-aquifer-fill[^>]*>/)!;
   return Number(fill.match(/ height="([^"]*)"/)![1]);
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getWordContrastsFromMarkup,
   listFaintWords,
@@ -65,13 +66,9 @@ function _getPaint({
   value,
 }: Parameters<typeof getMarkedInk>[0]): { color: string; texture: string[] } {
   const [{ color }, ...others] = getMarkedInk({ markup, name, value });
-  const texture = others
-    .map((ink) => {
-      return ink.color;
-    })
-    .filter((other) => {
-      return other !== color;
-    });
+  const texture = others.map(prop("color")).filter((other) => {
+    return other !== color;
+  });
   return { color, texture: [...new Set(texture)] };
 }
 

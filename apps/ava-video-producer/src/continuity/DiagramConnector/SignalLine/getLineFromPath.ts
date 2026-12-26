@@ -1,10 +1,10 @@
 /** A point of a line, in stage pixels. */
-export type LinePoint = Readonly<{ x: number; y: number }>;
+export type LinePoint = { x: number; y: number };
 
 /** Pixels between the points a curve is read at. */
 const STEP = 2;
 
-type Command = Readonly<{ kind: string; points: readonly LinePoint[] }>;
+type Command = { kind: string; points: readonly LinePoint[] };
 
 function _listCommands(d: string): Command[] {
   return d.match(/[MLC][^MLC]*/g)!.map((command) => {

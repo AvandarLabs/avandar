@@ -43,7 +43,7 @@ export type MaterialType = {
   cradleNameWidth: number | undefined;
 };
 
-type Sources = Readonly<{ board: MaterialBoard; input: Input }>;
+type Sources = { board: MaterialBoard; input: Input };
 type TypeStep = "small" | "medium" | "large" | "largest";
 /** Finds the size of a group of words from the rooms they have. */
 type GetType = (
@@ -82,10 +82,9 @@ function _getTotalRows({
   input,
   getType,
   fitsOnLine,
-}: Sources & Readonly<{ getType: GetType; fitsOnLine: FitsOnLine }>): Pick<
-  MaterialType,
-  "total" | "totalY" | "totalBottom" | "nameY"
-> {
+}: Readonly<
+  Sources & Readonly<{ getType: GetType; fitsOnLine: FitsOnLine }>
+>): Pick<MaterialType, "total" | "totalY" | "totalBottom" | "nameY"> {
   const { total: row, name } = MATERIAL_WORDS;
   const width = board.wordWidth;
   const texts = Object.values(getMaterialTotalsFromInput(input))
@@ -118,7 +117,7 @@ function _getNameRooms({
   board,
   input: { copy },
   nameY,
-}: Sources & Readonly<{ nameY: number }>): LabelRoom[] {
+}: Readonly<Sources & Readonly<{ nameY: number }>>): LabelRoom[] {
   const { heading, key, mark, name } = MATERIAL_WORDS;
   return [
     ...[
@@ -151,7 +150,7 @@ function _getCradleNameWidth({
   input: { copy, parts },
   name: { fontSize },
   fitsOnLine,
-}: Sources & Readonly<{ name: RoomyType; fitsOnLine: FitsOnLine }>):
+}: Readonly<Sources & Readonly<{ name: RoomyType; fitsOnLine: FitsOnLine }>>):
   | number
   | undefined {
   const width = middles.assembled - middles.returned - wordWidth - 2 * NAME_GAP;
@@ -167,10 +166,9 @@ function _getPartTypes({
   input,
   getType,
   fitsOnLine,
-}: Sources & Readonly<{ getType: GetType; fitsOnLine: FitsOnLine }>): Pick<
-  MaterialType,
-  "number" | "partMass" | "legend"
-> {
+}: Readonly<
+  Sources & Readonly<{ getType: GetType; fitsOnLine: FitsOnLine }>
+>): Pick<MaterialType, "number" | "partMass" | "legend"> {
   const { number, mass, margin } = PART_WORDS;
   const width = part.width - margin;
   const items = getMaterialItemsFromInput(input);
@@ -275,7 +273,10 @@ function _makeReaders({
 }
 
 /** The sizes of all words, so that alike things look alike. */
-export function useMaterialType({ board, input }: Sources): MaterialType {
+export function useMaterialType({
+  board,
+  input,
+}: Readonly<Sources>): MaterialType {
   const { getType, fitsOnLine } = _makeReaders({
     role: GraphicThemeHooks.useGraphicTokens().text.graphic.data,
     sizes: {

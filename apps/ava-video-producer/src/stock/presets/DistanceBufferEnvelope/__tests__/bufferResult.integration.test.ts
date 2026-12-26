@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   BUFFER_INPUT_NAMES,
@@ -62,9 +63,7 @@ test("only points in the circle get a copy, and one leaves after the other", () 
       const shots = _getShots({ name, themeName });
       const starts = ids.map((id) => {
         return shots.find(({ copies }) => {
-          return copies.some((copy) => {
-            return copy.id === id;
-          });
+          return copies.some(propEq("id", id));
         })?.frame;
       });
       starts.forEach((start, index) => {

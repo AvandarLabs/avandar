@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -41,9 +42,7 @@ export const slowStage = makePresetStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  const fixture = fixtures.find((candidate) => {
-    return candidate.id === id;
-  });
+  const fixture = fixtures.find(propEq("id", id));
   assert.ok(fixture, id);
   return fixture.input;
 }
@@ -99,14 +98,17 @@ export const MATERIAL_INPUT_NAMES = Object.keys(
 ) as ReadonlyArray<keyof typeof MATERIAL_INPUTS>;
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
-export function drawMaterial({ input = DEFAULT_INPUT, ...shot }: Shot): string {
+export function drawMaterial({
+  input = DEFAULT_INPUT,
+  ...shot
+}: Readonly<Shot>): string {
   return materialStage.draw({ input, ...shot });
 }
 
@@ -170,7 +172,7 @@ export function getHand(markup: string): { x: number; y: number } {
 }
 
 /** The texts of a frame. */
-export function listTexts(shot: Shot): string[] {
+export function listTexts(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(drawMaterial(shot)).map(({ label }) => {
     return label;
   });

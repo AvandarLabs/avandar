@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -246,9 +247,7 @@ test("the other land steps back behind the habitat", () => {
     const markup = drawHabitat({ frame: 130, themeName });
     const contrasts = getWordContrastsFromMarkup({ markup, ground });
     const read = (label: string) => {
-      return contrasts.find((word) => {
-        return word.label === label;
-      })!.contrast;
+      return contrasts.find(propEq("label", label))!.contrast;
     };
     assert.ok(read("Other land") <= read("Habitat area"), themeName);
     assert.ok(read("12.6 ha") <= read("3 + 4 + 0.4 = 7.4 ha"), themeName);

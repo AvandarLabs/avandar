@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -15,7 +16,7 @@ const { timingThemes } = observationStage;
 const CONTACTS = [82, 100, 118];
 
 /** The words of a frame that start with a digit, in alphabetical order. */
-function _listFigures(shot: Shot): string {
+function _listFigures(shot: Readonly<Shot>): string {
   return getWordsFromMarkup(drawObservation(shot))
     .map(({ label }) => {
       return label;
@@ -28,7 +29,7 @@ function _listFigures(shot: Shot): string {
 }
 
 /** The IDs of the rings on the map, in the order they are painted. */
-function _listRings(shot: Shot): string[] {
+function _listRings(shot: Readonly<Shot>): string[] {
   return [
     ...drawObservation(shot).matchAll(
       /<circle[^>]*data-point-check="([^"]*)"/g,
@@ -38,7 +39,7 @@ function _listRings(shot: Shot): string[] {
   });
 }
 
-function _getTip(shot: Shot): { x: number; y: number } {
+function _getTip(shot: Readonly<Shot>): { x: number; y: number } {
   const [circle] = drawObservation(shot).match(
     /<circle[^>]*data-sampling-hand[^>]*>/,
   )!;
@@ -82,9 +83,7 @@ test("ring, number, value and name of a visit come together at contact", () => {
           const rings = _listRings({ frame, input, themeName });
           assert.equal(rings.length, visit + step, where);
           const markup = drawObservation({ frame, input, themeName });
-          const labels = getWordsFromMarkup(markup).map((word) => {
-            return word.label;
-          });
+          const labels = getWordsFromMarkup(markup).map(prop("label"));
           input.fieldChecks.forEach(({ id, label }, index) => {
             const isPlaced = rings.includes(id);
             const hasRow = markup.includes(`data-ordinal="${index}"`);
@@ -92,9 +91,7 @@ test("ring, number, value and name of a visit come together at contact", () => {
             assert.equal(labels.includes(label), isPlaced, where);
           });
           rings.forEach((id) => {
-            const index = input.fieldChecks.findIndex((check) => {
-              return check.id === id;
-            });
+            const index = input.fieldChecks.findIndex(propEq("id", id));
             const numNumbers = labels.filter((label) => {
               return label === String(index + 1);
             }).length;
@@ -143,7 +140,7 @@ test("the tool is on the edge of its ring at contact, and not before", () => {
 
 test("the sampler comes with f70, and never without a visit to make", () => {
   timingThemes.forEach((themeName) => {
-    const count = (shot: Shot) => {
+    const count = (shot: Readonly<Shot>) => {
       const markup = drawObservation({ ...shot, themeName });
       return getMarkedInk({ markup, name: "data-team-position" }).length;
     };

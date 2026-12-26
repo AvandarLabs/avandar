@@ -31,11 +31,11 @@ export type ObjectPose = {
 };
 
 /** The two presses, each from 0 to 1. */
-type Presses = Readonly<{
+type Presses = {
   first: number;
   second: number;
   isWorking: boolean;
-}>;
+};
 
 function _getDoor(closed: number): DoorPose {
   const angle = AJAR * (1 - closed);
@@ -56,7 +56,9 @@ export function getObjectPose({
   first,
   second,
   isWorking,
-}: Presses & Readonly<{ kind: Input["object"]["kind"] }>): ObjectPose {
+}: Readonly<
+  Presses & Readonly<{ kind: Input["object"]["kind"] }>
+>): ObjectPose {
   const [bounce, secondBounce] = [first, second].map((press) => {
     return press === 1 ? 0 : Math.sin(Math.PI * press);
   });

@@ -35,7 +35,7 @@ const READABLE = 0.9;
 function _getTextOpacity({
   text,
   ...shot
-}: Shot & Readonly<{ text: string }>): number {
+}: Readonly<Shot & Readonly<{ text: string }>>): number {
   const drawn = getDrawnStockPaintFromMarkup(drawMaterial(shot)).texts.find(
     ({ label }) => {
       return label === text;
@@ -48,7 +48,7 @@ function _getTextOpacity({
 function _getMarkOpacity({
   name,
   ...shot
-}: Shot & Readonly<{ name: string }>): number {
+}: Readonly<Shot & Readonly<{ name: string }>>): number {
   const ink = getMarkedInk({
     ink: getPaintedInkFromMarkup(drawMaterial(shot)),
     name,
@@ -75,7 +75,7 @@ function _getTotalFromMarkup({
 function _getTotal({
   zone,
   ...shot
-}: Shot & Readonly<{ zone: string }>): string | undefined {
+}: Readonly<Shot & Readonly<{ zone: string }>>): string | undefined {
   return _getTotalFromMarkup({ markup: drawMaterial(shot), zone });
 }
 
@@ -102,7 +102,7 @@ test("the lid is gone by f30, before the hand reaches for a part", () => {
 });
 
 test("the lid takes the time that the theme's tempo gives it", () => {
-  const read = (shot: Shot): number => {
+  const read = (shot: Readonly<Shot>): number => {
     return _getMarkOpacity({ ...shot, name: "data-returned-lid" });
   };
   [18, 21, 23].forEach((frame) => {

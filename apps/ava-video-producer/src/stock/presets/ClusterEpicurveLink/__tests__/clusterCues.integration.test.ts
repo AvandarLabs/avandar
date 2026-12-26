@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -107,14 +108,14 @@ test("no total is told before f120, and both are told whole on it", () => {
   });
 });
 
-type Look = Readonly<{ name: keyof typeof CLUSTER_INPUTS; themeName: string }>;
+type Look = { name: keyof typeof CLUSTER_INPUTS; themeName: string };
 
 /** The colors of all pins, and those of all blocks. */
 function _getColors({
   frame,
   name,
   themeName,
-}: Look & Readonly<{ frame: number }>): string[][] {
+}: Readonly<Look & Readonly<{ frame: number }>>): string[][] {
   const input = CLUSTER_INPUTS[name];
   const markup = draw({ frame, input, themeName });
   return [getPins, getUnits].map((getMarks) => {
@@ -146,7 +147,7 @@ function _getTurn({
   return getWay(now) / getWay(last);
 }
 
-function _assertLitOnCue(look: Look): void {
+function _assertLitOnCue(look: Readonly<Look>): void {
   const quiet = _getColors({ ...look, frame: 12 });
   const lit = _getColors({ ...look, frame: 150 });
   const links = _getLinks(CLUSTER_INPUTS[look.name]);
@@ -161,9 +162,7 @@ function _assertLitOnCue(look: Look): void {
   [38, ...frames, 100].forEach((frame) => {
     _getColors({ ...look, frame }).forEach((colors, side) => {
       colors.forEach((color, index) => {
-        const link = links.find((other) => {
-          return other.index === index;
-        });
+        const link = links.find(propEq("index", index));
         const isFound = link !== undefined && frame >= link.cue;
         const where = `${look.themeName} ${look.name} f${frame} ${side} ${index}`;
         assert.equal(color !== quiet[side][index], isFound, where);

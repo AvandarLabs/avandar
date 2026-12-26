@@ -6,7 +6,7 @@ import {
   PUSHDOWN_TRAY,
 } from "../pushdownPlaces.constants";
 
-type Place = Readonly<{ left: number; top: number }>;
+type Place = { left: number; top: number };
 
 type GetCopyPlaceOptions = {
   frame: number;

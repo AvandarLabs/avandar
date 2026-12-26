@@ -5,15 +5,19 @@ import { getSpanProgress } from "./traversalBoxes";
 import type { TraversalEdgeLayout } from "./useTraversalLayout";
 import type { ComponentProps, ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   layout: Pick<TraversalEdgeLayout, "segment" | "spans">;
   /** How much of the whole edge has drawn, from 0 to 1. */
   drawn: number;
   stroke: Omit<ComponentProps<typeof SketchedShape>, "shape">;
-}>;
+};
 
 /** The line of one neutral edge, drawn in on both sides of a label it meets. */
-export function TraversalShaft({ layout, drawn, stroke }: Props): ReactNode {
+export function TraversalShaft({
+  layout,
+  drawn,
+  stroke,
+}: Readonly<Props>): ReactNode {
   const { segment, spans } = layout;
   return (
     <>

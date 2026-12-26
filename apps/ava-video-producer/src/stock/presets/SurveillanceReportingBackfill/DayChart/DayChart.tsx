@@ -39,8 +39,8 @@ export function DayChart({
             key={id}
             {...{ ...now, id, index, countSize, accent }}
             column={columns[index]}
-            prior={prior.count}
-            revised={revised.count}
+            prior={prior.numReports}
+            revised={revised.numReports}
             hasPriorOutline={showPriorOutline}
           />
         );

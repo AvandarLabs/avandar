@@ -46,18 +46,18 @@ export type SceneTransitionProps = {
   blurSpan?: BlurSpan;
 };
 /** A stretch of a move, as the shares of it that are done at both ends. */
-export type BlurSpan = Readonly<{ from: number; until: number }>;
+export type BlurSpan = { from: number; until: number };
 /** An opaque band across a wipe's full height, `width` stage pixels wide. */
-export type WipeBand = Readonly<{ width: number }>;
+export type WipeBand = { width: number };
 /**
  * The pause of an aperture: the radius it holds, in stage pixels, and the part
  * of the transition it holds it for, as fractions of its length.
  */
-export type ApertureDwell = Readonly<{
+export type ApertureDwell = {
   radius: number;
   from: number;
   until: number;
-}>;
+};
 /**
  * Where a wipe's band is, in stage pixels from the left, for the component
  * that draws the band above both scenes. It starts and ends outside the stage,

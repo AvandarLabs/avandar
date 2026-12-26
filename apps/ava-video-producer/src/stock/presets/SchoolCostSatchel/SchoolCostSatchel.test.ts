@@ -1,7 +1,7 @@
 /** Behavioral conservation and physical choreography assertions. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SchoolCostSatchel } from "./SchoolCostSatchel";
@@ -166,16 +166,12 @@ test("every object silhouette clears canvas, neighboring final objects and capti
   const markup = _render({ frame: 150, input: denseInput });
   const names = denseInput.expenses.map((expense) => {
     return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).find(
-      (entry) => {
-        return entry.ariaLabel === expense.label;
-      },
+      propEq("ariaLabel", expense.label),
     );
   });
   const amounts = denseInput.expenses.map((expense) => {
     return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).find(
-      (entry) => {
-        return entry.ariaLabel === String(expense.amount);
-      },
+      propEq("ariaLabel", String(expense.amount)),
     );
   });
   names.forEach((name) => {
@@ -235,9 +231,7 @@ test("the complete total label sits below the brace and inside the canvas", () =
     },
   });
   const texts = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup);
-  const label = texts.find((entry) => {
-    return entry.ariaLabel === "W".repeat(24);
-  });
+  const label = texts.find(propEq("ariaLabel", "W".repeat(24)));
   const value = texts.find((entry) => {
     return entry.ariaLabel === "100" && entry.fontSize >= 28;
   });

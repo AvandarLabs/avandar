@@ -13,13 +13,16 @@ import type { Input } from "../SpatialGridBinning.schema";
 
 const { draw, getTheme, timingThemes } = gridStage;
 
-type Shot = Readonly<{ frame: number; input?: Input; themeName?: string }>;
+type Shot = { frame: number; input?: Input; themeName?: string };
 
-function _draw({ input = GRID_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = GRID_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getTexts(shot: Shot): string[] {
+function _getTexts(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
@@ -28,7 +31,7 @@ function _getTexts(shot: Shot): string[] {
 function _readAll({
   name,
   ...shot
-}: Shot & Readonly<{ name: string }>): string[] {
+}: Readonly<Shot & Readonly<{ name: string }>>): string[] {
   return [..._draw(shot).matchAll(new RegExp(` ${name}="([^"]*)"`, "g"))].map(
     ([, value]) => {
       return value;
@@ -37,7 +40,7 @@ function _readAll({
 }
 
 /** The large figure at the top right of each box, or "" where none stands. */
-function _getCounts(shot: Shot): string[] {
+function _getCounts(shot: Readonly<Shot>): string[] {
   const { input = GRID_INPUTS.default } = shot;
   const words = getWordsFromMarkup(_draw(shot));
   return Array.from({ length: input.grid.columns ** 2 }, (_, index) => {
@@ -53,7 +56,7 @@ function _getCounts(shot: Shot): string[] {
 }
 
 /** The number between "Assigned" and "/ supplied", or "" without one. */
-function _getAssigned(shot: Shot): string {
+function _getAssigned(shot: Readonly<Shot>): string {
   const words = getWordsFromMarkup(_draw(shot));
   const from = words.find(({ label }) => {
     return label === "Assigned";
@@ -74,7 +77,7 @@ function _getAssigned(shot: Shot): string {
 }
 
 /** How far each result box is from the ground, on one color channel each. */
-function _getShades(shot: Shot): number[] {
+function _getShades(shot: Readonly<Shot>): number[] {
   const { themeName = "classic" } = shot;
   const ground = toRgba(getTheme(themeName).semantic.color.ground);
   return [

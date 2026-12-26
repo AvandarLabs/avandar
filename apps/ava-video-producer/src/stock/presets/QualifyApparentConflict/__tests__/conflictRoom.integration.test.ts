@@ -23,15 +23,15 @@ const CANVAS = { left: 24, top: 24, right: 936, bottom: 576 };
 /** The empty panels, both pairs, the move, the divider, brace and words. */
 const FRAMES = [25, 44, 60, 77, 100, 110, 113, 124, 126, 149];
 
-type Checked = Readonly<{
+type Checked = {
   read: ConflictFrame;
   input: Input;
   /** Names the frame in a failure. */
   where: string;
-}>;
+};
 
 /** Words stay on the stage, off each other, the divider and the brace. */
-function _assertWordsAreClear({ read, where }: Checked): void {
+function _assertWordsAreClear({ read, where }: Readonly<Checked>): void {
   const words = getWords(read);
   words.forEach((word, index) => {
     assert.ok(isInside(word, CANVAS), `${where}: ${word.label} outside`);
@@ -48,7 +48,7 @@ function _assertWordsAreClear({ read, where }: Checked): void {
 }
 
 /** Each panel holds a claim and its own context, on the authored sides. */
-function _assertPairs({ read, input, where }: Checked): void {
+function _assertPairs({ read, input, where }: Readonly<Checked>): void {
   read.panels.forEach((panel, index) => {
     const pair = getWords(read)
       .filter((word) => {
@@ -71,7 +71,7 @@ function _assertPairs({ read, input, where }: Checked): void {
 }
 
 /** The question mark and the divider stay in the gap between the panels. */
-function _assertGap({ read, where }: Checked): void {
+function _assertGap({ read, where }: Readonly<Checked>): void {
   const { panels, divider, ink } = read;
   const [first, second] = panels;
   assert.equal(panels.length, 2, where);

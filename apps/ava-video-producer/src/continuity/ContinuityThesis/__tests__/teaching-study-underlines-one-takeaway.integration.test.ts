@@ -42,14 +42,14 @@ function _range({
   });
 }
 
-type SceneFrame = Readonly<{ scene: ThesisScene; frame: number }>;
+type SceneFrame = { scene: ThesisScene; frame: number };
 
-function _read({ scene, frame }: SceneFrame): DrawnStatement[] {
+function _read({ scene, frame }: Readonly<SceneFrame>): DrawnStatement[] {
   return readStatements(drawThesisMarkup({ scene, frame }));
 }
 
 /** The statement a frame holds, on a frame that holds only one. */
-function _readOnly({ scene, frame }: SceneFrame): DrawnStatement {
+function _readOnly({ scene, frame }: Readonly<SceneFrame>): DrawnStatement {
   const statements = _read({ scene, frame });
   assert.equal(statements.length, 1, `f${frame}`);
   return statements[0];

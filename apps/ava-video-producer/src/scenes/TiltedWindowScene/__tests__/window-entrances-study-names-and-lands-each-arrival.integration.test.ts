@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   BUILT_IN_THEME_IDS,
   drawFrame,
@@ -242,9 +243,7 @@ test("the halves turn as one card, then part without crossing", () => {
     };
   });
   const at = (frame: number) => {
-    return states.find((state) => {
-      return state.frame === frame;
-    })!;
+    return states.find(propEq("frame", frame))!;
   };
   states.forEach(({ frame, split }) => {
     if (frame <= 368) {

@@ -16,7 +16,7 @@ export type UnitPlace = {
   box: Box;
 };
 
-type Options = Readonly<{
+type Options = {
   unit: string;
   reports: readonly Report[];
   numDays: number;
@@ -24,7 +24,7 @@ type Options = Readonly<{
   themeSize: number;
   /** The type size of the numbers over the columns. */
   countSize: number;
-}>;
+};
 
 /** Between the unit and a report that comes down beside it. */
 const LANE_GAP = 6;
@@ -45,12 +45,12 @@ function _getRoom({
 >): RaisedRoom {
   const numberTops = getDayColumns(numDays).flatMap(
     ({ middle, pitch }, column) => {
-      const { count } = getDayCount({
+      const { numReports } = getDayCount({
         ...{ reports, column },
         numLanded: reports.length,
       });
       const isUnder = middle - pitch / 2 < CHART.x + width;
-      const numberY = getCountY({ count, isComplete: true });
+      const numberY = getCountY({ numReports, isComplete: true });
       return isUnder ? [numberY - FIGURE_HEIGHT * countSize] : [];
     },
   );
@@ -70,7 +70,7 @@ export function getUnitPlaceFromReports({
   role,
   themeSize,
   ...options
-}: Options): UnitPlace {
+}: Readonly<Options>): UnitPlace {
   const [first] = getDayColumns(options.numDays);
   const laneLeft = first.middle + LANE - CHIP.width / 2;
   const [narrow, wide] = [

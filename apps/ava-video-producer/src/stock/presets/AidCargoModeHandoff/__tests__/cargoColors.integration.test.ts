@@ -20,7 +20,7 @@ import {
 import { getNumbersOnParcels } from "./getNumbersOnParcels";
 import type { Ink } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 
-type Colors = Readonly<Record<string, unknown>>;
+type Colors = Record<string, unknown>;
 
 /** The contrast from which WCAG 2 calls a shape that means something clear. */
 const CLEAR = 3;
@@ -31,7 +31,7 @@ const [GROUND, SURFACE] = ["#0b1219", "#101e28"];
 
 /** Colors that a theme may have, with all that Classic's lines stand on. */
 const THEMES: ReadonlyArray<
-  Readonly<{ name: string; color: Colors; behind: readonly string[] }>
+  Readonly<{ name: string; color: Readonly<Colors>; behind: readonly string[] }>
 > = [
   ...["inactive", "accent"].flatMap((role) => {
     return [

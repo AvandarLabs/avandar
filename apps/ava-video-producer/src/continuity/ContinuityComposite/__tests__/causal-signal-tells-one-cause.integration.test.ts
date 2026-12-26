@@ -38,7 +38,7 @@ function _assertApart({
 }
 
 /** The cards of a frame: the rows, the sum and the tile. */
-function _listCards({ rows, sum, tile }: SignalFrame): Rect[] {
+function _listCards({ rows, sum, tile }: Readonly<SignalFrame>): Rect[] {
   return [rows, sum, tile].flatMap((card) => {
     return card ? [card] : [];
   });

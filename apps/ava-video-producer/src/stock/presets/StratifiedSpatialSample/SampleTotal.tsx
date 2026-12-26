@@ -11,7 +11,7 @@ type Props = {
   field: "selected" | "eligible" | "unsampled";
   /** The input field that the count comes from. */
   path: string;
-  count: number;
+  numSites: number;
   x: number;
   accent: string;
   words: LabelRoom;
@@ -28,7 +28,7 @@ const MARK = { radius: 6.5, on: "ground" } as const;
 export function SampleTotal({
   field,
   path,
-  count,
+  numSites,
   x,
   accent,
   words,
@@ -58,7 +58,7 @@ export function SampleTotal({
         role="question"
         fit={{ slotId: `counts.${field}`, fieldPath: [path] }}
       >
-        {count}
+        {numSites}
       </Text>
       <RoomyLabel
         {...unit}

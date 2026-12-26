@@ -17,12 +17,14 @@ const { drawShot, getMarkedBox, getMarkedInk, getTheme, timingThemes } =
   releaseStage;
 const FOLLOW_UP_PHRASE = "Ready to share with follow-up";
 
-function _getPage(shot: Shot<Input>) {
+function _getPage(shot: Readonly<Shot<Input>>) {
   const box = getMarkedBox({ ...shot, name: "data-release-artifact" })!;
   return { left: box.left, top: box.top };
 }
 
-function _getOpacity(shot: Shot<Input> & Readonly<{ text: string }>): number {
+function _getOpacity(
+  shot: Readonly<Shot<Input> & Readonly<{ text: string }>>,
+): number {
   return Math.max(
     0,
     ...getLabels(shot).map(({ opacity }) => {
@@ -32,7 +34,7 @@ function _getOpacity(shot: Shot<Input> & Readonly<{ text: string }>): number {
 }
 
 /** The dashed lines on a frame, by the point each belongs to. */
-function _getLines(shot: Shot<Input>) {
+function _getLines(shot: Readonly<Shot<Input>>) {
   return [...drawShot(shot).matchAll(/data-obligation-unfold="([^"]*)"/gu)].map(
     ([, id]) => {
       const ink = getMarkedInk({
@@ -265,7 +267,7 @@ test("the page sets out at f107, rests at f139, and a blocked one never moves", 
 });
 
 /** The size of the marks of one point, on the page and in the list. */
-function _getMarkSizes(shot: Shot<Input> & Readonly<{ id: string }>) {
+function _getMarkSizes(shot: Readonly<Shot<Input> & Readonly<{ id: string }>>) {
   const { id } = shot;
   return ["data-page-mark", "data-register-mark"].map((name) => {
     const box = getMarkedBox({ ...shot, name, value: id })!;

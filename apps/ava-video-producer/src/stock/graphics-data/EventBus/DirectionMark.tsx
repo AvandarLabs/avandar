@@ -5,7 +5,7 @@ import { useBusLines } from "./useBusLines";
 import type { BusEndpointPlace } from "./EventBus.types";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ place: BusEndpointPlace; emphasis: number }>;
+type Props = { place: BusEndpointPlace; emphasis: number };
 
 /** Half the width and half the height of one chevron. */
 const HALF_WIDTH = 9;
@@ -19,7 +19,7 @@ const EMPHASIZED_WIDTH = 1.5;
  * The chevrons on a stem. One points into the bus and two point out of it, so
  * the direction reads without color, motion or a key.
  */
-export function DirectionMark({ place, emphasis }: Props): ReactNode {
+export function DirectionMark({ place, emphasis }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const { lineWidth, stems } = useBusLines();

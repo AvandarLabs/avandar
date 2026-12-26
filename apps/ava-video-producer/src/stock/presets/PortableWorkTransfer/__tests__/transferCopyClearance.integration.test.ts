@@ -1,6 +1,7 @@
 /** Every text of the transfer is whole, in its place and clear of the rest. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -250,9 +251,9 @@ BUILT_IN.forEach((themeName) => {
     };
     const markup = drawTransfer({ frame: 75.5, input, themeName });
     const { folio } = getTransferFrameFromMarkup(markup);
-    const drawn = _getTexts({ markup, themeName }).filter((text) => {
-      return text.label === label;
-    });
+    const drawn = _getTexts({ markup, themeName }).filter(
+      propEq("label", label),
+    );
     assert.equal(drawn.length, 2);
     assert.ok(drawn[1].left > folio.left && drawn[1].right <= folio.right);
   });

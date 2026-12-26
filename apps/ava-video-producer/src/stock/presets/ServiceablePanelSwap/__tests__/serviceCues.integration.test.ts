@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
@@ -16,7 +17,7 @@ import {
 } from "./serviceStage";
 import type { Input } from "../ServiceablePanelSwap.schema";
 
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 type Point = { x: number; y: number };
 
 const { timingThemes, makeElement } = serviceStage;
@@ -24,40 +25,46 @@ const { timingThemes, makeElement } = serviceStage;
 const CASE_BOTTOM = 379;
 
 /** The box around the ink with a data attribute, which has to be there. */
-function _getBox(shot: Shot & Readonly<{ name: string; value?: string }>): Box {
+function _getBox(
+  shot: Readonly<Shot & Readonly<{ name: string; value?: string }>>,
+): Box {
   const box = getUnion(getServiceInk(shot));
   assert.ok(box, `${shot.name} ${shot.value} f${shot.frame}`);
   return box;
 }
 
-function _getTargetId({ input = SERVICE_INPUTS.default }: Shot): string {
+function _getTargetId({
+  input = SERVICE_INPUTS.default,
+}: Readonly<Shot>): string {
   return input.replacement.targetModuleId;
 }
 
 /** The outer edge of the part that is replaced. */
-function _getOld(shot: Shot): Box {
+function _getOld(shot: Readonly<Shot>): Box {
   return _getBox({ ...shot, name: "data-module", value: _getTargetId(shot) });
 }
 
 /** The outer edge of the part that takes its place. */
-function _getNew(shot: Shot): Box {
+function _getNew(shot: Readonly<Shot>): Box {
   return _getBox({ ...shot, name: "data-replacement" });
 }
 
 /** The two leaves of the latch, or both ends of a latch in one piece. */
-function _getLatch(shot: Shot): Box[] {
+function _getLatch(shot: Readonly<Shot>): Box[] {
   return getServiceInk({ ...shot, name: "data-service-latch" });
 }
 
 /** The middle of the hands that hold something. */
-function _getHands(shot: Shot): Point[] {
+function _getHands(shot: Readonly<Shot>): Point[] {
   return getServiceInk({ ...shot, name: "data-service-hand" }).map((ink) => {
     return { x: (ink.left + ink.right) / 2, y: (ink.top + ink.bottom) / 2 };
   });
 }
 
 /** Whether one of the hands touches a box, up to the width of a line. */
-function _isHolding(shot: Shot & Readonly<{ boxes: Box[] }>): boolean {
+function _isHolding(
+  shot: Readonly<Shot & Readonly<{ boxes: Box[] }>>,
+): boolean {
   const reach = 2;
   return _getHands(shot).some(({ x, y }) => {
     return shot.boxes.some(({ left, top, right, bottom }) => {
@@ -71,11 +78,12 @@ function _isHolding(shot: Shot & Readonly<{ boxes: Box[] }>): boolean {
   });
 }
 
-function _countWords({ label, ...shot }: Shot & { label: string }): number {
+function _countWords({
+  label,
+  ...shot
+}: Readonly<Shot & { label: string }>): number {
   return getDrawnStockPaintFromMarkup(drawService(shot)).texts.filter(
-    (text) => {
-      return text.label === label;
-    },
+    propEq("label", label),
   ).length;
 }
 

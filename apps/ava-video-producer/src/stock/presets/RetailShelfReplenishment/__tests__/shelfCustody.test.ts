@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { DEFAULT_INPUT } from "../RetailShelfReplenishment.fixtures";
 import { readShelfFrame, type ShelfFrame } from "./readShelfFrame";
@@ -42,9 +43,7 @@ function _getOwner({
   drawn,
   id,
 }: Readonly<{ drawn: ShelfFrame; id: string }>): string {
-  const units = drawn.units.filter((unit) => {
-    return unit.id === id;
-  });
+  const units = drawn.units.filter(propEq("id", id));
   assert.equal(units.length, 1, `${id} is drawn once`);
   return units[0].owner;
 }
@@ -54,9 +53,7 @@ function _countByGood({
   owner,
 }: Readonly<{ drawn: ShelfFrame; owner: string }>): Record<string, number> {
   return units
-    .filter((unit) => {
-      return unit.owner === owner;
-    })
+    .filter(propEq("owner", owner))
     .reduce<Record<string, number>>((counts, unit) => {
       const good = unit.id.split(":")[0];
       return { ...counts, [good]: (counts[good] ?? 0) + 1 };
@@ -81,13 +78,7 @@ test("the default hold shows 2 grain and 1 bean, and the first of each in the ba
       beans: 1,
     });
     assert.deepEqual(
-      drawn.units
-        .filter((unit) => {
-          return unit.owner === "basket";
-        })
-        .map((unit) => {
-          return unit.id;
-        }),
+      drawn.units.filter(propEq("owner", "basket")).map(prop("id")),
       ["grain:0", "beans:0"],
     );
   });
@@ -131,9 +122,7 @@ function _assertHeld({
   UnitOptions & { role: "retailer" | "shopper"; frame: number }
 >): void {
   const drawn = _read({ ...options, frame });
-  const unit = drawn.units.find((candidate) => {
-    return candidate.id === id;
-  });
+  const unit = drawn.units.find(propEq("id", id));
   assert.ok(unit, id);
   const { hand } = drawn[role];
   // A unit is 24 wide and 28 high around its middle.

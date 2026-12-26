@@ -15,11 +15,11 @@ import type {
 } from "./getContrastRowLayout";
 
 /** Fitted line counts for every text slot the row layout reserves. */
-export type ContrastLineCounts = Readonly<{
+export type ContrastLineCounts = {
   rows: ContrastRowLineCounts[];
   headingLines: number;
   footerLines: number;
-}>;
+};
 
 type GetLineCountOptions = {
   text: string;
@@ -58,15 +58,15 @@ function _getLineCount({
   return Math.max(1, getTextLinesFromLayout(result.value).length);
 }
 
-type CountOptions = Readonly<{
+type CountOptions = {
   input: Readonly<Input>;
   role: Readonly<ResolvedTypeStyle>;
-}>;
+};
 
 function _getRowLineCounts({
   input,
   role,
-}: CountOptions): ContrastRowLineCounts[] {
+}: Readonly<CountOptions>): ContrastRowLineCounts[] {
   return input.criteria.map((row, index) => {
     return {
       label: _getLineCount({
@@ -94,7 +94,7 @@ function _getRowLineCounts({
   });
 }
 
-function _getHeadingLineCount({ input, role }: CountOptions): number {
+function _getHeadingLineCount({ input, role }: Readonly<CountOptions>): number {
   return Math.max(
     ...input.alternatives.map((alternative, index) => {
       return _getLineCount({
@@ -117,7 +117,7 @@ function _getHeadingLineCount({ input, role }: CountOptions): number {
  * a curated face does not carry.
  */
 export function getContrastLineCountsFromInput(
-  options: CountOptions,
+  options: Readonly<CountOptions>,
 ): ContrastLineCounts {
   return {
     rows: _getRowLineCounts(options),

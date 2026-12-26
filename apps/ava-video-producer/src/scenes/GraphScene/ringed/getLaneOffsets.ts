@@ -6,20 +6,20 @@ import type { NodeRects } from "./ringedGraph.types";
 const SPACING_IN_RADII = 2.5;
 
 /** One edge's sideways place among the edges between the same two cards. */
-export type Lane = Readonly<{
+export type Lane = {
   /** Sideways shift from the line between the two centers, in pixels. */
   shift: number;
   /** Distance to the nearest parallel edge, or infinity without one. */
   room: number;
-}>;
+};
 
-type Place = Readonly<{ id: string; shift: number }>;
+type Place = { id: string; shift: number };
 
 /** Edges of one pair of cards may run either way, so a pair has one order. */
-function _getPair({ from, to }: GraphEdge): Readonly<{
+function _getPair({ from, to }: GraphEdge): {
   key: string;
   side: 1 | -1;
-}> {
+} {
   return from < to
     ? { key: `${from} ${to}`, side: 1 }
     : { key: `${to} ${from}`, side: -1 };

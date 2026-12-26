@@ -2,40 +2,40 @@ import type { Input } from "./CommunityCoordinationTable.schema";
 import type { StagePoint } from "./coordinationPlan/coordinationPlan.types";
 
 /** A rectangle on the stage. */
-type StageBox = Readonly<{
+type StageBox = {
   x: number;
   y: number;
   width: number;
   height: number;
-}>;
+};
 
 /** The column a label is set in, from its first baseline to its last ink. */
-type LabelColumn = Readonly<{
+type LabelColumn = {
   x: number;
   y: number;
   width: number;
   maxLines: number;
   bottom: number;
-}>;
+};
 
 /** Where the parts of one request stand, left of the table. */
-type RequestLayout = Readonly<{
+type RequestLayout = {
   key: StagePoint;
   name: LabelColumn;
   card: StageBox;
   request: LabelColumn;
   openKey: StagePoint;
   openCaption: LabelColumn;
-}>;
+};
 
 /** Where the parts of one team's row stand, right of the table. */
-type RowLayout = Readonly<{
+type RowLayout = {
   marker: StageBox;
   arrow: string;
   key: StagePoint;
   name: LabelColumn;
   service: LabelColumn;
-}>;
+};
 
 /**
  * Lays out a request: its place, its card, and the room for its caption. The

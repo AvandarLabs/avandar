@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -33,9 +34,7 @@ function _getStart({
 }: Readonly<
   Pick<Props, "input" | "glyphs"> & { role: ProseSemanticRole }
 >): Point {
-  const span = getProseFragmentSpans(input).find((part) => {
-    return part.role === role;
-  });
+  const span = getProseFragmentSpans(input).find(propEq("role", role));
   const letter = glyphs.find(({ end, text }) => {
     return end > (span?.start ?? 0) && text.trim() !== "";
   });

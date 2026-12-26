@@ -10,8 +10,7 @@ import {
 import type { Input } from "../TravelTimeNetworkFrontier.schema";
 
 const { draw, timingThemes } = networkStage;
-type Shot = Readonly<{ input: Input; frame: number; themeName?: string }>;
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 type Circle = Point & Readonly<{ radius: number }>;
 /** A painted circle, with its place in the order of painting. */
 type Disc = Circle & Readonly<{ at: number; isFull: boolean }>;
@@ -72,7 +71,10 @@ function _getColoredPlacesFromMarkup(
 }
 
 /** The roads whose color is on top anywhere inside a stop. */
-function _listRoadsOverStops({ input, ...shot }: Shot): string[] {
+function _listRoadsOverStops({
+  input,
+  ...shot
+}: Readonly<{ input: Input; frame: number; themeName?: string }>): string[] {
   const markup = draw({ input, ...shot });
   const discs = _getDiscsFromMarkup(markup);
   const stops = _getStops({ nodes: input.nodes, discs });

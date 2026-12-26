@@ -13,12 +13,12 @@ const HEAVIEST_LINE = 5;
 const WIDEST_OUTLINE = 16;
 
 /** Line widths, and where each stem meets what it connects. */
-export type BusLines = Readonly<{
+export type BusLines = {
   lineWidth: number;
   capsuleStroke: number;
   /** The painted edges a stem runs between, from top to bottom. */
   stems: Readonly<Record<BusSide, Readonly<{ top: number; bottom: number }>>>;
-}>;
+};
 
 /**
  * The one place that knows the painted edges of the bus and its cards, outlines

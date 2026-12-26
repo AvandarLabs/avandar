@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
@@ -314,9 +315,9 @@ test("the recipient stands between the mat and the basket, under their own label
   const mat = markup.match(/data-counting-mat="([^"]+)"/);
   assert.ok(mat);
   assert.ok(body - 10 > Number(mat[1]) && body + 10 < 520);
-  const label = getDrawnStockPaintFromMarkup(markup).texts.find((text) => {
-    return text.label === "Household representative";
-  });
+  const label = getDrawnStockPaintFromMarkup(markup).texts.find(
+    propEq("label", "Household representative"),
+  );
   // The delivery worker's bag ends at 362.
   assert.ok(label && label.left > 362 && label.left < body);
 });

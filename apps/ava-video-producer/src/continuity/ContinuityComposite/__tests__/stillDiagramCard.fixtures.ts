@@ -15,14 +15,14 @@ export const KEYS_OVERFLOW: readonly string[] = [
 ];
 
 /** Where a line of a card stands, and the type it is set in. */
-export type CardText = Readonly<{
+export type CardText = {
   left: number;
   top: number;
   width: number;
   fontSize: number;
   lineHeight: number;
   lines: readonly string[];
-}>;
+};
 
 /** Reads a card's label, or the line of its result. */
 export function readCardText(element: HTMLElement): CardText {

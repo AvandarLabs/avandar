@@ -23,11 +23,11 @@ const COLUMNS = {
 /** The frame on which everything can be read, however slow a theme is. */
 const LAST = 149;
 
-type CellSource = Readonly<{
+type CellSource = {
   text: string;
   slot: string;
   fieldPath: Array<string | number>;
-}>;
+};
 
 /** A text in its column of the row at an index, with the field it is from. */
 function _getCell({

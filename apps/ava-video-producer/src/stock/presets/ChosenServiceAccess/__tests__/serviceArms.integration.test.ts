@@ -26,7 +26,7 @@ const MOVING_FRAMES = [
 ];
 const STILL_FRAMES = [0, 12, 60, 130, 167];
 
-type Drawing = Readonly<{ input: Input; frame: number; themeName?: string }>;
+type Drawing = { input: Input; frame: number; themeName?: string };
 
 /** The head of a person: the first circle of the body they are drawn with. */
 function _getHead(person: readonly ServiceInk[]): ServiceInk {
@@ -44,7 +44,7 @@ function _getJoint({
 }
 
 /** The shapes of the participant in a frame that an arm may run into. */
-function _getPerson(drawing: Drawing): {
+function _getPerson(drawing: Readonly<Drawing>): {
   torso: ServiceInk;
   head: ServiceInk;
   wheels: ServiceInk[];
@@ -68,7 +68,7 @@ function _getPerson(drawing: Drawing): {
 }
 
 /** Each arm of the participant that a viewer cannot make out in a frame. */
-function _getLostArms(drawing: Drawing): string[] {
+function _getLostArms(drawing: Readonly<Drawing>): string[] {
   const { torso, head, wheels, arms } = _getPerson(drawing);
   const hipY = torso.lines[0][1].y;
   return arms.flatMap((arm, index) => {

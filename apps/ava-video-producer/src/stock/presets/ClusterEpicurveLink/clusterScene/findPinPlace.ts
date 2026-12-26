@@ -60,14 +60,14 @@ function _getDirection({
 }
 
 /** Where pins are tried around the place of their case. */
-export type PinSearchGrid = Readonly<{
+export type PinSearchGrid = {
   /** The nearest distance from the place. */
   radius: number;
   /** From one direction to the next, in degrees. */
   turn: number;
   /** How far a pin may go to stand outside the bracket. */
   longestWayOut: number;
-}>;
+};
 
 /** Points around a place, the nearest first, and in the best direction. */
 function _getCandidates({
@@ -97,7 +97,7 @@ function _getCandidates({
     .filter(_isOnMap);
 }
 
-type Search = Readonly<{
+type Search = {
   /** Where the case was recorded. */
   place: Point;
   /** Where all cases were recorded. */
@@ -107,7 +107,7 @@ type Search = Readonly<{
   /** The middles of the pins that the bracket holds, for all other cases. */
   held: readonly Point[];
   grid: PinSearchGrid;
-}>;
+};
 
 /** A place for a pin. */
 export type FoundPinPlace = {
@@ -152,7 +152,7 @@ export function isOutsideBracket({
 }
 
 /** What a pin leaves free, from the best place to the last resort. */
-function _getRules(search: Search): Array<(pin: Point) => boolean> {
+function _getRules(search: Readonly<Search>): Array<(pin: Point) => boolean> {
   const { place, places, settled, held, grid } = search;
   const rules = [
     (pin: Point): boolean => {
@@ -187,7 +187,7 @@ function _getRules(search: Search): Array<(pin: Point) => boolean> {
 }
 
 /** The nearest free place for a pin beside the place of its case. */
-export function findPinPlace(search: Search): FoundPinPlace {
+export function findPinPlace(search: Readonly<Search>): FoundPinPlace {
   const { place, grid } = search;
   const direction = _getDirection(search);
   const candidates = _getCandidates({ place, direction, grid });

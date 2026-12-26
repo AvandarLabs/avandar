@@ -15,18 +15,33 @@ import { useEndpointCardFit } from "./useEndpointCardFit";
 import type { BusEndpointPlace } from "./EventBus.types";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   frame: number;
   place: BusEndpointPlace;
   name: string;
-}>;
+};
 
 const ROWS = { producers: PRODUCER_ROW, subscribers: SUBSCRIBER_ROW };
 const { producerNumber, subscriberNumber } = LEGACY_DISPLAY_COPY["event-bus"];
 const NUMBERS = { producers: producerNumber, subscribers: subscriberNumber };
 
+/** The number under a card, counted from one on its own side. */
+function _getNumberText({
+  side,
+  index,
+}: Readonly<Pick<BusEndpointPlace, "side" | "index">>): string {
+  return getStockDisplayCopyFromDescriptor({
+    descriptor: NUMBERS[side],
+    values: { number: `0${index + 1}` },
+  });
+}
+
 /** The card of one producer or subscriber with its name and its number. */
-export function EndpointCard({ frame, place, name }: Props): ReactNode {
+export function EndpointCard({
+  frame,
+  place,
+  name,
+}: Readonly<Props>): ReactNode {
   const { side, index, centerX } = place;
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { opacity, ...arrival } = useBusEntrance({
@@ -59,10 +74,7 @@ export function EndpointCard({ frame, place, name }: Props): ReactNode {
           size={ENDPOINT_NUMBER_SIZE}
           anchor="middle"
         >
-          {getStockDisplayCopyFromDescriptor({
-            descriptor: NUMBERS[side],
-            values: { number: `0${index + 1}` },
-          })}
+          {_getNumberText(place)}
         </Text>
       </g>
     </g>

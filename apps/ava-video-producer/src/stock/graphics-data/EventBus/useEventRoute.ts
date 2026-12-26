@@ -8,9 +8,10 @@ import { useBusLines } from "./useBusLines";
  * over the bus. A hand-drawn outline is read right at the event's stem, so the
  * event touches the line itself.
  */
-export function useEventRoute(
-  centerX: number,
-): Readonly<{ top: number; bottom: number }> {
+export function useEventRoute(centerX: number): {
+  top: number;
+  bottom: number;
+} {
   const { box: profile } = GraphicThemeHooks.useGraphicTokens().sketch;
   const panel = GraphicThemeHooks.useGraphicProps({ name: "Panel", props: {} });
   const scales = GraphicThemeHooks.useGraphicShapeScales();

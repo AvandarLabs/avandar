@@ -1,7 +1,7 @@
 /** How the theme's type sizes, line height and letter spacing are painted. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import {
   BUILT_IN_THEMES,
   getTheme,
@@ -20,9 +20,7 @@ function _readTypes({
   const input: Input = INPUTS[inputName];
   const drawn = readFrame({ frame: 150, input, themeName });
   const getText = (label: string): DrawnText => {
-    const found = drawn.texts.find((text) => {
-      return text.label === label;
-    });
+    const found = drawn.texts.find(propEq("label", label));
     assert.ok(found, `${themeName}: no ${label}`);
     return found;
   };

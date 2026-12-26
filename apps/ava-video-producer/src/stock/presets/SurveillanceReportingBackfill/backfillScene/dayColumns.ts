@@ -22,15 +22,15 @@ export function getDayColumns(numDays: number): DayColumn[] {
 /** The bar of a day that has this many reports. */
 export function getBarFromCount({
   column: { middle, pitch },
-  count,
-}: Readonly<{ column: DayColumn; count: number }>): {
+  numReports,
+}: Readonly<{ column: DayColumn; numReports: number }>): {
   x: number;
   y: number;
   width: number;
   height: number;
 } {
   const width = pitch - 2 * CHART.barInset;
-  const height = count * CHART.unit;
+  const height = numReports * CHART.unit;
   return { x: middle - width / 2, y: CHART.floor - height, width, height };
 }
 
@@ -48,10 +48,10 @@ export function getRankPlace({
  * report then fills the gap under the number.
  */
 export function getCountY({
-  count,
+  numReports,
   isComplete,
-}: Readonly<{ count: number; isComplete: boolean }>): number {
-  const numPlaces = isComplete ? count : count + 1;
+}: Readonly<{ numReports: number; isComplete: boolean }>): number {
+  const numPlaces = isComplete ? numReports : numReports + 1;
   return CHART.floor - numPlaces * CHART.unit - COUNT.gap;
 }
 
@@ -59,8 +59,12 @@ export function getCountY({
 export function getColumnBoxes({
   column,
   ...counted
-}: Readonly<{ column: DayColumn; count: number; isComplete: boolean }>): Box[] {
-  const bar = getBarFromCount({ column, count: counted.count });
+}: Readonly<{
+  column: DayColumn;
+  numReports: number;
+  isComplete: boolean;
+}>): Box[] {
+  const bar = getBarFromCount({ column, numReports: counted.numReports });
   const countY = getCountY(counted);
   const reach = COUNT.width / 2;
   return [
@@ -98,10 +102,10 @@ export function getDayCount({
   reports: readonly Report[];
   column: number;
   numLanded: number;
-}>): { count: number; isComplete: boolean } {
+}>): { numReports: number; isComplete: boolean } {
   const own = reports.filter(propEq("column", column));
-  const count = own.filter(({ arrival }) => {
+  const numReports = own.filter(({ arrival }) => {
     return arrival === undefined || arrival < numLanded;
   }).length;
-  return { count, isComplete: count === own.length };
+  return { numReports, isComplete: numReports === own.length };
 }

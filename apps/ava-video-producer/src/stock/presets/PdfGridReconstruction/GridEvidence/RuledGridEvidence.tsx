@@ -4,7 +4,7 @@ import { useGridEvidence, type EvidenceProps } from "./useGridEvidence";
 import type { ReactNode } from "react";
 
 /** The printed lines between the cells, traced from the first to the last. */
-export function RuledGridEvidence(props: EvidenceProps): ReactNode {
+export function RuledGridEvidence(props: Readonly<EvidenceProps>): ReactNode {
   const grid = useGridEvidence(props);
   const { accent } = props;
   const line = { x: GRID_X.source, y: HEAD.y, accent, strength: grid.strength };
@@ -22,7 +22,7 @@ export function RuledGridEvidence(props: EvidenceProps): ReactNode {
               progress={grid.getProgress({
                 division,
                 index,
-                count: numUprights,
+                numDivisions: numUprights,
               })}
             />
           </g>
@@ -36,7 +36,11 @@ export function RuledGridEvidence(props: EvidenceProps): ReactNode {
               {...{ ...line, division }}
               y={index === 0 ? HEAD.y : getRowY(index - 1)}
               length={grid.width}
-              progress={grid.getProgress({ division, index, count: numLevels })}
+              progress={grid.getProgress({
+                division,
+                index,
+                numDivisions: numLevels,
+              })}
             />
           </g>
         );

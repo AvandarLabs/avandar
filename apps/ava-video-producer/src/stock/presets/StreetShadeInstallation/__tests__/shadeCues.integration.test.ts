@@ -14,14 +14,14 @@ import {
 const { timingThemes } = shadeStage;
 
 /** The words of a frame. */
-function _listWords(shot: Shot): string[] {
+function _listWords(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(drawShade(shot)).map(({ label }) => {
     return label;
   });
 }
 
 /** The amounts and signs of a frame in reading order. */
-function _listFigures(shot: Shot): string {
+function _listFigures(shot: Readonly<Shot>): string {
   return getWordsFromMarkup(drawShade(shot))
     .filter(({ label, left }) => {
       return /^[+=\d][\d.e-]*$/u.test(label) && left > 280;
@@ -36,7 +36,7 @@ function _listFigures(shot: Shot): string {
 }
 
 /** The width of each strip of added shade, in authored order. */
-function _getStripWidths(shot: Shot): number[] {
+function _getStripWidths(shot: Readonly<Shot>): number[] {
   return [...drawShade(shot).matchAll(/<rect[^>]*data-footprint="[^>]*>/g)]
     .map(([strip]) => {
       const [, index] = strip.match(/data-footprint="([^"]*)"/)!;

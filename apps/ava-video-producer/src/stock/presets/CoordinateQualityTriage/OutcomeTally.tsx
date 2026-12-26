@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   outcome: Outcome;
-  count: number;
+  numOutcomeRows: number;
   /** How many rows there are to count at most. */
   numRows: number;
   /** The end of its baseline. */
@@ -19,7 +19,7 @@ const ROOM = { width: 14.5, digit: 0.65 } as const;
 /** How many rows have come to one outcome so far. */
 export function OutcomeTally({
   outcome,
-  count,
+  numOutcomeRows,
   numRows,
   at: { x, y },
 }: Readonly<Props>): ReactNode {
@@ -37,7 +37,7 @@ export function OutcomeTally({
       }}
     >
       <text
-        data-outcome-count={count}
+        data-outcome-count={numOutcomeRows}
         x={x}
         y={y}
         fontSize={Math.min(body.fontSize, ROOM.width / ROOM.digit)}
@@ -45,7 +45,7 @@ export function OutcomeTally({
         fill={body.color}
         textAnchor="end"
       >
-        {count}
+        {numOutcomeRows}
       </text>
     </MeasuredSvgText>
   );

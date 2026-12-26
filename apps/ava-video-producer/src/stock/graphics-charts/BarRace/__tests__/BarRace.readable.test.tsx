@@ -15,8 +15,6 @@ const VISIBLE = 3;
 /** The heading's badge, with the most a steady line may stray. */
 const BADGE = { left: 748, right: 896, top: 44, bottom: 76, stray: 2.5 };
 
-type BarColor = (typeof BAR_RACE_INPUTS)["default"]["bars"][number]["color"];
-
 function _getContrast({
   element,
   attribute,
@@ -41,7 +39,7 @@ function _drawIn({
   const input = {
     ...BAR_RACE_INPUTS.default,
     bars: BAR_RACE_INPUTS.default.bars.map((bar) => {
-      return { ...bar, color: color as BarColor };
+      return { ...bar, color };
     }),
   };
   const extreme = { name: themeId, themeId, patches: [] };
@@ -100,7 +98,7 @@ test("a color that lets the ground through is not used for a value", () => {
   const input = {
     ...BAR_RACE_INPUTS.default,
     bars: BAR_RACE_INPUTS.default.bars.map((bar) => {
-      return { ...bar, color: "$color.highlight" as BarColor };
+      return { ...bar, color: "$color.highlight" };
     }),
   };
   const root = getElementFromMarkup(

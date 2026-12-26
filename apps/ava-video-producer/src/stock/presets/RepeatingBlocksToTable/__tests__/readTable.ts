@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -126,9 +127,7 @@ export function getOpacity({
   label,
 }: Readonly<{ markup: string; label: string }>): number | undefined {
   const opacities = listWordOpacities(markup)
-    .filter((word) => {
-      return word.label === label;
-    })
+    .filter(propEq("label", label))
     .map(({ opacity }) => {
       return opacity;
     });

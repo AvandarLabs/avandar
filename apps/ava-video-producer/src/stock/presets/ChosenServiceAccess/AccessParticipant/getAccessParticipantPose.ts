@@ -52,14 +52,14 @@ const STANDING_FOOT = 12;
 /** An arm of a person on foot, and how much of a stride it swings along. */
 const HANGING_ARM = { x: 14, height: 29, swing: 0.5, bend: -0.1 };
 
-type PoseOptions = Readonly<{
+type PoseOptions = {
   mobility: Input["participantMobility"];
   layout: ServiceAccessLayout;
   moment: Pick<ServiceAccessMoment, "pointing" | "entering">;
   frame: number;
   /** The stroke of the wheels, which stand on their outer edge. */
   wheelStroke: number;
-}>;
+};
 
 /** Both wheels where they rest on the floor. */
 function _getWheels({
@@ -84,13 +84,13 @@ function _getWheels({
   return { rear, front, turn: (x - startX) / WHEELS.rear.radius };
 }
 
-type WorkingArmsOptions = Readonly<{
+type WorkingArmsOptions = {
   mobility: Input["participantMobility"];
   x: number;
   y: number;
   rear: ServicePlace;
   stride: number;
-}>;
+};
 
 /** Both arms, the near one first, while neither of them points. */
 function _getWorkingArms({
@@ -99,7 +99,7 @@ function _getWorkingArms({
   y,
   rear,
   stride,
-}: WorkingArmsOptions): [ParticipantArmPose, ParticipantArmPose] {
+}: Readonly<WorkingArmsOptions>): [ParticipantArmPose, ParticipantArmPose] {
   if (mobility === "walking") {
     return [1, -1].map((side) => {
       const hand = {
@@ -164,7 +164,7 @@ export function getAccessParticipantPose({
   moment: { pointing, entering },
   frame,
   wheelStroke,
-}: PoseOptions): AccessParticipantPose {
+}: Readonly<PoseOptions>): AccessParticipantPose {
   const x = Motion.mix({ t: entering, from: startX, to: chosen.x });
   const stride =
     Math.sin(Math.PI * entering) *

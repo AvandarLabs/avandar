@@ -10,20 +10,6 @@ import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types"
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { CargoLabelRoom, CargoLabelSize } from "./cargoLabel.types";
 
-type Options = Readonly<{
-  size: CargoLabelSize;
-  /**
-   * Every way to place the labels that belong together, the best one first.
-   * The last one is used when none has room for whole words.
-   */
-  places: ReadonlyArray<readonly CargoLabelRoom[]>;
-  /**
-   * Whether letters move closer than the theme sets them before a word is
-   * broken.
-   */
-  canTighten?: boolean;
-}>;
-
 /** What is left of the theme's letter spacing, from most of it to none. */
 const TIGHTER = [0.8, 0.6, 0.4, 0.2, 0];
 
@@ -69,7 +55,19 @@ export function useCargoLabelSlots({
   size: { step, usual },
   places,
   canTighten = false,
-}: Options): WrappedTextSlot[] {
+}: Readonly<{
+  size: CargoLabelSize;
+  /**
+   * Every way to place the labels that belong together, the best one first.
+   * The last one is used when none has room for whole words.
+   */
+  places: ReadonlyArray<readonly CargoLabelRoom[]>;
+  /**
+   * Whether letters move closer than the theme sets them before a word is
+   * broken.
+   */
+  canTighten?: boolean;
+}>): WrappedTextSlot[] {
   const { data } = GraphicThemeHooks.useGraphicTokens().text.graphic;
   const themeSize = GraphicThemeHooks.useGraphicFontSize(step);
   const item = useTextFitCollector()?.item ?? "stock-graphic";

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -68,9 +69,7 @@ function _getInnerRadius({
   const { x, y } = _getMiddle(circle);
   const distances = getHandDrawnInkFromMarkup(paths).flatMap((ink) => {
     const reach = (ink.right - ink.left) / 2;
-    const xs = ink.points.map((point) => {
-      return point.x;
-    });
+    const xs = ink.points.map(prop("x"));
     const halfStroke = reach - (Math.max(...xs) - Math.min(...xs)) / 2;
     // Whole curves: one start, then two controls and an end for each.
     return Array.from({ length: (ink.points.length - 1) / 3 }, (_, curve) => {

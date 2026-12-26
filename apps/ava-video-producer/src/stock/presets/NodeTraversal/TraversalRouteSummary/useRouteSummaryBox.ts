@@ -16,14 +16,14 @@ const LONG_TEXT_LIMIT = 356;
 const PILL_TEXT_PADDING = 20;
 
 /** The room one route summary takes in the header. */
-type RouteSummaryBox = Readonly<{
+type RouteSummaryBox = {
   left: number;
   top: number;
   right: number;
   bottom: number;
   /** Set when the route fits a pill, undefined when it needs a card. */
   pillWidth: number | undefined;
-}>;
+};
 
 /**
  * The badge width for a measured text width, or undefined when the text needs a

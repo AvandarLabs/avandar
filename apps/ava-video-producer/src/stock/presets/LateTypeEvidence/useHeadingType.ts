@@ -2,12 +2,12 @@ import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./LateTypeEvidence.schema";
 
-type Room = Readonly<{
+type Room = {
   y: number;
   bottom: number;
   width: number;
   maxLines: number;
-}>;
+};
 
 /** The room of every label, from its usual first baseline down. */
 export const HEADING_ROOMS = {

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   makeMarkedStage,
@@ -23,9 +24,7 @@ export const ledgerStage = makeMarkedStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 type Fragment = Input["fragments"][number];
@@ -139,9 +138,9 @@ export function getContent({
   input,
   role,
 }: Readonly<{ input: Input; role: ProseSemanticRole }>): string {
-  const { text, contentStart, contentEnd } = input.fragments.find((part) => {
-    return part.role === role;
-  })!;
+  const { text, contentStart, contentEnd } = input.fragments.find(
+    propEq("role", role),
+  )!;
   return text.slice(contentStart, contentEnd).trim();
 }
 
@@ -149,7 +148,7 @@ export function getContent({
 export type SeenText = Box & { label: string; opacity: number; size: number };
 
 /** Every text of a frame. */
-export function getTexts(shot: Shot<Input>): SeenText[] {
+export function getTexts(shot: Readonly<Shot<Input>>): SeenText[] {
   return getDrawnStockPaintFromMarkup(ledgerStage.drawShot(shot)).texts.map(
     (drawn) => {
       const { left, top, right, bottom } = getLetterBoxFromDrawnText(drawn);
@@ -164,7 +163,9 @@ export function getTexts(shot: Shot<Input>): SeenText[] {
 export function getCard({
   role,
   ...shot
-}: Shot<Input> & Readonly<{ role: ProseSemanticRole }>): Box | undefined {
+}: Readonly<Shot<Input> & Readonly<{ role: ProseSemanticRole }>>):
+  | Box
+  | undefined {
   return ledgerStage.getMarkedBox({
     ...shot,
     name: "data-transfer-role",
@@ -174,7 +175,7 @@ export function getCard({
 
 /** What is written on the card of a field. */
 export function getCardTexts(
-  shot: Shot<Input> & Readonly<{ role: ProseSemanticRole }>,
+  shot: Readonly<Shot<Input> & Readonly<{ role: ProseSemanticRole }>>,
 ): SeenText[] {
   const card = getCard(shot);
   return card

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -231,13 +232,9 @@ test("without names in the slots, the plan still names every symbol", () => {
   const input = { ...usual, showComponentNames: false };
   const words = getWordsFromMarkup(drawLunch({ frame: 150, input }));
   usual.plannedComponents.forEach(({ label }, index) => {
-    const named = words.filter((word) => {
-      return word.label === label;
-    });
+    const named = words.filter(propEq("label", label));
     assert.equal(named.length, 1, label);
-    const numbers = words.filter((word) => {
-      return word.label === String(index + 1);
-    });
+    const numbers = words.filter(propEq("label", String(index + 1)));
     assert.equal(numbers.length, 1 + usual.learners.length, label);
   });
 });

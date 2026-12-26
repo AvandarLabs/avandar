@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -28,9 +29,7 @@ export function TaskLeader({
     return activity.kind === "review" && activity.priorWorkId === priorWorkId;
   });
   const order = reviews.indexOf(returnActivities[index]);
-  const sheetIndex = priorWork.findIndex((work) => {
-    return work.id === priorWorkId;
-  });
+  const sheetIndex = priorWork.findIndex(propEq("id", priorWorkId));
   const startX = task.x + index * task.step;
   const endX =
     sheet.x +

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getWordContrastsFromMarkup,
@@ -117,9 +118,7 @@ test("labels follow the theme's type scale as far as they have room", () => {
       draw({ frame: 150, input: REFRESH_INPUTS.default, themeName }),
     );
     return ["Site A North", "In review", "After", "2"].map((label) => {
-      return texts.find((text) => {
-        return text.label === label;
-      })?.fontSize;
+      return texts.find(propEq("label", label))?.fontSize;
     });
   };
   assert.deepEqual(getSizes("classic"), [12, 12, 14, 16]);

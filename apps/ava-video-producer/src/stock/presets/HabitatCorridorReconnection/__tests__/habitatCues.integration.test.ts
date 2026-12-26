@@ -71,7 +71,7 @@ test("the crossing is named as it rises", () => {
 });
 
 test("words and the second band are whole on the frame they come", () => {
-  const getFaintest = (shot: Shot): number => {
+  const getFaintest = (shot: Readonly<Shot>): number => {
     const ink = getMarkedInk({
       markup: drawHabitat(shot),
       name: "data-land-band",
@@ -194,7 +194,7 @@ test("the second band shows up at f80 and its new land grows until f98", () => {
 });
 
 test("the traveler and its label set out together at f84, along the strip", () => {
-  const read = (shot: Shot) => {
+  const read = (shot: Readonly<Shot>) => {
     const markup = drawHabitat(shot);
     const name = "data-illustrative-traversal";
     const traveler = getUnion(getMarkedInk({ markup, name }));

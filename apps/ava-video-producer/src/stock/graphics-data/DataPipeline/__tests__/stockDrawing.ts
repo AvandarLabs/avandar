@@ -14,7 +14,6 @@ import {
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getOutlinesFromElement } from "../../SourceMerge/__tests__/paintOutlines";
-import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../../../contracts/StockContract.types";
 
 /** The painted box of something, strokes included. */
@@ -33,7 +32,7 @@ export function makeClassicExtreme(
   return {
     name,
     themeId: "classic",
-    patches: [{ other: { video: { semantic } } } as VideoThemePatch],
+    patches: [{ other: { video: { semantic } } }],
   };
 }
 
@@ -130,14 +129,14 @@ export function drawStock(
 const { window } = new JSDOM("");
 
 /** What one drawn frame paints. */
-export type StockDrawing = Readonly<{
+export type StockDrawing = {
   markup: string;
   all: (selector: string) => Element[];
   /** Opacity after every group around the element, without the loop fade. */
   opacity: (element: Element) => number;
   /** The painted box of an element's shapes, or undefined without any. */
   ink: (element: Element) => InkBox | undefined;
-}>;
+};
 
 /** Every element that paints a shape. */
 export const SHAPES = "path, circle, ellipse, rect, line";

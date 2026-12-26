@@ -64,14 +64,14 @@ function _range({
   });
 }
 
-type SceneFrame = Readonly<{ scene: ThesisScene; frame: number }>;
+type SceneFrame = { scene: ThesisScene; frame: number };
 
-function _read({ scene, frame }: SceneFrame): DrawnStatement[] {
+function _read({ scene, frame }: Readonly<SceneFrame>): DrawnStatement[] {
   return readStatements(drawThesisMarkup({ scene, frame }));
 }
 
 /** How much of the line under the last statement on a frame is drawn. */
-function _readLine(at: SceneFrame): number {
+function _readLine(at: Readonly<SceneFrame>): number {
   return getCoverage(_read(at).at(-1)!);
 }
 

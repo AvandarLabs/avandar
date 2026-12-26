@@ -1,6 +1,7 @@
 /** Nothing before its cue on either side, and the theme's own sizes. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   draw,
@@ -120,9 +121,7 @@ function _getSize({
     frame: 149,
     input: INPUTS.default,
     themeName,
-  }).texts.find((text) => {
-    return text.label === label;
-  })!.fontSize;
+  }).texts.find(propEq("label", label))!.fontSize;
 }
 
 test("each label follows its step of the type scale as far as it fits", () => {

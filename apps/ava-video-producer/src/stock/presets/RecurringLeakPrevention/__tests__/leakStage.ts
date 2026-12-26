@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   makeMarkedStage,
@@ -17,9 +18,7 @@ export const leakStage = makeMarkedStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 /** Inputs by the repair, what the test shows, and which words are on. */
@@ -54,7 +53,7 @@ export function getResult({ retest, labels }: Input): string {
 export function getTextOpacity({
   text,
   ...shot
-}: Shot<Input> & Readonly<{ text: string }>): number {
+}: Readonly<Shot<Input> & Readonly<{ text: string }>>): number {
   const drawn = getDrawnStockPaintFromMarkup(
     leakStage.drawShot(shot),
   ).texts.filter(({ label }) => {

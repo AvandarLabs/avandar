@@ -19,19 +19,25 @@ import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTrav
 /** A line this long reads as a line and not as a dot by its arrowhead. */
 const READABLE_LENGTH = 10;
 
-type LineCheck = Readonly<{
+type LineCheck = {
   lines: readonly InkStroke[];
   heads: readonly InkStroke[];
   from: Readonly<{ x: number; y: number }>;
   to: Readonly<{ x: number; y: number }>;
   row: string;
-}>;
+};
 
 /**
  * One unbroken run of the line shows outside its arrowhead. Only two nodes
  * whose perimeters meet have no line, since nothing is left between them.
  */
-function _assertLineShows({ lines, heads, from, to, row }: LineCheck): void {
+function _assertLineShows({
+  lines,
+  heads,
+  from,
+  to,
+  row,
+}: Readonly<LineCheck>): void {
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
   if (distance <= CLASSIC_TRIM * 2) {
     return;

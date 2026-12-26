@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { CHART } from "../clusterPlaces.constants";
 import type { Input } from "../ClusterEpicurveLink.schema";
 
@@ -71,9 +72,9 @@ export function getChartFromInput(
     const column = columns.find(({ binId }) => {
       return binId === onsetBinId;
     });
-    const rank = cases.slice(0, index).filter((other) => {
-      return other.onsetBinId === onsetBinId;
-    }).length;
+    const rank = cases
+      .slice(0, index)
+      .filter(propEq("onsetBinId", onsetBinId)).length;
     return {
       x: (column?.x ?? 0) - width / 2,
       y: baseline - (rank + 1) * unitPitch + unitGap / 2,

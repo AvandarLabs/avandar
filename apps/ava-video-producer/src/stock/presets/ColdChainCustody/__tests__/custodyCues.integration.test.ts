@@ -1,6 +1,7 @@
 /** When containers move and arrive, and what appears because of it. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { PORTS } from "./custodyClearance";
 import {
   getFrames,
@@ -102,9 +103,7 @@ themeNames.forEach((themeName) => {
       assert.equal(opacity, 1);
     });
     [...input.stops, ...input.crates].forEach(({ label }) => {
-      const drawn = complete.texts.filter((text) => {
-        return text.label === label;
-      });
+      const drawn = complete.texts.filter(propEq("label", label));
       assert.ok(drawn.length > 0, label);
       drawn.forEach(({ opacity }) => {
         assert.equal(opacity, 1, label);

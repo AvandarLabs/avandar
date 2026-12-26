@@ -1,3 +1,5 @@
+import { propEq } from "@avandar/utils";
+
 type Point = { x: number; y: number };
 type Box = Point & { width: number; height: number };
 type Segment = readonly [Point, Point];
@@ -363,9 +365,7 @@ export function getMapBadgePlaces(options: Readonly<Options>): MapBadgePlaces {
       const place = firstAtPoint.slice(0, index).filter((other) => {
         return other === first;
       }).length;
-      return groups.find((group) => {
-        return group.first === first;
-      })!.badges[place];
+      return groups.find(propEq("first", first))!.badges[place];
     }),
     leaders: groups.map(({ leader }) => {
       return leader;

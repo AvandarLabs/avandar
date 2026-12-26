@@ -3,7 +3,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import type { ReactNode } from "react";
 
 type Props = {
-  count: number;
+  numCrates: number;
   slotId: string;
   /** The middle of the digit. */
   x: number;
@@ -20,7 +20,7 @@ const DIGIT_HEIGHT = 0.73;
 
 /** One counted number in the legend, in the theme's type for values. */
 export function CustodyCount({
-  count,
+  numCrates,
   slotId,
   x,
   y,
@@ -40,7 +40,7 @@ export function CustodyCount({
         fontSize={fontSize}
         textAnchor="middle"
       >
-        {count}
+        {numCrates}
       </text>
     </MeasuredSvgText>
   );

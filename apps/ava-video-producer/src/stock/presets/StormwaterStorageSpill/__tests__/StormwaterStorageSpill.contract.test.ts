@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
@@ -87,12 +88,7 @@ test("the left spill path clears the full storage caption rail", () => {
     ...Object.values(input.copy).slice(0, 6),
     `${input.detentionCapacityM3} ${input.copy.unit}`,
   ].forEach((label) => {
-    assert.ok(
-      words.some((word) => {
-        return word.label === label;
-      }),
-      label,
-    );
+    assert.ok(words.some(propEq("label", label)), label);
   });
   spill.forEach((ink) => {
     words.forEach((word) => {

@@ -1,13 +1,17 @@
 import { TextLayout } from "../layout/TextLayout";
 import type { ResolvedTypeStyle } from "../../videoTheme/videoTheme.types";
 
-type LineOptions = Readonly<{
+type LineOptions = {
   line: string;
   fontSize: number;
   role: Readonly<ResolvedTypeStyle>;
-}>;
+};
 
-function _getPaintedWidth({ line, fontSize, role }: LineOptions): number {
+function _getPaintedWidth({
+  line,
+  fontSize,
+  role,
+}: Readonly<LineOptions>): number {
   const measured = TextLayout.measureTextRun({ text: line, fontSize, role });
   return measured
     ? measured.bounds.width
@@ -16,7 +20,7 @@ function _getPaintedWidth({ line, fontSize, role }: LineOptions): number {
         fontSize;
 }
 
-function _getLabelWidth({ role, ...options }: LineOptions): number {
+function _getLabelWidth({ role, ...options }: Readonly<LineOptions>): number {
   try {
     return _getPaintedWidth({
       ...options,

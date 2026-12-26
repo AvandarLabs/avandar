@@ -13,14 +13,14 @@ export type TraversalState = {
   marker: Readonly<{ x: number; y: number }>;
 };
 
-type StateOptions = Readonly<{
+type StateOptions = {
   nodes: NodeTraversalInput["nodes"];
   route: NodeTraversalInput["route"];
   edges: NodeTraversalInput["edges"];
   schedule: readonly TraversalHop[];
   frame: number;
   easing: (progress: number) => number;
-}>;
+};
 
 type GetTravelingMarkerOptions = {
   nodes: StateOptions["nodes"];
@@ -81,7 +81,7 @@ export function getTraversalStateFromSchedule({
   schedule,
   frame,
   easing,
-}: StateOptions): TraversalState {
+}: Readonly<StateOptions>): TraversalState {
   const completed = schedule.filter((hop) => {
     return frame >= hop.dockFrame;
   }).length;

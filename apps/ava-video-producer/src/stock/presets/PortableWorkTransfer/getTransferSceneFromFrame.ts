@@ -35,20 +35,14 @@ export type TransferScene = {
   owner: Point;
 };
 
-type SceneOptions = Readonly<{
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-}>;
-
 /** What every part of the scene is sampled from. */
-type SampleOptions = Readonly<{
+type SampleOptions = {
   frame: number;
   input: Input;
   easing: VideoMotion["travel"]["easing"];
   schedule: TransferSchedule;
   folioX: number;
-}>;
+};
 
 /** One stretch of the hand's work, from where it starts to where it ends. */
 type HandStep = Pick<SampleOptions, "frame" | "easing"> &
@@ -99,15 +93,15 @@ function _mixPoints({
 function _getTurn({
   span,
   index,
-  count,
-}: Readonly<{ span: TransferSpan; index: number; count: number }>): {
+  numTurns,
+}: Readonly<{ span: TransferSpan; index: number; numTurns: number }>): {
   reach: TransferSpan;
   move: TransferSpan;
 } {
-  const length = (span.to - span.from) / count;
+  const length = (span.to - span.from) / numTurns;
   const from = span.from + index * length;
   // Written so the last turn ends on the step's own last frame.
-  const to = span.to - (count - 1 - index) * length;
+  const to = span.to - (numTurns - 1 - index) * length;
   const grip = from + length * REACH_SHARE;
   return { reach: { from, to: grip }, move: { from: grip, to } };
 }
@@ -118,19 +112,23 @@ function _getCopies({
   easing,
   schedule,
   folioX,
-}: SampleOptions): TransferCopy[] {
-  const count = input.artifacts.length;
+}: Readonly<SampleOptions>): TransferCopy[] {
+  const numArtifacts = input.artifacts.length;
   const loadedX = folioX + folio.padding;
   return input.artifacts.map((artifact, index) => {
     const packing = getForwardProgress({
-      ..._getTurn({ span: schedule.pack, index, count }).move,
+      ..._getTurn({ span: schedule.pack, index, numTurns: numArtifacts }).move,
       frame,
       easing,
     });
     const unloading =
       input.transferState === "accepted"
         ? getForwardProgress({
-            ..._getTurn({ span: schedule.unload, index, count }).move,
+            ..._getTurn({
+              span: schedule.unload,
+              index,
+              numTurns: numArtifacts,
+            }).move,
             frame,
             easing,
           })
@@ -160,9 +158,9 @@ function _getWorkingHand({
   toX,
   start,
 }: WorkingHandOptions): TransferHand {
-  const count = copies.length;
+  const numCopies = copies.length;
   const turns = copies.map((_, turnIndex) => {
-    return _getTurn({ span, index: turnIndex, count });
+    return _getTurn({ span, index: turnIndex, numTurns: numCopies });
   });
   const index = turns.findIndex(({ move }) => {
     return frame <= move.to;
@@ -204,8 +202,9 @@ function _getHand({
   schedule,
   copies,
   folioX,
-}: SampleOptions &
-  Readonly<{ copies: readonly TransferCopy[] }>): TransferHand {
+}: Readonly<
+  SampleOptions & Readonly<{ copies: readonly TransferCopy[] }>
+>): TransferHand {
   const { pack, close, unload, release } = schedule;
   const handle = _getHandle(folioX);
   const loadedX = folioX + folio.padding;
@@ -238,7 +237,11 @@ export function getTransferSceneFromFrame({
   frame,
   input,
   motion,
-}: SceneOptions): TransferScene {
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+}>): TransferScene {
   const easing = getLandingEasingFromCurve(motion.travel.easing);
   const schedule = getTransferScheduleFromMotion(motion);
   const getProgress = (span: TransferSpan) => {

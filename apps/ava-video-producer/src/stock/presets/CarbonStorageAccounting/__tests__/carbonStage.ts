@@ -70,17 +70,17 @@ export const CARBON_INPUT_NAMES = Object.keys(CARBON_INPUTS) as ReadonlyArray<
 >;
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
 export function drawCarbon({
   input = CARBON_INPUTS.default,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   return carbonStage.draw({ input, ...shot });
 }
 

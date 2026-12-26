@@ -45,11 +45,11 @@ type Traveler = PourRoute & {
 type Started = Traveler & { start: number };
 type Timing = { frames: number; lag: number; easing: Easing };
 /** The credits with their places, the trays they leave, and their size. */
-type Pour = Readonly<{
+type Pour = {
   seats: readonly CreditSeat[];
   columns: readonly DonorColumn[];
   depths: CreditDepths;
-}>;
+};
 
 /** Where a credit is on one look, or on its tray without a start. */
 function _getPlace({
@@ -79,7 +79,7 @@ function _getTravelers({
   depths,
   frames,
   easing,
-}: Pour & Readonly<Omit<Timing, "lag">>): Traveler[] {
+}: Readonly<Pour & Readonly<Omit<Timing, "lag">>>): Traveler[] {
   const shares = Array.from(
     { length: frames * LOOKS.places + 1 },
     (_, look) => {
@@ -99,11 +99,11 @@ function _getTravelers({
   });
 }
 
-type Trial = Readonly<{
+type Trial = {
   traveler: Traveler;
   start: number;
   others: ReadonlyArray<Traveler & { start?: number }>;
-}>;
+};
 
 /** All moments of the pour that places are compared at. */
 const ALL_LOOKS = Array.from(
@@ -129,7 +129,7 @@ function _getRoom({
 }
 
 /** Whether a credit with a given start stays clear on its whole way. */
-function _isClear({ others, ...trial }: Trial): boolean {
+function _isClear({ others, ...trial }: Readonly<Trial>): boolean {
   return others.every((other) => {
     return ALL_LOOKS.every((look) => {
       return _getRoom({ ...trial, other, look }) >= -TOUCH;
@@ -138,7 +138,7 @@ function _isClear({ others, ...trial }: Trial): boolean {
 }
 
 /** The least room around a credit on its whole way, from a given start. */
-function _getClearance({ others, ...trial }: Trial): number {
+function _getClearance({ others, ...trial }: Readonly<Trial>): number {
   return Math.min(
     ...others.flatMap((other) => {
       return ALL_LOOKS.map((look) => {
@@ -220,7 +220,7 @@ function _getAttempt({
 export function getPourPlan({
   lag,
   ...pour
-}: Pour & Readonly<Omit<Timing, "frames">>): PourFlight[] {
+}: Readonly<Pour & Readonly<Omit<Timing, "frames">>>): PourFlight[] {
   const { seats } = pour;
   const plan = FLIGHTS.reduce<Attempt & { frames: number }>(
     (best, frames) => {

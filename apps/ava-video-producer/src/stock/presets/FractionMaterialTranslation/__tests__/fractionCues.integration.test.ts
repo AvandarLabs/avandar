@@ -41,7 +41,7 @@ function _countParts({
 }
 
 /** Where the desk of each material stands. */
-function _listDesks(shot: Shot): Array<{ x: number; y: number }> {
+function _listDesks(shot: Readonly<Shot>): Array<{ x: number; y: number }> {
   return Array.from(
     drawFraction(shot).matchAll(
       /data-work-surface="[^"]*" transform="translate\(([-.\de]+) ([-.\de]+)\)"/g,
@@ -53,7 +53,10 @@ function _listDesks(shot: Shot): Array<{ x: number; y: number }> {
 }
 
 /** The size of the fills of a material, as a share of full ones. */
-function _getFilledShare({ owner, ...shot }: Shot & { owner: string }): number {
+function _getFilledShare({
+  owner,
+  ...shot
+}: Readonly<Shot & { owner: string }>): number {
   const getArea = (frame: number): number => {
     return getMarkedInk({
       markup: drawFraction({ ...shot, frame }),

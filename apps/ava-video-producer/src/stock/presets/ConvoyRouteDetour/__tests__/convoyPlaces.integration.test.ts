@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
@@ -74,9 +75,7 @@ test("each number in the legend stands on the line of its name", () => {
     const { depotLabel, junctionLabel, destinationLabel } =
       CONVOY_INPUTS.default.locations;
     [depotLabel, junctionLabel, destinationLabel].forEach((label, index) => {
-      const name = texts.find((text) => {
-        return text.label === label;
-      });
+      const name = texts.find(propEq("label", label));
       assert.ok(name, `${themeName}: ${label}`);
       assert.ok(
         texts.some(({ text, x, y }) => {

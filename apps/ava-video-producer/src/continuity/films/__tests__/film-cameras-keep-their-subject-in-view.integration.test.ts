@@ -25,7 +25,7 @@ import {
   type Shot,
 } from "./filmCamera.fixtures";
 
-type FilmRule = Readonly<{
+type FilmRule = {
   film: string;
   /** What the graphic does while all of it is in view. */
   action: string;
@@ -34,7 +34,7 @@ type FilmRule = Readonly<{
   /** The words that the closer view after that may leave out, if any. */
   introduction?: RegExp;
   camera: FilmCamera;
-}>;
+};
 
 const THEMES = ["classic", "avandar", "figtree-studio", "inter-studio"];
 /** Room between a part and the edge of the view, in stage pixels. */
@@ -42,7 +42,7 @@ const LEAST_MARGIN = 6;
 /** The furthest a corner of the graphic may move between two frames. */
 const LARGEST_STEP = 24;
 
-const FILMS: readonly FilmRule[] = [
+const FILMS: ReadonlyArray<Readonly<FilmRule>> = [
   {
     film: "film-product-to-qetl",
     action: "the contact with the chosen outcome",

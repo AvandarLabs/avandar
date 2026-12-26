@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -85,9 +86,7 @@ test("copies go row by row at the height of their row", () => {
         });
       const starts = input.values.map((value) => {
         return shots.findIndex((copies) => {
-          return copies.some((copy) => {
-            return copy.value === value;
-          });
+          return copies.some(propEq("value", value));
         });
       });
       assert.equal(starts[0], 0, `${where} starts on f101`);
@@ -96,9 +95,7 @@ test("copies go row by row at the height of their row", () => {
       });
       input.values.forEach((value, index) => {
         const way = shots.flatMap((copies) => {
-          return copies.filter((copy) => {
-            return copy.value === value;
-          });
+          return copies.filter(propEq("value", value));
         });
         way.forEach(({ x, y }, step) => {
           assert.ok(Math.abs(y - rows[index].y) <= 1, `${where} ${value}`);
@@ -148,9 +145,7 @@ test("a hidden original goes only once its copy can be read", () => {
         const painted = getPaintedValues(draw({ input, frame, themeName }));
         input.values.forEach((value, index) => {
           const where = `${themeName} ${name} f${frame} row ${index}`;
-          const own = painted.filter((item) => {
-            return item.value === value;
-          });
+          const own = painted.filter(propEq("value", value));
           const source = own.find(({ isCopy }) => {
             return !isCopy;
           });

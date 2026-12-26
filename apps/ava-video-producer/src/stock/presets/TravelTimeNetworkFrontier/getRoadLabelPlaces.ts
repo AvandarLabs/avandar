@@ -26,12 +26,12 @@ const KEY_SHARES = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82];
 const KEY_REACHES = [15, 17, 19, 21, 24, 28];
 const NO_PLACE: ClearLabelPlace = { x: 0, y: 0, reach: 0, isClear: false };
 
-type RoadLabelOptions = Readonly<{
+type RoadLabelOptions = {
   road: NetworkRoad;
   ground: NetworkGround;
   /** The room of the labels that have their place. */
   boxes: readonly Box[];
-}>;
+};
 
 function _getPointOnRoad({
   road: { from, to },
@@ -50,12 +50,14 @@ function _getPlaceBesideRoad({
   text,
   share,
   reaches,
-}: RoadLabelOptions &
-  Readonly<{
-    text: string;
-    share: number;
-    reaches: readonly number[];
-  }>): ClearLabelPlace {
+}: Readonly<
+  RoadLabelOptions &
+    Readonly<{
+      text: string;
+      share: number;
+      reaches: readonly number[];
+    }>
+>): ClearLabelPlace {
   const label = {
     ..._getPointOnRoad({ road, share }),
     ...getChipSizeFromText(text),
@@ -79,7 +81,7 @@ function _isAtStop({
 function _getRoadLabelPlace({
   numKeys,
   ...options
-}: RoadLabelOptions & Readonly<{ numKeys: number }>): RoadLabelPlace {
+}: Readonly<RoadLabelOptions & Readonly<{ numKeys: number }>>): RoadLabelPlace {
   const cost = _getPlaceBesideRoad({
     ...options,
     text: String(options.road.minutes),

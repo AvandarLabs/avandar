@@ -96,9 +96,9 @@ test("pockets abut from x 296 and widen by 14 for each unit", () => {
     _makeInput([0, 1, 0, 2, "remaining", 0]),
   );
   assert.deepEqual(recipients.map(prop("pocket")), [
-    { x: 296, width: 66, k: 3, centerX: 322 },
-    { x: 362, width: 38, k: 1, centerX: 374 },
-    { x: 400, width: 38, k: 1, centerX: 412 },
+    { x: 296, width: 66, numUnits: 3, centerX: 322 },
+    { x: 362, width: 38, numUnits: 1, centerX: 374 },
+    { x: 400, width: 38, numUnits: 1, centerX: 412 },
   ]);
 });
 

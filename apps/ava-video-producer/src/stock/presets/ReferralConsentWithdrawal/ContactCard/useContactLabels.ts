@@ -16,12 +16,12 @@ type ContactLabels = {
 };
 
 /** One of the words on a card, and which place from the top it takes. */
-type Wording = Readonly<{
+type Wording = {
   place: number;
   text: string;
   name: string;
   fieldPath: LabelRoom["fit"]["fieldPath"];
-}>;
+};
 
 /** The room for words between the edges of a card. */
 const WIDTH = CARD.width - 2 * CARD_PADDING;
@@ -101,7 +101,7 @@ export function useContactLabels({
   const { index, contact, status, slip } = pose;
   const scope = _getScope({ pose, input });
   const places = useContactPlaces({ pose, input, scope });
-  const getLabel = ({ place, ...wording }: Wording): LabelRoom => {
+  const getLabel = ({ place, ...wording }: Readonly<Wording>): LabelRoom => {
     return {
       ...places[place],
       ..._getRoomOnCard({ ...wording, pose, radius }),

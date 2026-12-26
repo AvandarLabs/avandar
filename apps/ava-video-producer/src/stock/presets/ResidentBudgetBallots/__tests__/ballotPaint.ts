@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { isDefined } from "@avandar/utils";
+import { isDefined, propEq } from "@avandar/utils";
 import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 
 /** An axis-aligned box in canvas units. */
 export type Box = { left: number; top: number; right: number; bottom: number };
 
-type Markers = Readonly<Record<string, string>>;
+type Markers = Record<string, string>;
 
 /** One painted shape with the markers of the groups around it. */
 export type PaintedShape = {
@@ -281,9 +281,7 @@ export function getBallotPaintFromMarkup(markup: string): BallotPaint {
       const tag = token.match(/^<([\w:-]+)/)?.[1] ?? "";
       const attributes = _getAttributes(token);
       const state = _getChildState({ parent, tag, attributes, clips });
-      const isInClip = stack.some((group) => {
-        return group.tag === "clipPath";
-      });
+      const isInClip = stack.some(propEq("tag", "clipPath"));
       if (!isInClip && ["rect", "path", "circle"].includes(tag)) {
         shapes.push(_getShape({ state, attributes, order }));
       }

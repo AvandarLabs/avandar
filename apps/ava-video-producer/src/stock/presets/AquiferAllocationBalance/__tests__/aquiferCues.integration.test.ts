@@ -29,7 +29,7 @@ function _getHeight(storage: number): number {
 }
 
 /** The painted head of a flow, or undefined while nothing flows. */
-function _getTip(shot: Shot & { flow: string }): Box | undefined {
+function _getTip(shot: Readonly<Shot & { flow: string }>): Box | undefined {
   const { flow, ...drawn } = shot;
   const markup = drawAquifer(drawn);
   return getUnion(getMarkedInk({ markup, name: "data-flow-tip", value: flow }));

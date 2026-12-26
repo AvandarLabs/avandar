@@ -16,12 +16,12 @@ import {
 } from "./DecisionRoute/DecisionRoute";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   branchId: string;
   routePoints: readonly DecisionRoutePoint[];
   frame: number;
   isSelected: boolean;
-}>;
+};
 
 type GetBaseRailPathOptions = {
   points: readonly DecisionRoutePoint[];
@@ -91,7 +91,7 @@ export function BaseRail({
   routePoints,
   frame,
   isSelected,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const edge = GraphicThemeHooks.useGraphicProps({ name: "Edge", props: {} });
   const { color } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();

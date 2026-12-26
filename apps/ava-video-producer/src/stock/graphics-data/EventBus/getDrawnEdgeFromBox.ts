@@ -15,7 +15,11 @@ type Options = DrawnBox &
  * one place along it. The line wanders up to 1.5 units around its box and lies
  * elsewhere at every `x`, so what lands on it has to follow the line.
  */
-export function getDrawnEdgeFromBox({ x, side, ...drawn }: Options): number {
+export function getDrawnEdgeFromBox({
+  x,
+  side,
+  ...drawn
+}: Readonly<Options>): number {
   const { box, strokeWidth } = drawn;
   const middle = box.y + box.height / 2;
   const crossings = getDrawnOutlineFromBox(drawn)

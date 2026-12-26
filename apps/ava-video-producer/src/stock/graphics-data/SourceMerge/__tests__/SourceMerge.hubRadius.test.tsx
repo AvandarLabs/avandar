@@ -26,13 +26,17 @@ const MARGINS = [0, 40, 64, 96, 120, 138, 211, 300];
 const HONORED_MARGINS = [40, 64, 96];
 const LINES = ["classic", "thickest"] as const;
 
-type Size = Readonly<{
+type Size = {
   radius: number;
   margin: number;
   lines: (typeof LINES)[number];
-}>;
+};
 
-function _makeExtreme({ radius, margin, lines }: Size): StockThemeExtreme {
+function _makeExtreme({
+  radius,
+  margin,
+  lines,
+}: Readonly<Size>): StockThemeExtreme {
   const isThickest = lines === "thickest";
   const widths = {
     mergeStrokeWidth: 12,
@@ -70,7 +74,7 @@ function _makeExtreme({ radius, margin, lines }: Size): StockThemeExtreme {
   };
 }
 
-const SIZES: readonly Size[] = LINES.flatMap((lines) => {
+const SIZES: ReadonlyArray<Readonly<Size>> = LINES.flatMap((lines) => {
   return RADII.flatMap((radius) => {
     return MARGINS.map((margin) => {
       return { radius, margin, lines };
@@ -86,7 +90,7 @@ function _draw({ size, frame }: Readonly<{ size: Size; frame: number }>): {
   return { markup, layers: getPaintLayersFromMarkup(markup) };
 }
 
-function _getXs(layer: PaintLayer): number[] {
+function _getXs(layer: Readonly<PaintLayer>): number[] {
   return layer.outlines.flatMap(({ points }) => {
     return points.map(({ x }) => {
       return x;
@@ -95,7 +99,7 @@ function _getXs(layer: PaintLayer): number[] {
 }
 
 /** Left and right edge of a shape, half its outline included. */
-function _getPaintedSides(layer: PaintLayer): [number, number] {
+function _getPaintedSides(layer: Readonly<PaintLayer>): [number, number] {
   const xs = _getXs(layer);
   return [
     Math.min(...xs) - layer.strokeWidth / 2,

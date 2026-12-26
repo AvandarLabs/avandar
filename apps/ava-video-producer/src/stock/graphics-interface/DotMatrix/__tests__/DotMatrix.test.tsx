@@ -17,7 +17,7 @@ import {
   readCohort,
 } from "./cohortDrawing";
 
-function _getLegend(drawing: StockDrawing): string[] {
+function _getLegend(drawing: Readonly<StockDrawing>): string[] {
   return getVisibleTexts(drawing).filter((text) => {
     return /^\d+ [a-z]/u.test(text);
   });

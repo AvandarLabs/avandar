@@ -20,12 +20,12 @@ export function RecordCounts({
   frame,
 }: Readonly<Props>): ReactNode {
   const counts = [
-    { field: "definite", count: definite },
-    { field: "unresolved", count: total - definite },
-    { field: "total", count: total },
+    { field: "definite", numRecords: definite },
+    { field: "unresolved", numRecords: total - definite },
+    { field: "total", numRecords: total },
   ] as const;
-  const rooms = counts.map(({ field, count }) => {
-    return getCountRooms({ count, text: copy[field] });
+  const rooms = counts.map(({ field, numRecords }) => {
+    return getCountRooms({ numRecords, text: copy[field] });
   });
   const countRooms = rooms.map(prop("count"));
   const wordRooms = rooms.map(prop("word"));
@@ -35,11 +35,11 @@ export function RecordCounts({
   };
   return frame < LOCATION_CUES.counts ? undefined : (
     <g>
-      {counts.map(({ field, count }, index) => {
+      {counts.map(({ field, numRecords }, index) => {
         return (
           <RecordCount
             key={field}
-            {...{ field, count, types }}
+            {...{ field, numRecords, types }}
             rooms={rooms[index]}
             x={50 + index * 300}
           />

@@ -13,7 +13,7 @@ import {
 } from "./clinicStage";
 import type { Input } from "../MobileClinicRelocation.schema";
 
-type Window = Readonly<{ from: number; to: number; slots: string[] }>;
+type Window = { from: number; to: number; slots: string[] };
 
 /** What has to be emphasized on one frame, by the windows of an input. */
 function _getExpected({
@@ -26,7 +26,7 @@ function _getExpected({
 }
 
 const PAIRS: Array<
-  Readonly<{ name: string; input: Input; windows: Window[] }>
+  Readonly<{ name: string; input: Input; windows: Array<Readonly<Window>> }>
 > = [
   {
     name: "three pairs, one after the other",

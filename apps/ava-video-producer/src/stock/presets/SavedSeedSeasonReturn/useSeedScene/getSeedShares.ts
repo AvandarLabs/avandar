@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { SEED_CUES } from "../seedCues.constants";
 import { SEED_PLACES } from "../seedPlaces.constants";
 import { getCarryPoint, type Point } from "./getCarryPoint";
@@ -63,9 +64,7 @@ export function getSeedShares({
         return frame >= SEED_CUES[from];
       })
       .map(({ place, amount }) => {
-        const transfer = transfers.find((candidate) => {
-          return candidate.place === place;
-        });
+        const transfer = transfers.find(propEq("place", place));
         const point = transfer
           ? getTransferPoint({ transfer, getProgress })
           : { x: restX[place], y: band.y };

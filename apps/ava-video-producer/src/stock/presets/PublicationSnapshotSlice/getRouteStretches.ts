@@ -1,8 +1,8 @@
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 /** A straight part of a route. */
-export type Stretch = Readonly<{ from: Point; to: Point }>;
+export type Stretch = { from: Point; to: Point };
 
-function _getLength({ from, to }: Stretch): number {
+function _getLength({ from, to }: Readonly<Stretch>): number {
   return Math.abs(to.x - from.x) + Math.abs(to.y - from.y);
 }
 

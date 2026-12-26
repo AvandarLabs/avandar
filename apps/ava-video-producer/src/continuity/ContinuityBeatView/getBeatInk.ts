@@ -5,19 +5,19 @@ import type { useVideoMotion } from "../../videoTheme/useVideoMotion";
 import type { ContinuityPlan } from "../continuitySchema/continuitySchema";
 
 /** Beat frames between which words may come or go. */
-type InkSpan = Readonly<{ from: number; to: number }>;
+type InkSpan = { from: number; to: number };
 /** How long a theme takes for a step, and on which curve. */
 type MotionStep = Pick<
   ReturnType<typeof useVideoMotion>["reveal"],
   "duration" | "easing"
 >;
 /** When a beat's words come and go, on the beat's own clock. */
-export type BeatInk = Readonly<{
+export type BeatInk = {
   /** From the cue of the first words to the end of the incoming overlap. */
   entrance?: InkSpan;
   /** From the start of the outgoing overlap until all words are gone. */
   exit?: InkSpan;
-}>;
+};
 
 /**
  * When the overlaps around a beat let its words come and go, or undefined for

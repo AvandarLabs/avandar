@@ -19,7 +19,7 @@ type Props = {
   index: number;
   column: DayColumnPlace;
   /** How many reports lie in it on this frame. */
-  count: number;
+  numReports: number;
   /** Whether no more reports of this day are to come. */
   isComplete: boolean;
   /** How many it had in the earlier snapshot, and has in the revised one. */
@@ -38,7 +38,7 @@ export function DayColumn({
   id,
   index,
   column,
-  count,
+  numReports,
   isComplete,
   prior,
   revised,
@@ -47,7 +47,7 @@ export function DayColumn({
   accent,
 }: Readonly<Props>): ReactNode {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const bar = getBarFromCount({ column, count });
+  const bar = getBarFromCount({ column, numReports });
   return (
     <g data-bin={id} data-prior={prior} data-revised={revised}>
       <rect
@@ -59,13 +59,13 @@ export function DayColumn({
       {hasPriorOutline && prior > 0 ? (
         <PriorOutline
           {...{ id, accent }}
-          bar={getBarFromCount({ column, count: prior })}
+          bar={getBarFromCount({ column, numReports: prior })}
         />
       ) : null}
       <FigureLabel
-        value={count}
+        value={numReports}
         x={column.middle}
-        y={getCountY({ count, isComplete })}
+        y={getCountY({ numReports, isComplete })}
         width={COUNT.width}
         fontSize={countSize}
         fit={{ slotId: `eventBins.${index}.count`, fieldPath: ["records"] }}

@@ -15,16 +15,16 @@ const FULL_COUNT = 4;
 const WORD_GAP = 12;
 
 /** The left and right edge of something in canvas units. */
-type Span = Readonly<{ left: number; right: number }>;
+type Span = { left: number; right: number };
 
 /** Where `DataPipeline` puts its cards, its rail and the words under it. */
-export type PipelineLayout = Readonly<{
+export type PipelineLayout = {
   /** Left edge of each stage card. */
   stageXs: readonly number[];
   rail: Span;
   /** The outer edges of INPUT and OUTPUT. */
   words: Span;
-}>;
+};
 
 function useWordsWidth(): number {
   const { meta } = GraphicThemeHooks.useGraphicTokens().text.graphic;

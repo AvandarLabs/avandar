@@ -33,9 +33,9 @@ export type InkLabel = {
 /** Everything one frame paints. Texts are only measured once asked for. */
 export type FrameInk = {
   /** In paint order: a later shape covers an earlier one. */
-  readonly shapes: InkShape[];
-  readonly labels: InkLabel[];
-  readonly texts: DrawnText[];
+  shapes: InkShape[];
+  labels: InkLabel[];
+  texts: DrawnText[];
 };
 
 type GroupState = { opacity: number; markers: Record<string, string> };

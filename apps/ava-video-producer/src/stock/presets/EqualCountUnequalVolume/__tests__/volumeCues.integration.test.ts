@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import {
   getWordsFromMarkup,
@@ -12,15 +13,18 @@ import { VOLUME_INPUTS, volumeStage } from "./volumeStage";
 import type { Input } from "../EqualCountUnequalVolume.schema";
 
 const { draw, makeElement, timingThemes } = volumeStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 const ITEM_BYTES = [100, 200, 300, 500, 800, 900];
 
-function _draw({ input = VOLUME_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = VOLUME_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
@@ -40,9 +44,7 @@ function _assertComesWhole({
   const early = _getLabels({ ...shot, frame: cue - 0.25 });
   assert.ok(!early.includes(label), `${where} is early`);
   const opacities = listWordOpacities(_draw({ ...shot, frame: cue }))
-    .filter((word) => {
-      return word.label === label;
-    })
+    .filter(propEq("label", label))
     .map(({ opacity }) => {
       return opacity;
     });
@@ -57,9 +59,9 @@ function _assertFadesIn({
   ...shot
 }: Omit<Shot, "frame"> & { label: string; cue: number; last: number }): void {
   const getOpacity = (frame: number) => {
-    return listWordOpacities(_draw({ ...shot, frame })).find((word) => {
-      return word.label === label;
-    })?.opacity;
+    return listWordOpacities(_draw({ ...shot, frame })).find(
+      propEq("label", label),
+    )?.opacity;
   };
   const where = `${shot.themeName} ${label}`;
   assert.equal(getOpacity(cue - 0.25), undefined, `${where} is early`);
@@ -68,7 +70,10 @@ function _assertFadesIn({
 }
 
 /** The pieces of the total of a shelf. */
-function _getPieces({ groupId, ...shot }: Shot & { groupId: string }) {
+function _getPieces({
+  groupId,
+  ...shot
+}: Readonly<Shot & { groupId: string }>) {
   const markup = getShelfFromMarkup({ markup: _draw(shot), groupId });
   return getBarsFromMarkup({ markup, name: "data-total-piece" });
 }
@@ -164,9 +169,7 @@ test("the totals are told whole at f121 at the ends of their bars", () => {
     ["600 B", "2200 B"].forEach((label, group) => {
       _assertComesWhole({ themeName, label, cue: 121 });
       const markup = _draw({ frame: 121, themeName });
-      const word = getWordsFromMarkup(markup).find((other) => {
-        return other.label === label;
-      })!;
+      const word = getWordsFromMarkup(markup).find(propEq("label", label))!;
       const end = 440 + _getLength([600, 2200][group]);
       const gap = word.left - end;
       assert.ok(gap > 2 && gap < 20, `${themeName} ${label} ${gap}`);

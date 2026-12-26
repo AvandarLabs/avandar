@@ -4,15 +4,15 @@ const WIDTH = 262;
 
 /** The room for a count, and under it for the words that say what of. */
 export function getCountRooms({
-  count,
+  numRecords,
   text,
-}: Readonly<{ count: number; text: string }>): Record<
+}: Readonly<{ numRecords: number; text: string }>): Record<
   "count" | "word",
   LabelRoom
 > {
   return {
     count: {
-      text: String(count),
+      text: String(numRecords),
       width: WIDTH,
       maxLines: 1,
       y: 528,

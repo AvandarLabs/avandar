@@ -30,12 +30,12 @@ const {
 const { drawScene, getBand, getBeatClip, getDrawnPoint } =
   await import("./drawnStudyScene.fixtures");
 
-type Choice = Readonly<{
+type Choice = {
   selectedBranchId: string;
   showUnchosenOutcomes: boolean;
-}>;
+};
 
-const CHOICES: ReadonlyArray<Choice & { name: string }> = [
+const CHOICES: ReadonlyArray<Readonly<Choice> & { name: string }> = [
   { selectedBranchId: "local", showUnchosenOutcomes: true },
   { selectedBranchId: "local", showUnchosenOutcomes: false },
   { selectedBranchId: "cloud", showUnchosenOutcomes: true },
@@ -83,7 +83,9 @@ function _assertStandsStill({
 }
 
 /** Where the band is on every frame of the overlap and the one after it. */
-function _listBands(scene: StudyScene): Array<{ left: number; right: number }> {
+function _listBands(
+  scene: Readonly<StudyScene>,
+): Array<{ left: number; right: number }> {
   const { props, getProgress } = getStudyTransition(scene);
   const { band } = props;
   assert.ok(band, "the study's wipe has no band");

@@ -3,14 +3,6 @@ import { CUE } from "./coordinationCues.constants";
 import { getMixedPoint } from "./getMixedPoint";
 import type { PersonPose } from "./coordinationPose.types";
 
-type Options = Readonly<{
-  /** Which request the representative points at. */
-  targetIndex: number;
-
-  /** Eased progress from 0 to 1 between two frames. */
-  getProgress: (from: number, to: number) => number;
-}>;
-
 /** Where the representative stands, at the corner next to the requests. */
 const SHOULDER = { x: 334, y: 485 } as const;
 const HAND = { x: 324, y: 476 } as const;
@@ -28,7 +20,13 @@ const LOWEST_TAP = 471;
 export function getRepresentativePose({
   targetIndex,
   getProgress,
-}: Options): PersonPose {
+}: Readonly<{
+  /** Which request the representative points at. */
+  targetIndex: number;
+
+  /** Eased progress from 0 to 1 between two frames. */
+  getProgress: (from: number, to: number) => number;
+}>): PersonPose {
   const { card } = getRequestLayout(targetIndex);
   const tap = {
     x: card.x + card.width + TOUCH_ROOM,

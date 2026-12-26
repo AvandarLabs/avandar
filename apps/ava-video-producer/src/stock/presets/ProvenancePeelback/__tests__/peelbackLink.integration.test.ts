@@ -1,6 +1,7 @@
 /** One link ties the claim to the passage and crosses nothing on its way. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getOverlap,
   isOverlapping,
@@ -103,9 +104,7 @@ themeNames.forEach((themeName) => {
         themeName,
       });
       INPUTS[name].sources.forEach(({ title, locator }, source) => {
-        const own = sourceTexts.filter((text) => {
-          return text.source === source;
-        });
+        const own = sourceTexts.filter(propEq("source", source));
         const [heading] = own.filter(({ label }) => {
           return label === title;
         });

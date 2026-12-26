@@ -9,7 +9,7 @@ import type { PublicCell } from "../makePublicCellsFromInput";
 /** Where a released count is, and whether it has landed. */
 export type ReleasePlace = { x: number; middleY: number; hasLanded: boolean };
 
-type ReleaseOptions = Readonly<{
+type ReleaseOptions = {
   /** The cells whose counts are released, in the order of the input. */
   released: readonly PublicCell[];
   /** Which of them it is. */
@@ -18,7 +18,7 @@ type ReleaseOptions = Readonly<{
   easing: (progress: number) => number;
   /** From the baseline of a card's count up to the middle of its figures. */
   restRise: number;
-}>;
+};
 
 /** From the upper edge of a row to the middle of the lane under its cards. */
 const LANE_Y = 89.75;
@@ -61,7 +61,7 @@ function _getProgress({
   frame,
   easing,
   restRise,
-}: ReleaseOptions): number {
+}: Readonly<ReleaseOptions>): number {
   const { release, landing } = SUPPRESSION_CUES;
   const getOwn = (at: number): number => {
     return getSteadyProgress({
@@ -82,7 +82,9 @@ function _getProgress({
 }
 
 /** Where a released count is on a frame. It lands exactly on its cue. */
-export function getReleasePlace(options: ReleaseOptions): ReleasePlace {
+export function getReleasePlace(
+  options: Readonly<ReleaseOptions>,
+): ReleasePlace {
   const { released, order, restRise, frame } = options;
   const route = _getRoute({ index: released[order].index, restRise });
   const hasLanded = frame >= SUPPRESSION_CUES.landing + order * LANDING_STEP;

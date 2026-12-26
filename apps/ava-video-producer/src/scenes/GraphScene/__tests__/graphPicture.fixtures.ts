@@ -26,16 +26,16 @@ const ARROW_HALF_WIDTH = 4;
 const MOVING_PARTS = "[data-graph-packet], [data-graph-arrival]";
 
 /** A packet as painted: its round part, and all of it with the tail. */
-export type DrawnPacket = Readonly<{
+export type DrawnPacket = {
   /** The edge and the place in its list. Undefined for a plain dot. */
   key: string | undefined;
   middle: Point;
   diameter: number;
   ink: Ink;
-}>;
+};
 
 /** The two ends of an edge as painted. */
-export type DrawnLine = Readonly<{ start: Point; end: Point }>;
+export type DrawnLine = { start: Point; end: Point };
 
 function _isPainted(element: Element): boolean {
   return getOpacity(element) * _getAttributeOpacity(element) > 0;

@@ -19,7 +19,7 @@ export function PoolBalance({
   return (
     <FundingCount
       {...place}
-      count={numRemaining}
+      numCredits={numRemaining}
       anchor="start"
       data={{ "data-pool-balance": numRemaining }}
       fit={{

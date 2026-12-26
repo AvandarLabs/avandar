@@ -6,17 +6,16 @@ import type { GraphEdge, GraphNode } from "../../scenes.types";
 import type { RingedGraph } from "./ringedGraph.types";
 import type { ComponentProps, ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   frame: number;
   nodes: readonly GraphNode[];
   edges: readonly GraphEdge[];
   ringed: RingedGraph;
   motion: VideoMotion;
-}> &
-  Pick<
-    ComponentProps<typeof ArrivalMark>,
-    "sketch" | "edgeWidth" | "cardPadding"
-  >;
+} & Pick<
+  ComponentProps<typeof ArrivalMark>,
+  "sketch" | "edgeWidth" | "cardPadding"
+>;
 
 /** The marks for every packet of a graph that has just arrived. */
 export function PacketArrivals({
@@ -26,7 +25,7 @@ export function PacketArrivals({
   ringed,
   motion,
   ...look
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { geometries, colors } = ringed;
   const lastArrivalFrame = getLastArrivalFrame(edges);
   return edges.flatMap((edge) => {

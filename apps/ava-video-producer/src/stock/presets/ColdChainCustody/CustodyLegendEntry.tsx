@@ -65,7 +65,7 @@ export function CustodyLegendEntry({
       {input.showLedger && receipt !== undefined ? (
         <g opacity={receipt}>
           <CustodyCount
-            count={tally}
+            numCrates={tally}
             slotId={`totals.${captionKey}`}
             x={markX}
             y={{ top: markY + 10 }}

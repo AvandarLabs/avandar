@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -107,9 +108,7 @@ function _listTracePoints(input: Input): Point[] {
 function _listSteps({ input, id }: Readonly<{ input: Input; id: string }>) {
   return getQuarterFrames({ from: 81, to: 121 }).map((frame) => {
     const learner = listLearners(drawClassroom({ frame, input })).find(
-      (candidate) => {
-        return candidate.id === id;
-      },
+      propEq("id", id),
     );
     assert.ok(learner);
     return learner.at;

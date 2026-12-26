@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -160,9 +161,7 @@ function _getCard({
   );
   return {
     row: Math.round((top - 136) / 122),
-    source: input.sources.findIndex((source) => {
-      return source.id === id;
-    }),
+    source: input.sources.findIndex(propEq("id", id)),
     box: { left, top, right, bottom },
     opacity: Number(opacity),
     isClipped: clip !== undefined,
@@ -275,13 +274,9 @@ export function getRow({
   cards,
   row,
 }: Readonly<{ cards: readonly Card[]; row: number }>): Card[] {
-  return cards
-    .filter((card) => {
-      return card.row === row;
-    })
-    .sort((first, second) => {
-      return first.source - second.source;
-    });
+  return cards.filter(propEq("row", row)).sort((first, second) => {
+    return first.source - second.source;
+  });
 }
 
 /** The chosen side of every row, or -1 for an open one. */

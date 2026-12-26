@@ -14,19 +14,19 @@ const LEAST_LINE_HEIGHT = 1;
 const DEFAULT_LINE_HEIGHT = 1.22;
 
 /** The lines of a label and the type they are set in. */
-export type StillLabelLayout = Readonly<{
+export type StillLabelLayout = {
   lines: string[];
   fontSize: number;
   lineHeight: number;
-}>;
+};
 
-type LabelOptions = Readonly<{
+type LabelOptions = {
   label: string;
   role: Readonly<ResolvedTypeStyle>;
   room: Readonly<{ width: number; height: number }>;
   /** Whether it shrinks to stay on one line before it takes a second one. */
   isOneLine?: boolean;
-}>;
+};
 
 /** A line's width at a font size of 1, letter spacing included. */
 function _getUnitWidth({
@@ -104,9 +104,9 @@ function _tryLines({
   room,
   fontSize,
   lineHeight,
-}: LabelOptions & Readonly<{ fontSize: number; lineHeight: number }>):
-  | string[]
-  | undefined {
+}: Readonly<
+  LabelOptions & Readonly<{ fontSize: number; lineHeight: number }>
+>): string[] | undefined {
   const fits = _makeFits({ role, width: room.width, fontSize });
   const words = label.split(/\s+/);
   const lines = _wrapLabel({
@@ -129,7 +129,9 @@ function _tryLines({
  * last breaks its words. Used by `getStillDiagramLayout` for the label of a
  * picture and by `ResultTileWords` for the line with the total.
  */
-export function getStillLabelLayout(options: LabelOptions): StillLabelLayout {
+export function getStillLabelLayout(
+  options: Readonly<LabelOptions>,
+): StillLabelLayout {
   const { label, role, room, isOneLine = false } = options;
   const lineHeight = Math.max(
     LEAST_LINE_HEIGHT,

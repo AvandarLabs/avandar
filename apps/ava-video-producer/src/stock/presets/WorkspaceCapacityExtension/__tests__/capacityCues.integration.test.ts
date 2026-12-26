@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
@@ -14,18 +15,21 @@ import { CAPACITY_INPUTS, capacityStage } from "./capacityStage";
 import type { Input } from "../WorkspaceCapacityExtension.schema";
 
 const { draw, makeElement, timingThemes } = capacityStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 const OLD_LIMIT = "Demo starter allowance: 3";
 const NEW_LIMIT = "Demo expanded allowance: 5";
 const WAITING_Y = 419;
 const SEATED_Y = 240;
 
-function _draw({ input = CAPACITY_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = CAPACITY_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
@@ -41,9 +45,7 @@ function _assertComesWhole({
   const early = _getLabels({ ...shot, frame: cue - 0.25 });
   assert.ok(!early.includes(label), `${where} is early`);
   const opacities = listWordOpacities(_draw({ ...shot, frame: cue }))
-    .filter((word) => {
-      return word.label === label;
-    })
+    .filter(propEq("label", label))
     .map(({ opacity }) => {
       return opacity;
     });
@@ -58,9 +60,9 @@ function _assertFadesIn({
   ...shot
 }: Omit<Shot, "frame"> & { label: string; cue: number; last: number }): void {
   const getOpacity = (frame: number) => {
-    return listWordOpacities(_draw({ ...shot, frame })).find((word) => {
-      return word.label === label;
-    })?.opacity;
+    return listWordOpacities(_draw({ ...shot, frame })).find(
+      propEq("label", label),
+    )?.opacity;
   };
   const where = `${shot.themeName} ${label}`;
   assert.equal(getOpacity(cue - 0.25), undefined, `${where} is early`);
@@ -69,7 +71,10 @@ function _assertFadesIn({
 }
 
 /** The tabs that asked for a place. */
-function _getWaiting({ input = CAPACITY_INPUTS.default, ...shot }: Shot) {
+function _getWaiting({
+  input = CAPACITY_INPUTS.default,
+  ...shot
+}: Readonly<Shot>) {
   return getTabsFromMarkup(_draw({ input, ...shot })).slice(
     input.existingResources.length,
   );

@@ -13,11 +13,11 @@ import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
 import type { ComponentProps } from "react";
 
 type Line = Omit<ComponentProps<typeof DrawPath>, "frame">;
-type Look = Readonly<{
+type Look = {
   name: string;
   themeId: string;
   patches: VideoThemePatch[];
-}>;
+};
 
 const CUE = 24;
 const EMPTY = "<svg></svg>";
@@ -39,22 +39,26 @@ const LINES: ReadonlyArray<Readonly<{ name: string; line: Line }>> = [
 ];
 
 /** Every built-in theme as it is, and again with hand-drawn lines. */
-const LOOKS: readonly Look[] = BUILT_IN_VIDEO_THEME_IDS.flatMap((themeId) => {
-  return [
-    { name: themeId, themeId, patches: [] },
-    {
-      name: `${themeId}, hand-drawn`,
-      themeId,
-      patches: [
-        {
-          other: {
-            video: { semantic: { sketch: { shape: "$sketch.profile.rough" } } },
+const LOOKS: ReadonlyArray<Readonly<Look>> = BUILT_IN_VIDEO_THEME_IDS.flatMap(
+  (themeId) => {
+    return [
+      { name: themeId, themeId, patches: [] },
+      {
+        name: `${themeId}, hand-drawn`,
+        themeId,
+        patches: [
+          {
+            other: {
+              video: {
+                semantic: { sketch: { shape: "$sketch.profile.rough" } },
+              },
+            },
           },
-        },
-      ],
-    },
-  ];
-});
+        ],
+      },
+    ];
+  },
+);
 
 const SCENES = LOOKS.flatMap((look) => {
   return LINES.map(({ name, line }) => {
@@ -63,7 +67,7 @@ const SCENES = LOOKS.flatMap((look) => {
 });
 
 /** Classic with edges that take no time to draw. */
-const INSTANT_LOOK: Look = {
+const INSTANT_LOOK: Readonly<Look> = {
   name: "instant",
   themeId: "classic",
   patches: [{ components: { Edge: { defaultProps: { drawDuration: 0 } } } }],

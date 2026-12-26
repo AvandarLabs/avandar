@@ -2,7 +2,7 @@ import { isDefined } from "@avandar/utils";
 import type { RacePoint, RaceSegment, RaceShape } from "./raceGeometry.types";
 
 /** A part of a segment, as shares of its length. */
-type SegmentPart = Readonly<{ from: number; to: number }>;
+type SegmentPart = { from: number; to: number };
 
 /** The straight pieces of a line, in order. */
 function _getSegmentsFromPoints(points: readonly RacePoint[]): RaceSegment[] {
@@ -15,7 +15,7 @@ function _getPointOnSegment({
   from,
   to,
   share,
-}: RaceSegment & Readonly<{ share: number }>): RacePoint {
+}: Readonly<RaceSegment & Readonly<{ share: number }>>): RacePoint {
   return {
     x: from.x + (to.x - from.x) * share,
     y: from.y + (to.y - from.y) * share,

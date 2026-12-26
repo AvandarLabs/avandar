@@ -5,17 +5,6 @@ import type { WindowSource } from "../../../scenes.types";
 const SCREEN_ASPECT_RATIO = 1.6;
 const WHOLE_PICTURE = { x: 0, y: 0, width: 1, height: 1 };
 
-type PictureLayoutOptions = Readonly<{
-  source: Pick<
-    WindowSource,
-    "aspectRatio" | "fit" | "objectPosition" | "region"
-  >;
-  /** The part of the window below its titlebar. */
-  area: Readonly<{ width: number; height: number }>;
-  /** How far a tall still has scrolled, as a fraction of its height. */
-  scroll?: number;
-}>;
-
 /**
  * Where a picture lies in its window: `view` is the part of the window that
  * shows it, and `picture` is the whole picture, placed from the view's corner.
@@ -26,7 +15,16 @@ export function getPictureLayoutFromSource({
   source,
   area,
   scroll,
-}: PictureLayoutOptions): { view: Rect; picture: Rect } {
+}: Readonly<{
+  source: Pick<
+    WindowSource,
+    "aspectRatio" | "fit" | "objectPosition" | "region"
+  >;
+  /** The part of the window below its titlebar. */
+  area: Readonly<{ width: number; height: number }>;
+  /** How far a tall still has scrolled, as a fraction of its height. */
+  scroll?: number;
+}>): { view: Rect; picture: Rect } {
   const { aspectRatio = SCREEN_ASPECT_RATIO, region = WHOLE_PICTURE } = source;
   const isScrolled = scroll !== undefined;
   const byWidth = area.width / (region.width * aspectRatio);

@@ -21,12 +21,12 @@ import {
 
 const { timingThemes, getTheme } = stormwaterStage;
 
-function _getSpill(shot: Shot): Box | undefined {
+function _getSpill(shot: Readonly<Shot>): Box | undefined {
   return getMark({ ...shot, name: "data-crest" });
 }
 
 /** How far the spill has come: along the bank and then down. */
-function _getSpillReach(shot: Shot): number {
+function _getSpillReach(shot: Readonly<Shot>): number {
   const spill = _getSpill(shot)!;
   return spill.right - spill.left + (spill.bottom - spill.top);
 }

@@ -157,7 +157,7 @@ function _listWords({
 }
 
 /** The names of the nodes and the facts under them. */
-function _listNodeWords(scene: StudyScene): string[] {
+function _listNodeWords(scene: Readonly<StudyScene>): string[] {
   return getWalkInput(scene).nodes.flatMap(({ label, detail }) => {
     return [label, detail!];
   });

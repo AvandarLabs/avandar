@@ -6,11 +6,11 @@ import { AREA_INPUTS, areaStage } from "./areaStage";
 import type { Input } from "../ProportionalSymbolArea.schema";
 
 /** One frame, of the default input under Classic unless named. */
-export type AreaShot = Readonly<{
+export type AreaShot = {
   input?: Input;
   frame: number;
   themeName?: string;
-}>;
+};
 
 /** The ink of frames that were read before, as several marks share a frame. */
 const FRAMES = new Map<string, Ink[]>();
@@ -18,7 +18,7 @@ const FRAMES = new Map<string, Ink[]>();
 function _getFrameInk({
   input = AREA_INPUTS.default,
   ...shot
-}: AreaShot): Ink[] {
+}: Readonly<AreaShot>): Ink[] {
   const key = JSON.stringify({ input, ...shot });
   const ink =
     FRAMES.get(key) ??
@@ -31,7 +31,7 @@ function _getFrameInk({
 export function getAreaInk({
   name,
   ...shot
-}: AreaShot & Readonly<{ name: string }>): Ink[] {
+}: Readonly<AreaShot & Readonly<{ name: string }>>): Ink[] {
   return _getFrameInk(shot).filter(({ data }) => {
     return data[`data-${name}`] !== undefined;
   });
@@ -42,7 +42,9 @@ export function getAreaMarks({
   name,
   atLeast = 0,
   ...shot
-}: AreaShot & Readonly<{ name: string; atLeast?: number }>): string[] {
+}: Readonly<
+  AreaShot & Readonly<{ name: string; atLeast?: number }>
+>): string[] {
   const marks = getAreaInk({ name, ...shot }).filter(({ opacity, data }) => {
     return opacity >= atLeast && !data[`data-${name}`].startsWith("key");
   });

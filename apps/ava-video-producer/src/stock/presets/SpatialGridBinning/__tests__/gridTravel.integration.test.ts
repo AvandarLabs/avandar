@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getOrInsertCacheEntry } from "../../../caching/getOrInsertCacheEntry";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -68,9 +69,7 @@ function _getPath({
   landing: number;
 }>): Step[] {
   return drawn.flatMap(({ frame, tokens }) => {
-    const token = tokens.find((other) => {
-      return other.id === id;
-    });
+    const token = tokens.find(propEq("id", id));
     return token && frame <= landing ? [{ frame, x: token.x, y: token.y }] : [];
   });
 }

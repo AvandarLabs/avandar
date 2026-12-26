@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getSketchPathsFromShape } from "../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BaseRail } from "./BaseRail";
@@ -278,9 +279,9 @@ export function DecisionBranches(options: Readonly<Props>): ReactNode {
     branchSpacing: options.branchSpacing,
     getPortY: usePortYReader(),
   });
-  const selectedIndex = options.input.branches.findIndex((branch) => {
-    return branch.id === options.input.selectedBranchId;
-  });
+  const selectedIndex = options.input.branches.findIndex(
+    propEq("id", options.input.selectedBranchId),
+  );
   const selectedRoute = routes[selectedIndex];
   const layers = { options, routes, selectedIndex };
   return (

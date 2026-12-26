@@ -3,10 +3,10 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 
 /** The frames between which a hand goes to the tab, and later goes back. */
-type Reach = Readonly<{
+type Reach = {
   out: readonly [number, number];
   back: readonly [number, number];
-}>;
+};
 
 /**
  * How far a hand has gone to the tab, from 0 at rest to 1 on the tab. It
@@ -16,7 +16,7 @@ export function useReach({
   frame,
   out,
   back,
-}: Reach & Readonly<{ frame: number }>): number {
+}: Readonly<Reach & Readonly<{ frame: number }>>): number {
   const { travel } = GraphicThemeHooks.useGraphicMotion();
   const isBack = frame > back[0];
   const [from, to] = isBack ? back : out;

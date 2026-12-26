@@ -23,13 +23,16 @@ export function getShelfFromMarkup({
   const start = markup.indexOf(`<g data-group-id="${groupId}"`);
   const shelf = markup.slice(start);
   // The shelf ends where as many groups were closed as opened.
-  const { end } = [...shelf.matchAll(/<(\/?)g\b[^>]*>/g)].reduce(
+  const { end } = [...shelf.matchAll(/<(\/?)g\b[^>]*>/g)].reduce<{
+    depth: number;
+    end: number | undefined;
+  }>(
     ({ depth, end: found }, { 0: tag, 1: slash, index }) => {
       const openAfter = depth + (slash ? -1 : 1);
       const isEnd = found === undefined && openAfter === 0;
       return { depth: openAfter, end: isEnd ? index + tag.length : found };
     },
-    { depth: 0, end: undefined as number | undefined },
+    { depth: 0, end: undefined },
   );
   return shelf.slice(0, end);
 }

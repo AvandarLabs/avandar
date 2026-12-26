@@ -38,7 +38,7 @@ function _getUsedPanelPath({
   const lid = recipients
     .map(({ pocket }) => {
       const firstPortX = pocket.x + unitInset;
-      const lastPortX = firstPortX + widthPerUnit * (pocket.k - 1);
+      const lastPortX = firstPortX + widthPerUnit * (pocket.numUnits - 1);
       return `H${firstPortX - reach} M${lastPortX + reach} ${openingY}`;
     })
     .join(" ");

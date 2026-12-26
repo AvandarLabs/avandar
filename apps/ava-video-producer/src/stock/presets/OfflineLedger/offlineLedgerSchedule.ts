@@ -27,11 +27,11 @@ export const EMPHASIS_FROM = 112;
 export const EMPHASIS_TO = 120;
 
 /** One entry's write, confirmation and impression cues. */
-export function getEntrySchedule(index: number): Readonly<{
+export function getEntrySchedule(index: number): {
   writeAt: number;
   confirmAt: number;
   impressionAt: number;
-}> {
+} {
   const writeAt = FIRST_WRITE_CUE + index * CADENCE_FRAMES;
   return {
     writeAt,

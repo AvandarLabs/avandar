@@ -3,17 +3,6 @@ import { getObstacleSpan } from "./getObstacleSpan";
 import { getEvenPath, getRoundedRoute } from "./getSmoothPath";
 import type { Obstacle, StagePoint } from "./coordinationPlan.types";
 
-type Options = Readonly<{
-  /** Where the route starts, turns and ends. */
-  points: readonly StagePoint[];
-
-  /** What the marker keeps clear of on it. */
-  obstacles: readonly Obstacle[];
-
-  /** The centers of the places the marker has no business with. */
-  otherPlaces: readonly StagePoint[];
-}>;
-
 /** Where each turn may start to round, from the softest to a sharp one. */
 const TURN_CUTS = [28, 18, 10, 5, 0] as const;
 
@@ -75,7 +64,16 @@ export function getLiftedPath({
   points,
   obstacles,
   otherPlaces,
-}: Options): readonly StagePoint[] {
+}: Readonly<{
+  /** Where the route starts, turns and ends. */
+  points: readonly StagePoint[];
+
+  /** What the marker keeps clear of on it. */
+  obstacles: readonly Obstacle[];
+
+  /** The centers of the places the marker has no business with. */
+  otherPlaces: readonly StagePoint[];
+}>): readonly StagePoint[] {
   const passed = otherPlaces.map(getPlaceObstacle).filter((obstacle) => {
     return !_isCrossed({ path: points, obstacles: [obstacle] });
   });

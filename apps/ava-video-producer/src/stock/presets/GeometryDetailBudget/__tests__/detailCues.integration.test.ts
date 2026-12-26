@@ -9,9 +9,12 @@ import { DETAIL_INPUT_NAMES, DETAIL_INPUTS, detailStage } from "./detailStage";
 import type { Input } from "../GeometryDetailBudget.schema";
 
 const { draw, makeElement, timingThemes } = detailStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
-function _draw({ input = DETAIL_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = DETAIL_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
@@ -27,14 +30,14 @@ function _listTags({
 }
 
 /** The texts of a frame as a viewer reads them. */
-function _listLabels(shot: Shot): string[] {
+function _listLabels(shot: Readonly<Shot>): string[] {
   return listWordOpacities(_draw(shot)).map(({ label }) => {
     return label.replace("&gt;", ">");
   });
 }
 
 /** What one frame says about every point and about every test so far. */
-function _getState(shot: Shot) {
+function _getState(shot: Readonly<Shot>) {
   const markup = _draw(shot);
   const vertices = _listTags({ markup, name: "data-source-vertex" });
   const listIndices = (state: string): number[] => {

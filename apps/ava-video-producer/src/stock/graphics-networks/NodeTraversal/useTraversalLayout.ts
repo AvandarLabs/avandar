@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getEffectiveStockTextStyle } from "../../graphics-common/getEffectiveStockTextStyle";
 import {
@@ -27,31 +28,32 @@ import type { TrimmedSegment } from "./getTrimmedSegmentFromPoints";
 import type { LineSpan, TraversalBox, TraversalLine } from "./traversalBoxes";
 
 /** The settled geometry of one directed edge and of a trail along it. */
-export type TraversalEdgeLayout = Readonly<{
+export type TraversalEdgeLayout = {
   segment: TrimmedSegment;
   /** What is drawn of the edge: all of it unless it breaks at a label. */
   spans: readonly LineSpan[];
   neutralHead: TraversalArrowhead | undefined;
   accentHead: TraversalArrowhead | undefined;
-}>;
+};
 
 /** Where every edge and node label of one graph is drawn. */
-export type TraversalLayout = Readonly<{
+export type TraversalLayout = {
   /** Edge geometry by `getEdgeKey`. */
   edges: ReadonlyMap<string, TraversalEdgeLayout>;
   /** The place of each node's text, by node index. */
   labels: readonly NodeLabelPlacement[];
-}>;
-
-type DirectedPair = Readonly<{ fromIndex: number; toIndex: number }>;
+};
 
 /** Names a directed pair, so an edge and its hops share one geometry. */
-export function getEdgeKey({ fromIndex, toIndex }: DirectedPair): string {
+export function getEdgeKey({
+  fromIndex,
+  toIndex,
+}: Readonly<{ fromIndex: number; toIndex: number }>): string {
   return `${fromIndex}-${toIndex}`;
 }
 
 /** The painted stroke of a neutral edge and of the trail over it. */
-type LineStrokes = Readonly<{ edge: number; route: number }>;
+type LineStrokes = { edge: number; route: number };
 
 type EdgeBody = Omit<TraversalEdgeLayout, "spans"> &
   Readonly<{ key: string; shaft: TraversalLine }>;
@@ -140,9 +142,7 @@ function _getEdgeLayouts({
   labels: readonly NodeLabelPlacement[];
   strokes: LineStrokes;
 }>): Map<string, TraversalEdgeLayout> {
-  const boxes = labels.flatMap((placement) => {
-    return placement.boxes;
-  });
+  const boxes = labels.flatMap(prop("boxes"));
   const minRun = Math.max(strokes.edge, strokes.route) * MIN_RUN_PER_STROKE;
   return new Map(
     bodies.map(({ key, shaft, ...body }) => {

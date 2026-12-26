@@ -4,10 +4,10 @@ import { ContourLabel } from "./ContourLabel/ContourLabel";
 import type { Input } from "./ContourSedimentRetention.schema";
 import type { ReactNode } from "react";
 
-type Props = Readonly<Pick<Input, "boundary" | "decision">>;
+type Props = Pick<Input, "boundary" | "decision">;
 
 /** What the picture shows and who acts in it, in one size over the hill. */
-export function HillNames({ boundary, decision }: Props): ReactNode {
+export function HillNames({ boundary, decision }: Readonly<Props>): ReactNode {
   const names = useMemo(() => {
     return [...Object.values(boundary), ...Object.values(decision)];
   }, [boundary, decision]);

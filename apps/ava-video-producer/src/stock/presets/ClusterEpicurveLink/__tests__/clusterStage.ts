@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -249,15 +249,15 @@ function _getMarks({
   });
 }
 
-type Drawn = Readonly<{ markup: string; input: Input }>;
+type Drawn = { markup: string; input: Input };
 
 /** The disc of each case on the map. Throws unless there is one for each. */
-export function getPins(drawn: Drawn): CaseMark[] {
+export function getPins(drawn: Readonly<Drawn>): CaseMark[] {
   return _getMarks({ ...drawn, attribute: "data-map-case" });
 }
 
 /** The block of each case in the chart. Throws unless there is one for each. */
-export function getUnits(drawn: Drawn): CaseMark[] {
+export function getUnits(drawn: Readonly<Drawn>): CaseMark[] {
   return _getMarks({ ...drawn, attribute: "data-histogram-case" });
 }
 
@@ -276,9 +276,7 @@ export function getWords({
   markup,
   label,
 }: Readonly<{ markup: string; label: string }>): Word[] {
-  return getWordsFromMarkup(markup).filter((word) => {
-    return word.label === label;
-  });
+  return getWordsFromMarkup(markup).filter(propEq("label", label));
 }
 
 /** The middle of a box. */

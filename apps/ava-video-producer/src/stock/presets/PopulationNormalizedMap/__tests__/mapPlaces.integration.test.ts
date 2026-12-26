@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -40,9 +41,7 @@ test("numbers follow the theme's type scale as far as they have room", () => {
       draw({ frame: 150, input: MAP_INPUTS.default, themeName }),
     );
     return ["40", "30"].map((label) => {
-      return texts.find((text) => {
-        return text.label === label;
-      })?.fontSize;
+      return texts.find(propEq("label", label))?.fontSize;
     });
   };
   assert.deepEqual(getSizes("classic"), [18, 18]);

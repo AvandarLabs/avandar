@@ -9,7 +9,7 @@ const GAP_TO_WORDS = 4;
 /** The narrowest mark that can still be seen, on a card without padding. */
 const LEAST_WIDTH = 4;
 
-type Props = Readonly<{
+type Props = {
   arrival: PacketArrival;
   /** Width of the rim of the packet that arrived. */
   rimWidth: number;
@@ -18,7 +18,7 @@ type Props = Readonly<{
   edgeWidth: number;
   /** Room between the edge of a card and its words. */
   cardPadding: number;
-}>;
+};
 
 /**
  * The lit place on a card's edge where a packet has just arrived, in the
@@ -32,7 +32,7 @@ export function ArrivalMark({
   sketch,
   edgeWidth,
   cardPadding,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { key, port, isAtArrow, opacity } = arrival;
   const { point, inward, markLength } = port;
   // An arrowhead's tip reaches one line weight into the card.

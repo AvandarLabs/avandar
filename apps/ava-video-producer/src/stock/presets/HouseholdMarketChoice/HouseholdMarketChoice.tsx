@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
@@ -65,9 +66,7 @@ export function HouseholdMarketChoice({
             key={product.id}
             frame={frame}
             product={product}
-            pick={picks.find((pick) => {
-              return pick.index === index;
-            })}
+            pick={picks.find(propEq("index", index))}
             index={index}
             accent={accent}
           />

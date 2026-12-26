@@ -1,6 +1,7 @@
 /** Schedule caps, brace and total cues, and share-caption contrast. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
@@ -116,9 +117,7 @@ function _getLabeledText({
   label,
 }: Readonly<{ markup: string; label: string }>) {
   return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).find(
-    (entry) => {
-      return entry.ariaLabel === label;
-    },
+    propEq("ariaLabel", label),
   );
 }
 function _hasBrace(markup: string): boolean {

@@ -5,7 +5,7 @@ import { REUNION_PLACES } from "../reunionPlaces.constants";
 import type { ReunionPose } from "../useReunionPose";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ pose: ReunionPose; accent: string }>;
+type Props = { pose: ReunionPose; accent: string };
 
 const y = REUNION_PLACES.person;
 
@@ -13,7 +13,7 @@ const y = REUNION_PLACES.person;
 export function ReunionMemberBody({
   pose: { x, stride, side, greeting },
   accent,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const emphasis = useCappedStroke("emphasis");
   const usual = useCappedStroke("default");

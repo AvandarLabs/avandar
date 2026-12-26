@@ -88,9 +88,11 @@ function _getLargeSize({
  * takes the largest size of the theme that the board has room for. The growth
  * is measured from the size that is seen first.
  */
-export function useBoardPrint(
-  text: string,
-): Readonly<{ usual: BoardPrint; large: BoardPrint; growth: number }> {
+export function useBoardPrint(text: string): {
+  usual: BoardPrint;
+  large: BoardPrint;
+  growth: number;
+} {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const themeSize = GraphicThemeHooks.useGraphicFontSize("6xl");
   const { width, bottom } = PRINT;

@@ -102,10 +102,10 @@ THEME_NAMES.forEach((themeName) => {
   });
 });
 
-type Picture = Readonly<{ drawn: BallotFrame; label: string }>;
+type Picture = { drawn: BallotFrame; label: string };
 
 /** Asserts that no two texts meet and that no paper is on a heading. */
-function _assertClearTexts({ drawn, label }: Picture): void {
+function _assertClearTexts({ drawn, label }: Readonly<Picture>): void {
   const { headings, tallyPapers, texts } = drawn;
   texts.forEach((text, index) => {
     texts.slice(index + 1).forEach((other) => {
@@ -126,7 +126,7 @@ function _assertClearTexts({ drawn, label }: Picture): void {
 }
 
 /** Asserts that every ID is written on its own paper. */
-function _assertWrittenPapers({ drawn, label }: Picture): void {
+function _assertWrittenPapers({ drawn, label }: Readonly<Picture>): void {
   drawn.paperTexts.forEach((text) => {
     const paper = drawn.tallyPapers.find(({ key }) => {
       return key === text.markers["data-ballot"];
@@ -145,7 +145,7 @@ function _assertWrittenPapers({ drawn, label }: Picture): void {
 function _assertClearLanes({
   drawn: { shapes, headings, tallyPapers },
   label,
-}: Picture): void {
+}: Readonly<Picture>): void {
   shapes
     .filter(({ markers }) => {
       return "data-tally" in markers || "data-abstentions" in markers;

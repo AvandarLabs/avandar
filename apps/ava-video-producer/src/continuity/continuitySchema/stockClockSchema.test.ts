@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import film from "../../../storyboards/explainers/film-qetl-motion.json";
 import { continuitySchema } from "./continuitySchema";
 
@@ -74,13 +75,6 @@ test("a stock beat keeps its authored clock and leaves it unset when omitted", (
   test(name, () => {
     const result = _parseHeldDiagram(patch);
     assert.equal(result.success, false);
-    assert.match(
-      result.error.issues
-        .map((issue) => {
-          return issue.message;
-        })
-        .join("; "),
-      message,
-    );
+    assert.match(result.error.issues.map(prop("message")).join("; "), message);
   });
 });

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
   getPaintedInkFromMarkup,
@@ -23,9 +24,7 @@ export const observationStage = makeCardStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  const { input } = fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!;
+  const { input } = fixtures.find(propEq("id", id))!;
   return input;
 }
 
@@ -101,17 +100,17 @@ export const OBSERVATION_INPUT_NAMES = Object.keys(
 ) as ReadonlyArray<keyof typeof OBSERVATION_INPUTS>;
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
 export function drawObservation({
   input = OBSERVATION_INPUTS.default,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   return observationStage.draw({ input, ...shot });
 }
 

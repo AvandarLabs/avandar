@@ -4,13 +4,13 @@ import { SOURCE_HEIGHT, SOURCE_WIDTH } from "./SourceMerge.constants";
 import { useMergeLines } from "./useMergeLines";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ x: number; y: number; children: ReactNode }>;
+type Props = { x: number; y: number; children: ReactNode };
 
 /**
  * The themed panel behind one source. It is drawn here and not as a `Panel`
  * because its outline may only get as wide as the chip beside it allows.
  */
-export function SourceCard({ x, y, children }: Props): ReactNode {
+export function SourceCard({ x, y, children }: Readonly<Props>): ReactNode {
   const panel = GraphicThemeHooks.useGraphicProps({ name: "Panel", props: {} });
   const filter = GraphicThemeHooks.useGraphicFilter(
     "components.Panel.elevation",

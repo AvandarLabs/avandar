@@ -8,9 +8,12 @@ import { KERNEL_INPUT_NAMES, KERNEL_INPUTS, kernelStage } from "./kernelStage";
 import type { Input } from "../KernelDensitySpread.schema";
 
 const { draw, makeElement, timingThemes } = kernelStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
-function _draw({ input = KERNEL_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = KERNEL_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
@@ -18,20 +21,20 @@ function _draw({ input = KERNEL_INPUTS.default, ...shot }: Shot): string {
 function _listTags({
   name,
   ...shot
-}: Shot & { name: string }): Array<Record<string, string>> {
+}: Readonly<Shot & { name: string }>): Array<Record<string, string>> {
   return [..._draw(shot).matchAll(/<\w[^>]*>/g)].flatMap(([tag]) => {
     const attributes = SvgFrames.getSvgAttributes(tag);
     return attributes[name] === undefined ? [] : [attributes];
   });
 }
 
-function _listLabels(shot: Shot): string[] {
+function _listLabels(shot: Readonly<Shot>): string[] {
   return listWordOpacities(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
-function _listIntensities(shot: Shot): number[] {
+function _listIntensities(shot: Readonly<Shot>): number[] {
   return _listTags({ ...shot, name: "data-cell-intensity" }).map((cell) => {
     return Number(cell["data-cell-intensity"]);
   });

@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import morphStudy from "../../../storyboards/explainers/study-frame-to-interface.json";
 import { continuitySchema } from "./continuitySchema";
 import { PLAIN_DISSOLVE } from "./plainDissolve.fixtures";
 
 type Fields = Record<string, unknown>;
-/** Fields to change on a study's two beats. */
-type StudyPatch = Readonly<{ outgoing?: Fields; incoming?: Fields }>;
 
 /** Parses a study of two diagrams, joined by a dissolve, with beats patched. */
-function _parseStudy({ outgoing = {}, incoming = {} }: StudyPatch) {
+function _parseStudy({
+  outgoing = {},
+  incoming = {},
+}: Readonly<{ outgoing?: Fields; incoming?: Fields }>) {
   const props = structuredClone(PLAIN_DISSOLVE);
   const [first, second] = props.beats;
   return continuitySchema.safeParse({
@@ -190,14 +192,7 @@ test("a plan without body transitions leaves every option of theirs unset", () =
   test(name, () => {
     const result = _parseStudy(patch);
     assert.equal(result.success, false);
-    assert.match(
-      result.error.issues
-        .map((issue) => {
-          return issue.message;
-        })
-        .join("; "),
-      message,
-    );
+    assert.match(result.error.issues.map(prop("message")).join("; "), message);
   });
 });
 
@@ -385,9 +380,7 @@ const SPATIAL = { kind: "spatial", frames: 24, scope: "body" };
   test(`${name} is rejected`, () => {
     const result = _parseStudy({ outgoing, incoming });
     assert.equal(result.success, false);
-    const messages = result.error.issues.map((issue) => {
-      return issue.message;
-    });
+    const messages = result.error.issues.map(prop("message"));
     assert.match(messages.join("; "), message);
   });
 });

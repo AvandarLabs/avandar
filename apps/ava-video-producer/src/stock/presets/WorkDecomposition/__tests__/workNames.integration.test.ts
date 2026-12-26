@@ -83,11 +83,7 @@ test("each name is in its piece, or a letter leads from the piece to the list", 
       const inside = letters.filter((box) => {
         return isInside(box, _getRoom(piece));
       });
-      if (
-        inside.some((box) => {
-          return box.label === label;
-        })
-      ) {
+      if (inside.some(propEq("label", label))) {
         assert.ok(_isWhole({ markup, label }), `${name}: ${label} is broken`);
         // The name and its value, or the name alone.
         assert.equal(inside.length, input.showEffortValues ? 2 : 1, name);
@@ -96,9 +92,7 @@ test("each name is in its piece, or a letter leads from the piece to the list", 
       const [mark] = inside;
       assert.ok(inside.length === 1, `${name}: ${piece.id} is not marked`);
       assert.match(mark.label, /^[A-F]$/, name);
-      const listed = inList.find((box) => {
-        return box.label === mark.label;
-      });
+      const listed = inList.find(propEq("label", mark.label));
       const row = inList.find((box) => {
         return (
           box.label === label &&

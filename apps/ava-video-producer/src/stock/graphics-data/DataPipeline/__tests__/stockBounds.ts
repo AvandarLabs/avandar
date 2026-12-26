@@ -123,7 +123,7 @@ export function getLetters({
 }
 
 /** Everything one frame paints that the edge of the canvas cuts. */
-export function getCutPaint(drawing: StockDrawing): string[] {
+export function getCutPaint(drawing: Readonly<StockDrawing>): string[] {
   const shapes = drawing
     .all(SHAPES)
     .filter((shape) => {
@@ -145,7 +145,7 @@ export function getCutPaint(drawing: StockDrawing): string[] {
 }
 
 /** Every pair of texts whose letters meet in one frame. */
-export function getMeetingTexts(drawing: StockDrawing): string[] {
+export function getMeetingTexts(drawing: Readonly<StockDrawing>): string[] {
   const letters = getLetters(drawing);
   return letters.flatMap((first, index) => {
     return letters.slice(index + 1).flatMap((second) => {

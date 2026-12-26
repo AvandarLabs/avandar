@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { createElement, type ReactNode } from "react";
 import {
   getDrawnStockPaintFromMarkup,
@@ -310,9 +310,7 @@ export function getWordsBox({
   label: string;
   numBefore?: number;
 }>): Box {
-  const text = drawn.texts.filter((candidate) => {
-    return candidate.label === label;
-  })[numBefore];
+  const text = drawn.texts.filter(propEq("label", label))[numBefore];
   if (!text) {
     throw new Error(`${label} is not on screen`);
   }

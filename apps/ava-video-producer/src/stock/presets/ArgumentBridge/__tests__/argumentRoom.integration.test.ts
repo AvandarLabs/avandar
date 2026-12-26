@@ -21,15 +21,15 @@ const CANVAS = { left: 20, top: 24, right: 940, bottom: 576 };
 /** Cards, posts, the joined rail, both stubs, the conclusion and the hold. */
 const FRAMES = [36, 56, 84, 98, 99, 111, 118, 130, 149];
 
-type Checked = Readonly<{
+type Checked = {
   read: ArgumentFrame;
   input: Input;
   /** Names the frame in a failure. */
   where: string;
-}>;
+};
 
 /** Words stay on the stage, off each other and off every line. */
-function _assertWordsAreClear({ read, where }: Checked): void {
+function _assertWordsAreClear({ read, where }: Readonly<Checked>): void {
   const { rail, posts, lowerStub, upperStub } = read;
   const words = getWords(read);
   words.forEach((word, index) => {
@@ -50,7 +50,11 @@ function _assertWordsAreClear({ read, where }: Checked): void {
 }
 
 /** Every card holds its own reason and nothing else. */
-function _assertCardsHoldReasons({ read, input, where }: Checked): void {
+function _assertCardsHoldReasons({
+  read,
+  input,
+  where,
+}: Readonly<Checked>): void {
   const { cards, rail } = read;
   assert.equal(cards.length, input.premises.length, where);
   cards.forEach((card, index) => {
@@ -131,16 +135,8 @@ test("the bridge stands in the middle of the stage", () => {
   (["default", "changed", "long"] as const).forEach((name) => {
     const read = readFrame({ frame: 149, input: INPUTS[name] });
     const words = getWords(read);
-    const top = Math.min(
-      ...words.map((word) => {
-        return word.top;
-      }),
-    );
-    const bottom = Math.max(
-      ...words.map((word) => {
-        return word.bottom;
-      }),
-    );
+    const top = Math.min(...words.map(prop("top")));
+    const bottom = Math.max(...words.map(prop("bottom")));
     assert.ok(Math.abs((top + bottom) / 2 - 300) <= 12, `${top} ${bottom}`);
   });
 });

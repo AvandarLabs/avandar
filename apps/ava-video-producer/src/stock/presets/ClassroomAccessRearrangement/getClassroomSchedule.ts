@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ClassroomAccessRearrangement.schema";
 
@@ -74,9 +75,7 @@ export function getClassroomSchedule({
     return START + (usual * frames) / USUAL.arrival;
   };
   const chosen = KINDS.filter((kind) => {
-    return adaptations.some((adaptation) => {
-      return adaptation.kind === kind;
-    });
+    return adaptations.some(propEq("kind", kind));
   });
   const changes = chosen.map((kind, index) => {
     const { from, to } = USUAL_CHANGES[chosen.length][index];

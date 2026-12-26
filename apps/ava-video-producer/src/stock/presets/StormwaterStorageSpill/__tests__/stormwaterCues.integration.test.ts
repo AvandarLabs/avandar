@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -25,13 +26,13 @@ import {
 const { timingThemes } = stormwaterStage;
 
 /** The four end amounts of the default input that a frame shows. */
-function _listEndAmounts(shot: Shot): string[] {
+function _listEndAmounts(shot: Readonly<Shot>): string[] {
   return listLabels(shot).filter((label) => {
     return ["20 m3", "40 m3", "50 m3", "10 m3"].includes(label);
   });
 }
 
-function _getSpill(shot: Shot): Box | undefined {
+function _getSpill(shot: Readonly<Shot>): Box | undefined {
   return getMark({ ...shot, name: "data-crest" });
 }
 
@@ -108,9 +109,7 @@ test("the inflow runs from beside its label to the floor on f50", () => {
     assert.ok(read(49)!.bottom < FLOOR - 1, `${themeName} f49`);
     const label = getWordsFromMarkup(
       drawStormwater({ frame: 50, themeName }),
-    ).find((word) => {
-      return word.label === "Event inflow";
-    })!;
+    ).find(propEq("label", "Event inflow"))!;
     const { left, right, top, bottom } = read(50)!;
     const start = { left, right, top, bottom: Math.min(bottom, top + 20) };
     assert.ok(getDistance(label, start) < 16, `${themeName} label`);

@@ -46,14 +46,17 @@ export const REVENUE_INPUTS = {
 } satisfies Record<string, Input>;
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
-export function drawRevenue({ input = DEFAULT_INPUT, ...shot }: Shot): string {
+export function drawRevenue({
+  input = DEFAULT_INPUT,
+  ...shot
+}: Readonly<Shot>): string {
   return revenueStage.draw({ input, ...shot });
 }
 
@@ -76,7 +79,9 @@ export function getExpectedAmounts({
 export function listFilledParts({
   index,
   ...shot
-}: Shot & Readonly<{ index: number }>): Array<Box & { portion: number }> {
+}: Readonly<Shot & Readonly<{ index: number }>>): Array<
+  Box & { portion: number }
+> {
   const { id } = (shot.input ?? DEFAULT_INPUT).periods[index];
   const ink = getPaintedInkFromMarkup(drawRevenue(shot));
   return getMarkedInk({ ink, name: "data-period", value: id })
@@ -93,7 +98,7 @@ export function listFilledParts({
 
 /** Every text of a frame, with how strongly it is painted. */
 export function listTexts(
-  shot: Shot,
+  shot: Readonly<Shot>,
 ): Array<{ label: string; opacity: number }> {
   return getDrawnStockPaintFromMarkup(drawRevenue(shot)).texts.map(
     ({ label, lines }) => {
@@ -106,7 +111,7 @@ export function listTexts(
 export function getTextOpacity({
   text,
   ...shot
-}: Shot & Readonly<{ text: string }>): number {
+}: Readonly<Shot & Readonly<{ text: string }>>): number {
   return Math.max(
     0,
     ...listTexts(shot).flatMap(({ label, opacity }) => {
@@ -128,7 +133,7 @@ type ShownAmount = {
 export function listShownAmounts({
   index,
   ...shot
-}: Shot & Readonly<{ index: number }>): ShownAmount[] {
+}: Readonly<Shot & Readonly<{ index: number }>>): ShownAmount[] {
   const isStacked = shot.input?.arrangementLayout === "stacked";
   return getDrawnStockPaintFromMarkup(drawRevenue(shot))
     .texts.filter(({ label, x, y }) => {

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   getPaintedInkFromMarkup,
   isInside,
@@ -30,9 +31,7 @@ export function listCardClashes(
     },
   );
   return cards.flatMap(([id, card], index) => {
-    const own = records.find((record) => {
-      return record.id === id;
-    })!;
+    const own = records.find(propEq("id", id))!;
     const isClash = (box: Readonly<Box>): boolean => {
       return isOverlapping(card, box);
     };

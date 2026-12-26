@@ -51,7 +51,7 @@ const FRAMES = [
 const WAY = listFilmFrames({ from: 444, to: 460, step: 0.25 });
 
 /** The theme table with the curves and dashes only the line reads. */
-const THEMES: readonly StillDiagramTheme[] = [
+const THEMES: ReadonlyArray<Readonly<StillDiagramTheme>> = [
   ...STILL_DIAGRAM_THEMES,
   ...Object.entries({
     "anticipating-line": { easing: [0.25, -1, 0.75, 2] },
@@ -70,7 +70,9 @@ const THEMES: readonly StillDiagramTheme[] = [
   }),
 ];
 
-function _makeReader(handoff: Handoff): (frame: number) => SignalFrame {
+function _makeReader(
+  handoff: Readonly<Handoff>,
+): (frame: number) => SignalFrame {
   const frames = [...FRAMES, ...WAY];
   const drawn = drawSignal({ handoff, frames });
   return (frame) => {
@@ -158,7 +160,7 @@ function _assertWay(read: (frame: number) => SignalFrame): void {
 }
 
 /** Checks that the painted line crosses nothing on its way to the port. */
-function _assertFreeWay(line: ShownLine): void {
+function _assertFreeWay(line: Readonly<ShownLine>): void {
   const { rule: _rule, ruleSelect, manualFields, ...others } = OBSTACLES;
   const obstacles = Object.entries({
     ...others,
@@ -256,7 +258,7 @@ function _assertPlaces({
 }
 
 /** Checks that nothing is painted at no place, or in a see-through line. */
-function _assertPaint({ drawn, line }: SignalFrame): void {
+function _assertPaint({ drawn, line }: Readonly<SignalFrame>): void {
   drawn.pictures.forEach(({ element }) => {
     assert.doesNotMatch(element.outerHTML, /NaN|Infinity/);
   });

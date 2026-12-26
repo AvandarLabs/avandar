@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -19,9 +20,7 @@ export const stormwaterStage = makeCardStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 const LONG_NAME = "Runoff from the north car park";
@@ -107,17 +106,17 @@ export const ALL_FRAMES = Array.from({ length: 180 }, (_, frame) => {
 });
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
 export function drawStormwater({
   input = STORMWATER_INPUTS.default,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   return stormwaterStage.draw({ input, ...shot });
 }
 
@@ -139,12 +138,14 @@ export function getMark({
   name,
   value,
   ...shot
-}: Shot & Readonly<{ name: string; value?: string }>): Box | undefined {
+}: Readonly<Shot & Readonly<{ name: string; value?: string }>>):
+  | Box
+  | undefined {
   return getUnion(getMarkedInk({ markup: drawStormwater(shot), name, value }));
 }
 
 /** Every word and figure a frame shows, without the numbers in the keys. */
-export function listLabels(shot: Shot): string[] {
+export function listLabels(shot: Readonly<Shot>): string[] {
   const markup = drawStormwater(shot).replaceAll(
     /<g data-water-key="[^"]*">.*?<\/g>/g,
     "",
@@ -159,7 +160,7 @@ export function listLabels(shot: Shot): string[] {
 }
 
 /** The y of the water's surface, or undefined while the basin is empty. */
-export function getSurfaceY(shot: Shot): number | undefined {
+export function getSurfaceY(shot: Readonly<Shot>): number | undefined {
   const [area] = getMarkedInk({
     markup: drawStormwater(shot),
     name: "data-water",
@@ -168,7 +169,7 @@ export function getSurfaceY(shot: Shot): number | undefined {
 }
 
 /** The y of the capacity rule, which is also that of the crest. */
-export function getRuleY(shot: Shot): number {
+export function getRuleY(shot: Readonly<Shot>): number {
   const [rule] = getMarkedInk({
     markup: drawStormwater(shot),
     name: "data-lip",

@@ -8,13 +8,13 @@ import { useConnectorSpan } from "./useConnectorSpan";
 import type { StageTransfer } from "./pipelineSchedule";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   frame: number;
   accent: string;
   transfer: StageTransfer;
   /** Left edge of the card the marker leaves. */
   stageX: number;
-}>;
+};
 
 /**
  * The marker one stage hands to the next. It leaves the painted edge of its
@@ -26,7 +26,7 @@ export function PipelineMarker({
   accent,
   transfer,
   stageX,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const packet = GraphicThemeHooks.useGraphicProps({
     name: "Packet",
     props: {},

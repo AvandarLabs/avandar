@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
 import {
@@ -37,9 +38,7 @@ function _getDecision({
 }: Readonly<{ markup: string; input: Input }>) {
   const label =
     input.policy === "widen-to-text" ? input.labels.text : input.labels.review;
-  return listWordOpacities(markup).find((word) => {
-    return word.label === label;
-  });
+  return listWordOpacities(markup).find(propEq("label", label));
 }
 
 test("only the numbers stand under the guess until f49", () => {

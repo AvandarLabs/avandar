@@ -12,13 +12,13 @@ const WIDEST_BORDER = 3;
 const HEAD = { reach: 6, proportion: 1.8 };
 
 /** The weights a signal's line is drawn with. */
-export type SignalPen = Readonly<{
+export type SignalPen = {
   strokeWidth: number;
   /** The width of the ground color on each side of the line. */
   border: number;
   dash: readonly number[];
   head: Readonly<{ length: number; reach: number }>;
-}>;
+};
 
 /** The theme's connector as the pen of a `SignalLine`. */
 export function useSignalPen(): SignalPen {

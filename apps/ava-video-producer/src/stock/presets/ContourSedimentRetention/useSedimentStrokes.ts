@@ -24,7 +24,7 @@ const HEAVIEST = {
 const LIGHTEST_SEDIMENT = 1.2;
 
 /** The width of every line in the picture. */
-export type SedimentStrokes = Readonly<Record<keyof typeof HEAVIEST, number>>;
+export type SedimentStrokes = Record<keyof typeof HEAVIEST, number>;
 
 /**
  * Line widths under the current theme, each as heavy as the theme asks and

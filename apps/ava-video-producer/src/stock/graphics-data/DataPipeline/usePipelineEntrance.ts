@@ -11,13 +11,13 @@ const MOST_STEPS = 3;
 const FIRST_PROGRESS = 0.4;
 
 /** When something enters `DataPipeline`, and how far in it is. */
-export type PipelineEntrance = Readonly<{
+export type PipelineEntrance = {
   start: number;
   /** 0 before the start, plainly under way on it and 1 once in place. */
   progress: number;
   /** Opacity for parts that fade in place, stepped when a theme cuts. */
   opacity: number;
-}>;
+};
 
 /**
  * The entrance of one stage card, or of the heading and rail without an

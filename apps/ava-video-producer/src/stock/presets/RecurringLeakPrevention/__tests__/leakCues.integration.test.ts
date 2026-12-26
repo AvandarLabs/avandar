@@ -22,11 +22,13 @@ const NAMED: Input = {
   labels: { ...LEAK_INPUTS.default.labels, repair: "Generic phase word" },
 };
 
-function _isPainted(shot: Shot<Input> & Readonly<{ name: string }>): boolean {
+function _isPainted(
+  shot: Readonly<Shot<Input> & Readonly<{ name: string }>>,
+): boolean {
   return getMarkedInk(shot).length > 0;
 }
 
-function _getHand(shot: Shot<Input>) {
+function _getHand(shot: Readonly<Shot<Input>>) {
   return getMarkedPoint({
     ...shot,
     name: "data-repair-hand",
@@ -199,7 +201,9 @@ test("seal and wrench are brought by the hand and never pop up at the joint", ()
 });
 
 /** The headlines of an input that can be read on a frame. */
-function _getHeadlines(shot: Shot<Input> & Readonly<{ input: Input }>) {
+function _getHeadlines(
+  shot: Readonly<Shot<Input> & Readonly<{ input: Input }>>,
+) {
   const { input } = shot;
   const { labels, repair } = input;
   return Object.entries({

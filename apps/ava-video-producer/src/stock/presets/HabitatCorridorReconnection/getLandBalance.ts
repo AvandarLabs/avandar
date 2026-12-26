@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getDecimalProduct } from "./getDecimalProduct";
 import { getDecimalSum } from "./getDecimalSum";
 import type { Input } from "./HabitatCorridorReconnection.schema";
@@ -23,9 +24,7 @@ export function getLandBalance({
   landBoundaryHa,
   patches,
 }: Readonly<Input>): LandBalance {
-  const areas = patches.map((patch) => {
-    return patch.areaHa;
-  });
+  const areas = patches.map(prop("areaHa"));
   const strip = getDecimalProduct([corridor.lengthM, corridor.widthM, HECTARE]);
   const getRest = (habitat: number): number => {
     const rest = getDecimalSum([landBoundaryHa, -habitat]);

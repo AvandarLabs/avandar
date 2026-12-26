@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -205,9 +206,7 @@ export function getWord(
   frame: Readonly<ConflictFrame>,
   label: string,
 ): Word | undefined {
-  return getWords(frame).find((word) => {
-    return word.label === label;
-  });
+  return getWords(frame).find(propEq("label", label));
 }
 
 /** The question mark's opacity and its letter's box. 0 once it has left. */

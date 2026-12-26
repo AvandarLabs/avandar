@@ -46,14 +46,17 @@ export const LOCK_INPUTS = {
 } satisfies Record<string, Input>;
 
 /** One frame, of the default input unless another is named. */
-export type LockShot = Readonly<{
+export type LockShot = {
   input?: Input;
   frame: number;
   themeName?: string;
-}>;
+};
 
 /** One frame's markup. */
-export function drawLock({ input = DEFAULT_INPUT, ...shot }: LockShot): string {
+export function drawLock({
+  input = DEFAULT_INPUT,
+  ...shot
+}: Readonly<LockShot>): string {
   return lockStage.draw({ input, ...shot });
 }
 
@@ -65,7 +68,7 @@ export function getLockInk({
   name,
   value,
   ...shot
-}: LockShot & Readonly<{ name: string; value?: string }>): Ink[] {
+}: Readonly<LockShot & Readonly<{ name: string; value?: string }>>): Ink[] {
   const key = JSON.stringify([shot.input, shot.frame, shot.themeName]);
   const ink = INK.get(key) ?? getPaintedInkFromMarkup(drawLock(shot));
   INK.set(key, ink);

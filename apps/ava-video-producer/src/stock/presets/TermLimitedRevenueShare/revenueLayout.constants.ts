@@ -1,7 +1,7 @@
 import type { Input } from "./TermLimitedRevenueShare.schema";
 
 /** The room of a text, from the first baseline of its smallest letters. */
-type WordRoom = Readonly<{
+type WordRoom = {
   /** Its left edge. */
   x: number;
   /** Its first baseline. */
@@ -12,10 +12,10 @@ type WordRoom = Readonly<{
   maxLines: number;
   /** The level no letter hangs below. */
   bottom: number;
-}>;
+};
 
 /** Where one period is drawn. */
-export type PeriodPlace = Readonly<{
+export type PeriodPlace = {
   /** The upper left corner of its bar. */
   bar: Readonly<{ x: number; y: number }>;
   /** The room of its name. */
@@ -31,10 +31,10 @@ export type PeriodPlace = Readonly<{
     /** Whether they stand beside the bar, or under its scale. */
     isBeside: boolean;
   }>;
-}>;
+};
 
 /** Where everything stands that depends on the layout. */
-export type RevenueLayout = Readonly<{
+export type RevenueLayout = {
   /** Both periods, in their order. */
   periods: readonly PeriodPlace[];
   /** The sign for the end of the agreement, over the first bar. */
@@ -50,7 +50,7 @@ export type RevenueLayout = Readonly<{
     /** The right edge of that room. */
     right: number;
   }>;
-}>;
+};
 
 /** The size of a bar that stands for all receipts of a period. */
 export const BAR = {
@@ -73,7 +73,7 @@ export const SCALE = {
 /** Both ways to place the periods. */
 export const REVENUE_LAYOUTS: Record<
   Input["arrangementLayout"],
-  RevenueLayout
+  Readonly<RevenueLayout>
 > = {
   "side-by-side": {
     periods: [80, 540].map((x) => {
@@ -116,7 +116,7 @@ export const WORD_ROOMS = {
   receipts: { x: 60, y: 120, width: 840, maxLines: 2, bottom: 140 },
   /** The note at the foot of the stage. */
   example: { x: 60, y: 580, width: 840, maxLines: 2, bottom: 598 },
-} as const satisfies Record<string, WordRoom>;
+} as const satisfies Record<string, Readonly<WordRoom>>;
 
 /** The key to the parts of a bar, from the left as in the bars. */
 export const LEGEND = {

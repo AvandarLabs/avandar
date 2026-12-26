@@ -1,22 +1,22 @@
 /** A rectangle in the graphic's viewBox units. */
-export type TraversalBox = Readonly<{
+export type TraversalBox = {
   left: number;
   top: number;
   right: number;
   bottom: number;
-}>;
+};
 
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 
 /** A straight line of paint, for example a trail or an arrowhead's body. */
-export type TraversalLine = Readonly<{
+export type TraversalLine = {
   from: Point;
   to: Point;
   halfWidth: number;
-}>;
+};
 
 /** The part of a line inside a box, as fractions of the line's length. */
-export type LineSpan = Readonly<{ start: number; end: number }>;
+export type LineSpan = { start: number; end: number };
 
 /**
  * The part of a line whose paint comes within `clearance` of a box, or

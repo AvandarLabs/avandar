@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import type { Input } from "./SharedReadingCircles.schema";
 
 /** The numbers of a group's readers in the class, as one line of text. */
@@ -10,11 +11,7 @@ export function getReaderNumbers({
 }>): string {
   return learnerIds
     .map((id) => {
-      return (
-        learners.findIndex((learner) => {
-          return learner.id === id;
-        }) + 1
-      );
+      return learners.findIndex(propEq("id", id)) + 1;
     })
     .join(", ");
 }

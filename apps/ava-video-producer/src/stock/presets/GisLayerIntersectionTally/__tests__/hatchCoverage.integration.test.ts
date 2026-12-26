@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import { PlanarPolygon } from "../../../geography/PlanarPolygon/PlanarPolygon";
 import { getMapPointFromPosition } from "../getMapPointFromPosition";
@@ -189,9 +190,7 @@ function _makeHatchReader(
         whole: _makeHatchReader(layerStage.draw({ frame: 80, input })),
       };
       REGIONS.forEach((region) => {
-        const own = samples.filter((sample) => {
-          return sample.region === region;
-        });
+        const own = samples.filter(propEq("region", region));
         const isEmpty = name === "noneChosen" && region === "both";
         assert.equal(own.length === 0, isEmpty, `samples of ${region}`);
         own.forEach(({ position }) => {

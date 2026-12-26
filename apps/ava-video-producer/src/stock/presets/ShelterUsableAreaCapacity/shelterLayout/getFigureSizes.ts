@@ -11,11 +11,11 @@ import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types"
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { FigureSizes, LayoutOptions } from "./shelterLayout.types";
 
-type RoomyFigure = Readonly<{
+type RoomyFigure = {
   /** The figure and the width it has. */
   figure: number;
   width: number;
-}>;
+};
 
 /** How wide a figure is painted, or undefined if it takes two lines. */
 function _getPaintedWidth({
@@ -23,9 +23,9 @@ function _getPaintedWidth({
   width,
   fontSize,
   role,
-}: RoomyFigure & Readonly<{ fontSize: FitTextSize; role: ResolvedTypeStyle }>):
-  | number
-  | undefined {
+}: Readonly<
+  RoomyFigure & Readonly<{ fontSize: FitTextSize; role: ResolvedTypeStyle }>
+>): number | undefined {
   const text = String(figure);
   const layout = getRoomyLabelLayout({ text, width, role, fontSize });
   const isOnOneLine =
@@ -84,7 +84,7 @@ export function getFigureSizes({
   role,
   themeSizes,
   line,
-}: LayoutOptions): FigureSizes {
+}: Readonly<LayoutOptions>): FigureSizes {
   const { equivalents, roleAreas } = getCapacityFromFloorTiles(input);
   const { onPlan, inTable } = _getFigures(input);
   const fontSize = _getFigureSize({

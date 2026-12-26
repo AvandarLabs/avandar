@@ -9,11 +9,11 @@ import {
 } from "./DecisionRoute/DecisionRoute";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   routePoints: readonly DecisionRoutePoint[];
   frame: number;
   accent: string;
-}>;
+};
 
 /**
  * The accent trace under the traveling marker, sampled from the same arc
@@ -23,7 +23,7 @@ export function SelectedTrace({
   routePoints,
   frame,
   accent,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "DecisionFork",
     props: {},

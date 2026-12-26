@@ -6,9 +6,9 @@ const GAP = 6;
 /** How much farther out each next place is tried, in pixels. */
 const STEP = 4;
 
-type Size = Readonly<{ width: number; height: number }>;
+type Size = { width: number; height: number };
 
-type LabelOptions = Readonly<{
+type LabelOptions = {
   line: Corridor;
   size: Size;
   /** Every other line, as wide as the packets on it. */
@@ -16,7 +16,7 @@ type LabelOptions = Readonly<{
   /** Cards and the labels that already have a place. */
   boxes: readonly Rect[];
   bounds: Rect;
-}>;
+};
 
 function _makeBox({
   center,
@@ -62,7 +62,7 @@ function _isLineInBox({
 }
 
 /** The side a label goes to first: above its line, or right of an upright. */
-function _getFirstSide({ start, end }: Corridor): Point {
+function _getFirstSide({ start, end }: Readonly<Corridor>): Point {
   const length = Math.hypot(end.x - start.x, end.y - start.y) || 1;
   const side = {
     x: -(end.y - start.y) / length,
@@ -89,7 +89,7 @@ function _slideInside({
 }
 
 /** Every place beside a line, from the nearest outward, first side first. */
-function _listCenters({ line, size, bounds }: LabelOptions): Point[] {
+function _listCenters({ line, size, bounds }: Readonly<LabelOptions>): Point[] {
   const middle = {
     x: (line.start.x + line.end.x) / 2,
     y: (line.start.y + line.end.y) / 2,
@@ -119,7 +119,7 @@ function _isFree({
   line,
   lines,
   boxes,
-}: LabelOptions & Readonly<{ center: Point }>): boolean {
+}: Readonly<LabelOptions & Readonly<{ center: Point }>>): boolean {
   const roomy = _makeBox({ center, size, air: GAP });
   const isOffBoxes = !boxes.some((other) => {
     return _doBoxesOverlap({ a: roomy, b: other });
@@ -147,9 +147,10 @@ function _isFree({
  * are taken it moves out to the nearest free place inside `bounds`. `isFree`
  * is false where there is none, with the place nearest to the line.
  */
-export function getEdgeLabelCenter(
-  options: LabelOptions,
-): Readonly<{ center: Point; isFree: boolean }> {
+export function getEdgeLabelCenter(options: Readonly<LabelOptions>): {
+  center: Point;
+  isFree: boolean;
+} {
   const centers = _listCenters(options);
   const free = centers.find((center) => {
     return _isFree({ ...options, center });

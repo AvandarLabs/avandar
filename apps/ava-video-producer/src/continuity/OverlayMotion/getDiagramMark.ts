@@ -9,13 +9,13 @@ import type {
 type Content = Extract<ContinuityBeat["content"], { kind: "composite" }>;
 type Diagram = Content["diagrams"][number];
 /** What a composite beat marks in the product on one frame. */
-export type DiagramMark = Readonly<{
+export type DiagramMark = {
   /** The diagram that asks for it. It may not have arrived yet. */
   diagram: Diagram;
   /** The measured control or group. */
   source: ContinuityAnchor;
   opacity: number;
-}>;
+};
 
 function _getOpacity({
   diagram,

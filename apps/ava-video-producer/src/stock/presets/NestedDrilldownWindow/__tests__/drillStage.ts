@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -115,7 +116,7 @@ export const DRILL_INPUTS = {
       const [area, state] = record.groups;
       return {
         ...record,
-        groups: [area === "South" ? "North " : area, state] as Groups,
+        groups: [area === "South" ? "North " : area, state],
       };
     }),
   },
@@ -246,11 +247,7 @@ export function getPlaces(
       const own = inks.filter(({ data }) => {
         return data[options.attribute] === value;
       });
-      const opacity = Math.max(
-        ...own.map((ink) => {
-          return ink.opacity;
-        }),
-      );
+      const opacity = Math.max(...own.map(prop("opacity")));
       return [value, { ...getUnion(own)!, opacity }];
     }),
   );

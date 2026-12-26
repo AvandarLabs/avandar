@@ -14,25 +14,26 @@ import type { BusSide } from "./EventBus.types";
 const FIRST_PROGRESS = 0.4;
 
 /** When something enters `EventBus`, and how far in it is. */
-export type BusEntrance = Readonly<{
+export type BusEntrance = {
   start: number;
   /** 0 before the start, plainly under way on it and 1 once in place. */
   progress: number;
   /** Opacity for parts that fade in place, stepped when a theme cuts. */
   opacity: number;
-}>;
-
-type Options = Readonly<{
-  frame: number;
-  /** The card or stem that enters. Without one, the bus and its heading. */
-  endpoint?: Readonly<{ side: BusSide; index: number; part: "card" | "stem" }>;
-}>;
+};
 
 /**
  * The entrance of one part of `EventBus`. The theme sets the length and the
  * stagger, shortened so that every card is connected by f39 and stays so.
  */
-export function useBusEntrance({ frame, endpoint }: Options): BusEntrance {
+export function useBusEntrance({
+  frame,
+  endpoint,
+}: Readonly<{
+  frame: number;
+  /** The card or stem that enters. Without one, the bus and its heading. */
+  endpoint?: Readonly<{ side: BusSide; index: number; part: "card" | "stem" }>;
+}>): BusEntrance {
   const motion = GraphicThemeHooks.useGraphicMotion();
   // A theme without tempo and stagger divides zero by zero.
   const step = Math.min(motion.stagger.list || 0, LONGEST_STAGGER);

@@ -1,6 +1,7 @@
 /** Every word stays on its own sheet, under every theme and input. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getOverlap,
@@ -67,9 +68,7 @@ themeNames.forEach((themeName) => {
       assert.equal(sourceTexts.length, _countWords(INPUTS[name]), name);
       sheets.forEach(({ box }, source) => {
         _assertRoomForWords({
-          texts: sourceTexts.filter((text) => {
-            return text.source === source;
-          }),
+          texts: sourceTexts.filter(propEq("source", source)),
           sheet: { ...box, bottom: Math.min(600, box.bottom) },
           place: `${name} source ${source}`,
         });

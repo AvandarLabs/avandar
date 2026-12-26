@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -74,13 +75,9 @@ test("a chosen row and its copy share one baseline when nothing is reordered", (
       draw({ frame: 150, input: SNAPSHOT_INPUTS.default, themeName }),
     );
     const getBottoms = (label: string): number[] => {
-      return words
-        .filter((word) => {
-          return word.label === label;
-        })
-        .map(({ bottom }) => {
-          return bottom;
-        });
+      return words.filter(propEq("label", label)).map(({ bottom }) => {
+        return bottom;
+      });
     };
     ["West", "East", "8"].forEach((label) => {
       const [source, copy] = getBottoms(label);

@@ -10,25 +10,25 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 
 /** One frame of an input, Classic and the default input unless named. */
-export type Shot<Input> = Readonly<{
+export type Shot<Input> = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
-type Mark = Readonly<{ name: string; value?: string }>;
+type Mark = { name: string; value?: string };
 
 /** A card stage whose tests ask where the parts of a picture are. */
 export type MarkedStage<Input> = CardStage<Input> & {
   /** Draws one frame, or returns it if it has been drawn before. */
-  drawShot: (shot: Shot<Input>) => string;
+  drawShot: (shot: Readonly<Shot<Input>>) => string;
   /** The ink that carries a `data-*` name, or a value of it. */
-  getMarkedInk: (options: Shot<Input> & Mark) => Ink[];
+  getMarkedInk: (options: Readonly<Shot<Input> & Mark>) => Ink[];
   /** The box around that ink, or undefined when nothing is painted. */
-  getMarkedBox: (options: Shot<Input> & Mark) => Box | undefined;
+  getMarkedBox: (options: Readonly<Shot<Input> & Mark>) => Box | undefined;
   /** The `data-*` numbers of the first element that carries a name. */
   getMarkedPoint: (
-    options: Shot<Input> & Mark & Readonly<{ x: string; y: string }>,
+    options: Readonly<Shot<Input> & Mark & Readonly<{ x: string; y: string }>>,
   ) => { x: number; y: number } | undefined;
 };
 
@@ -48,7 +48,7 @@ function _isMarked({
   part: { data },
   name,
   value,
-}: Mark & Readonly<{ part: Ink }>): boolean {
+}: Readonly<Mark & Readonly<{ part: Ink }>>): boolean {
   return value === undefined ? data[name] !== undefined : data[name] === value;
 }
 
@@ -59,7 +59,7 @@ function _getPointFromMarkup({
   value,
   x,
   y,
-}: Mark & Readonly<{ markup: string; x: string; y: string }>) {
+}: Readonly<Mark & Readonly<{ markup: string; x: string; y: string }>>) {
   const mark = value === undefined ? `${name}="` : `${name}="${value}"`;
   const tag = markup.split("<").find((candidate) => {
     return candidate.includes(` ${mark}`);
@@ -76,7 +76,7 @@ function _makeInkFinder<Input>(
 ): MarkedStage<Input>["getMarkedInk"] {
   const inks = _makeCache<Ink[]>();
   return ({ name, value, ...shot }) => {
-    const markup = drawShot(shot as Shot<Input>);
+    const markup = drawShot(shot);
     const ink = inks({
       key: markup,
       make: () => {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getSegmentsFromText } from "../../../../textMetrics/getSegmentsFromText";
 import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import {
@@ -24,9 +25,7 @@ import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types"
 import type { DataPipelineInput } from "../../../presets/DataPipeline/DataPipeline.schema";
 
 /** Type sizes of a card's title, note and number. */
-export type StageTextSizes = Readonly<
-  Record<"cardTitle" | "note" | "pill", number>
->;
+export type StageTextSizes = Record<"cardTitle" | "note" | "pill", number>;
 
 /** Bare card between a word and what stands next to it. */
 const WORD_GAP = 2;
@@ -34,10 +33,8 @@ const WORD_GAP = 2;
 const UNITS_PER_EM = 1000;
 /** Smaller type cannot be read, so an icon this large may cross its title. */
 const SMALLEST_TYPE = 10;
-
-type Words = Readonly<{ role: ResolvedTypeStyle; texts: readonly string[] }>;
 /** The most room a set of words takes, as shares of its type size. */
-type Extent = Readonly<{ above: number; below: number; width: number }>;
+type Extent = { above: number; below: number; width: number };
 
 /** The advance of one line, letter spacing included, per unit of type size. */
 function _getWidthPerEm({
@@ -45,9 +42,7 @@ function _getWidthPerEm({
   text,
 }: Readonly<{ role: ResolvedTypeStyle; text: string }>): number {
   const drawn = getSegmentsFromText(text, role.textTransform)
-    .map((segment) => {
-      return segment.text;
-    })
+    .map(prop("text"))
     .join("");
   const spacing = Math.max(0, role.letterSpacing ?? 0);
   const advances = getConservativeWidthFromText({
@@ -58,7 +53,10 @@ function _getWidthPerEm({
   return advances / UNITS_PER_EM + spacing * Array.from(drawn).length;
 }
 
-function _getExtent({ role, texts }: Words): Extent {
+function _getExtent({
+  role,
+  texts,
+}: Readonly<{ role: ResolvedTypeStyle; texts: readonly string[] }>): Extent {
   return texts.reduce<Extent>(
     (extent, text) => {
       const measured = getTextFitInsideOwnBounds(

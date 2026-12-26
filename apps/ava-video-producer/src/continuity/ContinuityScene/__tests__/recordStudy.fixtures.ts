@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /*
  * Reads the record study: the frame its interface plays, the tag that names
  * the record, and the walk that explains one of its values. Import it after
@@ -20,12 +21,12 @@ import {
 import { drawScene } from "./drawnStudyScene.fixtures";
 import type { NodeTraversalInput } from "../../../stock/presets/NodeTraversal/NodeTraversal.schema";
 
-type SceneFrame = Readonly<{ scene: StudyScene; frame: number }>;
-type Point = Readonly<{ x: number; y: number }>;
+type SceneFrame = { scene: StudyScene; frame: number };
+type Point = { x: number; y: number };
 /** The tag that names the record, as one frame draws it. */
 type RecordTag = Bounds & Readonly<{ label: string; opacity: number }>;
 /** The walk on one frame, in the diagram's own units. */
-type RecordWalk = Readonly<{
+type RecordWalk = {
   /** The markup of each node, in the order of the nodes. */
   nodes: string[];
   /** Whether the walk has reached each node. */
@@ -34,7 +35,7 @@ type RecordWalk = Readonly<{
   marker: Point;
   /** The names in the route summary, or undefined while it does not show. */
   summary?: string;
-}>;
+};
 
 /** One parser for every frame, because each JSDOM window keeps its memory. */
 const PARSER = new new JSDOM().window.DOMParser();
@@ -47,7 +48,9 @@ export function makeRecordScene(
 }
 
 /** What the study's diagram is asked to draw. */
-export function getWalkInput({ plan }: StudyScene): NodeTraversalInput {
+export function getWalkInput({
+  plan,
+}: Readonly<StudyScene>): NodeTraversalInput {
   const { content } = plan.beats[1];
   if (
     content.kind !== "stock" ||
@@ -60,7 +63,9 @@ export function getWalkInput({ plan }: StudyScene): NodeTraversalInput {
 }
 
 /** The frame of the product's own clock a film frame shows, if any. */
-export function getProductFrame(options: SceneFrame): number | undefined {
+export function getProductFrame(
+  options: Readonly<SceneFrame>,
+): number | undefined {
   const frame = drawScene(options)
     .document.querySelector("[data-product-frame]")
     ?.getAttribute("data-product-frame");
@@ -68,7 +73,10 @@ export function getProductFrame(options: SceneFrame): number | undefined {
 }
 
 /** Every tag a film frame draws, faded ones included. */
-export function listRecordTags({ scene, frame }: SceneFrame): RecordTag[] {
+export function listRecordTags({
+  scene,
+  frame,
+}: Readonly<SceneFrame>): RecordTag[] {
   const names = scene.plan.beats.map(({ token }) => {
     return token?.label;
   });
@@ -103,9 +111,7 @@ export function readRecordWalk({
   const marker = document.querySelector("[data-active-marker]")!;
   const summary = document.querySelector("[data-route-summary]");
   return {
-    nodes: nodes.map((node) => {
-      return node.outerHTML;
-    }),
+    nodes: nodes.map(prop("outerHTML")),
     visited: nodes.map((node) => {
       return node.getAttribute("data-visited") === "true";
     }),
@@ -131,7 +137,7 @@ export function readRecordInk(
 }
 
 /** How far a theme's node and its walking mark reach from their middle. */
-export function getWalkReach({ theme }: StudyScene): {
+export function getWalkReach({ theme }: Readonly<StudyScene>): {
   node: number;
   marker: number;
 } {

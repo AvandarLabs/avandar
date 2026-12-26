@@ -6,31 +6,31 @@ import type { GraphEdge } from "../../scenes.types";
 import type { Port, RingedEdge } from "./ringedGraph.types";
 
 /** A packet on its way at one frame. */
-export type PacketInFlight = Readonly<{
+export type PacketInFlight = {
   key: string;
   middle: Point;
   /** The way it is heading, in degrees clockwise from rightward. */
   heading: number;
   /** How far it has come, in pixels. */
   traveled: number;
-}>;
+};
 
 /** A packet that has reached its card and is still shown there. */
-export type PacketArrival = Readonly<{
+export type PacketArrival = {
   key: string;
   /** The end of the line at the card that got the packet. */
   port: Port;
   /** Whether it came in through the arrowhead. */
   isAtArrow: boolean;
   opacity: number;
-}>;
+};
 
-type FlightOptions = Readonly<{
+type FlightOptions = {
   frame: number;
   edge: GraphEdge;
   geometry: RingedEdge;
   motion: VideoMotion;
-}>;
+};
 
 /** Two packets of one edge may be equal, so its place in the list counts. */
 function _getPacketKey({
@@ -54,7 +54,7 @@ export function getPacketsInFlight({
   edge,
   geometry,
   motion,
-}: FlightOptions): PacketInFlight[] {
+}: Readonly<FlightOptions>): PacketInFlight[] {
   const { arrowLength, packet: size } = geometry;
   const [start, end] = [geometry.start.point, geometry.end.point];
   const [dx, dy] = [end.x - start.x, end.y - start.y];
@@ -110,7 +110,9 @@ export function getPacketArrivals({
   geometry,
   motion,
   lastArrivalFrame,
-}: FlightOptions & Readonly<{ lastArrivalFrame: number }>): PacketArrival[] {
+}: Readonly<
+  FlightOptions & Readonly<{ lastArrivalFrame: number }>
+>): PacketArrival[] {
   return (edge.packets ?? []).flatMap((packet, index) => {
     const arrival = _getArrivalFrame(packet);
     const fadesAt = arrival + motion.panel;

@@ -8,7 +8,7 @@ import type { ACCOUNTS } from "./accounts.constants";
 export type Account = (typeof ACCOUNTS)[number];
 
 /** What a layout depends on. */
-export type LayoutOptions = Readonly<{
+export type LayoutOptions = {
   input: Input;
   /** The theme's type style. */
   role: ResolvedTypeStyle;
@@ -16,7 +16,7 @@ export type LayoutOptions = Readonly<{
   themeSizes: { words: number; figure: number; area: number };
   /** The line around the boxes and the pieces of the ruler. */
   line: number;
-}>;
+};
 
 /** The sizes of all figures, and the column that the largest ones leave. */
 export type FigureSizes = {

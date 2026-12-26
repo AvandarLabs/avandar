@@ -16,11 +16,11 @@ import type { ReactElement } from "react";
 export const VISIBLE_OPACITY = 0.15;
 
 /** One offline-ledger frame to draw in a review test. */
-export type LedgerRenderOptions = Readonly<{
+export type LedgerRenderOptions = {
   frame: number;
   input?: Input;
   extreme?: StockThemeExtreme;
-}>;
+};
 
 /** One frame's element, for a tree a test mounts or draws on its own. */
 export function makeLedgerElement(
@@ -119,13 +119,13 @@ export function isMarkConfirmed({
   return tag.attrs["data-mark-confirmed"] === "true";
 }
 
-type PaintedBox = Readonly<{
+type PaintedBox = {
   left: number;
   top: number;
   right: number;
   bottom: number;
   strokeWidth: number;
-}>;
+};
 
 function _getBoxFromPath(attrs: Record<string, string>): PaintedBox {
   const reach = Number(attrs["stroke-width"] ?? 1) / 2;

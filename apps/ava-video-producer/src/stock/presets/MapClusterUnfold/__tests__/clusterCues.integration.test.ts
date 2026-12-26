@@ -7,20 +7,23 @@ import type { Input } from "../MapClusterUnfold.schema";
 
 const { draw, timingThemes } = clusterStage;
 
-type Shot = Readonly<{ frame: number; input?: Input; themeName?: string }>;
+type Shot = { frame: number; input?: Input; themeName?: string };
 
-function _draw({ input = CLUSTER_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = CLUSTER_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getTexts(shot: Shot): string[] {
+function _getTexts(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
 /** What the map says it shows. */
-function _getHeading(shot: Shot): string[] {
+function _getHeading(shot: Readonly<Shot>): string[] {
   const { labels } = shot.input ?? CLUSTER_INPUTS.default;
   const headings = [labels.points, labels.clusters, "Unfolding"];
   return _getTexts(shot).filter((text) => {
@@ -29,7 +32,7 @@ function _getHeading(shot: Shot): string[] {
 }
 
 /** The counts on the map, and the painted counts under the names. */
-function _getCounts(shot: Shot): { map: string[]; list: string[] } {
+function _getCounts(shot: Readonly<Shot>): { map: string[]; list: string[] } {
   const markup = _draw(shot);
   const map = [...markup.matchAll(/data-location-count="(\d+)"/g)];
   const inList = getWordsFromMarkup(markup).filter(({ label, top }) => {
@@ -49,7 +52,9 @@ function _getCounts(shot: Shot): { map: string[]; list: string[] } {
   };
 }
 
-function _getPoints(shot: Shot): Array<{ id: string; x: number; y: number }> {
+function _getPoints(
+  shot: Readonly<Shot>,
+): Array<{ id: string; x: number; y: number }> {
   return [..._draw(shot).matchAll(/<circle [^>]*data-point="[^>]*>/g)].map(
     ([tag]) => {
       const read = (name: string): string => {

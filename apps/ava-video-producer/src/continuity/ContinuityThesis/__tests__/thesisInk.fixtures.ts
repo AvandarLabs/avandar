@@ -14,15 +14,15 @@ import type {
 } from "./thesisStudy.fixtures";
 
 /** What painted something, in stage pixels. */
-export type Ink = Readonly<{
+export type Ink = {
   name: string;
   left: number;
   top: number;
   right: number;
   bottom: number;
-}>;
+};
 /** One row of words, as it stands on the stage. */
-export type Row = Readonly<{
+export type Row = {
   name: string;
   text: string;
   fontSize: number;
@@ -32,7 +32,7 @@ export type Row = Readonly<{
   mark?: MarkSettings;
   /** The box a mark is drawn under. */
   box: Readonly<{ left: number; top: number; width: number; height: number }>;
-}>;
+};
 
 /** A curated face that draws like each of the others. */
 const MEASURED_FONTS = {
@@ -145,7 +145,11 @@ export function readRows({
  * The line under a row, as the library draws it when it is finished: the same
  * generator, given the same settings, with half the stroke around its path.
  */
-export function getMarkInk({ name, mark, box }: Row): Ink & { end: number } {
+export function getMarkInk({
+  name,
+  mark,
+  box,
+}: Readonly<Row>): Ink & { end: number } {
   assert.ok(mark, `${name} has no line`);
   const y = box.top + box.height + (mark.padding?.top ?? 0);
   const drawable = rough

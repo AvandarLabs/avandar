@@ -15,9 +15,10 @@ const GAP = STAGE_SPACING - STAGE_WIDTH;
  * of their connector. `PipelineConnector` draws it and `PipelineMarker` travels
  * it, so the marker always leaves and meets the cards where the line does.
  */
-export function useConnectorSpan(
-  stageX: number,
-): Readonly<{ left: number; right: number }> {
+export function useConnectorSpan(stageX: number): {
+  left: number;
+  right: number;
+} {
   const panel = GraphicThemeHooks.useGraphicProps({ name: "Panel", props: {} });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const outline = Math.min(GAP / 3, scales.stroke(panel.strokeWidth) / 2);

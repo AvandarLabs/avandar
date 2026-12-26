@@ -44,9 +44,9 @@ function _getWay({
   /** The other lines of the same step. */
   drawn: ReadonlyArray<readonly Point[]>;
 }>): Point[] | undefined {
-  const mapWays = new Map(
+  const mapWays = new Map<number, ReturnType<typeof getMapWays>>(
     GUTTERS.map((gutter) => {
-      return [gutter as number, getMapWays({ pins, index, gutter })];
+      return [gutter, getMapWays({ pins, index, gutter })];
     }),
   );
   const ways = getChartWays({ chart, index })

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -20,9 +21,7 @@ export const habitatStage = makeCardStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 /** The longest names, in letters that every font of the themes has. */
@@ -97,22 +96,22 @@ export const HABITAT_INPUT_NAMES = Object.keys(HABITAT_INPUTS) as ReadonlyArray<
 >;
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
 export function drawHabitat({
   input = HABITAT_INPUTS.default,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   return habitatStage.draw({ input, ...shot });
 }
 
 /** The texts of a frame. */
-export function listTexts(shot: Shot): string[] {
+export function listTexts(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(drawHabitat(shot)).map(({ label }) => {
     return label;
   });
@@ -120,9 +119,7 @@ export function listTexts(shot: Shot): string[] {
 
 /** The box around a text, or undefined while it is not painted. */
 export function getWord(markup: string, label: string): Word | undefined {
-  return getWordsFromMarkup(markup).find((word) => {
-    return word.label === label;
-  });
+  return getWordsFromMarkup(markup).find(propEq("label", label));
 }
 
 /** Everything a frame paints under one mark, or under one value of it. */

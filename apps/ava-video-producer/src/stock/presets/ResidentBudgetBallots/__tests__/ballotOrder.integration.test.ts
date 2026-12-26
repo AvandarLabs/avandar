@@ -20,7 +20,7 @@ import {
 import type { Input } from "../ResidentBudgetBallots.schema";
 
 type SceneInput = Pick<Input, "projects" | "ballots" | "tallyArrangement">;
-type Rect = Readonly<{ x: number; y: number; width: number; height: number }>;
+type Rect = { x: number; y: number; width: number; height: number };
 
 /** The closest two papers may follow each other and still be told apart. */
 const CLOSEST_STEP = 2;

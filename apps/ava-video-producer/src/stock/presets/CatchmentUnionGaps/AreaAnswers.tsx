@@ -26,15 +26,19 @@ const HALF_SHIFT = 1.25;
 const QUARTER = 0.5523;
 
 type Ring = ComponentProps<typeof SteadyShape>["shape"];
-type RingOptions = Readonly<{
+
+/** A whole ring for one of two areas, and half a ring for one of more. */
+function _getRing({
+  x,
+  y,
+  index,
+  numAnswers,
+}: Readonly<{
   x: number;
   y: number;
   index: number;
   numAnswers: number;
-}>;
-
-/** A whole ring for one of two areas, and half a ring for one of more. */
-function _getRing({ x, y, index, numAnswers }: RingOptions): Ring {
+}>): Ring {
   const isHalf = numAnswers > 2;
   const r = BADGE.answers[isHalf ? Math.floor(index / 2) : index];
   if (!isHalf) {

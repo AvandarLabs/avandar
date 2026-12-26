@@ -10,13 +10,13 @@ const MOST_RADIUS = 24;
 export const MOST_EDGE_WIDTH = MOST_RADIUS / 3;
 
 /** The parts of a ringed packet, in canvas pixels. */
-export type PacketSize = Readonly<{
+export type PacketSize = {
   /** The whole round part, its rim included. */
   radius: number;
   rimWidth: number;
   /** How far the tail reaches back from the middle of the packet. */
   tailLength: number;
-}>;
+};
 
 /**
  * The size of a ringed packet that suits the weight of the lines it rides.

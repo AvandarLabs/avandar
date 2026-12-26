@@ -6,7 +6,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { FOCUS_CUE, getRowCue, ROWS_CUE } from "./capabilitySchedule";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ frame: number; numRows: number; accent: string }>;
+type Props = { frame: number; numRows: number; accent: string };
 
 /** Left and right end of the tick, well clear of the table. */
 const TICK = { left: 24, right: 40 } as const;
@@ -23,7 +23,11 @@ const LONGEST_CLEARANCE = 4;
  * The tick beside the table. It lands on each row on the frame that row appears
  * and is gone before the focus frame, so it never crosses a word.
  */
-export function CapabilityTick({ frame, numRows, accent }: Props): ReactNode {
+export function CapabilityTick({
+  frame,
+  numRows,
+  accent,
+}: Readonly<Props>): ReactNode {
   const { sketch, stroke } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();

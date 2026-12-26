@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Motion } from "../../../../motion";
 import { SEED_CUES } from "../seedCues.constants";
 import { SEED_PLACES } from "../seedPlaces.constants";
@@ -22,10 +23,10 @@ type Move = {
   to: number;
   getPose: (t: number) => CultivatorPose;
 };
-type MoveParts = Readonly<{
+type MoveParts = {
   transfer: SeedTransfer;
   scale: (numFrames: number) => number;
-}>;
+};
 
 const { band, bed, cultivator, floor, mat } = SEED_PLACES;
 /** The hand works this far to the right of the shoulders. */
@@ -101,7 +102,7 @@ function _getReach({
 }
 
 /** The arm goes back beside the body after a landing. */
-function _getRelease({ transfer, scale }: MoveParts): Move {
+function _getRelease({ transfer, scale }: Readonly<MoveParts>): Move {
   const target = _getHold({ transfer, end: "toX" });
   return {
     from: transfer.lands,
@@ -216,7 +217,7 @@ function _getSowingMoves({
   transfer,
   scale,
   getProgress,
-}: MoveParts & Readonly<{ getProgress: GetProgress }>): Move[] {
+}: Readonly<MoveParts & Readonly<{ getProgress: GetProgress }>>): Move[] {
   const { furrow, ready, taken } = SEED_CUES;
   return [
     {
@@ -245,8 +246,9 @@ function _getLossMoves({
   transfer,
   scale,
   getProgress,
-}: MoveParts &
-  Readonly<{ reserve: SeedTransfer; getProgress: GetProgress }>): Move[] {
+}: Readonly<
+  MoveParts & Readonly<{ reserve: SeedTransfer; getProgress: GetProgress }>
+>): Move[] {
   const target = _getHold({ transfer, end: "fromX" });
   const { from, usual, longest } = WALK_TO_LOSS;
   return [
@@ -325,9 +327,7 @@ export function getCultivatorPose({
 }>): CultivatorPose {
   const [reserve, loss, sowing] = (["stored", "lost", "sown"] as const).map(
     (place) => {
-      return transfers.find((transfer) => {
-        return transfer.place === place;
-      });
+      return transfers.find(propEq("place", place));
     },
   );
   if (!reserve) {

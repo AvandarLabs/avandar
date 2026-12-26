@@ -78,7 +78,7 @@ test("no word of a long statement is lost", () => {
 });
 
 test("text that fits keeps the theme's size, and longer text gets smaller", () => {
-  const read = (copy: Copy) => {
+  const read = (copy: Readonly<Copy>) => {
     const scene = makeThesisScene(copy);
     return readFinished(scene)[0].rows.map(({ fontSize }) => {
       return fontSize;

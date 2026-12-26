@@ -34,7 +34,7 @@ import type {
 import type { ReactElement } from "react";
 
 /** A study fitted to its theme, the way the players and the export do it. */
-export type StudyScene = Readonly<{
+export type StudyScene = {
   plan: ContinuityPlan;
   theme: ResolvedVideoTheme;
   /** What a provider needs to draw in that theme. */
@@ -45,21 +45,21 @@ export type StudyScene = Readonly<{
   start: number;
   /** Frames the two beats overlap. */
   overlap: number;
-}>;
+};
 /** Bounds in stage pixels, or in a diagram's own units before projection. */
-export type Bounds = Readonly<{
+export type Bounds = {
   left: number;
   top: number;
   right: number;
   bottom: number;
-}>;
-type BeatFrame = Readonly<{
+};
+type BeatFrame = {
   scene: StudyScene;
   beatIndex: number;
   beatFrame: number;
-}>;
+};
 /** What a variant changes in a study's storyboard, over its authored values. */
-export type StudyChanges = Readonly<{
+export type StudyChanges = {
   cameraMotion?: boolean;
   /** Fields of the second beat's transition. */
   transition?: object;
@@ -69,7 +69,7 @@ export type StudyChanges = Readonly<{
   /** The first and second beats' whole camera tracks. */
   outgoingCamera?: readonly object[];
   incomingCamera?: readonly object[];
-}>;
+};
 
 /** Every overlap a study has to survive, as its transition authors it. */
 export const STUDY_OVERLAPS = [
@@ -255,7 +255,7 @@ export function drawDiagram({
   scene: { plan, source },
   beatIndex,
   beatFrame,
-}: BeatFrame): string {
+}: Readonly<BeatFrame>): string {
   const content = getReleasedContentFromBeat(plan.beats[beatIndex]);
   if (content.kind !== "stock") {
     throw new Error("The study's beats are stock diagrams");
@@ -278,7 +278,7 @@ export function toStageBounds({
   beatIndex,
   beatFrame,
   bounds: { left, top, right, bottom },
-}: BeatFrame & Readonly<{ bounds: Bounds }>): Bounds {
+}: Readonly<BeatFrame & Readonly<{ bounds: Bounds }>>): Bounds {
   const beat = plan.beats[beatIndex];
   const placed = getContinuityTokenAnchor({
     beat: {
@@ -328,7 +328,7 @@ function _getInkBounds(text: DrawnStockPaint["texts"][number]): Bounds {
 }
 
 /** A diagram's visible labels and boxes on the stage. */
-export function getStagePaint(options: BeatFrame): {
+export function getStagePaint(options: Readonly<BeatFrame>): {
   labels: Array<Bounds & { label: string }>;
   boxes: Bounds[];
 } {
@@ -351,7 +351,11 @@ export function getStagePaint(options: BeatFrame): {
 }
 
 /** The transition's eased progress on a frame of the second beat. */
-export function getStudyTransition({ plan, theme, graphicInset }: StudyScene): {
+export function getStudyTransition({
+  plan,
+  theme,
+  graphicInset,
+}: Readonly<StudyScene>): {
   props: ReturnType<
     typeof getContinuityBeatTransition
   >["presentation"]["props"];
@@ -377,7 +381,7 @@ export function getStudyTransition({ plan, theme, graphicInset }: StudyScene): {
 /** The part of the stage the scene leaves for its diagrams. */
 export function getBodyBounds({
   graphicInset: { x, top, bottom },
-}: StudyScene): Bounds {
+}: Readonly<StudyScene>): Bounds {
   return { left: x, top, right: 1600 - x, bottom: 840 - bottom };
 }
 

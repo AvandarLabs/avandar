@@ -217,7 +217,7 @@ test("the layout helper puts highlight, trace and contact on one tempo-scaled cl
     contacts.forEach((contact, index) => {
       const base = {
         index,
-        count,
+        numMappings: count,
         accent: "#51a7ff",
         left: 64,
         tokens: CLASSIC_THEME.semantic,

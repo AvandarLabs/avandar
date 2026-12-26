@@ -12,7 +12,7 @@ import { drawSeed, getMoveThemes, type Shot } from "./seedStage";
 import { getArmPoints, getSeedInputs, getWalls } from "./seedWays";
 
 /** Where the shoulders of the person who carries are, in stage units. */
-function _getShoulder(shot: Shot): number {
+function _getShoulder(shot: Readonly<Shot>): number {
   return getPeopleFromMarkup(drawSeed(shot))[0].place.x;
 }
 

@@ -241,9 +241,7 @@ test("the optional portfolio trail clears the complete moving learner caption", 
     assert.ok(points.length > 1);
     const label = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
       markup,
-    ).find((entry) => {
-      return entry.ariaLabel === denseInput.people.learner;
-    });
+    ).find(propEq("ariaLabel", denseInput.people.learner));
     assert.ok(label);
     points.forEach(({ x, y }) => {
       assert.ok(

@@ -1,5 +1,5 @@
 /** A spot on the stage. */
-export type StagePoint = Readonly<{ x: number; y: number }>;
+export type StagePoint = { x: number; y: number };
 
 /** The square in which the points lie. */
 export const PLOT = {
@@ -35,7 +35,7 @@ export const COPY_RADIUS = 8;
 export const RESULT_X = 700;
 
 /** The spot of a place that is given in schematic units. */
-export function getStagePoint({ x, y }: StagePoint): StagePoint {
+export function getStagePoint({ x, y }: Readonly<StagePoint>): StagePoint {
   return {
     x: PLOT.x + PLOT.inset + x * PLOT.unit,
     y: PLOT.y + PLOT.inset + y * PLOT.unit,

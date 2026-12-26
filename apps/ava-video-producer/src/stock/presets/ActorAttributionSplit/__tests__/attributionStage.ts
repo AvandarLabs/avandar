@@ -37,17 +37,17 @@ export const ATTRIBUTION_INPUTS = {
 } satisfies Record<string, Input>;
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
 export function drawAttribution({
   input = DEFAULT_INPUT,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   return attributionStage.draw({ input, ...shot });
 }
 
@@ -72,7 +72,7 @@ export function getExpectedAccount({
 
 /** Every text of a frame, with how strongly it is painted. */
 export function listTextOpacities(
-  shot: Shot,
+  shot: Readonly<Shot>,
 ): Array<{ label: string; opacity: number }> {
   return getDrawnStockPaintFromMarkup(drawAttribution(shot)).texts.map(
     ({ label, lines }) => {
@@ -86,7 +86,7 @@ export function getMarkOpacity({
   name,
   value,
   ...shot
-}: Shot & Readonly<{ name: string; value?: string }>): number {
+}: Readonly<Shot & Readonly<{ name: string; value?: string }>>): number {
   const ink = getPaintedInkFromMarkup(drawAttribution(shot));
   return Math.max(
     0,

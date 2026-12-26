@@ -50,7 +50,7 @@ function _getTitles({
  * Never two titles, none a transition can cut, and only the whole words of
  * one beat, around the overlap.
  */
-function _assertWholeTitles(scene: StudyScene): void {
+function _assertWholeTitles(scene: Readonly<StudyScene>): void {
   const [outgoing, incoming] = scene.plan.beats.map(({ title, subtitle }) => {
     return `${title}${subtitle}`;
   });

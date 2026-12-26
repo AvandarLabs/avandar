@@ -34,7 +34,7 @@ LINE_HEIGHT_THEME_NAMES.forEach((themeName) => {
   });
 });
 
-type WordGroup = Readonly<{ name: string; labels: string[] }>;
+type WordGroup = { name: string; labels: string[] };
 
 /** The words that share one size, by the step of the type scale it follows. */
 function _getWordGroups({ sceneLabel, sites, slots, people, copy }: Input): {
@@ -83,7 +83,7 @@ function _readSizes({
   const drawn = readFrame({ frame: 150, input, themeName });
   assertPaintStandsFree({ drawn, input, name: `${themeName} ${inputName}` });
   const groups = _getWordGroups(input);
-  const read = (group: WordGroup): number => {
+  const read = (group: Readonly<WordGroup>): number => {
     return _getGroupSize({ drawn, group });
   };
   return { xs: groups.xs.map(read), "3xs": groups["3xs"].map(read) };

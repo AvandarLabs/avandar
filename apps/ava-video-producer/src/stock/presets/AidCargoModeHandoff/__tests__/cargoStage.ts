@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -263,9 +264,7 @@ export function getWordsBox({
   label: string;
   numBefore?: number;
 }>): Box {
-  const text = texts.filter((candidate) => {
-    return candidate.label === label;
-  })[numBefore];
+  const text = texts.filter(propEq("label", label))[numBefore];
   assert.ok(text, `${label} is not on screen`);
   return getLetterBoxFromDrawnText(text);
 }

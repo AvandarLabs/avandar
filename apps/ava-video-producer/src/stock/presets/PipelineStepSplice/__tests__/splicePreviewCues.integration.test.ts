@@ -1,6 +1,7 @@
 /** The preview opens after the caption has left and before the hold. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { getInk, INPUTS, MOTION_THEMES, readFrame } from "./spliceStage";
 
@@ -18,12 +19,7 @@ MOTION_THEMES.forEach((themeName) => {
           `${name} f${frame}: caption and preview together`,
         );
         // Words never stand under the panel's open edge.
-        const bottom = Math.max(
-          0,
-          ...panel.map((box) => {
-            return box.bottom;
-          }),
-        );
+        const bottom = Math.max(0, ...panel.map(prop("bottom")));
         texts
           .filter(({ y }) => {
             return y > 430;

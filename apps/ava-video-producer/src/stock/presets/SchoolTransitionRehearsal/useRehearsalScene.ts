@@ -37,12 +37,12 @@ export type RehearsalScene = {
   isChoiceResolved: boolean;
 };
 
-type Reading = Readonly<{
+type Reading = {
   frame: number;
   schedule: RehearsalSchedule;
   /** How far a move has come, from 0 to 1. */
   read: (options: Span & { frame?: number }) => number;
-}>;
+};
 
 /** From the companion's shoulder to the hand they hold out. */
 const GESTURE = { x: 38, y: -5 };
@@ -71,7 +71,7 @@ function _getStandBackProgress({
   frame,
   schedule: { companionToRoom },
   read,
-}: Reading): number {
+}: Readonly<Reading>): number {
   const halfway = _getHalfway(companionToRoom);
   if (frame >= halfway) {
     return 1;
@@ -127,7 +127,10 @@ function _getSupportHand({
 }
 
 /** What each step's card says on a frame. */
-function _getSteps({ frame, schedule }: Reading): RehearsalScene["steps"] {
+function _getSteps({
+  frame,
+  schedule,
+}: Readonly<Reading>): RehearsalScene["steps"] {
   if (frame >= schedule.toRoom.to && frame >= SECOND_STEP_FRAME) {
     return ["done", "done"];
   }

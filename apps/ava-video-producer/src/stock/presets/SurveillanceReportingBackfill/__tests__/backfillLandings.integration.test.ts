@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getUnion,
   isInside,
@@ -29,15 +30,15 @@ const PACE_THEMES = TRAVEL_THEMES.filter((themeName) => {
   return !themeName.endsWith("-travel");
 });
 
-type Corner = Readonly<{ left: number; top: number }>;
+type Corner = { left: number; top: number };
 
-type Way = Readonly<{ from: Corner; to: Corner }>;
+type Way = { from: Corner; to: Corner };
 
-function _getWay({ from, to }: Way): number {
+function _getWay({ from, to }: Readonly<Way>): number {
   return Math.hypot(to.left - from.left, to.top - from.top);
 }
 
-function _isSamePlace(way: Way): boolean {
+function _isSamePlace(way: Readonly<Way>): boolean {
   return _getWay(way) < 1e-6;
 }
 
@@ -131,9 +132,7 @@ test("up to three reports fly all the way from the tray when it is clear", () =>
       const input = BACKFILL_INPUTS[name];
       const [starts] = _getRests({ input, themeName: "classic" });
       getLateIds(input).forEach((id, order) => {
-        const index = input.records.findIndex((record) => {
-          return record.id === id;
-        });
+        const index = input.records.findIndex(propEq("id", id));
         const pickUp = 62 + 13 * order;
         const [still, first] = [pickUp, pickUp + 1].map((frame) => {
           return getChipCorners({ markup: draw({ frame, input }), input })[
@@ -159,9 +158,7 @@ test("a report that cannot fly there appears beside the top of its column", () =
     const input = BACKFILL_INPUTS[name];
     const [starts, ends] = _getRests({ input, themeName: "classic" });
     getLateIds(input).forEach((id, order) => {
-      const index = input.records.findIndex((record) => {
-        return record.id === id;
-      });
+      const index = input.records.findIndex(propEq("id", id));
       const pickUp = 62 + 4 * order;
       const before = getChipCorners({
         markup: draw({ frame: pickUp - 0.25, input }),

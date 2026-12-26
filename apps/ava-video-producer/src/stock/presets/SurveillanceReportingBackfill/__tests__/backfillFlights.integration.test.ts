@@ -33,10 +33,11 @@ const TRAVEL_THEMES = [
   "slowest-everything",
 ];
 
-type Shot = Readonly<{ input: Input; themeName: string }>;
-
 /** Where the late chips rest: in the tray, and on their column. */
-function _getRests({ input, themeName }: Shot): Chip[][] {
+function _getRests({
+  input,
+  themeName,
+}: Readonly<{ input: Input; themeName: string }>): Chip[][] {
   return [0, 150].map((frame) => {
     return getChips({ markup: draw({ frame, input, themeName }), input });
   });

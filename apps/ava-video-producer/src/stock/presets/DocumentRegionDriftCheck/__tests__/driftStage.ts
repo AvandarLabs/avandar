@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   makeMarkedStage,
@@ -19,9 +20,7 @@ export const driftStage = makeMarkedStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 const { saved, current } = DEFAULT_INPUT;
@@ -96,7 +95,7 @@ export function getPaintThemes(name: keyof typeof DRIFT_INPUTS): string[] {
 export type SeenText = Box & { label: string; opacity: number };
 
 /** Every text of a frame. */
-export function getTexts(shot: Shot<Input>): SeenText[] {
+export function getTexts(shot: Readonly<Shot<Input>>): SeenText[] {
   return getDrawnStockPaintFromMarkup(driftStage.drawShot(shot)).texts.map(
     (drawn) => {
       const { left, top, right, bottom } = getLetterBoxFromDrawnText(drawn);
@@ -110,7 +109,7 @@ export function getTexts(shot: Shot<Input>): SeenText[] {
 export function getOpacity({
   text,
   ...shot
-}: Shot<Input> & Readonly<{ text: string }>): number {
+}: Readonly<Shot<Input> & Readonly<{ text: string }>>): number {
   return Math.max(
     0,
     ...getTexts(shot)
@@ -128,11 +127,13 @@ export function getPlace({
   part,
   side,
   ...shot
-}: Shot<Input> &
-  Readonly<{
-    part: "data-page-outline" | "data-saved-region";
-    side: "saved" | "current";
-  }>): Box {
+}: Readonly<
+  Shot<Input> &
+    Readonly<{
+      part: "data-page-outline" | "data-saved-region";
+      side: "saved" | "current";
+    }>
+>): Box {
   const { left, top, right, bottom } = driftStage.getMarkedInk({
     ...shot,
     name: part,

@@ -2,7 +2,7 @@ import { GRID, TICKS, type Axis } from "../registrationPlaces.constants";
 import type { Input } from "../CoordinateFrameRegistration.schema";
 
 /** How the second grid names the places of the first one, in one direction. */
-export type AxisTransform = Readonly<{ scale: number; offset: number }>;
+export type AxisTransform = { scale: number; offset: number };
 
 /** One line of the second grid, over the first one. */
 export type OverlayTick = {
@@ -92,7 +92,9 @@ export function getEdgeText({
  * The numbers that the edges of an axis rest with, the longest they ever
  * have. There are none where enough lines say where the grid lies.
  */
-export function getRestingEdgeTexts(transform: AxisTransform): string[] {
+export function getRestingEdgeTexts(
+  transform: Readonly<AxisTransform>,
+): string[] {
   const areNamed = hasNamedEdges(getOverlayTicks({ transform, progress: 1 }));
   return areNamed
     ? EDGES.map((edge) => {

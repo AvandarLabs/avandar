@@ -9,7 +9,7 @@ import { getRodFromMarker } from "./getRodFromMarker";
 import type { RodGrip, StagePoint } from "./coordinationPlan.types";
 import type { HeldRod } from "./getRodFromMarker";
 
-type Options = Readonly<{
+type Options = {
   /** The centers of all places, in authored order. */
   centers: readonly StagePoint[];
 
@@ -21,19 +21,17 @@ type Options = Readonly<{
 
   /** How the handler's rod holds it on that way. */
   grip: RodGrip;
-}>;
+};
 
 /** What one letter is placed beside. */
-type Surroundings = Readonly<
-  Omit<Options, "centers" | "grip"> & {
-    letter: StagePoint;
+type Surroundings = Omit<Options, "centers" | "grip"> & {
+  letter: StagePoint;
 
-    /** The rod on every step of the way. */
-    rods: readonly HeldRod[];
-    others: readonly StagePoint[];
-    taken: readonly StagePoint[];
-  }
->;
+  /** The rod on every step of the way. */
+  rods: readonly HeldRod[];
+  others: readonly StagePoint[];
+  taken: readonly StagePoint[];
+};
 
 /** The sides of a place a letter may stand on, the preferred ones first. */
 const LETTER_ANGLES = [
@@ -44,8 +42,8 @@ const LETTER_ANGLES = [
 const LETTER_DISTANCES = [28, 32, 37] as const;
 
 /** Every spot a letter may take around its place, the preferred ones first. */
-const LETTER_OFFSETS: readonly StagePoint[] = LETTER_DISTANCES.flatMap(
-  (distance) => {
+const LETTER_OFFSETS: ReadonlyArray<Readonly<StagePoint>> =
+  LETTER_DISTANCES.flatMap((distance) => {
     return LETTER_ANGLES.map((angle) => {
       const radians = (angle * Math.PI) / 180;
       return {
@@ -53,8 +51,7 @@ const LETTER_OFFSETS: readonly StagePoint[] = LETTER_DISTANCES.flatMap(
         y: Math.round(Math.sin(radians) * distance),
       };
     });
-  },
-);
+  });
 
 /** The radius of a letter's ring with its outline. */
 const RING_REACH = LETTER_RADIUS + 0.5;
@@ -130,8 +127,8 @@ function _getRoom({
   slots,
   carryPath,
   rods,
-}: Surroundings): number {
-  const getDistance = (point: StagePoint) => {
+}: Readonly<Surroundings>): number {
+  const getDistance = (point: Readonly<StagePoint>) => {
     return Math.hypot(point.x - letter.x, point.y - letter.y);
   };
   const passing = Math.min(
@@ -168,7 +165,7 @@ export function getMapLetterPoints({
   slots,
   carryPath,
   grip,
-}: Options): readonly StagePoint[] {
+}: Readonly<Options>): readonly StagePoint[] {
   const rods = carryPath.map((marker) => {
     return getRodFromMarker({ marker, grip });
   });

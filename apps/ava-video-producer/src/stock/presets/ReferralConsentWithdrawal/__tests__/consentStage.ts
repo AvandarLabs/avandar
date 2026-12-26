@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -11,11 +12,11 @@ import { DEFAULT_INPUT, fixtures } from "../ReferralConsentWithdrawal.fixtures";
 import { inputSchema, type Input } from "../ReferralConsentWithdrawal.schema";
 
 /** One frame of an input, Classic and the default input unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws the preset under every theme its tests use. */
 export const consentStage = makeCardStage<Input>({
@@ -47,9 +48,7 @@ const THREE_TEAMS: Input["permissions"] = [
 ];
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 /** Inputs by the story each one tells. */
@@ -109,7 +108,7 @@ export function drawConsent({
   input = DEFAULT_INPUT,
   frame,
   themeName = "classic",
-}: Shot): string {
+}: Readonly<Shot>): string {
   const key = JSON.stringify([frame, themeName, input]);
   const drawn =
     DRAWN.get(key) ?? consentStage.draw({ input, frame, themeName });
@@ -155,7 +154,7 @@ export function getMarkedInk({
   name,
   value,
   ...shot
-}: Shot & Readonly<{ name: string; value?: string }>): Ink[] {
+}: Readonly<Shot & Readonly<{ name: string; value?: string }>>): Ink[] {
   return _getInk(drawConsent(shot)).filter(({ data }) => {
     return value === undefined
       ? data[name] !== undefined
@@ -174,7 +173,7 @@ export function getMarkedBox(
 export function getWordsOnCard({
   contactId,
   ...shot
-}: Shot & Readonly<{ contactId: string }>): string[] {
+}: Readonly<Shot & Readonly<{ contactId: string }>>): string[] {
   const card = getMarkedBox({
     ...shot,
     name: "data-contact-card",

@@ -14,16 +14,16 @@ import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTravers
 import type { TraversalBox, TraversalLine } from "./traversalBoxes";
 
 /** The measured width and size of one line of node text. */
-export type MeasuredNodeText = Readonly<{ width: number; fontSize: number }>;
+export type MeasuredNodeText = { width: number; fontSize: number };
 
 /** One node's label and its optional detail, already measured. */
-export type MeasuredNodeLabel = Readonly<{
+export type MeasuredNodeLabel = {
   label: MeasuredNodeText;
   detail?: MeasuredNodeText;
-}>;
+};
 
 /** Where one node's text is painted, and the boxes it takes up. */
-export type NodeLabelPlacement = Readonly<{
+export type NodeLabelPlacement = {
   x: number;
   labelY: number;
   detailY: number;
@@ -31,9 +31,9 @@ export type NodeLabelPlacement = Readonly<{
   detailSize?: number;
   anchor: "start" | "middle" | "end";
   boxes: readonly TraversalBox[];
-}>;
+};
 
-type PlacementOptions = Readonly<{
+type PlacementOptions = {
   nodes: NodeTraversalInput["nodes"];
   /** The measured text of each node, by node index. */
   texts: readonly MeasuredNodeLabel[];
@@ -49,21 +49,21 @@ type PlacementOptions = Readonly<{
   heads: readonly TraversalLine[];
   /** Fixed text a moved label may not cover, such as the header. */
   reserved: readonly TraversalBox[];
-}>;
+};
 
-type Direction = Readonly<{
+type Direction = {
   x: -1 | 0 | 1;
   y: -1 | 0 | 1;
   /** Sideways shift, in text widths, of text above or below its node. */
   slide?: number;
-}>;
+};
 
 /** Text height above and below its baseline, per unit of font size. */
 const TEXT_ASCENT = 1;
 const TEXT_DESCENT = 0.3;
 
 /** Places beside a node to try, in order, once below it is taken. */
-const DIRECTIONS: readonly Direction[] = [
+const DIRECTIONS: ReadonlyArray<Readonly<Direction>> = [
   { x: 0, y: 1 },
   { x: 0, y: -1 },
   { x: 1, y: 0 },
@@ -234,20 +234,18 @@ function _isFree({
   });
 }
 
-type FindPlacementOptions = Readonly<{
-  options: PlacementOptions;
-  index: number;
-  taken: readonly TraversalBox[];
-  clearance: number;
-}>;
-
 /** The first free place around a node, or undefined when there is none. */
 function _findFreePlacement({
   options,
   index,
   taken,
   clearance,
-}: FindPlacementOptions): NodeLabelPlacement | undefined {
+}: Readonly<{
+  options: PlacementOptions;
+  index: number;
+  taken: readonly TraversalBox[];
+  clearance: number;
+}>): NodeLabelPlacement | undefined {
   const { shafts, heads, trim } = options;
   const headLength = Math.max(
     0,
@@ -304,7 +302,7 @@ function _getMovedPlacement({
  * stays below its node, over whatever runs there.
  */
 export function getLabelPlacementsFromNodes(
-  options: PlacementOptions,
+  options: Readonly<PlacementOptions>,
 ): NodeLabelPlacement[] {
   const below = options.nodes.map((_, index) => {
     return _getPlacementBelow({ options, index });

@@ -9,7 +9,7 @@ import {
 import { getOpaqueColor } from "./getOpaqueColor";
 
 /** The colors that belong to one place, wherever it is named. */
-type PlaceLook = Readonly<{
+type PlaceLook = {
   /** Its outline, its connector and the ring around its letter. */
   line: string;
 
@@ -18,10 +18,10 @@ type PlaceLook = Readonly<{
 
   /** Its letter. */
   letter: string;
-}>;
+};
 
 /** Every color and line weight of the table, each clear of its ground. */
-export type CoordinationLook = Readonly<{
+export type CoordinationLook = {
   /** The table and every face on it. Nothing shows through. */
   surface: string;
 
@@ -51,7 +51,7 @@ export type CoordinationLook = Readonly<{
     rod: number;
     lit: number;
   }>;
-}>;
+};
 
 /** What stands out enough, as WCAG 2 contrast ratios. */
 const LEAST_CONTRAST = { edge: 1.6, shape: 3, text: 4.5 } as const;
@@ -74,7 +74,7 @@ type GetClear = (
   }>,
 ) => string;
 
-type PlaceLookOptions = Readonly<{
+type PlaceLookOptions = {
   /** The color the theme has for the place. */
   own: string;
   surface: string;
@@ -83,7 +83,7 @@ type PlaceLookOptions = Readonly<{
   /** The most contrast a marker has while another one is in the air. */
   most: number;
   getClear: GetClear;
-}>;
+};
 
 /** Picks the colors that belong to one place. */
 function _getPlaceLook({
@@ -92,7 +92,7 @@ function _getPlaceLook({
   stage,
   most,
   getClear,
-}: PlaceLookOptions): PlaceLook {
+}: Readonly<PlaceLookOptions>): PlaceLook {
   const { shape, text } = LEAST_CONTRAST;
   return {
     line: getClear({ own, least: shape, grounds: [surface, stage] }),

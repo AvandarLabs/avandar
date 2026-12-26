@@ -34,15 +34,15 @@ function _makeRandom(seed: number): () => number {
   };
 }
 
-type RandomOptions = Readonly<{
+type RandomOptions = {
   random: () => number;
 
   /** Whether places stand as close together as the schema lets them. */
   isTight: boolean;
-}>;
+};
 
 /** Places 0.2 or more apart, often as close together as they may be. */
-function _makePlaces({ random, isTight }: RandomOptions): Point[] {
+function _makePlaces({ random, isTight }: Readonly<RandomOptions>): Point[] {
   const count = 2 + Math.floor(random() * 3);
   return Array.from({ length: 300 }).reduce<Point[]>((places) => {
     const near = places[Math.floor(random() * places.length)];
@@ -67,7 +67,7 @@ function _makePlaces({ random, isTight }: RandomOptions): Point[] {
 }
 
 /** One random input that the schema accepts. */
-function _makeInput({ random, isTight }: RandomOptions): PlanInput {
+function _makeInput({ random, isTight }: Readonly<RandomOptions>): PlanInput {
   const places = _makePlaces({ random, isTight }).map((place, index) => {
     return { ...place, id: String(index), label: "", requestLabel: "" };
   });
@@ -103,15 +103,15 @@ function _getStanding(input: PlanInput): Point[] {
   });
 }
 
-type PlanCheck = Readonly<{
+type PlanCheck = {
   input: PlanInput;
 
   /** Names the plan in a failure. */
   at: string;
-}>;
+};
 
 /** Checks that every place letter can be read and told from the others. */
-function _assertLetters({ input, at }: PlanCheck): void {
+function _assertLetters({ input, at }: Readonly<PlanCheck>): void {
   const { index, team } = getMove(input as Input);
   const { letterPoints } = getCoordinationPlan(input);
   const markers = [
@@ -145,7 +145,7 @@ function _assertLetters({ input, at }: PlanCheck): void {
 }
 
 /** Checks one planned way, from the marker's slot to the reserved one. */
-function _assertWay({ input, at }: PlanCheck): void {
+function _assertWay({ input, at }: Readonly<PlanCheck>): void {
   const { index, team } = getMove(input as Input);
   const { carryPath } = getCoordinationPlan(input);
   const [from, to] = [team.initialPlaceId, team.agreedPlaceId].map(
@@ -174,7 +174,7 @@ function _assertWay({ input, at }: PlanCheck): void {
 }
 
 /** Checks everything that is planned before a frame is drawn. */
-function _assertPlan(check: PlanCheck): void {
+function _assertPlan(check: Readonly<PlanCheck>): void {
   _assertWay(check);
   _assertLetters(check);
 }

@@ -17,14 +17,6 @@ export type FundingLabelType = {
   letterSpacing: number;
 };
 
-type Options = Readonly<{
-  size: FundingLabelSize;
-  /** The labels that belong together, or how their rooms follow the type. */
-  rooms:
-    | readonly FundingLabelRoom[]
-    | ((type: FundingLabelType) => readonly FundingLabelRoom[]);
-}>;
-
 /** What is left of the theme's letter spacing, from most of it to none. */
 const TIGHTER = [0.8, 0.6, 0.4, 0.2, 0];
 
@@ -64,7 +56,13 @@ function _getRoles(role: Readonly<ResolvedTypeStyle>): ResolvedTypeStyle[] {
 export function useFundingLabelSlots({
   size: { step, usual },
   rooms,
-}: Options): WrappedTextSlot[] {
+}: Readonly<{
+  size: FundingLabelSize;
+  /** The labels that belong together, or how their rooms follow the type. */
+  rooms:
+    | readonly FundingLabelRoom[]
+    | ((type: FundingLabelType) => readonly FundingLabelRoom[]);
+}>): WrappedTextSlot[] {
   const { data } = GraphicThemeHooks.useGraphicTokens().text.graphic;
   const themeSize = GraphicThemeHooks.useGraphicFontSize(step);
   const item = useTextFitCollector()?.item ?? "stock-graphic";

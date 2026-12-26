@@ -23,11 +23,9 @@ function _createMetricRolesFromText(
 /** The smallest number a metric card shows, in pixels. */
 const MIN_NUMBER_SIZE = 48;
 
-type MetricCopy = Readonly<
-  Pick<
-    MetricSceneProps,
-    "label" | "value" | "from" | "unit" | "precision" | "detail" | "settled"
-  >
+type MetricCopy = Pick<
+  MetricSceneProps,
+  "label" | "value" | "from" | "unit" | "precision" | "detail" | "settled"
 >;
 
 /**

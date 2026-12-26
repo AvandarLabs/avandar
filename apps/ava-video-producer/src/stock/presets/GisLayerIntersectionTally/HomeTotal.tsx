@@ -9,7 +9,7 @@ type Props = {
   copy: Input["copy"];
   field: "selected" | "total";
   measure: Input["measure"];
-  count: number;
+  numHomes: number;
   x: number;
 };
 
@@ -22,11 +22,11 @@ export function HomeTotal({
   copy,
   field,
   measure,
-  count,
+  numHomes,
   x,
 }: Readonly<Props>): ReactNode {
   const words = { ...WORDS, text: copy[field] };
-  const figure = { ...FIGURE, text: String(count) };
+  const figure = { ...FIGURE, text: String(numHomes) };
   const unit = { ...UNIT, text: copy[measure] };
   const type = useRoomyType({ step: "3xs", rooms: [words] });
   const unitType = useRoomyType({ step: "xs", rooms: [unit] });

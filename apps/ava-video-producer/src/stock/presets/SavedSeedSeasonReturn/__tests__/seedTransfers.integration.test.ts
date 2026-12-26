@@ -14,7 +14,7 @@ import {
   LARGEST_THEMES,
 } from "./seedWays";
 
-function _getLid(shot: Shot): Box {
+function _getLid(shot: Readonly<Shot>): Box {
   return getMarkedBox({ markup: drawSeed(shot), name: "data-jar-lid" })!;
 }
 

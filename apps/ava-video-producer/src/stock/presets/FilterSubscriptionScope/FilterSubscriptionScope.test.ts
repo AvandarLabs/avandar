@@ -94,8 +94,6 @@ function _assertOnlySubscribedViewsChangeTheirDataCount(): void {
     });
   });
 }
-
-type Shot = Readonly<{ frame: number; input?: Input }>;
 const render = ({
   frame,
   input = DEFAULT_INPUT,
@@ -153,7 +151,10 @@ test("only subscribed views change their row counts and sums", () => {
   _assertOnlySubscribedViewsChangeTheirDataCount();
 });
 test("only nonmatching rows of subscribed views are marked, from f86", () => {
-  const getExcluded = ({ input = DEFAULT_INPUT, frame }: Shot): string[] => {
+  const getExcluded = ({
+    input = DEFAULT_INPUT,
+    frame,
+  }: Readonly<{ frame: number; input?: Input }>): string[] => {
     return ["excluded-row", "excluded-mark"].flatMap((name) => {
       return _marks({ markup: render({ frame, input }), name }).map((mark) => {
         return _attribute({ markup: mark, name: `data-${name}` });

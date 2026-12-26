@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   field: "definite" | "unresolved" | "total";
-  count: number;
+  numRecords: number;
   rooms: ReturnType<typeof getCountRooms>;
   x: number;
   types: Record<"count" | "word", RoomyType>;
@@ -14,13 +14,13 @@ type Props = {
 /** A count of records with the words that say which ones it counts. */
 export function RecordCount({
   field,
-  count,
+  numRecords,
   rooms,
   x,
   types,
 }: Readonly<Props>): ReactNode {
   return (
-    <g data-count={count}>
+    <g data-count={numRecords}>
       <RoomyLabel
         {...rooms.count}
         x={x}

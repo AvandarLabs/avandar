@@ -12,29 +12,35 @@ import { getMarkupWithoutClips, LAYER_INPUTS, layerStage } from "./layerStage";
 import type { Input } from "../GisLayerIntersectionTally.schema";
 
 const { draw, getTheme, makeElement, timingThemes } = layerStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
-function _draw({ input = LAYER_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = LAYER_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
-function _getAllInk(shot: Shot): Ink[] {
+function _getAllInk(shot: Readonly<Shot>): Ink[] {
   return getPaintedInkFromMarkup(getMarkupWithoutClips(_draw(shot)));
 }
 
-function _getInk({ name, ...shot }: Shot & { name: string }): Ink[] {
+function _getInk({ name, ...shot }: Readonly<Shot & { name: string }>): Ink[] {
   return _getAllInk(shot).filter(({ data, opacity }) => {
     return data[name] !== undefined && opacity > 0;
   });
 }
 
-function _listValues({ name, ...shot }: Shot & { name: string }): string[] {
+function _listValues({
+  name,
+  ...shot
+}: Readonly<Shot & { name: string }>): string[] {
   return [
     ...new Set(
       _getInk({ name, ...shot }).map(({ data }) => {

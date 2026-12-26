@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getWordContrastsFromMarkup,
@@ -56,7 +57,7 @@ const ANY_SCRIPT_THEMES = paintThemes.filter((themeName) => {
 });
 
 /** Every chip with a number that is on its way or waits to be added. */
-function _getChips(shot: SpineShot): Box[] {
+function _getChips(shot: Readonly<SpineShot>): Box[] {
   return ["data-spine-contribution", "data-spine-sum"].flatMap((name) => {
     const ink = getSpineInk({ ...shot, name });
     const ids = new Set(
@@ -124,9 +125,7 @@ test("the word for nothing recorded is as large as the sums and no louder than i
     const { texts } = getDrawnStockPaintFromMarkup(markup);
     const contrasts = getWordContrastsFromMarkup({ markup, ground });
     const get = (label: string) => {
-      const text = texts.filter((candidate) => {
-        return candidate.label === label;
-      });
+      const text = texts.filter(propEq("label", label));
       const words = contrasts.filter((candidate) => {
         return candidate.label === label && candidate.left > 600;
       });
@@ -184,9 +183,7 @@ test("labels follow the theme's type scale as far as they have room", () => {
       drawSpine({ frame: 150, themeName }),
     );
     return ["Site A", "No observation", "Recorded items"].map((label) => {
-      return texts.find((text) => {
-        return text.label === label;
-      })?.fontSize;
+      return texts.find(propEq("label", label))?.fontSize;
     });
   };
   assert.deepEqual(getSizes("classic"), [14, 18, 16]);

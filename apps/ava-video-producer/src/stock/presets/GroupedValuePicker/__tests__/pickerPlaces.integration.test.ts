@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getPaintedInkFromMarkup,
@@ -16,7 +17,7 @@ import { PICKER_INPUTS, pickerStage } from "./pickerStage";
 import type { Input } from "../GroupedValuePicker.schema";
 
 const { draw, paintThemes, timingThemes } = pickerStage;
-type Shot = Readonly<{ input: Input; frame: number; themeName: string }>;
+type Shot = { input: Input; frame: number; themeName: string };
 
 /** The painted box of each copy, by its record's ID. */
 function _getCopies({ markup, input }: { markup: string; input: Input }) {
@@ -32,7 +33,7 @@ function _getCopies({ markup, input }: { markup: string; input: Input }) {
 }
 
 /** Every line of text against every other one, every mark and the stage. */
-function _assertWordsClear(shot: Shot): void {
+function _assertWordsClear(shot: Readonly<Shot>): void {
   const clashes = listWordClashes({
     markup: draw(shot),
     isMark: ({ data }) => {
@@ -99,7 +100,7 @@ test("groups, their frames and words stay in their bays under heavy lines", () =
 });
 
 test("a moving copy never covers a word but the one it was lifted from", () => {
-  const check = ({ input, frame, themeName }: Shot) => {
+  const check = ({ input, frame, themeName }: Readonly<Shot>) => {
     const markup = draw({ frame, input, themeName });
     const words = getWordsFromMarkup(markup);
     const copies = _getCopies({ markup, input });
@@ -186,9 +187,7 @@ test("labels follow the theme's type scale as far as they have room", () => {
       draw({ frame: 150, input: PICKER_INPUTS.default, themeName }),
     );
     const getSize = (label: string) => {
-      return texts.find((text) => {
-        return text.label === label;
-      })?.fontSize;
+      return texts.find(propEq("label", label))?.fontSize;
     };
     return ["Fictional Site A", "Missing", "2 observations", "Unit:"].map(
       getSize,

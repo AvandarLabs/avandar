@@ -12,7 +12,7 @@ const SIGN = { right: 9, y: 20 };
 
 /** How many points a box holds, once one has landed or all have. */
 export function BoxCount({
-  box: { cell, count, place },
+  box: { cell, numArrived, place },
   ink,
   numPoints,
 }: Readonly<Props>): ReactNode {
@@ -28,12 +28,12 @@ export function BoxCount({
     step: "2xl",
     rooms: [{ ...figure, text: String(numPoints) }],
   });
-  return count === undefined ? (
+  return numArrived === undefined ? (
     <WaitingSign name={cell} x={right - SIGN.right} y={place.y + SIGN.y} />
   ) : (
     <LabelInRoom
       {...{ ...figure, fontSize, y: figure.y + drop }}
-      text={String(count)}
+      text={String(numArrived)}
       x={right}
       anchor="end"
       color={ink}

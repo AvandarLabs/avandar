@@ -4,18 +4,18 @@ import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRoom
 import type { Input } from "./ClassroomAccessRearrangement.schema";
 
 /** The room of some words, from their first baseline down. */
-type WordRoom = Readonly<{
+type WordRoom = {
   x: number;
   y: number;
   width: number;
   maxLines: number;
   bottom: number;
-}>;
+};
 
 type Word = "title" | "phase" | "adaptation" | "caption" | "name" | "number";
 
 /** The rooms of the words. Those of the number are beside a learner's head. */
-export const WORDS: Readonly<Record<Word, WordRoom>> = {
+export const WORDS: Readonly<Record<Word, Readonly<WordRoom>>> = {
   title: { x: 48, y: 38, width: 864, maxLines: 1, bottom: 58 },
   phase: { x: 48, y: 78, width: 864, maxLines: 1, bottom: 96 },
   adaptation: { x: 48, y: 525, width: 276, maxLines: 3, bottom: 575 },

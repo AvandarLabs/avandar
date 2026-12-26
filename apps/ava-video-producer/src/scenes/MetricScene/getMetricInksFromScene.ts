@@ -8,13 +8,13 @@ import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
 type SceneColors = ResolvedVideoSemantic["color"]["scene"];
 
 /** The color of each text on a metric card. */
-export type MetricInks = Readonly<{
+export type MetricInks = {
   figure: string;
   label: string;
   unit: string;
   /** Undefined for the color the scene's own text has. */
   detail: string | undefined;
-}>;
+};
 
 /** The card as painted, with the field that shows through a clear one. */
 function _getPaintedCard({ card, ground }: Readonly<SceneColors>): string {

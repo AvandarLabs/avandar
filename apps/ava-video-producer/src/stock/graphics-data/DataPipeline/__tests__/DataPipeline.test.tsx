@@ -22,7 +22,7 @@ function _getCard(
   return drawing.ink(drawing.all(`[data-pipeline-stage="${stage}"] rect`)[0])!;
 }
 
-function _getDot(drawing: StockDrawing): InkBox {
+function _getDot(drawing: Readonly<StockDrawing>): InkBox {
   const dot = drawing.all("[data-pipeline-marker] circle").at(-1)!;
   assert.equal(drawing.opacity(dot), 1);
   return drawing.ink(dot)!;

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import {
   getOutlinesFromElement,
@@ -8,10 +9,10 @@ import {
 } from "./paintOutlines";
 
 type PaintColor = readonly [red: number, green: number, blue: number];
-type Paint = Readonly<{ color: PaintColor; alpha: number }>;
+type Paint = { color: PaintColor; alpha: number };
 
 /** One drawn shape of a frame, with everything that decides where it shows. */
-export type PaintLayer = Readonly<{
+export type PaintLayer = {
   /** Every `data-` hook on the shape and the groups around it. */
   hooks: string;
   outlines: readonly PaintOutline[];
@@ -26,7 +27,7 @@ export type PaintLayer = Readonly<{
     right: number;
     bottom: number;
   }>;
-}>;
+};
 
 const SHAPES = "circle, rect, path";
 /** Two paints further apart than this, summed over the channels, differ. */
@@ -97,9 +98,7 @@ function _getBounds({
   outlines,
   strokeWidth,
 }: Pick<PaintLayer, "outlines" | "strokeWidth">): PaintLayer["bounds"] {
-  const points = outlines.flatMap((outline) => {
-    return outline.points;
-  });
+  const points = outlines.flatMap(prop("points"));
   const xs = points.map(({ x }) => {
     return x;
   });
@@ -203,7 +202,7 @@ export function getColorDistance({
 }
 
 /** Points inside one shape's own ink, evenly spread over it. */
-function _getInkPoints(layer: PaintLayer): PaintPoint[] {
+function _getInkPoints(layer: Readonly<PaintLayer>): PaintPoint[] {
   const { left, top, right, bottom } = layer.bounds;
   const area = (right - left) * (bottom - top);
   const step = Math.max(0.5, Math.sqrt(area / MOST_POINTS));

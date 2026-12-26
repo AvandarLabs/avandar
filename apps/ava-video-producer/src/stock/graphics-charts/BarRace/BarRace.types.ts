@@ -13,13 +13,13 @@ export type BarRaceMotion = ReturnType<
   typeof GraphicThemeHooks.useGraphicMotion
 >;
 /** The colors one bar is painted in. */
-export type BarColors = Readonly<{
+export type BarColors = {
   /** Its body, as the author chose it. */
   body: string;
   /** Its marks, lines and outline, which have to show on the ground. */
   mark: string;
   /** Its value, which has to be read on the ground. */
   value: string;
-}>;
+};
 /** How far the bars have grown, and how far the race has come, from 0 to 1. */
-export type RaceProgress = Readonly<{ t: number; enter: number }>;
+export type RaceProgress = { t: number; enter: number };

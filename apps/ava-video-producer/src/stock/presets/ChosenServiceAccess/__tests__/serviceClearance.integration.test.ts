@@ -26,7 +26,7 @@ const USUAL_ROOM = 1.5;
 /** Around the same person in the heaviest lines a theme may name. */
 const LEAST_ROOM = 0.25;
 
-type Drawing = Readonly<{ input: Input; frame: number; themeName?: string }>;
+type Drawing = { input: Input; frame: number; themeName?: string };
 
 function _isGround({
   shape,
@@ -44,7 +44,7 @@ function _isGround({
   );
 }
 
-function _getPeopleAndObstacles(drawing: Drawing): {
+function _getPeopleAndObstacles(drawing: Readonly<Drawing>): {
   participant: ServiceInk[];
   obstacles: ServiceInk[];
 } {
@@ -65,7 +65,7 @@ function _getPeopleAndObstacles(drawing: Drawing): {
 function _getStrikes({
   leastRoom,
   ...drawing
-}: Drawing & { leastRoom: number }): string[] {
+}: Readonly<Drawing & { leastRoom: number }>): string[] {
   const { participant, obstacles } = _getPeopleAndObstacles(drawing);
   assert.ok(participant.length > 0);
   const room = ServiceInkGeometry.getBounds(participant);

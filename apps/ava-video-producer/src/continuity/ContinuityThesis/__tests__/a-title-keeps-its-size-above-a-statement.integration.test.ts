@@ -20,7 +20,7 @@ const { COPIES, PLACE_THEMES, readFinished, THEMES } =
   await import("./thesisCases.fixtures");
 
 PLACE_THEMES.forEach(({ name, patches }) => {
-  const readSizes = (copy: Copy) => {
+  const readSizes = (copy: Readonly<Copy>) => {
     const scene = makeThesisScene({ ...copy, patches });
     return [190, 400].map((frame) => {
       const [statement] = readStatements(drawThesisMarkup({ scene, frame }));
@@ -69,7 +69,7 @@ THEMES.forEach(({ name, themeId, patches }) => {
   ...BUILT_IN_THEME_IDS.map((themeId) => {
     return { name: themeId, themeId, patches: [] };
   }),
-].forEach(({ name, ...theme }: Theme) => {
+].forEach(({ name, ...theme }: Readonly<Theme>) => {
   test(`a subtitle is told apart from the statement under ${name}`, () => {
     COPIES.forEach((copy) => {
       const scene = makeThesisScene({ ...copy, ...theme });

@@ -14,13 +14,13 @@ import {
   type Rect,
 } from "./focusHandoff.fixtures";
 
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 type Shown = Rect & Readonly<{ opacity: number }>;
 /** A card with a picture, and the words its crop shows. */
 type ShownPicture = Shown &
   Readonly<{ element: Element; words: readonly string[] }>;
 /** The line from the control, as it is painted. */
-export type ShownLine = Readonly<{
+export type ShownLine = {
   /** Its points from the control on. The last one is its tip. */
   points: readonly Point[];
   tip: Point;
@@ -30,9 +30,9 @@ export type ShownLine = Readonly<{
   dash: string;
   /** The corners of its arrowhead. */
   head: readonly Point[];
-}>;
+};
 /** What one film frame of the study shows beside the interface. */
-export type SignalFrame = Readonly<{
+export type SignalFrame = {
   frame: number;
   drawn: HandoffFrame;
   rows?: ShownPicture;
@@ -40,7 +40,7 @@ export type SignalFrame = Readonly<{
   port?: Rect;
   line?: ShownLine;
   tile?: Shown & Readonly<{ element: Element; text: string }>;
-}>;
+};
 
 /** Where the study's parts stand on the stage. */
 export const PLACES = {
@@ -48,13 +48,13 @@ export const PLACES = {
   sum: { x: 477, y: 542, width: 688, height: 234 },
   port: { x: 465, y: 660, width: 24, height: 24 },
   tile: { x: 1189, y: 624, width: 382, height: 96 },
-} as const satisfies Record<string, Rect>;
+} as const satisfies Record<string, Readonly<Rect>>;
 /** The control that takes Sum with its question above, from drawn frames. */
-export const RULE: Rect = CONTROLS.rule;
+export const RULE: Readonly<Rect> = CONTROLS.rule;
 /** The rule's open menu, from drawn frames. */
-export const MENU: Rect = { x: 502, y: 349, width: 822, height: 230 };
+export const MENU: Readonly<Rect> = { x: 502, y: 349, width: 822, height: 230 };
 /** Everything of the interface and the film a part may not touch. */
-export const OBSTACLES: Readonly<Record<string, Rect>> = {
+export const OBSTACLES: Readonly<Record<string, Readonly<Rect>>> = {
   ...CONTROLS,
   titleBadge: { x: 1331, y: 784, width: 237, height: 40 },
 };
@@ -189,7 +189,10 @@ export function drawSignal({
 }
 
 /** How far a point is from a rectangle, 0 inside it. */
-export function getDistance(point: Point, rect: Rect): number {
+export function getDistance(
+  point: Readonly<Point>,
+  rect: Readonly<Rect>,
+): number {
   return Math.hypot(
     Math.max(rect.x - point.x, 0, point.x - rect.x - rect.width),
     Math.max(rect.y - point.y, 0, point.y - rect.y - rect.height),
@@ -198,7 +201,7 @@ export function getDistance(point: Point, rect: Rect): number {
 
 /** How far a point is from the nearest piece of a line. */
 export function getDistanceToLine(
-  point: Point,
+  point: Readonly<Point>,
   line: readonly Point[],
 ): number {
   return Math.min(
@@ -226,7 +229,7 @@ export function listLineBoxes({
   points,
   head,
   strokeWidth,
-}: ShownLine): Rect[] {
+}: Readonly<ShownLine>): Rect[] {
   const reach = strokeWidth / 2;
   const pieces = points.slice(1).map((point, index) => {
     return [points[index], point];

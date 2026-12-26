@@ -6,12 +6,12 @@ import { getAncestors } from "../../TiltedWindowScene/__tests__/windowFilm.fixtu
 import type { Point } from "../../layout/SceneGeometry";
 
 /** A box of paint on the canvas. */
-export type Ink = Readonly<{
+export type Ink = {
   left: number;
   top: number;
   right: number;
   bottom: number;
-}>;
+};
 
 /** A number written in an attribute, or 0 when it is left out. */
 export function getNumber(
@@ -170,6 +170,6 @@ export function getInk(element: Element): Ink | undefined {
 }
 
 /** The middle of a box. */
-export function getMiddle({ left, top, right, bottom }: Ink): Point {
+export function getMiddle({ left, top, right, bottom }: Readonly<Ink>): Point {
   return { x: (left + right) / 2, y: (top + bottom) / 2 };
 }

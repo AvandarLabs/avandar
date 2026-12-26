@@ -9,7 +9,7 @@ import { useMergeHub } from "./useMergeHub";
 import { useMergeLines } from "./useMergeLines";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ frame: number; accent: string }>;
+type Props = { frame: number; accent: string };
 
 /** The hub confirmation's envelope: up and back down inside its window. */
 function _getConfirmOpacity(frame: number): number {
@@ -22,7 +22,10 @@ function _getConfirmOpacity(frame: number): number {
 }
 
 /** The one restrained ring the hub confirms with, for every source count. */
-export function MergeConfirmRing({ frame, accent }: Props): ReactNode {
+export function MergeConfirmRing({
+  frame,
+  accent,
+}: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const { confirm } = useMergeLines();
   const { ringRadius } = useMergeHub();

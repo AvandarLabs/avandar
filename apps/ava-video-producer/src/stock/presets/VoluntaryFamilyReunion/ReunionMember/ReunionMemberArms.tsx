@@ -5,13 +5,16 @@ import { REUNION_PLACES } from "../reunionPlaces.constants";
 import type { ReunionPose } from "../useReunionPose";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ pose: ReunionPose; accent: string }>;
+type Props = { pose: ReunionPose; accent: string };
 
 const SHOULDER = REUNION_PLACES.person - 36;
 const HAND_RADIUS = 3;
 
 /** Both arms, each with its own hand. The right one goes to the check. */
-export function ReunionMemberArms({ pose, accent }: Props): ReactNode {
+export function ReunionMemberArms({
+  pose,
+  accent,
+}: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useCappedStroke("emphasis");
   const { x, isAccepting, rightArm, leftArm } = pose;

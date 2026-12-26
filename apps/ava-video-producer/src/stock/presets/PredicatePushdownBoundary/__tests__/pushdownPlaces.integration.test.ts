@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getWordContrastsFromMarkup,
   listFaintWords,
@@ -61,9 +62,7 @@ function _getWord({
   markup,
   label,
 }: Readonly<{ markup: string; label: string }>): Word {
-  const word = getWordsFromMarkup(markup).find((other) => {
-    return other.label === label;
-  });
+  const word = getWordsFromMarkup(markup).find(propEq("label", label));
   assert.ok(word, label);
   return word;
 }
@@ -149,9 +148,7 @@ test("values are at least as large as the counts", () => {
     const markup = draw({ frame: 150, input, themeName });
     const texts = getWordContrastsFromMarkup({ markup, ground: "#000000" });
     const getSize = (label: string): number => {
-      const text = texts.find((other) => {
-        return other.label === label;
-      });
+      const text = texts.find(propEq("label", label));
       assert.ok(text, label);
       return text.fontSize;
     };

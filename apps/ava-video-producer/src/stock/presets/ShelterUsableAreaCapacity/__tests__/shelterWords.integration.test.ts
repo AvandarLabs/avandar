@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
@@ -128,9 +129,7 @@ test("on f165 all words stand closer to their own figure than to any other", () 
       const texts = getTexts(draw({ frame: 165, input, themeName }));
       _getRows(input).forEach(({ field, words, figure }) => {
         const where = `${name} ${themeName} ${field}`;
-        const own = texts.find((text) => {
-          return text.label === words;
-        })!;
+        const own = texts.find(propEq("label", words))!;
         const [nearest, runnerUp] = texts
           .filter((text) => {
             return /^[\d.]+$/.test(text.label);
@@ -153,9 +152,7 @@ test("the registered people stand right under the places, in one column", () => 
   BUILT_IN_THEMES.forEach((themeName) => {
     const texts = getTexts(draw({ frame: 123, themeName }));
     const [places, people] = ["6", "8"].map((figure) => {
-      return texts.find((text) => {
-        return text.label === figure;
-      })!;
+      return texts.find(propEq("label", figure))!;
     });
     assert.ok(Math.abs(places.right - people.right) < 1.5, themeName);
     assert.equal(places.fontSize, people.fontSize);

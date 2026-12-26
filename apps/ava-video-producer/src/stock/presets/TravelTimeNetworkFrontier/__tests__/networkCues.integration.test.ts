@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -14,36 +15,40 @@ import {
 import type { Input } from "../TravelTimeNetworkFrontier.schema";
 
 const { draw, makeElement, timingThemes } = networkStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 type Tag = Record<string, string>;
 
-function _draw({ input = NETWORK_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = NETWORK_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
 /** The attributes of every element that carries a `data-*` name. */
-function _listTags({ name, ...shot }: Shot & { name: string }): Tag[] {
+function _listTags({
+  name,
+  ...shot
+}: Readonly<Shot & { name: string }>): Tag[] {
   return [..._draw(shot).matchAll(/<\w[^>]*>/g)].flatMap(([tag]) => {
     const attributes = SvgFrames.getSvgAttributes(tag);
     return attributes[name] === undefined ? [] : [attributes];
   });
 }
 
-function _listLabels(shot: Shot): string[] {
+function _listLabels(shot: Readonly<Shot>): string[] {
   return listWordOpacities(_draw(shot)).map(({ label }) => {
     return label.replaceAll("&gt;", ">");
   });
 }
 
 /** The colored stretches of every road, as shares of its length. */
-function _listStretches(shot: Shot): string[][] {
+function _listStretches(shot: Readonly<Shot>): string[][] {
   const { nodes, roads } = shot.input ?? NETWORK_INPUTS.default;
   const markup = _draw(shot);
   return roads.map(({ id, fromId, toId }) => {
     const [from, to] = [fromId, toId].map((nodeId) => {
-      const { x, y } = nodes.find((node) => {
-        return node.id === nodeId;
-      })!;
+      const { x, y } = nodes.find(propEq("id", nodeId))!;
       return { x: 48 + x * 4, y: 150 + y * 3.4 };
     });
     const [across, down] = [to.x - from.x, to.y - from.y];

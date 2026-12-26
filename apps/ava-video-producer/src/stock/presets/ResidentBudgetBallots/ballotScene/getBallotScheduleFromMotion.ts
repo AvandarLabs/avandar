@@ -143,9 +143,7 @@ function _getMarkWave({
   });
 }
 
-type Windows = Readonly<
-  Record<Exclude<keyof typeof WINDOWS, "mark">, BallotSpan>
->;
+type Windows = Record<Exclude<keyof typeof WINDOWS, "mark">, BallotSpan>;
 
 /** The windows, drawn together when a long loop fade needs the time. */
 function _getWindowsBeforeLoopFade(loopFade: number): Windows {

@@ -4,7 +4,7 @@ import type { GlobePlace } from "./getGlobePlaces";
 /** The center of a chip, seen from the center of its mark. */
 export type ChipSide = { x: number; y: number };
 
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 
 /** A square around a point, `reach` to each side. */
 type Square = Point & Readonly<{ reach: number }>;
@@ -122,13 +122,13 @@ function _isClear({
  */
 type Span = readonly [readonly GlobePlace[], readonly GlobePlace[]];
 
-type CaseOptions = Readonly<{
+type CaseOptions = {
   spans: readonly Span[];
   /** The case that is being placed. */
   index: number;
   /** The sides of the cases before it, in every span. */
   placed: ReadonlyArray<ReadonlyArray<ChipSide | undefined>>;
-}>;
+};
 
 /** Whether a case faces the viewer at some time between two views. */
 function _isInView({
@@ -150,7 +150,9 @@ function _isFree({
   placed,
   view,
   side,
-}: CaseOptions & Readonly<{ view: number; side: ChipSide }>): boolean {
+}: Readonly<
+  CaseOptions & Readonly<{ view: number; side: ChipSide }>
+>): boolean {
   const span = spans[view];
   return (
     _isInView({ span, index }) &&
@@ -174,7 +176,7 @@ function _isFree({
 
 /** The side that stays free the longest from one view on, if any is free. */
 function _getBestSide(
-  options: CaseOptions & Readonly<{ view: number }>,
+  options: Readonly<CaseOptions & Readonly<{ view: number }>>,
 ): ChipSide | undefined {
   const { spans, view } = options;
   const free = SIDES.map((side) => {
@@ -188,7 +190,9 @@ function _getBestSide(
 }
 
 /** One case's side in every span, given the chips placed before it. */
-function _getSidesOfCase(options: CaseOptions): Array<ChipSide | undefined> {
+function _getSidesOfCase(
+  options: Readonly<CaseOptions>,
+): Array<ChipSide | undefined> {
   return options.spans.reduce<Array<ChipSide | undefined>>(
     (sides, _span, view) => {
       const current = view > 0 ? sides[view - 1] : undefined;

@@ -2,7 +2,7 @@ import { RECIPROCAL_OFFSET } from "./NodeTraversal.constants";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
 import type { LineSpan } from "./traversalBoxes";
 
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 
 /** The part of a directed edge left once both painted nodes are removed. */
 export type TrimmedSegment = {
@@ -13,13 +13,6 @@ export type TrimmedSegment = {
   /** Trimmed length; zero when the painted perimeters already meet. */
   length: number;
 };
-
-type SegmentOptions = Readonly<{
-  from: Point;
-  to: Point;
-  trim: number;
-  offset?: number;
-}>;
 
 /**
  * The sideways shift of one directed edge, shared by `useTraversalLayout`
@@ -56,7 +49,12 @@ export function getTrimmedSegmentFromPoints({
   to,
   trim,
   offset = 0,
-}: SegmentOptions): TrimmedSegment {
+}: Readonly<{
+  from: Point;
+  to: Point;
+  trim: number;
+  offset?: number;
+}>): TrimmedSegment {
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
   if (distance === 0) {
     return { from, to: from, direction: { x: 1, y: 0 }, length: 0 };

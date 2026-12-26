@@ -1,6 +1,7 @@
 /** What is counted, named and hidden, and whether every input stays whole. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getUnion,
   isInside,
@@ -35,9 +36,7 @@ function _getText({
   drawn,
   label,
 }: Readonly<{ drawn: CustodyFrame; label: string }>): CustodyText {
-  const [text, ...others] = drawn.texts.filter((candidate) => {
-    return candidate.label === label;
-  });
+  const [text, ...others] = drawn.texts.filter(propEq("label", label));
   assert.ok(text && others.length === 0, `${label} is drawn once`);
   return text;
 }
@@ -186,9 +185,7 @@ test("hiding the monitoring record moves nothing else", () => {
     });
     words.forEach(([, label]) => {
       const places = [shown, hidden].map(({ texts }) => {
-        return texts.find((text) => {
-          return text.label === label;
-        })?.left;
+        return texts.find(propEq("label", label))?.left;
       });
       assert.equal(places[0], places[1], label);
     });

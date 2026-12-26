@@ -64,7 +64,7 @@ export type ReportLayout = {
   tray: ReportTrayLayout;
 };
 
-type LayoutOptions = Readonly<{ input: Input; role: ResolvedTypeStyle }>;
+type LayoutOptions = { input: Input; role: ResolvedTypeStyle };
 
 /** Vertical room the picture may use, short of the canvas edges. */
 const STAGE = { top: 6, bottom: 594 } as const;
@@ -210,7 +210,7 @@ function _getReportRows({
 function _getFittedRows({
   input,
   role,
-}: LayoutOptions): ReportRows & { overlap: number } {
+}: Readonly<LayoutOptions>): ReportRows & { overlap: number } {
   const counts = getReportLineCountsFromInput({ input, role });
   const overlap = _getPageOverlap(input.finalView);
   const getRows = (lineHeight: number) => {
@@ -307,7 +307,7 @@ function _getPages(options: Readonly<PagePlacement>): ReportPageLayout[] {
 export function getReportLayoutFromInput({
   input,
   role,
-}: LayoutOptions): ReportLayout {
+}: Readonly<LayoutOptions>): ReportLayout {
   const rows = _getFittedRows({ input, role });
   const numPages = input.sections.length;
   const overlaps = (numPages - 1) * rows.overlap;

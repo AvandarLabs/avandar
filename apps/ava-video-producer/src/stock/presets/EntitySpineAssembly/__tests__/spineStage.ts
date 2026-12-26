@@ -83,11 +83,11 @@ export const SPINE_INPUTS = {
 } satisfies Record<string, Input>;
 
 /** One frame, of the default input unless another is named. */
-export type SpineShot = Readonly<{
+export type SpineShot = {
   input?: Input;
   frame: number;
   themeName?: string;
-}>;
+};
 
 /** Frames that were already drawn, since the tests look at them many times. */
 const MARKUP = new Map<string, string>();
@@ -97,7 +97,7 @@ const INK = new Map<string, Ink[]>();
 export function drawSpine({
   input = DEFAULT_INPUT,
   ...shot
-}: SpineShot): string {
+}: Readonly<SpineShot>): string {
   const key = JSON.stringify([input, shot.frame, shot.themeName]);
   const markup = MARKUP.get(key) ?? spineStage.draw({ input, ...shot });
   MARKUP.set(key, markup);
@@ -109,7 +109,7 @@ export function getSpineInk({
   name,
   value,
   ...shot
-}: SpineShot & Readonly<{ name: string; value?: string }>): Ink[] {
+}: Readonly<SpineShot & Readonly<{ name: string; value?: string }>>): Ink[] {
   const markup = drawSpine(shot);
   const ink =
     INK.get(markup) ??
@@ -134,6 +134,6 @@ export function getPlacesFromWords(
 }
 
 /** The words of a frame. */
-export function getSpineWords(shot: SpineShot): Word[] {
+export function getSpineWords(shot: Readonly<SpineShot>): Word[] {
   return getWordsFromMarkup(drawSpine(shot));
 }

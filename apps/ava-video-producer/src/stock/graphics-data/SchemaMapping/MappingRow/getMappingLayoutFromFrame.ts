@@ -20,7 +20,7 @@ import type {
  * highlights on a compressed step so its last trace seats by f77.
  */
 export function getMappingLayoutFromFrame({
-  count,
+  numMappings,
   index,
   frame,
   accent,
@@ -31,7 +31,7 @@ export function getMappingLayoutFromFrame({
   const y = FIRST_ROW_Y + index * ROW_STEP;
   const color = index % 2 ? tokens.color.accentAlt : accent;
   const sourceX = left + PANEL_WIDTH;
-  const step = count === 3 ? THREE_ROW_HIGHLIGHT_STEP : HIGHLIGHT_STEP;
+  const step = numMappings === 3 ? THREE_ROW_HIGHLIGHT_STEP : HIGHLIGHT_STEP;
   const highlightAt = HIGHLIGHT_CUE + index * step;
   const traceAt = highlightAt + TRACE_OFFSET;
   const traceDuration = TRACE_DURATION;

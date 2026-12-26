@@ -13,19 +13,22 @@ import { LOCATION_INPUTS, locationStage } from "./locationStage";
 import type { Input } from "../LocationUncertaintyBoundary.schema";
 
 const { draw, makeElement, timingThemes } = locationStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
-function _draw({ input = LOCATION_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = LOCATION_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
-function _getInk({ name, ...shot }: Shot & { name: string }): Ink[] {
+function _getInk({ name, ...shot }: Readonly<Shot & { name: string }>): Ink[] {
   return getPaintedInkFromMarkup(_draw(shot)).filter(({ data, opacity }) => {
     return data[name] !== undefined && opacity > 0;
   });
@@ -35,7 +38,7 @@ function _getInk({ name, ...shot }: Shot & { name: string }): Ink[] {
 function _getCircle({
   id = "b",
   ...shot
-}: Shot & { id?: string }): number[] | undefined {
+}: Readonly<Shot & { id?: string }>): number[] | undefined {
   const tag = _draw(shot).match(
     new RegExp(`<circle[^>]*data-footprint="${id}"[^>]*>`),
   )?.[0];

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
@@ -66,7 +67,7 @@ test("the longest fields without a space stay apart in Classic", () => {
 });
 
 /** Both cards that go over the border, the plan with its description. */
-function _getCards(shot: PlanShot & { input: Input }): Box[] {
+function _getCards(shot: Readonly<PlanShot & { input: Input }>): Box[] {
   const description = getWordsFromMarkup(drawPlan(shot)).filter(({ label }) => {
     return label === shot.input.boundaryLabels.inbound;
   });
@@ -80,7 +81,7 @@ function _getCards(shot: PlanShot & { input: Input }): Box[] {
 }
 
 /** The rows, their headings and all words that stand still. */
-function _getObstacles(shot: PlanShot & { input: Input }): Box[] {
+function _getObstacles(shot: Readonly<PlanShot & { input: Input }>): Box[] {
   const { columns, copy, boundaryLabels } = shot.input;
   const { local, remote, outbound } = boundaryLabels;
   const captions = [...Object.values(copy), local, remote, outbound];
@@ -132,7 +133,9 @@ const WIDEST_LINE = 14;
  * Every line between the two sides that shows through the words of a card. A
  * line is hidden where an opaque area that is painted after it covers it.
  */
-function _listShownLines(shot: PlanShot & { input: Input }): string[] {
+function _listShownLines(
+  shot: Readonly<PlanShot & { input: Input }>,
+): string[] {
   const { boundaryLabels, columns, request } = shot.input;
   const moving = [
     boundaryLabels.inbound,
@@ -223,13 +226,9 @@ test("the sum is the largest value, and hidden rows keep their marks and sum", (
   const { texts } = getDrawnStockPaintFromMarkup(drawPlan({ frame: 150 }));
   const getSize = (label: string): number => {
     return Math.max(
-      ...texts
-        .filter((text) => {
-          return text.label === label;
-        })
-        .map(({ fontSize }) => {
-          return fontSize;
-        }),
+      ...texts.filter(propEq("label", label)).map(({ fontSize }) => {
+        return fontSize;
+      }),
     );
   };
   assert.ok(getSize("5") >= 1.5 * getSize("2"));
@@ -247,9 +246,7 @@ test("labels follow the theme's type scale as far as they have room", () => {
       drawPlan({ frame: 150, themeName }),
     );
     return [request.question, request.planLabel, copy.context].map((label) => {
-      return texts.find((text) => {
-        return text.label === label;
-      })?.fontSize;
+      return texts.find(propEq("label", label))?.fontSize;
     });
   };
   assert.deepEqual(getSizes("classic"), [14, 16, 14]);

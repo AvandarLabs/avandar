@@ -6,18 +6,22 @@ import { useBusLines } from "./useBusLines";
 import type { BusEndpointPlace } from "./EventBus.types";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   frame: number;
   place: BusEndpointPlace;
   /** How strongly the direction mark stands out, from 0 to 1. */
   emphasis: number;
-}>;
+};
 
 /**
  * The connection of one card to the bus with the mark that tells its direction.
  * It appears whole, so it never hangs short of the bus.
  */
-export function BusStem({ frame, place, emphasis }: Props): ReactNode {
+export function BusStem({
+  frame,
+  place,
+  emphasis,
+}: Readonly<Props>): ReactNode {
   const { color, alpha, sketch } = GraphicThemeHooks.useGraphicTokens();
   const { lineWidth, stems } = useBusLines();
   const { opacity } = useBusEntrance({

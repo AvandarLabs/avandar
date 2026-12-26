@@ -5,12 +5,12 @@ import type { TraversalHop } from "./getTraversalScheduleFromRoute";
 import type { TraversalLayout } from "./useTraversalLayout";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   accent: string;
   layout: TraversalLayout;
   /** The hops whose trail has reached its target's perimeter. */
   dockedHops: readonly TraversalHop[];
-}>;
+};
 
 /**
  * The direction of every traveled hop: a solid accent arrowhead that lands
@@ -21,7 +21,7 @@ export function TraversalRouteArrowheads({
   accent,
   layout,
   dockedHops,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const route = GraphicThemeHooks.useGraphicProps({ name: "Route", props: {} });
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();

@@ -35,11 +35,11 @@ const LETTERS = { above: 0.785, below: 0.25, between: 1.4 };
 /** What stays free over and under words that do not need all of the room. */
 const AIR = 12;
 
-type Options = Readonly<{
+type Options = {
   role: ResolvedTypeStyle;
   themeSize: number;
   words: readonly CardWords[];
-}>;
+};
 
 /** How far a label's last baseline is under its first, and if it is whole. */
 function _measure({
@@ -91,7 +91,7 @@ function _getBlocks({
 export function getCardLayoutFromWords({
   themeSize,
   ...options
-}: Options): CardLayout {
+}: Readonly<Options>): CardLayout {
   const { headroom, footroom, bottom, leastHeight, mostHeight } = CARD;
   const room = mostHeight - headroom - footroom;
   const sizes = getRoomySizes(themeSize);

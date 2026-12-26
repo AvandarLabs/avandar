@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getMarkedInk } from "../../ComponentMaterialReturn/__tests__/materialStage";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -200,9 +201,7 @@ test("every kind and name stands in its own block at the same height", () => {
           .filter((word) => {
             return isInside(word, slot);
           })
-          .map((word) => {
-            return word.label;
-          });
+          .map(prop("label"));
         const expected = [label, input.labels[kind], workLabel].filter(Boolean);
         assert.deepEqual(inside.sort(), expected.sort(), `${themeName} ${id}`);
       });

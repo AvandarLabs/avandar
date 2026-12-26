@@ -39,12 +39,12 @@ export type ClinicScene = {
 type SceneMotion = ScheduleMotion &
   Pick<VideoMotion, "travel" | "entrance" | "exit" | "depart" | "loopEnvelope">;
 
-type Moment = Readonly<{
+type Moment = {
   frame: number;
   motion: SceneMotion;
   /** How strong the theme draws what is only a trace, from 0 to 1. */
   trace: number;
-}>;
+};
 
 /** The length of the clip, whose ends fade over everything in it. */
 const CLIP_LENGTH = 180;
@@ -55,7 +55,7 @@ const LEAST_SEEN = 0.2;
  * What something shows from the frame of its cue on at least, so that it is
  * seen on that very frame: a trace, through what the clip fades in itself.
  */
-function _getFaintest({ frame, motion, trace }: Moment): number {
+function _getFaintest({ frame, motion, trace }: Readonly<Moment>): number {
   const envelope = motion.loopEnvelope(frame, CLIP_LENGTH);
   return Math.min(1, Math.max(LEAST_SEEN, trace) / envelope);
 }
@@ -64,7 +64,7 @@ function _getFaintest({ frame, motion, trace }: Moment): number {
 function _getShown({
   cue: { at, length },
   ...moment
-}: Moment & Readonly<{ cue: ClinicCue }>): number | undefined {
+}: Readonly<Moment & Readonly<{ cue: ClinicCue }>>): number | undefined {
   const { frame, motion } = moment;
   if (frame < at) {
     return undefined;
@@ -79,7 +79,9 @@ function _getShown({
 function _getHighlight({
   window: { at, gone, blink },
   ...moment
-}: Moment & Readonly<{ window: HighlightWindow }>): number | undefined {
+}: Readonly<Moment & Readonly<{ window: HighlightWindow }>>):
+  | number
+  | undefined {
   const { frame, motion } = moment;
   const shown = _getShown({ ...moment, cue: { at, length: blink } });
   if (shown === undefined || frame >= gone) {
@@ -122,7 +124,7 @@ function _getClinicPose({
 export function getClinicSceneFromFrame({
   layout,
   ...moment
-}: Moment & Readonly<{ layout: ClinicLayout }>): ClinicScene {
+}: Readonly<Moment & Readonly<{ layout: ClinicLayout }>>): ClinicScene {
   const { frame, motion } = moment;
   const { sites, roster } = layout;
   const schedule = getClinicScheduleFromMotion({

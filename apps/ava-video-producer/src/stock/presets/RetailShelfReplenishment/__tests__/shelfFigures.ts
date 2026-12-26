@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { readShelfFrame, type ShelfFrame } from "./readShelfFrame";
 import {
   getBoxAround,
@@ -19,12 +20,7 @@ export function getCarrierBox({
       return owner === "trolley";
     })
     .map(getUnitBox);
-  const top = Math.min(
-    ...load.map((box) => {
-      return box.top;
-    }),
-    deck[0].y,
-  );
+  const top = Math.min(...load.map(prop("top")), deck[0].y);
   return {
     left: deck[0].x + carrierX - 2,
     right: deck[1].x + carrierX + 2,

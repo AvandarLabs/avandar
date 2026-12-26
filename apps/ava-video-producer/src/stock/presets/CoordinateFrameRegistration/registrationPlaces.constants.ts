@@ -1,5 +1,5 @@
 /** A spot on the stage, or a pair of coordinates in a grid. */
-export type Point = Readonly<{ x: number; y: number }>;
+export type Point = { x: number; y: number };
 
 /** The grid the landmarks are given in, or the one they are looked up in. */
 export type GridName = "source" | "target";

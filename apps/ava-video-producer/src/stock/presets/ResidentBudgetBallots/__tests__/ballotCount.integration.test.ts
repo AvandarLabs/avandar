@@ -1,6 +1,7 @@
 /** Every total starts at zero and grows only as papers land. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   drawBallots,
   getBallotFrame,
@@ -25,9 +26,7 @@ function _getFinalCounts(name: InputName): number[] {
     }),
     null,
   ].map((projectId) => {
-    return ballots.filter((ballot) => {
-      return ballot.projectId === projectId;
-    }).length;
+    return ballots.filter(propEq("projectId", projectId)).length;
   });
 }
 
@@ -50,9 +49,7 @@ INPUT_NAMES.forEach((name) => {
     const steps = getQuarterFrames({ from: 108, to: 146 }).map((frame) => {
       const { counts, tallyPapers } = getBallotFrame({ frame, input });
       const numSettled = tallyPapers.filter(({ key, sheet }) => {
-        const place = final.find((paper) => {
-          return paper.key === key;
-        });
+        const place = final.find(propEq("key", key));
         assert.ok(place, `f${frame}: ${key} is lost`);
         return JSON.stringify(place.sheet) === JSON.stringify(sheet);
       }).length;

@@ -11,7 +11,7 @@ type Props = Pick<
   Readonly<{
     division: Division;
     index: number;
-    count: number;
+    numDivisions: number;
     /** The whole lane. */
     box: Box;
   }>;
@@ -22,13 +22,13 @@ export function WhitespaceLane({
   getProgress,
   division,
   index,
-  count,
+  numDivisions,
   box,
 }: Props): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { highlight } = GraphicThemeHooks.useGraphicTokens().color;
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const progress = getProgress({ division, index, count });
+  const progress = getProgress({ division, index, numDivisions });
   const [reachX, reachY] = division === "rows" ? [progress, 1] : [1, progress];
   return (
     <g data-evidence={division}>

@@ -14,7 +14,7 @@ const WIDEST_SPACING = 10;
 const FIGURE_RISE = 0.72;
 
 type Props = {
-  count: number;
+  numCredits: number;
   x: number;
   /** The height that the figures are in the middle of. */
   middle: number;
@@ -27,7 +27,7 @@ type Props = {
 
 /** How many credits are in one place right now. */
 export function FundingCount({
-  count,
+  numCredits,
   x,
   middle,
   anchor,
@@ -60,7 +60,7 @@ export function FundingCount({
         fontWeight={style.fontWeight}
         letterSpacing={letterSpacing}
       >
-        {count}
+        {numCredits}
       </text>
     </MeasuredSvgText>
   );

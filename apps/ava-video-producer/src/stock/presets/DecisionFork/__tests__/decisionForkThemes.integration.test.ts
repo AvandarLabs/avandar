@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import {
   DECISION_FORK_DEFAULT_INPUT,
   DECISION_FORK_DENSE_INPUT,
@@ -222,9 +223,7 @@ test("reveal fade lengths follow the sheet and chip tokens inside their cue wind
   const fast: VideoThemePatch[] = [
     { other: { video: { semantic: { motion: { chip: 2, sheet: 2 } } } } },
   ];
-  const branchIds = DECISION_FORK_DEFAULT_INPUT.branches.map((branch) => {
-    return branch.id;
-  });
+  const branchIds = DECISION_FORK_DEFAULT_INPUT.branches.map(prop("id"));
   const classicGate66 = getGateOpacityFromMarkup({
     markup: renderForkFrame({ input: DECISION_FORK_DEFAULT_INPUT, frame: 66 }),
     branchId: "rough",
@@ -323,9 +322,7 @@ test("marker clearance to condition text holds on theme rows and quarter frames"
         const paint = getDrawnStockPaintFromMarkup(markup);
         input.branches.forEach((branch) => {
           paint.texts
-            .filter((item) => {
-              return item.ariaLabel === branch.condition;
-            })
+            .filter(propEq("ariaLabel", branch.condition))
             .forEach((text) => {
               const dx = Math.max(text.left - mx, 0, mx - text.right);
               const dy = Math.max(text.top - my, 0, my - text.bottom);

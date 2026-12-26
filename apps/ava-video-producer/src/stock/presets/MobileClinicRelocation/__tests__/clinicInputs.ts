@@ -9,7 +9,7 @@ import type { Input } from "../MobileClinicRelocation.schema";
 
 const [, { input: MINIMUM }, { input: DENSE }, , { input: TOGGLED }] = fixtures;
 
-type Place = Readonly<{ x: number; y: number }>;
+type Place = { x: number; y: number };
 
 /** People in order, each with the position of their slot or without one. */
 function _makePeople({
@@ -180,27 +180,26 @@ export function makeInputWithWideNames({
  * Level and almost level roads as short as they may be, from the top of the
  * map to its foot, in both directions.
  */
-export const LEVEL_ROUTES: Array<readonly [Place, Place]> = [
-  0.15, 0.3, 0.5, 0.7, 0.79, 0.81, 0.85,
-].flatMap((y) => {
-  return [0, 0.03, 0.049, 0.06]
-    .filter((climb) => {
-      return y + climb <= 0.85;
-    })
-    .flatMap((climb) => {
-      const length = Math.sqrt(0.16 - climb ** 2) + 1e-6;
-      return [0.15, 0.44].flatMap((x) => {
-        const left = { x, y };
-        const right = { x: x + length, y: y + climb };
-        return [[left, right] as const, [right, left] as const];
+export const LEVEL_ROUTES: Array<readonly [Readonly<Place>, Readonly<Place>]> =
+  [0.15, 0.3, 0.5, 0.7, 0.79, 0.81, 0.85].flatMap((y) => {
+    return [0, 0.03, 0.049, 0.06]
+      .filter((climb) => {
+        return y + climb <= 0.85;
+      })
+      .flatMap((climb) => {
+        const length = Math.sqrt(0.16 - climb ** 2) + 1e-6;
+        return [0.15, 0.44].flatMap((x) => {
+          const left = { x, y };
+          const right = { x: x + length, y: y + climb };
+          return [[left, right] as const, [right, left] as const];
+        });
       });
-    });
-});
+  });
 
 const EDGES = [0.15, 0.85];
 
 /** Every two corners of the map, in both directions, and routes on an edge. */
-export const ROUTES: Array<readonly [Place, Place]> = [
+export const ROUTES: Array<readonly [Readonly<Place>, Readonly<Place>]> = [
   ...EDGES.flatMap((x) => {
     return EDGES.flatMap((y) => {
       return EDGES.flatMap((otherX) => {

@@ -3,9 +3,17 @@ import test from "node:test";
 import { getContrastRowLayout } from "./getContrastRowLayout";
 import type { ContrastRowLineCounts } from "./getContrastRowLayout";
 
-const SHORT: ContrastRowLineCounts = { label: 1, left: 1, right: 1 };
-const WRAPPED: ContrastRowLineCounts = { label: 3, left: 3, right: 3 };
-const FOUR_LINE: ContrastRowLineCounts = { label: 1, left: 4, right: 4 };
+const SHORT: Readonly<ContrastRowLineCounts> = { label: 1, left: 1, right: 1 };
+const WRAPPED: Readonly<ContrastRowLineCounts> = {
+  label: 3,
+  left: 3,
+  right: 3,
+};
+const FOUR_LINE: Readonly<ContrastRowLineCounts> = {
+  label: 1,
+  left: 4,
+  right: 4,
+};
 
 function _close({
   actual,

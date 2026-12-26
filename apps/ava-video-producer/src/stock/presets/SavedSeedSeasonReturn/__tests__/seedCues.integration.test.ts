@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -33,7 +34,7 @@ const LOOP_FRAMES = Array.from({ length: 180 }, (_, frame) => {
   return frame;
 });
 
-function _read(shot: Shot): SeedReading {
+function _read(shot: Readonly<Shot>): SeedReading {
   const { input = SEED_INPUTS.default } = shot;
   return readSeedAmounts({ markup: drawSeed(shot), input });
 }
@@ -73,9 +74,7 @@ test("12 kg is the only amount until the harvest is split on f24", () => {
     name: "default",
     steps: [{ frames: [0, 12, 14, 23, 23.75], amounts: { used: 12 } }],
   });
-  const labels = getWordsFromMarkup(drawSeed({ frame: 14 })).map((word) => {
-    return word.label;
-  });
+  const labels = getWordsFromMarkup(drawSeed({ frame: 14 })).map(prop("label"));
   assert.deepEqual(
     labels.filter((label) => {
       return /\d/.test(label);
@@ -353,7 +352,7 @@ test("the picture stands still from f148 to the loop fade", () => {
 });
 
 test("a slower theme moves the lid and the empty hand more slowly", () => {
-  const read = ({ marks, ...shot }: Shot & { marks: string[] }) => {
+  const read = ({ marks, ...shot }: Readonly<Shot & { marks: string[] }>) => {
     const markup = drawSeed(shot);
     return marks.map((name) => {
       return getMarkedBox({ markup, name });

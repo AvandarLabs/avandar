@@ -1,6 +1,7 @@
 /** Where everything stands: rows, stops, facts and words, as painted. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getDistance,
   getUnion,
@@ -79,7 +80,7 @@ function _forEachScene({
   check,
 }: Readonly<{
   cases: ReadonlyArray<{ themeName: string; inputName: InputName }>;
-  check: (scene: Scene) => void;
+  check: (scene: Readonly<Scene>) => void;
 }>): void {
   cases.filter(isDrawable).forEach(({ themeName, inputName }) => {
     const input = withoutGlobe(INPUTS[inputName]);
@@ -119,9 +120,7 @@ function _assertIdsStayInPlace({
 }
 
 themeNames.forEach((themeName) => {
-  const cases = ALL_CASES.filter((testCase) => {
-    return testCase.themeName === themeName;
-  });
+  const cases = ALL_CASES.filter(propEq("themeName", themeName));
 
   test(`facts keep to their row: ${themeName}`, () => {
     _forEachScene({ cases, check: assertFactsKeepTheirRow });
@@ -206,9 +205,7 @@ test("fewer containers have higher rows, up to a limit", () => {
 test("a short ID keeps its full type size", () => {
   const { texts } = readFrame({ frame: 150, input: INPUTS.default });
   const [id, name] = ["a", "Container A"].map((label) => {
-    return texts.find((text) => {
-      return text.label === label;
-    })!;
+    return texts.find(propEq("label", label))!;
   });
   assert.equal(id.bottom - id.top, name.bottom - name.top);
 });

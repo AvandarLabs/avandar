@@ -74,7 +74,7 @@ function _getTallestStripe({
 }
 
 /** How much of a line is drawn from its bar up to the first gap. */
-function _getStartLength({ leader }: BarDrawing): number {
+function _getStartLength({ leader }: Readonly<BarDrawing>): number {
   const gap = leader.findIndex(({ from }, place) => {
     const before = leader[place - 1]?.to;
     return before && Math.hypot(from.x - before.x, from.y - before.y) > 1e-6;

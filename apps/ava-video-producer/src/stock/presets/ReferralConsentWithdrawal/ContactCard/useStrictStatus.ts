@@ -13,7 +13,7 @@ import type { ContactPose, ContactStatus } from "../useConsentScene";
  * hears about every status the contact will carry, whichever frame it draws.
  */
 export function useStrictStatus({
-  pose: { slip },
+  pose: { slip, status: paintedStatus },
   input: { labels },
   status: { bottom, y, ...label },
 }: Readonly<{
@@ -25,15 +25,14 @@ export function useStrictStatus({
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
   const collector = useTextFitCollector();
   const top = y - label.fontSize;
-  const [current, ...slotPath] = (label.fit.slotId ?? "").split(".").reverse();
-  const slotName = slotPath.reverse().join(".");
-  const getSlot = (name: string) => {
+  const slotName = (label.fit.slotId ?? "").split(".").slice(0, -1).join(".");
+  const getSlot = (name: ContactStatus) => {
     return getRoomyLabelSlot({
       ...label,
       y,
       bottom,
       role,
-      text: labels[name as ContactStatus],
+      text: labels[name],
       item: collector?.item ?? "stock-graphic",
       fit: {
         slotId: `${slotName}.${name}`,
@@ -49,9 +48,9 @@ export function useStrictStatus({
       },
     });
   };
-  measureSlotForPaint({ collector, slot: getSlot(current) });
+  measureSlotForPaint({ collector, slot: getSlot(paintedStatus) });
   if (collector && slip.permission.withdrawn) {
-    ["withdrawn", "held"].forEach((name) => {
+    (["withdrawn", "held"] as const).forEach((name) => {
       collector.report(getSlot(name));
     });
   }

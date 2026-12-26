@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import {
@@ -19,18 +20,22 @@ import { INSTALL_INPUTS, installStage } from "./installStage";
 import type { Input } from "../PluginCapabilityInstall.schema";
 
 const { draw, makeElement, timingThemes } = installStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
-function _draw({ input = INSTALL_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = INSTALL_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
 /** How well each copy of a label can be read, one entry for each copy. */
-function _getOpacities({ label, ...shot }: Shot & { label: string }): number[] {
+function _getOpacities({
+  label,
+  ...shot
+}: Readonly<Shot & { label: string }>): number[] {
   return listWordOpacities(_draw(shot))
-    .filter((word) => {
-      return word.label === label;
-    })
+    .filter(propEq("label", label))
     .map(({ opacity }) => {
       return opacity;
     });
@@ -199,7 +204,10 @@ test("only the row that is read is marked, on the frame it is counted", () => {
 });
 
 /** Checks the one tool and the words of its place, and reads where it is. */
-function _readToolPose({ frame, themeName }: Shot & { themeName: string }) {
+function _readToolPose({
+  frame,
+  themeName,
+}: Readonly<Shot & { themeName: string }>) {
   const markup = _draw({ frame, themeName });
   const where = `${themeName} f${frame}`;
   const name = "Demo count utility";
@@ -317,7 +325,7 @@ test("a deferred tool stays outside and nothing is counted", () => {
 });
 
 test("the source rows never change and everything rests from f125", () => {
-  const getRows = (shot: Shot): string[] => {
+  const getRows = (shot: Readonly<Shot>): string[] => {
     return getWordsFromMarkup(_draw(shot))
       .filter(({ left }) => {
         return left < 470;

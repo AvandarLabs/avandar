@@ -1,6 +1,7 @@
 /** Cues, the case's travel, its name and contact under every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -60,9 +61,7 @@ function _getOpacities({
   label,
 }: Readonly<{ frame: number; themeName: string; label: string }>) {
   return getWords(_read({ frame, themeName }))
-    .filter((word) => {
-      return word.label === label;
-    })
+    .filter(propEq("label", label))
     .map(({ opacity }) => {
       return opacity;
     });

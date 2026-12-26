@@ -17,11 +17,11 @@ export type ResultPlace = {
   line: { x1: number; y1: number; x2: number; y2: number };
 };
 
-type Options = Readonly<{
+type Options = {
   input: Input;
   role: ResolvedTypeStyle;
   fontSize: FitTextSize;
-}>;
+};
 
 /** From the side of a card to the line that goes up from it. */
 const LINE_INSET = 8;
@@ -72,7 +72,7 @@ export function getMovedPlace({
   input: { slots, request, labels },
   label,
   ...type
-}: Options & Readonly<{ label: ProtectedLabelPlace }>): ResultPlace {
+}: Readonly<Options & Readonly<{ label: ProtectedLabelPlace }>>): ResultPlace {
   const card = getCardInBlock({
     index: slots.findIndex(propEq("id", request.agreedSlotId ?? "")),
     numBlocks: slots.length,

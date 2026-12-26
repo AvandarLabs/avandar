@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { assertFollowsSentinelTheme } from "../../PrivateCaseConversation/__tests__/assertFollowsSentinelTheme";
 import {
   COORDINATION_INPUTS,
@@ -12,9 +13,7 @@ const FRAMES = [24, 33, 40, 48, 49, 77, 104, 105, 108, 150];
 
 ["default", "dense", "changed"].forEach((id) => {
   test(`no part of the ${id} table keeps a value of Classic under another theme`, () => {
-    const input = COORDINATION_INPUTS.find((entry) => {
-      return entry.id === id;
-    })?.input;
+    const input = COORDINATION_INPUTS.find(propEq("id", id))?.input;
     assertFollowsSentinelTheme({
       request: {
         preset: "community-coordination-table",

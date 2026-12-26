@@ -1,8 +1,8 @@
 import { GRID_COLUMNS } from "./DotMatrix.constants";
 
-type Cell = Readonly<{ index: number; column: number; row: number }>;
+type Cell = { index: number; column: number; row: number };
 /** A cell, and how far it is from everything already placed. */
-type Candidate = Readonly<{ cell: Cell; distance: number }>;
+type Candidate = { cell: Cell; distance: number };
 
 function _getSquaredDistance(
   options: Readonly<{ cell: Cell; from: Pick<Cell, "column" | "row"> }>,
@@ -19,10 +19,10 @@ function _getFarthest(candidates: readonly Candidate[]): Cell {
 }
 
 /** The dots placed so far, and every dot that could be next. */
-type Placement = Readonly<{
+type Placement = {
   order: readonly number[];
   candidates: readonly Candidate[];
-}>;
+};
 
 function _placeCell({
   placement,

@@ -24,7 +24,7 @@ const VEHICLES = ["truck", "cargo-bike"] as const;
 /** Half of the widest road, which a road's ink reaches from its middle. */
 const ROAD_REACH = 3.5;
 
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 
 /** The numbers beside the three places, first to last. */
 function _getOrdinals(markup: string): Box[] {

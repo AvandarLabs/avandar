@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { GrievanceRemedyRetest } from "../GrievanceRemedyRetest";
 import { DEFAULT_INPUT, fixtures } from "../GrievanceRemedyRetest.fixtures";
 import { inputSchema, type Input } from "../GrievanceRemedyRetest.schema";
@@ -13,9 +14,7 @@ export const remedyStage = makeMarkedStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 const LAMP = _getFixture("changed");

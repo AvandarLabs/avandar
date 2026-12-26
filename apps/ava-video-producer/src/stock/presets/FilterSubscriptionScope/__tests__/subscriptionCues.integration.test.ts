@@ -15,18 +15,21 @@ import {
 import type { Input } from "../FilterSubscriptionScope.schema";
 
 const { draw, makeElement, timingThemes } = subscriptionStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 /** The line's height and the upper edge of the views. */
 const RAIL = 121;
 const VIEW_TOP = 145;
 
-function _draw({ input = SUBSCRIPTION_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = SUBSCRIPTION_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
 /** Count and sum of every view, as `rows/sum`. */
-function _getTotals(shot: Shot): string[] {
+function _getTotals(shot: Readonly<Shot>): string[] {
   const pattern = /data-view="[^"]*" data-count="(\d+)" data-sum="([^"]*)"/g;
   return [..._draw(shot).matchAll(pattern)].map(([, count, sum]) => {
     return `${count}/${sum}`;
@@ -37,21 +40,27 @@ function _getWords({
   index,
   input = SUBSCRIPTION_INPUTS.default,
   ...shot
-}: Shot & { index: number }): string[] {
+}: Readonly<Shot & { index: number }>): string[] {
   const markup = _draw({ input, ...shot });
   return getViewWords({ markup, input, index }).map(({ label }) => {
     return label;
   });
 }
 
-function _getMarked({ name, ...shot }: Shot & { name: string }): Ink[] {
+function _getMarked({
+  name,
+  ...shot
+}: Readonly<Shot & { name: string }>): Ink[] {
   return getPaintedInkFromMarkup(_draw(shot)).filter(({ data }) => {
     return data[name] !== undefined;
   });
 }
 
 /** Everything painted in and over the column of one view, as text. */
-function _getColumn({ index, ...shot }: Shot & { index: number }): string {
+function _getColumn({
+  index,
+  ...shot
+}: Readonly<Shot & { index: number }>): string {
   const { input = SUBSCRIPTION_INPUTS.default } = shot;
   const { left, right } = getViewSides({ input, index });
   const markup = _draw(shot);
@@ -169,7 +178,7 @@ test("one pulse sets out on f46 and reaches both views on f69 together", () => {
 });
 
 test("the ends that were reached stay active, and an open one stays open", () => {
-  const getEnds = (shot: Shot): string[] => {
+  const getEnds = (shot: Readonly<Shot>): string[] => {
     return [..._draw(shot).matchAll(/data-end="([^"]*)"/g)].map(([, end]) => {
       return end;
     });

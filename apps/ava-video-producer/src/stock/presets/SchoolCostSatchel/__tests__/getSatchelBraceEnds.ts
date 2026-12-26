@@ -71,7 +71,7 @@ export function getSatchelBraceEnds(markup: string): {
   );
   assert.ok(group, "The sum brace must be painted");
   const tokens = group[1].match(/[MmLlHhVv]|-?\d*\.?\d+/g) ?? [];
-  const painted = tokens.reduce(
+  const painted = tokens.reduce<BracePaint>(
     (state, token) => {
       return _applyBraceToken({ state, token });
     },
@@ -79,9 +79,9 @@ export function getSatchelBraceEnds(markup: string): {
       command: "M",
       x: 0,
       y: 0,
-      pendingX: undefined as number | undefined,
-      xs: [] as number[],
-      ys: [] as number[],
+      pendingX: undefined,
+      xs: [],
+      ys: [],
     },
   );
   return {

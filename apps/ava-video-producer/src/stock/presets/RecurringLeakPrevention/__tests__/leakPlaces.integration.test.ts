@@ -45,7 +45,7 @@ const MARKS = [
 ];
 
 /** The reaching arm as small boxes from the shoulder to the hand. */
-function _getArmBoxes(shot: Shot<Input>): Box[] {
+function _getArmBoxes(shot: Readonly<Shot<Input>>): Box[] {
   const [{ place }] = getPeopleFromMarkup(drawShot(shot));
   const hand = getMarkedPoint({
     ...shot,
@@ -62,7 +62,9 @@ function _getArmBoxes(shot: Shot<Input>): Box[] {
 }
 
 /** Fails where words meet words, the pipe, the worker or a tool. */
-function _assertFreeWords(shot: Shot<Input> & Readonly<{ where: string }>) {
+function _assertFreeWords(
+  shot: Readonly<Shot<Input> & Readonly<{ where: string }>>,
+) {
   const { where } = shot;
   const markup = drawShot(shot);
   assert.deepEqual(listWordClashes({ markup }), [], where);

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Motion } from "../../../../motion";
 import { SEED_CUES } from "../seedCues.constants";
 import { SEED_PLACES } from "../seedPlaces.constants";
@@ -14,9 +15,7 @@ const OPENING_FOR_LOSS = 14;
 /** The moves of the lid, each from where the one before has left it. */
 function _getLidMoves(transfers: readonly SeedTransfer[]): LidMove[] {
   const has = (place: SeedTransfer["place"]) => {
-    return transfers.some((transfer) => {
-      return transfer.place === place;
-    });
+    return transfers.some(propEq("place", place));
   };
   const { storage, spoiled, cleared, planting, emptied } = SEED_CUES;
   return [

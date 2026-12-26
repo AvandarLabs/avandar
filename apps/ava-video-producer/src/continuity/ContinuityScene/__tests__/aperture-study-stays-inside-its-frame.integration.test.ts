@@ -21,7 +21,7 @@ const { getReleasedContentFromBeat } =
   await import("../../ContinuityBeatView/getReleasedContentFromBeat");
 
 /** The beat frame from which the mapping is traced. */
-function _getReleaseFrame({ plan }: StudyScene): number {
+function _getReleaseFrame({ plan }: Readonly<StudyScene>): number {
   const content = getReleasedContentFromBeat(plan.beats[1]);
   assert.ok(content.kind === "stock" && content.clock);
   return content.clock.releaseAt;

@@ -5,13 +5,14 @@ import type { WindowStage } from "./WindowMotion/WindowMotion.types";
 /** Clear space kept beside a pushed-in window, as a share of the width. */
 const ROOM_GAP = 0.0125;
 
-type ColumnRoomOptions = Readonly<
-  Pick<TiltedWindowSceneProps, "camera" | "windowBox"> & {
-    width: number;
-    height: number;
-    tilt: WindowStage["tilt"];
-  }
->;
+type ColumnRoomOptions = Pick<
+  TiltedWindowSceneProps,
+  "camera" | "windowBox"
+> & {
+  width: number;
+  height: number;
+  tilt: WindowStage["tilt"];
+};
 
 function _toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
@@ -54,7 +55,7 @@ export function getColumnRoomFromCamera({
   width,
   height,
   tilt,
-}: ColumnRoomOptions): number {
+}: Readonly<ColumnRoomOptions>): number {
   const box = WINDOW_BOXES[windowBox];
   const boxWidth = box.width * width;
   const left =

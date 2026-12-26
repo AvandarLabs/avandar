@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { nodeTraversalInputSchema } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 import {
   getInkGapFromLineEnd,
@@ -39,21 +39,16 @@ function _getHopPoints({
   return { from: input.nodes[hop.fromIndex], to: input.nodes[hop.toIndex] };
 }
 
-type HeadCheck = Readonly<{
-  ink: TraversalInk;
-  input: NodeTraversalInput;
-  hop: TraversalHop;
-  row: string;
-}>;
-
-type PaintedHop = Readonly<{
+/** The half width of an arrowhead's front half and of its back half. */
+function _getHeadSpreads({
+  head,
+  from,
+  to,
+}: Readonly<{
   head: InkStroke;
   from: Readonly<{ x: number; y: number }>;
   to: Readonly<{ x: number; y: number }>;
-}>;
-
-/** The half width of an arrowhead's front half and of its back half. */
-function _getHeadSpreads({ head, from, to }: PaintedHop) {
+}>) {
   const { nearest, farthest } = getInkReachFromPoint({
     stroke: head,
     point: to,
@@ -69,7 +64,17 @@ function _getHeadSpreads({ head, from, to }: PaintedHop) {
 }
 
 /** A tip wider than the trail, painted over it, outside the target's disc. */
-function _assertAccentHead({ ink, input, hop, row }: HeadCheck): void {
+function _assertAccentHead({
+  ink,
+  input,
+  hop,
+  row,
+}: Readonly<{
+  ink: TraversalInk;
+  input: NodeTraversalInput;
+  hop: TraversalHop;
+  row: string;
+}>): void {
   const name = `${row} hop ${hop.hopIndex}`;
   const { from, to } = _getHopPoints({ input, hop });
   const heads = _ownedBy({ strokes: ink.accentHeads, owner: hop.hopIndex });
@@ -152,11 +157,7 @@ function _assertHeadsTouchShafts({
     return head.opacity > 0;
   });
   visible.forEach((head) => {
-    const shaft = ink.shafts
-      .filter((stroke) => {
-        return stroke.owner === head.owner;
-      })
-      .at(-1);
+    const shaft = ink.shafts.filter(propEq("owner", head.owner)).at(-1);
     assert.ok(shaft, `${row} edge ${head.owner} has a shaft`);
     const gap = getInkGapFromLineEnd({ line: shaft, other: head });
     assert.ok(
@@ -201,9 +202,7 @@ test("every neutral arrowhead is whole once the graph has settled", () => {
     drawTraversal({ input: TRAVERSAL_SCENES.default, frame: 61 }),
   );
   assert.deepEqual(
-    neutralHeads.map((head) => {
-      return head.opacity;
-    }),
+    neutralHeads.map(prop("opacity")),
     TRAVERSAL_SCENES.default.edges.map(() => {
       return 1;
     }),
@@ -215,12 +214,7 @@ test("an edge shows one arrowhead, the accent one once its hop has docked", () =
   const { neutralHeads } = readTraversalInk(
     drawTraversal({ input, frame: 150 }),
   );
-  assert.deepEqual(
-    neutralHeads.map((head) => {
-      return head.owner;
-    }),
-    ["0-2", "4-6"],
-  );
+  assert.deepEqual(neutralHeads.map(prop("owner")), ["0-2", "4-6"]);
 });
 
 SCENES.forEach(([scene, input]) => {

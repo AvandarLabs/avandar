@@ -1,11 +1,5 @@
 import type { HalfPlane, Obstacle, StagePoint } from "./coordinationPlan.types";
 
-type Options = Readonly<{
-  from: StagePoint;
-  to: StagePoint;
-  obstacle: Obstacle;
-}>;
-
 /** How deep a point may sit on an obstacle's edge and still be outside it. */
 const EDGE_TOLERANCE = 1e-6;
 
@@ -21,7 +15,15 @@ function _getDepth({
  * Measures which share of a straight step lies inside an obstacle: 0 when the
  * step stays clear of it, 1 when it never leaves it.
  */
-export function getObstacleSpan({ from, to, obstacle }: Options): number {
+export function getObstacleSpan({
+  from,
+  to,
+  obstacle,
+}: Readonly<{
+  from: StagePoint;
+  to: StagePoint;
+  obstacle: Obstacle;
+}>): number {
   // Most steps are far away, all on the outer side of one edge.
   const isBeyond = obstacle.some((plane) => {
     return (
@@ -49,7 +51,7 @@ export function getObstacleSpan({ from, to, obstacle }: Options): number {
 
 /** Checks whether a single point lies inside an obstacle. */
 export function isInsideObstacle(
-  point: StagePoint,
+  point: Readonly<StagePoint>,
   obstacle: Obstacle,
 ): boolean {
   return obstacle.every((plane) => {

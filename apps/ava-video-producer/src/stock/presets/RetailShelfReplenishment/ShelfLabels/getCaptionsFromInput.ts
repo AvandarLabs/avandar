@@ -10,7 +10,7 @@ export type ShelfCaption = {
   label: Omit<ComponentProps<typeof LabelInRoom>, "fit" | "color">;
 };
 
-type Options = Readonly<{ input: Input; layout: ShopLayout }>;
+type Options = { input: Input; layout: ShopLayout };
 
 const MARGIN = { left: 42, right: 918 } as const;
 /** Captions under the floor start here and end above the shop's own lines. */
@@ -27,7 +27,7 @@ const FOOTER = { x: MARGIN.left, width: 870 } as const;
 function _getRoleCaptions({
   input: { labels },
   layout: { retailer, shopper },
-}: Options): ShelfCaption[] {
+}: Readonly<Options>): ShelfCaption[] {
   const column = { ...UNDER_FLOOR, width: 150, anchor: "middle" } as const;
   return [
     {
@@ -45,7 +45,7 @@ function _getRoleCaptions({
 function _getSupplyCaptions({
   input: { labels, showOrderSlip },
   layout: { retailer, counter },
-}: Options): ShelfCaption[] {
+}: Readonly<Options>): ShelfCaption[] {
   const besideSlip = counter.right + 8;
   const underCarrier = retailer.atShelf + 89;
   const order: ShelfCaption = {
@@ -75,7 +75,9 @@ function _getSupplyCaptions({
 }
 
 /** Every caption around the shop. The rows of the shelf have their own. */
-export function getCaptionsFromInput(options: Options): ShelfCaption[] {
+export function getCaptionsFromInput(
+  options: Readonly<Options>,
+): ShelfCaption[] {
   const { labels, scenarioCaption } = options.input;
   return [
     ..._getRoleCaptions(options),

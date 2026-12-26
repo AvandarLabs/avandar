@@ -32,7 +32,7 @@ const LATER_MARKS = [
   "data-chosen-outline",
 ];
 
-function _getLengths(shot: Shot<Input> & Readonly<{ input: Input }>) {
+function _getLengths(shot: Readonly<Shot<Input> & Readonly<{ input: Input }>>) {
   return shot.input.labels.map(({ id }) => {
     const box = getMarkedBox({
       ...shot,

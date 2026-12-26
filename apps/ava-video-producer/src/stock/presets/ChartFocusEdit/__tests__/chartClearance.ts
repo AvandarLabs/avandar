@@ -14,7 +14,7 @@ import type { ChartFrame } from "./chartStage";
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
 
 /** One drawn frame, what it was drawn from and how a failure names it. */
-export type Scene = Readonly<{ drawn: ChartFrame; input: Input; name: string }>;
+export type Scene = { drawn: ChartFrame; input: Input; name: string };
 
 /** The box around one of the chart's upright rules. */
 export function getRule({
@@ -64,7 +64,7 @@ function _assertLinesStandFree({
 }
 
 /** No word or number leaves the picture or meets a line, bar or other text. */
-export function assertTextsStandFree({ drawn, name }: Scene): void {
+export function assertTextsStandFree({ drawn, name }: Readonly<Scene>): void {
   const letters = drawn.texts
     .filter(({ label }) => {
       return label !== "";
@@ -102,7 +102,11 @@ export function assertTextsStandFree({ drawn, name }: Scene): void {
 }
 
 /** Names end just before zero and numbers start just after their bars. */
-export function assertTextsStandAtBars({ drawn, input, name }: Scene): void {
+export function assertTextsStandAtBars({
+  drawn,
+  input,
+  name,
+}: Readonly<Scene>): void {
   drawn.names.forEach(({ id, right }) => {
     const gap = drawn.bars.get(id)!.left - right;
     assert.ok(gap >= 6 && gap <= 12, `${name}: ${id} is ${gap} before zero`);

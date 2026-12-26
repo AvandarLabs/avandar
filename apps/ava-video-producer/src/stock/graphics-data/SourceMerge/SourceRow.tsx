@@ -19,7 +19,7 @@ type Source = SourceMergeInput["sources"][number];
 type Props = Readonly<{
   source: Source;
   index: number;
-  count: number;
+  numSources: number;
   frame: number;
   color: string;
 }>;
@@ -32,7 +32,7 @@ type Props = Readonly<{
 export function SourceRow({
   source,
   index,
-  count,
+  numSources,
   frame,
   color,
 }: Props): ReactNode {
@@ -43,9 +43,9 @@ export function SourceRow({
   const { stroke } = GraphicThemeHooks.useGraphicTokens();
   const { margin: x } = useMergeLayout();
   const { route } = useMergeLines();
-  const travel = useSourceTravel({ index, count, frame });
+  const travel = useSourceTravel({ index, numSources, frame });
   const y =
-    MERGE.y + (index - (count - 1) / 2) * SOURCE_STEP - SOURCE_HEIGHT / 2;
+    MERGE.y + (index - (numSources - 1) / 2) * SOURCE_STEP - SOURCE_HEIGHT / 2;
   return (
     <g data-merge-source={index}>
       <DrawPath

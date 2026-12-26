@@ -17,7 +17,7 @@ import {
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import type { Input } from "../ChosenServiceAccess.schema";
 
-type Drawing = Readonly<{ input: Input; frame: number; themeName?: string }>;
+type Drawing = { input: Input; frame: number; themeName?: string };
 
 /** The least contrast a small text has with what it stands on. */
 const LEAST_CONTRAST = 4.5;
@@ -27,12 +27,12 @@ const INPUTS: Readonly<Record<string, Input>> = {
   "three-doors": JOURNEYS["3 services, water, clear-entrance, walking"],
 };
 
-function _getTexts(drawing: Drawing): DrawnText[] {
+function _getTexts(drawing: Readonly<Drawing>): DrawnText[] {
   return getDrawnStockPaintFromMarkup(serviceStage.draw(drawing)).texts;
 }
 
 /** Every text a frame shows, from top to bottom and left to right. */
-function _getAuthoredTexts({ input, frame }: Drawing): string[] {
+function _getAuthoredTexts({ input, frame }: Readonly<Drawing>): string[] {
   const { services, labels, showChoiceLabel, scenarioCaption } = input;
   return [
     ...services.map(prop("label")),

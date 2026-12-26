@@ -36,7 +36,7 @@ export function GridBoxes({ scene }: Readonly<Props>): ReactNode {
         return (
           <SteadyRect
             key={box.cell}
-            data-cell-count={box.count}
+            data-cell-count={box.numArrived}
             {...area}
             fill="none"
             stroke={color.line}

@@ -1,6 +1,7 @@
 /** Units, marks and words of the payments stay readable and apart. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { assertFollowsSentinelTheme } from "../../PrivateCaseConversation/__tests__/assertFollowsSentinelTheme";
 import { assertWordsStayClear } from "../../PrivateCaseConversation/__tests__/assertWordsStayClear";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
@@ -47,9 +48,7 @@ const INPUT_NAMES = Object.keys(INPUTS) as InputName[];
           assert.ok(key.length > 0, "no key");
           const label = `${name} f${frame}`;
           payments.forEach((payment, row) => {
-            const others = payments.slice(row + 1).flatMap((other) => {
-              return other.ink;
-            });
+            const others = payments.slice(row + 1).flatMap(prop("ink"));
             const [own, foreign] = [getUnion(payment.ink)!, getUnion(others)];
             assert.ok(!foreign || !isOverlapping(own, foreign), label);
             key.forEach((icon) => {
@@ -108,9 +107,7 @@ function _getLabelContrast({
 }>): number {
   const { labels } = INPUTS.default;
   const { texts } = readFrame({ frame, input: INPUTS.default, themeName });
-  const label = texts.find((text) => {
-    return text.label === labels[quantity];
-  })!;
+  const label = texts.find(propEq("label", labels[quantity]))!;
   return getPaintedContrast({
     ...label.lines[0],
     ground: getTheme(themeName).semantic.color.ground,

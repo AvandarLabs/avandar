@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   makeMarkedStage,
@@ -19,9 +20,7 @@ export const releaseStage = makeMarkedStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 function _getIssue(
@@ -125,7 +124,7 @@ export type SeenLabel = Box & { opacity: number };
 export function getLabels({
   text,
   ...shot
-}: Shot<Input> & Readonly<{ text: string }>): SeenLabel[] {
+}: Readonly<Shot<Input> & Readonly<{ text: string }>>): SeenLabel[] {
   return getDrawnStockPaintFromMarkup(releaseStage.drawShot(shot))
     .texts.filter(({ label }) => {
       return label === text;

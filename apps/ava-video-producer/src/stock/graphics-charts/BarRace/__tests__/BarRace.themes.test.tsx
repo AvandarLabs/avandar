@@ -96,14 +96,14 @@ function _getFadeStart({ patches }: StockThemeExtreme): number {
 }
 
 /** One theme's own way to draw the default race. */
-type ThemeStage = Readonly<{
+type ThemeStage = {
   extreme: StockThemeExtreme;
   /** The last frame of the race, which leaves a hold before the loop fades. */
   settledAt: number;
   getMarkup: (frame: number) => string;
   /** Every bar's painted length as a value, and the top of its row. */
   getPoses: (frame: number) => Array<Readonly<{ value: number; top: number }>>;
-}>;
+};
 
 function _makeStage(extreme: StockThemeExtreme): ThemeStage {
   const getMarkup = (frame: number): string => {
@@ -146,7 +146,7 @@ function _assertRaceRunsForward({
   extreme,
   settledAt,
   getPoses,
-}: ThemeStage): void {
+}: Readonly<ThemeStage>): void {
   // Only a theme's motion can change the way between two of these frames.
   const isMoved = JSON.stringify(extreme.patches).includes(`"motion"`);
   const step = isMoved || extreme.name === "classic" ? 0.25 : 4;

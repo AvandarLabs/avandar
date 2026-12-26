@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import {
   getWordsFromMarkup,
@@ -17,7 +18,7 @@ import { getMarkedInk, getMarkedBox } from "./getMarkedInk";
 import type { Input } from "../ChargeReferenceAlignment.schema";
 
 const { draw, makeElement, timingThemes } = chargeStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 const FIELDS = [
   "procedureCode",
@@ -27,11 +28,14 @@ const FIELDS = [
   "quantity",
 ];
 
-function _draw({ input = MATCHED_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = MATCHED_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
@@ -45,9 +49,7 @@ function _assertComesWhole({
 }: Omit<Shot, "frame"> & { label: string; cue: number }): void {
   const getOpacities = (frame: number) => {
     return listWordOpacities(_draw({ ...shot, frame }))
-      .filter((word) => {
-        return word.label === label;
-      })
+      .filter(propEq("label", label))
       .map(({ opacity }) => {
         return opacity;
       });
@@ -59,7 +61,10 @@ function _assertComesWhole({
 }
 
 /** How far the reference cell of a field is from the billed one. */
-function _getGap({ field, ...shot }: Shot & { field: string }): number {
+function _getGap({
+  field,
+  ...shot
+}: Readonly<Shot & { field: string }>): number {
   const markup = _draw(shot);
   const find = (source: string) => {
     const mark = { name: `data-${source}-window`, value: field };
@@ -131,7 +136,7 @@ test("a differing row stays out with a notch on every frame", () => {
 });
 
 test("no amount and no bar before f78, and the bars grow from there", () => {
-  const getWidths = (shot: Shot) => {
+  const getWidths = (shot: Readonly<Shot>) => {
     return [
       ..._draw(shot).matchAll(/<rect data-amount-ruler[^>]*width="([^"]*)"/g),
     ].map(([, width]) => {

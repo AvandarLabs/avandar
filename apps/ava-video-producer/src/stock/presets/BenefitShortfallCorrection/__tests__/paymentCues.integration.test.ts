@@ -1,7 +1,7 @@
 /** Units and the hand can be seen from their cues on, and not before. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -178,9 +178,9 @@ CUE_THEMES.forEach((themeName) => {
   (["original", "correction"] as const).forEach((kind) => {
     test(`each ${kind} unit moves until the frame it is counted on under ${themeName}`, () => {
       (["default", "packed"] as const).forEach((name) => {
-        const ways = _getCachedWays({ name, themeName }).filter((way) => {
-          return way.kind === kind;
-        });
+        const ways = _getCachedWays({ name, themeName }).filter(
+          propEq("kind", kind),
+        );
         assert.ok(ways.length > 0, `${name}: no units`);
         ways.forEach((way) => {
           _assertCountedOnArrival({ way, message: name });

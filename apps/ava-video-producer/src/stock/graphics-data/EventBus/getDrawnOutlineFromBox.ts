@@ -3,12 +3,12 @@ import { getSteadySketchProfile } from "../../primitives/SteadyShape/getSteadySk
 import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
 
 /** A box of the bus, with the hand-drawn line around it. */
-export type DrawnBox = Readonly<{
+export type DrawnBox = {
   box: Readonly<{ x: number; y: number; width: number; height: number }>;
   profile: ResolvedSketchProfile;
   strokeWidth: number;
-}>;
-type Point = Readonly<{ x: number; y: number }>;
+};
+type Point = { x: number; y: number };
 
 /** Straight pieces per curve, too many to tell from the curve itself. */
 const CURVE_PIECES = 32;
@@ -57,7 +57,7 @@ export function getDrawnOutlineFromBox({
   box,
   profile,
   strokeWidth,
-}: DrawnBox): Point[][] {
+}: Readonly<DrawnBox>): Point[][] {
   const shape = { kind: "rect", ...box } as const;
   const paint = { stroke: "currentColor", strokeWidth, fill: "none" };
   return getSketchPathsFromShape({

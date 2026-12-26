@@ -26,13 +26,13 @@ function checkCounterChunks({
   slot,
   container,
 }: Readonly<CounterOptions>): boolean {
-  const count = STATUS_PROGRESS_MAX + 1;
+  const numValues = STATUS_PROGRESS_MAX + 1;
   return Array.from(
-    { length: Math.ceil(count / ENVELOPE_LIMIT) },
+    { length: Math.ceil(numValues / ENVELOPE_LIMIT) },
     (_chunk, chunkIndex) => {
       const offset = chunkIndex * ENVELOPE_LIMIT;
       return Array.from(
-        { length: Math.min(ENVELOPE_LIMIT, count - offset) },
+        { length: Math.min(ENVELOPE_LIMIT, numValues - offset) },
         (_, valueIndex) => {
           return `${offset + valueIndex}%`;
         },

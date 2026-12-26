@@ -61,17 +61,20 @@ export const PLAN_INPUTS = {
 } satisfies Record<string, Input>;
 
 /** One frame, of the default input unless another is named. */
-export type PlanShot = Readonly<{
+export type PlanShot = {
   input?: Input;
   frame: number;
   themeName?: string;
-}>;
+};
 
 /** Frames that were already drawn, since the tests look at them many times. */
 const MARKUP = new Map<string, string>();
 
 /** One frame's markup. */
-export function drawPlan({ input = DEFAULT_INPUT, ...shot }: PlanShot): string {
+export function drawPlan({
+  input = DEFAULT_INPUT,
+  ...shot
+}: Readonly<PlanShot>): string {
   const key = JSON.stringify([input, shot.frame, shot.themeName]);
   const markup = MARKUP.get(key) ?? planStage.draw({ input, ...shot });
   MARKUP.set(key, markup);
@@ -86,7 +89,7 @@ export function getPlanInk({
   name,
   value,
   ...shot
-}: PlanShot & Readonly<{ name: string; value?: string }>): Ink[] {
+}: Readonly<PlanShot & Readonly<{ name: string; value?: string }>>): Ink[] {
   const key = JSON.stringify([shot.input, shot.frame, shot.themeName]);
   const ink =
     INK.get(key) ??

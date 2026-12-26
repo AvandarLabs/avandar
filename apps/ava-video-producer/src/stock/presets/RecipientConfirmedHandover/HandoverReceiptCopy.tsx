@@ -20,7 +20,7 @@ type SlipCountProps = {
   y: number;
   ink: string;
   index: number;
-  count: number;
+  numReceived: number;
   role: ReturnType<
     typeof GraphicThemeHooks.useGraphicTokens
   >["text"]["graphic"]["secondary"];
@@ -31,7 +31,7 @@ function _renderSlipCount({
   y,
   ink,
   index,
-  count,
+  numReceived,
   role,
 }: Readonly<SlipCountProps>): ReactNode {
   const rowHeight = 17;
@@ -50,7 +50,7 @@ function _renderSlipCount({
       }}
     >
       <text
-        data-copy-count={count}
+        data-copy-count={numReceived}
         {...{ x: x + 91, y: y + 4, textAnchor: "end", fill: ink }}
         {...{
           fontSize,
@@ -58,7 +58,7 @@ function _renderSlipCount({
           fontWeight: role.fontWeight,
         }}
       >
-        {count}
+        {numReceived}
       </text>
     </MeasuredSvgText>
   );
@@ -90,7 +90,7 @@ function HandoverReceiptCopyRows({
           y,
           ink,
           index,
-          count: received[index],
+          numReceived: received[index],
           role: tokens.text.graphic.secondary,
         })}
       </g>

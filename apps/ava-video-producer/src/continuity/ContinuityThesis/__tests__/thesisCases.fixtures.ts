@@ -16,23 +16,23 @@ import type { Ink, Row } from "./thesisInk.fixtures";
 import type { ThesisContent, ThesisScene } from "./thesisStudy.fixtures";
 
 /** A theme and the patches over it. `name` labels a failure. */
-export type Theme = Readonly<{
+export type Theme = {
   name: string;
   themeId?: string;
   patches: readonly VideoThemePatch[];
-}>;
+};
 /** Words of both statements, over the study's own. */
-export type Copy = Readonly<{
+export type Copy = {
   name: string;
   content: Partial<ThesisContent>;
   beat?: Partial<Pick<ContinuityBeat, "title" | "subtitle">>;
-}>;
+};
 
 /** As many characters as a title, a line or a takeaway may have. */
 export const LONGEST =
   "Every quarterly report should jump quickly from a big question to a typographically happy page of plainly given figures.";
 /** Statements from the study to the most an author may write. */
-export const COPIES: readonly Copy[] = [
+export const COPIES: ReadonlyArray<Readonly<Copy>> = [
   { name: "the study's words", content: {} },
   { name: "a long takeaway", content: { emphasis: LONGEST } },
   {
@@ -90,7 +90,7 @@ function _makeTypeTheme({
 }
 
 /** Classic with its title and its statement at other places on the stage. */
-export const PLACE_THEMES: readonly Theme[] = [
+export const PLACE_THEMES: ReadonlyArray<Readonly<Theme>> = [
   ...[0, 80, 120, 160].map((top) => {
     return {
       name: `a statement area from ${top}`,
@@ -113,7 +113,7 @@ export const PLACE_THEMES: readonly Theme[] = [
   }),
 ];
 /** The built-in themes and the limits a theme may set. */
-export const THEMES: readonly Theme[] = [
+export const THEMES: ReadonlyArray<Readonly<Theme>> = [
   ...PLACE_THEMES,
   ...BUILT_IN_THEME_IDS.map((themeId) => {
     return { name: themeId, themeId, patches: [] };
@@ -153,7 +153,7 @@ export const THEMES: readonly Theme[] = [
 
 /** Both statements of a scene with their lines finished. */
 export function readFinished(
-  scene: ThesisScene,
+  scene: Readonly<ThesisScene>,
 ): Array<{ title: Ink; rows: Row[] }> {
   return [190, 400].map((frame) => {
     const [statement] = readStatements(drawThesisMarkup({ scene, frame }));

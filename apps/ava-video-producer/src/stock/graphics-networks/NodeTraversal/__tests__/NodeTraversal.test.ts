@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -19,17 +20,15 @@ import { mountInDom } from "./mountInDom";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 
-type RenderOptions = Readonly<{
-  input: NodeTraversalInput;
-  frame: number;
-  patches?: VideoThemePatch[];
-}>;
-
 function _renderTraversal({
   input,
   frame,
   patches = [],
-}: RenderOptions): string {
+}: Readonly<{
+  input: NodeTraversalInput;
+  frame: number;
+  patches?: VideoThemePatch[];
+}>): string {
   if (patches.length === 0) {
     return renderToStaticMarkup(
       createElement(StockGraphic, { preset: "node-traversal", frame, input }),
@@ -258,12 +257,7 @@ test("the schedule keeps minimum travel and dwell and docks the default at fixed
     route: NODE_TRAVERSAL_DEFAULT_INPUT.route,
     trim: 38.5,
   });
-  assert.deepEqual(
-    schedule.map((hop) => {
-      return hop.dockFrame;
-    }),
-    [62, 86, 110, 134],
-  );
+  assert.deepEqual(schedule.map(prop("dockFrame")), [62, 86, 110, 134]);
   const dense = getTraversalScheduleFromRoute({
     nodes: nodeTraversalDenseInput.nodes,
     route: nodeTraversalDenseInput.route,

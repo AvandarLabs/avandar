@@ -17,12 +17,12 @@ import type { ReactElement } from "react";
 export const VISIBLE_OPACITY = 0.15;
 
 /** One source-merge frame to draw in a review test. */
-export type SourceMergeRenderOptions = Readonly<{
+export type SourceMergeRenderOptions = {
   frame: number;
   input?: SourceMergeInput;
   extreme?: StockThemeExtreme;
   patches?: VideoThemePatch[];
-}>;
+};
 
 /** One frame's element, for a tree a test mounts or draws on its own. */
 export function makeSourceMergeElement(
@@ -122,19 +122,17 @@ export function getHookSegment({
   return inside.slice(0, end.index);
 }
 
-type PaintedPath = Readonly<{
+type PaintedPath = {
   points: Array<[number, number]>;
   strokeWidth: number;
-}>;
+};
 
 function _getPathPoints(pathData: string): Array<[number, number]> {
   const numbers = [...pathData.matchAll(/-?\d+(?:\.\d+)?/gu)].map((match) => {
     return Number(match[0]);
   });
   return numbers.flatMap((value, index) => {
-    return index % 2 === 0
-      ? [[value, numbers[index + 1]] as [number, number]]
-      : [];
+    return index % 2 === 0 ? [[value, numbers[index + 1]]] : [];
   });
 }
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -35,9 +36,7 @@ test("the limit stands right over the edge it belongs to", () => {
   ];
   cases.forEach(({ frame, label }) => {
     const markup = draw({ frame, input: CAPACITY_INPUTS.default });
-    const word = getWordsFromMarkup(markup).find((other) => {
-      return other.label === label;
-    })!;
+    const word = getWordsFromMarkup(markup).find(propEq("label", label))!;
     assert.ok(Math.abs(word.right - getEdgeFromMarkup(markup)) < 8, label);
     assert.ok(word.bottom < 220 && word.bottom > 200, label);
   });

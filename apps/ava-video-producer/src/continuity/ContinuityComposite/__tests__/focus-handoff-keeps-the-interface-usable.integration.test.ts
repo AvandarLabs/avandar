@@ -59,7 +59,7 @@ const CIRCLE_INK = 3;
  * share of its radius, and where its line ends. The notation's circle passes
  * through the corners of its target.
  */
-function _getCircleReach(target: Rect): {
+function _getCircleReach(target: Readonly<Rect>): {
   inner: number;
   outer: { right: number; bottom: number };
 } {
@@ -87,7 +87,7 @@ function _getCircleReach(target: Rect): {
   };
 }
 
-function _countOnTop(drawn: HandoffFrame): number {
+function _countOnTop(drawn: Readonly<HandoffFrame>): number {
   return (
     drawn.pictures.length +
     drawn.spotlights.length +
@@ -98,7 +98,7 @@ function _countOnTop(drawn: HandoffFrame): number {
 }
 
 /** What the drawn pictures say inside their crops. */
-function _readWords(drawn: HandoffFrame): string[] {
+function _readWords(drawn: Readonly<HandoffFrame>): string[] {
   return drawn.pictures.flatMap(({ element }) => {
     return listCroppedTexts(element).map(({ words }) => {
       return words;
@@ -245,7 +245,7 @@ test("the outline's line runs between the controls, through none of them", () =>
   const [{ outlines }] = drawHandoff({ handoff, frames: [480] });
   const [{ x, y, width, height }] = outlines;
   const reach = OUTLINE_INK / 2;
-  const line = (rect: Rect) => {
+  const line = (rect: Readonly<Rect>) => {
     return {
       x: rect.x - reach,
       y: rect.y - reach,

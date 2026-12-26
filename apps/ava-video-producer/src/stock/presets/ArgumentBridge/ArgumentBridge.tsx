@@ -39,7 +39,7 @@ export function ArgumentBridge({
             accent={accent}
             premise={premise}
             index={index}
-            count={premises.length}
+            numPremises={premises.length}
             layout={layout}
             hasPost={showIndividualSupports && !isSuggested}
           />

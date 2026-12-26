@@ -9,38 +9,41 @@ import {
 import { SAMPLE_INPUTS, sampleStage } from "./sampleStage";
 import type { Input } from "../StratifiedSpatialSample.schema";
 
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 type Named = Shot & { name: string };
 
 const { draw, timingThemes } = sampleStage;
 const VISIBLE = 0.02;
 
-function _draw({ input = SAMPLE_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = SAMPLE_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getInk({ name, ...shot }: Named): Ink[] {
+function _getInk({ name, ...shot }: Readonly<Named>): Ink[] {
   return getPaintedInkFromMarkup(_draw(shot)).filter(({ data, opacity }) => {
     return data[name] !== undefined && opacity > VISIBLE;
   });
 }
 
 /** The values of a `data-*` name among what can be seen. */
-function _getIds(named: Named): string[] {
+function _getIds(named: Readonly<Named>): string[] {
   const ids = _getInk(named).map(({ data }) => {
     return data[named.name];
   });
   return [...new Set(ids)].sort();
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
 /** The counts and fractions over the map, by part. */
-function _getPartFigures(shot: Shot): string[] {
+function _getPartFigures(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot))
     .filter(({ label, top }) => {
       return /^\d+( \/ \d+)?$/.test(label) && top > 120 && top < 156;
@@ -218,7 +221,7 @@ test("two sites on one point have one anchor and two rows", () => {
 test("the names switch hides names only", () => {
   const { default: off } = SAMPLE_INPUTS;
   const on = { ...off, showUnselectedLabels: true };
-  const getSiteNames = (shot: Shot): string[] => {
+  const getSiteNames = (shot: Readonly<Shot>): string[] => {
     return _getLabels(shot).filter((label) => {
       return label.startsWith("Site ");
     });

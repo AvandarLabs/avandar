@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { GRID, type GridName } from "../registrationPlaces.constants";
 import {
   getCandidateFromBox,
@@ -122,9 +122,7 @@ export function getSeatsAroundMarks({
   return (
     seats &&
     open.map((mark) => {
-      const index = choices.findIndex((choice) => {
-        return choice.mark === mark;
-      });
+      const index = choices.findIndex(propEq("mark", mark));
       return seats[index];
     })
   );

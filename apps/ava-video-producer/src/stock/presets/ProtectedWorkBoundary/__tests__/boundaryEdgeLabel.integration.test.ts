@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getWordsFromMarkup,
   listWordClashes,
@@ -43,9 +44,7 @@ function _getLabel({
 }: Readonly<{ input: Input; themeName: string; frame: number }>): Word {
   const label = getWordsFromMarkup(
     drawBoundary({ frame, input, themeName }),
-  ).find((word) => {
-    return word.label === input.labels.protected;
-  });
+  ).find(propEq("label", input.labels.protected));
   assert.ok(label, `${themeName} shows its label`);
   return label;
 }

@@ -6,13 +6,13 @@ import { useMergeLines } from "./useMergeLines";
 import type { Point } from "../../graphics-common/graphicCommon.types";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   index: number;
   frame: number;
   color: string;
   samples: readonly Point[];
   progress: number;
-}>;
+};
 
 /** The bright revealed part of one source edge, up to its traveling tip. */
 export function SourceFront({
@@ -21,7 +21,7 @@ export function SourceFront({
   color,
   samples,
   progress,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const edge = GraphicThemeHooks.useGraphicProps({
     name: "Edge",
     props: { color },

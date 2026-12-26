@@ -29,7 +29,7 @@ export function AllocationCreditTotal({
   const { roughness } = GraphicThemeHooks.useGraphicTokens().sketch.shape;
   return (
     <FundingCount
-      count={numArrived}
+      numCredits={numArrived}
       x={x + width - PLACE.right}
       middle={top + PLACE.middle}
       anchor="end"

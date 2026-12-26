@@ -1,27 +1,16 @@
 import type { StagePoint } from "./coordinationPlan.types";
 
-type Options = Readonly<{
-  /** The points a route may turn at: first the start, then the end. */
-  stops: readonly StagePoint[];
-
-  /** What a straight step costs, or Infinity when something is in the way. */
-  getStepCost: (step: Readonly<{ from: StagePoint; to: StagePoint }>) => number;
-
-  /** The cost from which on a route is of no use. */
-  limit?: number;
-}>;
-
 /** A route through some of the stops and what it costs in total. */
-export type CarryRoute = Readonly<{
+export type CarryRoute = {
   points: readonly StagePoint[];
   cost: number;
-}>;
+};
 
-type Search = Readonly<{
+type Search = {
   /** The cheapest way found to each stop, one entry per stop. */
   routes: readonly CarryRoute[];
   settled: ReadonlySet<number>;
-}>;
+};
 
 /** Measures the straight way between two stops, the least a step can cost. */
 function _getDistance({
@@ -36,7 +25,7 @@ function _getNextStop({
   routes,
   settled,
   remaining,
-}: Search & Readonly<{ remaining: readonly number[] }>): number {
+}: Readonly<Search & Readonly<{ remaining: readonly number[] }>>): number {
   const getLeast = (index: number): number => {
     return routes[index].cost + remaining[index];
   };
@@ -49,6 +38,18 @@ function _getNextStop({
   }, -1);
 }
 
+/** The search before its first step: only the start is reached, for free. */
+function _getFirstSearch(stops: readonly StagePoint[]): Search {
+  return {
+    routes: stops.map((stop, index) => {
+      return index === 0
+        ? { points: [stop], cost: 0 }
+        : { points: [], cost: Infinity };
+    }),
+    settled: new Set(),
+  };
+}
+
 /**
  * Finds the cheapest way from the first stop to the second through any of the
  * others. Returns undefined when no way is open, or none below the limit.
@@ -57,19 +58,20 @@ export function getShortestRoute({
   stops,
   getStepCost,
   limit = Infinity,
-}: Options): CarryRoute | undefined {
-  const [start, goal] = stops;
+}: Readonly<{
+  /** The points a route may turn at: first the start, then the end. */
+  stops: readonly StagePoint[];
+
+  /** What a straight step costs, or Infinity when something is in the way. */
+  getStepCost: (step: Readonly<{ from: StagePoint; to: StagePoint }>) => number;
+
+  /** The cost from which on a route is of no use. */
+  limit?: number;
+}>): CarryRoute | undefined {
+  const goal = stops[1];
   const remaining = stops.map((stop) => {
     return _getDistance({ from: stop, to: goal });
   });
-  const initial: Search = {
-    routes: stops.map((_stop, index) => {
-      return index === 0
-        ? { points: [start], cost: 0 }
-        : { points: [], cost: Infinity };
-    }),
-    settled: new Set(),
-  };
   const { routes } = stops.reduce<Search>((search) => {
     const nearest = search.settled.has(1)
       ? -1
@@ -95,6 +97,6 @@ export function getShortestRoute({
           : route;
       }),
     };
-  }, initial);
+  }, _getFirstSearch(stops));
   return routes[1].cost < limit ? routes[1] : undefined;
 }

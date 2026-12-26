@@ -7,7 +7,9 @@ import type { ReactNode } from "react";
 const REACH = 5;
 
 /** The free lanes between columns and rows. No line stands in them. */
-export function WhitespaceGridEvidence(props: EvidenceProps): ReactNode {
+export function WhitespaceGridEvidence(
+  props: Readonly<EvidenceProps>,
+): ReactNode {
   const { numColumns, numRows, columnWidth, width, height, ...trace } =
     useGridEvidence(props);
   return (
@@ -19,7 +21,7 @@ export function WhitespaceGridEvidence(props: EvidenceProps): ReactNode {
             <WhitespaceLane
               {...{ ...trace, index }}
               division="columns"
-              count={numColumns - 1}
+              numDivisions={numColumns - 1}
               box={{ x, y: HEAD.y, width: 2 * REACH, height }}
             />
           </g>
@@ -32,7 +34,7 @@ export function WhitespaceGridEvidence(props: EvidenceProps): ReactNode {
             <WhitespaceLane
               {...{ ...trace, index }}
               division="rows"
-              count={numRows}
+              numDivisions={numRows}
               box={{ x: GRID_X.source, y, width, height: 2 * REACH }}
             />
           </g>

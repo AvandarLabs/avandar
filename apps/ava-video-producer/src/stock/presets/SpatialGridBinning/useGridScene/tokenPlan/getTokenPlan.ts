@@ -18,10 +18,10 @@ type Draft = {
 };
 type Pair = { one: number; other: number; clearance: number };
 type Easing = (progress: number) => number;
-type PlanOptions = Readonly<{
+type PlanOptions = {
   ways: readonly TokenWay[];
   frames: readonly number[];
-}>;
+};
 
 /** How fast all tokens go, next to the slowest that is in time. */
 const SPEEDS = [1, 1.1, 1.25];

@@ -261,14 +261,14 @@ test("consumer stock frames show no destination before its contact", () => {
   );
 });
 
-type SeekCase = Readonly<{
+type SeekCase = {
   name: string;
   options: Omit<SourceMergeRenderOptions, "frame">;
   frames: number[];
   read: (markup: string) => unknown;
-}>;
+};
 
-const SEEK_CASES: SeekCase[] = [
+const SEEK_CASES: Array<Readonly<SeekCase>> = [
   {
     name: "packet-off launch",
     options: { input: sourceMergeChangedInput },

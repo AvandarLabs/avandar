@@ -32,7 +32,7 @@ function _getVerdicts(name: string): { given: string; other: string } {
 }
 
 /** The paint of a part: where it is and how it looks. */
-function _getLook(shot: Shot<Input> & Readonly<{ name: string }>) {
+function _getLook(shot: Readonly<Shot<Input> & Readonly<{ name: string }>>) {
   return getMarkedInk(shot).map(({ color, opacity, left, top }) => {
     return { color, opacity, left, top };
   });

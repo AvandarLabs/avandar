@@ -5,11 +5,11 @@ import type {
 import type { StageCopy } from "./getStageCopyFromText";
 
 /** Where a theme puts a beat's title and subtitle. */
-export type HeadingPlace = Readonly<{
+export type HeadingPlace = {
   inset: ResolvedVideoSemantic["layout"]["stage"]["headingInset"];
   /** Between the title and the subtitle. */
   gap: ResolvedVideoComponents["Subtitle"]["gap"];
-}>;
+};
 
 /**
  * How far down the stage a title and its subtitle paint, letters that hang low

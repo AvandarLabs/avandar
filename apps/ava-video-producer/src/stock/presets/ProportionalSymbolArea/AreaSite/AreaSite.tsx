@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getUnitProgress } from "./getUnitProgress";
 import { SiteOpening } from "./SiteOpening";
@@ -20,11 +21,7 @@ export function AreaSite({
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { site, x, y, radius, side } = sitePlan;
-  const numUnits = Math.max(
-    ...plan.sites.map((other) => {
-      return other.site.value;
-    }),
-  );
+  const numUnits = Math.max(...plan.sites.map(prop("site.value")));
   const progress = sitePlan.tiles.map((_, unit) => {
     return getUnitProgress({ frame, unit, numUnits, motion });
   });

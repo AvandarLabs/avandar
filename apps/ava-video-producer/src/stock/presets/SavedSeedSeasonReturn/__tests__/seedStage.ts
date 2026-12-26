@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { SavedSeedSeasonReturn } from "../SavedSeedSeasonReturn";
 import { defaultInput, fixtures } from "../SavedSeedSeasonReturn.fixtures";
@@ -30,9 +31,7 @@ export const MOVE_THEMES = seedStage.timingThemes.filter(
 );
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 function _withCrop(crop: Partial<Input["crop"]>): Input {
@@ -110,11 +109,11 @@ export const SEED_INPUT_NAMES = Object.keys(
 ) as readonly SeedInputName[];
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Frames that several tests of a file look at are only drawn once. */
 const DRAWN = new Map<string, string>();
@@ -123,7 +122,7 @@ const DRAWN = new Map<string, string>();
 export function drawSeed({
   input = SEED_INPUTS.default,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   const key = JSON.stringify([shot, input]);
   const drawn = DRAWN.get(key) ?? seedStage.draw({ input, ...shot });
   DRAWN.set(key, drawn);

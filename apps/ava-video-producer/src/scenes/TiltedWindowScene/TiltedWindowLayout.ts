@@ -54,13 +54,11 @@ type HeadlineFitOptions = {
   room?: number;
 };
 
-type HeadlineAttempt = Readonly<
-  Pick<HeadlineFitOptions, "lines" | "height"> & {
-    role: Readonly<ResolvedTypeStyle>;
-    room: number;
-    fontSize: number;
-  }
->;
+type HeadlineAttempt = Pick<HeadlineFitOptions, "lines" | "height"> & {
+  role: Readonly<ResolvedTypeStyle>;
+  room: number;
+  fontSize: number;
+};
 
 type LabelFitOptions = {
   label: string;
@@ -89,7 +87,7 @@ function _tryHeadlineAtSize({
   role,
   room,
   fontSize,
-}: HeadlineAttempt): FittedTextLines | undefined {
+}: Readonly<HeadlineAttempt>): FittedTextLines | undefined {
   try {
     const fitted = TextLayout.fitTextLines({
       lines: [...lines],

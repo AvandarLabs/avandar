@@ -363,8 +363,6 @@ test("wrapped source captions clear actual context windows and currency clears a
     );
   });
   const currency = texts.find(propEq("label", input.money.currencyLabel))!;
-  const amount = texts.find((text) => {
-    return text.label === "50000.00";
-  })!;
+  const amount = texts.find(propEq("label", "50000.00"))!;
   assert.ok(currency.right + 4 <= amount.left);
 });

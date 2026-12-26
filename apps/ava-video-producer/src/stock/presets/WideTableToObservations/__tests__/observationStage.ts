@@ -221,6 +221,6 @@ export const FEW_THEMES = [
 /** Every input with its name, for tests that go through all of them. */
 export function getAllInputs(): Array<{ name: InputName; input: Input }> {
   return Object.entries(OBSERVATION_INPUTS).map(([name, input]) => {
-    return { name: name as InputName, input: input as Input };
+    return { name: name as InputName, input };
   });
 }

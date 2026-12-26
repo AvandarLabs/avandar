@@ -19,12 +19,12 @@ import type { Input } from "../ColdChainCustody.schema";
 export const PORTS = [280, 510, 740];
 
 /** One drawn frame, what it was drawn from and how a failure names it. */
-export type Scene = Readonly<{
+export type Scene = {
   frame: number;
   drawn: CustodyFrame;
   input: Input;
   name: string;
-}>;
+};
 
 /** The frames on which the outlines around open facts are on screen. */
 const OUTLINED = { from: 124, to: 132 };
@@ -77,7 +77,7 @@ function _getRowTexts({
 }
 
 /** One stop's facts of one container, and where they belong. */
-type FactsPlace = Readonly<{
+type FactsPlace = {
   drawn: CustodyFrame;
   input: Input;
   facts: Box;
@@ -85,7 +85,7 @@ type FactsPlace = Readonly<{
   row: number;
   /** Names the facts in a failure. */
   place: string;
-}>;
+};
 
 /** Nearest to their own container, under their stop and on their band. */
 function _assertFactsBelong({
@@ -96,7 +96,7 @@ function _assertFactsBelong({
   row,
   place,
   stopId,
-}: FactsPlace & { stopId: string }): void {
+}: Readonly<FactsPlace & { stopId: string }>): void {
   const lanes = drawn.containers.map(prop("y"));
   const center = (facts.top + facts.bottom) / 2;
   const nearest = lanes.reduce((best, y, lane) => {
@@ -130,7 +130,7 @@ function _assertFactsStandFree({
   facts,
   crateId,
   place,
-}: FactsPlace): void {
+}: Readonly<FactsPlace>): void {
   drawn.ink.forEach((piece) => {
     const least = _getLeastGap({ piece, crateId });
     const gap = getDistance(facts, piece);
@@ -146,7 +146,11 @@ function _assertFactsStandFree({
 }
 
 /** Every fact keeps to its own row, with free space all around. */
-export function assertFactsKeepTheirRow({ drawn, input, name }: Scene): void {
+export function assertFactsKeepTheirRow({
+  drawn,
+  input,
+  name,
+}: Readonly<Scene>): void {
   drawn.facts.forEach(({ crateId, stopId, ink }) => {
     const row = input.crates.map(prop("id")).indexOf(crateId);
     const options = {
@@ -160,7 +164,7 @@ export function assertFactsKeepTheirRow({ drawn, input, name }: Scene): void {
 }
 
 /** No word leaves the picture or meets a line, a mark or another word. */
-export function assertWordsStandFree({ drawn, name }: Scene): void {
+export function assertWordsStandFree({ drawn, name }: Readonly<Scene>): void {
   drawn.texts.forEach((text, index) => {
     assert.ok(isInside(text, STAGE), `${name}: ${text.label} off stage`);
     drawn.texts.slice(index + 1).forEach((other) => {
@@ -229,7 +233,7 @@ function _assertWordsStandInTheirBand({
 }
 
 /** Bands stand apart, each around its container, its name and its ID. */
-export function assertRowsHoldTheirParts(scene: Scene): void {
+export function assertRowsHoldTheirParts(scene: Readonly<Scene>): void {
   const { drawn, input, name } = scene;
   const bands = input.crates.map(({ id }) => {
     return getBand({ drawn, crateId: id });
@@ -259,7 +263,7 @@ export function assertHeadingsStandOverStops({
   drawn,
   input,
   name,
-}: Scene): void {
+}: Readonly<Scene>): void {
   const headings = input.stops.map(({ id, label }, stop) => {
     const port = PORTS[stop];
     const named = drawn.texts.find(({ label: words, bottom, left, right }) => {
@@ -316,7 +320,7 @@ function _assertOpenFactsAreOutlined({
   drawn,
   input,
   name,
-}: Scene): void {
+}: Readonly<Scene>): void {
   const isDue = frame >= OUTLINED.from && frame <= OUTLINED.to;
   const outlined = drawn.ink.filter(isEmphasis).map(({ data }) => {
     return `${data["data-container"]} ${data["data-stop"]}`;
@@ -332,7 +336,7 @@ function _assertOpenFactsAreOutlined({
  * Outlines stand around all open facts while they last. They touch neither
  * those facts nor anything else.
  */
-export function assertOutlinesStandFree(scene: Scene): void {
+export function assertOutlinesStandFree(scene: Readonly<Scene>): void {
   _assertOpenFactsAreOutlined(scene);
   const { drawn, name } = scene;
   const neighbors = _getOutlineNeighbors(drawn);
@@ -352,7 +356,7 @@ export function assertOutlinesStandFree(scene: Scene): void {
 }
 
 /** Everything above, for one drawn frame. */
-export function assertPaintStandsFree(scene: Scene): void {
+export function assertPaintStandsFree(scene: Readonly<Scene>): void {
   assertFactsKeepTheirRow(scene);
   assertHeadingsStandOverStops(scene);
   assertWordsStandFree(scene);

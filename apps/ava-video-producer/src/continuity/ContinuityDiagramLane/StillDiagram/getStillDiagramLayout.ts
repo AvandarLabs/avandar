@@ -7,14 +7,14 @@ import type { StillLabelLayout } from "./getStillLabelLayout";
 const LABEL_SHARE = 0.3;
 
 /** Where a still diagram's label and picture stand inside its card. */
-export type StillDiagramLayout = Readonly<{
+export type StillDiagramLayout = {
   /** The label's corner and width, in pixels from the card's corner. */
   label: StillLabelLayout & Readonly<{ x: number; y: number; width: number }>;
   /** Room for the picture, in pixels from the card's corner. */
   picture: ContinuityAnchor;
-}>;
+};
 
-type LayoutOptions = Readonly<{
+type LayoutOptions = {
   label: string;
   /** Leave it out for a label above the picture. */
   labelSide?: "left";
@@ -23,7 +23,7 @@ type LayoutOptions = Readonly<{
   /** Room at the card's sides, and between the label and the picture. */
   padding: Readonly<{ x: number; y: number }>;
   gap: number;
-}>;
+};
 
 /**
  * Places a still diagram's label above its picture, or to the left of it,
@@ -36,7 +36,7 @@ export function getStillDiagramLayout({
   card,
   padding,
   gap,
-}: LayoutOptions): StillDiagramLayout {
+}: Readonly<LayoutOptions>): StillDiagramLayout {
   const { x, y } = padding;
   const width = card.width - 2 * x;
   const height = card.height - 2 * y;

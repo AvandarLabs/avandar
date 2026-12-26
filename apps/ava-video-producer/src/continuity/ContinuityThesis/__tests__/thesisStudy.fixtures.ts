@@ -28,13 +28,13 @@ export type ThesisContent = Extract<
   { kind: "thesis" }
 >;
 /** The study in one theme, the way the players and the export draw it. */
-export type ThesisScene = Readonly<{
+export type ThesisScene = {
   plan: ContinuityPlan;
   theme: ResolvedVideoTheme;
   source: VideoThemeSource;
-}>;
+};
 /** The settings a line under a row is drawn with. */
-export type MarkSettings = Readonly<{
+export type MarkSettings = {
   progress: number;
   disabled?: boolean;
   color: string;
@@ -44,7 +44,7 @@ export type MarkSettings = Readonly<{
   maxRandomnessOffset?: number;
   iterations?: number;
   padding?: Readonly<{ top?: number }>;
-}>;
+};
 /** The themes a producer ships. */
 export const BUILT_IN_THEME_IDS = [
   "classic",
@@ -140,14 +140,14 @@ function _getStrength(element: Element): number {
 }
 
 /** One statement on a frame: its elements and how strong each one is. */
-export type DrawnStatement = Readonly<{
+export type DrawnStatement = {
   root: Element;
   title: string;
   /** The strengths of its title, its lines and its takeaway. */
   strengths: number[];
   marks: MarkSettings[];
   rows: Element[];
-}>;
+};
 
 /** The statements that are on a frame, in beat order. */
 export function readStatements(markup: string): DrawnStatement[] {
@@ -182,7 +182,7 @@ export function readStatements(markup: string): DrawnStatement[] {
  * The part of a statement's rows its line covers. A mark that goes over its
  * row twice has covered it halfway through.
  */
-export function getCoverage({ marks, root }: DrawnStatement): number {
+export function getCoverage({ marks, root }: Readonly<DrawnStatement>): number {
   const numRows = root.querySelectorAll("[data-mark]").length;
   const shares = marks.map(({ progress, iterations = 2 }) => {
     return Math.min(1, progress * iterations);

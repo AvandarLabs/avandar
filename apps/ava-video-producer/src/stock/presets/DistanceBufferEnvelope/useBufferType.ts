@@ -3,12 +3,12 @@ import { ROWS } from "./bufferLayout.constants";
 import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 
-type Room = Readonly<{
+type Room = {
   y: number;
   bottom: number;
   width: number;
   maxLines: number;
-}>;
+};
 
 /** The room of every heading, from its usual first baseline down. */
 export const HEADING_ROOMS = {

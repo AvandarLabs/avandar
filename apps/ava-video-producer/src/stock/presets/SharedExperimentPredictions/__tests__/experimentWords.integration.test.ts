@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { ClassicTextMetrics } from "../../../../textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -80,9 +81,9 @@ function _getEndLabel({
     [],
     `${themeName} ${unit}`,
   );
-  const label = getDrawnStockPaintFromMarkup(markup).texts.find((text) => {
-    return text.label === `${maximum} ${unit}`;
-  });
+  const label = getDrawnStockPaintFromMarkup(markup).texts.find(
+    propEq("label", `${maximum} ${unit}`),
+  );
   assert.ok(label, `${themeName} ${unit}`);
   return label;
 }

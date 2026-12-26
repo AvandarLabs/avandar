@@ -35,7 +35,7 @@ const { TextLayout } = await import("../../layout/TextLayout");
 const { getStoryboardTextFitReport } =
   await import("../../../showcase/textFit/getStoryboardTextFitReport");
 
-type Style = Readonly<Record<string, string>>;
+type Style = Record<string, string>;
 
 const PARSER = new new JSDOM().window.DOMParser();
 const CUT = '<hr data-cut=""/>';

@@ -16,15 +16,6 @@ const SHARES = Array.from({ length: 11 }, (_, index) => {
   return index / 10;
 });
 
-type Options = Readonly<{
-  color: string;
-  /** What it may be mixed with where it does not stand out, best first. */
-  goals: readonly string[];
-  /** Every opaque color that it may be painted on. */
-  grounds: readonly string[];
-  least: number;
-}>;
-
 /** The least contrast of a color with anything that it is painted on. */
 export function getLeastContrast({
   color,
@@ -50,7 +41,14 @@ export function getClearColor({
   goals,
   grounds,
   least,
-}: Options): string {
+}: Readonly<{
+  color: string;
+  /** What it may be mixed with where it does not stand out, best first. */
+  goals: readonly string[];
+  /** Every opaque color that it may be painted on. */
+  grounds: readonly string[];
+  least: number;
+}>): string {
   if (getLeastContrast({ color, grounds }) >= least) {
     return color;
   }

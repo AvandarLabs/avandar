@@ -40,7 +40,7 @@ const networkInputSchema = z.object({
 /** The named nodes of the network, the hub first. */
 export function getNodes({
   plan,
-}: StudyScene): z.infer<typeof networkInputSchema>["nodes"] {
+}: Readonly<StudyScene>): z.infer<typeof networkInputSchema>["nodes"] {
   const { content } = plan.beats[0];
   assert.ok(content.kind === "stock");
   return networkInputSchema.parse(content.request.input).nodes;
@@ -107,8 +107,11 @@ const LONG_LABELS = {
   ],
 };
 
-type NamedScene = Readonly<{ name: string; scene: StudyScene }>;
-const VARIANTS: ReadonlyArray<{ name: string; changes: StudyChanges }> = [
+type NamedScene = { name: string; scene: StudyScene };
+const VARIANTS: ReadonlyArray<{
+  name: string;
+  changes: Readonly<StudyChanges>;
+}> = [
   { name: "as authored", changes: {} },
   { name: "with a moved hub", changes: _makeMovedHubChanges() },
   { name: "with longer labels", changes: { incomingInput: LONG_LABELS } },
@@ -116,8 +119,8 @@ const VARIANTS: ReadonlyArray<{ name: string; changes: StudyChanges }> = [
 ];
 
 /** Every variant at every overlap, fitted to classic. */
-export const VARIANT_SCENES: readonly NamedScene[] = VARIANTS.flatMap(
-  ({ name, changes }) => {
+export const VARIANT_SCENES: ReadonlyArray<Readonly<NamedScene>> =
+  VARIANTS.flatMap(({ name, changes }) => {
     return STUDY_OVERLAPS.map(({ name: length, transition, overlap }) => {
       return {
         name: `${name} at ${length}`,
@@ -131,8 +134,7 @@ export const VARIANT_SCENES: readonly NamedScene[] = VARIANTS.flatMap(
         }),
       };
     });
-  },
-);
+  });
 
 /** A patch of a theme's camera settings. */
 function _makeCameraPatch(camera: object): VideoThemePatch {
@@ -147,7 +149,7 @@ export function makeInsetPatch(graphicInset: object): VideoThemePatch {
 }
 
 /** The study under every built-in theme, and with its diagrams moved. */
-export const THEMED_SCENES: readonly NamedScene[] = [
+export const THEMED_SCENES: ReadonlyArray<Readonly<NamedScene>> = [
   ...["avandar", "figtree-studio", "inter-studio"].map((themeId) => {
     return { name: `under ${themeId}`, themeId, patches: [] };
   }),
@@ -212,7 +214,7 @@ export function makeCameraScenes(): readonly NamedScene[] {
 }
 
 /** The circle the mapping is seen through on every frame of the overlap. */
-export function listOpenings(scene: StudyScene): Opening[] {
+export function listOpenings(scene: Readonly<StudyScene>): Opening[] {
   const { start, overlap } = scene;
   return listFrames({ from: start, until: start + overlap }).map((frame) => {
     return getOpening(drawScene({ scene, frame }));
@@ -243,7 +245,7 @@ export function assertWhole(
 }
 
 /** The whole mapping is in the frame from the end of the overlap on. */
-export function assertMappingIsWhole(scene: StudyScene): void {
+export function assertMappingIsWhole(scene: Readonly<StudyScene>): void {
   const { overlap, plan } = scene;
   const frames = listFrames({ from: overlap, until: plan.beats[1].duration });
   frames
@@ -256,7 +258,7 @@ export function assertMappingIsWhole(scene: StudyScene): void {
 }
 
 /** The overlap's frames on which the circle holds one radius. */
-function _listHeldFrames(scene: StudyScene): number[] {
+function _listHeldFrames(scene: Readonly<StudyScene>): number[] {
   const { from, until } = scene.plan.beats[1].transition.focus!;
   const frames = listFrames({ from: 0, until: scene.overlap });
   return frames.filter((frame) => {
@@ -266,7 +268,7 @@ function _listHeldFrames(scene: StudyScene): number[] {
 }
 
 /** Every label of the mapping is inside the held circle, or outside it. */
-export function assertPauseCutsNoLabel(scene: StudyScene): void {
+export function assertPauseCutsNoLabel(scene: Readonly<StudyScene>): void {
   const openings = listOpenings(scene);
   const held = _listHeldFrames(scene);
   assert.ok(held.length >= 4, `${held.length} frames`);

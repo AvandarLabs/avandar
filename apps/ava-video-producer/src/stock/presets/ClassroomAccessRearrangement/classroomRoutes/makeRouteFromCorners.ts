@@ -22,9 +22,9 @@ type Corner = Point & {
 /** The points a curve is walked in. */
 const STEPS_PER_TURN = 12;
 
-type Stretch = Readonly<{ from: Point; to: Point }>;
+type Stretch = { from: Point; to: Point };
 
-function _getDistance({ from, to }: Stretch): number {
+function _getDistance({ from, to }: Readonly<Stretch>): number {
   return Math.hypot(to.x - from.x, to.y - from.y);
 }
 
@@ -33,7 +33,7 @@ function _getPointToward({
   from,
   to,
   distance,
-}: Stretch & Readonly<{ distance: number }>): Point {
+}: Readonly<Stretch & Readonly<{ distance: number }>>): Point {
   const share = distance / _getDistance({ from, to });
   return {
     x: from.x + (to.x - from.x) * share,

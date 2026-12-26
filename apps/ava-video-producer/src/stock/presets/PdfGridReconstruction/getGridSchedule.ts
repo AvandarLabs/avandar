@@ -43,7 +43,7 @@ type GetTraceProgressOptions = {
   frame: number;
   division: Division;
   index: number;
-  count: number;
+  numDivisions: number;
   motion: VideoMotion;
 };
 
@@ -52,7 +52,7 @@ export function getTraceProgress({
   frame,
   division,
   index,
-  count,
+  numDivisions,
   motion,
 }: Readonly<GetTraceProgressOptions>): number {
   const { cue, end } = TRACE[division];
@@ -60,7 +60,7 @@ export function getTraceProgress({
     cue,
     end,
     index,
-    numSteps: count,
+    numSteps: numDivisions,
     needed: TRACE_FRAMES,
     stagger: motion.stagger.list,
   });

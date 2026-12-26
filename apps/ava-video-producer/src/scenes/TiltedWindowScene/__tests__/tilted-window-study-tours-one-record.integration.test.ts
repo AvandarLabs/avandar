@@ -81,7 +81,7 @@ function _getOutlineQuad({
   const [x, y, across, down] = [left, top, width, height].map(
     Number.parseFloat,
   );
-  const at = (point: Point): Point => {
+  const at = (point: Readonly<Point>): Point => {
     return getPaintedPoint({
       window,
       point: {
@@ -259,7 +259,7 @@ test("the outline waits for f262, frames only Response case 001 and stays", () =
     );
     const picture = getPictureRect({ window });
     const line = Number.parseFloat(getStyle(outline).border);
-    const at = (point: Point): Point => {
+    const at = (point: Readonly<Point>): Point => {
       return { x: point.x * picture.width, y: point.y * picture.height };
     };
     const [start, end] = [at(FIRST_ROW.start), at(FIRST_ROW.end)];

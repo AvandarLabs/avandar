@@ -37,7 +37,7 @@ const READABLE = 0.9;
 function _getTextOpacity({
   text,
   ...shot
-}: Shot & Readonly<{ text: string }>): number {
+}: Readonly<Shot & Readonly<{ text: string }>>): number {
   const drawn = listDrawnTexts(shot).find(({ label }) => {
     return label === text;
   });
@@ -46,7 +46,10 @@ function _getTextOpacity({
     : 0;
 }
 
-function _getBoardTextSize({ text, ...shot }: Shot & { text: string }): number {
+function _getBoardTextSize({
+  text,
+  ...shot
+}: Readonly<Shot & { text: string }>): number {
   const board = listDrawnTexts(shot).find(({ label }) => {
     return label === text;
   });
@@ -55,7 +58,7 @@ function _getBoardTextSize({ text, ...shot }: Shot & { text: string }): number {
 }
 
 /** What an adaptation changes in the room, as painted on one frame. */
-const CHANGED_PAINT: Record<Kind, (shot: Shot) => unknown> = {
+const CHANGED_PAINT: Record<Kind, (shot: Readonly<Shot>) => unknown> = {
   "clear-approach": (shot) => {
     return listDesks(drawClassroom(shot));
   },

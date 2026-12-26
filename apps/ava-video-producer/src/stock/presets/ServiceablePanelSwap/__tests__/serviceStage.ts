@@ -49,17 +49,24 @@ export const SERVICE_INPUTS = {
   noGuide: { ...DEFAULT_INPUT, showConnectorGuide: false },
 } satisfies Record<string, Input>;
 
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 /** One frame, of the default input unless another is named. */
-export function drawService({ input = DEFAULT_INPUT, ...shot }: Shot): string {
+export function drawService({
+  input = DEFAULT_INPUT,
+  ...shot
+}: Readonly<Shot>): string {
   return serviceStage.draw({ input, ...shot });
 }
 
 /** Ink that was already read, since the tests look at a frame many times. */
 const INK = new Map<string, Ink[]>();
 
-function _getInk({ input = DEFAULT_INPUT, frame, themeName }: Shot): Ink[] {
+function _getInk({
+  input = DEFAULT_INPUT,
+  frame,
+  themeName,
+}: Readonly<Shot>): Ink[] {
   const key = JSON.stringify([input, frame, themeName]);
   const ink =
     INK.get(key) ??
@@ -73,7 +80,7 @@ export function getServiceInk({
   name,
   value,
   ...shot
-}: Shot & Readonly<{ name: string; value?: string }>): Ink[] {
+}: Readonly<Shot & Readonly<{ name: string; value?: string }>>): Ink[] {
   return _getInk(shot).filter(({ data }) => {
     return value === undefined
       ? data[name] !== undefined

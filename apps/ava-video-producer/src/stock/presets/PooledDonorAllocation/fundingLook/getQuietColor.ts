@@ -9,16 +9,6 @@ const SHARES = Array.from({ length: 51 }, (_, index) => {
   return index / 50;
 });
 
-type Options = Readonly<{
-  color: string;
-  /** What has to stand out more. */
-  active: string;
-  /** Every opaque color of the stage. */
-  stage: readonly string[];
-  /** Everything the color may be painted on, and still has to be seen on. */
-  grounds: readonly string[];
-}>;
-
 /**
  * A color for what waits, which never stands out as much as the active one. A
  * color that does not stays as it is. Any other one fades into the stage, but
@@ -29,7 +19,15 @@ export function getQuietColor({
   active,
   stage,
   grounds,
-}: Options): string {
+}: Readonly<{
+  color: string;
+  /** What has to stand out more. */
+  active: string;
+  /** Every opaque color of the stage. */
+  stage: readonly string[];
+  /** Everything the color may be painted on, and still has to be seen on. */
+  grounds: readonly string[];
+}>): string {
   const mixes = SHARES.map((opacity) => {
     return getOpaqueColor({ color: stage[0], behind: color, opacity });
   });

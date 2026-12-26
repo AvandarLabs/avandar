@@ -42,11 +42,11 @@ const VALUE = { dy: 18, depth: 5 };
 /** The list of names beside the slab. */
 const LIST = { x: 660, y: 222, step: 56, width: 226, valueX: 924 };
 
-type PieceName = Readonly<{
+type PieceName = {
   piece: Piece;
   index: number;
   role: ResolvedTypeStyle;
-}>;
+};
 
 /** The middle of a piece once the gutters are open. */
 function _getMiddleFromPiece(piece: Piece) {
@@ -79,7 +79,7 @@ function _getRoomInside({
 }
 
 /** The name as it breaks inside its piece, or undefined if it cannot fit. */
-function _getLayoutInside({ piece, index, role }: PieceName) {
+function _getLayoutInside({ piece, index, role }: Readonly<PieceName>) {
   const room = _getRoomInside({
     piece,
     index,
@@ -107,7 +107,7 @@ function _getNameInside({
   piece,
   index,
   role,
-}: PieceName): WorkName | undefined {
+}: Readonly<PieceName>): WorkName | undefined {
   const layout = _getLayoutInside({ piece, index, role });
   if (!layout) {
     return undefined;

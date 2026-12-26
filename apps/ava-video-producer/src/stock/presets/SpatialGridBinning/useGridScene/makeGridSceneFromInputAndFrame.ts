@@ -30,7 +30,7 @@ export type GridBox = {
   /** Those that have landed. */
   arrived: GridPoint[];
   /** What it says: nothing before its first landing, 0 only at the end. */
-  count: number | undefined;
+  numArrived: number | undefined;
 };
 
 /** Everything that is counted on one frame. */
@@ -41,13 +41,6 @@ export type GridScene = {
   numAssigned: number | undefined;
 };
 
-type GridSceneOptions = Readonly<{
-  input: Input;
-  frame: number;
-  /** The way of every point, in the order of the input. */
-  plan: readonly PlannedToken[];
-}>;
-
 /**
  * Each point in the one box it falls in. Tokens, counts, shades and the sum
  * all read which points have landed from here, so they change together.
@@ -56,7 +49,12 @@ export function makeGridSceneFromInputAndFrame({
   input: { grid, points: supplied },
   frame,
   plan,
-}: GridSceneOptions): GridScene {
+}: Readonly<{
+  input: Input;
+  frame: number;
+  /** The way of every point, in the order of the input. */
+  plan: readonly PlannedToken[];
+}>): GridScene {
   const points = supplied.map(({ id }, index) => {
     const token = plan[index];
     const { cell, source } = token;
@@ -84,7 +82,8 @@ export function makeGridSceneFromInputAndFrame({
         row: Math.floor(cell / grid.columns),
         place: getBoxPlace({ cell, grid }),
         members: points.filter(isMember),
-        count: arrived.length > 0 || isComplete ? arrived.length : undefined,
+        numArrived:
+          arrived.length > 0 || isComplete ? arrived.length : undefined,
       };
     }),
   };

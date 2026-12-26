@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
@@ -11,14 +12,17 @@ import { SNAPSHOT_INPUTS, snapshotStage } from "./snapshotStage";
 import type { Input } from "../PublicationSnapshotSlice.schema";
 
 const { draw, makeElement, timingThemes } = snapshotStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
 /** The left edge of the published card. */
 const CARD_LEFT = 492;
 /** The left edge of the copy, where a line ends. */
 const COPY_LEFT = 504;
 
-function _draw({ input = SNAPSHOT_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = SNAPSHOT_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
@@ -26,7 +30,7 @@ function _draw({ input = SNAPSHOT_INPUTS.default, ...shot }: Shot): string {
 function _getValues({
   name,
   ...shot
-}: Shot & { name: "live" | "snapshot" }): Record<string, string> {
+}: Readonly<Shot & { name: "live" | "snapshot" }>): Record<string, string> {
   const pattern = new RegExp(
     `data-${name}-cell="([^"]*)" data-value="([^"]*)"`,
     "g",
@@ -39,7 +43,7 @@ function _getValues({
 }
 
 /** The words painted on the side of the published card, from top to bottom. */
-function _getCardWords(shot: Shot): string[] {
+function _getCardWords(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot))
     .filter(({ left, top }) => {
       return left >= CARD_LEFT && top > 95;
@@ -52,7 +56,10 @@ function _getCardWords(shot: Shot): string[] {
     });
 }
 
-function _getMarked({ name, ...shot }: Shot & { name: string }): Ink[] {
+function _getMarked({
+  name,
+  ...shot
+}: Readonly<Shot & { name: string }>): Ink[] {
   return getPaintedInkFromMarkup(_draw(shot)).filter(({ data }) => {
     return data[name] !== undefined;
   });
@@ -234,12 +241,7 @@ test("the changed choice reads East 8, West 12 and leaves an empty source", () =
   assert.ok(getWord("8").top < getWord("12").top);
   assert.ok(getWord("Public"));
   ["Review", "Draft", "Internal note", "Internal"].forEach((label) => {
-    assert.ok(
-      !words.some((word) => {
-        return word.label === label;
-      }),
-      label,
-    );
+    assert.ok(!words.some(propEq("label", label)), label);
   });
 });
 

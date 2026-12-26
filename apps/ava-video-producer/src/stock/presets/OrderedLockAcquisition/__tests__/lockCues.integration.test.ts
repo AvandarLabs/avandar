@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
@@ -27,7 +28,7 @@ function _getPlace({
   resourceIndex,
   input = LOCK_INPUTS.default,
   ...shot
-}: LockShot & Readonly<{ resourceIndex: number }>): Place {
+}: Readonly<LockShot & Readonly<{ resourceIndex: number }>>): Place {
   const value = input.resources[resourceIndex].id;
   const keys = getLockInk({ input, ...shot, name: "data-lock-key", value });
   const box = getUnion(keys);
@@ -48,7 +49,7 @@ function _getPlace({
   return operation.id === input.firstOperationId ? "first" : "second";
 }
 
-function _getPlaces(shot: LockShot): Place[] {
+function _getPlaces(shot: Readonly<LockShot>): Place[] {
   return [0, 1].map((resourceIndex) => {
     return _getPlace({ ...shot, resourceIndex });
   });
@@ -59,7 +60,7 @@ function _getStrip({
   operationIndex,
   input = LOCK_INPUTS.default,
   ...shot
-}: LockShot & Readonly<{ operationIndex: number }>): Array<
+}: Readonly<LockShot & Readonly<{ operationIndex: number }>>): Array<
   Box & { id: string }
 > {
   const { id: value } = input.operations[operationIndex];
@@ -90,10 +91,13 @@ function _getOrder(shot: Parameters<typeof _getStrip>[0]): string[] {
   });
 }
 
-function _hasLabel({ label, ...shot }: LockShot & { label: string }): boolean {
-  return getDrawnStockPaintFromMarkup(drawLock(shot)).texts.some((text) => {
-    return text.label === label;
-  });
+function _hasLabel({
+  label,
+  ...shot
+}: Readonly<LockShot & { label: string }>): boolean {
+  return getDrawnStockPaintFromMarkup(drawLock(shot)).texts.some(
+    propEq("label", label),
+  );
 }
 
 const INPUTS = [
@@ -280,7 +284,7 @@ test("the words change on f157, when both keys lie on their trays", () => {
 });
 
 test("the list of the first order stays as it was asked for, or is left out", () => {
-  const getLists = (shot: LockShot): string[] => {
+  const getLists = (shot: Readonly<LockShot>): string[] => {
     return [...drawLock(shot).matchAll(/data-original-order="([^"]*)"/g)].map(
       ([, order]) => {
         return order;
@@ -291,7 +295,7 @@ test("the list of the first order stays as it was asked for, or is left out", ()
     assert.deepEqual(getLists({ frame }), ["a,b", "b,a"]);
     const input = LOCK_INPUTS.orderOff;
     assert.deepEqual(getLists({ input, frame }), []);
-    const listOthers = (shot: LockShot): string[] => {
+    const listOthers = (shot: Readonly<LockShot>): string[] => {
       return getLockInk({ ...shot, name: "data-canonical-order" }).map(
         (ink) => {
           return JSON.stringify(ink);

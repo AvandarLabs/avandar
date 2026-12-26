@@ -21,7 +21,7 @@ export type CoordinatorPose = {
 };
 
 type Easing = (progress: number) => number;
-type Options = Readonly<{ plan: FundingPlan; frame: number; easing: Easing }>;
+type Options = { plan: FundingPlan; frame: number; easing: Easing };
 
 /** The share of a way along after which the empty bracket starts to open. */
 const OPENING = 0.4;
@@ -87,7 +87,7 @@ function _getApproach({
 }
 
 /** Before the first batch: at the station, or on the way from there. */
-function _getStart(options: Options): CoordinatorPose {
+function _getStart(options: Readonly<Options>): CoordinatorPose {
   const { batches, schedule } = options.plan;
   const [batch] = batches;
   const from = STATION.hand;
@@ -135,7 +135,9 @@ function _getLeaving({
  * at a time. It opens and folds up while it is empty, and in between its
  * lower right corner takes the batch along.
  */
-export function getCoordinatorFromPlan(options: Options): CoordinatorPose {
+export function getCoordinatorFromPlan(
+  options: Readonly<Options>,
+): CoordinatorPose {
   const { plan, frame, easing } = options;
   const { batches, schedule } = plan;
   const index =

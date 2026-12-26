@@ -22,12 +22,12 @@ export type SessionUnitRoute = Unit & {
 };
 
 /**
- * One recipient's pocket for `k` units and the slot that names them.
+ * One recipient's pocket for `numUnits` units and the slot that names them.
  * `width` is the space the pocket reserves in the row and `centerX` is the
  * middle of the units resting in it.
  */
 export type SessionRecipientSlot = Input["recipients"][number] & {
-  pocket: { x: number; width: number; k: number; centerX: number };
+  pocket: { x: number; width: number; numUnits: number; centerX: number };
   /** `x` is the center of the label and `y` its first baseline. */
   labelSlot: { x: number; y: number; width: number };
   /** Frame by which the theme's reveal must have shown them completely. */
@@ -72,15 +72,15 @@ function _getPockets({
   const { firstX, baseWidth, widthPerUnit, unitInset } =
     SESSION_GEOMETRY.pocket;
   const sizes = recipients.map(({ id }) => {
-    const k = units.filter(propEq("recipientId", id)).length;
-    return { k, width: baseWidth + widthPerUnit * k };
+    const numUnits = units.filter(propEq("recipientId", id)).length;
+    return { numUnits, width: baseWidth + widthPerUnit * numUnits };
   });
-  return sizes.map(({ k, width }, index) => {
+  return sizes.map(({ numUnits, width }, index) => {
     const x = sizes.slice(0, index).reduce<number>((left, size) => {
       return left + size.width;
     }, firstX);
-    const centerX = x + unitInset + (widthPerUnit * (k - 1)) / 2;
-    return { x, width, k, centerX };
+    const centerX = x + unitInset + (widthPerUnit * (numUnits - 1)) / 2;
+    return { x, width, numUnits, centerX };
   });
 }
 

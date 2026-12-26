@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDistance } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -23,9 +24,7 @@ function _getFigureOf({
   texts,
   label,
 }: Readonly<{ texts: readonly Word[]; label: string }>): Word | undefined {
-  const words = texts.find((text) => {
-    return text.label === label;
-  });
+  const words = texts.find(propEq("label", label));
   const figures = texts.filter((text) => {
     return /^[\d.]+$/.test(text.label);
   });
@@ -37,20 +36,18 @@ function _getFigureOf({
   );
 }
 
-type Told = Readonly<{
+type Told = {
   frame: number;
   label: string;
   figure: string;
   input?: Input;
   themeName?: string;
-}>;
+};
 
-function _assertTold({ label, figure, ...shot }: Told): void {
+function _assertTold({ label, figure, ...shot }: Readonly<Told>): void {
   const where = `${shot.themeName ?? "classic"} f${shot.frame} ${label}`;
   const texts = getTexts(draw(shot));
-  const words = texts.find((text) => {
-    return text.label === label;
-  });
+  const words = texts.find(propEq("label", label));
   const own = _getFigureOf({ texts, label });
   assert.ok(words, where);
   assert.equal(own?.label, figure, where);
@@ -67,9 +64,7 @@ function _countLabel({
   input?: Input;
   themeName?: string;
 }>): number {
-  return getTexts(draw(shot)).filter((text) => {
-    return text.label === label;
-  }).length;
+  return getTexts(draw(shot)).filter(propEq("label", label)).length;
 }
 
 test("f14 tells the gross area and no usable area, places or people", () => {
@@ -139,9 +134,7 @@ test("the areas of the roles are told on f69 and add up to the gross area", () =
   });
   const texts = getTexts(draw({ frame: 69 }));
   areas.forEach(([label, area]) => {
-    const words = texts.find((text) => {
-      return text.label === label;
-    })!;
+    const words = texts.find(propEq("label", label))!;
     const inRow = texts.filter((text) => {
       const middle = (text.top + text.bottom) / 2;
       return (
@@ -201,9 +194,7 @@ test("12 divided by 5 leaves two places, a rest of 2 and one spare", () => {
     assert.equal(_countLabel({ ...shot, frame: 103 }), 1, themeName);
   });
   assert.equal(
-    getTexts(draw({ frame: 103, input })).find((text) => {
-      return text.label === rest;
-    })!.opacity,
+    getTexts(draw({ frame: 103, input })).find(propEq("label", rest))!.opacity,
     1,
   );
 });

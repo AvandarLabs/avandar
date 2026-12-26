@@ -13,11 +13,11 @@ import { getInkByData, getWordsBox, type ClinicFrame } from "./clinicStage";
 import type { Input } from "../MobileClinicRelocation.schema";
 
 /** One drawn frame, what it was drawn from and how a failure names it. */
-export type Scene = Readonly<{
+export type Scene = {
   drawn: ClinicFrame;
   input: Input;
   name: string;
-}>;
+};
 
 const STAGE: Box = { left: 0, top: 0, right: 960, bottom: 600 };
 /** Where the map may put words, left of the roster and under the captions. */
@@ -57,7 +57,7 @@ function _getWords({ texts }: Readonly<ClinicFrame>): Words[] {
 }
 
 /** No word leaves the picture or meets another word or anything drawn. */
-export function assertWordsStandFree({ drawn, name }: Scene): void {
+export function assertWordsStandFree({ drawn, name }: Readonly<Scene>): void {
   const words = _getWords(drawn);
   const obstacles = drawn.ink.filter((piece) => {
     return !_isGround(piece);
@@ -83,7 +83,11 @@ export function assertWordsStandFree({ drawn, name }: Scene): void {
 }
 
 /** Rows and columns of names keep their distance. */
-export function assertNamesStandApart({ drawn, input, name }: Scene): void {
+export function assertNamesStandApart({
+  drawn,
+  input,
+  name,
+}: Readonly<Scene>): void {
   const labels = [...input.slots, ...input.people]
     .map(prop("label"))
     .filter((label) => {
@@ -106,7 +110,7 @@ export function assertNamesStandApart({ drawn, input, name }: Scene): void {
 function _getRosterParts({
   drawn: { ink },
   input,
-}: Scene): Array<{ part: string; box: Box }> {
+}: Readonly<Scene>): Array<{ part: string; box: Box }> {
   const named = [
     ...input.slots.flatMap(({ id }) => {
       return [{ part: `slot ${id}`, name: "data-slot-id", value: id }];
@@ -129,7 +133,7 @@ function _getRosterParts({
 }
 
 /** Slots, tags, people and lines of the roster keep clear of each other. */
-export function assertRosterPartsStandApart(scene: Scene): void {
+export function assertRosterPartsStandApart(scene: Readonly<Scene>): void {
   const parts = _getRosterParts(scene);
   parts.forEach(({ part, box }, index) => {
     parts.slice(index + 1).forEach((other) => {
@@ -141,7 +145,7 @@ export function assertRosterPartsStandApart(scene: Scene): void {
 }
 
 /** The lines around an emphasized pair touch nothing but what they are for. */
-export function assertRingsStandFree(scene: Scene): void {
+export function assertRingsStandFree(scene: Readonly<Scene>): void {
   const { drawn, name } = scene;
   const rings = getInkByData({ ink: drawn.ink, name: "data-ring" });
   const parts = _getRosterParts(scene);
@@ -170,7 +174,10 @@ export function assertRingsStandFree(scene: Scene): void {
 }
 
 /** The lines from a total to its parts stop short of the parts' marks. */
-export function assertLedgerTreesStandFree({ drawn, name }: Scene): void {
+export function assertLedgerTreesStandFree({
+  drawn,
+  name,
+}: Readonly<Scene>): void {
   const { ink } = drawn;
   const trees = getInkByData({ ink, name: "data-ledger-tree" });
   getInkByData({ ink, name: "data-ledger-mark" }).forEach((mark) => {
@@ -193,7 +200,11 @@ function _getTraffic(ink: readonly Ink[]): Ink[] {
  * Each site's name stands on the map beside its own pin, clear of both pins,
  * the road, the clinic and the other name.
  */
-export function assertSitesAreNamed({ drawn, input, name }: Scene): void {
+export function assertSitesAreNamed({
+  drawn,
+  input,
+  name,
+}: Readonly<Scene>): void {
   const traffic = _getTraffic(drawn.ink);
   assert.ok(traffic.length > 0, `${name}: no road`);
   const pins = input.sites.map(({ id }) => {
@@ -229,7 +240,7 @@ export function assertSitesAreNamed({ drawn, input, name }: Scene): void {
 }
 
 /** Everything above, for one drawn frame. */
-export function assertPaintStandsFree(scene: Scene): void {
+export function assertPaintStandsFree(scene: Readonly<Scene>): void {
   assertWordsStandFree(scene);
   assertNamesStandApart(scene);
   assertRosterPartsStandApart(scene);

@@ -64,17 +64,17 @@ export const EXPERIMENT_INPUT_NAMES = Object.keys(
 ) as ReadonlyArray<keyof typeof EXPERIMENT_INPUTS>;
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
 export function drawExperiment({
   input = EXPERIMENT_INPUTS.default,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   return experimentStage.draw({ input, ...shot });
 }
 
@@ -87,7 +87,7 @@ export function getRulerX({
 }
 
 /** The texts of a frame. */
-export function listTexts(shot: Shot): string[] {
+export function listTexts(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(drawExperiment(shot)).map(({ label }) => {
     return label;
   });

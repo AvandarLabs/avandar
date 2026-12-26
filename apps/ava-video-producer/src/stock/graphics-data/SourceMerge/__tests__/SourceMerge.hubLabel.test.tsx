@@ -28,13 +28,13 @@ const CAPITALS = { above: 0.73, below: 0.015 };
 /** Two paints closer than this, summed over the channels, look the same. */
 const LEAST_DIFFERENCE = 12;
 
-type Setting = Readonly<{
+type Setting = {
   radius: number;
   noteSize: number;
   margin: number;
   lines: (typeof LINES)[number];
   themeId: string;
-}>;
+};
 
 function _makeExtreme({
   radius,
@@ -42,7 +42,7 @@ function _makeExtreme({
   margin,
   lines,
   themeId,
-}: Setting): StockThemeExtreme {
+}: Readonly<Setting>): StockThemeExtreme {
   const isThickest = lines === "thickest";
   const widths = { mergeStrokeWidth: 12, outEdgeWidth: 12, glyphWidth: 12 };
   const stroke = { hairline: 12, outline: 12, default: 12, scale: 3 };
@@ -75,7 +75,7 @@ function _makeExtreme({
   };
 }
 
-const SETTINGS: readonly Setting[] = [
+const SETTINGS: ReadonlyArray<Readonly<Setting>> = [
   ...LINES.flatMap((lines) => {
     return MARGINS.flatMap((margin) => {
       return RADII.flatMap((radius) => {

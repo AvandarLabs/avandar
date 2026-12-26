@@ -2,8 +2,8 @@
 export type BusSide = "producers" | "subscribers";
 
 /** One card, placed in its row. */
-export type BusEndpointPlace = Readonly<{
+export type BusEndpointPlace = {
   side: BusSide;
   index: number;
   centerX: number;
-}>;
+};

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -137,17 +138,17 @@ export const EVERY_ROOM: Array<{ name: string; input: Input }> = [
 });
 
 /** One frame, of the default input under Classic unless named. */
-export type Shot = Readonly<{
+export type Shot = {
   frame: number;
   input?: Input;
   themeName?: string;
-}>;
+};
 
 /** Draws one frame. */
 export function drawClassroom({
   input = DEFAULT_INPUT,
   ...shot
-}: Shot): string {
+}: Readonly<Shot>): string {
   return classroomStage.draw({ input, ...shot });
 }
 
@@ -176,13 +177,13 @@ export function getStraightMarkup(markup: string): string {
 }
 
 /** The texts of a frame as they are painted, lines and opacity included. */
-export function listDrawnTexts(shot: Shot): DrawnText[] {
+export function listDrawnTexts(shot: Readonly<Shot>): DrawnText[] {
   return getDrawnStockPaintFromMarkup(getStraightMarkup(drawClassroom(shot)))
     .texts;
 }
 
 /** The words of a frame. */
-export function listTexts(shot: Shot): string[] {
+export function listTexts(shot: Readonly<Shot>): string[] {
   return listDrawnTexts(shot).map(({ label }) => {
     return label;
   });
@@ -306,11 +307,7 @@ export function getOpening(
   markup: string,
 ): { left: number; right: number } | undefined {
   const lines = listFloorLines(markup);
-  const top = Math.min(
-    ...lines.map((line) => {
-      return line.top;
-    }),
-  );
+  const top = Math.min(...lines.map(prop("top")));
   const spans = lines
     .filter((line) => {
       return line.top < top + 6;

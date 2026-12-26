@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { getPickerDestinationsFromInput } from "./getPickerDestinationsFromInput";
 import { PICKER_CUES } from "./pickerCues.constants";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -71,11 +71,7 @@ function _getArrivalOrder(
   copies: ReadonlyArray<PickerDestination & { laneY: number }>,
 ): number[] {
   const columns = [...new Set(copies.map(prop("x")))].map((x) => {
-    return _getLandingOrder(
-      copies.filter((copy) => {
-        return copy.x === x;
-      }),
-    );
+    return _getLandingOrder(copies.filter(propEq("x", x)));
   });
   return copies.reduce<{ waiting: number[][]; order: number[] }>(
     ({ waiting, order }) => {

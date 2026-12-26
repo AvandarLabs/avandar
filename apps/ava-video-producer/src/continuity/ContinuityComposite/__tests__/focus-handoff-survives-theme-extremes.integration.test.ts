@@ -26,7 +26,9 @@ const FRAMES = [
   454, 463.75, 464, 513, 513.25, 523, 523.75, 524,
 ] as const;
 
-function _makeReader(handoff: Handoff): (frame: number) => HandoffFrame {
+function _makeReader(
+  handoff: Readonly<Handoff>,
+): (frame: number) => HandoffFrame {
   const drawn = drawHandoff({ handoff, frames: FRAMES });
   return (frame) => {
     return drawn[

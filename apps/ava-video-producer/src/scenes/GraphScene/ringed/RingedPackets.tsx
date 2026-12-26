@@ -6,14 +6,14 @@ import type { GraphEdge } from "../../scenes.types";
 import type { RingedEdge } from "./ringedGraph.types";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   frame: number;
   edges: readonly GraphEdge[];
   geometries: ReadonlyMap<string, RingedEdge>;
   colors: ResolvedVideoSemantic["color"]["scene"];
   sketch: ResolvedVideoSemantic["sketch"]["shape"];
   motion: VideoMotion;
-}>;
+};
 
 /**
  * The packets on their way through a graph, over all of its lines. Each is a
@@ -26,7 +26,7 @@ export function RingedPackets({
   colors,
   sketch,
   ...clock
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   return edges.flatMap((edge) => {
     const geometry = geometries.get(edge.id)!;
     const { radius, rimWidth, tailLength } = geometry.packet;

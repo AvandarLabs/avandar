@@ -7,10 +7,14 @@ import { useBusEntrance } from "./useBusEntrance";
 import { useBusLines } from "./useBusLines";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ frame: number; heading: string; accent: string }>;
+type Props = { frame: number; heading: string; accent: string };
 
 /** The shared bus with its heading, still from the frame it has arrived on. */
-export function BusTrack({ frame, heading, accent }: Props): ReactNode {
+export function BusTrack({
+  frame,
+  heading,
+  accent,
+}: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const { alpha, sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();

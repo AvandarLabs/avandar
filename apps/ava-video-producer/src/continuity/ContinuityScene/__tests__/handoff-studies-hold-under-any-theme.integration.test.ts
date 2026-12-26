@@ -79,7 +79,7 @@ const WORD_THEMES: ReadonlyArray<StudyTheme & { name: string }> = [
 ];
 
 /** The quarter frames of a study's overlap, its first and last included. */
-function _listOverlap({ start, overlap }: StudyScene): number[] {
+function _listOverlap({ start, overlap }: Readonly<StudyScene>): number[] {
   return listFrames({ from: start * 4, until: (start + overlap) * 4 }).map(
     (quarter) => {
       return quarter / 4;

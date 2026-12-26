@@ -8,7 +8,7 @@ const STAGE_MARGIN = 40;
 /** Where a cubic's control points stand to draw a quarter of a circle. */
 const QUARTER_CIRCLE = 0.5523;
 
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 
 function _getMiddle({ y, height }: ContinuityAnchor): number {
   return y + height / 2;

@@ -1,4 +1,4 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, propEq } from "@avandar/utils";
 import { getStackHeight, getTextHeight, SAFE_LINE_HEIGHT } from "./measureText";
 import {
   BOTTOM,
@@ -43,17 +43,13 @@ function _getRowHeight({
   row: AnchorLabel["row"];
   lineHeight: number;
 }>): number {
-  const heights = labels
-    .filter((label) => {
-      return label.row === row;
-    })
-    .map(({ value, roles }) => {
-      return getStackHeight({
-        texts: [value, roles],
-        gap: ROLES_GAP,
-        lineHeight,
-      });
+  const heights = labels.filter(propEq("row", row)).map(({ value, roles }) => {
+    return getStackHeight({
+      texts: [value, roles],
+      gap: ROLES_GAP,
+      lineHeight,
     });
+  });
   return Math.max(0, ...heights);
 }
 

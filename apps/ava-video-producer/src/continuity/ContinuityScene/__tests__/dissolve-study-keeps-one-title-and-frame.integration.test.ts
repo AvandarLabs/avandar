@@ -27,7 +27,7 @@ const THEMES = ["classic", "avandar", "figtree-studio", "inter-studio"];
 /** Words fainter than this cannot be read. */
 const LEAST_READABLE = 0.02;
 /** A longer table without checks, after a smaller network. */
-const OTHER_INPUT: StudyChanges = {
+const OTHER_INPUT: Readonly<StudyChanges> = {
   outgoingInput: {
     nodes: [
       { x: 480, y: 288, label: "Case", detail: "ENTITY" },

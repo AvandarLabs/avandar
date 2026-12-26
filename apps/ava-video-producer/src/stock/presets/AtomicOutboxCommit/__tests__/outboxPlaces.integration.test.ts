@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -176,9 +177,7 @@ test("labels follow the theme's type scale as far as they have room", () => {
     );
     return ["Fictional example", "Local record", "Both committed"].map(
       (label) => {
-        return texts.find((text) => {
-          return text.label === label;
-        })?.fontSize;
+        return texts.find(propEq("label", label))?.fontSize;
       },
     );
   };

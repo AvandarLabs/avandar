@@ -17,10 +17,10 @@ const FRAMES = [
   131, 132, 133, 134, 136, 138, 140, 142, 144, 145, 150,
 ];
 
-type Picture = Readonly<{ drawn: BallotFrame; label: string }>;
+type Picture = { drawn: BallotFrame; label: string };
 
 /** Asserts that papers keep off texts, floors and symbols, outlines too. */
-function _assertPapersClear({ drawn, label }: Picture): void {
+function _assertPapersClear({ drawn, label }: Readonly<Picture>): void {
   const { shapes, headings, tallyPapers, residentPapers } = drawn;
   const lanes = shapes
     .filter(({ markers }) => {
@@ -38,7 +38,7 @@ function _assertPapersClear({ drawn, label }: Picture): void {
 }
 
 /** Asserts that totals count the papers whose IDs are out, and no others. */
-function _assertReadableOnceCounted({ drawn, label }: Picture): void {
+function _assertReadableOnceCounted({ drawn, label }: Readonly<Picture>): void {
   const total = drawn.counts.reduce((sum, count) => {
     return sum + count;
   }, 0);

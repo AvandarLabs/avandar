@@ -1,6 +1,7 @@
 /** Band, reference and interpretation follow each other at every tempo. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { makeVideoMotionFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { mountReportInDom } from "../../ReportPageBind/__tests__/mountReportInDom";
 import { getMarkedShapes } from "../../RevisionRestore/__tests__/SvgInk";
@@ -59,9 +60,7 @@ function _getStrength({
   ...options
 }: Options & { label: string }): number {
   return (
-    getUncertaintyInk(options).labels.find((text) => {
-      return text.label === label;
-    })?.opacity ?? 0
+    getUncertaintyInk(options).labels.find(propEq("label", label))?.opacity ?? 0
   );
 }
 

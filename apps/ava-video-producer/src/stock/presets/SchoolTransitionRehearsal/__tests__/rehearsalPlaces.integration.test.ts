@@ -55,7 +55,9 @@ function _hasLetters({
 }
 
 /** Fails where words meet words, a part, or the edge of a step's card. */
-function _assertFreeWords(shot: Shot<Input> & Readonly<{ where: string }>) {
+function _assertFreeWords(
+  shot: Readonly<Shot<Input> & Readonly<{ where: string }>>,
+) {
   const { where } = shot;
   const markup = drawShot(shot);
   assert.deepEqual(listWordClashes({ markup }), [], where);

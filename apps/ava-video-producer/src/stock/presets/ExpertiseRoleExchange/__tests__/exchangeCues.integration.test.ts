@@ -20,16 +20,16 @@ const HAND = { name: "data-hand-of", x: "cx", y: "cy" };
 function _getHand({
   personId,
   ...shot
-}: Shot<Input> & Readonly<{ personId: string }>): Point {
+}: Readonly<Shot<Input> & Readonly<{ personId: string }>>): Point {
   return getMarkedPoint({ ...shot, ...HAND, value: personId })!;
 }
 
-function _getGrip(shot: Shot<Input>): Point {
+function _getGrip(shot: Readonly<Shot<Input>>): Point {
   return getMarkedPoint({ ...shot, name: "data-grip", x: "cx", y: "cy" })!;
 }
 
 /** The spot of the tool that is held, or undefined without a tool. */
-function _getHold(shot: Shot<Input>): Point | undefined {
+function _getHold(shot: Readonly<Shot<Input>>): Point | undefined {
   return getMarkedPoint({
     ...shot,
     name: "data-demonstration-tool",
@@ -67,7 +67,9 @@ const TIMED_INPUTS = timingThemes.flatMap((themeName) => {
 function _getActivity({
   topicIndex,
   ...shot
-}: Shot<Input> & Readonly<{ input: Input; topicIndex: number }>): number[] {
+}: Readonly<
+  Shot<Input> & Readonly<{ input: Input; topicIndex: number }>
+>): number[] {
   const { topics, labels } = shot.input;
   return [topics[topicIndex].label, labels.demonstrates, labels.learns].map(
     (text) => {

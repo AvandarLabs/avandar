@@ -7,28 +7,28 @@ import {
 } from "./getCarryObstacles";
 import type { Obstacle, RodGrip, StagePoint } from "./coordinationPlan.types";
 
-type Options = Readonly<{
+type Options = {
   /** The centers of the markers that stay where they are. */
   standing: readonly StagePoint[];
 
   /** The centers of all places. */
   places: readonly StagePoint[];
-}>;
+};
 
 /** An area the marker may cross, and what each unit inside it costs. */
-export type Nuisance = Readonly<{ obstacle: Obstacle; cost: number }>;
+export type Nuisance = { obstacle: Obstacle; cost: number };
 
 /** What a rod has to keep clear of, and what it only avoids. */
-export type Hindrances = Readonly<{
+export type Hindrances = {
   obstacles: readonly Obstacle[];
   nuisances: readonly Nuisance[];
 
   /** What it keeps clear of as well while it reaches out to a marker. */
   endObstacles: readonly Obstacle[];
-}>;
+};
 
 /** Finds what is in the way of a marker that is held in a certain way. */
-export type GetHindrances = (grip: RodGrip) => Hindrances;
+export type GetHindrances = (grip: Readonly<RodGrip>) => Hindrances;
 
 /** What each unit costs along which the rod is behind a standing marker. */
 const BEHIND_COST = 12;
@@ -54,7 +54,7 @@ function _getClearHindrances({
   standing,
   places,
   grip,
-}: Options & Readonly<{ grip: RodGrip }>): Hindrances {
+}: Readonly<Options & Readonly<{ grip: RodGrip }>>): Hindrances {
   const extending = { grip, isExtending: true };
   return {
     nuisances: [],
@@ -77,7 +77,7 @@ function _getCrossingHindrances({
   standing,
   places,
   grip,
-}: Options & Readonly<{ grip: RodGrip }>): Hindrances {
+}: Readonly<Options & Readonly<{ grip: RodGrip }>>): Hindrances {
   return {
     nuisances: _getNuisances({
       obstacles: getRodPlaceObstacles({ places, grip }),
@@ -97,7 +97,7 @@ function _getHiddenHindrances({
   standing,
   places,
   grip,
-}: Options & Readonly<{ grip: RodGrip }>): Hindrances {
+}: Readonly<Options & Readonly<{ grip: RodGrip }>>): Hindrances {
   return {
     nuisances: [
       ..._getNuisances({
@@ -118,7 +118,9 @@ function _getHiddenHindrances({
  * Lists the ways to look at what hinders a rod, the strictest one first. Each
  * later one lets the rod do something that the ones before it forbid.
  */
-export function getHindranceViews(options: Options): readonly GetHindrances[] {
+export function getHindranceViews(
+  options: Readonly<Options>,
+): readonly GetHindrances[] {
   return [
     (grip) => {
       return _getClearHindrances({ ...options, grip });

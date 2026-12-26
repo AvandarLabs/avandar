@@ -12,7 +12,7 @@ const EVIDENCE = {
 };
 
 /** What the page itself shows of its cells. No other kind is drawn. */
-export function GridEvidence(props: EvidenceProps): ReactNode {
+export function GridEvidence(props: Readonly<EvidenceProps>): ReactNode {
   const Evidence = EVIDENCE[props.input.signal];
   return (
     <SetupFadeIn frame={props.frame}>

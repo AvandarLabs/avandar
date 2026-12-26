@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /** An amount as whole digits and how many of them are decimals. */
 function _getDigitsFromAmount(amount: number): {
   digits: bigint;
@@ -19,12 +20,7 @@ function _getDigitsFromAmount(amount: number): {
  */
 export function getDecimalDifference(first: number, second: number): number {
   const parts = [first, second].map(_getDigitsFromAmount);
-  const numDecimals = Math.max(
-    0,
-    ...parts.map((part) => {
-      return part.numDecimals;
-    }),
-  );
+  const numDecimals = Math.max(0, ...parts.map(prop("numDecimals")));
   const [one, other] = parts.map((part) => {
     return part.digits * 10n ** BigInt(numDecimals - part.numDecimals);
   });

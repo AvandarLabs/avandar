@@ -5,7 +5,7 @@ import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { continuitySchema } from "./continuitySchema";
 import { diagramSchema } from "./diagramSchemas";
 
-type Changes = Readonly<{
+type Changes = {
   overlay?: object;
   connector?: object;
   result?: object;
@@ -13,13 +13,13 @@ type Changes = Readonly<{
   source?: null;
   pose?: undefined;
   clock?: undefined;
-}>;
+};
 
 const [rows, sum] = study.shots[0].props.beats[1].content.diagrams!;
 const { connector, result, overlay } = sum;
 
 /** The sum of the study with some of its parts changed. */
-function _change(changes: Changes): object {
+function _change(changes: Readonly<Changes>): object {
   return {
     ...sum,
     ...changes,

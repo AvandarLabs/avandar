@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -206,9 +207,7 @@ test("the capacity stands at the end of its rule", () => {
     const [rule] = getMarkedInk({ markup, name: "data-lip" });
     const amount = `${input.detentionCapacityM3} ${input.copy.unit}`;
     ["Storage capacity", amount].forEach((label) => {
-      const word = getWordsFromMarkup(markup).find((candidate) => {
-        return candidate.label === label;
-      })!;
+      const word = getWordsFromMarkup(markup).find(propEq("label", label))!;
       const isLeft = input.overflowSide === "right";
       const gap = isLeft ? rule.left - word.right : word.left - rule.right;
       assert.ok(gap > 2 && gap < 30, `${name} ${label} ${gap}`);

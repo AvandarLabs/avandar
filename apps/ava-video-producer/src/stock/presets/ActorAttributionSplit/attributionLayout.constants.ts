@@ -1,5 +1,5 @@
 /** A rectangle on the stage, or the part of one that is the same for all. */
-type Box = Readonly<{
+type Box = {
   /** Its left edge. */
   x: number;
   /** Its upper edge. */
@@ -8,7 +8,7 @@ type Box = Readonly<{
   width: number;
   /** How high it is. */
   height: number;
-}>;
+};
 
 /** The room of a text, from the first baseline of its smallest letters. */
 type WordRoom = Omit<Box, "height"> &
@@ -20,10 +20,19 @@ type WordRoom = Omit<Box, "height"> &
   }>;
 
 /** The record of all four entries, in stage units. */
-export const LEDGER: Box = { x: 555, y: 100, width: 360, height: 404 };
+export const LEDGER: Readonly<Box> = {
+  x: 555,
+  y: 100,
+  width: 360,
+  height: 404,
+};
 
 /** A stamp on the stage, beside the people. */
-export const STAMP: Omit<Box, "y"> = { x: 262, width: 215, height: 60 };
+export const STAMP: Omit<Readonly<Box>, "y"> = {
+  x: 262,
+  width: 215,
+  height: 60,
+};
 
 /** Room between the outline of a stamp and its name. */
 export const STAMP_PADDING = 10;

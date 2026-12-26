@@ -7,7 +7,7 @@ import { drawScene } from "./drawnStudyScene.fixtures";
 import type { StudyScene } from "./bodyTransitionStudies.fixtures";
 
 /** One beat of a drawn frame. */
-type DrawnBeat = Readonly<{
+type DrawnBeat = {
   /** Stage pixels its layer is moved to the right. */
   shift: number;
   /** Strength of the layer, artwork and words alike. */
@@ -18,23 +18,23 @@ type DrawnBeat = Readonly<{
   blur: number;
   /** The part of the diagram its camera shows. */
   viewBox: string;
-}>;
+};
 /** A title a frame draws, with the header's own style. */
-type DrawnTitle = Readonly<{
+type DrawnTitle = {
   text: string;
   opacity: number;
   inLane: boolean;
   style: string;
-}>;
+};
 /** Everything one film frame shows of a handoff. */
-export type DrawnHandoff = Readonly<{
+export type DrawnHandoff = {
   /** The beats on screen, or undefined for one that is not. */
   beats: ReadonlyArray<DrawnBeat | undefined>;
   titles: readonly DrawnTitle[];
   /** The words of the shared object, if it is visible at all. */
   token?: string;
   document: Document;
-}>;
+};
 
 /** A number a style sets, or `fallback` where it sets none. */
 function _readStyle({

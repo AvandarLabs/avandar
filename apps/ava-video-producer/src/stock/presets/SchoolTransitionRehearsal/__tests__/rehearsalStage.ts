@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeMarkedStage } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import { SchoolTransitionRehearsal } from "../SchoolTransitionRehearsal";
 import { defaultInput, fixtures } from "../SchoolTransitionRehearsal.fixtures";
@@ -13,9 +14,7 @@ export const rehearsalStage = makeMarkedStage<Input>({
 });
 
 function _getFixture(id: string): Input {
-  return fixtures.find((fixture) => {
-    return fixture.id === id;
-  })!.input;
+  return fixtures.find(propEq("id", id))!.input;
 }
 
 const ALONGSIDE = _getFixture("changed");

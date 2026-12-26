@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { METADATA } from "../UtteranceToModelDraft.metadata";
@@ -49,9 +49,7 @@ test("nothing shows before f12; the sentence, the titles and the places stand by
         ...[copy.source, copy.example, copy.draft],
         ...sentenceParts.map(prop("text")),
       ].forEach((label) => {
-        const seen = texts.find((text) => {
-          return text.label === label;
-        });
+        const seen = texts.find(propEq("label", label));
         const where = `${name} ${themeName} ${label}`;
         assert.ok(label.trim() === "" || seen, where);
         assert.ok((seen?.opacity ?? 1) >= 0.9, where);

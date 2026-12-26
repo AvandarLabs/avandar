@@ -1,6 +1,7 @@
 /** Every tick, marker and label sits at its own value on one ruler. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import {
   getMarkedShapes,
   hasOverlap,
@@ -257,9 +258,7 @@ test("the reference's name and value stand centered on its blade", () => {
   });
   const { texts } = getUncertaintyInk({ frame: 112, inputName: "reference 9" });
   ["Demo planning allowance", "9"].forEach((label) => {
-    const text = texts.find((candidate) => {
-      return candidate.label === label;
-    })!;
+    const text = texts.find(propEq("label", label))!;
     assertNear({
       actual: (text.left + text.right) / 2,
       expected: 784,
@@ -297,14 +296,7 @@ test("a reference of 9 stands clear of the upper bound of 8 at f112", () => {
   const { texts } = getUncertaintyInk(options);
   [INPUTS["reference 9"].interpretation, "Demo planning allowance"].forEach(
     (label) => {
-      assert.ok(
-        texts
-          .map((text) => {
-            return text.label;
-          })
-          .includes(label),
-        label,
-      );
+      assert.ok(texts.map(prop("label")).includes(label), label);
     },
   );
 });

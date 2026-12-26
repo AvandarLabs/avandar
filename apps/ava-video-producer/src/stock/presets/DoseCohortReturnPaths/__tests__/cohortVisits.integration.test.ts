@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -192,9 +193,7 @@ test("a person goes only to recorded visits, forward and in their own row", () =
       });
       input.participants.forEach(({ id }) => {
         const path = looks.map((people) => {
-          const own = people.filter((person) => {
-            return person.id === id;
-          });
+          const own = people.filter(propEq("id", id));
           assert.equal(own.length, 1, `${name} ${id}`);
           return own[0];
         });

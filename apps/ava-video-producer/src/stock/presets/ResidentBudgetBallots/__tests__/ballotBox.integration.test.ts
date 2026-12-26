@@ -1,6 +1,7 @@
 /** The box opens after the last cast paper and leaves before the count. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getSharedBox } from "./ballotPaint";
 import {
   getBallotFrame,
@@ -36,9 +37,7 @@ function _isAllOut({
         const paper = getBallotFrame({
           frame: earlier,
           input,
-        }).tallyPapers.find((other) => {
-          return other.key === key;
-        });
+        }).tallyPapers.find(propEq("key", key));
         return paper !== undefined && paper.sheet.bottom <= opening;
       },
     );

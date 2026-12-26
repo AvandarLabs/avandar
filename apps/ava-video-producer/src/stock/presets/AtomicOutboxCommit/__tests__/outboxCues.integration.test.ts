@@ -10,34 +10,43 @@ import { OUTBOX_INPUTS, outboxStage } from "./outboxStage";
 import type { Input } from "../AtomicOutboxCommit.schema";
 
 const { draw, getTheme, makeElement, timingThemes } = outboxStage;
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 
-function _draw({ input = OUTBOX_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = OUTBOX_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
 /** The values of a data attribute, in the order they are painted. */
-function _getMarked({ name, ...shot }: Shot & { name: string }): string[] {
+function _getMarked({
+  name,
+  ...shot
+}: Readonly<Shot & { name: string }>): string[] {
   const pattern = new RegExp(` ${name}="([^"]*)"`, "g");
   return [..._draw(shot).matchAll(pattern)].map(([, value]) => {
     return value;
   });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
-function _count({ label, ...shot }: Shot & { label: string }): number {
+function _count({
+  label,
+  ...shot
+}: Readonly<Shot & { label: string }>): number {
   return _getLabels(shot).filter((other) => {
     return other === label;
   }).length;
 }
 
 /** The painted box of the lines under both drafts. */
-function _getWriteLines(shot: Shot) {
+function _getWriteLines(shot: Readonly<Shot>) {
   return getUnion(
     getPaintedInkFromMarkup(_draw(shot)).filter(({ data }) => {
       return data["data-write-line"] !== undefined;
@@ -46,7 +55,7 @@ function _getWriteLines(shot: Shot) {
 }
 
 /** The height of the clamp over both halves. */
-function _getClampY(shot: Shot): number {
+function _getClampY(shot: Readonly<Shot>): number {
   const box = getUnion(
     getPaintedInkFromMarkup(_draw(shot)).filter(({ data }) => {
       return data["data-commit-latch"] !== undefined;
@@ -200,7 +209,7 @@ test("an abort empties the drafts, keeps the old state and has no commit color",
 
 test("without its identifier only the painted identifier is gone", () => {
   const { hiddenId } = OUTBOX_INPUTS;
-  const describe = (shot: Shot): string[] => {
+  const describe = (shot: Readonly<Shot>): string[] => {
     return getWordsFromMarkup(_draw(shot)).flatMap(({ label, left, top }) => {
       return label === "edit-a" ? [] : [[label, left, top].join()];
     });

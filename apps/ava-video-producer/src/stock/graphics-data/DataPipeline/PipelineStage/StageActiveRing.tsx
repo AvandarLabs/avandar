@@ -6,14 +6,14 @@ import { ICON_Y, LABEL_Y, WIDEST_RING } from "./PipelineStage.constants";
 import type { StageState } from "../pipelineSchedule";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   x: number;
   frame: number;
   accent: string;
   state: StageState;
   /** Type size of the label under the icon. */
   titleSize: number;
-}>;
+};
 
 /** Bare card between the icon's rim and the ring. */
 const RING_GAP = 3;
@@ -55,7 +55,7 @@ export function StageActiveRing({
   accent,
   state,
   titleSize,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { width, closed, open } = useRingSize(titleSize);
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getPaintedInkFromMarkup,
   getUnion,
@@ -184,13 +185,7 @@ test("the rest is a quiet piece at the end with its exact size under it", () => 
         return text.label.endsWith(" square metres");
       });
       assert.equal(pieces.size, label ? 1 : 0, where);
-      assert.deepEqual(
-        words.map((word) => {
-          return word.label;
-        }),
-        label ? [label] : [],
-        where,
-      );
+      assert.deepEqual(words.map(prop("label")), label ? [label] : [], where);
       if (label) {
         const [piece] = pieces.values();
         assert.ok(_getWidth(piece) >= 1, where);

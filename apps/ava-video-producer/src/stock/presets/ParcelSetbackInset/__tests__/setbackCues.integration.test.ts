@@ -10,7 +10,7 @@ import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePr
 import { SETBACK_INPUTS, setbackStage } from "./setbackStage";
 import type { Input } from "../ParcelSetbackInset.schema";
 
-type Shot = Readonly<{ input?: Input; frame: number; themeName?: string }>;
+type Shot = { input?: Input; frame: number; themeName?: string };
 type Named = Shot & { name: string };
 type Rect = { x: number; y: number; width: number; height: number };
 
@@ -20,30 +20,33 @@ const VISIBLE = 0.02;
 const UNIT = 3.4;
 const EMPTY = "No remaining envelope";
 
-function _draw({ input = SETBACK_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = SETBACK_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getInk({ name, ...shot }: Named): Ink[] {
+function _getInk({ name, ...shot }: Readonly<Named>): Ink[] {
   return getPaintedInkFromMarkup(_draw(shot)).filter(({ data, opacity }) => {
     return data[name] !== undefined && opacity > VISIBLE;
   });
 }
 
-function _getLabels(shot: Shot): string[] {
+function _getLabels(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
-function _getSizes(shot: Shot): string[] {
+function _getSizes(shot: Readonly<Shot>): string[] {
   return _getLabels(shot).filter((label) => {
     return label.includes(" × ");
   });
 }
 
 /** The exact boxes that carry a `data-*` name in a smooth theme. */
-function _getRects({ name, ...shot }: Named): Record<string, Rect> {
+function _getRects({ name, ...shot }: Readonly<Named>): Record<string, Rect> {
   const tags = _draw(shot).match(/<rect[^>]*>/g) ?? [];
   const named = tags.flatMap((tag) => {
     const id = new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];

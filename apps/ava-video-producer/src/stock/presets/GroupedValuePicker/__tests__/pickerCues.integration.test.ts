@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
@@ -224,9 +224,7 @@ test("the value and how often it was recorded never read as one figure", () => {
       return left >= 645;
     });
     const getBaseline = (label: string) => {
-      const text = inField.find((candidate) => {
-        return candidate.label === label;
-      });
+      const text = inField.find(propEq("label", label));
       assert.ok(text, `f${frame}: ${label}`);
       return text.lines[0].baselineY!;
     };
@@ -324,9 +322,7 @@ test("the films' sum keeps its operands, formula and field", () => {
   );
   const getPlace = (label: string) => {
     const lines = texts
-      .filter((text) => {
-        return text.label === label;
-      })
+      .filter(propEq("label", label))
       .map(({ left, fontSize, lines: [{ baselineY }] }) => {
         return [left, baselineY, fontSize];
       });

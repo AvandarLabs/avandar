@@ -63,7 +63,7 @@ export function getShadeLayoutFromInput({
   const rows = zones.map(({ id }, row): ShadeRow => {
     const top = heights.slice(0, row).reduce((y, height) => {
       return y + height + gap;
-    }, SHADE_PLACES.panel.rows as number);
+    }, SHADE_PLACES.panel.rows);
     const keys = installations
       .map(({ zoneId }, index) => {
         return { zoneId, index };

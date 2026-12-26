@@ -10,9 +10,9 @@ import { useQuietLineColor, type LineBackground } from "./useQuietLineColor";
 
 const ACCENT = "#4da3ff";
 
-type Props = Readonly<{ accent: string; on: LineBackground }>;
+type Props = { accent: string; on: LineBackground };
 
-function QuietLine(props: Props): ReactNode {
+function QuietLine(props: Readonly<Props>): ReactNode {
   return createElement("line", { stroke: useQuietLineColor(props) });
 }
 

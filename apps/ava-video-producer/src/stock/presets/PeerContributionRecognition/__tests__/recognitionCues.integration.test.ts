@@ -29,7 +29,7 @@ const {
   timingThemes,
 } = recognitionStage;
 
-function _getHand(shot: Shot<Input>): Point {
+function _getHand(shot: Readonly<Shot<Input>>): Point {
   return getMarkedPoint({
     ...shot,
     name: "data-pointing-hand",
@@ -39,7 +39,7 @@ function _getHand(shot: Shot<Input>): Point {
 }
 
 /** The edge of the chosen card: its middle line, corners and weight. */
-function _getChosenCard(shot: Shot<Input>) {
+function _getChosenCard(shot: Readonly<Shot<Input>>) {
   const tag = drawShot(shot)
     .split("<")
     .find((candidate) => {
@@ -170,7 +170,9 @@ test("the reach sets out at f28 and the hand is back at f82", () => {
 });
 
 /** Colors of the edges of all cards and of their titles, by work. */
-function _getWorkColors(shot: Shot<Input> & Readonly<{ input: Input }>) {
+function _getWorkColors(
+  shot: Readonly<Shot<Input> & Readonly<{ input: Input }>>,
+) {
   return shot.input.contributions.map(({ id, label }) => {
     const edge = getMarkedInk({
       ...shot,
@@ -222,7 +224,7 @@ test("the words open from f89 and are whole at f103", () => {
 });
 
 /** The head of the colleague, without its line. */
-function _getSpeakerHead(shot: Shot<Input>): Box {
+function _getSpeakerHead(shot: Readonly<Shot<Input>>): Box {
   const { place } = getMakerAndColleague(shot)[1];
   const radius = 7 * place.scaleX;
   const y = place.y - 14 * place.scaleY;

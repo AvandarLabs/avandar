@@ -1,9 +1,9 @@
 import type { StagePoint } from "./coordinationPlan.types";
 
-type Size = Readonly<{ width: number; height: number }>;
+type Size = { width: number; height: number };
 
 /** Where the planning table stands on the stage. */
-export const TABLE: StagePoint & Size = {
+export const TABLE: Readonly<StagePoint> & Readonly<Size> = {
   x: 330,
   y: 135,
   width: 300,
@@ -14,13 +14,19 @@ export const TABLE: StagePoint & Size = {
 export const PLACE_RADIUS = 25;
 
 /** Half the size of a team marker without its outline. */
-export const MARKER_HALF: Size = { width: 7, height: 9 };
+export const MARKER_HALF: Readonly<Size> = {
+  /** Half the width. */
+  width: 7,
+
+  /** Half the height. */
+  height: 9,
+};
 
 /** The thickest outline a marker keeps before two neighbors would touch. */
 export const MARKER_LINE_CAP = 3;
 
 /** Half the size of a marker with the thickest outline it can have. */
-export const MARKER_REACH: StagePoint = {
+export const MARKER_REACH: Readonly<StagePoint> = {
   x: MARKER_HALF.width + MARKER_LINE_CAP / 2,
   y: MARKER_HALF.height + MARKER_LINE_CAP / 2,
 };

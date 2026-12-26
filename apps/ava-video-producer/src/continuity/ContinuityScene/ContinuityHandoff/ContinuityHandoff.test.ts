@@ -22,11 +22,11 @@ const { VideoThemeScope } =
   await import("../../../videoTheme/VideoThemeScope/VideoThemeScope");
 
 type Transition = Record<string, unknown>;
-type SceneFrame = Readonly<{
+type SceneFrame = {
   plan: ContinuityPlan;
   frame: number;
   patches?: readonly VideoThemePatch[];
-}>;
+};
 
 const BAND = { width: 240 };
 /** The middle of a diagram, in its own units and where classic draws it. */
@@ -71,7 +71,11 @@ function _makePlan({
   });
 }
 
-function _drawScene({ plan, frame, patches = [] }: SceneFrame): Document {
+function _drawScene({
+  plan,
+  frame,
+  patches = [],
+}: Readonly<SceneFrame>): Document {
   Object.assign(globalThis, { __testFrame: frame });
   return new JSDOM(
     renderToStaticMarkup(
@@ -85,7 +89,7 @@ function _drawScene({ plan, frame, patches = [] }: SceneFrame): Document {
 }
 
 /** The opacity and text of every title in a frame, by who draws it. */
-function _getTitles(options: SceneFrame): Array<{
+function _getTitles(options: Readonly<SceneFrame>): Array<{
   text: string;
   opacity: number;
   inLane: boolean;
@@ -103,12 +107,12 @@ function _getTitles(options: SceneFrame): Array<{
   );
 }
 
-function _getBand(options: SceneFrame): HTMLElement | null {
+function _getBand(options: Readonly<SceneFrame>): HTMLElement | null {
   return _drawScene(options).querySelector("[data-wipe-band]");
 }
 
 /** The ring's outline: one circle, or the first stroke of a sketched one. */
-function _getRing(options: SceneFrame): SVGElement | null {
+function _getRing(options: Readonly<SceneFrame>): SVGElement | null {
   return _drawScene(options).querySelector("[data-aperture-ring] [stroke]");
 }
 

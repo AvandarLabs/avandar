@@ -60,16 +60,16 @@ export type CargoScene = {
 type SceneMotion = ScheduleMotion &
   Pick<VideoMotion, "travel" | "reveal" | "depart">;
 
-type Moment = Readonly<{ frame: number; motion: SceneMotion }>;
+type Moment = { frame: number; motion: SceneMotion };
 
 /** One transfer with the decks it runs between. */
-type Boundary = Readonly<{
+type Boundary = {
   transfer: CargoTransfer;
   source: number;
   receiver: number;
   /** Where the post of a hoist stands, right behind the receiving carrier. */
   post: number;
-}>;
+};
 
 /** What equipment shows on the frame of its cue at least. */
 const FAINTEST = 0.3;
@@ -83,7 +83,7 @@ function _getTravel({
   motion,
   span,
   delay = 0,
-}: Moment & Readonly<{ span: CargoSpan; delay?: number }>): number {
+}: Readonly<Moment & Readonly<{ span: CargoSpan; delay?: number }>>): number {
   const { easing } = motion.travel;
   return getSteadyProgress({ frame: frame - delay, ...span, easing });
 }
@@ -93,7 +93,7 @@ function _getLoadPose({
   boundary: { transfer, source, receiver },
   delay = 0,
   ...moment
-}: Moment & Readonly<{ boundary: Boundary; delay?: number }>): {
+}: Readonly<Moment & Readonly<{ boundary: Boundary; delay?: number }>>): {
   x: number;
   y: number;
 } {
@@ -138,7 +138,7 @@ function _getParcelPose({
   index,
   slot,
   ...moment
-}: ParcelPoseOptions): ParcelPose {
+}: Readonly<ParcelPoseOptions>): ParcelPose {
   const numParcels = input.parcels.length;
   const nextBoundary = boundaries.findIndex(({ transfer: { land, lag } }) => {
     return moment.frame < land.to + _getDelay({ lag, index, numParcels });
@@ -164,7 +164,7 @@ function _getEquipmentOpacity({
   frame,
   motion,
   transfer: { reach, clear },
-}: Moment & Readonly<{ transfer: CargoTransfer }>): number {
+}: Readonly<Moment & Readonly<{ transfer: CargoTransfer }>>): number {
   const shown = getSteadyProgress({
     frame,
     ...reach,
@@ -182,11 +182,13 @@ function _getHoistLines({
   boundary,
   parcels,
   ...moment
-}: Moment &
-  Readonly<{
-    boundary: Boundary;
-    parcels: readonly ParcelPose[];
-  }>): HoistLine[] {
+}: Readonly<
+  Moment &
+    Readonly<{
+      boundary: Boundary;
+      parcels: readonly ParcelPose[];
+    }>
+>): HoistLine[] {
   const { reach, land, clear, lag } = boundary.transfer;
   const numParcels = parcels.length;
   return parcels.map(({ x, y }, index) => {
@@ -204,7 +206,7 @@ function _getHoistLines({
 function _getCartLoadY({
   boundary,
   ...moment
-}: Moment & Readonly<{ boundary: Boundary }>): number {
+}: Readonly<Moment & Readonly<{ boundary: Boundary }>>): number {
   const { reach, clear } = boundary.transfer;
   const [raised, lowered] = [reach, clear].map((span) => {
     return _getTravel({ ...moment, span });
@@ -223,11 +225,13 @@ function _getEquipment({
   boundaries,
   parcels,
   ...moment
-}: Moment &
-  Readonly<{
-    boundaries: readonly Boundary[];
-    parcels: readonly ParcelPose[];
-  }>): CargoEquipmentPose | undefined {
+}: Readonly<
+  Moment &
+    Readonly<{
+      boundaries: readonly Boundary[];
+      parcels: readonly ParcelPose[];
+    }>
+>): CargoEquipmentPose | undefined {
   const { frame } = moment;
   const boundary = boundaries.find(({ transfer: { cue, clear } }) => {
     return frame >= cue && frame < clear.to;
@@ -256,11 +260,13 @@ function _getCarrierXs({
   places,
   drives,
   ...moment
-}: Moment &
-  Readonly<{
-    places: readonly CarrierPlace[];
-    drives: CargoSchedule["drives"];
-  }>): number[] {
+}: Readonly<
+  Moment &
+    Readonly<{
+      places: readonly CarrierPlace[];
+      drives: CargoSchedule["drives"];
+    }>
+>): number[] {
   return places.map(({ park, stop }, index) => {
     if (index === 0) {
       return park;
@@ -278,7 +284,7 @@ function _getCarrierXs({
 export function getCargoSceneFromFrame({
   input,
   ...moment
-}: Moment & Readonly<{ input: Input }>): CargoScene {
+}: Readonly<Moment & Readonly<{ input: Input }>>): CargoScene {
   const { frame, motion } = moment;
   const { carriers: places, slots } = getCargoLayoutFromInput(input);
   const { transfers, drives } = getCargoScheduleFromMotion({ motion, input });

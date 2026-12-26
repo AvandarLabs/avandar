@@ -33,13 +33,13 @@ export type LateReport = Report & {
   isFromTray: boolean;
 };
 
-type Options = Readonly<{
+type Options = {
   reports: readonly Report[];
   numDays: number;
   motion: Pick<VideoMotion, "scale" | "scaleStagger">;
   /** The box of the words over the chart. */
   words: readonly Box[];
-}>;
+};
 
 function _getTrayPlace(arrival: number): Point {
   return { x: TRAY.firstChipX + arrival * TRAY.pitch, y: TRAY.chipY };
@@ -81,7 +81,7 @@ export function getLateReportsFromReports({
   numDays,
   motion,
   words,
-}: Options): LateReport[] {
+}: Readonly<Options>): LateReport[] {
   const late = reports.flatMap((report) => {
     const { arrival } = report;
     return arrival === undefined ? [] : [{ ...report, arrival }];

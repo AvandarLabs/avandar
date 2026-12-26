@@ -1,7 +1,7 @@
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 
 /** A straight part of a route. */
-export type RouteStretch = Readonly<{ from: Point; to: Point }>;
+export type RouteStretch = { from: Point; to: Point };
 
 function _getPointBetween({
   stretch: { from, to },

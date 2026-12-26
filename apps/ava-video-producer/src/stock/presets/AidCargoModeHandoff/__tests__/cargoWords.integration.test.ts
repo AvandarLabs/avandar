@@ -1,6 +1,7 @@
 /** That everything and every word stands clear, and words where they belong. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getDistance,
   isInside,
@@ -118,9 +119,9 @@ function _assertCarriersNamed({
     if (label === "") {
       return;
     }
-    const numBefore = input.carriers.slice(0, index).filter((carrier) => {
-      return carrier.handoffLabel === label;
-    }).length;
+    const numBefore = input.carriers
+      .slice(0, index)
+      .filter(propEq("handoffLabel", label)).length;
     const words = getWordsBox({ texts, label, numBefore });
     const { box } = carriers[index];
     const aside = (words.left + words.right - box.left - box.right) / 2;

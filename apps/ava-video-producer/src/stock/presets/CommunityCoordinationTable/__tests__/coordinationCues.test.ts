@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -39,9 +40,9 @@ function _hasText({
   markup,
   label,
 }: Readonly<Record<"markup" | "label", string>>): boolean {
-  return getDrawnStockPaintFromMarkup(markup).texts.some((text) => {
-    return text.label === label;
-  });
+  return getDrawnStockPaintFromMarkup(markup).texts.some(
+    propEq("label", label),
+  );
 }
 
 /** What one frame says about the plan: marker, row, header and captions. */
@@ -124,9 +125,7 @@ test("the moved row keeps its words and names no place while the marker is in th
         `${at}: one row shows the lifted sign`,
       );
       getOthers(rows, index).forEach((row) => {
-        const own = input.teams.find((other) => {
-          return other.id === row.id;
-        });
+        const own = input.teams.find(propEq("id", row.id));
         assert.equal(row.place, own?.initialPlaceId, at);
       });
     });
@@ -193,9 +192,7 @@ themeNames.forEach((themeName) => {
       }
     });
     const [tapped, ready] = [33, 48].map((frame) => {
-      return light.find((step) => {
-        return step.frame === frame;
-      })?.level;
+      return light.find(propEq("frame", frame))?.level;
     });
     assert.ok(tapped && tapped > 0, "the tap lights it");
     assert.equal(ready, 1, "it is fully lit before the lift");

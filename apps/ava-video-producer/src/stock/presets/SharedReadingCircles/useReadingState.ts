@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -99,9 +100,7 @@ function _getReaders({
     const lean = Math.atan2(memberIndex < 2 ? 1 : -1, 1) * TURN * chairs;
     return {
       id,
-      index: learners.findIndex((learner) => {
-        return learner.id === id;
-      }),
+      index: learners.findIndex(propEq("id", id)),
       pose: memberIndex === 0 ? first : { x: seat.x, y, posture: "seated" },
       chair: { x: seat.x, y, tilt: isLeft ? lean : -lean },
     };

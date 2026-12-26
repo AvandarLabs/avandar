@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -121,9 +122,7 @@ test("the sum stands right under the last row, in every view alike", () => {
     const markup = draw({ frame: 150, input, themeName });
     const tops = ["5 items", "5 items", "10 items"].map((label, index) => {
       const words = getViewWords({ markup, input, index });
-      const sum = words.findIndex((word) => {
-        return word.label === label;
-      });
+      const sum = words.findIndex(propEq("label", label));
       assert.ok(sum > 0, `${themeName} ${label}`);
       const { top, bottom } = words[sum];
       assert.ok(top - words[sum - 1].bottom < NEAR, themeName);

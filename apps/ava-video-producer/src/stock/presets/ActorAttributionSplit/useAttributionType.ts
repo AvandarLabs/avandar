@@ -32,7 +32,7 @@ export type AttributionType = {
   stamp: RoomyType;
 };
 
-type Column = Readonly<{ width: number; height: number; maxLines: number }>;
+type Column = { width: number; height: number; maxLines: number };
 
 /** The size every place on the stage is made for. */
 const USUAL_SIZE = 12;

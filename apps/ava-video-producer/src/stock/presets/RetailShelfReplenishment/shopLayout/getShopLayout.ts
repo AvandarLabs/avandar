@@ -41,7 +41,7 @@ export type ShopLayout = {
 };
 
 type Shelf = Pick<ShopLayout, "shelf" | "slots" | "names" | "counts">;
-type LayoutOptions = Readonly<{ goods: Input["goods"]; print: ShelfPrint }>;
+type LayoutOptions = { goods: Input["goods"]; print: ShelfPrint };
 
 /** The middle of the shelf. */
 const CENTER = 430;
@@ -58,7 +58,7 @@ const BASKET_PITCH = 30;
 const BASKET_LEFT = -140;
 
 /** The shelf with its rows, its places for units, and its print. */
-function _getShelf({ goods, print }: LayoutOptions): Shelf {
+function _getShelf({ goods, print }: Readonly<LayoutOptions>): Shelf {
   const numSlots = Math.max(
     ...goods.map(({ openingUnits, incomingUnits }) => {
       return openingUnits + incomingUnits;
@@ -131,7 +131,10 @@ function _getCarrier({
  * carrier on its right and go out to the basket on its left, so no unit has
  * to pass a board, another unit or the other person.
  */
-export function getShopLayout({ goods, print }: LayoutOptions): ShopLayout {
+export function getShopLayout({
+  goods,
+  print,
+}: Readonly<LayoutOptions>): ShopLayout {
   const shelf = _getShelf({ goods, print });
   const { left, right } = shelf.shelf;
   const shopperX = left - 52;

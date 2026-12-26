@@ -34,7 +34,7 @@ export function TriageTrays({
             key={reason}
             {...{ reason, place, type }}
             words={words[place]}
-            count={tallies[reason]}
+            numOutcomeRows={tallies[reason]}
             numRows={rows.length}
           />
         );

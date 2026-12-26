@@ -23,7 +23,7 @@ const WIDEST = {
 } as const;
 
 /** The drawn width of every line whose room is limited. */
-export type MergeLines = Readonly<Record<keyof typeof WIDEST, number>>;
+export type MergeLines = Record<keyof typeof WIDEST, number>;
 
 /**
  * How wide each line of `SourceMerge` is drawn: as the theme says, as long as

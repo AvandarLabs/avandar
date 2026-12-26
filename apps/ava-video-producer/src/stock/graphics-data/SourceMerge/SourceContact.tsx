@@ -5,7 +5,7 @@ import { useMergeLines } from "./useMergeLines";
 import type { Point } from "../../graphics-common/graphicCommon.types";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
+type Props = {
   index: number;
   frame: number;
   color: string;
@@ -13,7 +13,7 @@ type Props = Readonly<{
   tip: Point;
   port: Point;
   contact: number;
-}>;
+};
 
 /** One source's traveling dot and the arrived port it leaves behind. */
 export function SourceContact({
@@ -24,7 +24,7 @@ export function SourceContact({
   tip,
   port,
   contact,
-}: Props): ReactNode {
+}: Readonly<Props>): ReactNode {
   const packet = GraphicThemeHooks.useGraphicProps({
     name: "Packet",
     props: {},

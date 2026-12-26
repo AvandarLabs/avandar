@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { DuplicateComparisonBracket } from "./DuplicateComparisonBracket";
 import { DuplicateGroupHeading } from "./DuplicateGroupHeading";
 import type { DuplicateReview } from "./useDuplicateReview";
@@ -23,9 +24,7 @@ export function DuplicateGroup({
     >
       {isColumn && compared > 0 ? (
         <DuplicateComparisonBracket
-          cards={review.comparedCards.filter((card) => {
-            return card.groupIndex === groupIndex;
-          })}
+          cards={review.comparedCards.filter(propEq("groupIndex", groupIndex))}
           reached={review.reached}
           opacity={compared}
           accent={review.accent}

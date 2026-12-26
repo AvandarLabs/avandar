@@ -19,11 +19,11 @@ import type { TraversalState } from "./getTraversalStateFromSchedule";
 import type { Props } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
 
-type Summary = Readonly<{
+type Summary = {
   label: string;
   reserveLabel: string;
   opacity: number;
-}>;
+};
 
 function _getSummary({
   input,

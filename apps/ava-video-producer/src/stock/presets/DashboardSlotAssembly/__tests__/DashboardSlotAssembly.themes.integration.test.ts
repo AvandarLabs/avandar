@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   makeStockTextExtremes,
   makeVideoThemeSourceFromStockThemeExtreme,
@@ -197,30 +198,10 @@ function _paintedPanel({
   const rough = getHandDrawnInkFromMarkup(panel);
   const outlines = rough.length ? rough : [_plainOutline(panel)];
   return {
-    left: Math.min(
-      x,
-      ...outlines.map((outline) => {
-        return outline.left;
-      }),
-    ),
-    top: Math.min(
-      y,
-      ...outlines.map((outline) => {
-        return outline.top;
-      }),
-    ),
-    right: Math.max(
-      x + width,
-      ...outlines.map((outline) => {
-        return outline.right;
-      }),
-    ),
-    bottom: Math.max(
-      y + height,
-      ...outlines.map((outline) => {
-        return outline.bottom;
-      }),
-    ),
+    left: Math.min(x, ...outlines.map(prop("left"))),
+    top: Math.min(y, ...outlines.map(prop("top"))),
+    right: Math.max(x + width, ...outlines.map(prop("right"))),
+    bottom: Math.max(y + height, ...outlines.map(prop("bottom"))),
   };
 }
 

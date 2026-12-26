@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -21,9 +22,7 @@ test("each count stands under the title of its own shelf", () => {
       const markup = getShelfFromMarkup({ markup: frame, groupId });
       const words = getWordsFromMarkup(markup);
       const [title, count] = [label, "3"].map((text) => {
-        return words.find((word) => {
-          return word.label === text;
-        })!;
+        return words.find(propEq("label", text))!;
       });
       const middle = (count.left + count.right) / 2;
       const where = `${themeName} ${label}`;

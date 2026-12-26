@@ -8,11 +8,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { makeSceneElement } from "./bodyTransitionStudies.fixtures";
 import type { Bounds, StudyScene } from "./bodyTransitionStudies.fixtures";
 
-type Point = Readonly<{ x: number; y: number }>;
+type Point = { x: number; y: number };
 /** An aperture's opening, as the incoming beat is clipped to it. */
 export type Opening = Point & Readonly<{ radius: number }>;
 /** One film frame of a study, drawn with its transition. */
-export type DrawnScene = Readonly<{ scene: StudyScene; document: Document }>;
+export type DrawnScene = { scene: StudyScene; document: Document };
 
 const STAGE = { width: 1600, height: 840 };
 /** One parser for every frame, because each JSDOM window keeps its memory. */
@@ -58,7 +58,7 @@ export function getBeatClip(
 }
 
 /** The circle the incoming beat is seen through. */
-export function getOpening(drawn: DrawnScene): Opening {
+export function getOpening(drawn: Readonly<DrawnScene>): Opening {
   const clip = getBeatClip({ drawn, beatIndex: 1 });
   const circle = /^circle\(([\d.e-]+)px at ([\d.]+)px ([\d.]+)px\)$/.exec(clip);
   if (!circle) {
@@ -69,7 +69,9 @@ export function getOpening(drawn: DrawnScene): Opening {
 }
 
 /** The middle of the ring around an aperture, on frames that draw it. */
-export function getRingCenter({ document }: DrawnScene): Point | undefined {
+export function getRingCenter({
+  document,
+}: Readonly<DrawnScene>): Point | undefined {
   const ring = document.querySelector("[data-aperture-ring] circle");
   return ring
     ? { x: Number(ring.getAttribute("cx")), y: Number(ring.getAttribute("cy")) }
@@ -126,7 +128,9 @@ export function getDistances({
 /** The band over a wipe's seam and the colour under its fill, if drawn. */
 export function getBand({
   document,
-}: DrawnScene): { left: number; right: number; base: string } | undefined {
+}: Readonly<DrawnScene>):
+  | { left: number; right: number; base: string }
+  | undefined {
   const band = document.querySelector<HTMLElement>("[data-wipe-band]");
   if (!band) {
     return undefined;

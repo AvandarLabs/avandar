@@ -122,12 +122,12 @@ function _assertStandsOut({
   });
 }
 
-type PairOnFrame = Readonly<{
+type PairOnFrame = {
   drawn: ClinicFrame;
   themeName: string;
   slotId: string;
   frame: number;
-}>;
+};
 
 /** Checks both names of a pair at their start, middle and end. */
 function _assertNamesCanBeRead({
@@ -135,7 +135,7 @@ function _assertNamesCanBeRead({
   themeName,
   slotId,
   frame,
-}: PairOnFrame): void {
+}: Readonly<PairOnFrame>): void {
   const { slots, people } = INPUTS.default;
   const slot = slots.find(propEq("id", slotId))!;
   const person = people.find(propEq("slotId", slotId))!;
@@ -158,7 +158,7 @@ function _assertShapesAreClear({
   themeName,
   slotId,
   frame,
-}: PairOnFrame): void {
+}: Readonly<PairOnFrame>): void {
   const person = INPUTS.default.people.find(propEq("slotId", slotId))!;
   const isMark = ({ data }: Ink): boolean => {
     return "data-ring" in data || data["data-person-glyph"] === person.id;

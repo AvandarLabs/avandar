@@ -24,7 +24,6 @@ import {
 import type { Input } from "../GisLayerIntersectionTally.schema";
 
 const { getTheme, paintThemes } = layerStage;
-type Shot = Readonly<{ input: Input; frame: number; themeName?: string }>;
 /** Not every font of these themes has the letters of the dense input. */
 const NAMES = (
   Object.keys(LAYER_INPUTS) as Array<keyof typeof LAYER_INPUTS>
@@ -32,7 +31,9 @@ const NAMES = (
   return name !== "dense";
 });
 
-function draw(shot: Shot): string {
+function draw(
+  shot: Readonly<{ input: Input; frame: number; themeName?: string }>,
+): string {
   return getMarkupWithoutClips(layerStage.draw(shot));
 }
 

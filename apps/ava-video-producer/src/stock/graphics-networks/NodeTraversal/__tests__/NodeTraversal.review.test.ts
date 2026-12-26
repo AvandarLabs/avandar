@@ -14,17 +14,15 @@ import { getTraversalScheduleFromRoute } from "../getTraversalScheduleFromRoute"
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 
-type RenderOptions = Readonly<{
-  input: NodeTraversalInput;
-  frame: number;
-  patches?: VideoThemePatch[];
-}>;
-
 function _renderTraversal({
   input,
   frame,
   patches = [],
-}: RenderOptions): string {
+}: Readonly<{
+  input: NodeTraversalInput;
+  frame: number;
+  patches?: VideoThemePatch[];
+}>): string {
   if (patches.length === 0) {
     return renderToStaticMarkup(
       createElement(StockGraphic, { preset: "node-traversal", frame, input }),

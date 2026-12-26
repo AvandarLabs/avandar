@@ -3,7 +3,6 @@ import { PaintedLiteralDataText } from "../../../primitives/LiteralDataText/Pain
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { PlanBox } from "../drillPlan/drillPlan.types";
 import type { GroupNameType } from "./groupNameType";
 import type { ReactNode } from "react";
@@ -40,7 +39,7 @@ export function GroupName({
   const role = { ...themed.role, fontSize, letterSpacing };
   const fitted = measureSlotForPaint({
     collector,
-    slot: { ...themed, role, fontSize: fontSize as FitTextSize },
+    slot: { ...themed, role, fontSize },
   });
   const { x, y } = place;
   /* oxlint-disable-next-line video-theme/no-preset-profile-branches --

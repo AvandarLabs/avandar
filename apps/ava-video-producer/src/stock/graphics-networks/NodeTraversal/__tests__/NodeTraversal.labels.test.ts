@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getInkGapToBox, readTraversalInk } from "./traversalInk";
 import {
   CLASSIC_NODE_RADIUS,
@@ -69,12 +70,7 @@ const NO_GAP_LONG_LABEL_THEMES = [
 
 test("no edge strikes a node label under any theme with room for it", () => {
   NO_GAP_THEMES.forEach((name) => {
-    assert.ok(
-      TRAVERSAL_THEMES.some((theme) => {
-        return theme.name === name;
-      }),
-      `${name} exists`,
-    );
+    assert.ok(TRAVERSAL_THEMES.some(propEq("name", name)), `${name} exists`);
   });
   (["dense", "column", "long labels"] as const).forEach((scene) => {
     TRAVERSAL_THEMES.filter(({ name }) => {
@@ -95,9 +91,7 @@ test("no edge strikes a node label under any theme with room for it", () => {
 test("wide 36 and 40 px labels touch one arrowhead, at the node with no room", () => {
   const input = TRAVERSAL_SCENES["long labels"];
   ["font-step-xl-at-36", "font-step-xl-at-40"].forEach((name) => {
-    const extreme = TRAVERSAL_THEMES.find((theme) => {
-      return theme.name === name;
-    });
+    const extreme = TRAVERSAL_THEMES.find(propEq("name", name));
     assert.ok(extreme, `${name} exists`);
     assert.deepEqual(
       _getStrikes(drawTraversal({ input, frame: 150, extreme })),

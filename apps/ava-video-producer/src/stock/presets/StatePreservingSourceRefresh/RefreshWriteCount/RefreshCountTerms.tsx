@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import type { RefreshStep } from "../getRefreshPlanFromInput";
@@ -21,11 +22,9 @@ const ROOM = { y: 543.5, bottom: 578, width: 220, maxLines: 3 };
 /** Names what a count is made of: new names and cases without a source. */
 export function RefreshCountTerms({ input, plan }: Readonly<Props>): ReactNode {
   const terms = TERMS.flatMap(({ kind, label }) => {
-    const count = plan.filter((step) => {
-      return step.kind === kind;
-    }).length;
-    const text = `${count} ${input.labels[label]}`;
-    return count > 0 ? [{ label, room: { ...ROOM, text } }] : [];
+    const numSteps = plan.filter(propEq("kind", kind)).length;
+    const text = `${numSteps} ${input.labels[label]}`;
+    return numSteps > 0 ? [{ label, room: { ...ROOM, text } }] : [];
   });
   const type = useRoomyType({
     step: "3xs",

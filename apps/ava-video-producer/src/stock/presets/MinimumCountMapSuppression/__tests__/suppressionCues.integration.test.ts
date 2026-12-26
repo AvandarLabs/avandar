@@ -17,20 +17,23 @@ import type { Input } from "../MinimumCountMapSuppression.schema";
 
 const { draw, getTheme, timingThemes } = suppressionStage;
 
-type Shot = Readonly<{ frame: number; input?: Input; themeName?: string }>;
+type Shot = { frame: number; input?: Input; themeName?: string };
 
-function _draw({ input = SUPPRESSION_INPUTS.default, ...shot }: Shot): string {
+function _draw({
+  input = SUPPRESSION_INPUTS.default,
+  ...shot
+}: Readonly<Shot>): string {
   return draw({ input, ...shot });
 }
 
-function _getTexts(shot: Shot): string[] {
+function _getTexts(shot: Readonly<Shot>): string[] {
   return getWordsFromMarkup(_draw(shot)).map(({ label }) => {
     return label;
   });
 }
 
 /** How far each gate is shut, from 0 to 1, where rects can be read. */
-function _getGates(shot: Shot): number[] {
+function _getGates(shot: Readonly<Shot>): number[] {
   return [
     ..._draw(shot).matchAll(/<rect [^>]*data-threshold-shutter="[^>]*>/g),
   ].map(([tag]) => {
@@ -40,7 +43,7 @@ function _getGates(shot: Shot): number[] {
 }
 
 /** The states of the public cells, in the order of the input. */
-function _getStates(shot: Shot): string[] {
+function _getStates(shot: Readonly<Shot>): string[] {
   return [..._draw(shot).matchAll(/data-public-state="([^"]*)"/g)].map(
     ([, state]) => {
       return state;

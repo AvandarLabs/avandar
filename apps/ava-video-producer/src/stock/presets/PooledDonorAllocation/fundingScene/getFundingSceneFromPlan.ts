@@ -31,11 +31,11 @@ export type FundingScene = {
   closed: ReadonlyMap<string, number>;
 };
 
-type Options = Readonly<{
+type Options = {
   plan: FundingPlan;
   frame: number;
   motion: FundingMotion;
-}>;
+};
 
 /** The frame of the pour that a theme's tempo shows on this one. */
 function _getPourFrame({ plan, frame }: Readonly<Options>): number {
@@ -94,7 +94,7 @@ function _getClosed({
   plan: { batches, schedule },
   frame,
   motion,
-}: Options): ReadonlyMap<string, number> {
+}: Readonly<Options>): ReadonlyMap<string, number> {
   const { easing } = motion.entrance;
   return new Map(
     batches.map(({ requestId }, index) => {
@@ -111,7 +111,9 @@ function _getClosed({
  * the coordinator, and on arrival it belongs to its request. All counts are
  * made from the owners.
  */
-export function getFundingSceneFromPlan(options: Options): FundingScene {
+export function getFundingSceneFromPlan(
+  options: Readonly<Options>,
+): FundingScene {
   const { plan, frame, motion } = options;
   const tip = getAnsweringProgress({
     frame: _getPourFrame(options),

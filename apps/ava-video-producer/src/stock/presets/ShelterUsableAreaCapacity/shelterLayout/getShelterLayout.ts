@@ -37,7 +37,7 @@ function _getContextSize({
   input,
   role,
   themeSizes,
-}: LayoutOptions): FitTextSize {
+}: Readonly<LayoutOptions>): FitTextSize {
   const { width, top, bottom } = CONTEXT_COLUMN;
   const sizes = getRoomySizes(themeSizes.words);
   return (
@@ -60,7 +60,7 @@ function _getWordSizes({
   role,
   sizes,
   fontSize,
-}: SizedOptions): WordSizes {
+}: Readonly<SizedOptions>): WordSizes {
   const { copy } = input;
   const getPlanSize = (texts: readonly string[]) => {
     const { width } = sizes.planWords;
@@ -96,7 +96,7 @@ function _getWordSizes({
   };
 }
 
-type Placed = Readonly<{ layout: ShelterLayout; isTableFitting: boolean }>;
+type Placed = { layout: ShelterLayout; isTableFitting: boolean };
 
 /** The words of the rest under a ruler. */
 function _getRest({
@@ -105,7 +105,9 @@ function _getRest({
   line,
   fontSize,
   rulerTop,
-}: SizedOptions & Readonly<{ rulerTop: number }>): ShelterLayout["rest"] {
+}: Readonly<
+  SizedOptions & Readonly<{ rulerTop: number }>
+>): ShelterLayout["rest"] {
   return {
     ...getRestColumn({
       text: _getRestText({ input }),
@@ -124,7 +126,7 @@ function _getRest({
 function _placeAll({
   words,
   ...options
-}: SizedOptions & Readonly<{ words: WordSizes }>): Placed {
+}: Readonly<SizedOptions & Readonly<{ words: WordSizes }>>): Placed {
   const { line, sizes, fontSize } = options;
   const { gross, usable } = PLAN_COLUMN;
   const usableBottom = usable.top + words.usable.height;
@@ -163,7 +165,9 @@ function _isFitting({
   role,
   words,
   placed: { layout, isTableFitting },
-}: LayoutOptions & Readonly<{ words: WordSizes; placed: Placed }>): boolean {
+}: Readonly<
+  LayoutOptions & Readonly<{ words: WordSizes; placed: Placed }>
+>): boolean {
   const { gross, usable } = PLAN_COLUMN;
   const { rest, accountWords, words: fontSize } = layout;
   // Both of these end near the edge of the stage.
@@ -200,7 +204,9 @@ function _isFitting({
  * size: the theme's, or the largest smaller one at which every label keeps
  * its words whole and its room. The longest labels get the smallest size.
  */
-export function getShelterLayout(options: LayoutOptions): ShelterLayout {
+export function getShelterLayout(
+  options: Readonly<LayoutOptions>,
+): ShelterLayout {
   const sizes = getFigureSizes(options);
   const getLargest = ([
     fontSize,

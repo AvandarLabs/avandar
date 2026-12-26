@@ -39,7 +39,7 @@ const STAGE = { left: 24, top: 16, right: 948, bottom: 594 };
 type ItemShot = Shot<Input> & Readonly<{ id: string }>;
 
 /** The words of the phrase that travels for an item. */
-function getCopyText(shot: ItemShot): SeenText {
+function getCopyText(shot: Readonly<ItemShot>): SeenText {
   const copy = getCopy(shot)!;
   return getTexts(shot).find((text) => {
     return isInside(text, copy);
@@ -47,7 +47,10 @@ function getCopyText(shot: ItemShot): SeenText {
 }
 
 /** Where a phrase is, by the place it is painted from. */
-function getCopyPoint({ id, ...shot }: ItemShot): { x: number; y: number } {
+function getCopyPoint({ id, ...shot }: Readonly<ItemShot>): {
+  x: number;
+  y: number;
+} {
   const [, x, y] = drawShot(shot).match(
     new RegExp(`data-phrase-copy="${id}"[^>]*translate\\(([\\d.]+) ([\\d.]+)`),
   )!;

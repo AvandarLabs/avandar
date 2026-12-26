@@ -9,52 +9,52 @@ import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
  * by the component that draws the slot and by the line measurement that
  * reserves its height, so both sides wrap the text the same way.
  */
-export type ContrastTextSpec = Readonly<{
+export type ContrastTextSpec = {
   /** Fixed pixel size the slot draws at on the shared canvas. */
   fontSize: FitTextSize;
   /** Slot width in canvas units. */
   width: number;
   /** Most lines the slot may wrap to before its fit check fails. */
   maxLines: number;
-}>;
+};
 
 /** Criterion value slot shared by the row labels and line measurement. */
-export const CONTRAST_VALUE_TEXT: ContrastTextSpec = {
+export const CONTRAST_VALUE_TEXT: Readonly<ContrastTextSpec> = {
   fontSize: 18,
   width: 288,
   maxLines: 4,
 };
 
 /** Centre criterion label slot shared by the rows and line measurement. */
-export const CONTRAST_LABEL_TEXT: ContrastTextSpec = {
+export const CONTRAST_LABEL_TEXT: Readonly<ContrastTextSpec> = {
   fontSize: 14,
   width: 144,
   maxLines: 4,
 };
 
 /** Alternative heading slot shared by the panels and line measurement. */
-export const CONTRAST_HEADING_TEXT: ContrastTextSpec = {
+export const CONTRAST_HEADING_TEXT: Readonly<ContrastTextSpec> = {
   fontSize: 20,
   width: 312,
   maxLines: 3,
 };
 
 /** Footer caption slot shared by the heading and line measurement. */
-export const CONTRAST_FOOTER_TEXT: ContrastTextSpec = {
+export const CONTRAST_FOOTER_TEXT: Readonly<ContrastTextSpec> = {
   fontSize: 16,
   width: 840,
   maxLines: 2,
 };
 
 /** Fitted line counts of one criterion row's three text slots. */
-export type ContrastRowLineCounts = Readonly<{
+export type ContrastRowLineCounts = {
   label: number;
   left: number;
   right: number;
-}>;
+};
 
 /** Vertical geometry of one criterion row and its focus band. */
-export type ContrastRowLayout = Readonly<{
+export type ContrastRowLayout = {
   textTop: number;
   textBottom: number;
   bandTop: number;
@@ -63,14 +63,14 @@ export type ContrastRowLayout = Readonly<{
   bracketBottom: number;
   valueBaseline: number;
   labelBaseline: number;
-}>;
+};
 
 /** Every row layout plus the footer slot and the achieved clearance. */
-export type ContrastLayout = Readonly<{
+export type ContrastLayout = {
   rows: ContrastRowLayout[];
   footer: Readonly<{ baseline: number; top: number; bottom: number }>;
   clearance: number;
-}>;
+};
 
 /** Ink allowance above a first baseline, as a share of the font size. */
 const ASCENT_SHARE = 1;
@@ -108,8 +108,8 @@ function _getBlockBottom({
   fontSize: number;
   lineHeight: number;
 }>): number {
-  const count = Math.max(1, lines);
-  const steps = (count - 1) * fontSize * lineHeight;
+  const numLines = Math.max(1, lines);
+  const steps = (numLines - 1) * fontSize * lineHeight;
   return baseline + steps + fontSize * DESCENT_SHARE;
 }
 
@@ -133,19 +133,21 @@ function _getRowHeight({
   return valueFont * ASCENT_SHARE + Math.max(valueBottom, labelBottom);
 }
 
-type PlacementInput = Readonly<{
+type PlacementInput = {
   heights: readonly number[];
   headingBottom: number;
   bandBottomLimit: number;
   targetClearance: number;
   desiredSeparation: number;
   minSeparation: number;
-}>;
+};
 
-function _getPlacement(input: PlacementInput): Placement {
+function _getPlacement(input: Readonly<PlacementInput>): Placement {
   const { heights, headingBottom, bandBottomLimit } = input;
   const { targetClearance, desiredSeparation } = input;
-  const tallest = heights.reduce((a, b) => {return Math.max(a, b)}, 0);
+  const tallest = heights.reduce((a, b) => {
+    return Math.max(a, b);
+  }, 0);
   const lastHeight = heights[heights.length - 1] ?? 0;
   const gaps = Math.max(0, heights.length - 1);
   const firstTextTop =
@@ -183,12 +185,12 @@ function _getPlacement(input: PlacementInput): Placement {
   });
 }
 
-type Placement = Readonly<{
+type Placement = {
   pitch: number;
   top: number;
   clearance: number;
   separation: number;
-}>;
+};
 
 type GetCompactPlacementOptions = {
   tallest: number;
@@ -237,10 +239,7 @@ function _getCompactPlacement(
       gaps * tallest -
       lastHeight) /
     (gaps + 2);
-  const clearance = Math.min(
-    targetClearance,
-    Math.max(0, solvedClearance),
-  );
+  const clearance = Math.min(targetClearance, Math.max(0, solvedClearance));
   const pitch = pitchAt(minSeparation, clearance);
   return {
     pitch,
@@ -282,8 +281,7 @@ function _getRowLayouts({
   return heights.map((height, index) => {
     const textTop = top + index * pitch;
     const textBottom = textTop + height;
-    const valueBaseline =
-      textTop + CONTRAST_VALUE_TEXT.fontSize * ASCENT_SHARE;
+    const valueBaseline = textTop + CONTRAST_VALUE_TEXT.fontSize * ASCENT_SHARE;
     return {
       textTop,
       textBottom,

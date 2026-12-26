@@ -41,14 +41,14 @@ export type NameRows = {
 };
 
 /** The columns, and how their names are set. */
-export type NameOptions = Readonly<{
+export type NameOptions = {
   role: ResolvedTypeStyle;
   fontSize: FitTextSize;
   /** How much lower than usual the names start. */
   drop: number;
   /** The columns of all days, then the one of the unknown cases. */
   columns: readonly ChartColumn[];
-}>;
+};
 
 type RowOptions = NameOptions &
   Readonly<{
@@ -58,15 +58,17 @@ type RowOptions = NameOptions &
     lastGap: number;
   }>;
 
-type RoomOptions = Readonly<{
+/** The room of a name, or none if its lines cannot be that narrow. */
+function _getRooms({
+  options,
+  column,
+  width: most,
+}: Readonly<{
   options: NameOptions;
   column: ChartColumn;
   /** How wide its painted lines may be. */
   width: number;
-}>;
-
-/** The room of a name, or none if its lines cannot be that narrow. */
-function _getRooms({ options, column, width: most }: RoomOptions): NameRoom[] {
+}>): NameRoom[] {
   const { role, fontSize, drop } = options;
   const { binId, label: text, x } = column;
   const { y, bottom, maxLines } = binId === null ? UNKNOWN_NAME : DAY_NAMES;
@@ -132,7 +134,7 @@ export function getOneRow({
   gap,
   lastGap: _lastGap,
   ...options
-}: RowOptions): NameRows | undefined {
+}: Readonly<RowOptions>): NameRows | undefined {
   const rooms = options.columns.flatMap((column) => {
     // The room before the unknown cases sets their name apart as well.
     const ownGap = column.binId === null ? LEAST_GAP : gap;
@@ -142,7 +144,7 @@ export function getOneRow({
 }
 
 /** The days but the last one in two columns, all of them still in one row. */
-function _getWideDays({ gap, ...options }: RowOptions): NameRoom[] {
+function _getWideDays({ gap, ...options }: Readonly<RowOptions>): NameRoom[] {
   return options.columns.slice(0, -2).flatMap((column) => {
     const width = Math.min(
       2 * column.width - gap,
@@ -158,7 +160,7 @@ function _getSharedRooms({
   lastGap,
   unknownWidth,
   ...options
-}: RowOptions & Readonly<{ unknownWidth: number }>): NameRoom[] {
+}: Readonly<RowOptions & Readonly<{ unknownWidth: number }>>): NameRoom[] {
   const [last, unknown] = options.columns.slice(-2);
   const free = 2 * (unknown.x - last.x - lastGap) - unknownWidth;
   const width = Math.min(2 * last.width - gap, free);
@@ -204,7 +206,7 @@ function _getStaggeredRows({
  * Once for each share of the room between the last day and the unknown cases
  * that their name may take, the widest first.
  */
-export function getTwoRows(options: RowOptions): NameRows[] {
+export function getTwoRows(options: Readonly<RowOptions>): NameRows[] {
   const days = _getWideDays(options);
   return UNKNOWN_NAME.widths.flatMap((unknownWidth) => {
     const shared = _getSharedRooms({ ...options, unknownWidth });
@@ -218,7 +220,7 @@ export function getLeastRooms({
   fontSize,
   drop,
   columns,
-}: NameOptions): NameRoom[] {
+}: Readonly<NameOptions>): NameRoom[] {
   return columns.map(({ binId, label: text, x, width: column }) => {
     const { y, bottom, maxLines } = binId === null ? UNKNOWN_NAME : DAY_NAMES;
     const width = column - LEAST_GAP;

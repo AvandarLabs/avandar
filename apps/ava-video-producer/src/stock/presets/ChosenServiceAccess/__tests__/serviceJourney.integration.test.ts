@@ -19,13 +19,13 @@ const LAST_FRAME_AT_REST = 78;
 const SETTLED = 115;
 const LOOP_FRAMES = 180;
 
-type Drawing = Readonly<{ input: Input; frame: number; themeName?: string }>;
+type Drawing = { input: Input; frame: number; themeName?: string };
 
 function _getPart({
   mark,
   value,
   ...drawing
-}: Drawing & { mark: string; value?: string }): ServiceInk[] {
+}: Readonly<Drawing & { mark: string; value?: string }>): ServiceInk[] {
   return getMarked({ ink: getInk(drawing), mark, value });
 }
 
@@ -37,11 +37,11 @@ function _getShape(ink: readonly ServiceInk[]): string {
   );
 }
 
-function _getParticipantShape(drawing: Drawing): string {
+function _getParticipantShape(drawing: Readonly<Drawing>): string {
   return _getShape(_getPart({ ...drawing, mark: "data-participant-position" }));
 }
 
-function _getBarrierShape(drawing: Drawing): string {
+function _getBarrierShape(drawing: Readonly<Drawing>): string {
   return _getShape(
     _getPart({
       ...drawing,
@@ -51,7 +51,7 @@ function _getBarrierShape(drawing: Drawing): string {
   );
 }
 
-function _getHand(drawing: Drawing): { x: number; y: number } {
+function _getHand(drawing: Readonly<Drawing>): { x: number; y: number } {
   const { left, right, top, bottom } = ServiceInkGeometry.getBounds(
     _getPart({ ...drawing, mark: "data-staff-hand" }),
   );
@@ -59,7 +59,7 @@ function _getHand(drawing: Drawing): { x: number; y: number } {
 }
 
 /** Where the participant is along the way. */
-function _getProgress(drawing: Drawing): number {
+function _getProgress(drawing: Readonly<Drawing>): number {
   const markup = serviceStage.draw(drawing);
   return Number(
     markup.match(/data-participant-position[^>]*data-x="([^"]*)"/)![1],

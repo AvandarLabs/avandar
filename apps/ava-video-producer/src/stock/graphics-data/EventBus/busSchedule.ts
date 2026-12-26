@@ -19,16 +19,16 @@ export const TAP_EMPHASIS: Readonly<{
 }> = { from: 77, to: 96 };
 
 /** One event on its way from a producer to the bus. */
-export type BusIngress = Readonly<{
+export type BusIngress = {
   producerIndex: number;
   /** Frame it leaves the producer's card. */
   from: number;
   /** Frame it touches the bus, which is the last one it is drawn on. */
   to: number;
-}>;
+};
 
 /** The window of each producer in list order. */
-const INGRESS_WINDOWS: readonly BusIngress[] = [
+const INGRESS_WINDOWS: ReadonlyArray<Readonly<BusIngress>> = [
   { producerIndex: 0, from: 40, to: 63 },
   { producerIndex: 1, from: 97, to: 116 },
   { producerIndex: 2, from: 117, to: 136 },

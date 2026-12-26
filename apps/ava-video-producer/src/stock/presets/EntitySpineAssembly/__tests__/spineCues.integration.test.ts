@@ -22,13 +22,13 @@ const { timingThemes, themeNames, makeElement } = spineStage;
 /** The upper edge of the first row, and from one row to the next. */
 const ROWS = { top: 120, pitch: 100, height: 84 };
 
-function _getCopy({ id, ...shot }: SpineShot & { id: string }) {
+function _getCopy({ id, ...shot }: Readonly<SpineShot & { id: string }>) {
   return getUnion(
     getSpineInk({ ...shot, name: "data-spine-contribution", value: id }),
   );
 }
 
-function _getSum({ id, ...shot }: SpineShot & { id: string }) {
+function _getSum({ id, ...shot }: Readonly<SpineShot & { id: string }>) {
   return getUnion(getSpineInk({ ...shot, name: "data-spine-sum", value: id }));
 }
 
@@ -36,7 +36,7 @@ function _getSum({ id, ...shot }: SpineShot & { id: string }) {
 function _getSumLabel({
   id,
   ...shot
-}: SpineShot & { id: string }): string | undefined {
+}: Readonly<SpineShot & { id: string }>): string | undefined {
   const [, sum] = drawSpine(shot).split(`data-spine-sum="${id}"`);
   return sum?.match(/aria-label="([^"]*)"/)?.[1];
 }
@@ -54,7 +54,7 @@ function _assertInRow({
   assert.ok(box.top >= top && box.bottom <= top + ROWS.height, where);
 }
 
-function _listReadable(shot: SpineShot): string[] {
+function _listReadable(shot: Readonly<SpineShot>): string[] {
   return getDrawnStockPaintFromMarkup(drawSpine(shot))
     .texts.filter(({ lines }) => {
       return lines.every(({ opacity = 1, fillOpacity = 1 }) => {
@@ -67,7 +67,7 @@ function _listReadable(shot: SpineShot): string[] {
 }
 
 test("rows and records stand still from f12 on, with every digit in place", () => {
-  const listRecords = (shot: SpineShot) => {
+  const listRecords = (shot: Readonly<SpineShot>) => {
     const { observations } = SPINE_INPUTS.default;
     return getPlacesFromWords(getSpineWords(shot)).filter(({ label, left }) => {
       return (
@@ -182,7 +182,7 @@ test("four or more records count up a running sum, one record at a time", () => 
 });
 
 test("each record lights exactly once, when its value counts", () => {
-  const listLit = (shot: SpineShot): string[] => {
+  const listLit = (shot: Readonly<SpineShot>): string[] => {
     return [
       ...drawSpine(shot).matchAll(
         /data-observation-row="([^"]*)" data-lit="true"/g,

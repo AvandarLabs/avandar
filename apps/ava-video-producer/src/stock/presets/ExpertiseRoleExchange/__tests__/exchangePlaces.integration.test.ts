@@ -38,7 +38,9 @@ const {
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
 
 /** Fails where words meet words, a person, the table or what is on it. */
-function _assertFreeWords(shot: Shot<Input> & Readonly<{ where: string }>) {
+function _assertFreeWords(
+  shot: Readonly<Shot<Input> & Readonly<{ where: string }>>,
+) {
   const { where } = shot;
   const markup = drawShot(shot);
   assert.deepEqual(listWordClashes({ markup }), [], where);

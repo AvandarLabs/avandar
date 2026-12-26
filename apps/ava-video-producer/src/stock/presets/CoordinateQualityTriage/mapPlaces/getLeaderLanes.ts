@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { GUTTER, KEY, ROWS } from "../triagePlaces.constants";
 import { getGapBetweenLines, getGapToLine } from "./lineGaps";
 import type { Line, PlaceOnMap, Point } from "./mapPlaces.types";
@@ -73,8 +74,6 @@ export function getLeaderLanes(
     return free ? [...taken, free] : taken;
   }, []);
   return places.map((place) => {
-    return lanes.find((lane) => {
-      return lane.place === place;
-    })?.x;
+    return lanes.find(propEq("place", place))?.x;
   });
 }

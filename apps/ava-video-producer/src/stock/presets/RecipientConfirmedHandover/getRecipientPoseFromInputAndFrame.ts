@@ -6,11 +6,11 @@ import {
 } from "./getHandoverSchedule";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
-type PoseOptions = Readonly<{
+type PoseOptions = {
   selections: ReturnType<typeof getHandoverSchedule>;
   frame: number;
   motion: VideoMotion;
-}>;
+};
 
 /** The recipient's lane between the mat and the basket. */
 const BODY_X = 480;
@@ -41,7 +41,11 @@ function _getGrip({
 }
 
 /** The recipient walks to the next good once the last unit has docked. */
-function _getShoulderY({ selections, frame, motion }: PoseOptions): number {
+function _getShoulderY({
+  selections,
+  frame,
+  motion,
+}: Readonly<PoseOptions>): number {
   return selections.reduce(
     (y, { contentIndex, move }, ordinal) => {
       const previous = selections[ordinal - 1] ?? selections[0];
@@ -64,7 +68,12 @@ export function getRecipientPoseFromInputAndFrame({
   selections,
   frame,
   motion,
-}: PoseOptions): { x: number; y: number; handX: number; handY: number } {
+}: Readonly<PoseOptions>): {
+  x: number;
+  y: number;
+  handX: number;
+  handY: number;
+} {
   const selection =
     selections
       .filter((unit) => {

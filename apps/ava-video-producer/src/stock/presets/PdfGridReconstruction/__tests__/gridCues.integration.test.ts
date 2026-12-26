@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -20,7 +21,7 @@ const { drawShot, getMarkedInk, getMarkedBox, timingThemes } = gridStage;
 const SIGNALS = ["ruling-lines", "tagged-cells", "whitespace"] as const;
 
 /** How far the evidence has been traced, by the kind of division. */
-function _getTraced(shot: Shot<Input>) {
+function _getTraced(shot: Readonly<Shot<Input>>) {
   const getSize = (value: string): number => {
     return getMarkedInk({ ...shot, name: "data-trace", value }).reduce(
       (sum, { left, top, right, bottom }) => {
@@ -45,9 +46,7 @@ test("the page is bare before f12, and its words and evidence are read by f30", 
       const shot = { frame: 30, input, themeName };
       const texts = getTexts(shot);
       input.grid.columnLabels.forEach((label) => {
-        const seen = texts.find((text) => {
-          return text.label === label;
-        });
+        const seen = texts.find(propEq("label", label));
         assert.ok(seen && seen.opacity >= 0.9, `${name} ${themeName} ${label}`);
       });
       texts.forEach(({ opacity }) => {
