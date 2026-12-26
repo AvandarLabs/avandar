@@ -350,6 +350,7 @@ describe("DataPageUpkeep", () => {
     );
     editor.commands.setTextSelection(1);
     editor.view.pasteHTML(dom.innerHTML);
+    expect(_save(editor).blocks.filter((block) => block.type === "gadget")).toHaveLength(2);
     expect(_save(editor).blocks.at(-1)).toEqual(before);
     expect(DataPageDocument.getStorageProblems(_save(editor))).toEqual([]);
   });
@@ -402,6 +403,29 @@ describe("DataPageUpkeep", () => {
     editor.view.dispatch(tr);
     expect(_save(editor).blocks).toContainEqual(block);
     expect(DataPageDocument.getStorageProblems(_save(editor))).toEqual([]);
+  });
+
+  it("rejects a duplicate carried block when replacing an invalid blank", () => {
+    const block: DataPageDocument.Block = { type: "unknown", raw: { type: "future", id: "carried" } };
+    const editor = _open({ ...DataPageDocument.makeEmpty(), blocks: [
+      { type: "paragraph", id: "blank", content: [] }, block,
+    ] });
+    const { tr } = editor.state;
+    tr.setNodeAttribute(0, "spaceAbove", -1);
+    insertDataPageBlock(tr, { block, position: 0 });
+    editor.view.dispatch(tr);
+    expect(_save(editor).blocks.filter((item) => item.type === "unknown")).toHaveLength(1);
+  });
+
+  it("allows replacing a blank with a carried block using its id", () => {
+    const editor = _open({ ...DataPageDocument.makeEmpty(), blocks: [
+      { type: "paragraph", id: "same", content: [] },
+    ] });
+    const block: DataPageDocument.Block = { type: "unknown", raw: { type: "future", id: "same" } };
+    const { tr } = editor.state;
+    insertDataPageBlock(tr, { block, position: 0 });
+    editor.view.dispatch(tr);
+    expect(_save(editor).blocks).toEqual([block]);
   });
 
 });

@@ -1,5 +1,6 @@
 import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, Selection } from "@tiptap/pm/state";
+import { Transform } from "@tiptap/pm/transform";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import type { Editor } from "@tiptap/core";
@@ -39,16 +40,6 @@ export function insertDataPageBlock(
       hasLocked = true;
     }
   });
-  if (hasLocked) {
-    const currentPage = DataPageEditorAdapter.fromEditor(tr.doc.toJSON());
-    const candidate = { ...currentPage, blocks: [...currentPage.blocks, block] };
-    if (
-      DataPageDocument.getStorageProblems(candidate).length >
-      DataPageDocument.getStorageProblems(currentPage).length
-    ) {
-      return position;
-    }
-  }
   const index = $position.index();
   if (!$position.parent.canReplaceWith(index, index, node.type)) {
     return insertDataPageBlock(tr, { block, position: $position.before() });
@@ -58,6 +49,24 @@ export function insertDataPageBlock(
   const isBlank =
     current?.type.name === "paragraph" && current.content.size === 0;
   const start = isBlank ? position : end;
+  if (hasLocked) {
+    const currentPage = DataPageEditorAdapter.fromEditor(tr.doc.toJSON());
+    const speculative = new Transform(tr.doc).replaceWith(start, end, node);
+    const candidate = DataPageEditorAdapter.fromEditor(speculative.doc.toJSON());
+    const beforeIds = DataPageDocument.getIds(currentPage);
+    const afterIds = DataPageDocument.getIds(candidate);
+    const introducedDuplicate = afterIds.some((id) => {
+      const count = (ids: string[]) => ids.filter((value) => value === id).length;
+      return count(afterIds) > 1 && count(afterIds) > count(beforeIds);
+    });
+    const previousProblems = new Set(DataPageDocument.getStorageProblems(currentPage));
+    const newProblem = DataPageDocument.getStorageProblems(candidate).some((problem) => {
+      return !previousProblems.has(problem);
+    });
+    if (introducedDuplicate || newProblem) {
+      return position;
+    }
+  }
   tr.replaceWith(start, end, node);
   _selectInserted({ tr, position: start });
   return start;
