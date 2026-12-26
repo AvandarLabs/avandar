@@ -1,0 +1,59 @@
+import { useEditorState } from "@tiptap/react";
+import { useState } from "react";
+import { useTextSelection } from "@/views/DataPageView/page/TextToolbar/useTextSelection";
+import type { TextToolbarTarget } from "@/views/DataPageView/page/TextToolbar/useTextSelection";
+import type { Editor } from "@tiptap/react";
+
+/** What someone has closed or opened for one selection. It ends with it. */
+type Choice = { key: string; view: "closed" | "linkField" };
+
+/** The open text toolbar, and the ways to change what it shows. */
+export type OpenTextToolbar = {
+  target: TextToolbarTarget;
+  isLinkFieldOpen: boolean;
+  onOpenLinkField: () => void;
+
+  /** Closes it until something else is selected. */
+  onClose: () => void;
+
+  /** Goes back from the link field to the buttons. */
+  onReset: () => void;
+};
+
+/**
+ * What the text toolbar shows now, or undefined while it is closed. It is open
+ * while the page or the toolbar itself has the focus.
+ */
+export function useTextToolbar(
+  options: Readonly<{ editor: Editor; hasFocus: boolean }>,
+): OpenTextToolbar | undefined {
+  const { editor, hasFocus } = options;
+  const [choice, setChoice] = useState<Choice>();
+  const target = useTextSelection(editor);
+  const isPageFocused = useEditorState({
+    editor,
+    selector: () => {
+      return editor.isFocused;
+    },
+  });
+  if (!target || !(isPageFocused || hasFocus)) {
+    return undefined;
+  }
+  const key = `${target.type}:${target.from}:${target.to}`;
+  const view = choice?.key === key ? choice.view : undefined;
+  return view === "closed"
+    ? undefined
+    : {
+        target,
+        isLinkFieldOpen: view === "linkField",
+        onOpenLinkField: () => {
+          setChoice({ key, view: "linkField" });
+        },
+        onClose: () => {
+          setChoice({ key, view: "closed" });
+        },
+        onReset: () => {
+          setChoice(undefined);
+        },
+      };
+}

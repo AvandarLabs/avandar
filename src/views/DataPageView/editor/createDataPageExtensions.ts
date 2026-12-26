@@ -5,6 +5,7 @@ import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards
 import { createBlockSelectionKeys } from "@/views/DataPageView/editor/createBlockSelectionKeys";
 import { createTitleKeys } from "@/views/DataPageView/editor/createTitleKeys";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
+import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection/KeptSelection";
 import { createDataPageNodeViews } from "@/views/DataPageView/editor/nodeViews/createDataPageNodeViews";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext";
@@ -59,6 +60,7 @@ export function createDataPageExtensions(
     ...createDataPageNodes(createDataPageNodeViews(context)),
     DataPageUpkeep,
     BlockGuards,
+    KeptSelection,
     createBlockSelectionKeys({ onEnterGadget }),
     createTitleKeys({ onEnterTitle }),
     createSlashMenuExtension(),

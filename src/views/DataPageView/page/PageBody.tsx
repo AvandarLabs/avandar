@@ -7,6 +7,7 @@ import { BlockMenu } from "@/views/DataPageView/page/BlockMenu/BlockMenu";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import css from "@/views/DataPageView/page/PageBody.module.css";
 import { PageOverlays } from "@/views/DataPageView/page/PageOverlays";
+import { TextToolbar } from "@/views/DataPageView/page/TextToolbar/TextToolbar";
 import { WidgetHostLayer } from "@/views/DataPageView/widgets/WidgetHostLayer";
 import type { Editor } from "@tiptap/react";
 import type { ReactNode } from "react";
@@ -44,6 +45,7 @@ export function PageBody(): ReactNode {
         {isReadOnly ? null : (
           <>
             {block ? <BlockHandles block={block} /> : null}
+            <TextToolbar />
             <BlockMenu />
             <PageOverlays />
           </>
