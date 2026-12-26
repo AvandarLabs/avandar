@@ -1,4 +1,7 @@
-import type { PublishDatasetsPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type {
+  PublishDatasetsPlan,
+  PublishWarning,
+} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 
 /**
  * Deeply compares plain JSON-like values for publish preview freshness checks.
@@ -43,6 +46,17 @@ export function isDeepEqual({
   );
 }
 
+function _normalizeWarning(warning: Readonly<PublishWarning>): PublishWarning {
+  return warning.kind === "held_back_columns" &&
+    Array.isArray(warning.columnNames)
+    ? { ...warning, columnNames: warning.columnNames.toSorted() }
+    : warning;
+}
+
+function _warningSortKey(warning: Readonly<PublishWarning>): string {
+  return `${warning.kind}:${warning.datasetId}:${warning.kind === "held_back_columns" ? warning.blockId : ""}`;
+}
+
 /**
  * Checks whether two publish plans have the same effective datasets and
  * warnings.
@@ -55,14 +69,28 @@ export function hasMatchingEffectivePlan({
   reviewed: PublishDatasetsPlan;
 }>): boolean {
   const effectiveDatasets = (plan: PublishDatasetsPlan) => {
-    return plan.datasets.map(({ datasetId, columns, rowFilters }) => {
-      return { datasetId, columns, rowFilters };
+    return Object.fromEntries(
+      plan.datasets.map(({ datasetId, columns, rowFilters }) => {
+        return [
+          datasetId,
+          { columns: columns === "all" ? columns : columns.toSorted(), rowFilters },
+        ];
+      }),
+    );
+  };
+  const normalizedWarnings = (warnings: readonly PublishWarning[]) => {
+    return warnings.map(_normalizeWarning).toSorted((left, right) => {
+      return _warningSortKey(left).localeCompare(_warningSortKey(right));
     });
   };
   return (
     isDeepEqual({
       left: effectiveDatasets(current),
       right: effectiveDatasets(reviewed),
-    }) && isDeepEqual({ left: current.warnings, right: reviewed.warnings })
+    }) &&
+    isDeepEqual({
+      left: normalizedWarnings(current.warnings),
+      right: normalizedWarnings(reviewed.warnings),
+    })
   );
 }
