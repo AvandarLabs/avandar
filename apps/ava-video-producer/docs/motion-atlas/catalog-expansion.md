@@ -2825,7 +2825,7 @@ The water of one storm fills a basin while part of it infiltrates and part leave
 
 ## 063. Place shade where people wait
 
-**ID:** `street-shade-installation`. **Collection:** Social sector. **Visual family:** Schematic plan with unfolding shade footprints.
+**ID:** `street-shade-installation`. **Collection:** Social sector. **Visual family:** Site bars with growing shares of shade.
 
 Every site is one bar for its whole area. Its existing shade is there first, then each proposed or installed addition takes its own share of the same bar. The scene measures added shaded area at one stated sun condition without implying a temperature or health outcome.
 
@@ -2852,12 +2852,12 @@ Every site is one bar for its whole area. Its existing shade is there first, the
 
 **Example source sentence:** A fictional design places an awning and a canopy footprint over two waiting spaces, adding 60 square metres of nonoverlapping shade to the existing 40.
 
-**Distinct from neighboring presets:** Canopies unfold into visible ground footprints and preserve uncovered area. This is a spatial intervention, not a chart of temperatures or a relabeled card collection.
+**Distinct from neighboring presets:** New shade grows inside the bar of its own site and leaves the uncovered area in view. This is a spatial intervention, not a chart of temperatures or a relabeled card collection.
 
 **Limits**
 
 - Total ground area stays constant. Final shade = existing shade + supplied nonoverlapping additions; unshaded area = total ground - final shade.
-- The plan is schematic. Footprint tiling communicates area totals rather than real street geometry or a solar calculation.
+- The bars are schematic. Their strips communicate area totals rather than real street geometry or a solar calculation.
 - Tree-canopy dimensions are authored for the named condition, not instantaneous tree growth. No temperature, exposure, health or measured efficacy claim is derived.
 
 **Implementation acceptance:** Added nonoverlapping shade plus existing shade never exceeds each zone area; the total shaded denominator remains the full supplied street area.
@@ -2982,9 +2982,9 @@ A battery charges in one time window and supplies a load in a later one. An oper
 
 ## 067. Keep gaps visible in the evidence
 
-**ID:** `environmental-observation-gaps`. **Collection:** Social sector. **Visual family:** Globe-to-tile reveal with masked observations.
+**ID:** `environmental-observation-gaps`. **Collection:** Social sector. **Visual family:** Schematic map with hatched gaps and point visits.
 
-A recognizable globe opens onto a schematic environmental observation tile. A cloud mask leaves missing cells blank, and a field-check marker adds point evidence without filling the surrounding unsampled area.
+A schematic map of environmental observations opens beside a recognizable globe. Its cloud lifts and uncovers the cell readings and the hatched cells without one. A sampler then adds readings of single places without filling the cells around them.
 
 **Creative direction:** Reveal the measured variable, the period and a note that the values are fictional, with the globe as quiet context. A schematic map opens under its cloud, and the cloud lifts off the cells that have readings and off the hatched cells without one. Count the area with and without readings under the map. Then a sampler visits each supplied field check. On contact its numbered ring, value and name appear together, and the cell under it stays as it was. Hold the distinction between point sampling and area coverage, then fade.
 
@@ -3010,7 +3010,7 @@ A recognizable globe opens onto a schematic environmental observation tile. A cl
 
 **Example source sentence:** A fictional environmental tile has readings for 4 of 6 hectares; a point field check inside a cloudy cell adds evidence but leaves the area-wide observation missing.
 
-**Distinct from neighboring presets:** Masks preserve spatial gaps while a second sampling support is layered over them. This is neither a scanning band nor a node network, and it avoids converting point evidence into invented area coverage.
+**Distinct from neighboring presets:** The hatch keeps spatial gaps visible while visits to single places are layered over them. This is neither a scanning band nor a node network, and it avoids converting point evidence into invented area coverage.
 
 **Limits**
 
