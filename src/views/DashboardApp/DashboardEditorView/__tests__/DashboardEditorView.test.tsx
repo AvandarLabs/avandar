@@ -110,13 +110,16 @@ vi.mock(
   },
 );
 
+const invalidateRouter = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+
 const { saveDashboard } = vi.hoisted<{
   saveDashboard: ReturnType<typeof vi.fn>;
 }>(() => {
   return { saveDashboard: vi.fn() };
 });
 beforeEach(() => {
-  return saveDashboard.mockClear();
+  saveDashboard.mockClear();
+  invalidateRouter.mockReset().mockResolvedValue(undefined);
 });
 
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
@@ -151,6 +154,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
     await importOriginal<typeof import("@tanstack/react-router")>();
   return {
     ...actual,
+    useRouter: () => ({ invalidate: invalidateRouter }),
     useNavigate: (): ReturnType<typeof vi.fn> => {
       return vi.fn();
     },
@@ -211,6 +215,23 @@ describe("DashboardEditorView", () => {
         screen.getByTestId("dashboard-share-button"),
       ).toHaveAttribute("data-has-unsaved-changes", "false");
     });
+  });
+
+  it("keeps unsaved changes until the edit route reloads", async () => {
+    let resolveInvalidation!: () => void;
+    invalidateRouter.mockReturnValue(new Promise<void>((resolve) => {
+      resolveInvalidation = resolve;
+    }));
+    renderWithProviders(<DashboardEditorView dashboard={_makeDashboard()} workspaceSlug="test" />);
+    fireEvent.click(screen.getByTestId("puck-add-component"));
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(invalidateRouter).toHaveBeenCalledOnce());
+    const { filter } = invalidateRouter.mock.calls[0][0];
+    expect(filter({ routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" })).toBe(true);
+    expect(filter({ routeId: "/other" })).toBe(false);
+    expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "true");
+    resolveInvalidation();
+    await waitFor(() => expect(screen.getByTestId("dashboard-share-button")).toHaveAttribute("data-has-unsaved-changes", "false"));
   });
 
   it("saves the dashboard when mod+S is pressed", async () => {

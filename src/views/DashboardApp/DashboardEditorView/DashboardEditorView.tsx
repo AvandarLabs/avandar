@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -86,12 +87,14 @@ function useDashboardSaveMutation({
   savedMessage: string;
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
 }): ReturnType<typeof DashboardClient.useUpdate> {
+  const router = useRouter({ warn: false });
   return DashboardClient.useUpdate({
     queriesToInvalidate: [
       DashboardClient.QueryKeys.getAll(),
       DashboardClient.QueryKeys.getById({ id: dashboard.id }),
     ],
-    onSuccess: () => {
+    onSuccess: async () => {
+      await router?.invalidate({ filter: (match) => match.routeId === "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" });
       notifySuccess(savedMessage);
       dispatch.markSaved();
     },

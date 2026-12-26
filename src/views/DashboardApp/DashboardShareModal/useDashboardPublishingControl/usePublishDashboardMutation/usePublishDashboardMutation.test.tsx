@@ -16,6 +16,9 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
 
+const invalidate = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ invalidate }) }));
+
 const { logEventMock } = vi.hoisted(() => {
   return { logEventMock: vi.fn() };
 });
@@ -68,9 +71,33 @@ function TestWrapper({ children }: Readonly<{ children: ReactNode }>) {
 describe("usePublishDashboardMutation", () => {
   beforeEach(() => {
     logEventMock.mockClear();
+    invalidate.mockClear();
     vi.mocked(notifyError).mockClear();
     publishOnSuccess = undefined;
     publishOnError = undefined;
+  });
+
+  it.each(["stale", "success", "ordinary"])("refreshes the edit route for %s", (outcome) => {
+    renderHook(() => usePublishDashboardMutation({
+      currentDashboard: makeDashboard("draft"), onPublished: vi.fn(), onShareableLimitReached: vi.fn(),
+    }), { wrapper: TestWrapper });
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    if (outcome === "stale") {
+      publishOnError?.(new PublishPreviewStaleError(makeDashboard("draft").id));
+    } else if (outcome === "success") {
+      publishOnSuccess?.(makeDashboard("public"));
+    } else {
+      publishOnError?.(new Error("upload unavailable"));
+    }
+    if (outcome === "ordinary") {
+      expect(invalidate).not.toHaveBeenCalled();
+    } else {
+      expect(invalidate).toHaveBeenCalledOnce();
+      const { filter } = invalidate.mock.calls[0][0];
+      expect(filter({ routeId: "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" })).toBe(true);
+      expect(filter({ routeId: "/other" })).toBe(false);
+    }
+    consoleError.mockRestore();
   });
 
   it("names the map whose filters no longer apply when a publish is refused", () => {

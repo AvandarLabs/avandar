@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { useLingui } from "@lingui/react/macro";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
@@ -94,6 +95,7 @@ export function usePublishDashboardMutation(
   }>,
 ): ReturnType<typeof DashboardClient.usePublishDashboard> {
   const { t } = useLingui();
+  const router = useRouter({ warn: false });
   const { currentDashboard, onPublished, onShareableLimitReached } = options;
   const getPublishErrorMessage = usePublishErrorMessage(
     currentDashboard.visibility,
@@ -101,6 +103,7 @@ export function usePublishDashboardMutation(
 
   return DashboardClient.usePublishDashboard({
     onSuccess: (updatedDashboard, params) => {
+      void router?.invalidate({ filter: (match) => match.routeId === "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" });
       notifySuccess(
         currentDashboard.visibility === "draft"
           ? t`Dashboard published!`
@@ -113,6 +116,9 @@ export function usePublishDashboardMutation(
       onPublished(updatedDashboard, params);
     },
     onError: (error: Error) => {
+      if (error instanceof PublishPreviewStaleError) {
+        void router?.invalidate({ filter: (match) => match.routeId === "/_auth/$workspaceSlug/dashboards/edit/$dashboardId" });
+      }
       console.error(error);
       // The UI gate in `DashboardShareModal` is deliberately optimistic while
       // its permission query is in flight, and the answer it caches counts the
