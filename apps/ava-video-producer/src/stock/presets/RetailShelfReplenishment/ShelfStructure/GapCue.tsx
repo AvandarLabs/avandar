@@ -1,4 +1,4 @@
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SHELF_CUES } from "../shopMotion/getShelfSchedule";

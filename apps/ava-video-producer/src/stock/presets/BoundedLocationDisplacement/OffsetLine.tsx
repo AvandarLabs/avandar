@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { DisplacementCues } from "./getDisplacementCues";
 import type { ReactNode } from "react";

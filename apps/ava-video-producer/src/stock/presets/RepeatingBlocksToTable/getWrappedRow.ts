@@ -1,5 +1,5 @@
 import { getCellFromFieldId } from "./getCellFromFieldId";
-import { getTypeMetrics, STAGE } from "./layout.constants";
+import { getTypeMetrics, STAGE } from "./layout/layout.constants";
 import {
   BOX_PAD,
   CARD_PAD,
@@ -11,7 +11,12 @@ import {
 } from "./wrappedLayout.constants";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { WrappedNeeds } from "./getWrappedNeeds";
-import type { Room, RowLayout, SourceLine, ValueBox } from "./layout.types";
+import type {
+  Room,
+  RowLayout,
+  SourceLine,
+  ValueBox,
+} from "./layout/layout.types";
 import type { LabelMeasure } from "./makeLabelMeasure";
 import type { Input } from "./RepeatingBlocksToTable.schema";
 

@@ -1,9 +1,9 @@
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EXTRACTION_CUES } from "../extractionCues";
 import { ColumnChecks } from "./ColumnChecks";
 import { RowChecks } from "./RowChecks";
-import type { TableLayout } from "../layout.types";
+import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 

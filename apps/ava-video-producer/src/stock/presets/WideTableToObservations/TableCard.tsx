@@ -1,8 +1,8 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Room } from "./observationLayout.types";
+import type { Room } from "./observationLayout/observationLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {

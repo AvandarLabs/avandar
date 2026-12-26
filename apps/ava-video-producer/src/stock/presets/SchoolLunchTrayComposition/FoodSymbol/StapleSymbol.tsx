@@ -1,4 +1,4 @@
-import { type Props as FoodSymbolSharedProps } from "./FoodSymbolShared/FoodSymbolShared.types";
+import { type Props as FoodSymbolSharedProps } from "./FoodSymbolShared.types";
 import type { ReactNode } from "react";
 
 type Props = Pick<FoodSymbolSharedProps, "symbol">;

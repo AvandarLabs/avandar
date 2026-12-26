@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GridLine } from "../Grids/GridLine";
 import { AXES, GRID, type Axis } from "../registrationPlaces.constants";
 import {

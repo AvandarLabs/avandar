@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { SESSION_GEOMETRY } from "./sessionGeometry.constants";
-import type { SessionUnitRoute } from "./getSessionLayoutFromInput";
+import type { SessionUnitRoute } from "./getSessionLayoutFromInput/getSessionLayoutFromInput";
 
 type UnitPose = {
   x: number;

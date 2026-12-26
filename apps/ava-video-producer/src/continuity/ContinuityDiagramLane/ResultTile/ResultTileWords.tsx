@@ -3,7 +3,7 @@ import {
   useVideoProps,
   useVideoTokens,
 } from "../../../videoTheme/videoThemeHelpers";
-import { getStillLabelLayout } from "../StillDiagram/getStillLabelLayout";
+import { getStillLabelLayout } from "../StillDiagram/getStillLabelLayout/getStillLabelLayout";
 import css from "./ResultTile.module.css";
 import type { ContinuityAnchor } from "../../continuitySchema/continuitySchema";
 import type { ReactNode } from "react";

@@ -2,7 +2,7 @@ import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { useCardLineInk } from "../../../primitives/RoomyLabel/useCardLineInk";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   getCenteredBaseline,

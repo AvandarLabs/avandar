@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getCueProgress } from "./getCueProgress";
+import { getCueProgress } from "./getCueProgress/getCueProgress";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Omit<ComponentProps<"g">, "opacity" | "from"> & {

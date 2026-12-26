@@ -1,7 +1,7 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPaintedWidthFromLayout } from "../LabelInRoom/getPaintedWidthFromLayout";
 import { getRoomyLabelLayout } from "../RoomyLabel/roomyLabelHelpers";
-import type { LabelStackRoom } from "./getLabelStackRooms";
+import type { LabelStackRoom } from "./getLabelStackRooms/getLabelStackRooms";
 
 /**
  * Measures how wide a label is painted in its room, for what stands right

@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EXPERIMENT_PLACES } from "../experimentPlaces.constants";
 import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";

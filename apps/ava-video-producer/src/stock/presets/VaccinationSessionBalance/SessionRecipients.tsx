@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SessionRecipient } from "./SessionRecipient";
-import type { SessionRecipientSlot } from "./getSessionLayoutFromInput";
+import type { SessionRecipientSlot } from "./getSessionLayoutFromInput/getSessionLayoutFromInput";
 import type { ReactNode } from "react";
 
 type Props = { recipients: readonly SessionRecipientSlot[]; frame: number };

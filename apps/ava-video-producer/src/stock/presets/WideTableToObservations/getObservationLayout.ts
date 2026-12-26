@@ -9,7 +9,7 @@ import {
   LINE,
   STAGE,
   UNIT_GAP,
-} from "./observationLayout.constants";
+} from "./observationLayout/observationLayout.constants";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Column } from "./getColumns";
 import type { LabelMeasure } from "./makeLabelMeasure";
@@ -17,7 +17,7 @@ import type { MeasuredCell } from "./measuredCellHelpers";
 import type {
   ObservationLayout,
   ObservationType,
-} from "./observationLayout.types";
+} from "./observationLayout/observationLayout.types";
 import type { Input } from "./WideTableToObservations.schema";
 
 type LayoutOptions = {

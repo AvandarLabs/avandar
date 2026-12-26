@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FIRST_LANE_X, LANE_GAP, type Point } from "../releaseLayout.constants";
 import { getLineSpan } from "../releaseScheduleHelpers";

@@ -1,6 +1,6 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ReturningLearnerWorktable.schema";
 import type { ReturnType } from "../useReturnType";

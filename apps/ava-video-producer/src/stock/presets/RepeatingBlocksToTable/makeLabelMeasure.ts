@@ -3,7 +3,7 @@ import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaint
 import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-import type { LabelSpan } from "./layout.types";
+import type { LabelSpan } from "./layout/layout.types";
 
 /** A label as the theme sets it. */
 export type MeasuredLabel = LabelSpan & {

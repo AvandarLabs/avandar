@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue";
+import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { REFRESH_CUES } from "../refreshCues.constants";

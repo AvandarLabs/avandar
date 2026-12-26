@@ -8,7 +8,7 @@ import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getStea
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HandoverMasterReceipt } from "../HandoverMasterReceipt/HandoverMasterReceipt";
 import { HandoverReceiptCopies } from "./HandoverReceiptCopies";
-import type { HandoverReceiptLook } from "../handoverLook/handoverReceiptLook.types";
+import type { HandoverReceiptLook } from "../handoverReceiptLook.types";
 import type { Input } from "../RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 

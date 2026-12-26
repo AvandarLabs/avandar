@@ -4,7 +4,7 @@ import { useQuietInk } from "../../../primitives/useQuietInk";
 import { OBSERVATION_CUES } from "../observationCues.constants";
 import { ObservationKey } from "./ObservationKey";
 import { useAreaPlaces } from "./useAreaPlaces";
-import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms";
+import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms/getLabelStackRooms";
 import type { Input } from "../EnvironmentalObservationGaps.schema";
 import type { ReactNode } from "react";
 

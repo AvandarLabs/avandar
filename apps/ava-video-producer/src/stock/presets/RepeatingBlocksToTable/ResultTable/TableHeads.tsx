@@ -1,6 +1,6 @@
 import { RoomLabel } from "../../../primitives/RoomyLabel/RoomLabel";
 import { TableCard } from "./TableCard";
-import type { TableLayout } from "../layout.types";
+import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 

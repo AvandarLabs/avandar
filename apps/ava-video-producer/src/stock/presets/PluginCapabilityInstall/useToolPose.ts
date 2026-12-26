@@ -1,5 +1,5 @@
 import { Motion } from "../../../motion";
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { INSTALL_CUES } from "./installCues";

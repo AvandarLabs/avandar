@@ -1,7 +1,7 @@
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EXTRACTION_CUES } from "./extractionCues";
-import { STAGE } from "./layout.constants";
+import { STAGE } from "./layout/layout.constants";
 import { ResultTable } from "./ResultTable/ResultTable";
 import { TableChecks } from "./ResultTable/TableChecks";
 import { LitSource } from "./SourceSections/LitSource";

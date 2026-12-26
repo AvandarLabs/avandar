@@ -1,4 +1,4 @@
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./GroupedValuePicker.schema";

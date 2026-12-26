@@ -1,4 +1,4 @@
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Drawing } from "./getTransfer";
 

@@ -4,7 +4,7 @@ import {
   EXPLORER_CASES_DATASET_ID,
   EXPLORER_FILTER_SQL,
 } from "../Explorer.constants";
-import { getTypedSql } from "./getTypedSql";
+import { getTypedSql } from "./getTypedSql/getTypedSql";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { AvaBarChartVizConfig } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfig.types";
 

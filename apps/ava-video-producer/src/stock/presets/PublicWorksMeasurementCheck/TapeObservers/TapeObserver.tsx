@@ -1,6 +1,6 @@
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TAPE_Y } from "../measurementLayout.constants";
 import type { ReactNode } from "react";

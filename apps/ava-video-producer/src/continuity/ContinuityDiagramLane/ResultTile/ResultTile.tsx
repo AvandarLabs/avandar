@@ -4,8 +4,8 @@ import {
   useVideoTokens,
 } from "../../../videoTheme/videoThemeHelpers";
 import { getSolidColor } from "../../DiagramConnector/DiagramConnectorShared/getSolidColor";
-import { StillDiagramCard } from "../StillDiagram/StillDiagramCard";
-import { getResultTextFromRequest } from "./getResultTextFromRequest";
+import { StillDiagramCard } from "../StillDiagram/StillDiagramCard/StillDiagramCard";
+import { getResultTextFromRequest } from "./getResultTextFromRequest/getResultTextFromRequest";
 import { ResultTileWords } from "./ResultTileWords";
 import type { StillDiagramSource } from "../StillDiagram/StillDiagram.types";
 import type { ReactNode } from "react";

@@ -13,8 +13,8 @@ import {
 import { useContinuityAppearance } from "../../../ContinuityAppearanceContext/useContinuityAppearance";
 import { ContinuityThesisShared } from "../../ContinuityThesisShared";
 import { getRowProgress } from "../../thesisLayout/getRowProgress";
-import { PlacedThesisRow } from "../PlacedThesisRow";
-import { LastLetterEnd } from "./LastLetterEnd";
+import { PlacedThesisRow } from "../PlacedThesisRow/PlacedThesisRow";
+import { LastLetterEnd } from "./LastLetterEnd/LastLetterEnd";
 import type { ThesisLayout } from "../../thesisLayout/getThesisLayoutFromContent";
 import type { ReactNode } from "react";
 

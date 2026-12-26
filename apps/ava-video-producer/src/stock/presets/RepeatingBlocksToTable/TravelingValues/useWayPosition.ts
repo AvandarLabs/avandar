@@ -3,7 +3,7 @@ import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getStea
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getWayPosition } from "./getWayPosition";
 import type { Turn } from "../extractionCues";
-import type { RowLayout } from "../layout.types";
+import type { RowLayout } from "../layout/layout.types";
 
 /** Frames a value stands beside its line before it sets out. */
 const STAND_FRAMES = 2;

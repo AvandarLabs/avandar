@@ -3,7 +3,7 @@ import { ContrastAlternative } from "./ContrastAlternative/ContrastAlternative";
 import { ContrastHeading } from "./ContrastHeading";
 import { ContrastRow } from "./ContrastRow/ContrastRow";
 import { getContrastLineCountsFromInput } from "./ContrastRowLayout/getContrastLineCountsFromInput";
-import { getContrastRowLayout } from "./ContrastRowLayout/getContrastRowLayout";
+import { getContrastRowLayout } from "./ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PairedContrast.schema";
 import type { ReactNode } from "react";

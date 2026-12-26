@@ -3,7 +3,10 @@ import { PlaceNumber } from "../PlaceNumber";
 import { ValueWords } from "../ValueWords";
 import { getWordsRoom } from "../wideRoomHelpers";
 import type { MeasuredCell } from "../measuredCellHelpers";
-import type { ObservationLayout, Room } from "../observationLayout.types";
+import type {
+  ObservationLayout,
+  Room,
+} from "../observationLayout/observationLayout.types";
 import type { Input } from "../WideTableToObservations.schema";
 import type { ComponentProps, ReactNode } from "react";
 

@@ -1,7 +1,7 @@
 import { getRoomyLabelSlot } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { DECISION_LABEL_SIZE } from "./DuplicateDecisionLabel.constants";
+import { DECISION_LABEL_SIZE } from "./DuplicateDecisionLabel/DuplicateDecisionLabel.constants";
 import type { DuplicateCard } from "./getDuplicateCardsFromProgress";
 
 /** Where the name of a stack's alternatives stands. */

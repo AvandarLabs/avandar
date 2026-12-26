@@ -2,7 +2,7 @@ import { RoomLabel } from "../../../primitives/RoomyLabel/RoomLabel";
 import { TableCard } from "../TableCard";
 import { getWordsRoom } from "../wideRoomHelpers";
 import { headingMessages } from "../WideTableToObservations.controls";
-import type { ObservationLayout } from "../observationLayout.types";
+import type { ObservationLayout } from "../observationLayout/observationLayout.types";
 import type { ReactNode } from "react";
 
 type Props = { layout: ObservationLayout; accent: string };

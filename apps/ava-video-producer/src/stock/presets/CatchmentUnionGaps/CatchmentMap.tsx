@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AreaOutlines } from "./AreaOutlines";
 import { CATCHMENT_CUES } from "./catchmentCues.constants";

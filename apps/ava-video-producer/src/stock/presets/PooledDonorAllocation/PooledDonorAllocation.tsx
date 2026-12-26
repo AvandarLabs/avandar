@@ -5,7 +5,7 @@ import { AllocationCoordinator } from "./AllocationCoordinator/AllocationCoordin
 import { DonorTokens } from "./DonorToken/DonorTokens";
 import { DonorTrays } from "./DonorTray/DonorTrays";
 import { FundingRequests } from "./FundingEnvelope/FundingRequests";
-import { FundingLabels } from "./FundingLabels/FundingLabels";
+import { FundingLabels } from "./FundingLabels";
 import { FundingLegend } from "./FundingLegend/FundingLegend";
 import { useFundingLook } from "./fundingLook/useFundingLook";
 import { getFundingPlan } from "./fundingPlan/getFundingPlan";

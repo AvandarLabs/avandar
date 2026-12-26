@@ -1,5 +1,5 @@
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
-import { type Props } from "./FoodSymbolShared/FoodSymbolShared.types";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
+import { type Props } from "./FoodSymbolShared.types";
 import { ProduceSymbol } from "./ProduceSymbol";
 import { StapleSymbol } from "./StapleSymbol";
 import type { ReactNode } from "react";

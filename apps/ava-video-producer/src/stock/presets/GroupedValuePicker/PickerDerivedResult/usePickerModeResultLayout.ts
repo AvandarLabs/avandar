@@ -3,7 +3,7 @@ import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPa
 import { useLabelInRoom } from "../../../primitives/LabelInRoom/useLabelInRoom";
 import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   PICKER_RESULT_BOX,

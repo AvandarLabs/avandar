@@ -3,7 +3,7 @@ import { useStackWidth } from "../../../primitives/useLabelStacks/useStackWidth"
 import { getStripFromInput } from "../getShadeAmountsFromInput";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
 import { getKeyPlacesFromWidths } from "./getKeyPlacesFromWidths";
-import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms";
+import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms/getLabelStackRooms";
 import type { ShadeRow } from "../getShadeLayoutFromInput";
 import type { Input } from "../StreetShadeInstallation.schema";
 import type { KeyPlaces } from "./getKeyPlacesFromWidths";

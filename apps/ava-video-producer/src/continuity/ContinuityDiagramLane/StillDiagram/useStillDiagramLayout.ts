@@ -3,8 +3,8 @@ import {
   useVideoProps,
   useVideoTokens,
 } from "../../../videoTheme/videoThemeHelpers";
-import { getStillDiagramLayout } from "./getStillDiagramLayout";
-import type { StillDiagramLayout } from "./getStillDiagramLayout";
+import { getStillDiagramLayout } from "./getStillDiagramLayout/getStillDiagramLayout";
+import type { StillDiagramLayout } from "./getStillDiagramLayout/getStillDiagramLayout";
 import type { StillDiagramSource } from "./StillDiagram.types";
 
 /** Fits a diagram's label and picture into its card, in the theme's type. */

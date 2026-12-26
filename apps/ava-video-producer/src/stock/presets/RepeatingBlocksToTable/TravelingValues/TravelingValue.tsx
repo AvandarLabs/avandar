@@ -1,11 +1,11 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { getCellFromFieldId } from "../getCellFromFieldId";
-import { getTypeMetrics } from "../layout.constants";
+import { getTypeMetrics } from "../layout/layout.constants";
 import { TravelingCard } from "./TravelingCard";
 import { TravelingWords } from "./TravelingWords";
 import { useWayPosition } from "./useWayPosition";
 import type { Turn } from "../extractionCues";
-import type { TableLayout } from "../layout.types";
+import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 

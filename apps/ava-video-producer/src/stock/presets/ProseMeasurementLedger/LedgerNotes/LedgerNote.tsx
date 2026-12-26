@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getNoteRoom, NOTE, NOTE_X } from "./getNoteRoom";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";

@@ -10,7 +10,7 @@ import type { ShelfUnitCustody } from "./getShelfUnitsFromInputAndFrame";
 import type { Input } from "./RetailShelfReplenishment.schema";
 import type { ShelfPersonProps } from "./ShelfPerson/shelfPerson.types";
 import type { ShopLayout } from "./shopLayout/getShopLayout";
-import type { ShopColors } from "./shopLook/useShopColors";
+import type { ShopColors } from "./useShopColors";
 import type { ReactNode } from "react";
 
 type Props = {

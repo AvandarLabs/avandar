@@ -1,4 +1,4 @@
-import { getArmPathFromShoulder } from "../../../primitives/PersonGlyph/getArmPathFromShoulder";
+import { getArmPathFromShoulder } from "../../../primitives/PersonGlyph/getArmPathFromShoulder/getArmPathFromShoulder";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PERSON_SIZE, SHOULDER_Y } from "../rehearsalLayout.constants";

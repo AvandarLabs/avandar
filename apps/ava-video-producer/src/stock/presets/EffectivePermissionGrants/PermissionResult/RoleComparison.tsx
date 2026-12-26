@@ -1,6 +1,6 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPermissionLineY } from "../getPermissionLineY";
 import { PERMISSION_CUES } from "../permissionCues.constants";

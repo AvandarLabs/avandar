@@ -1,5 +1,5 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { useHolderLine } from "../../../primitives/useHolderLine";
 import { AQUIFER_CUES } from "../aquiferCues.constants";
 import { AquiferOwnershipKey } from "../AquiferOwnershipKey";

@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
-import { getStepCue } from "../../primitives/CueFadeIn/getStepCue";
+import { getStepCue } from "../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CLUSTER_CUES } from "./clusterCues.constants";
 import type { ReactNode } from "react";

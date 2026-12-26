@@ -1,5 +1,5 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { SeedBand } from "../SeedMaterial/SeedBand";
 import type { SeedPlace } from "../getSeedTransfersFromBalances";

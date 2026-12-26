@@ -1,7 +1,7 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SHADE_PLACES } from "./getShadeLayoutFromInput";
 import { SHADE_CUES } from "./shadeCues.constants";

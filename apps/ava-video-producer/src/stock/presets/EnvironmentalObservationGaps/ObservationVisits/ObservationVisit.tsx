@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { ObservationBadge } from "../ObservationBadge";
-import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms";
+import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms/getLabelStackRooms";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -1,7 +1,7 @@
 import { FitText } from "../../../primitives/FitText/FitText";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CONTRAST_HEADING_TEXT } from "../ContrastRowLayout/getContrastRowLayout";
+import { CONTRAST_HEADING_TEXT } from "../ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
 import {
   ALTERNATIVE_HEADING_BASELINE,
   getAlternativePanel,

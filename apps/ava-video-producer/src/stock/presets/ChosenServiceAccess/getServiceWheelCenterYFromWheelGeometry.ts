@@ -1,5 +1,5 @@
 import { getServiceFloorYFromX } from "./getServiceFloorYFromX";
-import type { ServicePlace } from "./getServiceAccessLayout/getServiceAccessLayout";
+import type { ServicePlace } from "./getServiceAccessLayout";
 
 /**
  * How high the middle of a wheel is that rests on a floor of straight pieces.

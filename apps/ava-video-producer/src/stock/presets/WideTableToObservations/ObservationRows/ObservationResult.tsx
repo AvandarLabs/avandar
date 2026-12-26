@@ -8,7 +8,7 @@ import { MissingCount } from "./MissingCount";
 import { ObservationRow } from "./ObservationRow";
 import { ResultHeads } from "./ResultHeads";
 import type { MeasuredCell } from "../measuredCellHelpers";
-import type { ObservationLayout } from "../observationLayout.types";
+import type { ObservationLayout } from "../observationLayout/observationLayout.types";
 import type { Input } from "../WideTableToObservations.schema";
 import type { ReactNode } from "react";
 

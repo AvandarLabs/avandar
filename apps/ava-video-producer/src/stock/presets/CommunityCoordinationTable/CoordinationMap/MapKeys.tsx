@@ -1,4 +1,4 @@
-import { PlaceKey } from "../PlaceKey/PlaceKey";
+import { PlaceKey } from "../PlaceKey";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { CoordinationLook } from "../coordinationLook/useCoordinationLook";
 import type { CoordinationPlan } from "../coordinationPlan/coordinationPlan.types";

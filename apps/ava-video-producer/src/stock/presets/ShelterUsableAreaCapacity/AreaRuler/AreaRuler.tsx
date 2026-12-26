@@ -1,5 +1,5 @@
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCapacityFromFloorTiles } from "../getCapacityFromFloorTiles";
 import { SHELTER_CUES } from "../shelterCues.constants";

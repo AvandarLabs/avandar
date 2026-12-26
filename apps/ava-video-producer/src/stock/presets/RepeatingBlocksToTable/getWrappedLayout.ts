@@ -1,6 +1,6 @@
 import { getWrappedNeeds } from "./getWrappedNeeds";
 import { getWrappedRow } from "./getWrappedRow";
-import { getTypeMetrics, STAGE } from "./layout.constants";
+import { getTypeMetrics, STAGE } from "./layout/layout.constants";
 import {
   CARD_PAD,
   getWrappedColumnWidth,
@@ -10,7 +10,7 @@ import {
 } from "./wrappedLayout.constants";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { WrappedNeeds } from "./getWrappedNeeds";
-import type { TableLayout } from "./layout.types";
+import type { TableLayout } from "./layout/layout.types";
 import type { LabelMeasure } from "./makeLabelMeasure";
 import type { Input } from "./RepeatingBlocksToTable.schema";
 

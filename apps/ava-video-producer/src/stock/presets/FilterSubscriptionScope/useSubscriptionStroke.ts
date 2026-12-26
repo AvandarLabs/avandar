@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 
 /** The heaviest line that keeps clear of the words beside it. */
 const HEAVIEST = 3;

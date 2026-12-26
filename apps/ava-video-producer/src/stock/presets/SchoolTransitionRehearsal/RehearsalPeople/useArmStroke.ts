@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { PERSON_SCALE } from "../rehearsalLayout.constants";
 
 /** The weight of an arm that takes the place of one of a person's own. */

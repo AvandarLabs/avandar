@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { CheckLine } from "./CheckLine";
-import type { TableLayout } from "../layout.types";
+import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 

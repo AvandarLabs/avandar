@@ -1,5 +1,5 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { TABLE } from "../shelterPlaces.constants";
 import type { StackRoom } from "../WordStack/getWordStack";
 import type { ReactNode } from "react";

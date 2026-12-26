@@ -3,7 +3,7 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSlipPose } from "./shopMotion/getSlipPose";
 import type { ShopLayout } from "./shopLayout/getShopLayout";
-import type { ShopColors } from "./shopLook/useShopColors";
+import type { ShopColors } from "./useShopColors";
 import type { ReactNode } from "react";
 
 type Props = {

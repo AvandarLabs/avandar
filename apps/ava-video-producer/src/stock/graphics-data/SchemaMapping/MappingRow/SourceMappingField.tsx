@@ -1,6 +1,6 @@
 import { Motion } from "../../../../motion";
 import { Arrive } from "../../../graphics-common/Arrive/Arrive";
-import { DrawPath } from "../../../graphics-common/DrawPath";
+import { DrawPath } from "../../../graphics-common/DrawPath/DrawPath";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FieldRow } from "../FieldRow";
 import { SOURCE_ROW_CUE } from "../SchemaMapping.constants";

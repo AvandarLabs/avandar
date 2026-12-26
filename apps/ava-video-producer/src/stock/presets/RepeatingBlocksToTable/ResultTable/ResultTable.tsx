@@ -3,7 +3,7 @@ import { EXTRACTION_CUES } from "../extractionCues";
 import { StageCaption } from "../StageCaption";
 import { TableHeads } from "./TableHeads";
 import { TableRow } from "./TableRow";
-import type { TableLayout } from "../layout.types";
+import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 

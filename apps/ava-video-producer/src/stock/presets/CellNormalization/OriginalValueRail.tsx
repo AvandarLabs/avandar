@@ -2,7 +2,7 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CLEANUP_ROW_GRID, RAIL_CUE, TITLE_CUE } from "./getCleanupEditSpan";
-import type { Props as CellNormalizationProps } from "./CellNormalizationShared/CellNormalizationShared.types";
+import type { Props as CellNormalizationProps } from "./CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 type Props = Pick<CellNormalizationProps, "frame" | "input" | "accent">;

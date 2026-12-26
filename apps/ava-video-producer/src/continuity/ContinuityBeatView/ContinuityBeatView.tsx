@@ -1,8 +1,8 @@
 import { useCurrentFrame } from "remotion";
 import { ContinuityContent } from "../ContinuityContent/ContinuityContent";
-import { BeatWords } from "./BeatWords";
+import { BeatWords } from "./BeatWords/BeatWords";
 import css from "./ContinuityBeatView.module.css";
-import { ContinuityHeading } from "./ContinuityHeading";
+import { ContinuityHeading } from "./ContinuityHeading/ContinuityHeading";
 import type { ProductSceneRenderer } from "../../storyboard/StoryFilm/ShotView";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
 import type { BeatInk } from "./getBeatInk";

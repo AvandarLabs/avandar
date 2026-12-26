@@ -1,6 +1,6 @@
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TAPE_Y, ZERO_X } from "../measurementLayout.constants";
 import { ObserverName } from "./ObserverName";

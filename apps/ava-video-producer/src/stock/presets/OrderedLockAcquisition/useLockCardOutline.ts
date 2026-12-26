@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HEAVIEST_EDGE, LOCK_CORNER } from "./lockLayout.constants";
 import type { TextFitHint } from "../../textFit/textFit.types";

@@ -2,8 +2,8 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ServiceDoorLeaf } from "./ServiceDoorLeaf";
 import { useDoorFills } from "./useDoorFills";
-import type { ServiceEntranceLayout } from "../getServiceAccessLayout/getServiceAccessLayout";
-import type { EntranceInk } from "../useEntranceInks/useEntranceInks";
+import type { ServiceEntranceLayout } from "../getServiceAccessLayout";
+import type { EntranceInk } from "../useEntranceInks";
 import type { ReactNode } from "react";
 
 type Props = {

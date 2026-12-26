@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BUFFER_CUES } from "../bufferCues.constants";
 import type { StagePoint } from "../bufferLayout.constants";

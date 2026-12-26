@@ -1,6 +1,6 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { KeyText } from "../KeyText/KeyText";
+import { KeyText } from "../KeyText";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { CoordinationLook } from "../coordinationLook/useCoordinationLook";
 import type { ReactNode } from "react";

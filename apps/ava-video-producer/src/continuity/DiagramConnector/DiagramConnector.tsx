@@ -1,4 +1,4 @@
-import { getDiagramMark } from "../OverlayMotion/getDiagramMark";
+import { getDiagramMark } from "../OverlayMotion/getDiagramMark/getDiagramMark";
 import { type Props } from "./DiagramConnectorShared/DiagramConnectorShared.types";
 import { DiagramOutline } from "./DiagramOutline/DiagramOutline";
 import { DiagramSpotlight } from "./DiagramSpotlight/DiagramSpotlight";

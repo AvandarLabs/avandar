@@ -2,10 +2,10 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import {
   CONTRAST_LABEL_TEXT,
   CONTRAST_VALUE_TEXT,
-} from "../ContrastRowLayout/getContrastRowLayout";
+} from "../ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
 import { getContrastRowPose } from "./getContrastRowPose";
+import type { ContrastRowLayout } from "../ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
 import type { Input } from "../PairedContrast.schema.ts";
-import type { ContrastRowLayout } from "../ContrastRowLayout/getContrastRowLayout";
 
 /** Values needed to derive this visual's layout and appearance. */
 type Options = {

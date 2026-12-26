@@ -1,6 +1,6 @@
 import { useCopyFill } from "../../../primitives/RoomyLabel/useCardInk";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCarrierSide, READING_PLACES } from "../readingPlaces.constants";
 import { BookKey } from "./BookKey";

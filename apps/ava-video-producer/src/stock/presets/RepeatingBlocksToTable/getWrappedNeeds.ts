@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { getCellFromFieldId } from "./getCellFromFieldId";
-import { getTypeMetrics, LINE } from "./layout.constants";
+import { getTypeMetrics, LINE } from "./layout/layout.constants";
 import {
   BOX_PAD,
   CARD_PAD,

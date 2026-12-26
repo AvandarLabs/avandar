@@ -1,6 +1,6 @@
 import { LowLabel } from "../../../primitives/LabelInRoom/LowLabel";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { useHolderLine } from "../../../primitives/useHolderLine";
 import { useQuietInk } from "../../../primitives/useQuietInk";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";

@@ -1,4 +1,4 @@
-import type { ServicePlace } from "./getServiceAccessLayout/getServiceAccessLayout";
+import type { ServicePlace } from "./getServiceAccessLayout";
 
 /** The height of a floor that is drawn from left to right, at one place. */
 export function getServiceFloorYFromX({

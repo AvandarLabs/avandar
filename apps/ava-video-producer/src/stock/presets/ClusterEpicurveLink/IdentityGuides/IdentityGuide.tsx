@@ -1,7 +1,7 @@
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPartOfWay } from "./getPartOfWay";
 import type { Point } from "../../../graphics-common/graphicCommon.types";

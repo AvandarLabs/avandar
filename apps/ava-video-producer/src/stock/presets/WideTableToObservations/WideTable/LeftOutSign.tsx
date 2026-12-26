@@ -1,12 +1,15 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BOX_PAD, getSignMetrics } from "../observationLayout.constants";
+import {
+  BOX_PAD,
+  getSignMetrics,
+} from "../observationLayout/observationLayout.constants";
 import { getWideRooms, getWordsRoom } from "../wideRoomHelpers";
 import type { MeasuredCell } from "../measuredCellHelpers";
-import type { ObservationLayout } from "../observationLayout.types";
+import type { ObservationLayout } from "../observationLayout/observationLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {

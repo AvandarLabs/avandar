@@ -1,5 +1,5 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { Figure } from "../AccountTable/Figure";
 import { FLOOR_ROLES } from "../AccountTable/roles.constants";
 import { FLOOR } from "../shelterPlaces.constants";

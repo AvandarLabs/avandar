@@ -1,5 +1,5 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { LearnerOrdinal } from "./LearnerOrdinal";
 import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ClassroomAccessRearrangement.schema";

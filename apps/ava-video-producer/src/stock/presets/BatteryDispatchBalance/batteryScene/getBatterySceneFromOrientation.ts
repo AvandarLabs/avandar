@@ -3,7 +3,7 @@ import { TERMINAL, VESSEL } from "./batteryScene.constants";
 import type { BatteryTextPlace } from "../batteryCopy/getBatteryTextLayout";
 import type { Input } from "../BatteryDispatchBalance.schema";
 import type { BatteryLegKey } from "../batteryLedger/getBatteryLedgerFromFrame";
-import type { RoutePoint } from "../batteryRoute/getRouteShapeFromPoints";
+import type { RoutePoint } from "../batteryRoute/getRouteShapeFromPoints/getRouteShapeFromPoints";
 import type { SceneWidths } from "./useSceneWidths";
 
 /** Where a label stands, without the text in it. */

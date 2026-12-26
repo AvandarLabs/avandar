@@ -2,7 +2,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { getColorFromMix } from "./getColorFromMix";
 import { getUnitPoseFromRoute } from "./getUnitPoseFromRoute";
 import { SESSION_GEOMETRY } from "./sessionGeometry.constants";
-import type { SessionUnitRoute } from "./getSessionLayoutFromInput";
+import type { SessionUnitRoute } from "./getSessionLayoutFromInput/getSessionLayoutFromInput";
 import type { ReactNode } from "react";
 
 type Props = {

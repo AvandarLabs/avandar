@@ -9,7 +9,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import {
   CONTRAST_LABEL_TEXT,
   CONTRAST_VALUE_TEXT,
-} from "../ContrastRowLayout/getContrastRowLayout";
+} from "../ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
 import {
   getAlternativePanel,
   getAlternativePanelContainer,

@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BASELINES, PATH_ROOMS } from "../drillPlan/drillPlaces.constants";
 import { GroupName } from "../GroupName/GroupName";

@@ -7,7 +7,7 @@ import {
   VESSEL_INSET,
 } from "../batteryScene/batteryScene.constants";
 import { FullLevel } from "./FullLevel";
-import type { RoutePoint } from "../batteryRoute/getRouteShapeFromPoints";
+import type { RoutePoint } from "../batteryRoute/getRouteShapeFromPoints/getRouteShapeFromPoints";
 import type { ReactNode } from "react";
 
 type Props = {

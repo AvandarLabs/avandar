@@ -2,7 +2,7 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ChosenServiceAccess.schema";
 import type { ServiceBarrierPose } from "../getServiceBarrierPose";
-import type { EntranceInk } from "../useEntranceInks/useEntranceInks";
+import type { EntranceInk } from "../useEntranceInks";
 import type { ReactNode } from "react";
 
 type Props = {

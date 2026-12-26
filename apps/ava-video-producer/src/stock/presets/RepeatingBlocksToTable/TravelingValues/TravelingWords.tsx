@@ -1,7 +1,7 @@
 import { RoomLabel } from "../../../primitives/RoomyLabel/RoomLabel";
 import { getCellFromFieldId } from "../getCellFromFieldId";
-import { getTypeMetrics } from "../layout.constants";
-import type { Room, TableLayout } from "../layout.types";
+import { getTypeMetrics } from "../layout/layout.constants";
+import type { Room, TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 

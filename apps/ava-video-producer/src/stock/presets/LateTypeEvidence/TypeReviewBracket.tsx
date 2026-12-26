@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EVIDENCE_CUES } from "./evidenceCues.constants";
 import { BRACKET, COLUMN, getRowTop } from "./evidenceLayout.constants";

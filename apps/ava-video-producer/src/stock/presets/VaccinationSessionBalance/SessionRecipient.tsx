@@ -3,7 +3,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { SceneLabel } from "./SceneLabel";
 import { SESSION_GEOMETRY } from "./sessionGeometry.constants";
 import { SessionWall } from "./SessionWall";
-import type { SessionRecipientSlot } from "./getSessionLayoutFromInput";
+import type { SessionRecipientSlot } from "./getSessionLayoutFromInput/getSessionLayoutFromInput";
 import type { ReactNode } from "react";
 
 type Props = { recipient: SessionRecipientSlot; index: number };

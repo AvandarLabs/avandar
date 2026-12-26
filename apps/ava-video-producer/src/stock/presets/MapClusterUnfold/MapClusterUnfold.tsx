@@ -1,6 +1,6 @@
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CLUSTER_CUES } from "./clusterCues.constants";
 import { ClusterHeadings } from "./ClusterHeadings";

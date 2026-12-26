@@ -1,7 +1,7 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PICKER_CUES } from "../pickerCues.constants";
 import { PICKER_RESULT_BOX } from "./PickerDerivedResult.constants";

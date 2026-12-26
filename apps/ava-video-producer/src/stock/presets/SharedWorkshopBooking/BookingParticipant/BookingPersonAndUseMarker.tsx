@@ -1,5 +1,5 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { getReplacedArm } from "../../../primitives/PersonGlyph/getReplacedArm";
+import { getReplacedArm } from "../../../primitives/PersonGlyph/getReplacedArm/getReplacedArm";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { RequestArm } from "./RequestArm";
 import type { getBookingFromFrame } from "../getBookingFromFrame";

@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { CARD, getCardLeft } from "../recognitionLayoutHelpers";
 import { useAnswerPaint } from "../useAnswerPaint";
 import { AuthorshipTab } from "./AuthorshipTab";

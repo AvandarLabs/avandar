@@ -1,5 +1,5 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPointOnRoute } from "../getPointOnRoute";
 import type { RoutePoint } from "../../../primitives/RoutePath/getRoutePointFromProgress";

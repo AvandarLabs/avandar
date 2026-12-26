@@ -14,11 +14,11 @@ import {
   blurWindowSchema,
   inkSchema,
   wipeBandSchema,
-} from "./bodyTransitionSchemas";
-import { anchorSchema, diagramSchema } from "./diagramSchemas";
-import { stockClockSchema } from "./stockClockSchema";
-import { stockPresentationSchema } from "./stockPresentationSchema";
-import { thesisSchema, validateBeatThesis } from "./thesisSchema";
+} from "./bodyTransitionSchemas/bodyTransitionSchemas";
+import { anchorSchema, diagramSchema } from "./diagramSchemas/diagramSchemas";
+import { stockClockSchema } from "./stockClockSchema/stockClockSchema";
+import { stockPresentationSchema } from "./stockPresentationSchema/stockPresentationSchema";
+import { thesisSchema, validateBeatThesis } from "./thesisSchema/thesisSchema";
 import { validateBeatCamera } from "./validateBeatCamera";
 import { validateBeatClock } from "./validateBeatClock";
 import { validateBeatDiagrams } from "./validateBeatDiagrams";

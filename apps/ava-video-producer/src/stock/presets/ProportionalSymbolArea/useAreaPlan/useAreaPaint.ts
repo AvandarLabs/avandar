@@ -1,7 +1,7 @@
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
 import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 
 /** The colors and lines of tiles and discs, as they look on the map. */

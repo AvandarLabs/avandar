@@ -7,7 +7,7 @@ import { SessionWall } from "./SessionWall";
 import type {
   SessionLayout,
   SessionRecipientSlot,
-} from "./getSessionLayoutFromInput";
+} from "./getSessionLayoutFromInput/getSessionLayoutFromInput";
 import type { ReactNode } from "react";
 
 type Props = { layout: SessionLayout; frame: number };

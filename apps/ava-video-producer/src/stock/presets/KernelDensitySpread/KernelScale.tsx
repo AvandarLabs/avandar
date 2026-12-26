@@ -2,7 +2,7 @@ import { useId } from "react";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SCALE } from "./kernelPlaces.constants";
 import { ScaleGradient } from "./ScaleGradient";

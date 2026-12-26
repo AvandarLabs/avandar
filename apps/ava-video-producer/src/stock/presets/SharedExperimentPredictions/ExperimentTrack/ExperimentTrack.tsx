@@ -1,5 +1,5 @@
 import { Motion } from "../../../../motion";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getBallPlace } from "../ballPlaceHelpers";
 import { EXPERIMENT_PLACES } from "../experimentPlaces.constants";

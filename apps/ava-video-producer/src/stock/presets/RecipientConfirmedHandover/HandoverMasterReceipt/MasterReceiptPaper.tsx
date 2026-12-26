@@ -1,5 +1,5 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import type { HandoverReceiptLook } from "../handoverLook/handoverReceiptLook.types";
+import type { HandoverReceiptLook } from "../handoverReceiptLook.types";
 import type { ReactNode } from "react";
 
 /** The paper of the master receipt. */

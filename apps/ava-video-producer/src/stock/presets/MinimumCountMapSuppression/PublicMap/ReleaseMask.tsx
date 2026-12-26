@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { getCardPlace } from "../getCardPlace";
 import { CARD, GATE, LOCAL_PANEL } from "../suppressionPlaces.constants";
 import type { ReactNode } from "react";

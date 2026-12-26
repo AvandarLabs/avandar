@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RETURN_PLACES } from "../returnPlaces.constants";
 import type { Input } from "../ReturningLearnerWorktable.schema";

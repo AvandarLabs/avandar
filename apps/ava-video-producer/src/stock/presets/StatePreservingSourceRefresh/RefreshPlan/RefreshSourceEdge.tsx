@@ -1,6 +1,6 @@
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { REFRESH_CUES } from "../refreshCues.constants";
 import { REFRESH_RAIL, REFRESH_ROW } from "../refreshLayout.constants";

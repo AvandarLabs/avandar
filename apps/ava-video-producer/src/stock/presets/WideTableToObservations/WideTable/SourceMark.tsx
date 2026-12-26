@@ -3,7 +3,7 @@ import { OBSERVATION_CUES } from "../observationCues";
 import { PairMark } from "../PairMark";
 import { getWideRooms } from "../wideRoomHelpers";
 import type { MeasuredCell } from "../measuredCellHelpers";
-import type { ObservationLayout } from "../observationLayout.types";
+import type { ObservationLayout } from "../observationLayout/observationLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {

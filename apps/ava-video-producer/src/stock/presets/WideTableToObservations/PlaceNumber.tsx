@@ -1,7 +1,10 @@
 import { RoomLabel } from "../../primitives/RoomyLabel/RoomLabel";
-import { CARD_PAD } from "./observationLayout.constants";
+import { CARD_PAD } from "./observationLayout/observationLayout.constants";
 import type { MeasuredCell } from "./measuredCellHelpers";
-import type { ObservationLayout, Room } from "./observationLayout.types";
+import type {
+  ObservationLayout,
+  Room,
+} from "./observationLayout/observationLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {

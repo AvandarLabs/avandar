@@ -1,6 +1,6 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { FoundationApproach } from "./FoundationApproach/FoundationApproach";
-import { FoundationBase } from "./FoundationBase/FoundationBase";
+import { FoundationBase } from "./FoundationBase";
 import { useFoundationPhases } from "./useFoundationPhases";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SharedFoundation.schema";

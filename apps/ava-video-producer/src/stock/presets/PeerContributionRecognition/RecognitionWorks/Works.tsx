@@ -1,4 +1,4 @@
-import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue";
+import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RECOGNITION_CUES } from "../getRecognitionSchedule";
 import { Work } from "./Work";

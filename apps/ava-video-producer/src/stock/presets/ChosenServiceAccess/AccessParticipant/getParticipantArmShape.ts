@@ -1,5 +1,5 @@
 import type { SketchShape } from "../../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
-import type { ServicePlace } from "../getServiceAccessLayout/getServiceAccessLayout";
+import type { ServicePlace } from "../getServiceAccessLayout";
 
 /** An arm of the participant without the shoulder that both arms start at. */
 export type ParticipantArmPose = {

@@ -3,7 +3,7 @@ import { getCellState } from "../getCellState";
 import { LitBox } from "../LitBox";
 import { CellValue } from "./CellValue";
 import { TableCard } from "./TableCard";
-import type { Room, TableLayout } from "../layout.types";
+import type { Room, TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 

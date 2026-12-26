@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CARD } from "./boundaryLayout.constants";
 import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";

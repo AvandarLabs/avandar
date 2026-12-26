@@ -1,4 +1,4 @@
-import { type Props } from "./CellNormalizationShared/CellNormalizationShared.types";
+import { type Props } from "./CellNormalizationShared.types";
 import { CleanupHeadings } from "./CleanupHeadings";
 import { CleanupRow } from "./CleanupRow";
 import { CleanupWhitespaceKey } from "./CleanupWhitespaceKey";

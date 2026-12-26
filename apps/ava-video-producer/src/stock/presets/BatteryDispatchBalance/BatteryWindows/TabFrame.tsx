@@ -1,6 +1,6 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { RouteBox } from "../batteryRoute/getRouteShapeFromPoints";
+import type { RouteBox } from "../batteryRoute/getRouteShapeFromPoints/getRouteShapeFromPoints";
 import type { ReactNode } from "react";
 
 type Props = { box: RouteBox; isActive: boolean; color: string };

@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { ServiceEntranceLayout } from "../getServiceAccessLayout/getServiceAccessLayout";
+import type { ServiceEntranceLayout } from "../getServiceAccessLayout";
 import type { ReactNode } from "react";
 
 type Props = { entrance: ServiceEntranceLayout };

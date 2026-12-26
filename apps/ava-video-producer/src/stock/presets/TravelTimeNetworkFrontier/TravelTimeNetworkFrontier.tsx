@@ -2,7 +2,7 @@ import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { getNetworkStateFromInput } from "./getNetworkStateFromInput";
 import { NETWORK_CUES } from "./networkCues.constants";
 import { NetworkHeadings } from "./NetworkHeadings";
-import { NetworkMap } from "./NetworkMap";
+import { NetworkMap } from "./NetworkMap/NetworkMap";
 import { RoadKeyList } from "./RoadKeyList";
 import { StopList } from "./StopList";
 import { useNetworkLabelPlaces } from "./useNetworkLabelPlaces";

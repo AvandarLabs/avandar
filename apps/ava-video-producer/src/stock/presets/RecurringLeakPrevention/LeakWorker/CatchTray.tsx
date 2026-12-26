@@ -1,6 +1,6 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TRAY } from "../leakLayout.constants";
 import { LEAK_CUES } from "../leakScheduleHelpers";

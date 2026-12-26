@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { DoseToken } from "./DoseToken";
-import { getSessionLayoutFromInput } from "./getSessionLayoutFromInput";
+import { getSessionLayoutFromInput } from "./getSessionLayoutFromInput/getSessionLayoutFromInput";
 import { SessionCarrier } from "./SessionCarrier";
 import { SessionFurniture } from "./SessionFurniture";
 import { SessionHeadings } from "./SessionHeadings";

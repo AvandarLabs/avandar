@@ -1,6 +1,6 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { getMapBoxFromRect } from "./getMapBoxFromRect";
 import { SETBACK_CUES } from "./setbackCues.constants";
 import type { Input } from "./ParcelSetbackInset.schema";

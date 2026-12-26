@@ -1,9 +1,9 @@
-import { GUTTER, STAGE } from "../layout.constants";
+import { GUTTER, STAGE } from "../layout/layout.constants";
 import { NameRule } from "../NameRule";
 import { NumberedName } from "../NumberedName";
 import { useSectionColor } from "../useSectionColor";
 import { SourceLine } from "./SourceLine";
-import type { TableLayout } from "../layout.types";
+import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 

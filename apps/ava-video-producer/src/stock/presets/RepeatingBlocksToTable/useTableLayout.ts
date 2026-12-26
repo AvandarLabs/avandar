@@ -5,7 +5,7 @@ import { getTravelingLayout } from "./getTravelingLayout";
 import { getWrappedLayout } from "./getWrappedLayout";
 import { makeLabelMeasure } from "./makeLabelMeasure";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-import type { TableLayout } from "./layout.types";
+import type { TableLayout } from "./layout/layout.types";
 import type { Input } from "./RepeatingBlocksToTable.schema";
 
 /** The largest a section's name on a moving value is beside its value. */

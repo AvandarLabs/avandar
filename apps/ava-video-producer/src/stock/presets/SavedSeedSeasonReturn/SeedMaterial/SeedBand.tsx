@@ -1,6 +1,6 @@
 import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getTexturePath, type SeedTexture } from "./getTexturePath";
 import type { SeedPlace } from "../getSeedTransfersFromBalances";

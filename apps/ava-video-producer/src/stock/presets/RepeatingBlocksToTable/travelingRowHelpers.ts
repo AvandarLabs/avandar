@@ -1,4 +1,4 @@
-import { getTypeMetrics, HEADING_GAP, STAGE } from "./layout.constants";
+import { getTypeMetrics, HEADING_GAP, STAGE } from "./layout/layout.constants";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type {
   LabelSpan,
@@ -6,7 +6,7 @@ import type {
   SourceLine,
   TableLayout,
   ValueBox,
-} from "./layout.types";
+} from "./layout/layout.types";
 import type { TravelingWidths } from "./measureTravelingWidths";
 
 type RowOptions = {

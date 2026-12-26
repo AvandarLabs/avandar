@@ -1,7 +1,7 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EVIDENCE_CUES } from "./evidenceCues.constants";
 import { COLUMN, getRowTop } from "./evidenceLayout.constants";

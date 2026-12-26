@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { ShadePattern } from "../ShadePattern";
-import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms";
+import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms/getLabelStackRooms";
 import type { Input } from "../StreetShadeInstallation.schema";
 import type { ReactNode } from "react";
 

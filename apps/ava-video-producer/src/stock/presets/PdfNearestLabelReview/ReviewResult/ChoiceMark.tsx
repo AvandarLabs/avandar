@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CHOICE_CUE, CHOICE_LINE_CUE } from "../reviewCues.constants";
 import { getCardBox, PANEL, type Point } from "../reviewLayout.constants";

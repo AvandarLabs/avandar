@@ -1,5 +1,5 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EntitySpineRow } from "./EntitySpineRow";
 import { SPINE_CUES } from "./spineCues.constants";

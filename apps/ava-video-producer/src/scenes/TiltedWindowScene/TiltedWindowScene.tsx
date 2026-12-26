@@ -1,7 +1,7 @@
 import { SceneShell } from "../SceneShell/SceneShell";
 import { RacePair } from "./RacePair/RacePair";
 import { SingleWindow } from "./SingleWindow";
-import { WindowChapter } from "./WindowChapter";
+import { WindowChapter } from "./WindowChapter/WindowChapter";
 import { WindowFootnote } from "./WindowFootnote";
 import { WindowHeadlines } from "./WindowHeadlines/WindowHeadlines";
 import type { TiltedWindowSceneProps as Props } from "../scenes.types";

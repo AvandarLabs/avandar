@@ -14,7 +14,7 @@ import { storyboardSchema } from "../../../storyboard/schema/schema";
 import { makeResolvedVideoThemeFromLibrary } from "../../../videoTheme/makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import { ContinuityGraphicObjects } from "../../camera/ContinuityGraphicObjects";
+import { ContinuityGraphicObjects } from "../../camera/ContinuityGraphicObjects/ContinuityGraphicObjects";
 import { getReleasedContentFromBeat } from "../../ContinuityBeatView/getReleasedContentFromBeat";
 import { ContinuityThemePlans } from "../../ContinuityThemePlans/ContinuityThemePlans";
 import { ContinuityTimeline } from "../../ContinuityTimeline/ContinuityTimeline";

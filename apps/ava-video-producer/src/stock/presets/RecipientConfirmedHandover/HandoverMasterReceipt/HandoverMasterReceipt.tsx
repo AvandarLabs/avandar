@@ -2,7 +2,7 @@ import { HandoverAcknowledgement } from "../HandoverAcknowledgement/HandoverAckn
 import { HandoverReceiptHeading } from "../HandoverReceiptHeading";
 import { HandoverReceiptRow } from "../HandoverReceiptRow";
 import { MasterReceiptPaper } from "./MasterReceiptPaper";
-import type { HandoverReceiptLook } from "../handoverLook/handoverReceiptLook.types";
+import type { HandoverReceiptLook } from "../handoverReceiptLook.types";
 import type { Input } from "../RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 

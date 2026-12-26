@@ -2,7 +2,7 @@ import { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import { useVideoProps } from "../../../videoTheme/videoThemeHelpers";
 import { useThesisLayout } from "../thesisLayout/useThesisLayout";
 import css from "./PlacedThesis.module.css";
-import { PlacedThesisLine } from "./PlacedThesisLine";
+import { PlacedThesisLine } from "./PlacedThesisLine/PlacedThesisLine";
 import { UnderlinedTakeaway } from "./UnderlinedTakeaway/UnderlinedTakeaway";
 import type { ContinuityBeat } from "../../continuitySchema/continuitySchema";
 import type { CSSProperties, ReactNode } from "react";

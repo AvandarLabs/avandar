@@ -5,7 +5,7 @@ import { CleanupCells } from "./CleanupCells";
 import { CleanupRowCopy } from "./CleanupRowCopy";
 import { CLEANUP_ROW_GRID, getCleanupEditSpan } from "./getCleanupEditSpan";
 import type { Input } from "./CellNormalization.schema";
-import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
+import type { RowTextPlacement } from "./CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 type Props = {

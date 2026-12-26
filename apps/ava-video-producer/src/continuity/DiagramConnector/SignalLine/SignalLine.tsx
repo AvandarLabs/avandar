@@ -2,7 +2,7 @@ import { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import { useVideoProps } from "../../../videoTheme/videoThemeHelpers";
 import { CONTINUITY_STAGE } from "../../continuityStage";
 import { getSignalLength } from "../../OverlayMotion/getSignalLength/getSignalLength";
-import { getLineLength, getLineUntil } from "./getLineFromPath";
+import { getLineLength, getLineUntil } from "./getLineFromPath/getLineFromPath";
 import css from "./SignalLine.module.css";
 import { SignalStroke } from "./SignalStroke";
 import { useSignalLine } from "./useSignalLine";

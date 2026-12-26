@@ -1,6 +1,6 @@
 import { getSteadySketchProfile } from "../../primitives/SteadyShape/getSteadySketchProfile";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { SketchedShape } from "../../primitives/SketchedShape";
 import type { ComponentProps, ReactNode } from "react";

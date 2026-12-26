@@ -1,5 +1,5 @@
 import { useStackWidth } from "../../../primitives/useLabelStacks/useStackWidth";
-import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms";
+import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms/getLabelStackRooms";
 
 /** The space for the sample, and after the name and the amount. */
 const SPACE = { key: 22, name: 9, amount: 6 };

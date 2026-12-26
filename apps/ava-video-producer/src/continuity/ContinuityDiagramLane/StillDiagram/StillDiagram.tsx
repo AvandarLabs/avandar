@@ -1,9 +1,9 @@
 import { useId } from "react";
 import { FloatingDiagramGraphic } from "../FloatingDiagram/FloatingDiagramGraphic";
 import css from "./StillDiagram.module.css";
-import { StillDiagramCard } from "./StillDiagramCard";
-import { StillDiagramLabel } from "./StillDiagramLabel";
-import { StillDiagramPort } from "./StillDiagramPort";
+import { StillDiagramCard } from "./StillDiagramCard/StillDiagramCard";
+import { StillDiagramLabel } from "./StillDiagramLabel/StillDiagramLabel";
+import { StillDiagramPort } from "./StillDiagramPort/StillDiagramPort";
 import { useStillDiagramLayout } from "./useStillDiagramLayout";
 import type { StillDiagramSource } from "./StillDiagram.types";
 import type { ReactNode } from "react";

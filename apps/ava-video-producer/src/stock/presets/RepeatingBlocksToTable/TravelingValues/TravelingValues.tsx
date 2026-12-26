@@ -1,6 +1,6 @@
 import { EXTRACTION_CUES, getSectionTurn } from "../extractionCues";
 import { TravelingValue } from "./TravelingValue";
-import type { TableLayout } from "../layout.types";
+import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 

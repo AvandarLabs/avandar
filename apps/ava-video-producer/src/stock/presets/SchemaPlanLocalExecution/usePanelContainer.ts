@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PLAN_PANELS } from "./planLayout.constants";
 import type { TextFitContainer } from "../../textFit/textFit.types";

@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { FundingLook } from "../fundingLook/useFundingLook";
-import type { Point } from "../fundingRoute/fundingRoute";
+import type { Point } from "../fundingRoute";
 import type { ReactNode } from "react";
 
 type Props = {

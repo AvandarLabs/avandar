@@ -1,7 +1,7 @@
 import { TableCard } from "../TableCard";
 import { getWideRooms } from "../wideRoomHelpers";
 import type { MeasuredCell } from "../measuredCellHelpers";
-import type { ObservationLayout } from "../observationLayout.types";
+import type { ObservationLayout } from "../observationLayout/observationLayout.types";
 import type { Input } from "../WideTableToObservations.schema";
 import type { ReactNode } from "react";
 

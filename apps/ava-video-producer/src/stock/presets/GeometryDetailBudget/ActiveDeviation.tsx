@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPlotPointFromVertex } from "./getPlotPointFromVertex";
 import { GrowingLine } from "./GrowingLine";

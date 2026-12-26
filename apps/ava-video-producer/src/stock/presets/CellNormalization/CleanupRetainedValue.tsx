@@ -5,7 +5,7 @@ import { CleanupLaneHeading } from "./CleanupLaneHeading";
 import { RAIL_CUE, TITLE_CUE } from "./getCleanupEditSpan";
 import type { MeasuredSvgTextFit } from "../../graphics-common/MeasuredSvgText";
 import type { Input } from "./CellNormalization.schema";
-import type { RowTextPlacement } from "./CellNormalizationShared/CellNormalizationShared.types";
+import type { RowTextPlacement } from "./CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 type Props = {

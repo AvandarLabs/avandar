@@ -3,7 +3,7 @@ import { SourceMark } from "./SourceMark";
 import { WideCards } from "./WideCards";
 import { WideWords } from "./WideWords";
 import type { MeasuredCell } from "../measuredCellHelpers";
-import type { ObservationLayout } from "../observationLayout.types";
+import type { ObservationLayout } from "../observationLayout/observationLayout.types";
 import type { Input } from "../WideTableToObservations.schema";
 import type { ReactNode } from "react";
 

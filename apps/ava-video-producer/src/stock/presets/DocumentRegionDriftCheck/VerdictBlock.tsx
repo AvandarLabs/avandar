@@ -6,7 +6,7 @@ import { useCardLineInk } from "../../primitives/RoomyLabel/useCardLineInk";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { VERDICT_CUE } from "./driftCues.constants";
 import { getCenteredBaseline } from "./driftLayout.constants";

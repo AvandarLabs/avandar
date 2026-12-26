@@ -1,4 +1,4 @@
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { getRoutePointFromProgress } from "../../../primitives/RoutePath/getRoutePointFromProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Point } from "../draftLayoutHelpers";

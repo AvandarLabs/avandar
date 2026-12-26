@@ -1,7 +1,7 @@
 import { Motion } from "../../../../motion";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { StockRect } from "../../../primitives/StockRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ENTRANCE, FLOOR } from "../classroomRoom.constants";
 import type { SketchShape } from "../../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";

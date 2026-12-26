@@ -2,7 +2,7 @@ import { Motion } from "../../../../motion";
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CARBON_CUES } from "../carbonCues.constants";
 import { CARBON_PLACES } from "../carbonPlaces.constants";

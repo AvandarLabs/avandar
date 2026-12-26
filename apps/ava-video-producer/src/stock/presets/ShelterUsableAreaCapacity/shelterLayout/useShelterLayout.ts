@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getShelterLayout } from "./getShelterLayout";
 import type { Input } from "../ShelterUsableAreaCapacity.schema";

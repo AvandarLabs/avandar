@@ -1,6 +1,6 @@
 import { getParticipantArmShape } from "./getParticipantArmShape";
 import { ParticipantLimb } from "./ParticipantLimb";
-import type { ServicePlace } from "../getServiceAccessLayout/getServiceAccessLayout";
+import type { ServicePlace } from "../getServiceAccessLayout";
 import type { ParticipantArmPose } from "./getParticipantArmShape";
 import type { ReactNode } from "react";
 

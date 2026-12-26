@@ -3,7 +3,7 @@ import test from "node:test";
 import study from "../../../storyboards/explainers/study-causal-signal.json";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { continuitySchema } from "./continuitySchema";
-import { diagramSchema } from "./diagramSchemas";
+import { diagramSchema } from "./diagramSchemas/diagramSchemas";
 
 type Changes = {
   overlay?: object;

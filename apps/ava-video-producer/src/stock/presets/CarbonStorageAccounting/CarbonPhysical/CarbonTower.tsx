@@ -1,6 +1,6 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CARBON_PLACES } from "../carbonPlaces.constants";
 import type { ReactNode } from "react";

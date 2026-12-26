@@ -1,4 +1,4 @@
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getShelfQuantitiesFromUnits } from "./getShelfQuantitiesFromUnits";
 import { getShelfUnitsFromInputAndFrame } from "./getShelfUnitsFromInputAndFrame";
@@ -11,8 +11,8 @@ import { GapCue } from "./ShelfStructure/GapCue";
 import { ShelfPlaces } from "./ShelfStructure/ShelfPlaces";
 import { ShelfStructure } from "./ShelfStructure/ShelfStructure";
 import { useShopLayout } from "./shopLayout/useShopLayout";
-import { useShopColors } from "./shopLook/useShopColors";
 import { SHELF_CUES } from "./shopMotion/getShelfSchedule";
+import { useShopColors } from "./useShopColors";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./RetailShelfReplenishment.schema";
 import type { ReactNode } from "react";

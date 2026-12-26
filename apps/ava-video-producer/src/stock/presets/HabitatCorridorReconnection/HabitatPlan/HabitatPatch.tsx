@@ -1,6 +1,6 @@
 import { LowLabel } from "../../../primitives/LabelInRoom/LowLabel";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HABITAT_PLACES } from "../habitatPlaces.constants";
 import { LandAmount } from "../LandAmount";

@@ -1,12 +1,12 @@
 import { getServiceBarrierPose } from "../getServiceBarrierPose";
-import { useEntranceInks } from "../useEntranceInks/useEntranceInks";
+import { useEntranceInks } from "../useEntranceInks";
 import { ServiceBarrier } from "./ServiceBarrier";
 import { ServiceDoor } from "./ServiceDoor";
 import { ServiceFloor } from "./ServiceFloor";
 import { ServiceSymbol } from "./ServiceSymbol";
 import type { Input } from "../ChosenServiceAccess.schema";
-import type { ServiceEntranceLayout } from "../getServiceAccessLayout/getServiceAccessLayout";
-import type { ServiceAccessMoment } from "../getServiceAccessMoment/getServiceAccessMoment";
+import type { ServiceEntranceLayout } from "../getServiceAccessLayout";
+import type { ServiceAccessMoment } from "../getServiceAccessMoment";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
 import { SpliceModuleShared } from "../SpliceModule/SpliceModuleShared/SpliceModuleShared";
 import { OpenedJoint } from "./OpenedJoint";
-import type { PipelineJointsProps } from "./PipelineJoints.types";
+import type { PipelineJointsProps } from "./PipelineJoints/PipelineJoints.types";
 import type { ReactNode } from "react";
 
 /** The joint the new card goes into, whole or as two open halves. */

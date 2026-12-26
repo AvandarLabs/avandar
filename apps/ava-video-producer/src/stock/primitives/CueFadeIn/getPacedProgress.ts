@@ -1,4 +1,4 @@
-import { getCueProgress } from "./getCueProgress";
+import { getCueProgress } from "./getCueProgress/getCueProgress";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 /**

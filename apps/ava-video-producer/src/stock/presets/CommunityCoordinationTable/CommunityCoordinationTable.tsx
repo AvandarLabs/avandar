@@ -10,7 +10,7 @@ import { CoordinationPeople } from "./CoordinationPeople/CoordinationPeople";
 import { getCoordinationPlan } from "./coordinationPlan/getCoordinationPlan";
 import { getPlaceCenter } from "./coordinationPlan/getPlaceCenter";
 import { getRailRooms, getRequestLayout } from "./coordinationRailHelpers";
-import { PlanCopy } from "./PlanCopy/PlanCopy";
+import { PlanCopy } from "./PlanCopy";
 import { DockLight } from "./PromptLight/DockLight";
 import { KeyLight } from "./PromptLight/KeyLight";
 import { RequestRail } from "./RequestRail/RequestRail";

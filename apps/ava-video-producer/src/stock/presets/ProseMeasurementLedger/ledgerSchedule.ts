@@ -1,4 +1,4 @@
-import { getStepCue } from "../../primitives/CueFadeIn/getStepCue";
+import { getStepCue } from "../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { MEASURE_ROLES } from "./ledgerLayout.constants";
 import { ProseSemanticRoles } from "./ProseSemanticRoles";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";

@@ -1,9 +1,9 @@
 import { useCopyFill } from "../../../primitives/RoomyLabel/useCardInk";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useSectionColor } from "../useSectionColor";
-import type { Room } from "../layout.types";
+import type { Room } from "../layout/layout.types";
 import type { ReactNode } from "react";
 
 type Props = {

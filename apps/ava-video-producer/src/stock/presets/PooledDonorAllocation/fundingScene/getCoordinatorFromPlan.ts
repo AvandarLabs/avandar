@@ -5,7 +5,7 @@ import {
   getPointOnRoute,
   type FundingRoute,
   type Point,
-} from "../fundingRoute/fundingRoute";
+} from "../fundingRoute";
 import { BRACKET, STATION } from "../fundingStage.constants";
 import type { FundingPlan } from "../fundingPlan/getFundingPlan";
 import type { FundingSpan } from "../getFundingScheduleFromMotion";

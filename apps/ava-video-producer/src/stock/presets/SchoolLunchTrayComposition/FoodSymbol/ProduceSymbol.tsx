@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { type Props as FoodSymbolSharedProps } from "./FoodSymbolShared/FoodSymbolShared.types";
+import { type Props as FoodSymbolSharedProps } from "./FoodSymbolShared.types";
 import type { ReactNode } from "react";
 
 type Props = FoodSymbolSharedProps & { strokeWidth: number };

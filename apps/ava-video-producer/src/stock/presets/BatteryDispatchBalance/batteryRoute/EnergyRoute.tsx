@@ -3,7 +3,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import {
   getRouteShapeFromPoints,
   type RoutePoint,
-} from "./getRouteShapeFromPoints";
+} from "./getRouteShapeFromPoints/getRouteShapeFromPoints";
 import { RouteLine } from "./RouteLine";
 import type { BatteryLeg } from "../batteryLedger/getBatteryLedgerFromFrame";
 import type { ReactNode } from "react";

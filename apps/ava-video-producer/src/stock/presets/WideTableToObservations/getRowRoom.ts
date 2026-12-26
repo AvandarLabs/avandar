@@ -1,5 +1,8 @@
-import { STAGE } from "./observationLayout.constants";
-import type { ObservationLayout, Room } from "./observationLayout.types";
+import { STAGE } from "./observationLayout/observationLayout.constants";
+import type {
+  ObservationLayout,
+  Room,
+} from "./observationLayout/observationLayout.types";
 
 /** The card of one row of the result, by its place among the rows. */
 export function getRowRoom({

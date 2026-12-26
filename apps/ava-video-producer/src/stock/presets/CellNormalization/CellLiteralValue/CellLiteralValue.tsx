@@ -7,7 +7,7 @@ import { getCellDisplayValue } from "../cellWhitespace";
 import { type CellMarkRanges, CellMark } from "./CellMark";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { MeasuredSvgTextFit } from "../../../graphics-common/MeasuredSvgText";
-import type { RowTextPlacement } from "../CellNormalizationShared/CellNormalizationShared.types";
+import type { RowTextPlacement } from "../CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 // Native Arial uses the same unkerned advances as the mark geometry.

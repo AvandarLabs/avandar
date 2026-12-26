@@ -1,4 +1,4 @@
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SUBSCRIPTION_CUES } from "../subscriptionCues.constants";
 import { SubscriptionRow } from "./SubscriptionRow";

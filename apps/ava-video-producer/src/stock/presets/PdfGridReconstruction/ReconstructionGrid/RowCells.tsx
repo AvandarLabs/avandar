@@ -1,6 +1,6 @@
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import {
   CELL_PADDING,
   getColumnWidth,

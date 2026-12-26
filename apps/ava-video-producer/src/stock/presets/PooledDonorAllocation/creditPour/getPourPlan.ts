@@ -1,6 +1,6 @@
 import { prop, propEq } from "@avandar/utils";
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
-import { getPointOnRoute, type Point } from "../fundingRoute/fundingRoute";
+import { getPointOnRoute, type Point } from "../fundingRoute";
 import { getCreditClearance } from "./getCreditClearance";
 import {
   getPourRouteFromSeat,

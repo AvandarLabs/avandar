@@ -1,5 +1,5 @@
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
-import { READER_SIZE } from "../getCarrierPose/getCarrierPose";
+import { READER_SIZE } from "../getCarrierPose";
 import { getCarrierSide } from "../readingPlaces.constants";
 import { SceneText } from "../SceneText";
 import { ReadingHand } from "./ReadingHand";

@@ -10,7 +10,7 @@ import "../generated/product.css";
 import { AvandarStage } from "../generated/product";
 import { measuredPath } from "../measuredPath";
 import css from "./AvandarScene.module.css";
-import { getMountedTargets } from "./getMountedTargets";
+import { getMountedTargets } from "./getMountedTargets/getMountedTargets";
 import { ProductBackdrop } from "./ProductBackdrop";
 import type { ProductSceneRenderer } from "../../storyboard/StoryFilm/StoryFilm";
 import type { ReactNode } from "react";

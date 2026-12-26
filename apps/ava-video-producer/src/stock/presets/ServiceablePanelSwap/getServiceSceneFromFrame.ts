@@ -1,5 +1,5 @@
 import { Motion } from "../../../motion";
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import {
   getServiceLayoutFromInput,
   SERVICE_CASE,

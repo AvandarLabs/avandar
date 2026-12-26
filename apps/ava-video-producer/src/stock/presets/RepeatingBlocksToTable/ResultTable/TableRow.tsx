@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
-import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue";
+import { getStepCue } from "../../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EXTRACTION_CUES } from "../extractionCues";
 import { NameRule } from "../NameRule";
@@ -7,7 +7,7 @@ import { NumberedName } from "../NumberedName";
 import { useSectionColor } from "../useSectionColor";
 import { RowCell } from "./RowCell";
 import { TableCard } from "./TableCard";
-import type { TableLayout } from "../layout.types";
+import type { TableLayout } from "../layout/layout.types";
 import type { Input } from "../RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 

@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { getPacedProgress } from "../../primitives/CueFadeIn/getPacedProgress";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LOCK_CUES } from "./lockCues.constants";
 import { LOCK_GRID } from "./lockLayout.constants";

@@ -1,9 +1,9 @@
 import { useMemo } from "react";
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMeasuredCells } from "./measuredCellHelpers";
 import { OBSERVATION_CUES } from "./observationCues";
-import { STAGE } from "./observationLayout.constants";
+import { STAGE } from "./observationLayout/observationLayout.constants";
 import { ObservationResult } from "./ObservationRows/ObservationResult";
 import { StageCaption } from "./StageCaption";
 import { useObservationLayout } from "./useObservationLayout";

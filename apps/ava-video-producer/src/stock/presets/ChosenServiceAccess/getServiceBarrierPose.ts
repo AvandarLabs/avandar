@@ -3,7 +3,7 @@ import type { Input } from "./ChosenServiceAccess.schema";
 import type {
   ServiceEntranceLayout,
   ServicePlace,
-} from "./getServiceAccessLayout/getServiceAccessLayout";
+} from "./getServiceAccessLayout";
 
 /** Where a barrier is, as a path, and the handle it is moved by. */
 export type ServiceBarrierPose = { path: string; handle: ServicePlace };

@@ -2,7 +2,7 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FEET } from "../shopLayout/shopLayout.constants";
 import type { Input } from "../RetailShelfReplenishment.schema";
-import type { ShopColors } from "../shopLook/useShopColors";
+import type { ShopColors } from "../useShopColors";
 import type { ReactNode } from "react";
 
 type Props = {

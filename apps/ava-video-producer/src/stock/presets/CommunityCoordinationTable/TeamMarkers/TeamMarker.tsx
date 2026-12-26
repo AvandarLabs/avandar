@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { KeyText } from "../KeyText/KeyText";
+import { KeyText } from "../KeyText";
 import type { Input } from "../CommunityCoordinationTable.schema";
 import type { StagePoint } from "../coordinationPlan/coordinationPlan.types";
 import type { ReactNode } from "react";

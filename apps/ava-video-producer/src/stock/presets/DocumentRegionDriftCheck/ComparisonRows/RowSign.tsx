@@ -1,6 +1,6 @@
 import { useCardLineInk } from "../../../primitives/RoomyLabel/useCardLineInk";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCellBox, SIGN } from "./comparisonRows.constants";
 import type { RowName } from "../driftLayout.constants";

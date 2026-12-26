@@ -2,7 +2,7 @@ import { SketchedShape } from "../../../stock/primitives/SketchedShape";
 import { getArrowhead } from "./getArrowhead";
 import { writePathFromPoints } from "./writePathFromPoints";
 import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
-import type { LinePoint } from "./getLineFromPath";
+import type { LinePoint } from "./getLineFromPath/getLineFromPath";
 import type { SignalPen } from "./useSignalPen";
 import type { ReactNode } from "react";
 

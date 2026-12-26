@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { BatteryLegKey } from "../batteryLedger/getBatteryLedgerFromFrame";
-import type { RouteShape } from "./getRouteShapeFromPoints";
+import type { RouteShape } from "./getRouteShapeFromPoints/getRouteShapeFromPoints";
 import type { ReactNode } from "react";
 
 type Props = {

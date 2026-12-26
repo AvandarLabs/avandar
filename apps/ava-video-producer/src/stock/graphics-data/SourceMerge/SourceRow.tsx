@@ -1,4 +1,4 @@
-import { DrawPath } from "../../graphics-common/DrawPath";
+import { DrawPath } from "../../graphics-common/DrawPath/DrawPath";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SourceFront } from "./SourceFront";
 import {

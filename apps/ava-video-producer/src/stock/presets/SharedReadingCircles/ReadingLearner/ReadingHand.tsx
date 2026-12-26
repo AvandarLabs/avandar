@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { READER_SIZE } from "../getCarrierPose/getCarrierPose";
+import { READER_SIZE } from "../getCarrierPose";
 import type { ReactNode } from "react";
 
 type Props = {

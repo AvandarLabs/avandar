@@ -1,6 +1,6 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { getRequestLayout } from "../coordinationRailHelpers";
-import { PlaceKey } from "../PlaceKey/PlaceKey";
+import { PlaceKey } from "../PlaceKey";
 import { RequestCard } from "./RequestCard";
 import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../CommunityCoordinationTable.schema";

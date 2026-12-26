@@ -1,5 +1,5 @@
-import { getLineLength, getLineUntil } from "./getLineFromPath";
-import type { LinePoint } from "./getLineFromPath";
+import { getLineLength, getLineUntil } from "./getLineFromPath/getLineFromPath";
+import type { LinePoint } from "./getLineFromPath/getLineFromPath";
 
 /**
  * The corners of an arrowhead that ends a line, its point on the line's tip. It

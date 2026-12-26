@@ -1,6 +1,6 @@
 import { ServiceLabels } from "./ServiceLabels";
 import type { Input } from "../ChosenServiceAccess.schema";
-import type { ServiceAccessLayout } from "../getServiceAccessLayout/getServiceAccessLayout";
+import type { ServiceAccessLayout } from "../getServiceAccessLayout";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; layout: ServiceAccessLayout };

@@ -1,4 +1,4 @@
-import { STAGE } from "./layout.constants";
+import { STAGE } from "./layout/layout.constants";
 import type { Input } from "./RepeatingBlocksToTable.schema";
 
 /** Wide enough for the longest value of a section on one line. */

@@ -1,7 +1,7 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import type { TextFitHint } from "../../textFit/textFit.types";
-import type { Room } from "./observationLayout.types";
+import type { Room } from "./observationLayout/observationLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -1,6 +1,6 @@
 import { useCardLineInk } from "../../../primitives/RoomyLabel/useCardLineInk";
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SAVED_PAGE_BOUNDS } from "../DocumentPageGeometry.constants";
 import { COLUMN_X } from "../driftLayout.constants";

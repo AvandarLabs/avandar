@@ -6,13 +6,13 @@ import {
   CONTRAST_HEADING_TEXT,
   CONTRAST_LABEL_TEXT,
   CONTRAST_VALUE_TEXT,
-} from "./getContrastRowLayout";
+} from "./getContrastRowLayout/getContrastRowLayout";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../PairedContrast.schema";
 import type {
   ContrastRowLineCounts,
   ContrastTextSpec,
-} from "./getContrastRowLayout";
+} from "./getContrastRowLayout/getContrastRowLayout";
 
 /** Fitted line counts for every text slot the row layout reserves. */
 export type ContrastLineCounts = {

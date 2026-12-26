@@ -1,6 +1,6 @@
-import { getArmPathFromShoulder } from "../../../primitives/PersonGlyph/getArmPathFromShoulder";
+import { getArmPathFromShoulder } from "../../../primitives/PersonGlyph/getArmPathFromShoulder/getArmPathFromShoulder";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PERSON_SIZE, type Point } from "../remedyLayout.constants";
 import type { ReactNode } from "react";

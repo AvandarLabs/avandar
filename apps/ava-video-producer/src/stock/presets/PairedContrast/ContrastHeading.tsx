@@ -2,7 +2,7 @@ import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CONTRAST_FOOTER_TEXT } from "./ContrastRowLayout/getContrastRowLayout";
+import { CONTRAST_FOOTER_TEXT } from "./ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
 import type { Input } from "./PairedContrast.schema";
 import type { ReactNode } from "react";
 

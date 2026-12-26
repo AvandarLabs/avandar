@@ -1,4 +1,4 @@
-import { DrawPath } from "../../../graphics-common/DrawPath";
+import { DrawPath } from "../../../graphics-common/DrawPath/DrawPath";
 import type { useContrastRowPresentation } from "./useContrastRowPresentation";
 import type { ReactNode } from "react";
 

@@ -1,5 +1,5 @@
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
-import { getStepCue } from "../../primitives/CueFadeIn/getStepCue";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
+import { getStepCue } from "../../primitives/CueFadeIn/getStepCue/getStepCue";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 /** When something fades in, as `CueFadeIn` takes it. */

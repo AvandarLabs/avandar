@@ -1,6 +1,6 @@
 import { Motion } from "../../../../motion";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BOARD } from "../classroomRoom.constants";
 import { ClassroomBoardText } from "./ClassroomBoardText";

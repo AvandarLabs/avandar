@@ -1,5 +1,5 @@
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
-import { getStepCue } from "../../primitives/CueFadeIn/getStepCue";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
+import { getStepCue } from "../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CHECK_CUES } from "./expectationCues.constants";
 import { getCaseState } from "./getCaseState";

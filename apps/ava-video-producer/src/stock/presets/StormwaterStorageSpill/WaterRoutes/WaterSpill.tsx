@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { getSidedX, STORMWATER_PLACES } from "../stormwaterPlaces.constants";
 import { getDestinationSlot } from "./getDestinationSlot";
 import { WaterDeposit } from "./WaterDeposit";

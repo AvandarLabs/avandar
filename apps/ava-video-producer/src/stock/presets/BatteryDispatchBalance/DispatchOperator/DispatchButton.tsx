@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { RoutePoint } from "../batteryRoute/getRouteShapeFromPoints";
+import type { RoutePoint } from "../batteryRoute/getRouteShapeFromPoints/getRouteShapeFromPoints";
 import type { ReactNode } from "react";
 
 type Props = { position: RoutePoint; isPressed: boolean; accent: string };

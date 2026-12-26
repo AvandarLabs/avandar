@@ -1,9 +1,9 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getShapeFromRoadEnds } from "./getShapeFromRoadEnds";
-import type { NetworkRoadsProps } from "./NetworkMap.types";
+import type { NetworkRoadsProps } from "./NetworkMap/NetworkMap.types";
 import type { ReactNode } from "react";
 
 /** All roads as they are before anyone travels on them. */

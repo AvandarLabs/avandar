@@ -4,7 +4,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { getObservationLayout } from "./getObservationLayout";
 import { makeLabelMeasure } from "./makeLabelMeasure";
 import type { MeasuredCell } from "./measuredCellHelpers";
-import type { ObservationLayout } from "./observationLayout.types";
+import type { ObservationLayout } from "./observationLayout/observationLayout.types";
 import type { Input } from "./WideTableToObservations.schema";
 
 /** The largest a place number is beside the value in its cell. */

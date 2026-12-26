@@ -3,7 +3,7 @@ import { useVideoProps } from "../../videoTheme/videoThemeHelpers";
 import { OverlayMotion } from "../OverlayMotion/OverlayMotion";
 import { ConnectorLine } from "./ConnectorLine/ConnectorLine";
 import { SignalLine } from "./SignalLine/SignalLine";
-import type { getDiagramMark } from "../OverlayMotion/getDiagramMark";
+import type { getDiagramMark } from "../OverlayMotion/getDiagramMark/getDiagramMark";
 import type { Props as ConnectorProps } from "./DiagramConnectorShared/DiagramConnectorShared.types";
 import type { ReactNode } from "react";
 

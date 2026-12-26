@@ -5,8 +5,8 @@ import type { Input } from "../ChosenServiceAccess.schema";
 import type {
   ServiceAccessLayout,
   ServicePlace,
-} from "../getServiceAccessLayout/getServiceAccessLayout";
-import type { ServiceAccessMoment } from "../getServiceAccessMoment/getServiceAccessMoment";
+} from "../getServiceAccessLayout";
+import type { ServiceAccessMoment } from "../getServiceAccessMoment";
 import type { ParticipantArmPose } from "./getParticipantArmShape";
 
 /** Where the parts of the participant are on one frame. */

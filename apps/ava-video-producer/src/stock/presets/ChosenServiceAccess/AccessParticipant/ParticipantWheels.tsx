@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { WHEELS, type AccessParticipantPose } from "./getAccessParticipantPose";
 import type { ReactNode } from "react";
 

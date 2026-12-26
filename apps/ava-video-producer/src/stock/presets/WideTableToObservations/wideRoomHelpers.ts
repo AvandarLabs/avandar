@@ -1,6 +1,12 @@
-import { CARD_PAD, getSidePad } from "./observationLayout.constants";
+import {
+  CARD_PAD,
+  getSidePad,
+} from "./observationLayout/observationLayout.constants";
 import type { MeasuredCell } from "./measuredCellHelpers";
-import type { ObservationLayout, Room } from "./observationLayout.types";
+import type {
+  ObservationLayout,
+  Room,
+} from "./observationLayout/observationLayout.types";
 
 /** The room for words on a card. */
 export function getWordsRoom({

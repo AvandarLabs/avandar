@@ -1,4 +1,4 @@
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { OUTBOX_CUES } from "../outboxCues.constants";
 import { OUTBOX_CARD } from "../outboxLayout.constants";

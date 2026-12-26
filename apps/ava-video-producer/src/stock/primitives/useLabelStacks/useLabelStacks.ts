@@ -1,6 +1,9 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getLabelStackRooms } from "./getLabelStackRooms";
-import type { LabelStack, LabelStackRoom } from "./getLabelStackRooms";
+import { getLabelStackRooms } from "./getLabelStackRooms/getLabelStackRooms";
+import type {
+  LabelStack,
+  LabelStackRoom,
+} from "./getLabelStackRooms/getLabelStackRooms";
 
 /**
  * The rooms of stacked labels in the theme's data type. Use it where a name, a

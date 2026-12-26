@@ -1,6 +1,6 @@
 import { normalizeFiniteRange } from "../../../numeric/normalizeFiniteRange/normalizeFiniteRange";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../EnvironmentalObservationGaps.schema";
 import type { ObservationLayoutCell } from "../makeObservationLayoutFromInput";

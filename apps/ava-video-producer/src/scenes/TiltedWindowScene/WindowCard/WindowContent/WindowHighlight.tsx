@@ -5,7 +5,7 @@ import {
 import { useVideoShapeScales } from "../../../../videoTheme/useVideoShapeScales";
 import { useVideoTokens } from "../../../../videoTheme/videoThemeHelpers";
 import { positioned } from "../../../positioned";
-import { getOpacityFromCue } from "../../getOpacityFromCue";
+import { getOpacityFromCue } from "../../getOpacityFromCue/getOpacityFromCue";
 import type { Rect } from "../../../layout/SceneGeometry";
 import type { WindowSource } from "../../../scenes.types";
 import type { WindowStage } from "../../WindowMotion/WindowMotion.types";

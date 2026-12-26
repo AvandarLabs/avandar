@@ -2,7 +2,7 @@ import { prop } from "@avandar/utils";
 import { SpliceModule } from "../SpliceModule/SpliceModule";
 import { useSpliceOpacity } from "../useSpliceOpacity";
 import { LandingOutline } from "./LandingOutline";
-import { PipelineJoints } from "./PipelineJoints";
+import { PipelineJoints } from "./PipelineJoints/PipelineJoints";
 import type { SpliceStep } from "../getSpliceGeometryFromInputAndFrame";
 import type { SpliceSchedule } from "../getSpliceScheduleFromMotion";
 import type { Input } from "../PipelineStepSplice.schema";

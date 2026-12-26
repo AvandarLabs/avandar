@@ -2,7 +2,7 @@ import { Center, Flex, ScrollArea } from "@mantine/core";
 import { IndividualSelectionEmptyState } from "@/views/IndividualManagerApp/IndividualSelectionEmptyState/IndividualSelectionEmptyState";
 import { CaseRecordSidebar } from "./CaseRecordSidebar/CaseRecordSidebar";
 import { caseType, record, fields } from "./CasesScreen.constants";
-import { RECORD_OPENS_AT, RecordDetail } from "./RecordDetail";
+import { RECORD_OPENS_AT, RecordDetail } from "./RecordDetail/RecordDetail";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; height: number };

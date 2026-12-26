@@ -1,9 +1,12 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BOX_PAD } from "./observationLayout.constants";
-import type { ObservationLayout, Room } from "./observationLayout.types";
+import { BOX_PAD } from "./observationLayout/observationLayout.constants";
+import type {
+  ObservationLayout,
+  Room,
+} from "./observationLayout/observationLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {

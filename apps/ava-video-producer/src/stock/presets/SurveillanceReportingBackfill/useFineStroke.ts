@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 
 /** The heaviest line for which chips that lie on each other have room. */
 const HEAVIEST = 1.5;

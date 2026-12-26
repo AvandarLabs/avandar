@@ -1,5 +1,5 @@
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
-import { getOpacityFromCue } from "../getOpacityFromCue";
+import { getOpacityFromCue } from "../getOpacityFromCue/getOpacityFromCue";
 import { TiltedWindowLayout } from "../TiltedWindowLayout";
 import { type WindowStage } from "../WindowMotion/WindowMotion.types";
 import { RaceBadge } from "./RaceBadge";

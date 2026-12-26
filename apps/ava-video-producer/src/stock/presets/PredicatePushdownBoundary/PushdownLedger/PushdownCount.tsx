@@ -1,5 +1,5 @@
 import { PushdownLabel } from "../PushdownLabel";
-import { getCountText } from "./getCountText";
+import { getCountText } from "./getCountText/getCountText";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { Input } from "../PredicatePushdownBoundary.schema";
 import type { PushdownLayout } from "../usePushdownLayout";

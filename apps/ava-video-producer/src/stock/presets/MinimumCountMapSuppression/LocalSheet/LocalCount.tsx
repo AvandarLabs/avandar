@@ -1,5 +1,5 @@
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MissingSign } from "../CellSign/MissingSign";
 import { CountLabel } from "../CountLabel";

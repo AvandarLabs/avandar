@@ -1,6 +1,6 @@
 import { GraphNodeView } from "../GraphNodeView/GraphNodeView";
-import { ArrivalLayer } from "./ArrivalLayer";
-import { EdgeLayer } from "./EdgeLayer";
+import { ArrivalLayer } from "./ArrivalLayer/ArrivalLayer";
+import { EdgeLayer } from "./EdgeLayer/EdgeLayer";
 import type { GraphCanvasProps } from "./GraphCanvas.types";
 import type { ReactNode } from "react";
 

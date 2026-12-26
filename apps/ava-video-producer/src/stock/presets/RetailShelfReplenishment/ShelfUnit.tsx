@@ -3,8 +3,8 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ShelfUnitCustody } from "./getShelfUnitsFromInputAndFrame";
-import type { ShopColors } from "./shopLook/useShopColors";
 import type { Point } from "./shopMotion/getPointOnPath";
+import type { ShopColors } from "./useShopColors";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -1,6 +1,6 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { getRequestLayout } from "../coordinationRailHelpers";
-import { PlaceKey } from "../PlaceKey/PlaceKey";
+import { PlaceKey } from "../PlaceKey";
 import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { CoordinationLook } from "../coordinationLook/useCoordinationLook";
 import type { ReactNode } from "react";

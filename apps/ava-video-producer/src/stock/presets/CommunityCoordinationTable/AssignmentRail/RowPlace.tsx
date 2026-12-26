@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PlaceKey } from "../PlaceKey/PlaceKey";
+import { PlaceKey } from "../PlaceKey";
 import type { CoordinationLook } from "../coordinationLook/useCoordinationLook";
 import type { StagePoint } from "../coordinationPlan/coordinationPlan.types";
 import type { ReactNode } from "react";

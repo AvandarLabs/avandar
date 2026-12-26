@@ -1,12 +1,12 @@
 import { useVideoConfig } from "remotion";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
-import { ContinuityHeading } from "../../ContinuityBeatView/ContinuityHeading";
+import { ContinuityHeading } from "../../ContinuityBeatView/ContinuityHeading/ContinuityHeading";
 import { hasBeatTitle } from "../../continuitySchema/beatTitleHelpers";
-import { getApertureSubject } from "../getApertureSubject";
+import { getApertureSubject } from "../getApertureSubject/getApertureSubject";
 import { getContinuityBeatTransition } from "../getContinuityBeatTransition";
 import { getTitleClearFrame } from "../getTitleClearFrame";
-import { ApertureRing } from "./ApertureRing";
-import { WipeBand } from "./WipeBand";
+import { ApertureRing } from "./ApertureRing/ApertureRing";
+import { WipeBand } from "./WipeBand/WipeBand";
 import type {
   ContinuityBeat,
   ContinuityPlan,

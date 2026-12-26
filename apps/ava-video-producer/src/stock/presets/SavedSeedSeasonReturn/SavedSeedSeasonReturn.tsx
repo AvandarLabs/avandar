@@ -1,4 +1,4 @@
-import { SeedContainers } from "./SeedContainers/SeedContainers";
+import { SeedContainers } from "./SeedContainers";
 import { SEED_CUES } from "./seedCues.constants";
 import { SeedCultivator } from "./SeedCultivator/SeedCultivator";
 import { SeedHeader } from "./SeedHeader/SeedHeader";
@@ -8,7 +8,7 @@ import { CarriedAmount } from "./SeedPlaceLabels/CarriedAmount";
 import { SeedPlaceLabels } from "./SeedPlaceLabels/SeedPlaceLabels";
 import { SeedSplitBar } from "./SeedPlaceLabels/SeedSplitBar";
 import { useSeedRows } from "./SeedPlaceLabels/useSeedRows";
-import { SeedPlot } from "./SeedPlot/SeedPlot";
+import { SeedPlot } from "./SeedPlot";
 import { useSeedScene } from "./useSeedScene/useSeedScene";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SavedSeedSeasonReturn.schema";

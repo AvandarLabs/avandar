@@ -1,4 +1,4 @@
-import { getReplacedArm } from "../../../primitives/PersonGlyph/getReplacedArm";
+import { getReplacedArm } from "../../../primitives/PersonGlyph/getReplacedArm/getReplacedArm";
 import { PERSON_SIZE, SHOULDER_Y } from "../rehearsalLayout.constants";
 import { getElbow } from "./getElbow";
 import { LockerArm } from "./LockerArm";

@@ -1,4 +1,4 @@
-import { getArmPathFromShoulder } from "../../../primitives/PersonGlyph/getArmPathFromShoulder";
+import { getArmPathFromShoulder } from "../../../primitives/PersonGlyph/getArmPathFromShoulder/getArmPathFromShoulder";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../SupportRequestResponse.schema";

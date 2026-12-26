@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { getAccessParticipantPose } from "./getAccessParticipantPose";
 import { getParticipantArmShape } from "./getParticipantArmShape";
 import { ParticipantLimb } from "./ParticipantLimb";
@@ -6,8 +6,8 @@ import { ParticipantNearArm } from "./ParticipantNearArm";
 import { ParticipantWheels } from "./ParticipantWheels";
 import type { SketchShape } from "../../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 import type { Input } from "../ChosenServiceAccess.schema";
-import type { ServiceAccessLayout } from "../getServiceAccessLayout/getServiceAccessLayout";
-import type { ServiceAccessMoment } from "../getServiceAccessMoment/getServiceAccessMoment";
+import type { ServiceAccessLayout } from "../getServiceAccessLayout";
+import type { ServiceAccessMoment } from "../getServiceAccessMoment";
 import type { AccessParticipantPose } from "./getAccessParticipantPose";
 import type { ReactNode } from "react";
 

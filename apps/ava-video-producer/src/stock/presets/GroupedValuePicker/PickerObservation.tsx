@@ -1,5 +1,5 @@
-import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PICKER_CUES } from "./pickerCues.constants";
 import { PickerObservationFlowArrow } from "./PickerObservationFlowArrow";

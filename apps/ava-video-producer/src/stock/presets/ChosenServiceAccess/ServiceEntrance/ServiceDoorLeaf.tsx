@@ -1,10 +1,10 @@
 import { Motion } from "../../../../motion";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useDoorFills } from "./useDoorFills";
-import type { ServiceEntranceLayout } from "../getServiceAccessLayout/getServiceAccessLayout";
-import type { EntranceInk } from "../useEntranceInks/useEntranceInks";
+import type { ServiceEntranceLayout } from "../getServiceAccessLayout";
+import type { EntranceInk } from "../useEntranceInks";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getGroupTransfer, getTransfers } from "../ledgerSchedule";
 import { ProseSemanticRoles } from "../ProseSemanticRoles";

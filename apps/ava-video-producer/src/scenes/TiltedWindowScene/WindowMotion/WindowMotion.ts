@@ -1,4 +1,4 @@
-import { WindowCameraMotion } from "./WindowCameraMotion";
+import { WindowCameraMotion } from "./WindowCameraMotion/WindowCameraMotion";
 import { WindowCarouselMotion } from "./WindowCarouselMotion";
 import { WindowEntranceMotion } from "./WindowEntranceMotion";
 import { WindowReadingMotion } from "./WindowReadingMotion";

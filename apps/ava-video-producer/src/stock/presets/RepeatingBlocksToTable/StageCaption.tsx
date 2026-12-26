@@ -1,6 +1,6 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import type { Room } from "./layout.types";
+import type { Room } from "./layout/layout.types";
 import type { ReactNode } from "react";
 
 type Props = {

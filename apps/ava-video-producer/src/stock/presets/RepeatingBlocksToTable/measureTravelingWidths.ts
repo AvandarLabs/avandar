@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
 import { getCellFromFieldId } from "./getCellFromFieldId";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-import type { LabelSpan } from "./layout.types";
+import type { LabelSpan } from "./layout/layout.types";
 import type { LabelMeasure } from "./makeLabelMeasure";
 import type { Input } from "./RepeatingBlocksToTable.schema";
 

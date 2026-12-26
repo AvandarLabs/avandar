@@ -1,4 +1,4 @@
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { SUBSCRIPTION_CUES } from "../subscriptionCues.constants";
 
 /** How much of the way the pulse covers. */

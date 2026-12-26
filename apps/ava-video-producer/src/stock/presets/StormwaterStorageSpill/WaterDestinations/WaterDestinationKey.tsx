@@ -1,6 +1,6 @@
 import { FIT_TEXT_SIZES } from "../../../primitives/FitText/wrapTextToLines";
 import { StockLabel } from "../../../primitives/StockLabel";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   WATER_DESTINATIONS,

@@ -3,13 +3,13 @@ import {
   BOX_PAD,
   getSidePad,
   getSignMetrics,
-} from "./observationLayout.constants";
+} from "./observationLayout/observationLayout.constants";
 import { headingMessages } from "./WideTableToObservations.controls";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { ColumnNeed } from "./getColumns";
 import type { LabelMeasure } from "./makeLabelMeasure";
 import type { MeasuredCell } from "./measuredCellHelpers";
-import type { ObservationType } from "./observationLayout.types";
+import type { ObservationType } from "./observationLayout/observationLayout.types";
 import type { Input } from "./WideTableToObservations.schema";
 
 /** What the columns of both tables take to keep every label on one line. */

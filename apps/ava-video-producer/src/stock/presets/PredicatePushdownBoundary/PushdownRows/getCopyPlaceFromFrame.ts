@@ -1,4 +1,4 @@
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { PUSHDOWN_FLIGHT } from "../pushdownCues.constants";
 import {
   PUSHDOWN_BORDER,

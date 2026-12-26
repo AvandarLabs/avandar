@@ -1,8 +1,8 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { MARK_INSET } from "./observationLayout.constants";
-import type { Room } from "./observationLayout.types";
+import { MARK_INSET } from "./observationLayout/observationLayout.constants";
+import type { Room } from "./observationLayout/observationLayout.types";
 import type { ReactNode } from "react";
 
 type Props = {

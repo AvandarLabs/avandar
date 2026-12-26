@@ -1,9 +1,9 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getShapeFromRoadEnds } from "./getShapeFromRoadEnds";
 import { getTickFromTip } from "./getTickFromTip";
-import type { NetworkRoadsProps } from "./NetworkMap.types";
+import type { NetworkRoadsProps } from "./NetworkMap/NetworkMap.types";
 import type { ReactNode } from "react";
 
 /** A line across every place where the budget ends on a road. */

@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PICKER_BAY } from "../getPickerGroupsFromInput";
 import { PICKER_CUES } from "../pickerCues.constants";

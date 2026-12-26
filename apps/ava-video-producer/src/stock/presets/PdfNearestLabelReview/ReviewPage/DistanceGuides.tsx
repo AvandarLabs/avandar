@@ -1,7 +1,7 @@
 import { Motion } from "../../../../motion";
 import { useCardLineInk } from "../../../primitives/RoomyLabel/useCardLineInk";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MEASURE_CUE } from "../reviewCues.constants";
 import { getPagePoint } from "../reviewLayout.constants";

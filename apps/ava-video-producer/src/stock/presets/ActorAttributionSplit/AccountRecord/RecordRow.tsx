@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { AccountStamp } from "../AccountStamp";
 import { ENTRY_CUES } from "../attributionCues.constants";
 import { ROW } from "../attributionLayout.constants";

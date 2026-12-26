@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { useSignColors } from "../useSignColors";
 import { HeldBackSign } from "./HeldBackSign";
 import { MissingSign } from "./MissingSign";

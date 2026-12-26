@@ -1,6 +1,6 @@
 import { useCopyFill } from "../../primitives/RoomyLabel/useCardInk";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
-import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FIGURES_WIDTH } from "./getLineRole";
 import { SPINE_CHIPS } from "./spineLayout.constants";

@@ -1,7 +1,7 @@
 import { makeSceneTransitionSpecFromProps } from "../../motion-components/makeSceneTransitionSpecFromProps";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import { getContinuityTokenAnchor } from "../ContinuityToken/getContinuityTokenAnchor";
-import { getApertureSubject } from "./getApertureSubject";
+import { getApertureSubject } from "./getApertureSubject/getApertureSubject";
 import type { ResolvedVideoSemantic } from "../../videoTheme/videoTheme.types";
 import type {
   ContinuityAnchor,

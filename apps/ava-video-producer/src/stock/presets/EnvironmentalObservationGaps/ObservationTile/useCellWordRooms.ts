@@ -1,5 +1,5 @@
 import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
-import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms";
+import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms/getLabelStackRooms";
 import type { ObservationLayoutCell } from "../makeObservationLayoutFromInput";
 
 const INSET = 10;

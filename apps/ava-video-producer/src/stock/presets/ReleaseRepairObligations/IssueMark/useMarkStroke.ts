@@ -1,4 +1,4 @@
-import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
 
 /** The heaviest line that leaves a number in a mark or beside it free. */
 const HEAVIEST = 2;

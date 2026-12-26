@@ -2,7 +2,7 @@ import { propEq } from "@avandar/utils";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getCarrierPose } from "./getCarrierPose/getCarrierPose";
+import { getCarrierPose } from "./getCarrierPose";
 import { getTableCues, READING_CUES } from "./getTableCues";
 import {
   getCarrierSide,
@@ -10,11 +10,7 @@ import {
   getShelfPlace,
   getTableX,
 } from "./readingPlaces.constants";
-import type {
-  CarrierPose,
-  GetProgress,
-  Pose,
-} from "./getCarrierPose/getCarrierPose";
+import type { CarrierPose, GetProgress, Pose } from "./getCarrierPose";
 import type { Input } from "./SharedReadingCircles.schema";
 
 /** One reader, and the chair that waits for them. */

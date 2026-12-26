@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
-import { getStepCue } from "../../primitives/CueFadeIn/getStepCue";
+import { getStepCue } from "../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EVIDENCE_CUES } from "./evidenceCues.constants";
 import { COLUMN, getRowTop } from "./evidenceLayout.constants";
