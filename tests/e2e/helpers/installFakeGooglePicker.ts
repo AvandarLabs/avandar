@@ -34,20 +34,7 @@ type FakePickerResponse = {
   docs: Array<{ id: string; name: string }>;
 };
 
-/**
- * Returns a stub whose named methods each return the stub, like the fluent
- * API.
- */
-function _makeFluentStub(methodNames: readonly string[]) {
-  const stub: Record<string, (...params: unknown[]) => unknown> = {};
-  methodNames.forEach((methodName) => {
-    stub[methodName] = () => {
-      return stub;
-    };
-  });
-  return stub;
-}
-
+// oxlint-disable-next-line avandar/function-length -- serialized browser init
 function _installFakeGooglePickerInWindow(options: {
   pickedSheet: { id: string; name: string };
   docsViewSetters: readonly string[];
@@ -58,6 +45,17 @@ function _installFakeGooglePickerInWindow(options: {
     Action: { PICKED: string; CANCEL: string; ERROR: string };
   };
 }): void {
+  // Playwright serializes this init script without its module scope.
+  const makeFluentStub = (methodNames: readonly string[]) => {
+    const stub: Record<string, (...params: unknown[]) => unknown> = {};
+    methodNames.forEach((methodName) => {
+      stub[methodName] = () => {
+        return stub;
+      };
+    });
+    return stub;
+  };
+
   let onPicked: ((response: FakePickerResponse) => void) | undefined;
   const triggerPick = (visible: boolean) => {
     if (visible && onPicked) {
@@ -70,7 +68,7 @@ function _installFakeGooglePickerInWindow(options: {
     }
   };
   const makeBuilder = () => {
-    const builder = _makeFluentStub(options.pickerBuilderSetters);
+    const builder = makeFluentStub(options.pickerBuilderSetters);
     builder.setCallback = (callback: unknown) => {
       onPicked = callback as (response: FakePickerResponse) => void;
       return builder;
@@ -88,7 +86,7 @@ function _installFakeGooglePickerInWindow(options: {
         return makeBuilder();
       },
       DocsView: function DocsViewStub() {
-        return _makeFluentStub(options.docsViewSetters);
+        return makeFluentStub(options.docsViewSetters);
       },
       ...options.pickerConstants,
     },

@@ -103,12 +103,10 @@ without a single cell, so there is no excuse for fetching a workbook to find out
 what is in it. A one-tab workbook has nothing to ask about and must not grow a
 click.
 
-**Prefer CSV to xlsx for a remote spreadsheet.** DuckDB's CSV reader types each
-column from the data, and widens a column to text when its sniff sample sees a
-value that does not fit. `read_xlsx` has to be told to read everything as text,
-because its inference aborts the whole import on the first cell that does not
-match. A tab downloaded as CSV therefore arrives with real types; the same tab
-inside an exported workbook arrives as text.
+**Prefer CSV to xlsx for a remote spreadsheet.** A tab downloaded as CSV
+reads only that tab. Use the same tab CSV reader for
+import, refresh and acquisition. Manual XLSX import scans the complete
+selected table before producing its typed preview and normalized CSV.
 
 **One download path per source, shared by import, refresh and acquisition.**
 A dataset's rows are read at import, again when the user refreshes it, and
@@ -144,7 +142,7 @@ drives real workbook bytes through a real sniff for this reason, and the
 2. Add the `DataSourceMetadata` and `ParseOptions` members for the source in
    [`DatasetImportForm.types.ts`](DatasetImportForm/DatasetImportForm.types.ts)
    and [`useSaveDataset`](DatasetImportForm/useSaveDataset/useSaveDataset.ts).
-3. Register the tab in [`DataImportTabs.tsx`](DataImportTabs.tsx).
+3. Register the tab in [`DataImportTabs.tsx`](DataImportTabs/DataImportTabs.tsx).
 4. Write the unit test against real bytes, and an e2e spec. Tag the spec
    `@third-party` only if it reaches a real external service, and read
    [`docs/rules/e2e-testing.md`](../../../../docs/rules/e2e-testing.md) first.

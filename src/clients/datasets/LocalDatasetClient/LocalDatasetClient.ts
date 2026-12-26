@@ -1,4 +1,5 @@
 import { createLocalDatasetMutations } from "@/clients/datasets/LocalDatasetClient/localDatasetMutations";
+import { LocalDatasetSourceCache } from "@/clients/datasets/LocalDatasetClient/LocalDatasetSourceCache";
 import { createDexieCrudClient } from "@/clients/dexie/createDexieCrudClient/createDexieCrudClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { LocalDatasetParsers } from "@/models/LocalDataset/LocalDatasetParsers";
@@ -8,10 +9,15 @@ import type {
   LocalDatasetMutationRecord,
 } from "@/clients/datasets/LocalDatasetClient/localDatasetMutations.types";
 
-export {
-  dropLocalDatasetData,
-  evictSourceCache,
-} from "@/clients/datasets/LocalDatasetClient/localDatasetSourceCache";
+/**
+ * Discards a dataset's locally-materialized data so the next read
+ * re-materializes it.
+ */
+export const dropLocalDatasetData =
+  LocalDatasetSourceCache.dropLocalDatasetData;
+
+/** Drops unpinned source-bytes entries until the cache is under budget. */
+export const evictSourceCache = LocalDatasetSourceCache.evictSourceCache;
 
 /** Manages datasets persisted in browser storage and loaded into DuckDB. */
 export const LocalDatasetClient = createUsableServiceClient(

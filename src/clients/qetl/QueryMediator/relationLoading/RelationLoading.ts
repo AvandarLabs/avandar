@@ -1,4 +1,4 @@
-import { makeIdLookupRecord, promiseMap } from "@avandar/utils";
+import { makeObjectFromEntries, promiseMap } from "@avandar/utils";
 import { unionColumnSets } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
@@ -131,7 +131,11 @@ async function _fetchRelationSource(
   );
   const acquired = await wrapper.acquire(
     { ref, columns: acquireSet },
-    { workspaceId: dataset.workspaceId, logger: _relationLogger },
+    {
+      workspaceId: dataset.workspaceId,
+      logger: _relationLogger,
+      holdsDatasetLease: true,
+    },
   );
   return {
     columns: acquireSet,
@@ -217,14 +221,17 @@ async function _loadRelationBytes(
       tableName: relation.datasetId,
       blob: relation.parquetBlob,
       datasetDuckDbLease: options.datasetDuckDbLease,
-      columnReplacements: makeIdLookupRecord(
-        replacements.filter((replacement) => {
-          return _isReplacementInLoadedRelation({
-            loadedColumns: relation.columns,
-            replacement,
-          });
-        }),
-        { key: "originalName" },
+      columnReplacements: makeObjectFromEntries(
+        replacements
+          .filter((replacement) => {
+            return _isReplacementInLoadedRelation({
+              loadedColumns: relation.columns,
+              replacement,
+            });
+          })
+          .map((replacement) => {
+            return [replacement.originalName, replacement];
+          }),
       ),
     });
     QueryableRelationColumns.remember({

@@ -4,6 +4,7 @@ import { uuid } from "$/lib/uuid";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { makeCsvFromPdfTable } from "@/clients/datasets/makeCsvFromPdfTable/makeCsvFromPdfTable";
 import { extractPdfRegions } from "@/clients/datasets/pdfSniff";
+import { XlsxRowsToSkip } from "@/utils/xlsx/XlsxRowsToSkip";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type {
@@ -29,28 +30,12 @@ type LoadContext = {
   workspaceId: Dataset.T["workspaceId"];
   userId: User.Id;
   onPreviewRows: (rows: UnknownRow[]) => void;
+  signal?: AbortSignal;
 };
 
 type PdfSniffResult = Awaited<
   ReturnType<typeof LocalDatasetClient.startPdfImport>
 >;
-
-/**
- * Convert XLSX sniff column names to VARCHAR schemas for the sniff phase.
- * Background parquet transcoding reconciles to real types afterward.
- */
-function _xlsxColumnNamesToSchema(columnNames: string[]): DuckDbColumnSchema[] {
-  return columnNames.map((name) => {
-    return {
-      column_name: name,
-      column_type: "VARCHAR",
-      null: "YES",
-      key: null,
-      default: null,
-      extra: null,
-    };
-  });
-}
 
 async function _loadCsvManualFile({
   options,
@@ -97,8 +82,9 @@ async function _loadXlsxManualFile({
     userId: context.userId,
     file,
     parseOptions: { sheet: sheetName, hasHeader, rowsToSkip: numRowsToSkip },
+    signal: context.signal,
   });
-  context.onPreviewRows(sniff.previewRows as UnknownRow[]);
+  context.onPreviewRows(sniff.previewRows);
   return {
     datasetId,
     numRows: sniff.previewRows.length,
@@ -106,10 +92,18 @@ async function _loadXlsxManualFile({
     type: "xlsx",
     tableName: datasetId,
     xlsxName: datasetId,
-    columns: _xlsxColumnNamesToSchema(sniff.columns),
+    columns: sniff.columns,
     sheet: sniff.defaultSheet,
     parquetData: EMPTY_PARQUET_PLACEHOLDER,
     availableSheetNames: sniff.sheets,
+    appliedOptions: {
+      sheetName: sniff.defaultSheet,
+      hasHeader: hasHeader ?? true,
+      numRowsToSkip:
+        XlsxRowsToSkip.makeNormalizedXlsxRowsToSkipFromParseInput(
+          numRowsToSkip,
+        ),
+    },
   };
 }
 

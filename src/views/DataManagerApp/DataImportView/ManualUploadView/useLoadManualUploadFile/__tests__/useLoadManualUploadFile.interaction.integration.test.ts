@@ -5,9 +5,11 @@ import { useLoadManualUploadFile } from "../useLoadManualUploadFile";
 import {
   columnSchema,
   drawnRegion,
+  dropLocalDatasetMock,
   emptyDocumentMetadata,
   extractPdfRegionsMock,
   startPdfImportMock,
+  startXlsxImportMock,
   transcodePdfExtractionMock,
   wrapper,
 } from "../useLoadManualUploadFileTestHelpers";
@@ -116,6 +118,146 @@ describe("useLoadManualUploadFile", () => {
     expect(extractPdfRegionsMock).toHaveBeenCalledWith(
       expect.objectContaining({ outputMode: "natural" }),
     );
+  });
+  it("ignores a late sheet result after another sheet is selected", async () => {
+    const north = Promise.withResolvers<unknown>();
+    const south = Promise.withResolvers<unknown>();
+    startXlsxImportMock
+      .mockImplementationOnce(() => {
+        return north.promise;
+      })
+      .mockImplementationOnce(() => {
+        return south.promise;
+      });
+    const { result } = renderHook(
+      () => {
+        return useLoadManualUploadFile();
+      },
+      { wrapper },
+    );
+    const file = new File(["workbook"], "cities.xlsx");
+    const oldId = "old-xlsx" as Dataset.Id;
+    const newId = "new-xlsx" as Dataset.Id;
+    let first: Promise<unknown>;
+    let second: Promise<unknown>;
+    await act(async () => {
+      first = result.current.loadFile.async({
+        type: "xlsx_file",
+        file,
+        datasetId: oldId,
+        sheetName: "North",
+      });
+    });
+    await act(async () => {
+      second = result.current.loadFile.async({
+        type: "xlsx_file",
+        file,
+        datasetId: newId,
+        sheetName: "South",
+      });
+    });
+    await act(async () => {
+      south.resolve({
+        sheets: ["North", "South"],
+        defaultSheet: "South",
+        columns: [
+          columnSchema("city", "VARCHAR"),
+          columnSchema("cases", "BIGINT"),
+        ],
+        previewRows: [
+          { city: "Southbank", cases: 202 },
+          { city: "Southfield", cases: 203 },
+        ],
+      });
+      await second!;
+    });
+    await act(async () => {
+      north.resolve({
+        sheets: ["North", "South"],
+        defaultSheet: "North",
+        columns: [columnSchema("city", "VARCHAR")],
+        previewRows: [{ city: "Northport" }],
+      });
+      await first!.catch(() => {});
+    });
+    expect(result.current.previewRows).toEqual([
+      { city: "Southbank", cases: 202 },
+      { city: "Southfield", cases: 203 },
+    ]);
+    expect(result.current.dataSourceMetadata?.datasetLoadResult.datasetId).toBe(
+      newId,
+    );
+  });
+
+  it("loads a replacement even if discarding the previous workbook fails", async () => {
+    startXlsxImportMock.mockResolvedValue({
+      sheets: ["North"],
+      defaultSheet: "North",
+      columns: [columnSchema("cases", "BIGINT")],
+      previewRows: [{ cases: 1 }],
+    });
+    const { result } = renderHook(
+      () => {
+        return useLoadManualUploadFile();
+      },
+      { wrapper },
+    );
+    const file = new File(["workbook"], "cases.xlsx");
+    await act(async () => {
+      await result.current.loadFile.async({
+        type: "xlsx_file",
+        file,
+        datasetId: "previous" as Dataset.Id,
+      });
+    });
+    dropLocalDatasetMock.mockRejectedValueOnce(new Error("cleanup failed"));
+    const datasetId = "replacement" as Dataset.Id;
+    await act(async () => {
+      await result.current.loadFile.async({
+        type: "xlsx_file",
+        file,
+        datasetId,
+      });
+    });
+    expect(result.current.dataSourceMetadata?.datasetLoadResult.datasetId).toBe(
+      datasetId,
+    );
+    expect(result.current.previewRows).toEqual([{ cases: 1 }]);
+  });
+
+  it("does not restore a cleared workbook when a sniff finishes", async () => {
+    const pending = Promise.withResolvers<unknown>();
+    startXlsxImportMock.mockImplementationOnce(() => {
+      return pending.promise;
+    });
+    const { result } = renderHook(
+      () => {
+        return useLoadManualUploadFile();
+      },
+      { wrapper },
+    );
+    let load: Promise<unknown>;
+    await act(async () => {
+      load = result.current.loadFile.async({
+        type: "xlsx_file",
+        file: new File(["workbook"], "cities.xlsx"),
+        datasetId: "clear-xlsx" as Dataset.Id,
+      });
+    });
+    await act(async () => {
+      return result.current.clearLoadedFile();
+    });
+    await act(async () => {
+      pending.resolve({
+        sheets: ["North"],
+        defaultSheet: "North",
+        columns: [columnSchema("city", "VARCHAR")],
+        previewRows: [{ city: "Northport" }],
+      });
+      await load!.catch(() => {});
+    });
+    expect(result.current.previewRows).toBeUndefined();
+    expect(result.current.dataSourceMetadata).toBeUndefined();
   });
 });
 

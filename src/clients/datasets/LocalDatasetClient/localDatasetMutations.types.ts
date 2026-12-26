@@ -31,8 +31,8 @@ export type LocalImportParams<ParseOptions> = {
 export type LocalXlsxSniffResult = {
   sheets: string[];
   defaultSheet: string;
-  columns: string[];
-  previewRows: Array<Record<string, unknown>>;
+  columns: DuckDbColumnSchema[];
+  previewRows: UnknownRow[];
 };
 
 /** Callback that inserts a LocalDataset row via the Dexie CRUD client. */
@@ -60,7 +60,10 @@ export type LocalDatasetMutationRecord = {
   }>;
   startXlsxImport: (
     params: Readonly<
-      LocalImportParams<Omit<LocalDatasetXlsxParseOptions, "type">>
+      LocalImportParams<Omit<LocalDatasetXlsxParseOptions, "type">> & {
+        signal?: AbortSignal;
+        requireReady?: boolean;
+      }
     >,
   ) => Promise<LocalXlsxSniffResult>;
   startPdfImport: (
@@ -90,7 +93,7 @@ export type LocalDatasetMutationRecord = {
     params: Readonly<{ datasetId: Dataset.Id }>,
   ) => Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult | undefined>;
   dropLocalDataset: (
-    params: Readonly<{ datasetId: Dataset.Id }>,
+    params: Readonly<{ datasetId: Dataset.Id; expectedOwner?: string }>,
   ) => Promise<void>;
   fetchCloudDatasetToLocalStorage: (
     params: Readonly<{

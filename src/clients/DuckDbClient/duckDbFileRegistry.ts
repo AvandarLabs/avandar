@@ -36,7 +36,7 @@ export async function registerCsvFile(
   }
 }
 
-/** Rejects workbook files that DuckDB's `read_xlsx` cannot open. */
+/** Rejects files outside the supported XLSX workbook format. */
 export function assertXlsxFileReadable(file: File): void {
   const lower = file.name.toLowerCase();
   if (lower.endsWith(".xlsx")) {
@@ -45,58 +45,11 @@ export function assertXlsxFileReadable(file: File): void {
 
   if (lower.endsWith(".xls")) {
     throw new Error(
-      "DuckDb read_xlsx supports .xlsx only; legacy .xls is not supported.",
+      "Excel imports support .xlsx only; legacy .xls is not supported.",
     );
   }
 
   throw new Error(`Expected an .xlsx workbook file; got "${file.name}".`);
-}
-
-/**
- * Registers an `.xlsx` workbook in DuckDB's internal file system.
- *
- * @param options.db The DuckDB instance to register the workbook with.
- * @param options.tableName The name of the table to register the dataset
- * under. This must be a valid DuckDb table name.
- * @param options.file The file to register. This takes precedence over
- * passing `fileBytes`.
- * @param options.fileBytes The raw workbook bytes to register. If a `file`
- * is provided, this option will be ignored.
- */
-export async function registerXlsxFile(options: {
-  db: duckdb.AsyncDuckDB;
-  tableName: string;
-  file?: File;
-  fileBytes?: Uint8Array<ArrayBuffer>;
-}): Promise<void> {
-  const { db, tableName, file, fileBytes } = options;
-  // BROWSER_FILEREADER lets DuckDB do random-access reads against a Blob /
-  // File via `slice(...).arrayBuffer()`, avoiding a redundant full-buffer
-  // copy into DuckDB's WASM heap during ingest. XLSX still gets fully
-  // materialized by the caller via `CREATE TABLE AS read_xlsx(...)`, but peak
-  // memory during the ingest step itself is meaningfully lower.
-  if (file) {
-    await db.registerFileHandle(
-      tableName,
-      file,
-      duckdb.DuckDBDataProtocol.BROWSER_FILEREADER,
-      true,
-    );
-    return;
-  }
-  if (fileBytes) {
-    const blob = new Blob([fileBytes], {
-      type: MIMEType.APPLICATION_OPENXML_EXCEL,
-    });
-    await db.registerFileHandle(
-      tableName,
-      blob,
-      duckdb.DuckDBDataProtocol.BROWSER_FILEREADER,
-      true,
-    );
-    return;
-  }
-  throw new Error("registerXlsxFile: expected file or fileBytes");
 }
 
 /**

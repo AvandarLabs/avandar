@@ -1,7 +1,8 @@
-import { isDefined } from "@avandar/utils";
+import { isDefined, makeMap } from "@avandar/utils";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
 import type { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type { ColumnReplacement } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
 const NO_CONVERSIONS: ReadonlyMap<string, ColumnConversion.T> = new Map();
@@ -113,18 +114,33 @@ function _toConversion({
  * @param conversions Each converted column's conversion, by dataset column id.
  * @returns One replacement for each column that needs one.
  */
-export function getColumnReplacementsFromColumns(
-  columns: readonly DatasetColumn.T[],
-  conversions: ReadonlyMap<string, ColumnConversion.T> = NO_CONVERSIONS,
-): ColumnReplacement[] {
-  return columns
+export function getColumnReplacementsFromColumns({
+  columns,
+  conversions = NO_CONVERSIONS,
+  physicalColumns,
+}: {
+  columns: readonly DatasetColumn.T[];
+  conversions?: ReadonlyMap<string, ColumnConversion.T>;
+  physicalColumns?: ReadonlyArray<
+    Pick<DuckDbColumnSchema, "column_name" | "column_type">
+  >;
+}): ColumnReplacement[] {
+  const physical = makeMap(physicalColumns ?? [], {
+    key: "column_name",
+    valueKey: "column_type",
+  });
+  const actualColumns = columns.map((column) => {
+    const detectedDataType = physical.get(column.originalName);
+    return detectedDataType ? { ...column, detectedDataType } : column;
+  });
+  return actualColumns
     .map((column) => {
       if (column.dictionaryBindingId !== undefined) {
         return undefined;
       }
       const conversion = conversions.get(column.id);
       return conversion
-        ? _toConversion({ column, conversion, columns })
+        ? _toConversion({ column, conversion, columns: actualColumns })
         : _toRenameOrCast(column);
     })
     .filter(isDefined);

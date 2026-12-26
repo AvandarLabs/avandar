@@ -2,13 +2,14 @@ import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DexieCrudModelSpec } from "@/clients/dexie/DexieCrudClient/DexieCrudClient.types";
+import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
 
 /**
  * The parsing lifecycle of a locally-stored dataset.
  *
  * - `ready`: the parquet is fully transcoded and the row can be queried.
- * - `parsing`: the background parquet transcoding (the DuckDB `read_csv` /
- *   `read_xlsx` → parquet COPY) is in progress on this device. The row may
+ * - `parsing`: the background CSV-to-Parquet transcode (including normalized
+ *   workbook CSV) is in progress on this device. The row may
  *   have cached source bytes that allow resume after a refresh.
  * - `failed`: the background parquet transcoding errored out;
  *   `parseFailedReason` carries the message. UI should show a re-upload
@@ -89,6 +90,14 @@ type LocalDatasetDBRead = {
    * "parsing"` or `"failed"`).
    */
   parquetData: Blob | undefined;
+
+  /** Physical workbook columns, independent of saved column choices. */
+  xlsxPhysicalColumns?: Array<
+    Pick<DuckDbColumnSchema, "column_name" | "column_type">
+  >;
+
+  /** Unique source or resume owner across browser tabs. */
+  importOwner?: string;
 
   /** Current parsing lifecycle stage. See `LocalDatasetParseStatus`. */
   parseStatus: LocalDatasetParseStatus;

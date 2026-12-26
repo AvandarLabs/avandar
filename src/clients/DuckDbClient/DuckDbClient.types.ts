@@ -107,7 +107,7 @@ export type DuckDbLoadParquetResult = {
 };
 
 /**
- * Result of loading an Excel `.xlsx` workbook via DuckDB `read_xlsx`.
+ * Result of loading a normalized Excel workbook into DuckDB.
  * DuckDB does not support legacy `.xls` (BIFF) workbooks.
  */
 export type DuckDbLoadXlsxResult = {
@@ -123,16 +123,13 @@ export type DuckDbLoadXlsxResult = {
   /** Inferred column schema */
   columns: DuckDbColumnSchema[];
   /**
-   * Worksheet name passed to `read_xlsx`, or `undefined` when the first
+   * Worksheet name requested, or `undefined` when the first
    * sheet was loaded.
    */
   sheet: string | undefined;
   /**
-   * The transcoded parquet bytes for the loaded sheet. Streamed directly out
-   * of `read_xlsx` without ever materializing the workbook as a DuckDB
-   * TABLE, so the peak memory cost is bounded by the output parquet size
-   * (not the workbook size). Callers persist this Blob (e.g. into
-   * IndexedDB) instead of re-running the conversion later.
+   * The transcoded Parquet bytes for the loaded sheet. Callers persist
+   * this Blob so a read never needs to prepare the workbook again.
    */
   parquetData: Blob;
 };

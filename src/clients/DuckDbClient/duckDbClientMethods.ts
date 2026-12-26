@@ -15,7 +15,7 @@ import {
   dropDuckDbTableViewAndFile,
   getDuckDbRelationNames,
 } from "@/clients/DuckDbClient/duckDbTableIntrospection";
-import { loadXlsxIntoDuckDb } from "@/clients/DuckDbClient/duckDbXlsxLoad";
+import { DuckDbXlsxLoad } from "@/clients/DuckDbClient/DuckDbXlsxLoad";
 import { mergeParquetBlobs as mergeParquetBlobsWithClient } from "@/clients/DuckDbClient/mergeParquetBlobs/mergeParquetBlobs";
 import { previewParquetBlob as previewParquetBlobWithClient } from "@/clients/DuckDbClient/previewParquetBlob/previewParquetBlob";
 import { projectParquetBlob as projectParquetBlobWithClient } from "@/clients/DuckDbClient/projectParquetBlob/projectParquetBlob";
@@ -40,7 +40,10 @@ import type {
   RawQueryOptions,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad";
-import type { DuckDbLoadXlsxOptions } from "@/clients/DuckDbClient/duckDbXlsxLoad";
+import type {
+  DuckDbLoadPreparedXlsxOptions,
+  DuckDbLoadXlsxOptions,
+} from "@/clients/DuckDbClient/DuckDbXlsxLoad";
 
 export type {
   DuckDbClientInstance,
@@ -210,7 +213,14 @@ export function createDuckDbLoadMethods(
     }),
     loadXlsx: _createLeasedLoader<DuckDbLoadXlsxOptions, DuckDbLoadXlsxResult>({
       getOperations,
-      runLoad: loadXlsxIntoDuckDb,
+      runLoad: DuckDbXlsxLoad.loadXlsxIntoDuckDb,
+    }),
+    loadPreparedXlsx: _createLeasedLoader<
+      DuckDbLoadPreparedXlsxOptions,
+      DuckDbLoadXlsxResult
+    >({
+      getOperations,
+      runLoad: DuckDbXlsxLoad.loadPreparedXlsxIntoDuckDb,
     }),
     loadParquet: _createLeasedLoader({
       getOperations,

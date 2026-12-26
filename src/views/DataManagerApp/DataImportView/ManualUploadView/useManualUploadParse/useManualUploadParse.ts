@@ -8,7 +8,10 @@ import { notifyError } from "@/utils/notifications/notify";
 import { useLoadManualUploadFile } from "@/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
-import type { ManualUploadDataSourceMetadata } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.types";
+import type {
+  DatasetSaveOutcome,
+  ManualUploadDataSourceMetadata,
+} from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.types";
 import type { FileParseOptions } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset";
 import type { ParseManualFileOptions } from "@/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile";
 
@@ -47,6 +50,10 @@ export type ManualUploadParse = {
   onFileSubmit: (file: File | undefined) => void;
   onRequestDataReparse: (parseOptions: FileParseOptions) => Promise<void>;
   clearParsedFile: () => void;
+  protectSave: (
+    datasetId: Dataset.Id,
+  ) => ((outcome: DatasetSaveOutcome) => void) | undefined;
+  markSaved: (datasetId: Dataset.Id) => void;
 };
 
 function _fileMimeTypeToSourceType(
@@ -89,14 +96,18 @@ async function _requestFileParse(
   const parseOptionsToUse = params.parseOptions ?? {
     type: _fileMimeTypeToSourceType(file),
   };
-  if (datasetIdToDrop) {
+  if (datasetIdToDrop && parseOptionsToUse.type !== "xlsx_file") {
     await LocalDatasetClient.dropLocalDataset({ datasetId: datasetIdToDrop });
   }
-  await loadFile.async({
-    ...parseOptionsToUse,
-    file,
-    datasetId: newDatasetId,
-  });
+  try {
+    await loadFile.async({
+      ...parseOptionsToUse,
+      file,
+      datasetId: newDatasetId,
+    });
+  } catch {
+    // The import mutation reports the error or ignores a cancelled request.
+  }
 }
 
 async function _reparseManualUpload(

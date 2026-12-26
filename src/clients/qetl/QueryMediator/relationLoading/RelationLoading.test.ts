@@ -89,6 +89,11 @@ describe("RelationLoading.loadRelationBytes", () => {
         replacementsByDatasetId: {
           [DATASET_ID]: [
             { originalName: "zip_code", alias: "zip" },
+            {
+              originalName: "__proto__",
+              alias: "saved_proto",
+              dataType: "VARCHAR",
+            },
             { originalName: "not_loaded", dataType: "VARCHAR" },
           ],
         },
@@ -101,7 +106,7 @@ describe("RelationLoading.loadRelationBytes", () => {
         {
           datasetId: DATASET_ID,
           parquetBlob: new Blob(["parquet"]),
-          columns: ["zip_code"],
+          columns: ["zip_code", "__proto__"],
           staleAt: undefined,
         },
       ],
@@ -112,9 +117,20 @@ describe("RelationLoading.loadRelationBytes", () => {
       expect.objectContaining({
         columnReplacements: {
           zip_code: { originalName: "zip_code", alias: "zip" },
+          ["__proto__"]: {
+            originalName: "__proto__",
+            alias: "saved_proto",
+            dataType: "VARCHAR",
+          },
         },
       }),
     );
+    expect(
+      Object.hasOwn(
+        loadParquetMock.mock.calls[0]![0].columnReplacements,
+        "__proto__",
+      ),
+    ).toBe(true);
     expect(
       QueryableRelationColumns.isProjectionCurrent({
         datasetId: DATASET_ID,

@@ -381,3 +381,16 @@ describe("geocode/search through the browser adapter", () => {
     expect(fakeDbClient.functions.invoke).not.toHaveBeenCalled();
   });
 });
+
+describe("createBrowserServerApiClient rpc failures", () => {
+  it("keeps the PostgREST error as the cause", async () => {
+    const error = { code: "42501", message: "permission denied" };
+    fakeDbClient.rpc.mockResolvedValueOnce({ data: null, error });
+    const client = createBrowserServerApiClient();
+
+    await expect(client.rpc("rpc_fake")).rejects.toMatchObject({
+      message: "serverApi.rpc('rpc_fake') failed: permission denied",
+      cause: error,
+    });
+  });
+});

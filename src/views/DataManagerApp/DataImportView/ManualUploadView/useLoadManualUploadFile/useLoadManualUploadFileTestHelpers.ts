@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 const {
   startCsvImportMock,
   startXlsxImportMock,
+  dropLocalDatasetMock,
   startPdfImportMock,
   transcodePdfExtractionMock,
   extractPdfRegionsMock,
@@ -22,6 +23,7 @@ const {
   return {
     startCsvImportMock: vi.fn(),
     startXlsxImportMock: vi.fn(),
+    dropLocalDatasetMock: vi.fn().mockResolvedValue(undefined),
     startPdfImportMock: vi.fn(),
     transcodePdfExtractionMock: vi.fn(),
     extractPdfRegionsMock: vi.fn(),
@@ -35,6 +37,7 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
     LocalDatasetClient: {
       startCsvImport: startCsvImportMock,
       startXlsxImport: startXlsxImportMock,
+      dropLocalDataset: dropLocalDatasetMock,
       startPdfImport: startPdfImportMock,
       transcodePdfExtraction: transcodePdfExtractionMock,
     },
@@ -154,6 +157,7 @@ export function wrapper({
 
 export {
   extractPdfRegionsMock,
+  dropLocalDatasetMock,
   notifySuccessMock,
   startCsvImportMock,
   startPdfImportMock,

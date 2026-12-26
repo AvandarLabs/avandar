@@ -10,7 +10,7 @@ import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelati
 import { getVirtualRelationDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
+import { LoadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/LoadColumnReplacements";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type {
@@ -122,7 +122,7 @@ async function _readQueryCatalog(
     return { columnReplacements: undefined, definitionByDatasetId: {} };
   }
   const [columnReplacements, definitionByDatasetId] = await Promise.all([
-    loadColumnReplacements(options.queryDependencies),
+    LoadColumnReplacements.loadColumnReplacements(options.queryDependencies),
     getVirtualRelationDefinitions(options.queryDependencies),
   ]);
   return { columnReplacements, definitionByDatasetId };

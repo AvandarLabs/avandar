@@ -1,3 +1,5 @@
+// Register the mocks before importing the form and its harness.
+import "./DatasetImportForm.mocks";
 import { notifications } from "@mantine/notifications";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
@@ -9,55 +11,9 @@ import {
   makeXlsxDataSourceMetadataFromSheetNames,
   renderDatasetImportForm,
   renderWithQueryClient,
+  saveDatasetMock,
 } from "./DatasetImportForm.fixtures";
 import type { CsvDataSourceMetadata } from "../DatasetImportForm.types";
-
-const { saveDatasetMock } = vi.hoisted(() => {
-  return {
-    saveDatasetMock: vi.fn(),
-  };
-});
-
-vi.mock("../useSaveDataset/useSaveDataset", async () => {
-  const { useMutation } = await import("@avandar/query-hooks");
-  return {
-    ParseCsvOptions: {},
-    ParseXlsxOptions: {},
-    ParseGoogleSheetsOptions: {},
-    useSaveDataset: () => {
-      return useMutation({
-        mutationFn: (values: unknown) => {
-          return Promise.resolve(saveDatasetMock(values));
-        },
-        onError: () => {
-          // Suppress default query-hooks error toast; tests assert the inline
-          // save alert and mutation lifecycle directly.
-        },
-      });
-    },
-  };
-});
-
-vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return {
-    DatasetClient: {
-      QueryKeys: {
-        getAll: (): string[] => {
-          return ["datasets"];
-        },
-      },
-    },
-  };
-});
-
-vi.mock("@/lib/ui/viz/DataGrid", async () => {
-  const { createElement } = await import("react");
-  return {
-    DataGrid: function DataGridMock() {
-      return createElement("div", { "data-testid": "data-grid-mock" });
-    },
-  };
-});
 
 describe("DatasetImportForm", () => {
   beforeEach(() => {
@@ -175,6 +131,85 @@ describe("DatasetImportForm", () => {
         parseOptions: expect.objectContaining({ hasHeader: false }),
       }),
     );
+  });
+
+  it("blocks a direct XLSX submit while a reparse is pending", async () => {
+    const { container } = renderDatasetImportForm({
+      metadata: makeXlsxDataSourceMetadataFromSheetNames(["Sheet1"]),
+      isProcessing: true,
+    });
+    expect(screen.getByRole("button", { name: "Save Dataset" })).toBeDisabled();
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form")!);
+    });
+    expect(saveDatasetMock).not.toHaveBeenCalled();
+  });
+
+  it("blocks a stale XLSX submit while a reparse is pending", async () => {
+    saveDatasetMock.mockRejectedValueOnce(new Error("network timeout"));
+    const { container } = renderWithQueryClient(
+      <ControlledMetadataHarness
+        initialMetadata={makeXlsxDataSourceMetadataFromSheetNames(["Sheet1"])}
+        onRequestDataReparse={vi.fn()}
+      />,
+    );
+    const form = container.querySelector("form")!;
+    const saveButton = screen.getByRole("button", { name: "Save Dataset" });
+    fireEvent.click(saveButton);
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "network timeout",
+    );
+    fireEvent.click(screen.getByLabelText("The sheet has a header row"));
+    expect(saveButton).toBeDisabled();
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    expect(saveDatasetMock).toHaveBeenCalledOnce();
+  });
+
+  it("keeps save feedback until a reparse is requested", async () => {
+    saveDatasetMock.mockRejectedValueOnce(new Error("network timeout"));
+    const onRequestDataReparse = vi.fn();
+    const { container } = renderWithQueryClient(
+      <ControlledMetadataHarness
+        initialMetadata={makeXlsxDataSourceMetadataFromSheetNames(["Sheet1"])}
+        onRequestDataReparse={onRequestDataReparse}
+      />,
+    );
+    const form = container.querySelector("form")!;
+    const saveButton = screen.getByRole("button", { name: "Save Dataset" });
+    fireEvent.click(saveButton);
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "network timeout",
+    );
+    fireEvent.click(screen.getByLabelText("The sheet has a header row"));
+    expect(within(form).getByRole("alert")).toHaveTextContent(
+      "network timeout",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Process data again" }));
+    await waitFor(() => {
+      expect(within(form).queryByRole("alert")).not.toBeInTheDocument();
+    });
+    expect(onRequestDataReparse).toHaveBeenCalledOnce();
+  });
+
+  it("blocks a second XLSX form submit during a pending save", async () => {
+    const saveDeferred = makeDeferredPromise<undefined>();
+    saveDatasetMock.mockReturnValue(saveDeferred.promise);
+    const { container } = renderDatasetImportForm({
+      metadata: makeXlsxDataSourceMetadataFromSheetNames(["Sheet1"]),
+    });
+    const saveButton = screen.getByRole("button", { name: "Save Dataset" });
+    fireEvent.click(saveButton);
+    await waitFor(() => {
+      expect(saveButton).toBeDisabled();
+      expect(saveDatasetMock).toHaveBeenCalledOnce();
+    });
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form")!);
+    });
+    expect(saveDatasetMock).toHaveBeenCalledOnce();
+    saveDeferred.resolve(undefined);
   });
 
   it("shows and hides offline-only warning while updating online storage metadata", () => {

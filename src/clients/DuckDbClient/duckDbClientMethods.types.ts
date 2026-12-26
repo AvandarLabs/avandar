@@ -16,7 +16,10 @@ import type {
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad";
 import type { DuckDbSpatialAvailability } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
-import type { DuckDbLoadXlsxOptions } from "@/clients/DuckDbClient/duckDbXlsxLoad";
+import type {
+  DuckDbLoadPreparedXlsxOptions,
+  DuckDbLoadXlsxOptions,
+} from "@/clients/DuckDbClient/DuckDbXlsxLoad";
 import type * as duckdb from "@duckdb/duckdb-wasm";
 
 type TableNameLeaseOptions = Readonly<{
@@ -56,6 +59,9 @@ export type DuckDbLoadMethods = {
   ) => Promise<DuckDbLoadCsvResult>;
   loadXlsx: (
     options: Readonly<DuckDbLoadXlsxOptions>,
+  ) => Promise<DuckDbLoadXlsxResult>;
+  loadPreparedXlsx: (
+    options: Readonly<DuckDbLoadPreparedXlsxOptions>,
   ) => Promise<DuckDbLoadXlsxResult>;
   loadParquet: (
     options: Readonly<DuckDbLoadParquetOptions>,
