@@ -287,8 +287,11 @@ test("a signed-in person opening a case type during an update sees the update sc
         await expect(_getUpdateScreen(page)).toBeVisible({
           timeout: MEDIUM_WAIT,
         });
+        // The fallback may stay mounted behind the update screen, where it is inert.
         await expect(
-          page.getByText("This case type failed to load"),
+          page
+            .locator("body > :not([inert])")
+            .getByText("This case type failed to load"),
         ).toHaveCount(0);
       },
     });
