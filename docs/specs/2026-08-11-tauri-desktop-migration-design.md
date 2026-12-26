@@ -16,7 +16,12 @@ where the two differ.
 | Local database schema | One SQLite migration for each Postgres migration | One baseline generated from `supabase/schemas/`, rewritten when the schema changes. It is frozen at launch, and later migrations are then converted one to one (T30, U3) |
 | Screens | Only the implemented native services are ported | The screens also move to native DuckDB and files on disk (T10 to T16) |
 | Cloud features | Unavailable unless ported one by one | They go through one native path (T08, decision D2) |
-| Tests of the packaged app | Smoke tests and a person | Agents drive the packaged app with WebdriverIO (T01, decision D9) |
+| Sign-in | Email and password inside the app | In the system browser with PKCE, which is the only way into a release build (T14, decision D3). The native side still owns the session |
+| Earlier desktop behavior | A baseline to match | Nobody has ever signed in to the desktop app, so no sign-in or data behavior is kept for compatibility (decision D2) |
+| Tests of the packaged app | Smoke tests and a person | Agents drive the packaged app with Tauri's official WebdriverIO service (T01, decision D9) |
+| Where the checks run | On GitHub, for every pull request | On an Apple Silicon Mac until T33. Then on GitHub for all three targets, which is the first proof on Windows |
+| Where the work collects | Not stated | On `feat/tauri`. Only the user merges it into `develop`, in U2 (decision D1) |
+| Oldest macOS | Not stated | macOS 15 (decision D8) |
 | Sync | A later, separate design | T17 to T23 |
 
 Since August the web app has also gained or extended maps, cases with comments, crosswalks,
@@ -337,7 +342,10 @@ protect, so a rewritten baseline rebuilds the database.
 
 ### Command surface
 
-The implemented IPC surface remains eighteen concrete operations:
+The implemented IPC surface is eighteen concrete operations. Seventeen of them
+carry over. `auth_sign_in` takes a password, so it exists only in development and
+test builds until roadmap T14 replaces it with the browser hand-over. It is absent
+from release builds:
 
 | Area           | Commands                                                                                                                       |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -401,8 +409,10 @@ The OS keychain stores:
 - A minimal offline-session descriptor containing user ID, email, session ID,
   and the timestamp of the last successful online authentication
 
-Access tokens are memory-only. Passwords are used only for the sign-in request
-and are never persisted. The renderer never receives a refresh token.
+Access tokens are memory-only. The renderer never receives a token of either kind.
+A release build never handles a password: sign-in happens in the system browser. The
+development and test path uses a password only for its request, never stores it, and
+is removed in roadmap T14.
 
 The offline descriptor is local identity, not a network credential. Possession
 of the OS keychain entry is sufficient to reopen local Avandar data on the same
@@ -561,8 +571,8 @@ This is the final state, after U2.
 ### GitHub release flow
 
 A protected, tag-driven GitHub Actions workflow builds on each target operating
-system. Pull requests build and test unsigned artifacts but cannot publish a
-release.
+system. The separate desktop check workflow, turned on in roadmap T33, builds and
+tests unsigned artifacts but cannot publish a release.
 
 A versioned GitHub Release contains:
 
@@ -619,7 +629,7 @@ Implementation follows red/green TDD for every ported subsystem.
 
 ### Contract parity
 
-CI maintains an explicit command manifest on both sides. Tests fail when a
+The tests keep an explicit command manifest on both sides. They fail when a
 TypeScript desktop contract lacks a Rust command, when Rust exposes an
 unregistered business command, or when request and response fixtures serialize
 incompatibly.
@@ -633,15 +643,19 @@ incompatibly.
   native commands for online, offline, failure, and recovery states.
 - E2E tests continue to use UI interactions rather than direct database calls.
 
-The packaged application is driven with WebdriverIO and Tauri's embedded test
-driver on all three targets (roadmap T01, decision D9). This reverses the August
-choice. No person tests builds before the final stage, so smoke tests alone would
-leave every screen unproven. The test driver must be absent from release builds.
-Playwright remains the framework for the web application.
+The packaged application is driven with Tauri's official test service, WebdriverIO
+with `@wdio/tauri-service`, and the driver it embeds (roadmap T01, decision D9). It
+runs on an Apple Silicon Mac first, for both Mac builds, and on all three targets
+from T33. This reverses the August choice. No person tests builds before the final
+stage, so smoke tests alone would leave every screen unproven. The test driver must
+be absent from release builds. Playwright remains the framework for the web layer in
+a browser, because it cannot attach to the macOS web view. Native menus and system
+dialogs are checked with the computer-use skill.
 
 ### Packaged smoke tests
 
-GitHub Actions launches the built application on macOS and Windows, waits for a
+From roadmap T33, GitHub Actions launches the built application on macOS and
+Windows. Before that, the same checks run locally on a Mac. Each run waits for a
 native readiness marker, verifies expected startup state, requests clean
 shutdown, and inspects redacted logs.
 
@@ -650,7 +664,7 @@ list is there. It includes:
 
 1. Install
 2. Launch
-3. Sign in
+3. Sign in through the browser
 4. Quit and relaunch offline
 5. Use currently reachable local SQLite and DuckDB features offline
 6. Reconnect and refresh the session
@@ -659,7 +673,7 @@ list is there. It includes:
 9. Uninstall
 
 CSV, XLSX, and Parquet import parity is proven by Rust integration tests and
-desktop-adapter tests on every target. The import screens still use the in-browser
+desktop-adapter tests, on every target from T33. The import screens still use the in-browser
 DuckDB and never call the native import. Moving them is roadmap T11.
 
 References:
@@ -735,10 +749,11 @@ each one says so. Changes to unrelated Bun-based servers are out of scope.
 ### DuckDB build and packaging
 
 `duckdb-rs` with bundled DuckDB increases compilation time and artifact size.
-Builds on all three target architectures, Parquet support and row-value
-serialization are proven first (roadmap T01 and T05). Signing and update
-installation are proven with throwaway keys in T28 and T29, before any real
-certificate is bought.
+Both Mac builds, Parquet support and row-value serialization are proven first
+(roadmap T01 and T05). Signing and update installation are proven on the Mac with
+throwaway keys in T28 and T29. Windows and a real Intel Mac are first proven in T33,
+so Windows problems surface late. All of this happens before any real certificate is
+bought.
 
 ### XLSX semantic differences
 
@@ -755,7 +770,8 @@ rotated token before releasing waiting network requests.
 
 ### Platform keychain differences
 
-macOS and Windows credential stores have different failure modes and UI. A
+macOS and Windows credential stores have different failure modes and UI. The
+Windows store is first exercised in roadmap T33. A
 small Avandar-owned keychain interface, target-specific dependency features,
 real gated integration tests, and redaction tests keep platform details out of
 authentication logic.
@@ -764,8 +780,8 @@ authentication logic.
 
 Playwright cannot directly exercise every system-webview and installer detail.
 Rust integration tests and WebdriverIO runs of the packaged application cover the
-native boundary on every pull request. Signed artifacts and clean machines are
-checked in the final stage.
+native boundary, locally until roadmap T33 and on GitHub after it. Signed artifacts
+and clean machines are checked in the final stage.
 
 ## Acceptance Criteria
 
@@ -775,8 +791,9 @@ checked in the final stage.
    command parity or an explicitly specified replacement.
 3. The generated SQLite baseline, RDB operations, snapshot bootstrap, dataset blobs,
    DuckDB queries, and CSV, XLSX, and Parquet imports work from fresh app data.
-4. Sign-in uses native OS credential storage without shell commands,
-   application-owned FFI, Stronghold, or persisted access tokens.
+4. A release build signs in only through the system browser. The session uses native
+   OS credential storage without shell commands, application-owned FFI, Stronghold, or
+   persisted access tokens.
 5. A previously authenticated user can relaunch offline and use local data.
 6. Reconnection refreshes the session through one serialized native path.
 7. Server API operations fail explicitly and safely when offline.
@@ -805,4 +822,4 @@ the spatial extension on macOS, XLSX normalization parity, and native credential
 behavior.
 
 The roadmap sets the order. This design covers T02 and T04 to T09, plus the
-packaging and update work in T28, T29 and T32.
+packaging and update work in T28, T29, T32 and T33.
