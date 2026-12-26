@@ -454,6 +454,44 @@ update of visibility,
 snapshot_transition_target_visibility on public.dashboards for each row
 execute function private.dashboards__enforce_publish_publicly ();
 
+/**
+ * Keeps page content separate from the choices in data_pages__publish_settings.
+ * Saves omit publish_config. Publishing must use the separately stored choices,
+ * so a snapshot change carrying publish_config is refused.
+ *
+ * @returns NEW without publish_config, or raises 23514 with the hint
+ * publish_settings_moved.
+ */
+create or replace function private.dashboards__keep_publish_settings_apart () returns trigger language plpgsql
+set
+  search_path = '' as $$
+begin
+  if not (new.config ? 'publish_config') then
+    return new;
+  end if;
+
+  if new.snapshot_revision is distinct from old.snapshot_revision then
+    raise exception 'Publish settings are stored in data_pages__publish_settings'
+      using errcode = '23514',
+        hint = 'publish_settings_moved';
+  end if;
+
+  new.config := new.config - 'publish_config';
+  return new;
+end;
+$$;
+
+revoke all on function private.dashboards__keep_publish_settings_apart ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__dashboards__keep_publish_settings_apart before
+update of config on public.dashboards for each row
+execute function private.dashboards__keep_publish_settings_apart ();
+
 create trigger tr_dashboards__set_updated_at before
 update on public.dashboards for each row
 execute function public.util__set_updated_at ();

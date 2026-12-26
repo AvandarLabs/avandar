@@ -49,6 +49,7 @@ with public_tables as (
       'data_dictionaries__code_lists',
       'data_dictionaries__entries',
       'data_dictionaries__entry_codings',
+      'data_pages__publish_settings',
       'dataset_columns__dictionary_bindings',
       'datasets__geocoded_addresses',
       'datasets__geocoding_bindings',
@@ -132,6 +133,14 @@ with public_tables as (
       'usage_analytics_events',
       'workspaces__geocoding_usage'
     )
+  union all
+  select
+    'data_pages__publish_settings',
+    'authenticated',
+    privilege_type,
+    false
+  from
+    unnest(array['INSERT', 'SELECT']) as privileges (privilege_type)
   union all
   select
     'comments',
@@ -278,6 +287,13 @@ with expected_column_privileges as (
         'source_type'
       ]
     ) as columns (column_name)
+  union all
+  select
+    'data_pages__publish_settings'::text as table_name,
+    'settings'::text as column_name,
+    'authenticated'::text as grantee,
+    'UPDATE'::text as privilege_type,
+    false as is_grantable
 ), actual_column_privileges as (
   select
     c.relname::text as table_name,

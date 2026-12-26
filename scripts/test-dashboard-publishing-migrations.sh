@@ -78,3 +78,10 @@ run_migration_replay \
   "$repo_root/supabase/migration-upgrade-tests/value_rule_data_types.prelude.sql" \
   "$repo_root/supabase/migrations/20261108031541_correct_value_rule_data_types.sql" \
   "$repo_root/supabase/migration-upgrade-tests/value_rule_data_types.assertions.sql"
+
+# Publish settings: move each page's choices to their own row, with dataset
+# ids and filter keys as the app writes them.
+run_migration_replay \
+  "$repo_root/supabase/migration-upgrade-tests/data_pages_publish_settings.prelude.sql" \
+  "$repo_root/supabase/migrations/20261226101458_data_pages_publish_settings.sql" \
+  "$repo_root/supabase/migration-upgrade-tests/data_pages_publish_settings.assertions.sql"
