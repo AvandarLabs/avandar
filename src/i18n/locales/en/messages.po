@@ -5430,6 +5430,10 @@ msgstr "No column in {0} was recognized as a coordinate by name. Pick the "
 msgid "Assignee unavailable"
 msgstr "Assignee unavailable"
 
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+msgid "Avandar is being updated"
+msgstr "Avandar is being updated"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
 msgstr "Reassign private resources first"
@@ -8599,6 +8603,7 @@ msgstr "Include the bbox-epsg-3857 placeholder where the server expects the "
 msgid "Create Workspace"
 msgstr "Create Workspace"
 
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -8712,6 +8717,12 @@ msgstr "Download PDF"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useColumnNameError.ts
 msgid "Enter a name."
 msgstr "Enter a name."
+
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+msgid "This usually takes a few minutes. The page will reload by itself when "
+"it's ready."
+msgstr "This usually takes a few minutes. The page will reload by itself when "
+"it's ready."
 
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "From {dictionaryName} › {entryName}. Attached as reference. The values "
@@ -13067,6 +13078,12 @@ msgstr "Dissolve"
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedStatusControls.tsx
 msgid "Column bound. No values assigned; outlines render as settled."
 msgstr "Column bound. No values assigned; outlines render as settled."
+
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+msgid "This is taking longer than usual. You can try again now, or come back "
+"later."
+msgstr "This is taking longer than usual. You can try again now, or come back "
+"later."
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Google Sheets"

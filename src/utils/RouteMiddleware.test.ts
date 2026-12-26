@@ -30,6 +30,9 @@ const {
   };
 });
 
+const { assertNotUpdatingMock } = vi.hoisted(() => ({ assertNotUpdatingMock: vi.fn() }));
+vi.mock("@/lib/offline/AppUpdateWait/AppUpdateWait", () => ({ AppUpdateWait: { assertNotUpdating: assertNotUpdatingMock } }));
+
 vi.mock("@/clients/WorkspaceClient", () => {
   return {
     WorkspaceClient: {
@@ -87,6 +90,7 @@ describe("RouteMiddleware.checkUserPermissions", () => {
     getCurrentSessionMock.mockReset();
     getUserAppRolesMock.mockReset();
     canAccessResourceMock.mockReset();
+    assertNotUpdatingMock.mockReset();
   });
 
   it("returns normally when the parent app permission key matches", async () => {
@@ -151,6 +155,16 @@ describe("RouteMiddleware.checkUserPermissions", () => {
         search: { app: "Data Sources" },
       },
     });
+  });
+
+  it("propagates update errors before refusing access", async () => {
+    const error = new Error("Update in progress");
+    getWorkspacesOfCurrentUserMock.mockResolvedValue([WORKSPACE]);
+    getCurrentSessionMock.mockResolvedValue(SIGNED_IN_SESSION);
+    getUserAppRolesMock.mockResolvedValue({});
+    assertNotUpdatingMock.mockRejectedValue(error);
+    const guard = RouteMiddleware.BeforeLoad.checkUserPermissions({ permissionKey: "data_sources__can_list_sources", appLabel: "Data Sources" });
+    await expect(guard(defaultLoadContext)).rejects.toBe(error);
   });
 
   it("does not call canAccessResource when the route has no resource id param", async () => {

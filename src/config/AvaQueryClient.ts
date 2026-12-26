@@ -1,15 +1,19 @@
 import { getIsOnline } from "@avandar/browser-utils";
-import { QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { SessionExpiredError } from "$/ServerApiClient";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
+
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 
 /** Ava query client available to config callers. */
 export const AvaQueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: AppUpdateWait.reportError }),
+  mutationCache: new MutationCache({ onError: AppUpdateWait.reportError }),
   defaultOptions: {
     queries: {
       // No background refetches: queries that should re-fetch on focus or
