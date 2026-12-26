@@ -54,7 +54,7 @@ export function SourceRow({
         at={SOURCE_EDGE_CUE + index * SOURCE_EDGE_STEP}
         color={color}
         // `DrawPath` scales the width it is given.
-        width={route / stroke.scale}
+        width={stroke.scale === 0 ? 0 : route / stroke.scale}
         opacity={style.edgeAlpha}
       />
       <SourceFront

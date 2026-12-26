@@ -172,6 +172,23 @@ function _getOutputEnds(layers: readonly PaintLayer[]): [number, number] {
   return [xs[0], xs[xs.length - 1]];
 }
 
+test("a theme without any line weight gives every line a width of 0", () => {
+  const extreme: StockThemeExtreme = {
+    name: "no-line-weight",
+    themeId: "classic",
+    patches: [{ other: { video: { semantic: { stroke: { scale: 0 } } } } }],
+  };
+  [38, 60, 100, 150].forEach((frame) => {
+    const markup = renderSourceMerge({ frame, extreme });
+    const widths = [...markup.matchAll(/ stroke-width="([^"]*)"/gu)].map(
+      ([, width]) => {
+        return width;
+      },
+    );
+    assert.deepEqual([...new Set(widths)], ["0"], `f${frame}`);
+  });
+});
+
 test("the packet-off output shows past an opaque rim from its launch frame", () => {
   [OPAQUE_RIM, ...THICK_EXTREMES].forEach((extreme) => {
     [90, 90.25, 91, 99.5].forEach((frame) => {
