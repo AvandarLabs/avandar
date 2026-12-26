@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import { makeFullDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeFullDataPage.ts";
+import { makeRandomDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeRandomDataPage.ts";
 
 describe("DataPageDocument fixtures", () => {
   it("returns independent mutable copies from makeFullDataPage", () => {
@@ -32,5 +33,37 @@ describe("DataPageDocument fixtures", () => {
     expect(gadgets[1]!.settings).toEqual({ label: "Sample" });
     expect(customGadgets[1]!.settings).toEqual({ label: "Initial" });
     expect(customGadget.settings).toEqual({ label: "Initial" });
+  });
+
+  it("includes canvas wide mode and quote hint in makeFullDataPage across round trips", () => {
+    const page = makeFullDataPage();
+    const reopened = DataPageDocument.fromJson(
+      JSON.parse(JSON.stringify(DataPageDocument.toJson(page))),
+    );
+
+    expect(reopened).toEqual({ status: "ready", document: page });
+    if (reopened.status !== "ready") {
+      throw new Error("Expected a readable page");
+    }
+    const blocks = DataPageDocument.getBlocks(reopened.document);
+    expect(blocks).toContainEqual(
+      expect.objectContaining({ type: "canvas", wide: true }),
+    );
+    expect(blocks).toContainEqual(
+      expect.objectContaining({ type: "quote", hint: expect.any(String) }),
+    );
+  });
+
+  it("generates wide rows and wide canvases in makeRandomDataPage", () => {
+    const blocks = Array.from({ length: 100 }, (_, seed) => {
+      return DataPageDocument.getBlocks(makeRandomDataPage({ seed }));
+    }).flat();
+
+    expect(blocks).toContainEqual(
+      expect.objectContaining({ type: "row", wide: true }),
+    );
+    expect(blocks).toContainEqual(
+      expect.objectContaining({ type: "canvas", wide: true }),
+    );
   });
 });

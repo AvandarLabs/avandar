@@ -79,6 +79,9 @@ function _makeRowBlock(choose: Chooser): DataPageDocument.RowBlock {
   return {
     ...makeRandomBlockBase(choose),
     type: "row",
+    ...maybe(choose, () => {
+      return { wide: true as const };
+    }),
     columns: widths.map((width) => {
       return {
         id: choose.id(),
@@ -94,6 +97,9 @@ function _makeCanvasBlock(choose: Chooser): DataPageDocument.CanvasBlock {
     ...makeRandomBlockBase(choose),
     type: "canvas",
     height: choose.int(1, 1200),
+    ...maybe(choose, () => {
+      return { wide: true as const };
+    }),
     items: choose.list({
       min: 0,
       max: 3,

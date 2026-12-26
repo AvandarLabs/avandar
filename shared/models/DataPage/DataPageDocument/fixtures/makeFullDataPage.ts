@@ -119,6 +119,12 @@ const TEXT_BLOCKS: DataPageDocument.TextBlock[] = [
     cite: "A nurse in Kern",
   },
   {
+    type: "quote",
+    id: "quote-empty",
+    content: [],
+    hint: "Quote",
+  },
+  {
     type: "list",
     id: "list-1",
     list: {
@@ -221,6 +227,7 @@ function _makeCanvas(gadget: GadgetContent): DataPageDocument.CanvasBlock {
     type: "canvas",
     id: "canvas-1",
     height: 420,
+    wide: true,
     items: [
       {
         id: "canvas-item-1",
