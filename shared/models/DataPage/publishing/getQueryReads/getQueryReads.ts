@@ -5,6 +5,7 @@ import {
   getColumnRefNames,
   getQuerySourceColumns,
 } from "$/models/DataPage/publishing/getQueryReads/getQuerySourceColumns.ts";
+import { rewriteDoubledQuotedIdentifiers } from "$/models/DataPage/publishing/getQueryReads/rewriteDoubledQuotedIdentifiers.ts";
 
 /** What a query reads from its tables. */
 export type QueryReads =
@@ -101,6 +102,15 @@ function _readsEveryColumn(ast: unknown): boolean {
   return readsEveryColumn;
 }
 
+function _restoreIdentifierNames(
+  names: readonly string[],
+  originalNameByPlaceholder: ReadonlyMap<string, string>,
+): string[] {
+  return names.map((name) => {
+    return originalNameByPlaceholder.get(name) ?? name;
+  });
+}
+
 /**
  * Which columns a query reads. `columns` can hold a name the query gives to
  * its own result, because the parser lists a name in `ORDER BY` too. Those
@@ -109,8 +119,12 @@ function _readsEveryColumn(ast: unknown): boolean {
  * @param sqlQuery The query, in the SQL that DuckDB runs.
  */
 export function getQueryReads(sqlQuery: string): QueryReads {
+  const rewritten = rewriteDoubledQuotedIdentifiers(sqlQuery);
+  if (rewritten === undefined) {
+    return { kind: "unknown" };
+  }
   try {
-    const ast = PARSER.astify(sqlQuery, PARSER_OPTIONS);
+    const ast = PARSER.astify(rewritten.sql, PARSER_OPTIONS);
     if (_readsEveryColumn(ast)) {
       return { kind: "all" };
     }
@@ -119,7 +133,7 @@ export function getQueryReads(sqlQuery: string): QueryReads {
     }
     const referencedColumns = new Set(getColumnRefNames(ast));
     const usingColumns = _getUsingColumns(ast);
-    const columns = PARSER.columnList(sqlQuery, PARSER_OPTIONS)
+    const columns = PARSER.columnList(rewritten.sql, PARSER_OPTIONS)
       .map((entry) => {
         // An entry is `select::table::column`, and a name can hold `::`.
         return entry.split("::").slice(2).join("::");
@@ -133,12 +147,31 @@ export function getQueryReads(sqlQuery: string): QueryReads {
         return foldSqlIdentifier(alias) === foldSqlIdentifier(name);
       });
     });
+    const sourceReads = hasReferencedAlias
+      ? getQuerySourceColumns({ ast, usingColumns })
+      : undefined;
     return {
       kind: "columns",
-      columns: Array.from(new Set([...columns, ...usingColumns])),
-      aliases,
-      ...(hasReferencedAlias
-        ? getQuerySourceColumns({ ast, usingColumns })
+      columns: _restoreIdentifierNames(
+        Array.from(new Set([...columns, ...usingColumns])),
+        rewritten.originalNameByPlaceholder,
+      ),
+      aliases: _restoreIdentifierNames(aliases, rewritten.originalNameByPlaceholder),
+      ...(sourceReads !== undefined
+        ? {
+            sourceColumns: _restoreIdentifierNames(
+              sourceReads.sourceColumns,
+              rewritten.originalNameByPlaceholder,
+            ),
+          }
+        : {}),
+      ...(sourceReads?.sourcePreferredColumns !== undefined
+        ? {
+            sourcePreferredColumns: _restoreIdentifierNames(
+              sourceReads.sourcePreferredColumns,
+              rewritten.originalNameByPlaceholder,
+            ),
+          }
         : {}),
     };
   } catch {

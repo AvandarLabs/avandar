@@ -2,6 +2,81 @@ import { describe, expect, it } from "vitest";
 import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads.ts";
 
 describe("getQueryReads", () => {
+  it("reads a column containing a doubled quote", () => {
+    expect(getQueryReads('SELECT "a""b" FROM "d"')).toEqual({
+      kind: "columns",
+      columns: ['a"b'],
+      aliases: [],
+    });
+  });
+
+  it.each([
+    ['"c""d"', '"c""d"', 'c"d'],
+    ['"X""Y"', '"x""y"', 'X"Y'],
+  ])("keeps the source column apart from a quoted result alias %s", (alias, order, name) => {
+    expect(getQueryReads(`SELECT "a""b" AS ${alias} FROM "d" ORDER BY ${order}`)).toMatchObject({
+      kind: "columns",
+      columns: expect.arrayContaining(['a"b']),
+      aliases: [name],
+      sourceColumns: ['a"b'],
+    });
+  });
+
+  it("keeps non-ASCII case distinct in quoted result aliases", () => {
+    expect(getQueryReads('SELECT "État""1" AS "état""1" FROM "d" ORDER BY "état""1"')).toMatchObject({
+      kind: "columns",
+      aliases: ['état"1'],
+      sourceColumns: ['État"1'],
+    });
+  });
+
+  it("reads doubled quotes in USING columns", () => {
+    expect(getQueryReads('SELECT cases FROM "d" JOIN "e" USING ("a""b")')).toEqual({
+      kind: "columns",
+      columns: ["cases", 'a"b'],
+      aliases: [],
+    });
+  });
+
+  it("keeps doubled quotes inside a string literal apart from identifiers", () => {
+    expect(getQueryReads(`SELECT "a" FROM "d" WHERE note = 'a""b'`)).toEqual({
+      kind: "columns",
+      columns: ["a", "note"],
+      aliases: [],
+    });
+  });
+
+  it("keeps quoted text in SQL comments apart from identifiers", () => {
+    expect(getQueryReads('SELECT "a""b" /* "unfinished */ FROM "d" -- "comment\n')).toEqual({
+      kind: "columns",
+      columns: ['a"b'],
+      aliases: [],
+    });
+  });
+
+  it.each(["__ava_qi_0", "__AVA_QI_0"])("keeps an existing %s column distinct", (name) => {
+    expect(getQueryReads(`SELECT "a""b", "${name}" FROM "d"`)).toEqual({
+      kind: "columns",
+      columns: ['a"b', name],
+      aliases: [],
+    });
+  });
+
+  it("keeps a quoted source apart from a placeholder-like lateral alias", () => {
+    expect(getQueryReads('SELECT COUNT(*) AS "__AVA_QI_0", "a""b" FROM "d" GROUP BY "a""b" ORDER BY "__AVA_QI_0"')).toMatchObject({
+      kind: "columns",
+      sourceColumns: ['a"b'],
+    });
+  });
+
+  it.each([
+    'SELECT "a""b FROM "d"',
+    'SELECT a FROM "d" /* unfinished',
+    `SELECT a FROM "d" WHERE note = 'unfinished`,
+  ])("returns unknown for an unterminated SQL token: %s", (sqlQuery) => {
+    expect(getQueryReads(sqlQuery)).toEqual({ kind: "unknown" });
+  });
+
   it.each([
     ["SELECT *", `SELECT * FROM "d"`],
     ["a table's star", `SELECT t.* FROM "d" t`],

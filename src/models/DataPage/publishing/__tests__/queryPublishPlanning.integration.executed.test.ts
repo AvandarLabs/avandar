@@ -14,6 +14,55 @@ const ROWS_SQL = `(VALUES
 ) AS t(county, cases, name, notes)`;
 
 describe("query results on publication projections", () => {
+  it("publishes the exact column containing a quote", async () => {
+    await withDuckDb(async (connection) => {
+      await connection.run(`CREATE TABLE "d" AS SELECT 1 AS "a", 2 AS "a""b"`);
+      const sqlQuery = 'SELECT "a""b" FROM "d"';
+      const fullResult = await connection.runAndReadAll(sqlQuery);
+      const plan = planPublishDatasets({
+        settings: PublishSettings.makeEmpty(),
+        datasets: [{ id: DATASET_ID, name: "Cases", availableColumns: ["a", 'a"b'] }],
+        charts: [{
+          blockId: "chart-1",
+          name: "Quoted column",
+          datasetIds: [DATASET_ID],
+          reads: getQueryReads(sqlQuery),
+        }],
+        maps: [],
+        pageFilterColumns: [],
+      });
+
+      expect(plan.blockers).toEqual([]);
+      expect(plan.datasets[0]?.columns).toEqual(['a"b']);
+      await connection.run('CREATE VIEW published AS SELECT "a""b" FROM "d"');
+      const projectedResult = await connection.runAndReadAll(
+        sqlQuery.replace('"d"', '"published"'),
+      );
+      expect(projectedResult.getRows()).toEqual(fullResult.getRows());
+
+      const customPlan = planPublishDatasets({
+        settings: PublishSettings.withSlice({
+          settings: PublishSettings.makeEmpty(),
+          datasetId: DATASET_ID,
+          slice: { mode: "custom", columns: ["a"], rowFilters: [] },
+        }),
+        datasets: [{ id: DATASET_ID, name: "Cases", availableColumns: ["a", 'a"b'] }],
+        charts: [{
+          blockId: "chart-1",
+          name: "Quoted column",
+          datasetIds: [DATASET_ID],
+          reads: getQueryReads(sqlQuery),
+        }],
+        maps: [],
+        pageFilterColumns: [],
+      });
+      expect(customPlan.warnings).toMatchObject([{
+        kind: "held_back_columns",
+        columnNames: ['a"b'],
+      }]);
+    });
+  });
+
   it.each([
     `SELECT COUNT(*) AS n, n * 2 AS doubled FROM "d"`,
     `SELECT COUNT(*) AS total, ROUND(total / 7.0, 1) AS per_day FROM "d"`,
