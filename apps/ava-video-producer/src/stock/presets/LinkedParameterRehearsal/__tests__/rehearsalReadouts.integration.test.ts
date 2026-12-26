@@ -79,3 +79,54 @@ test("small steps stay visible while they move", () => {
   });
   assert.equal(new Set(shown).size, shown.length, shown.join(" "));
 });
+
+test("a settled readout is the number a person would write", () => {
+  const makeInput = ({
+    multiplier,
+    offset = 0,
+    trial,
+  }: Readonly<{ multiplier: number; offset?: number; trial: number }>) => {
+    const [linked, ...others] = REHEARSAL_INPUTS.default.outputs;
+    return {
+      ...REHEARSAL_INPUTS.default,
+      source: { ...REHEARSAL_INPUTS.default.source, baseline: 2, trial },
+      outputs: [{ ...linked, multiplier, offset }, ...others],
+    };
+  };
+  const cases = [
+    { rule: { multiplier: 3, trial: 0.1 }, shown: "0.3" },
+    { rule: { multiplier: 1.1, trial: 3 }, shown: "3.3" },
+    { rule: { multiplier: 1.1, offset: -2.2, trial: 3 }, shown: "1.1" },
+    { rule: { multiplier: 0.7, trial: 0.1 }, shown: "0.07" },
+  ];
+  cases.forEach(({ rule, shown }) => {
+    const input = makeInput(rule);
+    getPaintThemesForInput(input).forEach((themeName) => {
+      const lanes = getLanesFromMarkup(draw({ frame: 90, input, themeName }));
+      const where = `${shown} under ${themeName}`;
+      assert.equal(lanes[1].shown, shown, where);
+      assert.equal(lanes[1].isRounded, false, where);
+    });
+  });
+});
+
+test("an ordinary number without room for all its digits keeps two decimals", () => {
+  const input = {
+    ...REHEARSAL_INPUTS.default,
+    source: { ...REHEARSAL_INPUTS.default.source, trial: 0.12345678901234568 },
+  };
+  const [source] = getLanesFromMarkup(draw({ frame: 90, input }));
+  assert.equal(source.shown, "0.12");
+  assert.equal(source.isRounded, true);
+});
+
+test("a written result a trace outside its ruler is still drawn", () => {
+  const [linked, ...others] = REHEARSAL_INPUTS.default.outputs;
+  const input = {
+    ...REHEARSAL_INPUTS.default,
+    source: { ...REHEARSAL_INPUTS.default.source, trial: 0.1 },
+    outputs: [{ ...linked, min: 3 * 0.1 }, ...others],
+  };
+  const [, output] = getLanesFromMarkup(draw({ frame: 90, input }));
+  assert.equal(output.value, 3 * 0.1);
+});

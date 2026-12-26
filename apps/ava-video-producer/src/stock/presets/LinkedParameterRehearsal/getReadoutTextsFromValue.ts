@@ -24,7 +24,8 @@ function _getUnsignedZero(text: string): string {
 /**
  * The ways to write a value on its ruler, the best one first. A moving value
  * has two decimals. A settled one is the shortest text that reads back as the
- * very same number, and gives up digits only where that has no room.
+ * very same number. Where that has no room it keeps two decimals, and only a
+ * very large or small one takes an exponent.
  */
 export function getReadoutTextsFromValue({
   value,
@@ -38,10 +39,14 @@ export function getReadoutTextsFromValue({
   const short = [DECIMALS, 1, 0].map((digits) => {
     return _getUnsignedZero(value.toExponential(digits));
   });
+  const fixed = _getUnsignedZero(value.toFixed(DECIMALS));
   if (!isMoving) {
-    return [_getUnsignedZero(String(value)), ...short];
+    const isOrdinary = !_hasExponent({ baseline: value, trial: value });
+    return [
+      _getUnsignedZero(String(value)),
+      ...(isOrdinary ? [fixed] : []),
+      ...short,
+    ];
   }
-  return _hasExponent(resting)
-    ? short
-    : [_getUnsignedZero(value.toFixed(DECIMALS))];
+  return _hasExponent(resting) ? short : [fixed];
 }
