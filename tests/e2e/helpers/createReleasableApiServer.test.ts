@@ -1,5 +1,7 @@
 import http from "node:http";
-import { afterEach, describe, expect, it } from "vitest";
+import https from "node:https";
+import { PassThrough } from "node:stream";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createReleasableApiServer } from "./createReleasableApiServer";
 
 const servers: http.Server[] = [];
@@ -34,9 +36,36 @@ describe("releasable API proxy", () => {
     expect(status).toBe(400);
     expect(paths).toHaveLength(2);
     mainTable = "missing";
-    expect((await fetch(`http://127.0.0.1:${proxyPort}/rest/v1/dashboards`)).status).toBe(404);
+    const missing = await fetch(`http://127.0.0.1:${proxyPort}/rest/v1/dashboards`);
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({ code: "PGRST205", details: null, hint: null, message: "Could not find the table 'public.dashboards' in the schema cache" });
     expect(await (await fetch(`http://127.0.0.1:${proxyPort}/rest/v1/workspaces`)).text()).toContain("max_shareable_renamed");
     await proxy.close();
     servers.splice(servers.indexOf(proxy.server), 1);
   });
+  it("accepts each loopback host for HTTP and HTTPS", async () => {
+    const proxies = ["127.0.0.1", "localhost", "[::1]"].flatMap((host) => ["http:", "https:"].map((protocol) => createReleasableApiServer({ upstreamUrl: `${protocol}//${host}:12345`, getMainTable: () => "present" })));
+    await Promise.all(proxies.map((proxy) => proxy.close()));
+  });
+  it("selects HTTPS transport and an HTTPS agent for a loopback upstream", async () => {
+    const request = vi.spyOn(https, "request").mockImplementation((...args) => {
+      const stream = new PassThrough();
+      queueMicrotask(() => stream.emit("error", new Error("fixture transport")));
+      return stream as unknown as http.ClientRequest;
+    });
+    try {
+      const proxy = createReleasableApiServer({ upstreamUrl: "https://127.0.0.1:12345", getMainTable: () => "present" });
+      const port = await listen(proxy.server);
+      await expect(fetch(`http://127.0.0.1:${port}/auth/v1/token`)).rejects.toThrow();
+      expect(request).toHaveBeenCalledTimes(1);
+      const [target, options] = request.mock.calls[0]!;
+      expect((target as URL).origin).toBe("https://127.0.0.1:12345");
+      expect((options as http.RequestOptions).agent).toBeInstanceOf(https.Agent);
+      await proxy.close();
+      servers.splice(servers.indexOf(proxy.server), 1);
+    } finally {
+      request.mockRestore();
+    }
+  });
+
 });
