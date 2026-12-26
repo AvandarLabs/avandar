@@ -108,7 +108,7 @@ async function _getConceptRelationPlans(
   const conceptSpineRestrictions =
     options.queryOptions.conceptSpineRestrictions ?? [];
   if (planConceptRelations === undefined) {
-    if (options.queryOptions.assertConceptRelations) {
+    if (options.queryOptions.assertQueryRelations) {
       throw new Error("This query session cannot validate concept relations.");
     }
     if (conceptSpineRestrictions.length > 0) {
@@ -144,7 +144,9 @@ function _toLeasedQueryOptions(
     signal: queryOptions.signal,
     neededColumnsByDatasetId: queryOptions.neededColumnsByDatasetId,
     onRelationFetched: queryOptions.onRelationFetched,
-    assertConceptRelations: queryOptions.assertConceptRelations,
+    assertQueryRelations: queryOptions.assertQueryRelations,
+    derivedDatasetId: queryOptions.derivedDatasetId,
+    isNestedQuery: queryOptions.isNestedQuery,
   };
 }
 
@@ -164,8 +166,8 @@ async function _getCoordinatedLeaseIds(
       queryDependencies);
   // Nested virtual queries reuse this lease and may name any workspace concept.
   const nestedConceptIds =
-    queryOptions.assertConceptRelations && !queryOptions.datasetDuckDbLease
-      ? ((await runnerOptions.getDuckDbLeaseConceptIds?.()) ?? [])
+    queryOptions.assertQueryRelations && !queryOptions.datasetDuckDbLease
+      ? ((await runnerOptions.getDuckDbLeaseConceptIds?.(queryDependencies)) ?? [])
       : [];
   return [
     ..._getLeaseNames({ datasetIds: leaseDatasetIds, conceptRelations }),
@@ -187,7 +189,7 @@ async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
     options.queryOptions.rawSql,
   );
   const conceptRelations = await _getConceptRelationPlans(options);
-  await options.queryOptions.assertConceptRelations?.(conceptRelations);
+  await options.queryOptions.assertQueryRelations?.({ conceptRelations, namedDatasetIds, rawSql: options.queryOptions.rawSql, isNested: options.queryOptions.isNestedQuery === true, derivedDatasetId: options.queryOptions.derivedDatasetId });
   const queryDependencies = _getExpandedQueryDependencies({
     datasetIds: namedDatasetIds,
     conceptRelations,
@@ -227,8 +229,10 @@ export function createQetlQueryRunner(
     const runNestedQuery = (nestedOptions: Readonly<RunQetlQueryOptions>) => {
       return runQuery({
         ...nestedOptions,
-        ...(queryOptions.assertConceptRelations
-          ? { assertConceptRelations: queryOptions.assertConceptRelations }
+        isNestedQuery: true,
+        derivedDatasetId: queryOptions.derivedDatasetId ?? nestedOptions.derivedDatasetId,
+        ...(queryOptions.assertQueryRelations
+          ? { assertQueryRelations: queryOptions.assertQueryRelations }
           : {}),
       });
     };

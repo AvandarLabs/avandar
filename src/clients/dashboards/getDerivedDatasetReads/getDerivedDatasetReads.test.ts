@@ -19,9 +19,15 @@ describe("getDerivedDatasetReads", () => {
     { sql: `SELECT lat, lon, notes FROM "${source.dataset.id}"`, columns: ["lat", "lon", "notes"] },
     { sql: `SELECT lat, lon, 'Label' AS notes FROM "${source.dataset.id}"`, columns: ["lat", "lon"] },
     { sql: `SELECT * FROM "${source.dataset.id}"`, columns: "unknown" },
+    { sql: `SELECT lat AS value FROM "${source.dataset.id}" WHERE value > 0`, columns: ["lat"] },
   ])("preserves the source fields read by $sql", ({ sql, columns }) => {
     const derived = getDerivedDatasetReads({ datasetIds: [root.dataset.id], metadata: { ...metadata, virtualSqlByDatasetId: new Map([[root.dataset.id, sql]]) }, datasetColumnMappings: [] });
     expect(derived).toEqual([{ datasetId: root.dataset.id, datasetName: "Summary", sourceReads: [{ datasetId: source.dataset.id, datasetName: "Records", columnNames: columns, availableColumns: ["lat", "lon", "notes"] }] }]);
+  });
+
+  it("includes a source-preferred alias when its physical column exists", () => {
+    const derived = getDerivedDatasetReads({ datasetIds: [root.dataset.id], metadata: { ...metadata, datasetColumns: [...metadata.datasetColumns, { ...source.datasetColumns[0]!, name: "value" }], virtualSqlByDatasetId: new Map([[root.dataset.id, `SELECT lat AS value FROM "${source.dataset.id}" WHERE value > 0`]]) }, datasetColumnMappings: [] });
+    expect(derived[0]?.sourceReads[0]?.columnNames).toEqual(["lat", "value"]);
   });
 
   it("includes every level of a derived source chain", () => {

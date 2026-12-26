@@ -10,7 +10,7 @@ import type {
 } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type {
-  ConceptRelationAssertion,
+  QueryRelationAssertion,
   ConceptSpineRestriction,
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type {
@@ -72,7 +72,7 @@ export type IQueryMediator = Module<
         signal?: AbortSignal;
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
-        assertConceptRelations?: ConceptRelationAssertion;
+        assertQueryRelations?: QueryRelationAssertion;
         onRelationFetched?: RelationFetchedListener;
       }): Promise<QueryResult.T<RowObject>>;
       (params: {
@@ -81,7 +81,7 @@ export type IQueryMediator = Module<
         signal?: AbortSignal;
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
-        assertConceptRelations?: ConceptRelationAssertion;
+        assertQueryRelations?: QueryRelationAssertion;
         onRelationFetched?: RelationFetchedListener;
       }): Promise<Blob>;
     };

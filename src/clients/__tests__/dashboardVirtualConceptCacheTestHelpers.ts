@@ -221,14 +221,14 @@ export async function withWarmVirtual(
 }
 
 /** Shared values and setup for publication tests. */
-export async function publish(): Promise<Dashboard.T> {
+export async function publish(selectedSettings: PublishSettings.T = settings, visibility: "public" | "workspace" = "public"): Promise<Dashboard.T> {
   return await publishDashboard({
     context,
     params: {
       dashboardId: dashboard.id,
-      visibility: "public",
+      visibility,
       publishSettings: {
-        settings,
+        settings: selectedSettings,
         expectedUpdatedAt: "2026-12-25T00:00:00Z",
       },
     },

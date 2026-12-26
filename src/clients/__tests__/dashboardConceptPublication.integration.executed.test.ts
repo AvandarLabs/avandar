@@ -33,7 +33,7 @@ import {
 } from "./dashboardConceptPublicationTestHelpers";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { QueryRelationCheck } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 
 describe("concept publication execution plans", () => {
   it("writes the allowed concept relation built from resolved mappings", async () => {
@@ -207,8 +207,8 @@ describe("concept publication execution plans", () => {
 
   it("executes the validated relation when mappings change after resolution", async () => {
     const loaded = vi.spyOn(conceptLoader, "loadConceptRelations");
-    const assertConceptRelations = vi.fn(
-      (plans: readonly ConceptRelationPlan[]) => {
+    const assertQueryRelations = vi.fn(
+      ({ conceptRelations: plans }: Readonly<QueryRelationCheck>) => {
         expect(plans[0]!.contributingDatasetIds).toEqual([primary.dataset.id]);
         resolveMappingsMock.mockResolvedValue(mappingsToSecondary);
       },
@@ -217,14 +217,14 @@ describe("concept publication execution plans", () => {
       const result = await WorkspaceQuerySession.runQuery({
         rawSql: `SELECT notes FROM "concept_${conceptId}"`,
         workspaceId: dashboard.workspaceId,
-        assertConceptRelations,
+        assertQueryRelations,
       });
       expect(result.data).toEqual([{ notes: "A note" }]);
     });
-    expect(assertConceptRelations).toHaveBeenCalledOnce();
+    expect(assertQueryRelations).toHaveBeenCalledOnce();
     expect(resolveMappingsMock).toHaveBeenCalledOnce();
     expect(loaded.mock.calls[0]![0].conceptRelations).toBe(
-      assertConceptRelations.mock.calls[0]![0],
+      assertQueryRelations.mock.calls[0]![0].conceptRelations,
     );
   });
 

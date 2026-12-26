@@ -13,7 +13,7 @@ import {
   VIRTUAL_DATASET_SQL,
 } from "./QueryMediator.concepts.fixtures";
 import type { DatasetIdFilter } from "./QueryMediator.concepts.fixtures";
-import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { QueryRelationCheck } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 
 beforeEach(() => {
   resetConceptMediatorMocks();
@@ -30,8 +30,8 @@ describe("query-scoped concept validation", () => {
         return plans;
       },
     });
-    const assertConceptRelations = vi.fn(
-      async (received: readonly ConceptRelationPlan[]) => {
+    const assertQueryRelations = vi.fn(
+      async ({ conceptRelations: received }: Readonly<QueryRelationCheck>) => {
         expect(received).toBe(plans);
         await Promise.resolve();
         expect(loadParquetMock).not.toHaveBeenCalled();
@@ -41,16 +41,16 @@ describe("query-scoped concept validation", () => {
     await expect(
       client.runQuery({
         rawSql: `SELECT * FROM "concept_${CONCEPT_ID}"`,
-        assertConceptRelations,
+        assertQueryRelations,
       }),
     ).rejects.toThrow("Contributor is limited");
-    expect(assertConceptRelations).toHaveBeenCalledOnce();
+    expect(assertQueryRelations).toHaveBeenCalledOnce();
     expect(loadParquetMock).not.toHaveBeenCalled();
     expect(loadCsvMock).not.toHaveBeenCalled();
     expect(runRawQueryMock).not.toHaveBeenCalled();
 
     await client.runQuery({ rawSql: `SELECT * FROM "concept_${CONCEPT_ID}"` });
-    expect(assertConceptRelations).toHaveBeenCalledOnce();
+    expect(assertQueryRelations).toHaveBeenCalledOnce();
     expect(runRawQueryMock).toHaveBeenCalled();
   });
 
@@ -63,7 +63,7 @@ describe("query-scoped concept validation", () => {
     await expect(
       client.runQuery({
         rawSql: `SELECT * FROM "concept_${CONCEPT_ID}"`,
-        assertConceptRelations: vi.fn(),
+        assertQueryRelations: vi.fn(),
       }),
     ).rejects.toThrow("cannot validate concept relations");
     expect(loadCsvMock).not.toHaveBeenCalled();
@@ -92,21 +92,25 @@ describe("query-scoped concept validation", () => {
         return rawSql === outerSql ? [] : [CONCEPT_PLAN];
       },
     });
-    const assertConceptRelations = vi.fn(
-      (plans: readonly ConceptRelationPlan[]) => {
+    const assertQueryRelations = vi.fn(
+      ({ conceptRelations: plans }: Readonly<QueryRelationCheck>) => {
         if (plans.length > 0) {
           throw new Error("Nested contributor is limited");
         }
       },
     );
     await expect(
-      client.runQuery({ rawSql: outerSql, assertConceptRelations }),
+      client.runQuery({ rawSql: outerSql, assertQueryRelations }),
     ).rejects.toThrow("Nested contributor is limited");
     expect(
-      assertConceptRelations.mock.calls.map(([plans]) => {
+      assertQueryRelations.mock.calls.map(([{ conceptRelations: plans }]) => {
         return plans;
       }),
     ).toEqual([[], [CONCEPT_PLAN]]);
+    expect(assertQueryRelations.mock.calls.map(([check]) => ({ namedDatasetIds: check.namedDatasetIds, isNested: check.isNested, derivedDatasetId: check.derivedDatasetId }))).toEqual([
+      { namedDatasetIds: [VIRTUAL_DATASET_ID], isNested: false, derivedDatasetId: undefined },
+      { namedDatasetIds: [DATASET_ID], isNested: true, derivedDatasetId: VIRTUAL_DATASET_ID },
+    ]);
     expect(runRawQueryMock).not.toHaveBeenCalledWith(
       VIRTUAL_DATASET_SQL,
       expect.anything(),

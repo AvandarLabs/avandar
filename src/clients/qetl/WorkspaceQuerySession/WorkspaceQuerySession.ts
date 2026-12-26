@@ -19,7 +19,7 @@ import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type {
-  ConceptRelationAssertion,
+  QueryRelationAssertion,
   ConceptSpineRestriction,
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
@@ -44,7 +44,8 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
-          assertConceptRelations?: ConceptRelationAssertion;
+          assertQueryRelations?: QueryRelationAssertion;
+          derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<QueryResult.T<RowObject>>;
@@ -56,7 +57,8 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
-          assertConceptRelations?: ConceptRelationAssertion;
+          assertQueryRelations?: QueryRelationAssertion;
+          derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<Blob>;
@@ -147,8 +149,11 @@ function _createWorkspaceQetlClient(
         });
       },
       getDuckDbLeaseDatasetIds: getAllDatasetIds,
-      getDuckDbLeaseConceptIds: async () => {
-        return await _getAllWorkspaceConceptIds(options.workspaceId);
+      getDuckDbLeaseConceptIds: async (queryDependencies) => {
+        const datasets = await DatasetClient.withCache(AvaQueryClient).withEnsureQueryData().getAll(where("workspace_id", "eq", options.workspaceId));
+        return datasets.some((dataset) => dataset.sourceType === "virtual" && queryDependencies.includes(dataset.id))
+          ? await _getAllWorkspaceConceptIds(options.workspaceId)
+          : [];
       },
       // The workspace tier, scoped to this workspace and this user. A public
       // session holds `LocalPublicDatasetRelationCache` instead, so neither can
@@ -188,7 +193,8 @@ type RunQueryOptions = {
   signal?: AbortSignal;
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
-  assertConceptRelations?: ConceptRelationAssertion;
+  assertQueryRelations?: QueryRelationAssertion;
+  derivedDatasetId?: Dataset.Id;
   onRelationFetched?: RelationFetchedListener;
 };
 
@@ -205,7 +211,8 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
         signal,
         neededColumnsByDatasetId,
         conceptSpineRestrictions,
-        assertConceptRelations,
+        assertQueryRelations,
+        derivedDatasetId,
         onRelationFetched,
       }: Readonly<RunQueryOptions>): Promise<
         QueryResult.T<RowObject> | Blob
@@ -225,7 +232,7 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
             signal,
             neededColumnsByDatasetId,
             conceptSpineRestrictions,
-            ...(assertConceptRelations ? { assertConceptRelations } : {}),
+            ...(assertQueryRelations ? { assertQueryRelations, derivedDatasetId } : {}),
             onRelationFetched,
           });
         }
@@ -236,7 +243,7 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
           signal,
           neededColumnsByDatasetId,
           conceptSpineRestrictions,
-          ...(assertConceptRelations ? { assertConceptRelations } : {}),
+          ...(assertQueryRelations ? { assertQueryRelations, derivedDatasetId } : {}),
           onRelationFetched,
         });
       },

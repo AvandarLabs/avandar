@@ -47,11 +47,15 @@ export type ConceptRelationPlan = {
   attributeColumns: ConceptAttributeColumn[];
 };
 
-/**
- * Checks the resolved concept plans before a query can load or read them,
- * for example against a publication's permitted dataset contributions.
- * A rejected assertion stops the query.
- */
-export type ConceptRelationAssertion = (
-  plans: readonly ConceptRelationPlan[],
-) => void | Promise<void>;
+/** Resolved relation reads for one top-level or nested query assertion. */
+export type QueryRelationCheck = {
+  conceptRelations: readonly ConceptRelationPlan[];
+  namedDatasetIds: readonly Dataset.Id[];
+  rawSql: string;
+  isNested: boolean;
+  /** The derived root whose materialization owns this recursive branch. */
+  derivedDatasetId?: Dataset.Id;
+};
+
+/** Validates live query dependencies before loading or executing them. */
+export type QueryRelationAssertion = (check: Readonly<QueryRelationCheck>) => void | Promise<void>;

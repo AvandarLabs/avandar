@@ -41,7 +41,7 @@ export type DefaultRegistryOptions = {
    * rows and when the datasets they were read from go stale.
    */
   runParquetQuery: (
-    options: Readonly<{ rawSql: string }>,
+    options: Readonly<{ rawSql: string; datasetId: Dataset.Id }>,
   ) => Promise<NestedParquetQueryResult>;
 
   /**

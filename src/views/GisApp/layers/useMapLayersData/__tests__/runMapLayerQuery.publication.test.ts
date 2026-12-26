@@ -9,7 +9,7 @@ import {
 } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ConceptRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 
 const { runQueryMock, runStructuredMock } = vi.hoisted(() => {
   return { runQueryMock: vi.fn(), runStructuredMock: vi.fn() };
@@ -30,10 +30,10 @@ beforeEach(() => {
 
 function _runLayer({
   layer,
-  assertConceptRelations,
+  assertQueryRelations,
 }: Readonly<{
   layer: MapLayer.T;
-  assertConceptRelations?: ConceptRelationAssertion;
+  assertQueryRelations?: QueryRelationAssertion;
 }>) {
   return runMapLayerQuery({
     layer,
@@ -46,25 +46,25 @@ function _runLayer({
       datasetColumns: [],
       overlay: EMPTY_MAP_OVERLAY,
       jitterSalt: "map-salt",
-      assertConceptRelations,
+      assertQueryRelations,
     },
   });
 }
 
 describe("map query publication validation", () => {
   it("requires the spatial query to pass its publication assertion", async () => {
-    const assertConceptRelations = vi.fn(() => {
+    const assertQueryRelations = vi.fn(() => {
       throw new Error("Limited contributor");
     });
     runQueryMock.mockImplementation(
-      async (options: { assertConceptRelations: ConceptRelationAssertion }) => {
-        await options.assertConceptRelations([]);
+      async (options: { assertQueryRelations: QueryRelationAssertion }) => {
+        await options.assertQueryRelations({ conceptRelations: [], namedDatasetIds: [], rawSql: "SELECT 1", isNested: false });
       },
     );
     await expect(
-      _runLayer({ layer: createSpatialLayer(), assertConceptRelations }),
+      _runLayer({ layer: createSpatialLayer(), assertQueryRelations }),
     ).rejects.toThrow("Limited contributor");
-    expect(assertConceptRelations).toHaveBeenCalledOnce();
+    expect(assertQueryRelations).toHaveBeenCalledOnce();
     expect(runStructuredMock).not.toHaveBeenCalled();
   });
 
@@ -75,7 +75,7 @@ describe("map query publication validation", () => {
       source: { ...layer.source, queryColumns: [] },
     };
     await expect(
-      _runLayer({ layer: incomplete, assertConceptRelations: vi.fn() }),
+      _runLayer({ layer: incomplete, assertQueryRelations: vi.fn() }),
     ).rejects.toThrow("require compiled SQL");
     expect(runStructuredMock).not.toHaveBeenCalled();
     expect(runQueryMock).not.toHaveBeenCalled();

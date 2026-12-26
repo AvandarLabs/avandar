@@ -152,15 +152,15 @@ function _reportRelationsInHand(
   });
 }
 
-/** Sources `loadQueryRelations` must acquire to validate concept provenance. */
-async function _getGuardedVirtualSources(
+/** Resolves guarded sources once before cached relations can be served. */
+async function _getGuardedRelationSources(
   queryOptions: Readonly<RunLeasedQueryOptions>,
-): Promise<RelationSource[]> {
+): Promise<{ guardedVirtualSources: RelationSource[]; prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource> }> {
   if (
-    !queryOptions.assertConceptRelations ||
+    !queryOptions.assertQueryRelations ||
     queryOptions.queryDependencies.length === 0
   ) {
-    return [];
+    return { guardedVirtualSources: [], prefetchedSourcesByDatasetId: new Map() };
   }
   const sources = await getRelationSources(queryOptions.queryDependencies);
   const sourceIds = new Set(sources.map(prop("dataset.id")));
@@ -170,13 +170,12 @@ async function _getGuardedVirtualSources(
   if (hasUnavailableSource) {
     throw new Error("Cannot validate sources for every query dataset");
   }
-  return sources.filter((source) => {
-    return source.sourceType === "virtual";
-  });
+  return { guardedVirtualSources: sources.filter((source) => source.sourceType === "virtual"), prefetchedSourcesByDatasetId: new Map(sources.map((source) => [source.dataset.id, source])) };
 }
 
 type AcquireRelationsOptions = {
   guardedVirtualSources: readonly RelationSource[];
+  prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource>;
   datasetIds: readonly Dataset.Id[];
   definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
   neededByDatasetId: NeededColumnsByDatasetId;
@@ -213,10 +212,14 @@ async function _acquireRelations(
     datasetIds: cachedRelations.map(prop("datasetId")),
     onRelationFetched: options.queryOptions.onRelationFetched,
   });
-  const relationSources =
-    uncachedDatasetIds.length > 0
-      ? await getRelationSources(uncachedDatasetIds)
-      : [];
+  const missingSourceIds = uncachedDatasetIds.filter((id) => !options.prefetchedSourcesByDatasetId.has(id));
+  const additionalSources = missingSourceIds.length > 0 ? await getRelationSources(missingSourceIds) : [];
+  const sourcesById = new Map(options.prefetchedSourcesByDatasetId);
+  additionalSources.forEach((source) => { sourcesById.set(source.dataset.id, source); });
+  const relationSources = uncachedDatasetIds.flatMap((id) => {
+    const source = sourcesById.get(id);
+    return source ? [source] : [];
+  });
   const fetchedRelationBytes = await RelationLoading.fetchRelationBytes({
     datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
     growFromColumnsByDatasetId,
@@ -258,6 +261,7 @@ type AcquireAndLoadRelationsOptions = {
   runnerOptions: QetlRunnerOptions;
   notInQueryableTier: readonly Dataset.Id[];
   guardedVirtualSources: readonly RelationSource[];
+  prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource>;
   catalog: Awaited<ReturnType<typeof _readQueryCatalog>>;
   neededByDatasetId: NeededColumnsByDatasetId;
 };
@@ -272,6 +276,7 @@ async function _acquireAndLoadRelations(
     runnerOptions,
     datasetIds: options.notInQueryableTier,
     guardedVirtualSources: options.guardedVirtualSources,
+    prefetchedSourcesByDatasetId: options.prefetchedSourcesByDatasetId,
     definitionByDatasetId: catalog.definitionByDatasetId,
     neededByDatasetId: options.neededByDatasetId,
   });
@@ -298,16 +303,9 @@ export async function loadQueryRelations(
 ): Promise<void> {
   const { queryOptions, runnerOptions } = options;
   const datasetColumnSource = runnerOptions.datasetColumnSource ?? "catalog";
-  const [neededByDatasetId, catalog, guardedVirtualSources] = await Promise.all(
-    [
-      _getNeededParquetColumnsForQuery({ datasetColumnSource, queryOptions }),
-      _readQueryCatalog({
-        datasetColumnSource,
-        queryDependencies: queryOptions.queryDependencies,
-      }),
-      _getGuardedVirtualSources(queryOptions),
-    ],
-  );
+  const neededByDatasetId = await _getNeededParquetColumnsForQuery({ datasetColumnSource, queryOptions });
+  const catalog = await _readQueryCatalog({ datasetColumnSource, queryDependencies: queryOptions.queryDependencies });
+  const { guardedVirtualSources, prefetchedSourcesByDatasetId } = await _getGuardedRelationSources(queryOptions);
   const notInQueryableTier = await _getDatasetIdsMissingFromQueryableTier({
     queryDependencies: queryOptions.queryDependencies,
     guardedVirtualSources,
@@ -324,6 +322,7 @@ export async function loadQueryRelations(
     ...options,
     notInQueryableTier,
     guardedVirtualSources,
+    prefetchedSourcesByDatasetId,
     catalog,
     neededByDatasetId,
   });

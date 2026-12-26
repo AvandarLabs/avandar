@@ -21,7 +21,7 @@ import type {
 } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type {
-  ConceptRelationAssertion,
+  QueryRelationAssertion,
   ConceptRelationPlan,
   ConceptSpineRestriction,
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
@@ -148,7 +148,7 @@ export type QetlRunnerOptions = {
     queryDependencies: readonly Dataset.Id[],
   ) => Promise<Dataset.Id[]>;
   /** Concept spines covered while a guarded query acquires virtual datasets. */
-  getDuckDbLeaseConceptIds?: () => Promise<readonly Concept.Id[]>;
+  getDuckDbLeaseConceptIds?: (queryDependencies: readonly Dataset.Id[]) => Promise<readonly Concept.Id[]>;
   duckDbReadMode?: "public" | "workspace";
   publicSnapshotDuckDbOwner?: PublicSnapshotDuckDbOwner;
   /**
@@ -234,7 +234,9 @@ export type RunQetlQueryOptions = {
    */
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
   /** Checks this query's resolved plans and those of its nested queries. */
-  assertConceptRelations?: ConceptRelationAssertion;
+  assertQueryRelations?: QueryRelationAssertion;
+  derivedDatasetId?: Dataset.Id;
+  isNestedQuery?: boolean;
   /** Reports each dataset as its relation is in hand. */
   onRelationFetched?: RelationFetchedListener;
 };
@@ -261,7 +263,9 @@ export type RunLeasedQueryOptions = {
   /** The caller's stated column sets, overriding inference per dataset. */
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   /** Requires virtual sources to execute under this query's assertion. */
-  assertConceptRelations?: ConceptRelationAssertion;
+  assertQueryRelations?: QueryRelationAssertion;
+  derivedDatasetId?: Dataset.Id;
+  isNestedQuery?: boolean;
   /** The caller's progress callback, passed down to relation loading. */
   onRelationFetched?: RelationFetchedListener;
 };

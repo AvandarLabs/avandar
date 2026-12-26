@@ -1,59 +1,17 @@
 import { assertIsDefined, propEq } from "@avandar/utils";
-import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
-import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
+import { createPublishQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/createPublishQueryAssertion";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
-import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { PublicMapSnapshotStorageClient } from "@/clients/storage/PublicMapSnapshotStorageClient/PublicMapSnapshotStorageClient";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { LoadedMapQueryInputs } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
-import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type {
   PublishedVisibility,
   SnapshotBucketName,
 } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
-
-function _assertPublishConceptRelations(
-  options: Readonly<{
-    loadedMap: LoadedMapQueryInputs;
-    settings: PublishSettings.T;
-    plans: readonly ConceptRelationPlan[];
-  }>,
-): void {
-  const { avaMap, inputs } = options.loadedMap;
-  const datasetIds = new Set(
-    options.plans.flatMap((plan) => {
-      return plan.contributingDatasetIds;
-    }),
-  );
-  const reads = [...datasetIds].map((datasetId) => {
-    const dataset = inputs.datasets.find(propEq("id", datasetId));
-    if (!dataset || dataset.workspaceId !== avaMap.workspaceId) {
-      throw new MapPublishInputError({
-        mapId: avaMap.id,
-        mapName: avaMap.name,
-      });
-    }
-    return {
-      datasetId,
-      datasetName: dataset.name,
-      columnNames: "unknown" as const,
-    };
-  });
-  const { blockers } = planPublishDatasets({
-    settings: options.settings,
-    datasets: [],
-    charts: [],
-    pageFilterColumns: [],
-    maps: [{ mapId: avaMap.id, name: avaMap.name, reads }],
-  });
-  if (blockers.length > 0) {
-    throw new PublishBlockedError(blockers);
-  }
-}
 
 /**
  * Compiles every map a dashboard shows, but only for a public publish. A
@@ -88,15 +46,7 @@ export async function prepareMapSnapshots(
         ...(loadedMap ? { loadedMap } : {}),
         ...(loadedMap && publishSettings
           ? {
-              assertConceptRelations: (
-                plans: readonly ConceptRelationPlan[],
-              ) => {
-                _assertPublishConceptRelations({
-                  loadedMap,
-                  settings: publishSettings,
-                  plans,
-                });
-              },
+              assertQueryRelations: createPublishQueryAssertion({ settings: publishSettings, workspaceId: loadedMap.avaMap.workspaceId, datasets: loadedMap.inputs.datasets, datasetColumns: loadedMap.inputs.datasetColumns, map: { mapId: loadedMap.avaMap.id, name: loadedMap.avaMap.name } }),
             }
           : {}),
       }),

@@ -19,6 +19,7 @@ export function getDerivedDatasetReads({ datasetIds, metadata, datasetColumnMapp
   datasetColumnMappings: readonly DatasetColumnMapping.T[];
 }>): PublishDerivedDataset[] {
   const columnsByDataset = makeBucketRecord(metadata.datasetColumns, { key: "datasetId", valueKey: "name" });
+  const availableColumnsByDatasetId = new Map(metadata.datasets.map((entry) => [entry.id, columnsByDataset[entry.id] ?? []]));
   const datasets = new Map(metadata.datasets.map((dataset) => [dataset.id, dataset]));
   const concepts = new Map<Concept.Id, Dataset.Id[]>();
   metadata.conceptAttributes.forEach((attribute) => {
@@ -39,7 +40,7 @@ export function getDerivedDatasetReads({ datasetIds, metadata, datasetColumnMapp
         }
         return;
       }
-      getDatasetReadsFromSql({ rawSql, conceptDatasetIds: concepts }).forEach((read: DatasetSqlRead) => {
+      getDatasetReadsFromSql({ rawSql, conceptDatasetIds: concepts, availableColumnsByDatasetId }).forEach((read: DatasetSqlRead) => {
         if (read.datasetId === datasetId) {
           return;
         }

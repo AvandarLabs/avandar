@@ -1,5 +1,5 @@
 import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads";
-import { getReadColumns } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers";
+import { hasColumn } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Concept } from "$/models/ontology/Concept/Concept";
@@ -7,16 +7,21 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 export type DatasetSqlRead = { datasetId: Dataset.Id; columnNames: readonly string[] | "unknown" };
 
 /** Names dataset sources of a query for derived publication checks. */
-export function getDatasetReadsFromSql({ rawSql, conceptDatasetIds }: Readonly<{
+export function getDatasetReadsFromSql({ rawSql, conceptDatasetIds, availableColumnsByDatasetId }: Readonly<{
   rawSql: string;
   conceptDatasetIds: ReadonlyMap<Concept.Id, readonly Dataset.Id[]>;
+  availableColumnsByDatasetId?: ReadonlyMap<Dataset.Id, readonly string[]>;
 }>): DatasetSqlRead[] {
   const analysis = DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(rawSql);
   if (analysis.kind !== "read" || analysis.internalTableNames.length > 0) {
     throw new Error("Cannot determine dataset query dependencies.");
   }
   const reads = getQueryReads(rawSql);
-  const columnNames = analysis.relations.length === 1 && analysis.relations[0]?.kind === "dataset" && reads.kind === "columns" ? getReadColumns(reads) : "unknown";
+  const relation = analysis.relations.length === 1 ? analysis.relations[0] : undefined;
+  const availableColumns = relation?.kind === "dataset" ? availableColumnsByDatasetId?.get(relation.id) : undefined;
+  const columnNames = relation?.kind === "dataset" && reads.kind === "columns"
+    ? [...(reads.sourceColumns ?? reads.columns), ...(reads.sourcePreferredColumns ?? []).filter((columnName) => availableColumns === undefined || hasColumn({ columnNames: availableColumns, columnName }))]
+    : "unknown";
   return analysis.relations.flatMap((relation): DatasetSqlRead[] => {
     return relation.kind === "dataset"
       ? [{ datasetId: relation.id, columnNames }]
