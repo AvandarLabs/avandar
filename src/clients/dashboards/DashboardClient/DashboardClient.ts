@@ -7,6 +7,7 @@ import {
   fullDeleteDashboard,
   unpublishDashboard,
 } from "@/clients/dashboards/DashboardClient/unpublishDashboard";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
@@ -94,8 +95,43 @@ const DashboardCrudClient = createRdbCrudClient({
   mutations: _createDashboardMutations,
 });
 
+function _withUpdateErrorReporting<Args extends readonly unknown[], Result>(
+  fn: (...args: Args) => Promise<Result>,
+): (...args: Args) => Promise<Result> {
+  return async (...args: Args): Promise<Result> => {
+    try {
+      return await fn(...args);
+    } catch (error) {
+      AppUpdateWait.reportError(error);
+      throw error;
+    }
+  };
+}
+
+const DashboardCrudClientWithUpdateReporting: typeof DashboardCrudClient = {
+  ...DashboardCrudClient,
+  getById: _withUpdateErrorReporting(DashboardCrudClient.getById),
+  getCount: _withUpdateErrorReporting(DashboardCrudClient.getCount),
+  getPage: _withUpdateErrorReporting(DashboardCrudClient.getPage),
+  getAll: _withUpdateErrorReporting(DashboardCrudClient.getAll),
+  getOne: _withUpdateErrorReporting(DashboardCrudClient.getOne),
+  insert: _withUpdateErrorReporting(DashboardCrudClient.insert),
+  bulkInsert: _withUpdateErrorReporting(DashboardCrudClient.bulkInsert),
+  update: _withUpdateErrorReporting(DashboardCrudClient.update),
+  publishDashboard: _withUpdateErrorReporting(
+    DashboardCrudClient.publishDashboard,
+  ),
+  unpublishDashboard: _withUpdateErrorReporting(
+    DashboardCrudClient.unpublishDashboard,
+  ),
+  validateDashboardSlug: _withUpdateErrorReporting(
+    DashboardCrudClient.validateDashboardSlug,
+  ),
+  fullDelete: _withUpdateErrorReporting(DashboardCrudClient.fullDelete),
+};
+
 const DashboardClientWithRawDelete = createUsableServiceClient(
-  DashboardCrudClient,
+  DashboardCrudClientWithUpdateReporting,
   {
     mutationFns: [
       "publishDashboard",
