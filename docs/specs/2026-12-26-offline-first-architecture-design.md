@@ -1,6 +1,6 @@
 # Offline by default in Avandar
 
-**Proposal, 26 December 2026.** This design takes decisions D1, D2, D3, D5, D6 and D7 from the [desktop roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) as requirements. Desktop version 0.0.0 has no installed data, so nothing here is kept for backward compatibility on the desktop. The web app must keep working as it does today. Data Pages is out of scope (D7). It will get offline support from this layer like any other feature.
+**Approved on 26 December 2026.** This design takes decisions D1, D2, D3, D5, D6 and D7 from the [desktop roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) as requirements. Desktop version 0.0.0 has no installed data, so nothing here is kept for backward compatibility on the desktop. The web app must keep working as it does today. Data Pages is out of scope (D7). It will get offline support from this layer like any other feature.
 
 ## Decision
 

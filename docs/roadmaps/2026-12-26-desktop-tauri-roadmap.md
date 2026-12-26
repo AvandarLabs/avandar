@@ -10,6 +10,7 @@
   original source files. Live collaboration. Remote sign-out of another
   device. Encrypting local files beyond the system's own disk encryption. The
   plugin marketplace. Data Pages. Bun outside the desktop app.
+- **Approval:** The owner approved this roadmap and both designs on 2026-12-26.
 - **Planning Rule:** Milestones define outcomes, boundaries, dependencies, and
   acceptance criteria only. With `$software-factory`, confirm whether the items
   form one deliverable or independent jobs. Plan a cohesive sequence in full
@@ -32,8 +33,8 @@ a build, or a production change.** Agents build and check every T and S
 milestone alone. Everything that needs a person is in U1 to U3, at the very
 end, so it is done once.
 
-There is one small exception: T33 asks the owner before the branch is pushed for
-the first time. The owner also answers the open [decisions](#decisions).
+There is one small exception: T33 asks the owner before it pushes to run the
+checks on GitHub. Every [decision](#decisions) so far is answered.
 
 | Prefix | Meaning |
 | --- | --- |
@@ -141,7 +142,7 @@ Wave 7                                                 S16 (T11)     <- joins th
 Wave 8      T27 (S11, S16)                             S20
 Wave 9                                                 S21
 Wave 10                                                S23 (T15, T25) <- everything together
-------------------- first push, after the owner says yes -------------------
+------------------- pushes for CI, after the owner says yes ----------------
 Wave 11     T33     Windows, real Intel, macOS 15
 Wave 12     T31
 Wave 13     T32
@@ -228,7 +229,10 @@ These IDs are not used again.
 - Every T and S milestone collects on `feat/tauri`. One can be built in its own
   worktree and is then merged into `feat/tauri` locally.
 - **Nothing is merged into `develop`, and no pull request is opened,** until the
-  owner approves it in U2. Nothing is pushed before T33.
+  owner approves it in U2.
+- **A push happens only when the owner asks.** The owner had the branch pushed on
+  2026-12-26 so that another computer can pull it. T33 asks once for all the
+  pushes that T33, T31 and T32 need.
 - `develop` is merged into `feat/tauri` before each wave, and before any milestone
   that changes the database or a shared screen. After each merge, run all local
   checks and fix what broke before new work starts.
@@ -307,7 +311,7 @@ open.
 
 | ID | Decision | Answer | Other options | Needed before |
 | --- | --- | --- | --- | --- |
-| D1 | How do milestones reach `develop`? | **Collect on `feat/tauri`. Only the owner merges it, in U2.** `develop` is merged into `feat/tauri` to keep it current. Nothing is pushed before T33 | One pull request each. Collect until T09, then one each | T01 |
+| D1 | How do milestones reach `develop`? | **Collect on `feat/tauri`. Only the owner merges it, in U2.** `develop` is merged into `feat/tauri` to keep it current. Until T33, a push happens only when the owner asks | One pull request each. Collect until T09, then one each | T01 |
 | D2 | How do cloud features work when the window has no token? | **All Supabase traffic goes through one narrow native path.** Existing screens work without a rewrite | A native command for each feature. A token in the window | T08 |
 | D3 | How does a person sign in when captcha is on? | **In the browser, with PKCE, and then back to the app.** The only sign-in in a release build. A password path may exist for tests until T14 | Captcha inside the app. No captcha on desktop | T14 |
 | D4 | Which engine runs offline AI? | **The web app's engine where the computer supports it, and a clear message elsewhere.** A desktop agent is later work (`AVA-988`) | A native engine. No offline AI at launch | T16 |
@@ -988,9 +992,8 @@ version number (U3). Updates come from GitHub Releases.
 - **Source issues:** `AVA-289` (the part that proves Windows).
 - **Dependencies:** T16, T24, T27, T29, T36, S23. With these, every earlier T and S milestone is done.
 - **In scope:**
-  - **Asking the owner before the first push.** The branch has never been pushed, the repository is public, and
-    pushing publishes the work. The request asks for one approval that also covers the later pushes for T31 and
-    T32.
+  - **Asking the owner before pushing to run the checks.** The repository is public, and pushing publishes the
+    work. The request asks for one approval that covers the pushes for T33, T31 and T32.
   - The workflow for all targets, started by pushes to `feat/tauri`. It calls the same commands as the local
     checks. No pull request is needed.
   - The DuckDB build from T34 for Windows, and the confined helper there.

@@ -1,6 +1,6 @@
 # Avandar desktop on Tauri 2
 
-**Proposal, final pass, 26 December 2026.** It replaces the August port proposal.
+**Approved on 26 December 2026.** It replaces the August port proposal.
 
 | Document | What it owns |
 | --- | --- |
