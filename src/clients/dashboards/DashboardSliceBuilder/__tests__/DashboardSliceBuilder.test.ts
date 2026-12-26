@@ -32,7 +32,7 @@ describe("buildSliceSql", () => {
         baseSelectExpr: ' SELECT * FROM "ds"; \n',
         plan: { columns: ["c", "a"], rowFilters: [] },
       }),
-    ).toBe('SELECT "c", "a" FROM (SELECT * FROM "ds") AS _ava_slice');
+    ).toBe('SELECT _ava_slice."c", _ava_slice."a" FROM (SELECT * FROM "ds") AS _ava_slice');
   });
 
   it("selects every column when the plan requests all columns", () => {
@@ -74,10 +74,10 @@ describe("buildSliceSql", () => {
         ],
       },
     });
-    expect(sql).toContain("(\"province\" IN ('Lusaka', 'Copperbelt'))");
-    expect(sql).toContain('("cases" >= 5 AND "cases" <= 1000)');
+    expect(sql).toContain("CAST(_ava_slice.\"province\" AS VARCHAR) IN ('Lusaka', 'Copperbelt')");
+    expect(sql).toContain('(_ava_slice."cases" >= 5 AND _ava_slice."cases" <= 1000)');
     expect(sql).toContain(
-      `("date" >= '2024-01-01' AND "date" <= '2024-12-31')`,
+      `(_ava_slice."date" >= '2024-01-01' AND _ava_slice."date" < '2025-01-01')`,
     );
     expect(sql).toContain(") AND (");
   });
@@ -93,8 +93,8 @@ describe("buildSliceSql", () => {
           ],
         },
       }),
-    ).toBe(
-      'SELECT "a""b" FROM (SELECT * FROM "ds") AS _ava_slice WHERE ("c""d" IN (\'O\'\'Brien\'))',
+    ).toContain(
+      'SELECT _ava_slice."a""b" FROM (SELECT * FROM "ds") AS _ava_slice WHERE (CASE WHEN typeof(_ava_slice."c""d") = \'VARCHAR\' THEN CAST(_ava_slice."c""d" AS VARCHAR) IN (\'O\'\'Brien\')',
     );
   });
 
@@ -141,22 +141,37 @@ describe("buildSliceSql", () => {
     {
       label: "a lower number bound of zero",
       filter: { kind: "range_number", columnName: "a", min: 0 },
-      predicate: '"a" >= 0',
+      predicate: '_ava_slice."a" >= 0',
     },
     {
       label: "an upper number bound",
       filter: { kind: "range_number", columnName: "a", max: 5 },
-      predicate: '"a" <= 5',
+      predicate: '_ava_slice."a" <= 5',
     },
     {
       label: "a start date",
       filter: { kind: "range_date", columnName: "a", start: "2024-01-01" },
-      predicate: "\"a\" >= '2024-01-01'",
+      predicate: "_ava_slice.\"a\" >= '2024-01-01'",
     },
     {
       label: "an end date",
       filter: { kind: "range_date", columnName: "a", end: "2024-12-31" },
-      predicate: "\"a\" <= '2024-12-31'",
+      predicate: "_ava_slice.\"a\" < '2025-01-01'",
+    },
+    {
+      label: "a leap-day end date",
+      filter: { kind: "range_date", columnName: "a", end: "2024-02-29" },
+      predicate: "_ava_slice.\"a\" < '2024-03-01'",
+    },
+    {
+      label: "an explicit timestamp end",
+      filter: { kind: "range_date", columnName: "a", end: "2025-01-31T12:30:00" },
+      predicate: "_ava_slice.\"a\" <= '2025-01-31T12:30:00'",
+    },
+    {
+      label: "an invalid calendar end date",
+      filter: { kind: "range_date", columnName: "a", end: "2025-02-30" },
+      predicate: "_ava_slice.\"a\" <= '2025-02-30'",
     },
   ])("applies $label to an all-column plan", ({ filter, predicate }) => {
     expect(

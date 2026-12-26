@@ -22,6 +22,7 @@ const UUID_REGEX = new RegExp(
   ].join(""),
   "gi",
 );
+const BARE_ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/u;
 
 function _extractDatasetIdsFromSql(sql: string): Dataset.Id[] {
   const datasetIds = Array.from(sql.matchAll(UUID_REGEX)).map((matchResult) => {
@@ -84,17 +85,54 @@ function _formatLiteral(value: string): string {
   return `'${value.replace(/'/gu, "''")}'`;
 }
 
+function _quoteSliceColumn(columnName: string): string {
+  return `_ava_slice.${quoteSqlIdentifier(columnName)}`;
+}
+
+function _getNextCalendarDate(dateString: string): string | undefined {
+  if (!BARE_ISO_DATE_REGEX.test(dateString)) {
+    return undefined;
+  }
+  const parsed = new Date(`${dateString}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== dateString) {
+    return undefined;
+  }
+  parsed.setUTCDate(parsed.getUTCDate() + 1);
+  return parsed.toISOString().split("T")[0];
+}
+
+function _normalizeValueLiteral(value: string): string {
+  return value.toLowerCase()
+    .replace(/[ t]00:00:00(?:\.0+)?$/u, "")
+    .replace(/(\.\d*?)0+$/u, "$1")
+    .replace(/\.$/u, "");
+}
+
+function _getValueFilterSql({
+  columnName,
+  values,
+}: Readonly<{ columnName: string; values: readonly string[] }>): string {
+  const textColumn = `CAST(${columnName} AS VARCHAR)`;
+  // String forms preserve integer and decimal precision during comparison.
+  const normalizedColumn = `regexp_replace(regexp_replace(regexp_replace(lower(${textColumn}), '[ t]00:00:00(\\.0+)?$', ''), '(\\.[0-9]*?)0+$', '\\1'), '\\.$', '')`;
+  const exactValues = values.map(_formatLiteral).join(", ");
+  const normalizedValues = values.map((value) => {
+    return _formatLiteral(_normalizeValueLiteral(value));
+  }).join(", ");
+  return `CASE WHEN typeof(${columnName}) = 'VARCHAR' THEN ${textColumn} IN (${exactValues}) ELSE ${normalizedColumn} IN (${normalizedValues}) END`;
+}
+
 function _rowFilterToSql(
   filter: Readonly<PublishSliceConfig.RowFilter>,
 ): string {
-  const columnName = quoteSqlIdentifier(filter.columnName);
+  const columnName = _quoteSliceColumn(filter.columnName);
   const clause = match(filter)
     .with({ kind: "enum" }, ({ values }) => {
       const nonemptyValues = values.filter((value) => {
         return value.length > 0;
       });
       return nonemptyValues.length > 0
-        ? `${columnName} IN (${nonemptyValues.map(_formatLiteral).join(", ")})`
+        ? _getValueFilterSql({ columnName, values: nonemptyValues })
         : "";
     })
     .with({ kind: "range_number" }, ({ min, max }) => {
@@ -110,9 +148,15 @@ function _rowFilterToSql(
         .join(" AND ");
     })
     .with({ kind: "range_date" }, ({ start, end }) => {
+      const nextDate = end ? _getNextCalendarDate(end) : undefined;
+      const endClause = end
+        ? nextDate !== undefined
+          ? `${columnName} < ${_formatLiteral(nextDate)}`
+          : `${columnName} <= ${_formatLiteral(end)}`
+        : undefined;
       return [
         start ? `${columnName} >= ${_formatLiteral(start)}` : undefined,
-        end ? `${columnName} <= ${_formatLiteral(end)}` : undefined,
+        endClause,
       ]
         .filter(isDefined)
         .join(" AND ");
@@ -135,7 +179,7 @@ function _buildSliceSql(
     throw new Error("No columns to publish.");
   }
   const projection =
-    columns === "all" ? "*" : columns.map(quoteSqlIdentifier).join(", ");
+    columns === "all" ? "*" : columns.map(_quoteSliceColumn).join(", ");
   const innerSql = options.baseSelectExpr.trim().replace(/;\s*$/u, "");
   const whereClause =
     rowFilters.length > 0
