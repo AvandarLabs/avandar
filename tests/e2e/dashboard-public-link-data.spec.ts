@@ -336,7 +336,8 @@ test.describe("public dashboard link", () => {
       await expect(dialog).toContainText("This dashboard is public", {
         timeout: LONG_WAIT,
       });
-      const firstSnapshot = await expectPublishedCountySlice(visitorOptions);
+      const firstRevisionPath =
+        await expectPublishedCountySlice(visitorOptions);
 
       await page.reload({ waitUntil: "domcontentloaded" });
       await openShareModal(page);
@@ -348,8 +349,9 @@ test.describe("public dashboard link", () => {
       await expect(
         page.getByText("Dashboard share settings updated."),
       ).toBeVisible({ timeout: LONG_WAIT });
-      const secondSnapshot = await expectPublishedCountySlice(visitorOptions);
-      expect(secondSnapshot).not.toBe(firstSnapshot);
+      const secondRevisionPath =
+        await expectPublishedCountySlice(visitorOptions);
+      expect(secondRevisionPath).not.toBe(firstRevisionPath);
 
       await page.close();
       // Prepare the renamed dataset before loading a new editor session.

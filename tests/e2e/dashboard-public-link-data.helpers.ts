@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { expect } from "./fixtures/e2e.fixture";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
-import type { Browser, BrowserContext, Page } from "@playwright/test";
+import type { Browser, BrowserContext, Page, Request } from "@playwright/test";
 
 async function _readParquetSlice(
   parquet: Buffer,
@@ -39,38 +39,43 @@ async function _captureVisitorParquet(
     dashboardId: string;
     datasetId: string;
   }>,
-): Promise<{ parquet: Buffer; url: string }> {
+): Promise<{ parquet: Buffer; revisionPath: string }> {
   const { visitor, dashboardId, datasetId } = options;
+  const revisionPrefix = `/storage/v1/object/published/dashboards/${dashboardId}/revisions/`;
+  const datasetSuffix = `/datasets/${datasetId}.parquet`;
   const isDatasetParquet = (url: URL) => {
-    return url.pathname.endsWith(`/datasets/${datasetId}.parquet`);
+    return (
+      url.pathname.startsWith(revisionPrefix) &&
+      url.pathname.endsWith(datasetSuffix)
+    );
   };
-  let parquet: Buffer | undefined;
+  const parquetByRequest = new WeakMap<Request, Buffer>();
   await visitor.route(isDatasetParquet, async (route) => {
-    if (route.request().method() !== "GET") {
+    const request = route.request();
+    if (request.method() !== "GET") {
       await route.fallback();
       return;
     }
     const response = await route.fetch();
-    parquet = await response.body();
+    const parquet = await response.body();
+    parquetByRequest.set(request, parquet);
     await route.fulfill({ response, body: parquet });
   });
   const [response] = await Promise.all([
     visitor.waitForResponse(
       (candidate) => {
-        return (
-          candidate.request().method() === "GET" &&
-          isDatasetParquet(new URL(candidate.url()))
-        );
+        return parquetByRequest.has(candidate.request());
       },
       { timeout: LONG_WAIT },
     ),
     visitor.goto(`/d/${dashboardId}`, { waitUntil: "domcontentloaded" }),
   ]);
   expect(response.ok()).toBe(true);
+  const parquet = parquetByRequest.get(response.request());
   if (parquet === undefined) {
     throw new Error("The visitor did not receive the dataset parquet.");
   }
-  return { parquet, url: response.url() };
+  return { parquet, revisionPath: new URL(response.url()).pathname };
 }
 
 type PublishedCountySliceOptions = {
@@ -90,7 +95,10 @@ type PublishedCountySliceOptions = {
   ) => Promise<T>;
 };
 
-/** Checks the parquet delivered to a signed-out visitor and returns its URL. */
+/**
+ * Checks the parquet delivered to a signed-out visitor and returns its
+ * revision path.
+ */
 export async function expectPublishedCountySlice(
   options: Readonly<PublishedCountySliceOptions>,
 ): Promise<string> {
@@ -100,7 +108,7 @@ export async function expectPublishedCountySlice(
     baseURL,
     run: async (context) => {
       const visitor = await context.newPage();
-      const { parquet, url } = await _captureVisitorParquet({
+      const { parquet, revisionPath } = await _captureVisitorParquet({
         visitor,
         dashboardId: options.dashboardId,
         datasetId: options.datasetId,
@@ -118,7 +126,7 @@ export async function expectPublishedCountySlice(
           exact: true,
         }),
       ).toHaveCount(options.selectedCountyRowCount, { timeout: MEDIUM_WAIT });
-      return url;
+      return revisionPath;
     },
   });
 }
