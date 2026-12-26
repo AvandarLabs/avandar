@@ -1,8 +1,8 @@
 import { Tooltip } from "@avandar/ui";
 import { Select } from "@mantine/core";
 import { IconBuilding } from "@tabler/icons-react";
-import css from "./GeneralAccessSelect.module.css";
 import { GeneralAccessModule } from "../GeneralAccessModule/GeneralAccessModule";
+import css from "./GeneralAccessSelect.module.css";
 import type { GeneralAccessValue } from "../GeneralAccessModule/GeneralAccessModule";
 import type { ComboboxData } from "@mantine/core";
 import type { ReactNode } from "react";
