@@ -1,0 +1,190 @@
+// @vitest-environment happy-dom
+import { getSchema } from "@tiptap/core";
+import { DOMParser as EditorDOMParser } from "@tiptap/pm/model";
+import { describe, expect, it } from "vitest";
+import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
+import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
+import { cleanPastedHtml } from "@/views/DataPageView/editor/cleanPastedHtml/cleanPastedHtml";
+
+const editorParser = EditorDOMParser.fromSchema(
+  getSchema(createDataPageNodes()),
+);
+
+/** The blocks a page has after pasting some HTML, without their ids. */
+function _paste(html: string): unknown[] {
+  const element = document.createElement("div");
+  element.innerHTML = cleanPastedHtml(html);
+  const { blocks } = DataPageEditorAdapter.fromEditor(
+    editorParser.parse(element).toJSON(),
+  );
+  return blocks.map((block) => {
+    return Object.fromEntries(
+      Object.entries(block).filter(([name]) => {
+        return name !== "id";
+      }),
+    );
+  });
+}
+
+function _text(text: string, ...marks: string[]): unknown {
+  return marks.length > 0
+    ? {
+        type: "text",
+        text,
+        marks: marks.map((type) => {
+          return { type };
+        }),
+      }
+    : { type: "text", text };
+}
+
+function _paragraph(...content: unknown[]): unknown {
+  return { type: "paragraph", content };
+}
+
+function _wordEntry(
+  options: Readonly<{ level: number; marker: string; text: string }>,
+): string {
+  const { level, marker, text } = options;
+  return `<p class="MsoListParagraph" style="margin-left:.5in;mso-list:l0 level${level} lfo1"><!--[if !supportLists]--><span style="font-family:Symbol"><span style="mso-list:Ignore">${marker}<span style="font:7.0pt Times">&nbsp;&nbsp;</span></span></span><!--[endif]-->${text}<o:p></o:p></p>`;
+}
+
+describe("cleanPastedHtml", () => {
+  it("keeps headings, emphasis, and links from Word", () => {
+    expect(
+      _paste(
+        `<h2 style="color:#2F5496">Findings<o:p></o:p></h2><p class="MsoNormal">Cases <b style="mso-bidi-font-weight:normal">fell</b> in <a href="https://example.org/ca">California</a>.<o:p></o:p></p>`,
+      ),
+    ).toEqual([
+      { type: "heading", level: 2, content: [_text("Findings")] },
+      _paragraph(
+        _text("Cases "),
+        _text("fell", "bold"),
+        _text(" in "),
+        {
+          type: "text",
+          text: "California",
+          marks: [{ type: "link", attrs: { href: "https://example.org/ca" } }],
+        },
+        _text("."),
+      ),
+    ]);
+  });
+
+  it("makes real lists of Word's list paragraphs, with their levels", () => {
+    expect(
+      _paste(
+        [
+          _wordEntry({ level: 1, marker: "·", text: "Counties" }),
+          _wordEntry({ level: 2, marker: "o", text: "Fresno" }),
+          _wordEntry({ level: 2, marker: "o", text: "Kern" }),
+          _wordEntry({ level: 1, marker: "·", text: "Months" }),
+          `<p class="MsoNormal">Then</p>`,
+          _wordEntry({ level: 1, marker: "1.", text: "Call" }),
+          _wordEntry({ level: 1, marker: "2.", text: "Report" }),
+        ].join("\n"),
+      ),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: false,
+          items: [
+            {
+              content: [_text("Counties")],
+              lists: [
+                {
+                  ordered: false,
+                  items: [
+                    { content: [_text("Fresno")] },
+                    { content: [_text("Kern")] },
+                  ],
+                },
+              ],
+            },
+            { content: [_text("Months")] },
+          ],
+        },
+      },
+      _paragraph(_text("Then")),
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          items: [{ content: [_text("Call")] }, { content: [_text("Report")] }],
+        },
+      },
+    ]);
+  });
+
+  it("does not make everything from Google Docs bold", () => {
+    expect(
+      _paste(
+        `<b style="font-weight:normal;" id="docs-internal-guid-1"><p dir="ltr"><span style="font-weight:400">Cases </span><span style="font-weight:700">fell</span></p><ul><li dir="ltr" aria-level="1"><p dir="ltr"><span>Fresno</span></p></li><ul><li dir="ltr" aria-level="2"><p dir="ltr"><span>City</span></p></li></ul></ul></b>`,
+      ),
+    ).toEqual([
+      _paragraph(_text("Cases "), _text("fell", "bold")),
+      {
+        type: "list",
+        list: {
+          ordered: false,
+          items: [
+            {
+              content: [_text("Fresno")],
+              lists: [
+                { ordered: false, items: [{ content: [_text("City")] }] },
+              ],
+            },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it("makes one line of each table row", () => {
+    expect(
+      _paste(
+        `<table><tr><th>County</th><th>Cases</th></tr><tr><td><p>Kern</p></td><td>1,204</td></tr></table>`,
+      ),
+    ).toEqual([
+      _paragraph(_text("County\tCases")),
+      _paragraph(_text("Kern\t1,204")),
+    ]);
+  });
+
+  it.each([
+    ["a picture without a description", `<p>A<img src="x.png">B</p>`, "AB"],
+    ["a picture's file", `<p><img src="x.png" alt="A map"></p>`, "A map"],
+    ["deleted text", `<p>A<del>old</del>B</p>`, "AB"],
+    ["a link to a footnote", `<p>A<a href="#_ftn1">[1]</a></p>`, "A"],
+    ["a link that runs script", `<p><a href="javascript:x()">A</a></p>`, "A"],
+    ["colors and sizes", `<p><font color="red" size="7">A</font></p>`, "A"],
+  ])("leaves out %s", (_name, html, text) => {
+    expect(_paste(html)).toEqual([_paragraph(_text(text))]);
+  });
+
+  it("makes the smallest headings level 4", () => {
+    expect(_paste("<h6>Notes</h6>")).toEqual([
+      { type: "heading", level: 4, content: [_text("Notes")] },
+    ]);
+  });
+
+  it("keeps the blocks and fields of content copied from a data page", () => {
+    expect(
+      _paste(
+        `<p data-tile-id="p" data-page-align="&quot;center&quot;" data-pm-slice="0 0 []">Cases</p><div data-page-gadget="" data-page-kind="&quot;chart&quot;" data-page-settings="{}"></div>`,
+      ),
+    ).toEqual([
+      { type: "paragraph", align: "center", content: [_text("Cases")] },
+      { type: "gadget", kind: "chart", settings: {} },
+    ]);
+  });
+
+  it("ignores a field that the page format would refuse", () => {
+    expect(
+      _paste(
+        `<p data-page-align="&quot;diagonal&quot;" data-page-spaceabove="-4">Cases</p>`,
+      ),
+    ).toEqual([_paragraph(_text("Cases"))]);
+  });
+});
