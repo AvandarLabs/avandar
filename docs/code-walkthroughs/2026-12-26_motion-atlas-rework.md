@@ -648,6 +648,8 @@ One change reaches every film that shows the reenacted case screen. The opened c
 
 The storyboard<sup>G27</sup> files of 19 built-in films and studies<sup>G28</sup> under `apps/ava-video-producer/storyboards/` changed. Fourteen use the fields from §8 to §10. The other five change only what the camera<sup>G3</sup> frames or where a shared button stands. In four films the camera's close view was reframed because it cut off the chosen branch, a route, a table's key, a label, or a graphic with its note. In `film-qetl-motion` and two studies the shared button stood on the graphic's record counts; it now stands under them and clear of the evidence line. One test checks the close views in three of the four films, and another checks the button; the camera of `film-plugin-ecosystem` has no such test. The poster images were regenerated, and so were the measured pointer positions on the case screen.
 
+A storyboard<sup>G27</sup> saved outside this repository gets no such correction. If its camera<sup>G3</sup> is aimed at a reworked preset<sup>G16</sup>, it still loads but can now frame the wrong part, so its author should preview those beats<sup>G2</sup> and aim the camera again where needed.
+
 ![The button two beats share, above the evidence line](2026-12-26_motion-atlas-rework-assets/film-shared-button.png)
 
 > *In the built-in film `film-qetl-motion`, the shared button now stands whole above the evidence line.*
