@@ -1,324 +1,125 @@
 # Offline by default in Avandar
 
-**Proposal, 26 December 2026.** Desktop version 0.0.0 has no installed data to protect. Preserve the web app's behavior. This design takes decisions D1, D2, D3, D5, D6 and D7 from the [desktop roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) as requirements. As decided in D7, the scope is the current dashboard product. The earlier sync milestones and [Electrobun design](2026-05-13-electrobun-desktop-design.md) are background only.
+**Proposal, 26 December 2026.** This design takes decisions D1, D2, D3, D5, D6 and D7 from the [desktop roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) as requirements. Desktop version 0.0.0 has no installed data, so nothing here is kept for backward compatibility on the desktop. The web app must keep working as it does today. Data Pages is out of scope (D7). It will get offline support from this layer like any other feature.
 
 ## Decision
 
-**Make the normal client contract the offline contract.** Once a developer defines a model, its parsers and a client, the desktop can read, edit, restart and reconcile that model. A feature never selects a backend, maintains a cache, writes an outbox, decides when to retry or adds a sync handler. The build rejects an operation it cannot account for.
+**The normal way to build a feature is the offline way.** A developer defines a model, its parsers and its client, as today. The desktop can then read it, edit it, restart and sync it. Feature code never picks a backend, keeps a cache, writes to a queue, retries, or registers a table for sync. An operation the layer cannot account for fails the build.
 
-Publish `@avandar/sync` from `packages/shared/sync`. It binds Avandar clients to typed operations. On desktop a reusable Rust library owns the local transaction, replay and reconciliation. The Tauri host supplies identity, storage and transport. The web uses the same operations with an online adapter. Postgres decides what each person can see and which changes take effect. There is one durable queue on the device.
+Publish this as `@avandar/sync` in `packages/shared/sync`. It has three parts that ship as one version:
 
-A person can write an invitation on a plane. They see **Saved on this computer** and **Confirm when connected**. The intended recipient gains no access. After reconnection and confirmation, the server can accept the invite, refuse it, or accept it while delivery is still uncertain. Each outcome has a distinct state. This distinction applies to every feature.
+| Part | What it does |
+| --- | --- |
+| TypeScript binding | Connects Avandar models, clients and query hooks to the layer. The web and the desktop use the same binding. |
+| Rust core | Runs inside the desktop app. It is the only owner of the local database, the queue and the sync loop. |
+| Postgres kit | Two functions, `sync_pull` and `sync_apply`, and a few small tables. Both functions run with the rights of the person who calls them. |
+
+```text
+Screen, form, import or chat tool
+              |
+   Ava model + parsers + client + query hooks
+              |
+         @avandar/sync
+       |                |
+  web: call now     desktop: Rust core
+       |            |  save on disk first, then queue
+       |            |  SQLite + files
+       |            |  send and pull when connected
+       |                |
+   sync_apply      sync_apply, sync_pull
+              |
+   Postgres with today's row policies, triggers and procedures
+```
+
+Three ideas carry the design:
+
+1. **Save on this computer first.** The edit, the visible result and the queue entry are one local transaction. If the app says it is saved, it survives a crash.
+2. **Ask the server what this person may see, and compare.** Every pull compares what the computer has with what the server's own row policies show now. Deletions, new shares and withdrawn shares all appear in the same comparison. No second set of permission rules exists.
+3. **Send edits with the values the person saw.** The server compares those with the values that are there now. If someone else changed the same field, the later edit wins and the other version is kept and shown.
+
+Actions that reach other people or cost money are different. They can be prepared offline, but they run only after a connection returns and the person confirms them. See [actions](#actions-that-reach-other-people-or-cost-money).
 
 | To understand | Start here |
 | --- | --- |
-| What a developer needs to write | [Public contract](#the-public-contract) and [worked examples](#worked-examples) |
-| What happens after Save | [Local commit and delivery](#one-edit-from-disk-to-server) and [incoming changes](#pulling-exactly-what-the-person-may-see) |
-| What people can see or change | [Permissions](#permissions-and-local-custody), [conflicts](#conflicts-and-retained-versions) and [external effects](#effects-that-leave-the-database) |
-| How to evaluate the design | [Enforcement](#enforcement), [tests](#testing-the-guarantees), [alternatives](#reuse-and-alternatives) and [open decisions](#risks-and-decisions) |
+| What a developer writes | [What a developer writes](#what-a-developer-writes) and [worked examples](#worked-examples) |
+| What happens after Save | [Saving](#saving-on-this-computer), [sending](#sending-an-edit) and [pulling](#pulling-what-this-person-may-see) |
+| What people can see or change | [Access](#access-and-what-stays-on-the-computer), [conflicts](#conflicts-both-versions-are-kept) and [actions](#actions-that-reach-other-people-or-cost-money) |
+| How the work is split | [Milestones](#milestones) |
+| What was decided and rejected | [Alternatives](#alternatives) and [decisions](#risks-and-decisions) |
 
 ### Goals and limits
 
-- All locally possible work continues after restart, including new records that refer to each other, analysis of stored data and preparing actions that need another person or service. Warm an opened or pinned workspace without requiring each screen to have been visited.
-- Keep the later **accepted** change in server serialization order. Retain and show both versions to authorized people. Respect stricter domain rules such as edits that explicitly require an unchanged revision.
-- Never silently lose an edit, report an effect that did not happen, turn a proposed permission into access, or upload a source file. Keep application-specific rules out of the reusable libraries.
-- A disconnected device cannot learn about a new revocation, read bytes it never received, prove a current price or send a message. The shared client distinguishes prepared, incomplete and confirmed work.
-- No peer network, real-time co-editing, general SQL interpreter for Postgres functions, second authorization engine, desktop data migration from Electrobun or new web offline guarantee. No background daemon when the app is closed.
+- Everything that can work without a connection does. That includes new records that refer to each other, analysis of data stored on the computer, and preparing sharing, invitations, roles and billing changes. A workspace the person has opened works offline in full, including screens they never visited.
+- The later change to reach the server wins. The other version is kept and shown to the people involved. Existing stricter rules stay, such as a save that must fail if the record changed.
+- Never lose an edit in silence. Never say something happened when it did not. Never turn a prepared permission change into access. Never upload an original source file.
+- A disconnected computer cannot learn that access was withdrawn, read data it never received, know today's price or send a message. The app says which of these it is waiting for.
+- Not included: live co-editing, syncing between computers without the server, a new offline promise for the web, automatic merging of two edits to one value (AVA-987), moving data from the Electrobun app, and background work while the app is closed.
 
-## Why the current boundary is too low
+## What was checked
 
-| Checked in this branch | Consequence |
+### The current code
+
+| Checked in this branch | What it means |
 | --- | --- |
-| [Model](../../packages/shared/models/src/Model/Model.ts), [modules](../../packages/shared/modules/src/index.ts), [parser registry](../../packages/shared/clients/src/makeParserRegistry/makeParserRegistry.ts) and [CRUD methods](../../packages/shared/clients/src/ModelCrudClient/createModelCrudMethods.ts) already define identities, conversions, paging and mutations | Keep them. A parser can strip unknown keys, handle sparse data and validate a database row. It cannot infer who may read a row, a transaction boundary or what an email does. |
-| [createRdbCrudClient](../../shared/RdbCrudClient/createRdbCrudClient.ts) switches eight CRUD primitives after platform readiness. It also constructs a Supabase client, injects it into custom methods and mixes it into the result | Moving SQLite calls behind IPC alone misses custom operations. Remove that authority from the feature-facing type and runtime object. |
-| [APIClient](../../src/clients/APIClient.ts) uses [ServerApiClient](../../shared/ServerApiClient). Other paths use database functions, Storage, browser files, Dexie and queries from screens | A source search under `src` and `shared` excluding generated files, tests and compiled catalogs found 41 literal `createRdbCrudClient(` and 32 `.rpc(` occurrences, plus generic RPC calls. These counts include incidental matches. Inventory by resolved symbol and route. |
-| [SyncEngine](../../shared/platform/types/SyncEngine.types.ts) only declares methods. [SnapshotBootstrap](../../apps/desktop/main/services/SnapshotBootstrap/SnapshotBootstrap.ts) copies tables. The [Tauri app](../../apps/desktop/src-tauri/src) contains spikes | No implemented continuous engine or durability contract to retain. Remove public `enqueue`. A separate call after saving has a crash gap. |
-| [Table list](../../apps/desktop/sync/syncable-tables.ts) excludes comments, maps, invitations, roles and subscriptions. The [generated baseline](../../apps/desktop/migrations/README.md) keeps keys, some generated columns, literal defaults and current time, but omits foreign keys, checks, triggers, policies and other function defaults | Extend the generator with a projection and relationship catalog. Keep exactly one generated local schema. A local success means durable work awaiting validation. |
+| [Models](../../packages/shared/models/src/Model/Model.ts), [modules](../../packages/shared/modules/src/index.ts), [parsers](../../packages/shared/clients/src/makeParserRegistry/makeParserRegistry.ts) and [CRUD methods](../../packages/shared/clients/src/ModelCrudClient/createModelCrudMethods.ts) already define names, keys, conversions and paging | Keep them. They are enough to sync a standard model with no extra code. |
+| [createRdbCrudClient](../../shared/RdbCrudClient/createRdbCrudClient.ts) switches only the eight CRUD calls by platform. Custom `queries` and `mutations` get a raw Supabase client | This is where the current boundary leaks. 23 of the 40 clients built with it have no custom methods. The other 17 need the custom forms below. |
+| Every key in a table that would sync is a UUID. Column defaults that call a function use only a new UUID, the current time or the current user | The computer can create every id itself. No temporary ids and no id translation are needed. |
+| Nearly every place that updates or deletes a record has that record in scope | An edit can name the record it changes. That is all conflict detection needs. |
+| TanStack Query replaces changed objects with new copies after a background refresh ([structural sharing](https://tanstack.com/query/latest/docs/framework/react/guides/render-optimizations)) | A hidden version attached to an object in memory would be lost. Compare plain values instead. |
+| The [local baseline](../../apps/desktop/migrations/README.md) is generated from the Postgres schema. The [table list](../../apps/desktop/sync/syncable-tables.ts) is kept by hand and leaves out comments, maps, roles and invitations | Keep the generator. Replace the list with one built from the clients that exist. |
+| [SyncEngine](../../shared/platform/types/SyncEngine.types.ts) only declares methods. The [Tauri app](../../apps/desktop/src-tauri/src) contains trials | There is no working engine to preserve. |
+
+### The server approach
+
+A throwaway proof ran the two server functions on Postgres 15 with this branch's real schema: 60 tables and all 166 row policies. The data was one workspace with 20 people, 1,000 datasets, 40,000 dataset columns and 60,000 people in cases. These are local measurements on one Mac, not capacity claims. Milestone S02 turns them into tests.
+
+| Question | Result |
+| --- | --- |
+| Can the caller's own policies drive the pull? | Yes. 60,152 rows arrived in 13 requests and matched what the server showed that person. |
+| What does "nothing changed" cost? | One request and a 275 byte answer, about 0.3 seconds with test overhead. |
+| Are sharing changes caught? | Yes. An old record that was newly shared, a withdrawn share, an edit and a deletion all arrived in 2 requests. |
+| Does it settle while others write? | Yes. Three people pulled during 729 writes. No pull needed more than 6 requests, and all three matched the server at rest. |
+| Is a repeated send safe? | Yes. The same edit sent twice, and five copies sent at once, made one record. Each copy got the same answer. |
+| Do row triggers see the real caller? | Yes. A trigger that depends on the caller's role refused an edit the same way through `sync_apply` and directly. |
+| What is slow? | Policies that call a function for each row. Comparing 40,000 dataset columns took 0.5 to 3.1 seconds. With the policy written as one set test on the datasets the person can see, it took 0.06 to 0.18 seconds. The database stops a signed-in person's statement after 8 seconds, so S04 rewrites those policies. |
+
+Not tested yet: the REST layer in front of the functions, a real network, SQLite, the Rust core, and the billing and email providers.
 
 ## Boundaries
 
-```text
-Screen, loader, plugin host, import or chat tool
-             |
-   Ava model + parsers + client + standard hooks
-             |
-   @avandar/sync    operation id, typed input, observed version
-       |                                      |
-   Web adapter                         Desktop adapter
-   existing web session                bounded typed IPC, no tokens
-       |                                      |
-       |                          Rust core in Tauri
-       |                          /       |         \
-       |                    SQLite   files + DuckDB   native session / HTTPS
-       |                                                |
-       +--------- Supabase API, functions and Storage ---+
-                       |                     |
-             Postgres RLS, revisions,    private jobs
-             receipts and snapshots      and providers
-```
+| Part | Owns | Must not |
+| --- | --- | --- |
+| Feature code | Models, parsers, clients, screens, validation and text | Import Supabase, storage, Dexie, SQLite or Tauri |
+| TypeScript binding | Turning calls into operations, typed errors, query refresh, pending state | Name an Avandar table, read the environment, import React outside its hooks entry |
+| Rust core | Local transactions, the queue, sending, pulling, conflicts on arrival, purging | Know any business rule or any model by name. It reads a generated catalog. |
+| Desktop shell | The window, the session, secrets, network requests, private folders | Decide what syncs, when to retry or what a person may see |
+| Postgres kit | Comparing visible rows, applying edits once, keeping replaced versions | Run with more rights than the caller |
+| Existing server code | Row policies, triggers, procedures, email, billing, jobs | Trust a value only because the desktop sent it |
 
-| Responsibility | Owner and reason |
-| --- | --- |
-| Binding and composition | The TypeScript package depends downwards on `@avandar/clients`, models, modules and Zod. Use the existing module factories and mixins, with an injected port. No React, Tauri, application aliases, environment access or domain table names. Ship ESM and declarations like [clients](../../packages/shared/clients/package.json). Keep build-time generation in a separate entry point. |
-| Command and query semantics | The application owns its model bindings, aggregate definitions, routes, validation, permissions and text. Commands name an intention. Queries cannot change state. One shared read model is enough. No event sourcing. |
-| Durability and ordering | A Tauri-independent Rust crate alongside the package implements a pure state machine and a SQLite adapter behind narrow storage, file, clock and network ports. Ship its wire schema and conformance fixtures with the package. Rust has sole write access and can finish work after navigation or a webview reload. |
-| Server authority | Additive private tables and narrowly granted, versioned endpoints on the existing backend. Reuse caller-scoped SQL, domain RPCs, Storage and the [job server](../architecture/job-server-architecture.md). A transactional outbox connects resources that cannot share one transaction. |
-| Host integration | Tauri supplies the ports. No per-model Rust commands. Keep business code in the application contracts and server. Load the generated catalog as a read-only resource from the trusted application bundle. Check the signed bundle's catalog digest and supported format at startup. The server loads its own validated copy. A renderer cannot override either. |
+**Why Rust owns the queue.** The window can reload or close at any moment. If TypeScript owned the queue, each save would need a transaction held open between the window and the native side, and two places could retry one request. One owner avoids both. The parsers stay in TypeScript, and shared test data checks that both sides encode values the same way.
 
-A TypeScript engine over raw native storage would need a cross-IPC transaction protocol or a second long-lived runtime. Splitting retries between the renderer and Rust would leave two owners of a failed request. A Rust-only SDK would duplicate the TypeScript models and abandon the web and module APIs. The chosen split pays for versioned codecs and conformance tests once.
-
-Package the TypeScript binding, Rust crate and Postgres server kit together as one protocol release. The kit generates private tables, revision capture and typed snapshot, receipt, apply and history endpoints. The application supplies the projections, policy helpers, business procedures and effect handlers. Publish conformance vectors and a minimal consumer with no Avandar application imports. Keep the generator outside the Deno-compatible runtime export.
+**Why the server functions need no table list of their own.** `sync_pull` and `sync_apply` run as the signed-in person. They can read and change only what that person can already read and change through the project's REST interface. Row policies, column grants and triggers apply unchanged.
 
 ### What the desktop shell must supply
 
-Use the [Tauri design's one project transport](2026-08-11-tauri-desktop-migration-design.md#one-project-transport). During conversion its tokenless PostgREST builder may translate allowlisted legacy calls into checked descriptors. Rust constructs the request. Inventory these as temporary online calls with a visible offline error. Block new exceptions and remove this fallback for each operation as its binding lands. A bound write cannot take the legacy route. This lets existing screens work online before all bindings are ready.
+The core defines six small ports. The [desktop design](2026-08-11-tauri-desktop-migration-design.md) implements them. The milestones refer to them by these names.
 
-1. One profile owner and write worker, with an exclusive process lock, migrations before readiness, bounded queues, cancellation, disk-space reporting, safe shutdown and recovery. A failed startup never falls back to the web backend. Deliver startup, wake, foreground, network-result and manual refresh signals.
-2. System-browser PKCE in releases. Rust holds the verifier, checks the callback and owns the session. One refresh at a time, access token in memory, rotated refresh token and offline identity in Keychain or Windows Credential Manager. Expose signed-out, refreshing, online and offline-authenticated states plus a profile generation, never credentials.
-3. Main bundled window only. Allow typed read, submit, status, list, resolve, refresh, local analysis and file-selection operations. Derive the actor and scope from the active native context. Validate operation, size, fields, handles, profile generation and access again in Rust. Fence every result, event and file handle by that generation. Restrict [Tauri capabilities](https://v2.tauri.app/security/capabilities/) and content security policy, including workers and navigation. Keep test drivers out of releases.
-4. Native HTTPS to approved project endpoints only, including streams and Storage. Pin operation-to-route mappings, reject unapproved redirects, use system proxy and trusted certificates, timeouts, backpressure and cancellation. Network success comes from real requests. After refresh, replay only a safe read or a request with server idempotency under the same identity. An interrupted legacy mutation needs reconciliation.
-5. Private per-profile directories, atomic file operations, scoped opaque handles, a bounded DuckDB worker and native import/export dialogs. Keep original paths in Rust. Support Apple Silicon, Intel Mac from macOS 15 and Windows x64. Run without runtime extension downloads.
-6. A persistent status entry, accessible details, conflict comparison, permission lock and sign-out warning. UI receives structured reasons and progress. Clear the entire profile's in-memory state on lock, including mounted editors. Support keyboard, screen readers, RTL and statically extractable Lingui copy. No values, SQL arguments, addresses, tokens, paths, file contents or request bodies in telemetry, logs or crash reports.
+| Port | What the core needs |
+| --- | --- |
+| **Host** | Run the core inside the app. Let only the main window call its typed operations and receive its events: read, submit, observe, status, list operations, resolve, refresh. The window never sends SQL, a file path, or anything the catalog does not describe. |
+| **Session** | Authenticated requests to the project, with no token in the window. States: signed out, refreshing, online, offline with a known person. Refresh the session at start, on wake and on reconnect, even if the old token still has time left, and report a rejected session apart from a failed connection. Say whether a failed request was never sent or has an unknown result. |
+| **Profile** | One private folder per project and person, locked by one process. Open, lock, close and delete it. Keep it out of backups and search indexing where the system allows. |
+| **Files** | Write to a private temporary file, check length and digest, flush, and publish it under a permanent name in one step. Upload and download in pieces that can resume. Report free space. |
+| **Signals** | Start, foreground, wake, network change, before close, before update. |
+| **Local data engine** | Import a file to Parquet and query complete local files. The desktop design owns DuckDB. This layer only says which files are complete and allowed. |
 
-## The public contract
+Until a client has moved to the binding, the desktop may send its old calls through the shell's checked transport as **online only** calls with a clear offline message. The list of these calls is checked in and may only get shorter. A call that has moved cannot use the old route.
 
-The following TypeScript sketches show the API to build. Names introduced here are proposed exports. Existing code uses `ModelCrudParserRegistry` from `@avandar/clients`. Its three transforms remain the only model-to-database conversions.
+## What a developer writes
 
-```ts
-type ReadResult<T> =
-  | { kind: "ready", data: T, asOf: string, base: VersionSet }
-  | { kind: "incomplete", missing: MissingInput[] }
-  | { kind: "locked" | "needsConnection" }
+Names below are proposed. Existing names keep their meaning.
 
-type Submission<T> =
-  | { kind: "saved", operationId: string, value: T }
-  | { kind: "waiting" | "needsConfirmation", operationId: string }
-  | { kind: "confirmed", operationId: string, value: T }
-
-type Query<I, O> = {
-  id: string
-  input: z.ZodType<I>
-  output: z.ZodType<O>
-  source: ReadPlan
-}
-type Command<I, O> = {
-  id: string
-  version: number
-  input: z.ZodType<I>
-  output: z.ZodType<O>
-  action: ChangePlan | Procedure | EffectPlan
-}
-type ClientPort = {
-  read<I, O>(query: Query<I, O>, input: I): Promise<ReadResult<O>>
-  submit<I, O>(command: Command<I, O>, request: Edit<I>): Promise<Submission<O>>
-  observe(listener: (event: ChangeEvent) => void): () => void
-  status(): Promise<SyncStatus>
-  pending(page: PageRequest): Promise<OperationPage>
-  submission(token: DraftToken): Promise<SubmissionState>
-  acknowledge(token: DraftToken): Promise<void>
-  resolve(request: Resolution): Promise<void>
-  refresh(): Promise<void>
-}
-```
-
-- `bindClient({ modelName, tableName, dbTablePrimaryKey, parsers, queries?, mutations? }, port)` infers model types from the existing CRUD specification. It returns an Avandar module with the allowed methods and query metadata. `createRdbCrudClient` becomes the app's composition point. `createUsableServiceClient` and `withQueryHooks` consume those methods.
-- A service without a table uses `bindService({ queries, mutations }, port)`. A device-local model uses `bindLocalModel({ modelName, key, parsers, schema, scope }, port)` for CRUD over profile SQLite on desktop and Dexie on web. This includes [consent](../../src/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient.ts), clarification logs and local dataset metadata. These writes have local durability and no upload, remote history or cross-device conflict. Classify every existing Dexie store as a local binding or a disposable web cache. Generated descriptors replace callbacks that receive `dbClient`.
-- `ReadPlan` is a generated table selection, a composition of registered relations, a projected server result, local analytic input or a live request. `ChangePlan` is an insert, patch, delete or atomic set of those on a named aggregate. `Procedure` identifies a registered domain command with a validated request, result and scope. `EffectPlan` names a registered effect, its input schema, target identity and confirmation policy. These closed unions are defined by the package. Only the operation id, contract version, validated arguments and edit context cross IPC. Neither peer executes a caller-supplied plan.
-- `Edit<I>` carries input, a stable submission id and the observed versions of the rows or aggregate being edited. `VersionSet` maps typed keys to an opaque server version, an earlier local operation's result, or expected absence. The reader associates a handle with each returned model in a private weak map, and stores the handle separately beside any persisted model. The standard hooks and direct clients accept the original row as their edit target. This covers inline fields, menus and forms. On first edit, the shared adapter pins the handle to the draft even after a background refresh. A cloned object, bare id or rehydrated row without its original handle cannot stand in for an observed version. Restore the pair or reload for editing. A bound mutation on existing data requires the handle. No “read latest on Save” shortcut. A command builder captures references to other inputs, including files.
-- `MissingInput` identifies a missing scope, file or snapshot. `ChangeEvent` carries scoped invalidations and operation states. `SyncStatus` separates connectivity, last checked time, coverage, queue counts, blocked reasons, conflicts, byte progress and required upgrades. `Resolution` supports retry, revise, confirm, discard, compare and restore with a new base. Page large lists. Errors carry stable codes. A refused local transaction returns an error before any success state.
-- Keep existing model return shapes for ordinary reads and local CRUD via the shared facade. A missing or locked read raises a typed boundary state, never an empty result. Pass version handles through the query cache and form adapters alongside data, outside parser inputs. Only commands that can immediately return a valid model expose a local value. Effect clients return a discriminated result, never a fabricated response or successful `Promise<void>`. The shared hook renders pending feedback separately from confirmed callbacks.
-
-Install a single `AvailabilityBoundary` around the [authenticated outlet](../../src/routes/_auth/route.tsx), also used for loader failures. The hooks propagate `incomplete`, `locked` and `needsConnection` there with the affected scope, progress and a safe action. Preserve already-available work on partial coverage. Optional components can narrow that presentation. A new screen inherits a useful result without interpreting transport errors.
-
-### How the build supplies the behavior
-
-Use a pure registry. The same model and route descriptors that construct clients are exported as data from side-effect-free modules. A build step discovers those exports by convention, imports them without starting the app, and joins them with the schema generator's keys, defaults, relationships and delete actions. Wrappers and spreads are fine. Serialize only the finite descriptors. Reject collisions, missing exports, unsupported values or drift between the registry, public clients and routes. Keep Zod transforms in TypeScript and test their wire values in Rust. Derive the old mirror lists from this one catalog.
-
-| Business feature | Developer supplies once, for both platforms | Generated behavior |
-| --- | --- | --- |
-| Standard model | Normal client and parsers, table with a known policy and projection | Read, write, dependency tracking, local rows, replay, history, invalidation and status |
-| Custom selection | Typed relation, predicates, order, output parser | SQLite and web reads. Warm its source rows even when nobody visited the screen. |
-| Server-computed answer | Typed server query and authorized response projection | Automatically store the permitted last answer with age and input versions. Precompute bounded navigation results at sync. A never-fetched live answer is unknown. |
-| Aggregate editor | The read and save contract for its editable document or owned sets, with typed references | Reopen the submitted document as the current draft, overlay its declared fields and queue one command. Reconcile the canonical result. |
-| Other stored procedure | The normal validated API contract, operation target and domain handler | Automatically persist the request and show it as a revisable proposal. Serialize dependent work until a real result exists. |
-| External effect | Registered route with its authorization, expected outcome and confirmation requirements | Shared proposal, receipt, pending view, retry and refusal handling. The provider integration stays server-side. |
-| File or local model | A typed attachment reference and ownership, or a local binding | Pin and transfer permitted versions, or provide strictly local persistence. |
-
-**Access is part of defining a model.** These templates are proposed additions. Start with workspace membership plus declared app actions, a child of an accessible resource with its parent check, and user-owned data keyed to the verified actor. The normal table definition names its access contract once.
-
-**Field exposure is explicit.** Each projected field is explicitly readable, client-writable, server-managed or excluded. Writable fields must also declare their read scope. Readable server-managed fields cannot be set by CRUD. Derive ordinary field lists from the declared model schemas and validate the resulting manifest in CI. A broad table grant never classifies a field. Direct changes to owner, workspace, audit identity, permissions, active files or billing require a named command and database guards for every writer.
-
-Generate both ordinary RLS policies and action facts from the same access definition, or reuse named SQL helpers shared by existing policies and projections. Compare with actual caller behavior in pgTAP, including negative cases. Never infer policy semantics by parsing arbitrary SQL text. Reject unreviewed scope, field exposure, references and default sources. New columns do not join a projection implicitly.
-
-For a bespoke policy, project only the rows returned through actual RLS and use explicit server-computed action facts from its existing authorization logic. Without a proven action, permit a private proposal only. Never infer insert or update rights from read access. The [comment policies](../../supabase/schemas/21.comments.sql) separate workspace read from author-only writes on live comments. The permissions belong to that normal contract. For commands, derive the action from the exact handler's rules. For instance, dataset creation via the CSV procedure must check the right to run that procedure. Table insert rights alone prove nothing about it.
-
-**Do not duplicate a stored procedure.** A new editable aggregate uses its ordinary save payload as its draft. An ordered set of typed inserts, patches, deletes or replacements can be executed locally and on the server. Existing complex RPCs retain their SQL logic. Their one-time binding maps the editable fields and references, without reproducing hidden membership rules, audits or server validation. For each mapping run the same fixture through the preview and the real handler and compare all promised fields. A change to those fields must fail the fixture.
-
-For example, a crosswalk's `settings` and four child arrays are its editable document. The client submits one typed save. Both the optimistic read and the SQL argument encoder use that document. Server-only outcomes remain pending. An ordinary registered procedure with no model result still gets a durable request, a recoverable input draft and status without a custom local handler. A request-only preview is sufficient only where the missing result genuinely depends on the server. A user-editable feature must reopen its draft and support dependent edits. CI exercises that distinction. A read result is cacheable only under a permitted projection. Secrets, signed capabilities and live streams are excluded.
-
-This is the limit of “free”. Developers express data, authority and what a save means. There is no per-feature airplane-mode branch. An arbitrary function with no contract cannot be classified safely. Require its API declaration. Never silently downgrade to network-only. A genuinely new action kind can require a shared primitive.
-
-## What happens on each call
-
-| Call | Desktop execution, connected or disconnected | Authority on reconnection |
-| --- | --- | --- |
-| Get, list, count, filtered page, join | Read the committed base plus active local changes in one SQLite snapshot. Filter, sort with a key tie-breaker and count within that snapshot. Pin a generation for `getAll`. Mark incomplete coverage explicitly. | A pull invalidates affected queries. Missing data can trigger a fetch while online. |
-| Insert, update, delete, upsert, bulk | Apply writable fields, declared defaults and delete behavior in one local transaction. Upsert uses a declared unique key and explicit ignore or merge semantics. Freeze selected keys and versions for bulk edits. | One idempotent transaction checks each target, including old and new scope, constraints and expected result count. A changed unique-key owner cannot silently retarget an update. |
-| Custom read or SQL function | Use a relation plan, local computation or a precomputed, typed, scoped answer. For a server answer key the cache by principal, parameters, input revisions, policy and contract version. Show its age. Invalidate on local input changes. | Recompute with caller access. A predicate involving invisible rows can only be answered by the server. Unknown remains unknown. |
-| Custom write or SQL function | Apply the declared aggregate change locally and queue one semantic command. Return provisional ids or a pending result for values only the server can assign. | Handler runs the original validated procedure or generated transaction once. Replace provisional results with canonical values, including trigger output. |
-| API route, function, background job | Serve previously authorized read models. Queue requested changes and prepared effects. Show last known job progress. Never replay serialized HTTP, cookies or headers. | An authenticated endpoint accepts or refuses the intent. Observe the resulting job independently of accepting the request. |
-| File, map, picture, dataset | Store bytes locally and record a file reference with the owning edit. Show availability per version. Cache permitted map content. Missing tiles or remote sources stay visibly unavailable. | Transfer eligible bytes with a durable checkpoint. Publish a version only after verification. |
-| Dexie, query engine, plugin | Local preferences and private drafts stay local. Move authoritative desktop data out of browser persistence. Queries run against permitted native datasets and installed plugin inputs. | Refresh the actual source, never sync a DuckDB database, browser cache or derived index. |
-| Live interaction | Run available local models and bundled tools. Keep drafts for chat, connector setup or a lookup. First sign-in, OAuth consent, current remote rows, new model downloads and live streams need connectivity. | Explicitly start a fresh session, stream or consent flow. Do not submit secrets, prompts or stale consent just because the network returned. |
-
-Rust alone compiles runtime filters to SQLite on desktop. Retire [the raw SQL bridge](../../shared/RdbCrudClient/ipcSqliteTransport.ts) and remove `createSqliteCrudClient` and `SqliteTransport` from the desktop dependency graph. Move their behavioral cases into shared fixtures. Deprecate any redundant public exports before removing them in a breaking package release.
-
-Keep the supported relational language small. Use the existing filters, explicit null ordering, stable paging and known joins. Match text comparison, date precision, decimal and integer encodings, arrays, JSON and missing versus null in shared fixtures. Encode large integers as decimal strings on the wire. Preserve opaque JSON keys. Reject unsupported operations at build time. Use precomputed read models for server-specific search or aggregation, with a declared refresh scope. Never offer a partial join as a complete answer.
-
-On desktop, configure [AvaQueryClient](../../src/config/AvaQueryClient.ts) and [query hooks](../../packages/web/query-hooks/src/withQueryHooks/withQueryHooks.ts) to run local methods even when offline, with [network mode](https://tanstack.com/query/latest/docs/framework/react/guides/network-mode) `always` and no mutation retry or persisted query replay. Use a profile-scoped cache. After commit, native events invalidate the affected model and dependent queries, including joins, counts and analysis. On a missed event or reload, compare generations and refetch. Revocation removes cached values immediately. Network indicators never disable a local save.
-
-## One edit from disk to server
-
-```text
-read at r7 -> edit A -> edit B based on A
-                |          |
-        SQLite commit  SQLite commit     independent edit C
-                |          |                       |
-                v          v                       v
-             ready      waiting                     ready
-                |
-             sending ---- timeout ----> look up A / repeat same A
-                |
-         server transaction
-           |             |
-       refused       accepted at r9 -> install canonical result
-           |                              |
-       B blocked                     B checks r9 and its own edits
-       C can run                     against the values it saw
-```
-
-### Device records and commit
-
-Within a profile keep the generated relational tables as the working view. Keep authoritative rows, versions and coverage in a base store. A durable operations table contains the input, before and proposed values or references to them, local sequence, dependencies, state, attempts, next attempt and last safe error. Separate small tables hold file references and transfers, received versions, unfinished pull generations and access facts. Index by scope, key, operation id and readiness. One owner updates them. No second store managed by JavaScript.
-
-1. The shared submission adapter for all callers persists a native draft token per edit revision before dispatch. Atomically consume it into one random operation UUID with the local write. Store the token-to-result link, even after sync settles, until the caller durably acknowledges it and retires the draft. Reopening a draft queries that link for pending **or settled** submissions. A repeated token returns its original status. A deliberate second post of identical text uses a new draft revision. Disable duplicate submissions while unresolved. Enforce natural business uniqueness independently of request ids.
-2. Rust validates the contract, profile generation, lease, observed base, required references and writable fields. Generate stable UUIDs before insertion. Use typed ordered tuples for compound keys. Set provisional owner from the session and provisional time from an injected clock. Keep server-only values out of writable input. Preserve the difference between a generated value and a user's explicit value.
-3. Resolve relationships from foreign keys and typed references, including ids inside documents and files. A new row with a server-generated key uses a typed local alias. Save the mapping returned by the server in the same transaction that settles its producer. Translate references structurally before first send, including working rows, indexes, dependent inputs and cache keys. Never search and replace strings in JSON. Require a deterministic mapping or an additive endpoint accepting supplied ids. Ambiguous matching blocks the operation.
-4. In one SQLite transaction validate known constraints, allocate a local sequence, record immutable intent and dependency edges, update the affected working rows and attach already durable files. Local validation uses generated required fields, keys, enum and reference rules plus the operation's domain checks. Hidden references remain unknown. SQL-only constraints and triggers are authoritative on the server. Do not guess a value that would make a parser accept a false result.
-5. Commit using [SQLite WAL](https://sqlite.org/wal.html) and full synchronous durability. Return success and emit invalidations only after commit. An interrupted transaction rolls back. If a post-commit conversion fails, surface an incompatible result with its original id. Recover by reading status, never by a second insert. File or disk errors before commit leave no saved row. Reserve space for recovery and do not evict local originals, pending data or evidence to make a write succeed.
-
-### Scheduling, failure and cancellation
-
-- Compute edges centrally from the write set, references, observed pending results and resource lifetimes. Serialize overlapping aggregate writes in local sequence. Preserve read-before-delete and parent-before-child order, including undo, transfers, publish and permission changes targeting those resources. A bulk command claims all its keys. Put a cycle in one atomic command if its constraints permit it. Otherwise reject it before commit.
-- Separate ordering from dependency on success. A command based on another's output requires that specific output. An independent command sharing a serialization key can proceed after a definitive refusal only if its own recorded base and preconditions still apply. A paid seat is available after provider confirmation. Merely accepting the billing job does not satisfy that edge.
-- Start with one sender per profile for metadata, a separate bounded transfer worker and fair selection among ready scopes. Persist the exact versioned envelope and digest before sending. A crash in `sending` means outcome unknown. Query the receipt. Retry the identical envelope only while authorized, unresolved and within the operation's validity window. Never change a transmitted base, id, arguments or byte version. Ignore stale responses using profile generation, operation id and attempt state.
-- Retry timeouts, temporary unavailability, serialization failures, rate limits and interrupted transfers with jittered exponential backoff from one second to five minutes. Respect longer server delays. Pause on auth, required upgrade, quota or missing input. Connectivity probes, wake, restart and manual retry resume eligible work. Show a persistent problem after repeated failures without discarding the work.
-- A definitive business refusal removes the optimistic effect from the shared view. Keep the proposal and the safe reason while access permits. Block dependent operations and retain their edits. Rebuild the affected view from the latest base and remaining valid intents in order. An invalid overlay becomes a visible blocked draft. Never apply an inverse patch over newer server data.
-- Cancel unsent work atomically, showing affected dependents before discarding. Before claiming any effect, fold unsent reversals by scope, target, action and principal against the last confirmed state. Making an item private supersedes every unsent grant on it. Withdrawing an unsent invitation cancels its delivery. Preserve independent restrictions. Save the withdrawal and suppress the original in the same transaction as the user's undo, even across a crash.
-- A request already sent needs an authoritative outcome or a server cancellation that claims the same id before execution. Never describe a timeout as cancelled. A confirmed change can be reversed only by a new authorized command. Revising a refusal creates a new id and an explicit replacement chain. Rebind affected descendants only after validation and consent.
-
-### Server transaction and receipts
-
-Use narrow contracts equivalent to `openSnapshot`, `readPage`, `apply`, `receipt` and `history`. Authenticate every call. Bind to the verified subject and project. Derive the workspace from the actual target or validate the parent for a new item. Scope, author, revision, price, permission and effect kind supplied by a device are assertions to check.
-
-**One caller transaction.** Implement `apply` and `openSnapshot` as `SECURITY INVOKER` functions called by the authenticated role in a single [PostgREST request](https://docs.postgrest.org/en/stable/references/transactions.html). Keep both `current_user` and the active role set to `authenticated` around normal business DML and projection reads. Invoke existing privileged domain functions only for their own separately verified operations. Use small, fixed, independently checked helpers for internal bookkeeping. Each derives the subject and checks operation ownership, transition and permitted inputs, with no SQL or object name supplied by the caller. Use the [private schema](../../supabase/schemas/00.private.sql), narrow grants, fixed search paths and triggers where a transition must be inseparable from a write. No client may fabricate an acceptance, history row, permission, job or snapshot. Do not wrap the whole operation in an elevated function or stitch together independent requests.
-
-A bounded database worker, if needed for large snapshots, opens a single transaction, sets verified request claims and the [transaction-local caller role](https://www.postgresql.org/docs/current/sql-set-role.html) before reading, and releases that connection only after cleanup. Never change roles inside a definer function. Fail a contract test if role-sensitive publication, managed fields, status, assignment, entitlement or location rules differ from the normal action.
-
-1. Validate protocol and contract, then reserve `(project, actor, operationId)` under a unique constraint. The server computes the digest over canonical versioned input, including target, bases and dependencies. Concurrent duplicates wait for the same outcome. A reused id with different bytes fails. Return only an actor-scoped disposition for a settled request after target access is lost. Redact all identifiers of protected results, mappings, error details and payloads. Distinguish unresolved, settled, access lost and retired namespace. An absent receipt permits an identical retry only with fresh authority in an active namespace. Access loss ends automatic retry even when no status can be disclosed.
-2. Resolve prerequisite receipts and verify their actor, scope, results and required completion states. Lock aggregate identities, including absent keys, and applicable permission or entitlement records in deterministic order. Require the same lock order and checks for the web, jobs, sync and any other writer. For example, serialize seat and quota changes on the relevant workspace and subscription before locking roots. Enforce this in a shared procedure or database guard, or disable the competing path before rollout. Recheck authorization and domain preconditions after obtaining locks in a fresh statement. Retry a deadlock or serialization abort from the beginning. No remote call under a database lock.
-3. Run the authorized operation in a savepoint as the caller with RLS, or use an existing guarded function with its explicit checks. Reject missing targets, unauthorized zero-row updates, invalid counts and partial results. Persist accepted changes, new versions, conflict references, file metadata, effect jobs and the receipt in the **same** transaction. On definitive refusal roll back the savepoint and commit only a sanitized refusal receipt. A transient abort commits nothing.
-4. Return the original disposition, output versions and authorized id mappings. Persist a minimal deduplication record even when verbose results or snapshot pages expire. Retain it for the life of the replay namespace. If an account or protocol namespace is retired, reject every old request before removing those keys. Snapshot expiry cannot authorize another execution.
-5. Serialize installation of pulls and acknowledgements. After acceptance, store the receipt and mappings, retain a confirmed overlay until a snapshot started after that commit covers the affected scope, then retire it atomically with that snapshot. Invalidate older staged pulls for that scope. A successor uses the exact predecessor result for ordering and retains the before-values its author actually saw. Never replay a confirmed delta over a newer view. An earlier receipt lookup cannot prove that an operation missed a later snapshot.
-
-## Pulling exactly what the person may see
-
-Use **versioned snapshots of visible rows**. This deliberately trades a server scan of changed scopes for a smaller protocol. A timestamp cursor misses a removed grant, a newly visible old row, a deletion and a table without an update time. A sequence allocated before commit can skip a transaction that finishes late. A WebSocket event is only a wake-up hint. An **access epoch** is a server version that changes whenever visibility or allowed actions might change. A **lease** is the last verified set of rights and its expiry. A **cut** is one consistent view of the database.
-
-```text
-authenticate -> negotiate -> check accessible scopes and access epochs
-    -> lock changed access scopes -> reconcile uncertain receipts
-    -> open caller's snapshot -> compare bucket digests
-    -> stage changed pages -> verify completeness and access again
-    -> atomic base swap + recompute pending view + checkpoint
-    -> allow reads and eligible sends -> repeat when dirty
-```
-
-1. On first sign-in fetch only the permitted workspace directory, then warm navigation, access facts and relational data for the selected workspace and those explicitly pinned for this device. Keep other workspaces directory-only until opened or pinned. Explain local custody before storing private content. Unpinning must preserve unsent work and irreplaceable files. Track the directory, each workspace, shared reference data and file coverage separately. Include a manifest of available files. Fetch permitted cloud datasets in the background subject to the person's storage and network choices. Show what is ready and what still needs a connection. An interrupted first run never treats an unfinished workspace as empty.
-2. For each scope build a short-lived private snapshot in **one database snapshot**. Use a single statement over caller-visible projections with a materialized result, or a bounded [repeatable-read transaction](https://www.postgresql.org/docs/current/transaction-iso.html) in a server worker. Include the access epoch, contract, data generation, allowed rows, revisions, operation rights, file descriptors, completion counts and dispositions for the profile's uncertain operation ids from the same cut. Freeze that id list and serialize new transmissions against the cut. An absent disposition means only that the request had not committed at that cut. Install receipts, dependency mappings, base and pending view together. A newer acknowledgement during staging fences the swap and forces another cut. Never hold a database transaction open across device page requests. Store no original files here.
-3. Group rows by relation and a stable prefix of a hash of the typed primary key. Return digests over sorted keys, canonical projected values, versions and rights, with counts including empty buckets. Compare with committed base digests, never with edited rows. Copy unchanged buckets by reference. Page changed buckets by full key with a row **and byte** limit. A single oversized document needs bounded chunks and verification before decoding. Stage each page and its continuation together. An absent row in a complete replacement bucket removes that base row. A missing page removes nothing.
-4. Bind every snapshot and continuation to the verified subject, project, scope, contract and access epoch. Recheck membership, epoch, time bounds and current row visibility on page delivery and at completion. Abort on a changed access boundary. Expired snapshots resume by opening a new one and reusing only independently verified equal buckets. Scope changes while staging fence old callbacks. Discard incomplete staging on integrity failure, never the committed base or pending edits.
-5. Check all counts and digests, then atomically install the generation, apply removals, recompute the affected working set and commit the checkpoint. Use indexed staging and a short writer barrier for the final switch. Include edits made during staging. Never install an earlier snapshot over a later acknowledgement. If data changed during the scan, finish the consistent cut and immediately open another. A changed access epoch locks the scope until revalidated. Revocations and a finished purge take priority over installing data.
-6. Use transactional generation counters for cheap unchanged checks. Derive a dependency list per projection and make CI compare it to the policy and handler contract. Cover workspace ownership and membership, role groups and app roles, user groups and membership, direct and inherited shares, visibility and restriction fields, resource owners, dataset links and crosswalk membership, publication, plugin installation and bindings, plan and subscription state, storage claims and timed expiry. Invalidate broadly for any uncategorized dependency. Treat a policy or projection change itself as an access change. Cover old and new scopes on moves, cascades, jobs, web writes, access dependencies and changes to server projections. Expire and purge staged snapshots per subject. Return an opaque changed indication, never counts of hidden writes. Check on foreground, wake, reconnect, after sends, manually and periodically while active. Periodic full comparisons repair missed hints. Issuing a fresh lease requires a complete authorization check.
-7. Keep bounded per-device staging, clean up expired snapshots, rate-limit creation, stream through native workers and yield to interactive reads. Measure scans, temporary server bytes, scope-lock contention, client disk peak and commit latency on 100,000 rows including skew and continuous writes. If the full projection is too expensive, materialize only the visible key and immutable version references, or reuse an upstream filtered transport after proving the same access semantics. Avoid a second change log until measurement requires it.
-
-## Permissions and local custody
-
-**A disconnected copy can only reflect the last verified authorization.** The guarantee is no access beyond that snapshot in the app, no increase from local changes, and current server authorization for every effect. Instant remote revocation of bytes already delivered is physically impossible. If a resource requires current authorization on every read, keep it online and explain why. This also applies to data whose license forbids local storage.
-
-- **Minimize delivery.** Partition by project, verified user and workspace, including files, handles, staging, caches and indexes. Read with the caller's RLS identity and an explicit column projection. Use invoker views or caller-scoped queries. [Owners and privileged roles can bypass RLS](https://www.postgresql.org/docs/current/ddl-rowsecurity.html). Never evaluate visibility using an administrative export followed by client filtering. A private writer may persist only the already filtered result. Snapshot storage is inaccessible directly. Guard any privileged function with a fixed search path, typed identifiers, explicit grants and the same resource checks as the normal action.
-- **Compute rights once on the server.** Return action-specific facts for navigation, creation, existing resources, file access and plan limits with the authorized rows. Use the [permission helpers](../architecture/permissions-architecture.md) and domain checks. Do not mirror a whole permission graph to infer access. Settings admins cannot see owner-private resources, a group share can require app access, and promotion from viewer to editor can shrink a list. Intersect each child projection and file descriptor with the caller-visible parent keys in the same cut. Require the actual parent selection check, child policy and allowed field set for dataset details, crosswalk memberships, map inputs, dashboard assets, storage reads and derived answers. Return rosters only to authorized managers of those resources. Exclude map displacement secrets from the replica. Use approved safe geometry for display. A secret-dependent recalculation can be prepared offline but needs the authorized service. Keep public dashboard snapshots separate from private inputs, keyed by audience and published revision.
-- **Enforce locally.** Check active profile, scope, validity, coverage, row visibility and operation capability on every native call, derived result, file open and export. A write may yield a private provisional row within an allowed create scope. For unknown or input-dependent rights keep an unsubmitted draft only. Proposed roles, sharing, ownership, plan upgrades and memberships cannot affect access, even for the proposer. Apply known restrictions conservatively. A locally requested revocation clearly says recipients may still have access.
-- **Revalidate first.** On wake and reconnect, pause sends, validate the active [Auth session](https://supabase.com/docs/guides/auth/sessions) live through native refresh or a server check of the verified session id, and check access before releasing results. An unexpired bearer token alone is insufficient. Check issuer, audience, subject, expiry, expected role and [desktop OAuth client identity](https://supabase.com/docs/guides/auth/oauth-server/token-security) at the server boundary. Keep the first-party web context separate. OAuth scopes alone never grant workspace permissions. Check session liveness again for sensitive operations. On evidence of revocation, definitive session rejection, expired validity or suspicious clock rollback, lock first. Close affected routes, queries and streams, interrupt DuckDB, invalidate handles and prevent late callbacks restoring data. A transient outage cannot extend validity. For expiry use the greatest of wall-clock UTC, verified server time plus sleep-inclusive elapsed time on this boot, and the persisted high-water mark. Persist a new high-water mark on use. On restart use wall time with the saved floor. If clock continuity is suspect, require revalidation. A suspended, locked or offline interval never renews the lease. A hostile system clock or administrator is outside the trust boundary.
-- **Remove on confirmed loss.** Reconcile the directory even when a workspace no longer appears. Deny reads synchronously, record a durable purge before reopening, then remove inaccessible rows, stale snapshots, files, thumbnails, search and analytical caches, conflict bodies and pending content that includes them. Purge dependent artifacts by recorded source references. A crash repeats the purge before exposure. Keep only a non-sensitive count and outcome where allowed. Keep a rejected draft only when the person retains read access to that exact draft class, every embedded field and each attachment. A viewer's access to a published resource cannot retain editor-only data. Include upgrade backups, DuckDB spill, journal files, webview caches and derived material in the purge. Close readers, checkpoint and truncate the WAL, then [compact or rebuild SQLite](https://sqlite.org/lang_vacuum.html) from permitted rows. Keep the scope locked on an interrupted purge or insufficient space. A restored backup always requires fresh authorization before use. Unknown loss versus a deletion stays locked until resolved. A newly shared item arrives with all authorized dependencies.
-- **Sign-out.** Warn about pending work. Allow cancel, keep locked in the app for the same verified identity, or explicitly discard. Explain that keeping data leaves unencrypted files readable to someone with that OS login. Protect the last local copy separately from discarding a queue. Clear the offline identity, credentials, active generation and memory on sign-out, including offline. A kept queue never runs under another user or automatically replays a sensitive proposal on a later login. Revalidate before reopening. Do not mistake deleting credentials for cancelling a request already delivered.
-- **At rest.** Follow the desktop OS-account boundary and disk-encryption decision. Restrict permissions on the profile directory, journals, spills, backups and temporary files. Exclude the entire profile, including protected upgrade copies, from OS backup, indexing and roaming where supported. The vault record is device-bound and a locked vault keeps the profile closed. No bearer token, provider credential, card data, reusable signed URL, OAuth secret or server-only key in application data. Keep credential tables, secret-bearing routes, connection secret pointers, upload capabilities and consent keys out of the catalog, IPC, caches and even temporary renderer transport exceptions. Native services obtain short-lived authority separately. Bind chat approval to the exact payload, workspace, person and one use. Keep only opaque transfer ids in SQLite. Renew credentials in the native network service. OS account access, copied files, previous exports and backups cannot be revoked by app-level deletion. This is logical removal, with no promise of forensic erasure.
-
-## Conflicts and retained versions
-
-Assign every mutable logical record a stable key, incarnation and server revision. A logical record can be a whole crosswalk, including its children. Track revisions in private side tables. Server triggers cover **all** writers, including current web CRUD, procedures, cascades and jobs. Serialize competing writes at the same root, retain immutable before and after values or changed fragments with reconstructable checkpoints, and retain tombstones. Group one transaction's child changes into one visible version. Capture the first old and final new value for each affected key. Existing rows get initial versions under a consistent cut before serving sync. No public table needs a new required column.
-
-- Compare the submitted base with the locked current incarnation and revision. Two edits starting at 7 arrive as 8 and 9. Preserve 7, 8 and 9, link the conflict to 8 and 9, show 9 and notify both authorized authors. Order comes from the server lock and commit. A retry of the first request returns 8's receipt and does not become 10.
-- Compare the actual before-values for the write set, including replacement membership, even when the predecessor's revision matches. Suppose A renames an item while offline and B edits its description on top of A. A web change to that description survives A's rename. B never saw that new description. Record a conflict between the canonical result of A and the incoming result of B even though B names A as its predecessor. Apply a patch only to its named fields. Keep the exact submitted proposal and prior canonical value even when unrelated fields survive. A declared replacement replaces its authorized set as one unit. Preserve every displaced version in a three-way race, including after another ordinary edit. Record versions for writers without a known base and surface the previous version in history. Flag unbased overwrites for comparison rather than assuming a clean edit.
-- An authorized later delete wins with a tombstone and a recoverable predecessor. Retire deleted resource UUIDs permanently, even for an explicit insert. Delete obsolete grants and detach old references atomically. A stale edit of a deleted identity cannot be accepted as an update. Retain its proposal in an authorized conflict. Offer **Save as a copy** with a fresh id and current creation rights. Never inherit shares, memberships, old child references, files or published state implicitly. Distinguish deletion from permission loss using a server disposition, never absence alone.
-- A strict revision check, authorization, quota, uniqueness, privacy or billing rule always wins over arrival order. Keep the refused proposal and the current authorized version. Compare and restore through a **new** validated operation. Never replay a payment or send mail from version history.
-- Stamp each retained version with its resource, owner at write, privacy tier and an immutable reference to the effective audience at that cut. Store the minimum proof needed for the conflict participants. Reuse equivalent proofs across versions while the access epoch is unchanged. A later share or ownership transfer cannot retroactively extend access. Owner-private content requires the original owner, and editor material still requires edit access. Exclude audit records, secrets and past comment bodies from generic history. For a live comment conflict, offer an author-only comparison of the two submitted edits under a dedicated current access check. A deletion or access loss suppresses the bodies. Fetch historical contents only when current access and the historical audience both permit it. Recheck child, file and field rights, including at restore. Use a private authorized history endpoint, no raw change feed. For deleted resources require verified historical entitlement and a current parent recovery grant. Deny if proof is missing. Do not disclose a hidden participant, membership or prior private version. Pin unresolved conflicts, their file versions and reconstruction checkpoints under the retention policy below. For routine versions, compact only after recording conflict decisions and preserving the winner, predecessor and base needed by any supported edit. An old offline operation carries its original before-values. It never depends solely on an expiring change log. A content erasure requirement overrides retention.
-- Automatic merging of concurrent edits to one value, collaborative text and CRDTs remain separate questions for AVA-987. Retaining both versions makes a better resolver possible later.
-
-## Effects that leave the database
-
-An intent has three separate outcomes. The device saved it. The server accepted or refused it. An external service finished it, refused it or has an unknown outcome. Show the last confirmed state alongside the proposed change. Never show “sent”, “paid”, “published” or “access removed” on local acceptance.
-
-| Action | Offline | Online decision and recovery |
-| --- | --- | --- |
-| Share, unshare, make private, transfer ownership, change roles | Choose known principals, rights and groups. Save a pending change against the last confirmed access version. Never fabricate a directory lookup. | Recheck actor, target, grant ceiling, workspace, last-admin rules and current audience. Confirm access expansion, role changes and transfers online. Run the guarded change atomically. A refused grant unlocks no dependent work. |
-| Invite, resend, accept, revoke | Store the address, selected roles and groups privately or prepare a response to an already visible invite. No invite link, seat or membership is minted locally. | Recheck inviter, recipient identity on acceptance, workspace, expiry, status, groups, seat availability and email uniqueness. Serialize seat reservation. Invite creation and one delivery job commit together. Distinguish pending delivery, provider acceptance, bounce and failure. Check validity again on acceptance. |
-| Billing and paid services | Show last known plan, usage and price age. Prepare an intended total seat count or plan change. Keep card entry and payment credentials out of the app. | Obtain current provider state, quote, currency, proration and expiry. Require explicit online confirmation for charges, subscription changes and interactive checkout. Compare the expected subscription version. Re-quote on change. Wait for verified provider state before upgrading access. |
-| Jobs, new locations, remote imports, publishing, account email | Keep inputs or a draft, show available results and outstanding work. Mark missing resources. | Check current permissions, source versions, data-use consent, allowance and destinations. Obtain live credentials or confirmation when required. Run the job or publication under its normal server rules. |
-
-**Approval is specific.** Apply the proposed O2 default below. On reconnect show a live comparison before an invitation, access expansion, ownership transfer or role change can be confirmed. Require trusted native confirmation or a fresh server approval bound to the exact actor, session, operation, current resource version and resolved audience, with expiry and single use. Ordinary reconnect and a new login are never consent. A pure restriction can run automatically only if the server proves it cannot widen access. If uncertain, ask again.
-
-**Access changes bind to meaning.** Capture the confirmed grant version and proposed effective rights, including the underlying app-role matrix, overrides, audience and group memberships. Compare them under lock at submission to the server, at delivery and again at invite acceptance. A stable group id does not preserve its meaning. A changed effective grant requires renewed approval by an authorized inviter, even after an email has left. A withdrawn or expired invitation confers no rights. Protect built-in role definitions and the final authorized administrator. Use a single locked change for the role matrix, memberships and associated grant changes.
-
-**Invitations are commands.** Expose no generic grant or invitation writes. Require one transactional server handler for each transition on every client. Derive inviter and accepting subject from verified identity, and match the recipient's verified address for lookup and acceptance. Check workspace ownership of referenced groups, invitation authority, the effective grant and current seats inside the transaction. Enforce one pending invitation per workspace and normalized address with a database uniqueness constraint. Transition only a still-pending invitation. Acceptance, membership, profile, roles and seat accounting commit together. A duplicate, expiry or concurrent revoke cannot consume another seat.
-
-**Serialize billing through settlement.** Validate owner, workspace, customer, subscription and product together. Atomically consume the quote and reserve one outstanding change per subscription. All app writers, including web, use that reservation. Keep it across provider timeouts and unknown results. Only release after a definitive outcome and authoritative reread. Refresh and re-quote any competing proposal. Detect independent provider portal changes and reconcile before another write. Do not assume the provider offers a conditional update, binding price preview or idempotent update. If the integration cannot bind the confirmed terms or exclude a competing change, require the [provider's live flow](https://polar.sh/docs/features/subscriptions/manage) and reconcile afterward. Verify [Polar's signed webhook](https://polar.sh/docs/integrate/webhooks/delivery) over the original bytes with the official verifier, check freshness, deduplicate delivery and read authoritative subscription state from the provider before changing entitlements.
-
-Reuse the job server's durable claims and fencing. Give each external step a unique key derived from its accepted operation and step name, plus a business uniqueness check for equivalent requests from two devices. At dispatch recheck the initiating actor's current authority, target and expiry. A service worker has no user session. Provide one worker-only authorization function that accepts a job id and claim, loads the original actor and scope from private records and invokes the same underlying actor-specific checks as the RLS helpers. Authorize and record the dispatch attempt under lock. Never accept a caller-selected actor. Scope job visibility, cancellation and reconciliation to the applicable creator, dataset manager or authorized settings or billing administrator. Show minimal status only.
-
-A cancelled or superseded claim cannot finalize. The point of no return is handing the approved request to the provider. Later revocation cannot recall it. Never store a user's session in a job.
-
-Record the step key, durable dispatch attempt and reconciliation state **before** contact in an effect receipt independent of the job payload and claim. Serialize cancellation with that transition. Cancellation, claim expiry and job cleanup cannot erase it. After dispatch starts, cancellation can stop retries but cannot prove non-delivery. Block equivalent new steps while the outcome is unknown. Use provider idempotency with an identical body within the documented window, for example [Resend's 24-hour window](https://resend.com/blog/engineering-idempotency-keys). A replacement worker encountering an uncertain attempt first reconciles it. Without provider guarantees, or after expiry, check provider state or require human reconciliation. Never blindly resend, add the seat delta again or charge again. A claim token only fences database writes. It cannot prevent two external sends. Deduplicate authenticated webhooks by event id, reconcile out-of-order events against current provider state and settle the receipt once. Persist a pending reconciliation if the provider succeeded but the local service update failed. Do not rerun the provider call.
-
-A refused job stays in details across restarts with a safe, actionable reason, such as **The last seat was taken. Review the invitation.** Offer revise, cancel or retry where safe. Separate “invitation exists, email failed” from “invitation refused”. Retry delivery against that invitation. An invitation revoke can invalidate acceptance even after mail has gone out. Silence and timeouts are never proof of failure.
-
-## Files and analytical data
-
-**A file and a SQL transaction do not commit together.** Use immutable native files and an atomic reference. Stream to a private temporary file, compute a content digest and length, flush, rename on the same volume, make the directory entry durable where supported, then attach the handle in SQLite. Protect in-progress files from cleanup. On restart remove abandoned unreferenced files after checking every base, operation, conflict, transfer and active reader. Missing referenced bytes are a recovery condition. Never claim completion or delete the previous good version.
-
-- Original CSV, XLSX, PDF and other source files stay on the desktop. Dataset metadata can sync while the data remains on this computer. Keep **permission to upload**, **user preference** and **verified cloud presence** separate. Recheck all three where applicable on enqueue, resume and publication. Block indirect publication or remote analysis of local-only data without an authorized change of storage choice. Another device can see the description and why analysis is unavailable.
-- Use the existing [Supabase resumable upload protocol](https://supabase.com/docs/guides/storage/uploads/resumable-uploads) over the native transport. Persist transfer id, owner, source version, digest, length, verified offset and state. Recover the offset from the server. Expired sessions restart against the same immutable object identity after checking completion. Resume downloads by range with a version validator or restart. Verify length and digest before switching references. Keep progress, pause and cancellation durable. Bound buffers and parallelism.
-- Register an authorized staging object for a specific dataset, generation and operation. Require an active unexpired claim matching actor, workspace, readable and editable parent, exact object, generation, digest and operation for every staged write. Use the same principle as dashboard publication claims. Permit no public staging reads, arbitrary keys, client overwrites of committed objects or direct changes to the active manifest or cloud flag. Only the verified commit can activate a file. Reject legacy writes after cutover. The server verifies the stored bytes independently. A guarded transaction then switches the manifest and cloud flag together. A stale upload cannot replace a newer version.
-- Revocation fences access and local transfers immediately. One user's loss of access must never delete shared server data. Opt-out stops uploads immediately and schedules staged-object cleanup. Already sent bytes cannot be unsent. Clean abandoned objects with a fenced, retryable server job.
-- Changing an existing cloud dataset to local-only requires a verified durable local pin of the exact current generation and any [web-retained original](../../src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx) that would be removed. Permit the necessary authorized download. If incomplete or out of space, leave cloud removal pending and show that the cloud copy remains accessible. Compare the manifest version and storage preference under lock before detaching it. A changed version restarts verification. Pin through disconnect, crash, sign-out and cleanup. Delete only detached objects after confirming continued custody. Intentional destruction requires a separate explicit action.
-- The current [web object path](../../src/clients/storage/DatasetParquetStorageClient/utils.ts) is mutable. Introduce an additive manifest and a private versioned namespace with [Storage policies](../../supabase/schemas/99.storage.sql) checking both the workspace and dataset. Resolve legacy objects when no manifest exists. Migrate web readers, writers, delete paths and jobs through the common resolver before enabling versioned writes. Prevent legacy writes racing a migrated object. Test mixed versions and require a safe web refresh if a stale writer cannot participate. Never change the path in desktop alone.
-- Query only complete, authorized, pinned file generations. Keep the existing query mediator's access checks and enforce the same restrictions in the host. Generate bounded read-only analytical plans over registered inputs, isolate profiles, disable arbitrary external access and runtime extension loading, and limit memory, spill, time and result sizes. Follow [DuckDB's security guidance](https://duckdb.org/docs/stable/operations_manual/securing_duckdb/overview). Cancel and recheck access before returning batches. Invalidate derived results on any input or permission change. An incomplete dependency returns a missing-input state, never a smaller total.
-
-## Worked examples
-
-### A new feature with no offline code
-
-A workspace adds saved chart labels. The author supplies the usual table with a UUID key, workspace reference, text and standard workspace access policy. The `ChartLabel` model and `ChartLabelParsers` define the read, insert and patch shapes. Its entire app client can be as small as the existing [CommentClient](../../src/clients/comments/CommentClient.ts).
+### The usual case: nothing new
 
 ```ts
 export const ChartLabelClient = createUsableServiceClient(
@@ -328,123 +129,709 @@ export const ChartLabelClient = createUsableServiceClient(
     dbTablePrimaryKey: "id",
     parsers: ChartLabelParsers,
   }),
-)
+);
+
+await ChartLabelClient.insert({ data: { dashboardId, text: "North" } });
+await ChartLabelClient.update({ from: label, data: { text: "South" } });
+await ChartLabelClient.delete({ from: label });
 ```
 
-The generator finds the binding and the approved access pattern. It emits the projection, defaults, CRUD descriptors, permission dependencies and version coverage. The normal form opens with a version handle. Creating a label offline assigns an id. A later edit references that pending insert. Lists and counts update immediately. Reopening the app renders the same rows. On reconnection the insert settles first, the patch follows, and an intervening web edit appears in comparison. No queue registration, connectivity check, separate table list, feature sync test harness or Rust code.
+**One change to the CRUD calls: an edit names the record it changes.** `update({ id, data })` becomes `update({ from: record, data })`, and delete works the same way. The compiler requires it. The binding takes the changed fields from `from`, runs them through the same update parser as `data`, and sends both. Plain values survive a copy, a cache refresh, a saved draft and a restart. For a save that must fail if anything changed, pass `onlyIfUnchanged: true`. This keeps the [dashboard](../../src/clients/dashboards/updateDashboardRowIfUnchanged.ts) and [map](../../src/clients/maps/AvaMapClient/AvaMapClient.ts) rules.
 
-### Existing case comment and activity feed
+Return types stay as they are today. A read that cannot be answered throws a typed reason: not downloaded yet, needs a connection, or locked. One boundary around the [signed-in routes](../../src/routes/_auth/route.tsx) shows it, so a missing answer never looks like an empty list.
 
-[CommentClient](../../src/clients/comments/CommentClient.ts) already has this shape, although the current mirror excludes its table. Bind the case as parent, project the permitted feed and use the [case activity contract](../architecture/case-activity-architecture.md). An offline post appears as a pending comment. A reaction waits for that comment. An edit changes the proposed body. Delete is a patch of `deleted_at`. No local action writes the audit log or impersonates a server timestamp.
+### The other cases
 
-On acceptance, triggers stamp and validate the comment, extract mentions, preserve revisions and create activity. Pull the canonical event and replace the pending representation by comment id without doubling the card. Page history by `(occurred_at, recorded_at, id)`. A refusal keeps the post for correction if authorized and blocks its reaction. A confirmed loss of case access removes both.
+| Need | What the developer writes | What the layer does |
+| --- | --- | --- |
+| Combine several reads | A TypeScript function over existing clients | Nothing extra. Each read is already local. |
+| Related records | `include: { profile: true, roles: true }`, by foreign keys the schema already has | One join on the web, one SQLite join on the desktop |
+| Save several records at once | `saveTogether([...])` with ordinary inserts, updates and deletes | One local transaction and one server transaction, with no stored procedure |
+| A stored procedure | A **command**: input schema, procedure name, and a `preview` that lists the row changes the person should see at once | Saves and shows the preview, queues the call, then replaces the preview with the server's rows |
+| An answer only the server can work out | A database view with a key when it is a list. A **server answer** when it takes parameters. | Syncs a view like a read-only table. Keeps the last server answer and shows its age. |
+| Data for this computer only | `createLocalCrudClient`, with the same model and parsers | Profile database on the desktop, Dexie on the web. Never sent. |
+| A file that belongs to a record | A file field on the model | Stores it, sends it when allowed, and holds back edits that need it |
+| An action that reaches people or costs money | A command with `confirm` and a function that describes the change | Saves it as prepared, then asks once connected |
+| Something that cannot work offline | A **live** call with a reason | Shows that reason when there is no connection |
 
-### Existing CSV import followed by a crosswalk
+```ts
+export const saveCrosswalk = defineCommand({
+  id: "crosswalks.save",
+  input: SaveCrosswalkInput,
+  procedure: "rpc_crosswalks__save",
+  // The rows on the screen now, next to the rows the person started from.
+  preview: ({ input, from }) => replaceRows(from, input),
+  confirm: "no",
+});
 
-[insertCsvFileDataset](../../src/clients/datasets/DatasetClient/createDatasetMutations.ts) already supplies the dataset id. The [CSV procedure](../../supabase/schemas/70.rpc_datasets__add_csv_file_dataset.sql) creates the dataset, columns and source details. [Its column input](../../supabase/schemas/60.rpc_datasets__add_dataset.sql) has no column id. Add a versioned handler accepting stable column ids or returning a verified map by original column index. Keep the old signature for web callers. A local import creates those rows together, with cloud presence false and a durable Parquet reference. The metadata command precedes any permitted upload.
+export const inviteMember = defineCommand({
+  id: "workspaces.invite",
+  input: InviteMemberInput,
+  route: "workspaces/:workspaceId/invite",
+  preview: "none",
+  confirm: describeInvitation,
+});
+```
 
-[CrosswalkClient.saveContents](../../src/clients/crosswalks/CrosswalkClient.ts) becomes one replacement of settings, columns, layouts, visible memberships and mappings. Its typed dataset references automatically wait for the import. A local combine can run against the stored file when all inputs are available. [The read predicate](../../supabase/schemas/72.rpc_crosswalks__has_unreadable_datasets.sql) must come from an authorized server projection. Absence of hidden rows proves nothing. Unknown or stale inputs block a purportedly complete combine.
+**A preview is not a second implementation of the procedure.** It lists the rows the person edited, in the shape the screen already has. The server procedure stays the only authority for hidden members, audit records and rules. A command must have a preview or say `preview: "none"`, and the type requires one of the two. A test runs each command locally and on the server with the same input and compares the fields the preview promised. If a preview is wrong, the person briefly sees the wrong value until the next pull. The server's data is not affected.
 
-Replay one [save RPC](../../supabase/schemas/50.rpc_crosswalks__save.sql) with the captured visible membership set. Preserve hidden memberships and reject a replacement if the authorized membership boundary changed in the meantime. A newly visible item omitted by an old client must not be removed accidentally.
+**The layer finds clients by itself.** A build step imports the client modules, collects what they registered, and joins it with facts from the Postgres schema: keys, foreign keys, defaults, delete rules and column types. The result is one generated catalog. A table syncs because a client uses it. The columns are the ones in the model's read schema. A table or column that must never reach a computer is marked `serverOnly` with a reason, for example a secret or licensed data. No other list is kept by hand.
 
-A derived write has stricter inputs than a user edit. [Combine](../../supabase/schemas/71.rpc_crosswalks__save_combined_dataset.sql) must bind the compiled result to the exact crosswalk, visible membership set, source schemas, file versions, bindings and code-list versions used to produce it. Recheck those inputs under the save locks. A readable new member can still make the result stale. On any change keep the proposal, invalidate it and recompile before installing the output. Apply the same rule to other stored derivations.
+**Tables that decide access are the one special group.** Shares, memberships, roles, groups, invitations and subscriptions can only change through commands. The type of their clients has no insert, update or delete. The list sits beside the [permission helpers](../architecture/permissions-architecture.md). A test reads those helpers and fails if one uses a table that is not listed.
 
-A failed import leaves the crosswalk proposal blocked and the file recoverable. A failed optional upload leaves valid metadata and local analysis usable. A dashboard that references the dataset can save privately, but publishing waits for every required approved byte.
+## What works offline
 
-### Existing invitations and seat purchase
+| Kind of work | Without a connection | When the connection returns |
+| --- | --- | --- |
+| Read, filter, sort, count, page, join | From the local database, with pending edits included | Pulled changes refresh the screens that use them |
+| Create, edit, delete, bulk change | Saved at once, with ids made on the computer | Sent in order, each applied once |
+| Procedures that save a document, such as a crosswalk or a dictionary | Preview shown, input saved | The original procedure runs |
+| Import a file, analyze it, build charts and maps from it | Works in full on this computer | Details sync. The data uploads only if the person chose that. |
+| Comments, reactions, activity | New comments show as waiting. The activity feed shows what was pulled. | The server writes the audit events |
+| Create a workspace | Works, with the free plan's limits | The server checks the address. If it is taken, the person picks another. |
+| Share, invite, change roles, transfer, publish, buy seats, change plan | Prepared and listed. Nothing changes for anyone. | The app shows the change as it stands now and waits for a yes |
+| Stop sharing, make private, cancel an invitation, remove a member | Saved, with a note that others may still have access until it is sent | Runs by itself |
+| Server jobs, such as finding locations or a remote import | The request is saved. Past results stay available. | Starts under the usual rules. Asks first if it uses a paid allowance. |
+| Answers only the server has, such as catalog search | Last answer with its age, or a clear message | Fresh answer |
+| Live only: first sign-in, connecting an outside account, current remote rows, cloud AI chat, card entry, downloading an AI model or a map area for the first time | A clear message. Drafts are kept. | The person starts it. Nothing private is sent on its own. |
 
-[Pending invitations](../../src/clients/WorkspaceInviteClient.ts) become a scoped selection with a left join to role names. [The invite form](../../src/views/WorkspaceSettingsPage/WorkspaceUsersForm/useWorkspaceInviteModal.tsx) submits a named command instead of directly posting and showing success. Its contract carries email, role group or overrides and group ids. The [workspace route](../../supabase/functions/workspaces/WorkspacesRoutes.ts) must delegate to the transactional invitation contract and delivery job. Test it before enabling replay. A proposal is visible only to its author until accepted.
+## Saving on this computer
 
-If the workspace needs seats, capture the intended new total and dependency. [The seat route](../../supabase/functions/subscriptions/%5BsubscriptionId%5D.seats.ts) takes a delta today. A versioned command checks the current Polar subscription, owner and quote, confirms the total online and reconciles the result before allowing the invite. Changing from ten seats to eleven cannot become twelve on retry. A changed price returns to confirmation. A refused purchase leaves the invite unsent.
+Each workspace has its own folder with one SQLite file and its data files. One more SQLite file holds account data: the person's profile, the list of their workspaces and records for this computer only. A few core tables sit next to the generated ones:
 
-### Existing dashboard publication
+| Core table | Holds |
+| --- | --- |
+| `operations` | Each edit: its id, the exact request, its place in line, its state, attempts and the last error |
+| `operation_keys` | Which records each operation creates, changes or refers to |
+| `base_rows` | The server's copy of a record, only while that record has unsent edits |
+| `answers` | Saved server answers with their age |
+| `files` | Local files, their owner, digest, transfer progress and whether the server has them |
+| `state` | Last completed pull, contract version, last access check |
 
-[DashboardClient](../../src/clients/dashboards/DashboardClient/DashboardClient.ts) exposes separate slug checks, publish, unpublish and full deletion. Save the dashboard configuration privately and prepare the desired audience and file set offline. Slug availability is unknown until checked online. Require current authorization, source versions and an explicit confirmation of what will be shared. Preserve the [publication transaction](../../src/clients/dashboards/DashboardClient/publishDashboard.ts) that claims a revision, stages the approved snapshots and maps, then switches once. An interrupted publish keeps the last good revision visible. Reconcile a lost response against the claim and active revision. A restore never republishes old files automatically.
+**Save is one transaction.** The core checks the input against the catalog: types, required fields, known references and writable columns. Then it updates the tables the screens read, stores the server's copy in `base_rows` if there is none yet, and adds the operation. It reports success only after SQLite has flushed the commit to disk (write-ahead log, full synchronous mode). If that fails, nothing was saved and the person is told. A file is written and flushed before the record that points to it.
 
-## Web compatibility and evolution
+**One id per intention.** A form gets its operation id before the first attempt and keeps it until it succeeds. A saved draft stores the id with it. Sending the same id again returns what already happened, so a double click, a lost reply or a reload cannot create two comments. Two comments with the same text have two ids and are both kept.
 
-Share the model bindings, parsers, operation ids, typed results, domain endpoints and conflict vocabulary. Load only the online adapter on web. Preserve existing auth, RLS, filters, query keys, invalidation behavior, browser storage, web DuckDB, service worker and immediate success and error semantics. Keep the web's original-file choices. No Rust, local replica or additional desktop queue in the browser bundle. Never implicitly switch adapters on network failure.
+**The computer never guesses.** Values only the server can know, such as audit fields or a unique number, stay empty and are shown as waiting. Rules that only Postgres has, such as triggers and checks, are checked there.
 
-The adapter may delegate display-only reads to `createSupabaseCrudClient`. All editable reads return the projected data, visible set and version handle from the same database snapshot. Load an aggregate like the [five crosswalk relations](../../src/views/DataManagerApp/CrosswalkView/useCrosswalkContents/useCrosswalkContents.ts) together, or require matching generation tokens across all parts and retry on a mismatch. Persist data and handle together. Never attach a newly fetched revision to stale cached fields.
+## Sending an edit
 
-Keep existing web writes where additive database revision capture and history suffice. Move editable clients to versioned reads and guarded writes as they adopt the binding. Require every web writer to participate before enabling a shared invariant such as seat reservations or a versioned file switch. Test old and new request shapes against the same domain checks. Existing unmodified writers remain covered by database revision capture. Expose authorized comparisons through the common history query. Without shared contracts each custom endpoint would need separate argument validation, invalidation and replay rules. Exactly where the two apps diverge would become a manual checklist. The cost of sharing is a one-time migration of direct callers, form version handles, guarded endpoints and contract parity tests.
+**One line per workspace, in the order things were saved.** Operations are sent one at a time. Account data has its own line. Two things let a later operation pass an earlier one: the earlier one was refused, or it is waiting for a file to upload. Then a later operation waits only if it uses a record the earlier one creates, or, for an upload, changes. The core finds this from `operation_keys` and the foreign keys. An operation can only wait for an earlier one, so there are no cycles and no dependency graph to manage. A large upload never holds up a comment.
 
-For the current 0.0.0 desktop, regenerate the one baseline and allow a clean rebuild of disposable test profiles. No migration of Electrobun data. Before shipping 0.1.0 freeze its checksum. Then require a numbered local migration or verified no-op for each Postgres change. Generate from the same schema inputs. Compare a fresh target schema with all prior migrations applied. An unsupported transform fails the build.
+| State | What the person sees | What happens next |
+| --- | --- | --- |
+| Waiting | Saved on this computer | Sent when its turn comes |
+| Sending | Saved on this computer | If no answer arrives, the same bytes are sent again |
+| Accepted | Nothing special | Leaves the list after the next pull |
+| Refused | The reason, with fix, copy or discard | The shared view goes back to the server's values. The person's text is kept. |
+| Blocked | Which refused item it depends on | Continues when that item is fixed, or is discarded with it |
+| Prepared | Waiting for you to confirm | See [actions](#actions-that-reach-other-people-or-cost-money) |
 
-- Use one protocol version for the catalog, projections and file descriptors, a version per command and numbered local migrations. Negotiate a common protocol before sync. Keep additive server handlers and old decoders while installations can send them. Decoder retirement also requires a verified lossless migration or a maintained reader for every retained version, conflict, draft, referenced file and reconstruction checkpoint. Test a displaced document even when no live record uses that format. Deploy readers before new writers. Never reuse an operation id or field for a changed meaning.
-- Quiesce workers, check space and create a protected recoverable backup including WAL-consistent data and referenced files. Migrate base, overlays, version handles, queued commands, conflicts and mappings in a transaction. Use copy-on-write files and a recoverable switch for changes outside SQLite. Invalidate old snapshot continuations. Verify before reopening, roll back or enter recovery on failure. Never auto-reset user data.
-- Preserve already transmitted bytes and their receipt keys. Resolve uncertain requests under their original version. Only transform never-sent payloads with tested lossless converters. If a handler must retire, keep status lookup and fence old execution. A known-unexecuted command can be replaced with consent. Unknown outcomes stay blocked. Show **Update required** with pending counts. Keep authorized work readable within its lease. Never downgrade a newer profile in place.
+`sync_apply` does the following in one transaction, as the signed-in person:
+
+1. **Claim the id.** Insert `(person, operation id, request digest)` under a unique key. If the id was used before with the same request, return the stored answer. A second copy sent at the same moment waits for the first. The same id with a different request is an error.
+2. **Compare.** Lock each record that will change. Compare the fields being changed with the values the person saw. Keep any value that is about to be replaced, as described in [conflicts](#conflicts-both-versions-are-kept).
+3. **Apply.** Run the row changes, or call the named procedure with its typed input. Policies, triggers and checks run as for any other caller. A change that reaches no row is a refusal, never a success. So is an upsert whose unique key now belongs to another record.
+4. **Answer.** Store and return `accepted`, or `refused` with a safe reason. An accepted reply also carries the rows as they are now, read with the caller's rights, so web calls return what they return today. A refusal undoes every change in the operation. It says whether a missing record was deleted or is no longer allowed. Problems that will pass, such as a lock timeout, store nothing, and the core tries again.
+
+The stored answers hold no content and are kept as long as the account exists, so a repeat is safe years later. `sync_apply` can call only procedures the person could already call.
+
+**An edit computed from other records lists them.** A combined dataset is built from a crosswalk, its members and their files. Such an operation sends the records it used in `requires`. If one has changed, the server refuses it, and the app computes it again from current data. Out of date output is never installed.
+
+**Retry** covers timeouts, rate limits and server errors, with a random wait that grows from one second to five minutes, or longer if the server asks. It pauses while there is no session, no space or a required update. After several failures the item is shown as a problem, but it is never dropped.
+
+**Undo before sending** removes the operation and shows what depends on it first. Once a request has left, the app waits for its answer. Changing it afterwards is a new edit.
+
+## Pulling what this person may see
+
+```text
+every sync:
+  refresh the session, check the list of workspaces
+  -> if one request has an unknown result, send the same bytes again until it is known
+  -> pull
+  -> send waiting operations in order
+  -> pull again if anything was sent
+```
+
+**A pull is a comparison.** The computer groups its rows by a hash of their key, up to 256 groups per table, and sends one digest per group. The server computes the same digests over the rows this person can see now. For groups that differ, the computer sends each key with its version. The server answers with changed rows, keys that are gone and whether more is waiting. The version is `xmin`, the transaction number Postgres already stores on each row, so no table needs a new column or trigger. A view has no such number, so its version is a digest of the row.
+
+This one method covers everything a change feed tends to miss: rows deleted, old rows newly shared, access withdrawn, and transactions that finished late. Nothing has to be remembered on the server between requests, so there are no cursors, leftover copies or expiry jobs.
+
+- **One consistent picture.** `sync_pull` is a read-only function marked `STABLE`, so all of its queries [see one snapshot](https://www.postgresql.org/docs/15/xfunc-volatility.html). The computer collects rows to one side and switches to them in a single transaction once an answer says nothing is missing. The result is exactly what the server showed in that last answer. After three rounds the computer sends every key of a busy table, so the comparison finishes even while others keep writing.
+- **Pending edits stay on top.** The switch updates `base_rows`, then applies waiting operations again in order. An accepted edit stays visible until the next pull, which always starts after it was accepted. No pull is installed while a request has an unknown result, so an edit is never shown twice or lost between the two.
+- **Children follow their parent.** The catalog knows which table each row belongs to. A child row is pulled only if its parent is visible to the same person in the same snapshot.
+- **What is pulled.** The account data and the list of workspaces first. Then every workspace the person has opened on this computer, in full. It stays in sync until they choose **Remove from this computer**. Permitted cloud data files follow in the background, within the person's limits for space and connection.
+- **First time.** Until a table's first pull has finished, reads from it say **Not downloaded yet**. They never return an empty list.
+- **When.** At start, foreground, wake and reconnect, after sending, on request, and once a minute while the window is in use. A live notification from Supabase could be added later as a hint to pull sooner. It would never carry data.
+
+Transaction numbers are 32 bits. A wrong match needs a row to be rewritten exactly one full cycle, about four billion transactions, after the version the computer holds. A server restored to an earlier moment could use a number twice, so the kit stores one server id. After a restore the owner changes it, and every computer downloads its data again.
+
+## Access and what stays on the computer
+
+**A disconnected copy can only reflect the last check.** The promise is: nothing beyond what the server last allowed, no extra access from local changes, and a fresh check by the server for everything that is sent. Taking back data that was already delivered to a disconnected computer is not physically possible.
+
+- **The server filters.** Only rows and columns this person can read leave the server. The desktop never downloads more and hides it.
+- **No copy of the permission rules.** Row policies decide what is on the computer. Whether a button is enabled comes from the same checks as today, over synced rows and saved answers. A list such as "my role on each resource" is a view, so it syncs like a table. If a local answer is out of date, the worst case is a refused edit that the person can see and copy.
+- **A prepared access change never changes local access.** It appears in the list of prepared actions and next to the current state, not in the tables that decide access.
+- **A time limit.** After a completed check, the workspace opens without a connection for 7 days (O1). Then the app keeps the data and the unsent work, and asks for a connection. An end date the server already sent, such as the end of a plan, still applies. The clock used is the later of the system clock and the latest time the app has ever seen. If the system clock goes back, the app asks for an online check. An administrator of the computer can defeat this, and it does not claim otherwise. A limit set by a workspace admin, or per person, is later work (AVA-989). The limit is one stored value, so adding that needs no redesign.
+- **Checks come first.** At start, wake and reconnect the core refreshes the session before it pulls or sends. A session that was ended on the server cannot be refreshed, so an old token that has not expired yet is not enough. A rejected session locks the app. A failed connection does not.
+- **Losing a workspace.** When a workspace is no longer in the list, the app closes it at once, records that it must be deleted, and deletes its folder. That removes the database, files, temporary data and upgrade copy together. If the app stops halfway, it finishes before it opens anything.
+- **Losing one record.** The pull removes the record and its children, plus their files, saved answers and kept versions. Unsent edits to it are hidden until the server says what happened. If the record was deleted, the person keeps their text and can save it as a copy. If they lost access, the edits are removed too. SQLite overwrites deleted content (`secure_delete`) and the write-ahead log is emptied afterwards. The person sees how many items were removed, not what they were. The app does not promise to defeat forensic tools, system backups or files the person exported.
+- **Signing out.** The app warns about unsent work and offers to cancel, to keep it locked for the same person, or to discard it. Kept work never runs for another person. Discarding the only copy of a file needs a separate yes.
+- **Secrets stay out.** No token, signed link, provider credential, card data or server-only value enters the catalog, the local database, logs or crash reports. Logs carry ids and error codes, not the person's data.
+- **Said up front.** Before the first sync the app explains that the workspace will be stored on this computer, and that anyone who can use this computer account can read it.
+
+## Conflicts: both versions are kept
+
+**What counts as a conflict.** The server compares only the fields being changed. A conflict exists when the value there now is neither the value the person saw nor the value they are setting. Two people who change different fields of one record do not conflict.
+
+**What happens.** The later edit to reach the server wins (D6). The replaced value goes into `sync_replaced_versions` in the same transaction, with the record, the field, the operation and the two people. `sync_apply` notes who last wrote each field, so the right person is told.
+
+| Case | Result |
+| --- | --- |
+| A web edit lands first, then an older offline edit to the same field arrives | The offline value wins. The web value is kept and shown. |
+| The same, but the offline edit changed another field | Both apply. No conflict. |
+| Offline: rename, then a new description. Meanwhile the web changed the description | The web description is kept, even though the rename was accepted in between, because values are compared and not versions. |
+| Two people edit offline and reconnect | The second to arrive wins. If both changed the same field, the first value is kept. |
+| A delete arrives after someone else's newer edit | The delete wins. The record and the rows deleted with it are kept together. The delete request carries a digest for each child table, so a new child counts as a change. |
+| An edit arrives for a record that was deleted | Refused. The text is kept, with **Save as a copy**. The copy gets a new id and no old shares, links or publication. |
+| Prices, seats, permissions, uniqueness, `onlyIfUnchanged` | The rule wins. The edit is refused and kept on the computer. |
+
+**Who can see a kept version.** The person whose value was replaced and the person who replaced it, while they can still read the record (O4). If the record was deleted, the server checks at that moment that the earlier writer could still read it. The app gives the kit one SQL function for that check. In Avandar it is the existing role helper with the person as an argument.
+
+**Restoring** is a normal new edit, with all normal checks. Nothing restores sharing, publication or payment.
+
+**How long they stay.** Until one of the two people reviews it, then 30 more days (O3). A required deletion of content always comes first. Deleting a comment also deletes its kept versions.
+
+**Kept versions are an ordinary synced table**, so they appear on the web and on every computer through the same pull. This is why web edits must go through `sync_apply` too. Without it, a web edit could replace an offline one and nobody would know. The web calls it directly, has no queue, and throws the same errors as today.
+
+Merging two edits to one value is a later question (AVA-987). Keeping both versions means it can be added without changing how data is stored.
+
+## Actions that reach other people or cost money
+
+**Prepared offline, confirmed online (O2).** The computer saves what the person wants. After it reconnects and pulls, the app shows each prepared action as it stands now and waits for a yes. On yes, it runs the normal online command as the signed-in person. When the app is already online, pressing the button is the yes, as on the web today.
+
+| Action | Offline | After reconnecting |
+| --- | --- | --- |
+| Give or widen access, change a role, transfer ownership | Prepared | Shows who gains what, from current data. Waits for a yes. |
+| Invite someone | Prepared, with the address, role and groups | Shows current role, groups and seats. Waits for a yes. |
+| Buy seats, change plan | Prepared, with the last known price and its age | Shows the current price. Waits for a yes. Payment happens at the provider. |
+| Publish a dashboard | Prepared, with the dashboard version and the data it needs | Shows what will be public. Waits for a yes, and for any file it needs. |
+| Stop sharing, make private, cancel an invitation, remove a member | Saved, and sent by itself | Nothing to confirm. Removing someone who owns things includes a transfer, so that part asks. |
+
+**Every such command is safe to repeat.** It names an end state, not a step: "11 seats, and I saw 10", never "one more seat". An invitation has an id made on the computer. The server refuses if the current state is not the one the person was shown, and the app shows it again. So a lost answer is settled by sending the same request again.
+
+**A newer choice replaces an older one.** Prepared access changes are stored per resource and person as the wanted end state. If someone prepares a share and then makes the item private, the share is gone before anything is sent.
+
+**Email has its own state.** The invitation row says whether the email is waiting, sent or failed. The mail provider keeps an [idempotency key for 24 hours](https://resend.com/docs/dashboard/emails/idempotency-keys), so a repeat within that time sends one email. If the result is still unknown after that, the app says so and asks. It never sends again by itself.
+
+**Words match facts.** The app says "Prepared", "Waiting for you", "Sent" or "Could not send". It says "Shared", "Paid" or "Published" only after the server has answered.
+
+These commands use today's server code. This layer adds no outbox, no second set of billing states and no worker that acts for a person who is away. Existing jobs keep the [job server](../architecture/job-server-architecture.md). What a role gives to someone who accepts an invitation later is today's product rule and does not change here.
+
+## Files and analytical data
+
+**Files never change. A new version is a new file.** A record points to its current version. Replacing data adds a file and then changes the pointer with an ordinary edit. Conflicts, kept versions, waiting and retry then work for files with no extra rules.
+
+- **On this computer.** Write to a private temporary file, check length and digest, flush, publish under a permanent name, then save the record that points to it. After a crash, a file no record uses is removed. A missing file is reported and never replaced by an older one.
+- **In the cloud.** The path is `<workspace>/datasets/<dataset>/<version>.parquet`. The storage rules allow a new object only for a version row the person may edit, and never allow replacing one. The upload uses the [resumable protocol](https://supabase.com/docs/guides/storage/uploads/resumable-uploads) that the web already uses. An upload link lasts up to 24 hours. After that the upload starts again under the same name.
+- **Switching to a new version.** The edit that moves the pointer waits for the upload. The server checks in the same transaction that the object exists with the right length. Every reader checks the digest before use and keeps the last good version if it does not match.
+- **Cleaning up.** A server job removes versions that no record, kept version or running upload uses.
+- **Original source files stay on the computer.** CSV, spreadsheet and PDF originals are never uploaded. "May upload", "wants to upload" and "is in the cloud" are three separate facts. The first two are checked again before each piece of work. Another computer can see the description of a dataset that is only on this one, and why it cannot be analyzed there.
+- **Keep on this computer only.** Before the cloud copy is removed, this computer must hold the exact current version and any [original kept by the web](../../src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx) that would go with it. If the version changed in the meantime, it starts again. Until then the app says the cloud copy still exists.
+- **Moving from today's path.** The current [web path](../../src/clients/storage/DatasetParquetStorageClient/utils.ts) has one file per dataset that is replaced in place. A dataset without a version row is read from the old path. The first new version switches it, and from then on the server refuses writes to the old path. Web, jobs and desktop change together, through one shared function that finds the file.
+- **Queries** use only complete, permitted versions. If a file is missing, the result says what is missing. It is never a smaller total. The desktop design owns DuckDB and its limits.
+
+## Worked examples
+
+### A new feature with no offline code
+
+A workspace adds saved chart labels. The author writes the table with its usual policy, the `ChartLabel` model, its parsers and the client shown [above](#the-usual-case-nothing-new). That is all. The build finds the client, the local table is generated, and rows sync. Offline, a new label gets its id at once, a second edit builds on it, and lists and counts update. After a restart it is still there. On reconnection the insert is sent, then the edit. If someone changed the same label on the web, both texts are kept. The standard tests for a synced model run for it without being written.
+
+### Comments
+
+[CommentClient](../../src/clients/comments/CommentClient.ts) already has this shape, so comments work offline with no change to the client. A reaction waits for its comment. Delete is an edit of `deleted_at`. The [triggers](../architecture/case-activity-architecture.md) write the audit events on the server, and the next pull brings the real event. The waiting entry and the real one share the comment's id, so the card appears once.
+
+### Import a file, then use it in a crosswalk
+
+The import writes the Parquet file and saves the dataset, its columns and its source as one command. The [procedure](../../supabase/schemas/60.rpc_datasets__add_dataset.sql) gets an optional id for each column, so the computer can name them. [Saving the crosswalk](../../supabase/schemas/50.rpc_crosswalks__save.sql) is a command whose preview is the document on the screen. It refers to the new dataset, so it waits for the import. Hidden members stay hidden: the preview covers only what the person saw, and the procedure keeps the rest as it does today. [Combining](../../supabase/schemas/71.rpc_crosswalks__save_combined_dataset.sql) runs locally and lists what it used in `requires`. If a member changed, the server refuses it and the app combines again. If the import is refused, the crosswalk edit waits with it and the file stays.
+
+### An invitation that needs a seat
+
+The [form](../../src/views/WorkspaceSettingsPage/WorkspaceUsersForm/useWorkspaceInviteModal.tsx) saves a prepared invitation. After reconnecting, the app finds that all ten seats are used and shows two steps: buy a seat, then send the invitation. The first asks for eleven seats at today's price and says ten were seen. If the answer is lost, asking for eleven again changes nothing. If the person says no, the invitation stays prepared.
+
+### Publishing a dashboard
+
+Edits to the dashboard sync like any record. Publishing is prepared with the version the person saw. After reconnecting, the app shows the audience and the data that would become public, waits for missing files, and runs the [existing publish steps](../../src/clients/dashboards/DashboardClient/publishDashboard.ts). If they stop halfway, the last public version stays up.
+
+## The web, upgrades and later schema changes
+
+**The web shares the contract, not the engine.** It uses the same clients, commands, parsers and errors, with an adapter that calls the server at once. It keeps its session, storage, service worker, DuckDB and query keys. It contains no Rust, no local copy and no queue. Two things change on the web: edits name the record they change, and they go through `sync_apply`.
+
+**Query refresh.** On the desktop, TanStack Query runs its functions with no connection, does not retry writes and does not save its cache to disk. The core sends an event after each local save or pull, naming the tables that changed. The hooks refresh the queries that read them. If the window missed an event, it compares a counter and refreshes everything.
+
+**A schema change after launch needs no desktop migration.** The synced tables are a copy of the server's data. When the app starts with a new generated schema, the core builds the new tables beside the old ones, copies the columns that match, marks changed tables for a full comparison, applies waiting operations again and switches, in one transaction. Offline work continues with the old values until the next pull. Three things need care:
+
+| What | Rule |
+| --- | --- |
+| The few core tables | Numbered migrations in the Rust crate. A copy of the workspace file is kept until the first good start. |
+| Waiting operations | Sent in the form they were saved, with the contract number they were saved under. The server accepts that form for as long as it accepts that number. After that, the operation is kept, shown and can be copied into a new edit. |
+| Kept versions, saved documents and local-only records | Read through the model's own parser, which must accept what earlier releases wrote. Saved [map settings](../../shared/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/migrateAvaMapConfig.ts) already work this way. |
+
+**Old apps and a new server.** The server changes by adding. A changed command gets a new name and the old one stays while supported apps can send it. The app sends one contract number with each request. A server that no longer accepts it answers **Update required**, and the app keeps its data and unsent work. An older app does not open a newer database.
 
 ## Enforcement
 
-| Gate | What must fail |
+A rule nobody checks will be forgotten, so a missing piece must fail the build.
+
+| Check | What fails |
 | --- | --- |
-| Types and module exports | A raw database client, transport, `crudFunctions`, arbitrary method name, effect masquerading as a model, mutable server field, missing edit base, or an unhandled result. Use closed discriminated unions and a generated exhaustive operation map. Keep construction ports private to composition roots. |
-| [Lint catalog](../../packages/lint/rules.yaml) and Oxlint | Extend [existing restricted imports](../../.oxlintrc.json) by path to prohibit raw Supabase, `APIClient`, Storage, Dexie, database and Tauri dependencies outside adapters. Use focused rules in `packages/lint/typescript` for raw network calls, direct SDK operations and prohibited dynamic imports. Check re-exports, aliases and resolved modules in the CI dependency graph. Test that a connectivity check cannot skip standard local operations. Provide actionable repairs, deterministic fixes where equivalent and positive and negative fixtures per [lint rules](../../packages/lint/AGENTS.md). |
-| Generated inventory | Compare schema tables, columns, policies, RPC signatures, edge routes, service clients, file namespaces, plugin capabilities and call sites with the catalog. Require an explicit projection, private server use, local-only use or justified live dependency. Reject unknown references, stale generated output, accidental secret projection and unclassified custom calls. Check every incoming change, including renames. |
-| Runtime boundary | A renderer with forged input cannot select an arbitrary table, user, route, SQL statement, job, file path or role. Apply host validation, server checks and RLS independently of types. Restrict desktop egress and inspect the built module graph and release capabilities. An import rule alone cannot police all dynamic code. |
-| CI proof | Generate the same offline and web conformance suite for every binding. Add a synthetic standard model with no manual sync entry. Remove its access definition, bypass the client, omit a column, mislabel an effect or inject an unhandled route and prove the respective check fails. Keep the bypass inventory at zero for release. |
+| Types | A raw database client in feature code, an edit without `from`, a command without a preview decision, a write to an access table outside a command |
+| Lint | Importing Supabase, `APIClient`, storage, Dexie or Tauri outside the adapters. This uses the [import rules](../../.oxlintrc.json) that exist today. |
+| Catalog test | A table, procedure or server route that a client uses and the catalog does not describe. A synced column that is marked `serverOnly`. An access table used outside commands. A stale generated file. |
+| Standard tests | Every client in the catalog gets the same generated tests: create, edit, delete, restart, repeat, refuse, conflict, lost access. A new client is included automatically. |
+| Rust core | Any operation, table or field that is not in the catalog |
+| List of exceptions | Any growth. The target is zero before release. |
 
-D1 keeps these gates on `feat/tauri` until the owner merges the branch. They cannot block changes on `develop` before then. On every incoming integration compare the new operations and schema against the last passing inventory, classify and convert additions on this branch, regenerate the baseline and run both web and desktop contracts. Make this a required integration check, with no exception for changes made elsewhere. Budget for this recurring work. The gates follow the shared clients into the main development workflow at merge. No early merge is assumed.
+The tests also prove that the checks work: they add a client with no offline code and expect it to sync, then break one rule at a time and expect a failure.
 
-Inventory existing exceptions by exact symbol while converting the app. Block any increase. A connection through the native transport alone does not meet the gate. Retire the temporary exceptions and old imperative entry points once all consumers use the contracts.
+**While the work stays on its branch (D1).** These checks cannot stop a change on `develop`. Each time `develop` is brought into `feat/tauri`, the catalog test lists what is new, and that work is done as part of the update. After the owner merges, the checks protect every change.
 
-## Testing the guarantees
+## Testing
 
-Write each failing behavioral test first. Use deterministic clocks, ids, network schedules, filesystem faults and server answers. Pure transitions run without Tauri. Keep production logging redacted even in failure paths.
-
-| Test | Evidence required |
+| Layer | What it proves |
 | --- | --- |
-| Shared fixtures | Run TypeScript parser and query tests, Rust codecs and SQLite, and local Postgres against the same edge values, upserts, defaults, multi-row changes, immutable document keys, sort order, counts and result codes. Compare actual results, including denied and empty cases. Install a packed package in a clean consumer without application dependencies. |
-| Model-based properties | Use Rust property tests with shrinking and replayable seeds. Generate at least two devices and a web writer, edits, nested references, deletes, reincarnations, clock skew, role changes, interrupted sync, duplicates and reordered responses. Against a simple serial reference model, check every prefix for atomic acceptance, authorization, causal order, no duplicate effect and recoverable pending work. After finite faults and stable access, all confirmed views equal the caller's server projection. Every authorized displaced version is discoverable. |
-| Fault injection | Kill the actual worker before and after file flush, rename, SQLite commit, IPC reply, request send, server commit, provider handoff, receipt, page checkpoint, swap, purge and migration. Simulate out-of-space, damaged pages, stale file validators, session rotation, sleep, old responses, offline sign-out, failed confirmation, out-of-order webhooks and provider key expiry. Reopen on disk and verify content and effect counts. |
-| Database and access | pgTAP plus local Supabase tests for owners, admins, editors, viewers, group gates, private resources, revoked users and unrelated workspaces. Compare native reads and operation hints with real caller RLS and guarded functions. Test scope moves, negative grants, hidden crosswalk members, grant and revoke without data changes, old history, cancelled sessions, file handles and two users on one OS account. |
-| End to end | In a packaged app, disconnect, create a dataset, edit a crosswalk and dashboard, post a comment, propose a share, invite and purchase, quit and reconnect. Introduce a competing web change, a denial and a dropped acknowledgement. Inspect the web result, history, bytes and keyboard-accessible status. Use local fakes for providers, no external sends or charges. |
-| Capacity and release | Exercise 100,000 rows and interrupted 200 MB transfers with bounded memory and a responsive window. Compare unchanged bytes and repeated polls. Test upgrades across several releases with pending edits and an unknown outcome. Check the release binary, cache, logs and IPC for planted secrets and test-only features. Run desktop checks on both Mac architectures and Windows per the roadmap. Run relevant web tests, one end-to-end spec at a time. |
+| Shared test data | TypeScript, Rust, SQLite and Postgres agree on encoding, null and missing values, sorting, dates, decimals, large integers and JSON |
+| Server tests | For each role and each table, `sync_pull` returns exactly what a normal read returns, and `sync_apply` allows exactly what a normal write allows |
+| One simulation | Random edits on two computers and the web, with role changes, deletes, lost answers, repeats and crashes at every step, from a seed that can be replayed. After each run: no edit lost, none applied twice, every replaced value kept, both computers equal to the server, no data without access. |
+| Real process tests | The core is killed around each file, database and network step, with a full disk and a damaged file. It then reopens from what is on the disk. |
+| Web tests | Existing suites stay green. One end-to-end spec at a time. |
+| The real app | One script disconnects, does a day of work, quits, reconnects and confirms, with local stand-ins for email and billing |
 
-### Regression schedules
+The simulation must include these cases, which came out of the design reviews:
 
-Reproduce these transitions with barriers and a restart at each boundary.
+- A dataset switches to local-only while its cloud version changes.
+- A share or invitation is prepared and withdrawn before reconnecting.
+- Two computers ask for a different number of seats.
+- A form reads several records while they change. A combined dataset is built from data that changes before it is sent.
+- The answer to a new comment is lost, the window reloads and the draft is sent again.
+- An accepted request looks failed, and the web changes the same record before the next pull.
+- The rename and description case from [conflicts](#conflicts-both-versions-are-kept).
+- A person loses edit rights while a file is open and an upgrade copy exists. The clock is set back.
+- Access is withdrawn between the server's commit and its answer.
+- A kept version was written by an older app.
 
-- Stop an opt-out at a partial download and change the cloud generation. The last complete copy survives.
-- Grant then withdraw before reconnection. No grant or email reaches the server. Change a role matrix without changing its id after the email. Acceptance waits.
-- Delay a confirmed seat change while a second device submits another total. Only one provider request is outstanding. Cancel or exhaust a job after provider acceptance. The independent receipt blocks a duplicate.
-- Change a crosswalk between component reads and again before combine. The editor never gets mixed versions and stale output never installs.
-- Lose the IPC reply to a post, settle it before remount and resume the draft. Exactly one post exists. Commit a timed-out update on either side of snapshot creation, including a later web overwrite. No accepted operation returns as an overlay.
-- Interleave a web description edit with a local rename and dependent description change. Both descriptions remain comparable. Retire a legacy editor with one unresolved conflict. Its authorized comparison and restore still work.
+## Alternatives
 
-- Demote a user while a cached file is open and an upgrade backup exists. Confirm that a remaining public view grants no editor data, that locked reads fail on wake or clock rollback, and that restored data is revalidated. Remove a grant without touching the row.
-- Verify every projection against both parent and child visibility. Change an actor's role between job acceptance and dispatch. Exercise two last-seat invitations, a changed group after approval, cancellation during delivery and a stale upload claim. No unauthorized effect may complete.
-- Revoke target access between commit and receipt delivery. A redacted status ends replay. Restore into a new id and verify no old grants, historical audience or published bytes follow it.
+Checked against each product's documentation on 26 December 2026. The test was whether it replaces enough of this design while keeping today's row policies as the only permission rules.
 
-## Reuse and alternatives
-
-Checked against upstream documentation and license files on 26 December 2026. Verify the pinned release before distribution. The question is whether a product replaces enough of this design while retaining the native trust boundary, the existing Postgres permission model, aggregate commands, history and web behavior.
-
-| Candidate | Current state and license | Decision |
+| Option | State | Decision |
 | --- | --- | --- |
-| PowerSync | [Rust beta and Tauri alpha](https://docs.powersync.com/client-sdks/overview). SDKs and current Open Edition are Apache-2.0. [Earlier service releases used FSL](https://powersync.com/legal/licensing-terms). Cloud and Enterprise have separate terms. | Closest match for filtered SQLite replication. [Sync Streams](https://docs.powersync.com/sync/streams/overview) define their own visibility queries. The [source replication user](https://docs.powersync.com/configuration/source-db/setup) reads the publication. Reproducing non-monotonic permissions or materializing a second per-user feed still leaves guarded writes, effects and version history. Reconsider the Rust client for download if scans fail the load test and parity can be demonstrated without a second policy authority. |
-| ElectricSQL | [Apache-2.0](https://raw.githubusercontent.com/neondatabase/electric/main/LICENSE). [Electric Sync](https://electric.ax/docs/sync/guides/writes) handles read-side shapes. | Requires [shape authorization](https://electric.ax/docs/sync/guides/auth), a service and our own writes. A useful transport for public reference data if one already operates it. |
-| Zero | [Client and server Apache-2.0](https://github.com/rocicorp/zero-docs/blob/main/contents/docs/open-source.mdx). [Upstream excludes offline writes](https://zero.rocicorp.dev/docs/when-to-use). | Optimistic online mutations cannot satisfy disconnected creation and durable restart. |
-| Triplit | [Full-stack syncing database](https://github.com/aspen-cloud/triplit) with WebSocket sync. [Client 1.0.50 declares AGPL-3.0-only](https://raw.githubusercontent.com/aspen-cloud/triplit/main/packages/client/package.json). | A different data and authorization model, plus distribution review. No reason to replace existing RLS and guarded functions. |
-| RxDB | [Apache-2.0 core and default SQLite, commercial premium plugins](https://rxdb.info/premium/). [Document replication](https://rxdb.info/articles/sqlite-sync.html) supports custom endpoints. | Useful for JavaScript document stores. A second document representation and JS replication owner would still require native integration and aggregate receipts. |
-| Replicache | [Maintenance mode](https://replicache.dev/), current [client Apache-2.0](https://raw.githubusercontent.com/rocicorp/mono/main/packages/replicache/package.json). | Its local mutators and custom push/pull illustrate useful patterns. Adopting a maintenance-mode client would add another storage and mutation model. |
-| SQLite-Sync | [Apache-2.0 CRDT extension](https://github.com/sqliteai/sqlite-sync) with Postgres and self-hosted Supabase support. | Automatic merges and backend extensions do not supply server arrival order, retained alternatives or procedure semantics. |
-| Turso Sync | [MIT implementation](https://github.com/tursodatabase/turso/blob/main/bindings/javascript/sync/README.md) for local Turso databases and Turso Cloud. | Would change the backend or add another replica between clients and the existing authority. |
-| Supabase Realtime | [Apache-2.0 server](https://github.com/supabase/realtime) with [Postgres change notifications](https://supabase.com/docs/guides/realtime/postgres-changes). | Reuse as an optional wake signal. A reconnect still needs a complete visibility comparison. |
+| Save the query cache and pause writes until online. The app already does part of this. | TanStack Query | The cheapest option, and it fails the goal. Screens nobody opened are missing, every feature writes its own offline update code, the edit and its result are not saved together, and conflicts go unseen. |
+| [TanStack DB](https://tanstack.com/db/latest/docs/guides/offline-transactions) | Before version 1.0. Has a [SQLite store for Tauri](https://github.com/tanstack/db/blob/main/packages/tauri-db-sqlite-persistence/README.md) and an ordered offline queue with safe repeats. | The closest in spirit. It needs raw SQL access from the window, which the shell forbids. Its guide describes no handling for other people's edits to the same record, dependent records or lost access. It would replace the Ava clients, and we would still write the pull and the server side. |
+| [PowerSync](https://docs.powersync.com/resources/feature-status) | Tauri kit in alpha, Rust kit in beta, sync streams released | The best ready-made download path. It needs its own service, and the permission rules written a second time as stream queries. Conflicts, commands and kept versions would still be ours. Look again if the pull fails the capacity test. |
+| [Zero](https://zero.rocicorp.dev/docs/when-to-use) | Its documentation rules out offline writes | Does not meet the goal. |
+| [ElectricSQL](https://electric.ax/docs/sync/guides/writes) | Apache-2.0, reads only | A service and a second set of access rules, and all writing would still be ours. |
+| [RxDB](https://rxdb.info/premium/), [Triplit](https://github.com/aspen-cloud/triplit) | Document or full-stack databases | A second data model beside Ava models and Postgres. The Triplit client package declares AGPL-3.0. |
+| [Replicache](https://replicache.dev/) | In maintenance mode | No new use. |
+| [SQLite-Sync](https://github.com/sqliteai/sqlite-sync), [Turso Sync](https://github.com/tursodatabase/turso/blob/main/bindings/javascript/sync/README.md) | Automatic merging, or another database service | Arrival order, kept versions and procedures do not fit. |
+| [Supabase Realtime](https://supabase.com/docs/guides/realtime/postgres-changes) | Change notifications | Possible later hint to pull sooner. Not a way to move data, because a disconnected computer misses events. |
 
-Keep existing SQLite, DuckDB, model parsers, query hooks, Supabase Storage resumability, database policies, guarded RPCs and job claims. Build only the binding, transactional journal, visible-snapshot protocol and receipts that connect them. No new always-on sync service, parallel permission language or distributed transaction manager. These are design judgments. The alternatives have not been benchmarked in this app.
+### Simpler designs inside this one that were tried and rejected
+
+| Idea | Why not |
+| --- | --- |
+| Pull by "changed since" time or number | Misses withdrawn access, old rows newly shared, deletions and transactions that finish late |
+| The last edit wins, with no comparison | Replaces someone's work in silence |
+| One transaction per table row, with no grouped saves | A dataset without its columns could reach the server |
+| Run invitations and purchases by themselves after reconnecting | Rejected by the owner (O2). They would run on facts that are days old. |
+| Keep web writes as they are | A web edit could replace an offline edit and nobody would know |
+
+### Parts left out on purpose
+
+Each of these was considered and gives nothing that the simpler part does not. Do not add one without a failing test that needs it.
+
+| Left out | The simpler part that does the job |
+| --- | --- |
+| Prepared snapshots stored on the server per person, with expiry, access counters and a list of everything that can change access | One comparison in one read-only function. It compares everything each time, so there is no list to forget. |
+| Version numbers attached to records in memory, with special reads for the web | The values the person saw, sent with the edit |
+| Change-tracking triggers, side tables and deletion markers on every table | `sync_apply` as the one way to write, and one table of replaced versions |
+| Temporary ids, and translating them inside documents and files | Ids made on the computer |
+| A dependency graph, a fair scheduler and server checks of earlier receipts | One ordered line per workspace, where an operation can only wait for an earlier one |
+| A small query language shared by SQLite and Postgres | TypeScript over ordinary reads, `include`, and database views |
+| Policy templates and a generated right for each action | Today's row policies and today's checks |
+| Saved approvals, delivery receipts and billing reservations for delayed actions | Asking when online and running the normal command, made safe to repeat |
+| A frozen local schema and a converter for each Postgres change | Rebuilding the local copy from the new generated schema |
 
 ## Risks and decisions
 
-The largest maintenance risks are a new operation language that grows to match SQL, duplicated permission logic, and moving a forgotten direct call into a native network proxy. Restrict the catalog to the operations above. Require evidence before extending it. The highest runtime risks are scan cost, retained content size, disk pressure, provider ambiguity and delayed revocation. The capacity, failure and authorization tests are release gates.
+| Risk | What limits it |
+| --- | --- |
+| Pulls cost too much for a large workspace or many people | S04 measures it with 100,000 rows and rewrites slow policies. If polling is still too expensive, a change counter per workspace can skip unchanged polls. Nothing else changes. |
+| Changing how the web writes breaks a web feature | S06 moves one client at a time, and the server tests compare both ways of writing for every role. |
+| Previews grow into second copies of procedures | A preview may only list rows. Prefer `saveTogether` for new features, which needs no procedure. |
+| A stored procedure cannot be called safely by name with typed input | This was not part of the proof. S12 tests it first. The fallback is one small wrapper per procedure, generated from the catalog. |
+| New work on `develop` arrives without support | The catalog test lists it at each update. |
+| Local data grows | Space by workspace is shown. Files that can be downloaded again are removed first. Unsent work and only copies are never removed automatically. |
 
-Before enabling these contracts, prove the pinned Auth client claims, live session checks, device-local vault behavior across signed upgrades, billing terms and provider reconciliation against isolated fixtures. The native shell owns the platform proofs. The sync layer must pass the authorization and capacity tests with those same interfaces. A missing provider guarantee keeps the action at preparation and online handoff.
+The owner decided full offline coverage (D5) and "later arrival wins, keep both" (D6) in the roadmap. These belong to this design:
 
-The owner has chosen full offline coverage and server arrival order with both versions retained. The following are proposed product policies, pending confirmation. They do not change the desktop roadmap's other open choices.
+| ID | Question | Options and why the others were rejected | Recommendation | Status |
+| --- | --- | --- | --- | --- |
+| O1 | How long may the app open a workspace without checking online? | **One day:** stops work on a longer trip. **Seven days.** **A limit per workspace:** useful, but more settings than the first release needs. | Seven days | **Decided: 7 days by default.** Later, outside this work, a workspace admin can set the limit and different limits per person (AVA-989). |
+| O2 | Do prepared access changes, invitations and purchases run by themselves after reconnecting? | **Run by themselves:** rejected, because people, prices and access may have changed since. **Confirm online.** | Confirm online | **Decided: confirm online.** The app shows what will change now and waits for a yes. Changes that only remove access can run by themselves. |
+| O3 | How long is a replaced version kept? | **Forever:** storage and private content grow without end. **A fixed time from the edit:** someone who is away could lose their version unseen. **Until reviewed, then a further period.** | Until reviewed, then 30 days | **Decided: kept until someone reviews it, then 30 more days.** |
+| O4 | Who can see a replaced version? | **The two people involved:** the one whose value was replaced and the one who replaced it. **Everyone who can edit the record:** more people can help, but text someone has already corrected is shown to people who never saw it. | The two people involved | Open. The work can start with the recommendation. A wider audience is a change to one policy. |
 
-| ID | Question and options | Recommendation and impact | Status |
+## Milestones
+
+Each milestone is small enough for one agent to plan, build and check. Together they replace the sync milestones of the current desktop roadmap. They say what must be true at the end, not which files to change.
+
+### Rules for every milestone
+
+- **Checked by agents alone** on an Apple Silicon Mac, with local Supabase, local stand-ins for email and billing, and no person testing. No CI run, developer certificate, production change or push is needed.
+- **All work stays on `feat/tauri`** (D1). Database changes are local migrations for the owner to deploy later. A milestone that changes the schema first gives its worktree its own local Supabase, as the [rules](../rules/local-supabase.md) say.
+- **Tests come first**, and a milestone ends with type check, lint, the unit tests of what it touched and the standard tests of S03 all passing.
+- **The web stays green.** A milestone that touches a shared client runs that client's web tests and its end-to-end spec.
+- **The list of exceptions may only get shorter.** It starts in S03.
+- **The test host.** Until the desktop shell is ready, the core runs in a small test program. It gives the web page in a headless browser the same typed calls the shell will give, over a local connection, with a local test user's session. It is never part of a release. This lets most of the work start before the shell and lets a browser test drive it.
+
+### What they need from the desktop shell
+
+Named after the [ports](#what-the-desktop-shell-must-supply), not after desktop milestones, because those are being rewritten.
+
+| Capability | First needed by |
+| --- | --- |
+| **Host**, **Session**, **Profile** and **Signals**, plus a script that can drive the packaged app against local Supabase | S09 |
+| **Local data engine**: import a file to Parquet and query it | S16 |
+| **Files**: publish a complete file, resume an upload or download | S16 |
+| Everything above in one packaged app | S23 |
+
+The other milestones, 18 of the 23, need nothing from the shell.
+
+### Overview
+
+| ID | Outcome | Depends on | Shell |
 | --- | --- | --- | --- |
-| O1 | How long may the app open a verified workspace without rechecking? One day, seven days, or a workspace limit with a maximum. | Seven days by default, shortened by an earlier grant or plan expiry. This allows travel with a bounded revocation delay. A stricter workspace can require an online check. | Open |
-| O2 | Should queued access changes and invitations run automatically, or require a second confirmation online? | Confirm invitations, grants, role changes, ownership transfers, publication and charges online. Show the live differences. Only proven restrictions may run automatically. This avoids silently expanding the audience. | Open |
-| O3 | How long should displaced versions remain available? Indefinitely, a fixed window, or through resolution plus a recovery window. | Keep unresolved versions until reviewed, then retain for 30 days. Preserve longer domain audit requirements. Enforce erasure and access restrictions throughout. This protects returning users and bounds resolved history costs. | Open |
+| S01 | One comment makes the whole trip: offline, restart, server, web and back | None | No |
+| S02 | The server functions are complete and tested for every role | S01 | No |
+| S03 | Every client is found by itself, and the exceptions are listed | S01 | No |
+| S04 | A whole workspace arrives and stays correct | S02, S03 | No |
+| S05 | The queue survives refusals, lost answers and crashes | S02, S03 | No |
+| S06 | Conflicts keep both versions, from the web too | S05 | No |
+| S07 | Combined reads and server answers work offline | S04 | No |
+| S08 | People see what is waiting, refused or replaced | S06 | No |
+| S09 | The core runs inside the desktop app | S04, S05 | Yes |
+| S10 | Records for this computer only have a safe home | S03 | No |
+| S11 | Local data survives an app upgrade | S04, S05 | No |
+| S12 | Saves of several records and dataset procedures work offline | S06, S07 | No |
+| S13 | Access ends when it should | S09 | Yes |
+| S14 | Dataset files have versions, on the server and the web | S06 | No |
+| S15 | The remaining procedures work offline | S12 | No |
+| S16 | Import offline, then upload and download files that can resume | S09, S12, S14 | Yes |
+| S17 | Sharing and roles: prepared offline, confirmed online | S08, S12 | No |
+| S18 | Invitations and members | S17 | No |
+| S19 | Billing and creating a workspace | S17 | No |
+| S20 | Publishing and server jobs | S16, S17 | Yes |
+| S21 | No exceptions are left | S10, S15, S16, S18, S19, S20 | No |
+| S22 | The package works in another project | S12 | No |
+| S23 | A full day offline in the packaged app, at full size | S11, S13, S21, S22 | Yes |
+
+```text
+Wave 1   S01
+Wave 2   S02  S03
+Wave 3   S04  S05  S10
+Wave 4   S06  S07  S09  S11
+Wave 5   S08  S12  S13  S14
+Wave 6   S15  S16  S17  S22
+Wave 7   S18  S19  S20
+Wave 8   S21
+Wave 9   S23
+```
+
+Milestones on one line can run at the same time, each in its own worktree. S04 and S05 both add to the sync loop in the Rust core, so S01 must leave pulling and sending as separate parts. S06 and S07 both touch shared clients. S06 changes how records are edited, S07 how they are read. S18 and S19 both use the seat count, so S19 owns the seat command and S18 calls it through the interface S17 defines. If the shell is late, only S09, S13, S16, S20 and S23 wait, plus S21 at the end. The longest chain is S01, S02, S05, S06, S12, S16, S20, S21, S23.
+
+### S01. One comment makes the whole trip
+
+- **Outcome:** On a case page, a person with no connection posts a comment and edits it. The program is killed and started again. The comment is still there. After reconnecting, the web shows it exactly once, and an edit made on the web comes back.
+- **Depends on:** Nothing.
+- **Scope:** The three parts of the package in their smallest form. The binding for a standard client, using comments and the cases they belong to. The Rust core with one SQLite file, one transaction for the edit and the queue, one ordered send and one pull. `sync_pull` and `sync_apply` for row changes, with stored answers. The test host.
+- **Out of scope:** Conflicts, other tables, files, procedures, a status screen, the desktop shell.
+- **Done when:**
+  1. A browser test does the outcome above against local Supabase, using the existing case page and comment client. No comment code mentions offline.
+  2. The core is killed after the local commit, after the request leaves and after the server commits. Each run ends with one comment.
+  3. Two test users with different access to a workspace each get only what a normal read gives them.
+  4. The audit entry comes from the server's trigger, and the card appears once.
+
+### S02. The server functions are complete
+
+- **Outcome:** For every role and every table that can sync, pulling returns exactly what a normal read returns, and applying allows exactly what a normal write allows.
+- **Depends on:** S01.
+- **Scope:** `sync_pull` for all column types, views, tables without a workspace column and children by parent, with limits by rows and bytes. `sync_apply` for insert, update, delete, upsert, bulk changes, `onlyIfUnchanged` and `requires`. Stored answers, last writer per field, replaced versions and the 30 day cleanup. Contract number, server id and **Update required**. The kit as SQL that another project can install.
+- **Out of scope:** Named procedures (S12). Any screen.
+- **Done when:**
+  1. Database tests compare pulled rows with a normal select for owner, admin, editor, viewer, a person with one share, and a stranger, across all listed tables.
+  2. The same edits through `sync_apply` and through a normal write give the same rows or the same refusal, including triggers that check the role.
+  3. Repeats, five copies at once, a reused id, a deadlock and a deferred check all give the answer this document promises.
+  4. Three readers and a constant writer end equal to the server, with no pull over ten requests.
+  5. A person who is not signed in, or who calls the helper functions directly, gets nothing.
+
+### S03. Every client is found by itself
+
+- **Outcome:** Adding a normal model, parser and client is enough for it to be in the catalog. Nothing else is registered.
+- **Depends on:** S01.
+- **Scope:** The build step that imports the clients and joins them with schema facts from the existing generator. The generated catalog and local tables from it, replacing the hand-kept table list. `serverOnly` marks. The list of tables that decide access and its test. The generated standard tests. The checked-in list of exceptions: every custom query, custom write, procedure call, server route and direct import that has not moved yet.
+- **Out of scope:** Moving those exceptions.
+- **Done when:**
+  1. A test adds a made-up model with a client only. It appears in the catalog and passes the standard tests on the test host.
+  2. Removing a parser field, adding an unlisted table, calling an unknown route or importing Supabase in a feature each fail a named check with a message that says how to fix it.
+  3. The same input always gives the same generated files, and a stale file fails.
+  4. The 23 clients with no custom methods are in the catalog.
+
+### S04. A whole workspace arrives and stays correct
+
+- **Outcome:** Opening a workspace once makes all its data available offline, including screens nobody visited. After any change on the server, the computer matches what the person may see.
+- **Depends on:** S02, S03.
+- **Scope:** Account data and the list of workspaces. All catalog tables. Collecting rows aside and switching at once. **Not downloaded yet** as a typed reason with progress. When to pull. The sync folder per workspace and **Remove from this computer**. Refreshing the right queries. Rewriting slow row policies as set tests on the visible parent.
+- **Out of scope:** Data files (S16). Losing access while offline (S13).
+- **Done when:**
+  1. After one sync the network is cut, and the main screens of the seeded workspace show the same data as the web.
+  2. A new share on an old record, a withdrawn share, a role change, a deletion with children and a moved record all arrive in one sync. Each leaves the computer equal to the server for that person.
+  3. Stopping the core at any point of a first or later pull leaves the previous complete data in place.
+  4. For every rewritten policy, a test lists what each role gets before and after. Any difference is explained, and a child row is returned only with its visible parent.
+  5. With 100,000 rows, no single request takes over 4 seconds on the development Mac, an unchanged check takes under 1 second, and the window keeps responding. If this fails, stop and report the numbers before continuing.
+
+### S05. The queue survives anything
+
+- **Outcome:** No edit is lost or applied twice, whatever fails and whenever.
+- **Depends on:** S02, S03.
+- **Scope:** The ordered line per workspace. All states in this document except Prepared. Waiting on a refused insert. Repeating an unknown request before pulling. Retry times. Undo before sending. The operation id in the shared form hook and in saved drafts. Full disk and damaged files. The simulation with random edits and crashes.
+- **Out of scope:** Comparing values (S06). Screens (S08).
+- **Done when:**
+  1. The simulation runs 10,000 random schedules in about a minute, prints the seed of a failure, and a wrong rule added on purpose is found.
+  2. A refused insert holds only the operations that use its record. Fixing it sends them in order. An operation waiting for a file holds only those that use the same record.
+  3. Kill tests around each file, database and network step reopen with the edit either fully there or reported as not saved.
+  4. The lost answer, reload and send again case makes one comment.
+  5. With a full disk, a save fails with a clear reason and earlier work is intact.
+
+### S06. Conflicts keep both versions
+
+- **Outcome:** When two people change the same field, the later arrival wins, and the other value can be found and restored, whether each edit came from the web or a desktop.
+- **Depends on:** S05.
+- **Scope:** `from` in update and delete, required by the type, and all callers changed. Comparing values. Deletes with children. Replaced versions as a synced table with its policy (O3, O4). Restore and **Save as a copy**. Web writes through `sync_apply` with today's return values and errors.
+- **Out of scope:** Automatic merging (AVA-987). The comparison screen (S08).
+- **Done when:**
+  1. Every row of the conflict table in this document is a test, with web and desktop in both orders.
+  2. A background refresh, a copied object, a saved draft and a restart between reading and saving do not change the result. An edit to a deleted record keeps the person's text and can be saved as a copy.
+  3. A person who may not read a record cannot read its kept versions. A person who lost access before a deletion cannot either.
+  4. All web tests of the changed clients pass, and the error messages people see are unchanged.
+  5. The 30 days start at review, checked with a test clock.
+
+### S07. Combined reads and server answers work offline
+
+- **Outcome:** Screens that join data or ask the server a question work without a connection, or say exactly what is missing.
+- **Depends on:** S04.
+- **Scope:** `include` by foreign key on both platforms. Views with a key. Saved server answers with their age. Live calls with a reason. The one boundary that shows missing answers. Moving every existing custom query to one of these.
+- **Out of scope:** Custom writes (S12, S15).
+- **Done when:**
+  1. No custom query is left on the list of exceptions.
+  2. Members with roles, invitations with groups, workspaces with their plan, "which datasets may I edit" and the crosswalk read check work offline after one sync.
+  3. The same `include` gives the same result on SQLite and on the server, with missing parents, nulls and sorting.
+  4. A question with new parameters asked offline says it needs a connection. It never returns an empty answer.
+
+### S08. People see what is waiting, refused or replaced
+
+- **Outcome:** A person always knows whether their work has reached the server, and can act on what has not.
+- **Depends on:** S06.
+- **Scope:** A small permanent status. A list of waiting, refused and blocked items with fix, copy, retry and discard. The comparison of two versions with restore, on the web as well. Last sync time, space used, **Update required**. A place for prepared actions, used from S17. Keyboard, screen reader, right-to-left and translated text.
+- **Out of scope:** The confirm step itself (S17).
+- **Done when:**
+  1. Browser tests reach each state and act on it with the keyboard alone.
+  2. A refused edit can be corrected and sent, and its text is never lost.
+  3. The author of a replaced value is told on the web and on the desktop, and can restore it.
+  4. Accessibility checks pass, and screenshots of each state are saved for the owner.
+
+### S09. The core runs inside the desktop app
+
+- **Outcome:** The S01 test and the main S04 and S05 tests pass in the real desktop app.
+- **Depends on:** S04, S05. Shell: Host, Session, Profile, Signals, and a script that drives the app.
+- **Scope:** The six ports joined to the shell. Typed calls and events in place of the test connection. Sync at start, foreground, wake and reconnect. Finishing safely on close. The old online-only route limited to the list of exceptions.
+- **Out of scope:** New sync features. Files. Locking (S13).
+- **Done when:**
+  1. The driving script posts a comment offline, quits, starts again, reconnects and finds it on the server.
+  2. A call that is not in the catalog, or that names another person's folder, is refused by the native side.
+  3. No token appears in the window, the logs or the local database.
+  4. Killing the app and reloading its window during a save both end correctly.
+
+### S10. Records for this computer only
+
+- **Outcome:** Consent records, chat clarification records and the list of local datasets survive a restart, belong to one person and are never sent.
+- **Depends on:** S03.
+- **Scope:** `createLocalCrudClient`, with the account or workspace database on the desktop and Dexie on the web. Sorting every existing Dexie store into local records or a cache that can be thrown away.
+- **Out of scope:** Moving data from any older desktop app.
+- **Done when:**
+  1. The existing tests of the three clients pass on both stores.
+  2. Two people on one computer never see each other's records.
+  3. A test shows that no operation is ever created for them.
+  4. Every Dexie store has a recorded home.
+
+### S11. Local data survives an app upgrade
+
+- **Outcome:** After an update with a changed schema, everything is still there and unsent edits are sent.
+- **Depends on:** S04, S05.
+- **Scope:** Rebuilding the synced tables from a new catalog. Numbered migrations for the core tables. The safety copy. Old operations, kept versions and saved documents. Refusing to open a newer database. **Update required**.
+- **Out of scope:** The updater itself.
+- **Done when:**
+  1. A test upgrades across three made-up schemas with a column added, removed, renamed and retyped, a table added and removed, and ten waiting edits. All edits arrive.
+  2. Stopping at any point leaves either the old or the new database working.
+  3. An operation that the server no longer accepts is kept, shown and can be copied.
+  4. No Postgres migration in the test needed a hand-written SQLite file.
+
+### S12. Several records at once, and dataset procedures
+
+- **Outcome:** A save that touches many tables works offline as one unit.
+- **Depends on:** S06, S07.
+- **Scope:** First, proof that `sync_apply` can call a procedure by name with typed input under the caller's rights. Then `saveTogether`, `defineCommand`, previews and the test that compares a preview with the server. Moving the procedures that add datasets, columns and location settings, with an optional id for each row they create.
+- **Out of scope:** Other procedures (S15). File contents (S16).
+- **Done when:**
+  1. A new three-table feature in a test uses `saveTogether` with no stored procedure and passes the standard tests.
+  2. Creating a dataset offline shows it with its columns at once. Edits to those columns made before sending arrive on the right rows.
+  3. A preview changed to be wrong fails its test.
+  4. A combined save where one row is refused changes nothing on the server.
+  5. Old calls without ids still work for the web.
+
+### S13. Access ends when it should
+
+- **Outcome:** The app never shows data the last check no longer allows, and lost data leaves the computer.
+- **Depends on:** S09. Shell: Session, Profile, Signals.
+- **Scope:** The 7 day limit (O1) and the clock rule. Check before pulling and sending. Locking and clearing the window. Losing a workspace or a record. Signing out with unsent work. Two people on one computer.
+- **Out of scope:** Limits set by an admin or per person (AVA-989).
+- **Done when:**
+  1. With a test clock: day 6 opens, day 8 asks for a connection, and setting the clock back does not help. Unsent work is still there after the check.
+  2. After a person is removed from a workspace, its folder is gone after the next sync, even if the app is killed halfway. A search of the profile folder for marked test text finds nothing.
+  3. After losing access to one dataset, the same search finds none of its rows, files or edits. After its deletion, an unsent edit is still there to copy.
+  4. A session ended on the server locks the app at reconnect although its token has not expired. A failed connection does not lock it.
+  5. Unsent work of person A is never sent as person B.
+
+### S14. Dataset files have versions
+
+- **Outcome:** Replacing a dataset's data never damages the version others are reading, on the web as well.
+- **Depends on:** S06.
+- **Scope:** Version rows, the pointer, storage rules, the check at the switch, one shared function that finds a file, cleanup, and the change from the old path. Web upload, replace, download and delete, and the server jobs that read files.
+- **Out of scope:** Desktop transfers (S16).
+- **Done when:**
+  1. Two web sessions replace one dataset's data at the same time. The later one wins, the other version is kept, and neither reader gets a mixed file.
+  2. The pointer cannot move to a missing or incomplete object, and an object cannot be replaced.
+  3. An existing dataset with a file at the old path still opens. After its first new version, a write to the old path is refused.
+  4. Storage rules are tested for each role, and cleanup never removes a version in use.
+
+### S15. The remaining procedures work offline
+
+- **Outcome:** Crosswalks, dictionaries, concepts, statuses, plugin settings and manual locations can be edited offline.
+- **Depends on:** S12.
+- **Scope:** One command each, with a preview. `requires` for combined datasets. The dashboard and map saves that must fail when the record changed.
+- **Out of scope:** Access and ownership procedures (S17). Rewriting procedures that work.
+- **Done when:**
+  1. No custom write is left on the list of exceptions, apart from those named in S16 to S20.
+  2. Each command passes the preview comparison and the standard tests.
+  3. Saving a crosswalk with a member the person cannot see keeps that member.
+  4. A combined dataset whose inputs changed before sending is refused and computed again.
+  5. An offline edit of a dictionary and of a crosswalk that uses it arrive in the right order.
+
+### S16. Import offline and transfer files
+
+- **Outcome:** A person imports a file with no connection and analyzes it at once. If they chose to upload, the data arrives later, even over a poor connection.
+- **Depends on:** S09, S12, S14. Shell: Files, Local data engine.
+- **Scope:** File fields. Edits that wait for a file. Uploads and downloads that resume. Background download within limits. **Keep on this computer only**. Missing files in queries. Space and removal of files that can be downloaded again.
+- **Out of scope:** The import screens and DuckDB itself.
+- **Done when:**
+  1. In the desktop app: import offline, use the dataset in a crosswalk and a dashboard, restart, reconnect. A second test user sees the details and the data.
+  2. A 200 MB upload and download survive repeated disconnects and a restart, with steady memory use and matching digests.
+  3. Test text in the original source file is never in any request.
+  4. Changing the cloud version during **Keep on this computer only** never leaves zero complete copies.
+  5. A dashboard with one missing file names it and shows no total.
+
+### S17. Sharing and roles: prepare, then confirm
+
+- **Outcome:** Access changes can be prepared offline. Nobody gains access until the person says yes to what the change means now.
+- **Depends on:** S08, S12.
+- **Scope:** `confirm` for commands and the shared confirm step. Commands for shares, roles, groups, private and ownership, on the web as well, each naming the wanted end state and the state that was shown. Changes that only remove access.
+- **Out of scope:** Invitations, billing, publishing.
+- **Done when:**
+  1. A share prepared offline changes nothing on the server or in local access until confirmed. The confirm step shows current names and roles.
+  2. If the group, role or resource changed after the person was shown it, the server refuses, and the app shows it again.
+  3. Prepare a share, make it private, reconnect: no share is ever created.
+  4. Removing access runs without a question. A change that both removes and gives access asks.
+  5. Access tables can no longer be written outside commands, and the last administrator cannot be removed.
+
+### S18. Invitations and members
+
+- **Outcome:** Invitations can be written offline and are sent once, after a yes.
+- **Depends on:** S17.
+- **Scope:** Invite, resend, cancel, accept, change groups and remove a member. An id made on the computer. The email state on the invitation. Local email stand-in.
+- **Out of scope:** Buying seats (S19). A new email design.
+- **Done when:**
+  1. An invitation prepared offline, confirmed, and whose answer is lost makes one invitation and one email.
+  2. No free seat, an address already invited, a withdrawn role and an expired invitation each give a clear message and keep the draft.
+  3. Cancelling before confirming sends nothing. Cancelling afterwards makes the link useless.
+  4. A failed email shows on the invitation, and trying again does not make a second invitation. After 24 hours with an unknown result the app asks.
+  5. An invitation for another address cannot be accepted.
+
+### S19. Billing and creating a workspace
+
+- **Outcome:** Plan and seat changes can be prepared offline and are charged once, at the price that was confirmed. A new workspace can be created offline.
+- **Depends on:** S17.
+- **Scope:** Last known plan, use and price with age. Commands for seats and plan that name the wanted total and the total that was shown. Hand-over to the provider for payment. Creating a workspace with ids from the computer, its address check and its free plan. Local billing stand-in.
+- **Out of scope:** Card entry in the app. Changing prices or plans. The real provider.
+- **Done when:**
+  1. "11 seats, I saw 10" sent twice, or with a lost answer, ends at 11 with one change at the stand-in.
+  2. A new price, or a different current total, returns to the confirm step.
+  3. The plan on the screen changes only after the server reports it.
+  4. A workspace created offline can be used at once. If its address is taken, a new one can be chosen and all its waiting work then arrives.
+
+### S20. Publishing and server jobs
+
+- **Outcome:** Publishing can be prepared offline. Jobs can be requested offline, and their last results stay available.
+- **Depends on:** S16, S17. Shell: Files.
+- **Scope:** Publish, unpublish and the address check for the current dashboards. Requests for finding locations and remote imports, their progress, and the question before using a paid allowance.
+- **Out of scope:** Data Pages. New kinds of jobs.
+- **Done when:**
+  1. A dashboard prepared offline publishes once after a yes, with exactly the version and data shown.
+  2. Publishing waits for a missing file and names it. A stop halfway leaves the last public version up.
+  3. A job requested offline starts once. Restarting or reloading does not start another.
+  4. Nothing is sent to an outside service before the consent that the web asks for today.
+
+### S21. No exceptions are left
+
+- **Outcome:** Every operation in the app goes through the layer, and a new one that does not fails the build.
+- **Depends on:** S10, S15, S16, S18, S19, S20.
+- **Scope:** Emptying the list of exceptions. Removing the raw SQL bridge, the old online-only route, the raw client from feature types, and the unused sync interface. Bringing in `develop` and moving what is new. The page that tells developers how to build a feature.
+- **Out of scope:** New abilities.
+- **Done when:**
+  1. The list is empty and the checks do not allow a new entry.
+  2. An agent with only the developer page adds a small feature with two tables and a combined save. It works offline with no sync code.
+  3. For each check in [enforcement](#enforcement), breaking its rule makes it fail.
+  4. The web build contains no Rust, local database or queue code.
+
+### S22. The package works in another project
+
+- **Outcome:** Someone else can use `@avandar/sync` with their own Ava models and Postgres.
+- **Depends on:** S12. Run it again after S21.
+- **Scope:** Packed packages, the Rust crate, the SQL kit, a small example with two tables, the reference page, license notices.
+- **Out of scope:** Publishing it. Supporting servers other than Supabase.
+- **Done when:**
+  1. The example installs the packed files in an empty folder outside the repository and passes the S01 and S06 tests with its own schema.
+  2. A search finds no Avandar table, route, name or alias in the three parts.
+  3. The example has no file from this repository apart from the packed ones.
+
+### S23. A full day offline, at full size
+
+- **Outcome:** The guarantees in this document are shown in the packaged app with everything switched on.
+- **Depends on:** S11, S13, S21, S22. Shell: all capabilities, in one packaged app.
+- **Scope:** One script for a full offline day. 100,000 rows. A long random run. A search for secrets. A report for the owner with screenshots.
+- **Out of scope:** Other systems, signing, real providers. The desktop roadmap owns those.
+- **Done when:**
+  1. The script disconnects, imports, edits a crosswalk and a dashboard, comments, prepares a share, an invitation and a purchase, quits and starts again. Meanwhile the web changes the same records and one permission. After reconnecting and confirming, web and desktop match, replaced versions are found and each action happened once.
+  2. The simulation runs for an hour with no failure, and its seeds are saved.
+  3. With 100,000 rows, a local save shows in under 100 ms and the limits of S04 still hold.
+  4. A search of the app, its folder, logs and requests finds no secret, no original source file and no test-only code.
