@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { hasOwnProto } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
 import type {
   DataPageBlock,
   DataPageCanvasItem,
@@ -23,12 +22,16 @@ function _isPlainObject(value: object): boolean {
   );
 }
 
-function _isJsonArray(options: {
-  value: unknown[];
-  ancestors: Set<object>;
-}): boolean {
-  const { value, ancestors } = options;
-  const hasOnlyIndexKeys = Reflect.ownKeys(value).every((key) => {
+type JsonCheckFrame =
+  | { kind: "enter"; value: unknown }
+  | { kind: "exit"; value: object };
+
+function _hasOnlyDenseIndexKeys(value: readonly unknown[]): boolean {
+  const ownKeys = Reflect.ownKeys(value);
+  if (ownKeys.length !== value.length + 1) {
+    return false;
+  }
+  return ownKeys.every((key) => {
     if (key === "length") {
       return true;
     }
@@ -43,52 +46,99 @@ function _isJsonArray(options: {
       String(index) === key
     );
   });
-  return (
-    hasOnlyIndexKeys &&
-    Array.from({ length: value.length }, (_, index) => {
-      return (
-        Object.hasOwn(value, index) &&
-        isJsonValue({ value: value[index], ancestors })
-      );
-    }).every(Boolean)
-  );
+}
+
+function _pushContainerChildren(options: {
+  value: object;
+  stack: JsonCheckFrame[];
+}): boolean {
+  const { value, stack } = options;
+  if (Array.isArray(value)) {
+    if (!_hasOnlyDenseIndexKeys(value)) {
+      return false;
+    }
+    value.forEach((item) => {
+      stack.push({ kind: "enter", value: item });
+    });
+    return true;
+  }
+  if (!_isPlainObject(value)) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return Reflect.ownKeys(value).every((key) => {
+    if (typeof key !== "string") {
+      return false;
+    }
+    // JSON text leaves out a key without a value, so nothing is lost.
+    const field = record[key];
+    if (field !== undefined) {
+      stack.push({ kind: "enter", value: field });
+    }
+    return true;
+  });
 }
 
 /** Checks block input once before the reader preserves unknown values. */
-export function isJsonValue(options: {
-  value: unknown;
-  ancestors?: Set<object>;
-}): boolean {
-  const { value, ancestors = new Set<object>() } = options;
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "boolean"
-  ) {
-    return true;
+export function isJsonValue(value: unknown): boolean {
+  const ancestors = new Set<object>();
+  const stack: JsonCheckFrame[] = [{ kind: "enter", value }];
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Explicit stack avoids call-stack overflow on deeply nested input */
+  while (stack.length > 0) {
+    const frame = stack.pop()!;
+    if (frame.kind === "exit") {
+      ancestors.delete(frame.value);
+      continue;
+    }
+    const current = frame.value;
+    if (
+      current === null ||
+      typeof current === "string" ||
+      typeof current === "boolean"
+    ) {
+      continue;
+    }
+    if (typeof current === "number") {
+      if (!Number.isFinite(current)) {
+        return false;
+      }
+      continue;
+    }
+    if (typeof current !== "object" || ancestors.has(current)) {
+      return false;
+    }
+    ancestors.add(current);
+    stack.push({ kind: "exit", value: current });
+    if (!_pushContainerChildren({ value: current, stack })) {
+      return false;
+    }
   }
-  if (typeof value === "number") {
-    return Number.isFinite(value);
+  return true;
+}
+
+/** Finds a structural key that strict Zod objects do not report. */
+export function hasOwnProto(value: unknown): boolean {
+  const seen = new Set<object>();
+  const stack: unknown[] = [value];
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Explicit stack avoids call-stack overflow on deeply nested input */
+  while (stack.length > 0) {
+    const current = stack.pop();
+    if (typeof current !== "object" || current === null || seen.has(current)) {
+      continue;
+    }
+    seen.add(current);
+    if (Object.hasOwn(current, "__proto__")) {
+      return true;
+    }
+    Object.values(current).forEach((child) => {
+      if (typeof child === "object" && child !== null) {
+        stack.push(child);
+      }
+    });
   }
-  if (typeof value !== "object" || ancestors.has(value)) {
-    return false;
-  }
-  if (!Array.isArray(value) && !_isPlainObject(value)) {
-    return false;
-  }
-  ancestors.add(value);
-  const valid = Array.isArray(value)
-    ? _isJsonArray({ value, ancestors })
-    : Reflect.ownKeys(value).every((key) => {
-        if (typeof key !== "string") {
-          return false;
-        }
-        // JSON text leaves out a key without a value, so nothing is lost.
-        const field = (value as Record<string, unknown>)[key];
-        return field === undefined || isJsonValue({ value: field, ancestors });
-      });
-  ancestors.delete(value);
-  return valid;
+  return false;
 }
 
 function _validEntries<T extends { id: string }>(options: {

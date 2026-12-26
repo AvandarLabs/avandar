@@ -73,6 +73,46 @@ export const ListSchema: z.ZodType<DataPageList> = z.lazy(() => {
     );
 });
 
+const MAX_LIST_DEPTH = 100;
+
+/** Whether a list block nests deeper than the safe recursive parsing limit. */
+export function hasExcessiveListDepth(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || !("list" in value)) {
+    return false;
+  }
+  const stack: Array<{ node: unknown; depth: number }> = [
+    { node: value.list, depth: 0 },
+  ];
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Explicit stack bounds list depth before recursive Zod parsing */
+  while (stack.length > 0) {
+    const { node, depth } = stack.pop()!;
+    if (depth > MAX_LIST_DEPTH) {
+      return true;
+    }
+    if (typeof node !== "object" || node === null || !("items" in node)) {
+      continue;
+    }
+    const { items } = node as { items: unknown };
+    if (!Array.isArray(items)) {
+      continue;
+    }
+    items.forEach((item) => {
+      if (
+        typeof item === "object" &&
+        item !== null &&
+        "lists" in item &&
+        Array.isArray(item.lists)
+      ) {
+        item.lists.forEach((child) => {
+          stack.push({ node: child, depth: depth + 1 });
+        });
+      }
+    });
+  }
+  return false;
+}
+
 /** Where a picture's file is. */
 export const PictureSchema: z.ZodType<DataPagePicture> = z.union([
   z.strictObject({ fileId: IdSchema }),

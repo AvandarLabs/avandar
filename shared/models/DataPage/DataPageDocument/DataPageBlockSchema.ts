@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   FilterSchema,
+  hasExcessiveListDepth,
   IdSchema,
   InlinesSchema,
   ListSchema,
@@ -8,16 +9,13 @@ import {
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
 import type {
   DataPageBlock,
-  DataPageCanvasBlock,
   DataPageCellBlock,
-  DataPageCellContainerBlock,
-  DataPageContainerBlock,
   DataPageGadgetBlock,
   DataPageImageBlock,
-  DataPageRowBlock,
   DataPageTextBlock,
   DataPageUnknownBlock,
 } from "$/models/DataPage/DataPageDocument/DataPageDocument.types.ts";
+import { hasOwnProto } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
 import type { Json } from "$/types/database.types.ts";
 
 /**
@@ -25,6 +23,9 @@ import type { Json } from "$/types/database.types.ts";
  * thirds, quarters, and fifths of it are all whole numbers.
  */
 export const DATA_PAGE_WIDTH_UNITS = 1200;
+
+/** Maximum container, row, or canvas nesting depth parsed as known blocks. */
+export const MAX_BLOCK_DEPTH = 200;
 
 const PixelsSchema = z.int().positive();
 const PositionSchema = z.int().nonnegative();
@@ -126,6 +127,62 @@ const CONTAINER_BASE = {
   surface: z.enum(["none", "subtle", "card", "info", "warning", "neutral"]),
 };
 
+const RAW_CELL = { id: IdSchema, blocks: z.array(z.unknown()).min(1) };
+
+const ContainerShellSchema = z.strictObject({
+  ...CONTAINER_BASE,
+  blocks: z.array(z.unknown()).min(1),
+});
+
+const RowShellSchema = z.strictObject({
+  ...BLOCK_BASE,
+  type: z.literal("row"),
+  wide: WideSchema,
+  columns: z
+    .array(z.strictObject({ ...RAW_CELL, width: UnitsSchema }))
+    .min(2)
+    .refine(
+      (columns) => {
+        const total = columns.reduce((sum, { width }) => {
+          return sum + width;
+        }, 0);
+        return total === DATA_PAGE_WIDTH_UNITS;
+      },
+      { message: `Column widths must add up to ${DATA_PAGE_WIDTH_UNITS}` },
+    ),
+});
+
+const CanvasShellSchema = z.strictObject({
+  ...BLOCK_BASE,
+  type: z.literal("canvas"),
+  height: PixelsSchema,
+  wide: WideSchema,
+  items: z.array(
+    z
+      .strictObject({
+        ...RAW_CELL,
+        x: PositionSchema,
+        y: PositionSchema,
+        width: UnitsSchema,
+        height: PixelsSchema,
+      })
+      .refine(
+        ({ x, width }) => {
+          return x + width <= DATA_PAGE_WIDTH_UNITS;
+        },
+        { message: "A canvas item must fit the area's width" },
+      ),
+  ),
+});
+
+type ParsedBlockShell =
+  | DataPageTextBlock
+  | DataPageImageBlock
+  | DataPageGadgetBlock
+  | z.infer<typeof ContainerShellSchema>
+  | z.infer<typeof RowShellSchema>
+  | z.infer<typeof CanvasShellSchema>;
+
 /** Where a block sits. A cell is a column or an item on a canvas area. */
 type BlockPlace = "page" | "cell";
 
@@ -133,7 +190,7 @@ type BlockPlace = "page" | "cell";
 function _getBlockSchema(options: {
   blockType: unknown;
   place: BlockPlace;
-}): z.ZodType<DataPageBlock> | undefined {
+}): z.ZodType<ParsedBlockShell> | undefined {
   const { blockType, place } = options;
   switch (blockType) {
     case "paragraph":
@@ -148,11 +205,11 @@ function _getBlockSchema(options: {
     case "gadget":
       return GadgetBlockSchema;
     case "container":
-      return place === "page" ? ContainerBlockSchema : CellContainerBlockSchema;
+      return ContainerShellSchema;
     case "row":
-      return place === "page" ? RowBlockSchema : undefined;
+      return place === "page" ? RowShellSchema : undefined;
     case "canvas":
-      return place === "page" ? CanvasBlockSchema : undefined;
+      return place === "page" ? CanvasShellSchema : undefined;
     default:
       return undefined;
   }
@@ -162,20 +219,6 @@ function _getBlockType(value: unknown): unknown {
   return typeof value === "object" && value !== null && "type" in value
     ? value.type
     : undefined;
-}
-
-/** Finds a structural key that strict Zod objects do not report. */
-export function hasOwnProto(value: unknown, seen = new Set<object>()): boolean {
-  if (typeof value !== "object" || value === null || seen.has(value)) {
-    return false;
-  }
-  seen.add(value);
-  return (
-    Object.hasOwn(value, "__proto__") ||
-    Object.values(value).some((child) => {
-      return hasOwnProto(child, seen);
-    })
-  );
 }
 
 /** Checks a block without inspecting child blocks or opaque gadget settings. */
@@ -217,93 +260,107 @@ function _hasBlockProto(value: unknown): boolean {
   });
 }
 
-/**
- * Reads one block in one place. A block this version does not know, or one
- * whose fields do not fit, becomes `unknown` and never fails the page.
- */
+function _readCellBlocks(options: {
+  blocks: readonly unknown[];
+  depth: number;
+}): DataPageCellBlock[] {
+  const { blocks, depth } = options;
+  return blocks.map((child) => {
+    // The rules for a cell leave out the blocks that only fit on the page.
+    return _readBlock({
+      value: child,
+      place: "cell",
+      depth,
+    }) as DataPageCellBlock;
+  });
+}
+
+function _hydrateCells<TCell extends { blocks: unknown[] }>(options: {
+  cells: readonly TCell[];
+  depth: number;
+}): Array<Omit<TCell, "blocks"> & { blocks: DataPageCellBlock[] }> {
+  const { cells, depth } = options;
+  return cells.map((cell) => {
+    return { ...cell, blocks: _readCellBlocks({ blocks: cell.blocks, depth }) };
+  });
+}
+
+function _hydrateBlockChildren(options: {
+  block: ParsedBlockShell;
+  place: BlockPlace;
+  depth: number;
+}): DataPageBlock {
+  const { block, place, depth } = options;
+  const childDepth = depth + 1;
+  switch (block.type) {
+    case "container":
+      return place === "page"
+        ? {
+            ...block,
+            blocks: block.blocks.map((child) => {
+              return _readBlock({
+                value: child,
+                place: "page",
+                depth: childDepth,
+              });
+            }),
+          }
+        : {
+            ...block,
+            blocks: _readCellBlocks({ blocks: block.blocks, depth: childDepth }),
+          };
+    case "row":
+      return {
+        ...block,
+        columns: _hydrateCells({ cells: block.columns, depth: childDepth }),
+      };
+    case "canvas":
+      return {
+        ...block,
+        items: _hydrateCells({ cells: block.items, depth: childDepth }),
+      };
+    default:
+      return block;
+  }
+}
+
 function _readBlock(options: {
   value: unknown;
   place: BlockPlace;
+  depth: number;
 }): DataPageBlock {
-  const { value, place } = options;
-  const schema = _getBlockSchema({ blockType: _getBlockType(value), place });
+  const { value, place, depth } = options;
   const unknownBlock: DataPageUnknownBlock = {
     type: "unknown",
     raw: value as Json,
   };
-  const parsed = _hasBlockProto(value)
-    ? undefined
-    : schema?.safeParse(value).data;
-  return parsed ?? unknownBlock;
+  if (depth > MAX_BLOCK_DEPTH) {
+    return unknownBlock;
+  }
+  const blockType = _getBlockType(value);
+  const schema = _getBlockSchema({ blockType, place });
+  if (!schema) {
+    return unknownBlock;
+  }
+  if (
+    _hasBlockProto(value) ||
+    (blockType === "list" && hasExcessiveListDepth(value))
+  ) {
+    return unknownBlock;
+  }
+  const parsed = schema.safeParse(value).data;
+  if (!parsed) {
+    return unknownBlock;
+  }
+  return _hydrateBlockChildren({ block: parsed, place, depth });
 }
 
 /** Any block, on the page itself or in a container on it. */
 export const PageBlockSchema: z.ZodType<DataPageBlock> = z
   .unknown()
   .transform((value) => {
-    return _readBlock({ value, place: "page" });
+    return _readBlock({ value, place: "page", depth: 0 });
   });
-
-const CellBlockSchema: z.ZodType<DataPageCellBlock> = z
-  .unknown()
-  .transform((value) => {
-    // The rules for a cell leave out the blocks that only fit on the page.
-    return _readBlock({ value, place: "cell" }) as DataPageCellBlock;
-  });
-
-const CELL = { id: IdSchema, blocks: z.array(CellBlockSchema).min(1) };
-
-const ContainerBlockSchema: z.ZodType<DataPageContainerBlock> = z.strictObject({
-  ...CONTAINER_BASE,
-  blocks: z.array(PageBlockSchema).min(1),
-});
-
-const CellContainerBlockSchema: z.ZodType<DataPageCellContainerBlock> =
-  z.strictObject({
-    ...CONTAINER_BASE,
-    blocks: z.array(CellBlockSchema).min(1),
-  });
-
-const RowBlockSchema: z.ZodType<DataPageRowBlock> = z.strictObject({
-  ...BLOCK_BASE,
-  type: z.literal("row"),
-  wide: WideSchema,
-  columns: z
-    .array(z.strictObject({ ...CELL, width: UnitsSchema }))
-    .min(2)
-    .refine(
-      (columns) => {
-        const total = columns.reduce((sum, { width }) => {
-          return sum + width;
-        }, 0);
-        return total === DATA_PAGE_WIDTH_UNITS;
-      },
-      { message: `Column widths must add up to ${DATA_PAGE_WIDTH_UNITS}` },
-    ),
-});
-
-const CanvasBlockSchema: z.ZodType<DataPageCanvasBlock> = z.strictObject({
-  ...BLOCK_BASE,
-  type: z.literal("canvas"),
-  height: PixelsSchema,
-  wide: WideSchema,
-  items: z.array(
-    z
-      .strictObject({
-        ...CELL,
-        x: PositionSchema,
-        y: PositionSchema,
-        width: UnitsSchema,
-        height: PixelsSchema,
-      })
-      .refine(
-        ({ x, width }) => {
-          return x + width <= DATA_PAGE_WIDTH_UNITS;
-        },
-        { message: "A canvas item must fit the area's width" },
-      ),
-  ),
-});
 
 /**
  * What stops a stored block from being read as its own type, for logs. Empty
@@ -314,6 +371,12 @@ export function getStoredBlockProblems(value: unknown): string[] {
   const schema = _getBlockSchema({ blockType, place: "page" });
   if (!schema) {
     return [`No block of type ${String(blockType)}`];
+  }
+  if (_hasBlockProto(value)) {
+    return ["Unrecognized key: __proto__"];
+  }
+  if (blockType === "list" && hasExcessiveListDepth(value)) {
+    return ["list: Nested too deeply"];
   }
   return (schema.safeParse(value).error?.issues ?? []).map((issue) => {
     return `${issue.path.join(".")}: ${issue.message}`;

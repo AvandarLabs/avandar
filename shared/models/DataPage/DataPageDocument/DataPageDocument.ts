@@ -160,7 +160,7 @@ function _fromJson(
   const isObject = typeof json === "object" && json !== null;
   const version = isObject && "version" in json ? json.version : undefined;
   const blocks = isObject && "blocks" in json ? json.blocks : undefined;
-  const hasJsonBlocks = isJsonValue({ value: blocks });
+  const hasJsonBlocks = blocks !== undefined && isJsonValue(blocks);
   if (typeof version === "number" && version > DATA_PAGE_VERSION) {
     return _readNewerJson({
       json: json as Record<string, unknown>,
@@ -169,7 +169,7 @@ function _fromJson(
       readOptions: options,
     });
   }
-  if (!hasJsonBlocks) {
+  if (blocks !== undefined && !hasJsonBlocks) {
     return {
       status: "invalid",
       problems: ["blocks: must contain only JSON values"],
