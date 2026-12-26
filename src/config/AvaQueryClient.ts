@@ -13,16 +13,24 @@ const HOUR_MS = 60 * MINUTE_MS;
 
 const SCHEMA_MISMATCH_ERROR_CODES = new Set(["PGRST204", "42703", "22P02"]);
 
+function _isSchemaMismatchError(error: unknown): boolean {
+  try {
+    if (error instanceof z.ZodError) {
+      return true;
+    }
+    if (typeof error !== "object" || error === null || !("code" in error)) {
+      return false;
+    }
+    const { code } = error;
+    return typeof code === "string" && SCHEMA_MISMATCH_ERROR_CODES.has(code);
+  } catch {
+    return false;
+  }
+}
+
 function _onCacheError(error: unknown): void {
   AppUpdateWait.reportError(error);
-  const schemaMismatch =
-    error instanceof z.ZodError ||
-    (typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      typeof error.code === "string" &&
-      SCHEMA_MISMATCH_ERROR_CODES.has(error.code));
-  if (!isAppUpdatingError(error) && schemaMismatch) {
+  if (!isAppUpdatingError(error) && _isSchemaMismatchError(error)) {
     void AppUpdateWait.checkForUpdate();
   }
 }

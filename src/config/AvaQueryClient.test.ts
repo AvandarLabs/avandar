@@ -109,6 +109,58 @@ describe("AvaQueryClient error reporting", () => {
     checkForUpdateMock.mockClear();
     AvaQueryClient.clear();
   });
+  it("preserves the original rejection and skips probing when error inspection throws", async () => {
+    const throwingGetterError = Object.defineProperty(
+      new Error("original failure"),
+      "code",
+      {
+        get(): never {
+          throw new Error("getter failed");
+        },
+        enumerable: true,
+      },
+    );
+    const throwingProxy = new Proxy(
+      {},
+      {
+        has: () => {
+          throw new Error("trap failed");
+        },
+      },
+    );
+    const saved = ["saved"];
+    AvaQueryClient.setQueryData(["guarded"], saved);
+
+    await expect(
+      AvaQueryClient.fetchQuery({
+        queryKey: ["guarded"],
+        queryFn: () => {
+          return Promise.reject(throwingGetterError);
+        },
+        retry: false,
+        staleTime: 0,
+      }),
+    ).rejects.toBe(throwingGetterError);
+
+    await expect(
+      AvaQueryClient.fetchQuery({
+        queryKey: ["guarded-proxy"],
+        queryFn: () => {
+          return Promise.reject(throwingProxy);
+        },
+        retry: false,
+      }),
+    ).rejects.toBe(throwingProxy);
+
+    await expect(
+      AvaQueryClient.getMutationCache()
+        .build(AvaQueryClient, { mutationFn: () => Promise.reject(throwingGetterError) })
+        .execute(undefined),
+    ).rejects.toBe(throwingGetterError);
+
+    expect(AvaQueryClient.getQueryData(["guarded"])).toEqual(saved);
+    expect(checkForUpdateMock).not.toHaveBeenCalled();
+  });
   it("reports a failed read while retaining saved data", async () => {
     const error = new TypeError("Failed to fetch");
     AvaQueryClient.setQueryData(["pages"], ["saved"]);
