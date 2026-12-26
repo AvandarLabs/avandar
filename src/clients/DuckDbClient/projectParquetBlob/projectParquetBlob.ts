@@ -1,6 +1,7 @@
 import { MIMEType } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { uuid } from "$/lib/uuid";
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { normalizeColumns } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { registerParquetFile } from "@/clients/DuckDbClient/duckDbFileRegistry";
@@ -28,8 +29,7 @@ function _getNormalizedColumns(columns: readonly string[]): readonly string[] {
  * The requested names come from reading the query's tokens, which also
  * collects CTE names, aliases used outside their scope, and keywords such as
  * `QUALIFY`. Projecting a name the file lacks fails the whole query with a
- * binder error, so only the file's own columns are kept. DuckDB matches
- * identifiers without regard to case, so the match here does too.
+ * binder error, so only the file's own columns are kept. DuckDB folds ASCII letters in identifiers, so the match here does too.
  */
 async function _getColumnsInFile(
   options: Readonly<{
@@ -48,13 +48,13 @@ async function _getColumnsInFile(
       [TRUSTED_INTERNAL_SQL]: true,
     },
   );
-  const fileColumnByLowerName = new Map(
+  const fileColumnByFoldedName = new Map(
     schema.data.map((row) => {
-      return [row.column_name.toLowerCase(), row.column_name];
+      return [foldSqlIdentifier(row.column_name), row.column_name];
     }),
   );
   const columnsInFile = options.columns.flatMap((columnName) => {
-    const fileColumn = fileColumnByLowerName.get(columnName.toLowerCase());
+    const fileColumn = fileColumnByFoldedName.get(foldSqlIdentifier(columnName));
     return fileColumn === undefined ? [] : [fileColumn];
   });
   return [...new Set(columnsInFile)].sort();

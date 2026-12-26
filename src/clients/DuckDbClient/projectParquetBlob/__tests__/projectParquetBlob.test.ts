@@ -140,6 +140,40 @@ describe("projectParquetBlob", () => {
     );
   });
 
+  it.each([
+    ["État", "état", "spare"],
+    ["état", "État", "spare"],
+  ])("matches non-ASCII identifiers in file order %s, %s, %s", async (...fileColumns) => {
+    const { projectParquetBlob } =
+      await import("@/clients/DuckDbClient/projectParquetBlob/projectParquetBlob");
+    for (const columns of [["État"], ["état"], ["État", "état"]]) {
+      runRawQueryMock.mockClear();
+      _mockFileColumns(fileColumns);
+      await projectParquetBlob({
+        client: _client() as DuckDbClientOperations,
+        columns,
+        datasetDuckDbLease: LEASE,
+        parquetBlob: new Blob(["src"]),
+      });
+      expect(_getProjectionSql()).toContain(
+        `SELECT ${[...columns].sort().map((name) => `"${name}"`).join(", ")} FROM read_parquet`,
+      );
+    }
+  });
+
+  it("matches ASCII identifiers without regard to case", async () => {
+    const { projectParquetBlob } =
+      await import("@/clients/DuckDbClient/projectParquetBlob/projectParquetBlob");
+    _mockFileColumns(["county", "spare"]);
+    await projectParquetBlob({
+      client: _client() as DuckDbClientOperations,
+      columns: ["County"],
+      datasetDuckDbLease: LEASE,
+      parquetBlob: new Blob(["src"]),
+    });
+    expect(_getProjectionSql()).toContain('SELECT "county" FROM read_parquet');
+  });
+
   it("returns the source blob unchanged when no requested name is a column", async () => {
     const { projectParquetBlob } =
       await import("@/clients/DuckDbClient/projectParquetBlob/projectParquetBlob");
