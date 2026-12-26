@@ -117,6 +117,34 @@ describe("cleanPastedHtml", () => {
     ]);
   });
 
+  it("keeps Word picture bullets with numeric alt text in one bullet list", () => {
+    expect(
+      _paste(
+        [
+          _wordEntry({ level: 1, marker: "·", text: "County" }),
+          _wordEntry({
+            level: 1,
+            marker: '<img src="bullet.png" alt="2.">',
+            text: "Region",
+          }),
+          _wordEntry({ level: 1, marker: "·", text: "State" }),
+        ].join(""),
+      ),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: false,
+          items: [
+            { content: [_text("County")] },
+            { content: [_text("Region")] },
+            { content: [_text("State")] },
+          ],
+        },
+      },
+    ]);
+  });
+
   it("nests Word list paragraphs between numbered list elements", () => {
     expect(
       _paste([

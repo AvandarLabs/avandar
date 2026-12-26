@@ -87,9 +87,9 @@ export function cleanPastedHtml(html: string): string {
   body.querySelectorAll(DROPPED_SELECTOR).forEach((element) => {
     element.remove();
   });
-  // Word list adjacency depends on whether a picture leaves text behind.
-  body.querySelectorAll("img").forEach(_convertImage);
+  // Read Word's list markers before picture descriptions become text.
   convertWordLists(body);
+  body.querySelectorAll("img").forEach(_convertImage);
   [...body.querySelectorAll("b")].filter(_isFalseBold).forEach(_unwrap);
   [...body.querySelectorAll("a")].filter(_isDeadLink).forEach(_unwrap);
   body.querySelectorAll("h5, h6").forEach(_makeLevel4);

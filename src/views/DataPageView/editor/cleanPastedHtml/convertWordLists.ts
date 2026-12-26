@@ -56,6 +56,9 @@ function _isIgnorableSibling(node: ChildNode): boolean {
   if (node instanceof HTMLSpanElement) {
     return [...node.childNodes].every(_isIgnorableSibling);
   }
+  if (node instanceof HTMLImageElement) {
+    return node.alt.trim() === "";
+  }
   return (
     node.nodeType === Node.COMMENT_NODE ||
     (node.nodeType === Node.TEXT_NODE &&
