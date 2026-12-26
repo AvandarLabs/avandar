@@ -40,7 +40,13 @@ const MAIN_TABLE_IS_MISSING = Object.assign(
   { code: "PGRST205" },
 );
 
-function _seedSavedWait(tryCount: number, ageMs = 0): void {
+function _seedSavedWait({
+  tryCount,
+  ageMs = 0,
+}: {
+  tryCount: number;
+  ageMs?: number;
+}): void {
   sessionStorage.setItem(
     "ava:app-update-wait",
     JSON.stringify({ tryCount, lastTriedAtMs: Date.now() - ageMs }),
@@ -108,7 +114,7 @@ describe("AppUpdateWait resumed probes", () => {
   });
 
   it("retries a synchronously failing resumed probe", async () => {
-    _seedSavedWait(3);
+    _seedSavedWait({ tryCount: 3 });
     const callback = vi.fn();
     readMainTableMock
       .mockImplementationOnce(() => {
@@ -126,7 +132,7 @@ describe("AppUpdateWait resumed probes", () => {
     expect(sessionStorage.getItem("ava:app-update-wait")).toBeNull();
   });
   it("enters stopped after try 30 fails inconclusively and never restarts automatically on reconnect past marker expiry", async () => {
-    _seedSavedWait(28);
+    _seedSavedWait({ tryCount: 28 });
     const registerCallback = vi.fn();
     readMainTableMock.mockRejectedValue(new TypeError("offline"));
 
@@ -161,7 +167,7 @@ describe("AppUpdateWait resumed probes", () => {
   });
 
   it("enters stopped immediately when a resumed wait already at count 30 gets an inconclusive probe", async () => {
-    _seedSavedWait(30);
+    _seedSavedWait({ tryCount: 30 });
     const registerCallback = vi.fn();
     readMainTableMock.mockRejectedValue(new TypeError("offline"));
 
@@ -175,7 +181,7 @@ describe("AppUpdateWait resumed probes", () => {
   });
 
   it("uses the authoritative in-memory count in reportError after storage expires on a live tab", async () => {
-    _seedSavedWait(10);
+    _seedSavedWait({ tryCount: 10 });
     readMainTableMock.mockRejectedValue(new TypeError("offline"));
 
     AppUpdateWait.resume();
@@ -202,7 +208,7 @@ describe("AppUpdateWait resumed probes", () => {
     ).toBe(11);
   });
   it("advances counts on 60-second deadlines even when online events fire every 50 seconds", async () => {
-    _seedSavedWait(28);
+    _seedSavedWait({ tryCount: 28 });
     readMainTableMock.mockRejectedValue(new TypeError("offline"));
 
     AppUpdateWait.resume();
@@ -233,7 +239,7 @@ describe("AppUpdateWait resumed probes", () => {
   });
 
   it("advances the count once and shares the in-flight probe when an online check spans the minute tick", async () => {
-    _seedSavedWait(28);
+    _seedSavedWait({ tryCount: 28 });
     let rejectPending: (error: unknown) => void = () => {};
     readMainTableMock
       .mockRejectedValueOnce(new TypeError("offline"))
@@ -276,7 +282,7 @@ describe("AppUpdateWait resumed probes", () => {
   ])(
     "withholds registration and preserves the marker when runOnceOver runs without resume() and the table is %s",
     async (_label, error) => {
-      _seedSavedWait(3);
+      _seedSavedWait({ tryCount: 3 });
       const registerCallback = vi.fn();
       readMainTableMock.mockRejectedValue(error);
 
@@ -290,7 +296,7 @@ describe("AppUpdateWait resumed probes", () => {
   );
 
   it("registers once after the quiet window when runOnceOver runs without resume() and the table is confirmed present", async () => {
-    _seedSavedWait(3);
+    _seedSavedWait({ tryCount: 3 });
     const registerCallback = vi.fn();
     readMainTableMock.mockResolvedValue({ data: [] });
 
@@ -304,10 +310,12 @@ describe("AppUpdateWait resumed probes", () => {
     expect(sessionStorage.getItem("ava:app-update-wait")).toBeNull();
   });
   it("withholds registration when runOnceOver is called after a pending resume's marker expires", async () => {
-    _seedSavedWait(3, 179 * SECOND_MS);
+    _seedSavedWait({ tryCount: 3, ageMs: 179 * SECOND_MS });
     let rejectRead: (error: unknown) => void = () => {};
     readMainTableMock.mockImplementationOnce(() => {
-      return new Promise((_resolve, reject) => { rejectRead = reject; });
+      return new Promise((_resolve, reject) => {
+        rejectRead = reject;
+      });
     });
     const registerCallback = vi.fn();
     AppUpdateWait.resume();
@@ -322,8 +330,11 @@ describe("AppUpdateWait resumed probes", () => {
 
   it("makes one consistent decision when the clock crosses marker expiry during a single runOnceOver call", async () => {
     const startMs = Date.now();
-    _seedSavedWait(3, 179_999);
-    const nowSpy = vi.spyOn(Date, "now").mockReturnValueOnce(startMs).mockReturnValue(startMs + 1);
+    _seedSavedWait({ tryCount: 3, ageMs: 179_999 });
+    const nowSpy = vi
+      .spyOn(Date, "now")
+      .mockReturnValueOnce(startMs)
+      .mockReturnValue(startMs + 1);
     const registerCallback = vi.fn();
     readMainTableMock.mockResolvedValueOnce({ data: [] });
     try {
@@ -338,7 +349,7 @@ describe("AppUpdateWait resumed probes", () => {
   });
 
   it("registers immediately with no probe when a first load finds an already-expired marker", () => {
-    _seedSavedWait(3, 180 * SECOND_MS);
+    _seedSavedWait({ tryCount: 3, ageMs: 180 * SECOND_MS });
     const registerCallback = vi.fn();
     AppUpdateWait.runOnceOver(registerCallback);
     expect(registerCallback).toHaveBeenCalledTimes(1);
@@ -347,10 +358,9 @@ describe("AppUpdateWait resumed probes", () => {
 
   it("withholds registration when status is already waiting after the marker expires", () => {
     AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
-    _seedSavedWait(1, 180 * SECOND_MS);
+    _seedSavedWait({ tryCount: 1, ageMs: 180 * SECOND_MS });
     const registerCallback = vi.fn();
     AppUpdateWait.runOnceOver(registerCallback);
     expect(registerCallback).not.toHaveBeenCalled();
   });
-
 });
