@@ -1,10 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  EXCLUDED_TABLES,
-  SYNCABLE_TABLES,
-} from "../../sync/syncable-tables";
+import { EXCLUDED_TABLES, SYNCABLE_TABLES } from "../../sync/syncable-tables";
 import { makeBaselineSql } from "./makeBaselineSql/makeBaselineSql";
 
 const _SCHEMAS_DIRECTORY = fileURLToPath(
@@ -13,10 +10,7 @@ const _SCHEMAS_DIRECTORY = fileURLToPath(
 
 /** Where the committed SQLite baseline lives. */
 export const BASELINE_PATH = fileURLToPath(
-  new URL(
-    "../../migrations/00000000000000_baseline.gen.sql",
-    import.meta.url,
-  ),
+  new URL("../../migrations/00000000000000_baseline.gen.sql", import.meta.url),
 );
 
 /**

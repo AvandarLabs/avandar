@@ -12,9 +12,7 @@ const _TOKEN_PATTERN = /\be'(?:\\[\s\S]|''|[^'\\])*'|'(?:''|[^'])*'|[\s\S]/gi;
 
 type MaskState = MaskedSql & { depth: number; group: string };
 
-function _addAtom(
-  options: Readonly<{ state: MaskState; atom: string }>,
-): void {
+function _addAtom(options: Readonly<{ state: MaskState; atom: string }>): void {
   const { state, atom } = options;
   state.atoms.push(atom);
   state.text += ` §${state.atoms.length - 1} `;

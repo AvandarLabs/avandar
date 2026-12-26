@@ -116,7 +116,9 @@ describe("makeBaselineSql", () => {
     );
     database.exec(`insert into items (id, owner_id, name) values ('1','u','')`);
 
-    expect(makeBaselineSql(OPTIONS)).not.toMatch(/references|foreign key|check/i);
+    expect(makeBaselineSql(OPTIONS)).not.toMatch(
+      /references|foreign key|check/i,
+    );
   });
 
   it("stores ids, enums, arrays and booleans in SQLite column types", () => {
@@ -206,7 +208,7 @@ describe("makeBaselineSql", () => {
   it.each([
     ["column type", "create table public.items (at interval not null);"],
     ["column default", "create table public.items (n int default 1 + 1);"],
-    ["column clause", "create table public.items (n text collate \"C\");"],
+    ["column clause", 'create table public.items (n text collate "C");'],
     [
       "table constraint",
       "create table public.items (n int, exclude using gist (n with =));",

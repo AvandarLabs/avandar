@@ -213,8 +213,7 @@ function _toSqliteType(
     return "TEXT";
   }
   return (
-    _SQLITE_TYPES[name] ??
-    _fail({ context, problem: `column type "${type}"` })
+    _SQLITE_TYPES[name] ?? _fail({ context, problem: `column type "${type}"` })
   );
 }
 
@@ -286,8 +285,9 @@ function _readColumnList(group: string): string[] {
 }
 
 function _convertItem({ item, context }: ItemInput): ConvertedItem {
-  const key =
-    /^(?:constraint (\w+) )?(primary key|unique) § ?(\d+)$/i.exec(item);
+  const key = /^(?:constraint (\w+) )?(primary key|unique) § ?(\d+)$/i.exec(
+    item,
+  );
   if (key) {
     const [, name, kind, atomIndex] = key;
     const columns = _readColumnList(context.atoms[Number(atomIndex)]!);
