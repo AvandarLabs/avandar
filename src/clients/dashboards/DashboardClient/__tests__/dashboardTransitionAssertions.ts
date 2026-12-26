@@ -75,6 +75,7 @@ export function assertPublishTransition(
   expect(dbSelectMock).toHaveBeenCalledWith("*");
   expect(operationLog).toEqual([
     "validate",
+    "saveSettings",
     "update:undefined",
     ...Array.from({ length: DATASET_IDS.length }, () => {
       return `upload:${options.uploadBucket}`;

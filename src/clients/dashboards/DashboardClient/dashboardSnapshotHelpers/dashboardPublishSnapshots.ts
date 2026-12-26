@@ -8,6 +8,10 @@ import {
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
+import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
+import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
+import type { PublishDatasetPlan, PublishMap } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
@@ -35,13 +39,11 @@ import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetS
 import type { ILogger } from "@avandar/logger";
 
 type SnapshotDatasetOptions = {
-  availableColumns: readonly string[];
   dataset: Dataset.T;
   /** Whether the catalog renames, casts, or converts a stored column. */
   hasColumnReplacements: boolean;
-  queriedColumns: readonly string[];
   slice: PublishSliceConfig.T;
-  treatAsAllColumns: boolean;
+  plan: PublishDatasetPlan;
   workspaceId: Dashboard.T["workspaceId"];
 };
 
@@ -57,13 +59,12 @@ type WorkspaceSnapshotQueryOptions = Omit<SnapshotDatasetOptions, "dataset"> & {
 
 type UploadDashboardSnapshotsOptions = {
   bucket: SnapshotBucketName;
-  columnsByDataset: Record<string, readonly string[]>;
   datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
   dashboard: Dashboard.T;
   datasets: readonly Dataset.T[];
   logger: ILogger;
-  publishConfig: PublishSliceConfig.Dashboard;
-  referenced: ReturnType<typeof DashboardSliceBuilder.extractReferencedColumns>;
+  slices: PublishSettings.T["slices"];
+  plansByDataset: ReadonlyMap<Dataset.Id, PublishDatasetPlan>;
   snapshotRevision: string;
 };
 
@@ -72,10 +73,7 @@ async function _runWorkspaceSnapshotQuery(
 ): Promise<Blob> {
   const materializedSql = DashboardSliceBuilder.buildSliceSql({
     baseSelectExpr: options.baseSelectExpr,
-    sliceConfig: options.slice,
-    availableColumns: options.availableColumns,
-    queriedColumns: options.queriedColumns,
-    treatAsAllColumns: options.treatAsAllColumns,
+    plan: options.plan,
   });
   return await WorkspaceQuerySession.runQuery({
     rawSql: materializedSql,
@@ -255,22 +253,16 @@ async function _getConvertedDatasetIds(
   return bindings.map(prop("datasetId"));
 }
 
-/** Collects the datasets, columns, and slice config a publish will need. */
+/** Validates the dataset files required by a dashboard publication. */
 export async function preparePublishSnapshot(
   options: Readonly<{
     dashboard: Dashboard.T;
-    incomingPublishConfig: PublishSliceConfig.Dashboard | undefined;
+    settings: PublishSettings.T;
+    maps: readonly PublishMap[];
   }>,
 ): Promise<PreparedPublishSnapshot> {
-  const { dashboard, incomingPublishConfig } = options;
+  const { dashboard, settings, maps } = options;
   const { datasets, datasetIds } = await _getPublishDatasets(dashboard);
-  const publishConfig =
-    incomingPublishConfig ??
-    DashboardSliceBuilder.readDashboardPublishConfig(dashboard.config);
-  const referenced = DashboardSliceBuilder.extractReferencedColumns({
-    dashboardConfig: dashboard.config,
-    allDatasetIds: datasetIds,
-  });
   const columns =
     datasetIds.length === 0
       ? []
@@ -284,20 +276,31 @@ export async function preparePublishSnapshot(
     key: "datasetId",
     valueKey: "name",
   });
+  const plan = planPublishDatasets({
+    settings,
+    maps,
+    datasets: datasets.map((dataset) => {
+      return { id: dataset.id, name: dataset.name, availableColumns: columnsByDataset[dataset.id] ?? [] };
+    }),
+    charts: DashboardSliceBuilder.getPublishCharts({ dashboardConfig: dashboard.config, allDatasetIds: datasetIds }),
+    pageFilterColumns: DashboardSliceBuilder.getPageFilterColumns(dashboard.config),
+  });
+  if (plan.blockers.length > 0) {
+    throw new PublishBlockedError(plan.blockers);
+  }
   const convertedDatasetIds = await _getConvertedDatasetIds({
     datasetIds,
     workspaceId: dashboard.workspaceId,
   });
   return {
-    columnsByDataset,
     datasetIdsWithColumnReplacements: _getDatasetIdsWithColumnReplacements({
       columns,
       convertedDatasetIds,
     }),
     datasets,
     datasetIds,
-    publishConfig,
-    referenced,
+    slices: settings.slices,
+    plansByDataset: new Map(plan.datasets.map((dataset) => { return [dataset.datasetId, dataset]; })),
   };
 }
 
@@ -307,22 +310,20 @@ async function _uploadDashboardSnapshots(
   const uploadResults = await Promise.allSettled(
     options.datasets.map(async (dataset) => {
       const slice =
-        options.publishConfig.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
+        options.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
       try {
+        const plan = options.plansByDataset.get(dataset.id);
+        assertIsDefined(plan, { name: `publish plan for dataset ${dataset.id}` });
         await _uploadDatasetSnapshot({
-          availableColumns: options.columnsByDataset[dataset.id] ?? [],
+          plan,
           bucket: options.bucket,
           dashboardId: options.dashboard.id,
           dataset,
           hasColumnReplacements: options.datasetIdsWithColumnReplacements.has(
             dataset.id,
           ),
-          queriedColumns: Array.from(
-            options.referenced.perDataset[dataset.id] ?? new Set<string>(),
-          ),
           slice,
           snapshotRevision: options.snapshotRevision,
-          treatAsAllColumns: options.referenced.unparseable.has(dataset.id),
           workspaceId: options.dashboard.workspaceId,
         });
       } catch (error: unknown) {
@@ -358,14 +359,13 @@ export async function uploadPreparedSnapshots(
   });
   await _uploadDashboardSnapshots({
     bucket: options.bucket,
-    columnsByDataset: options.prepared.columnsByDataset,
     dashboard: options.dashboard,
     datasetIdsWithColumnReplacements:
       options.prepared.datasetIdsWithColumnReplacements,
     datasets: options.prepared.datasets,
     logger: options.logger,
-    publishConfig: options.prepared.publishConfig,
-    referenced: options.prepared.referenced,
+    slices: options.prepared.slices,
+    plansByDataset: options.prepared.plansByDataset,
     snapshotRevision: options.snapshotRevision,
   });
 }

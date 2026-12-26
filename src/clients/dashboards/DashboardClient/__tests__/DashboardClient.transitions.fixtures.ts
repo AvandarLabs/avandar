@@ -10,6 +10,8 @@ import {
   DASHBOARD,
   SNAPSHOT_REVISION,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
+import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
+import type { PublishMap } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { VisibilityState } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
@@ -183,6 +185,11 @@ const {
   downloadDatasetMock,
   getDashboardByIdMock,
   getDatasetsMock,
+  getDatasetColumnsMock,
+  getPublishSettingsMock,
+  savePublishSettingsMock,
+  persistedSettingsState,
+  loadPublishMapsMock,
   operationLog,
   persistedVisibilityState,
   prepareMapSnapshotsMock,
@@ -218,6 +225,13 @@ const {
     downloadDatasetMock: vi.fn(),
     getDashboardByIdMock: vi.fn(),
     getDatasetsMock: vi.fn(),
+    getDatasetColumnsMock: vi.fn(),
+    getPublishSettingsMock: vi.fn(),
+    savePublishSettingsMock: vi.fn(),
+    persistedSettingsState: {
+      current: { settings: { version: 1, slices: {} }, updatedAt: undefined } as SavedPublishSettings,
+    },
+    loadPublishMapsMock: vi.fn<() => Promise<PublishMap[]>>(),
     operationLog: operationHistory,
     persistedVisibilityState: visibilityState,
     prepareMapSnapshotsMock: vi.fn(async (): Promise<MapSnapshot[]> => {
@@ -294,6 +308,14 @@ vi.mock("@/utils/createUsableServiceClient", () => {
   };
 });
 
+vi.mock("@/clients/dashboards/PublishSettingsClient/PublishSettingsClient", () => {
+  return { PublishSettingsClient: { getPublishSettings: getPublishSettingsMock, savePublishSettings: savePublishSettingsMock } };
+});
+
+vi.mock("@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads", () => {
+  return { loadPublishMaps: loadPublishMapsMock };
+});
+
 vi.mock("@/clients/APIClient", () => {
   return { APIClient: { post: apiPostMock } };
 });
@@ -303,7 +325,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
 });
 
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return { DatasetColumnClient: { getAll: vi.fn().mockResolvedValue([]) } };
+  return { DatasetColumnClient: { getAll: getDatasetColumnsMock } };
 });
 
 vi.mock(
@@ -363,6 +385,11 @@ export {
   downloadDatasetMock,
   getDashboardByIdMock,
   getDatasetsMock,
+  getDatasetColumnsMock,
+  getPublishSettingsMock,
+  savePublishSettingsMock,
+  persistedSettingsState,
+  loadPublishMapsMock,
   operationLog,
   persistedVisibilityState,
   prepareMapSnapshotsMock,

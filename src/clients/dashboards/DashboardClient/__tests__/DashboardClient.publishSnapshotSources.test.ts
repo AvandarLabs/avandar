@@ -161,21 +161,24 @@ function _makeColumn(name: string): DatasetColumn.T {
 async function _publishWholeDataset({
   sourceType,
   datasetIdsWithColumnReplacements = new Set(),
+  hasPlan = true,
 }: {
   sourceType: DatasetSource.SourceType;
   datasetIdsWithColumnReplacements?: ReadonlySet<Dataset.Id>;
+  hasPlan?: boolean;
 }): Promise<void> {
   await uploadPreparedSnapshots({
     bucket: "published",
     dashboard: DASHBOARD,
     logger: createWebLogger({ loggerName: "publish", enabled: false }),
     prepared: {
-      columnsByDataset: { [DATASET_ID]: ["name", "population"] },
       datasetIdsWithColumnReplacements,
       datasets: [_makeDataset(sourceType)],
       datasetIds: [DATASET_ID],
-      publishConfig: { slices: { [DATASET_ID]: { mode: "all_columns" } } },
-      referenced: { perDataset: {}, unparseable: new Set<Dataset.Id>() },
+      slices: { [DATASET_ID]: { mode: "all_columns" } },
+      plansByDataset: new Map(hasPlan ? [[DATASET_ID, {
+        datasetId: DATASET_ID, columns: "all", rowFilters: [], usedBy: [],
+      }]] : []),
     },
     snapshotRevision: SNAPSHOT_REVISION,
     visibility: "public",
@@ -206,6 +209,14 @@ beforeEach(() => {
 });
 
 describe("publishing a whole-dataset (all_columns) slice", () => {
+  it("requires a dataset plan before acquiring or uploading its file", async () => {
+    await expect(_publishWholeDataset({ sourceType: "csv_file", hasPlan: false })).rejects.toThrow(`publish plan for dataset ${DATASET_ID}`);
+
+    expect(downloadDatasetMock).not.toHaveBeenCalled();
+    expect(runQueryMock).not.toHaveBeenCalled();
+    expect(uploadDatasetMock).not.toHaveBeenCalled();
+  });
+
   it.each(objectEntries(EXPECTED_ORIGIN_BY_SOURCE_TYPE))(
     "publishes a %s dataset's rows from the %s",
     async (sourceType, expectedOrigin) => {
@@ -270,7 +281,8 @@ describe("preparePublishSnapshot", () => {
           ],
         },
       },
-      incomingPublishConfig: undefined,
+      settings: { version: 1, slices: {} },
+      maps: [],
     });
     return prepared.datasetIdsWithColumnReplacements;
   }

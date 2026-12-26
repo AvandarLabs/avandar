@@ -113,7 +113,7 @@ describe("getPublishCharts", () => {
       blockId: "joined",
       name: "Population by county",
       datasetIds: [DS_A, DS_B],
-      reads: { kind: "columns", columns: ["county", "pop", "name"], aliases: ["a", "b", "c", "d"] },
+      reads: { kind: "columns", columns: ["county", "pop", "name"], aliases: [] },
     }]);
   });
 

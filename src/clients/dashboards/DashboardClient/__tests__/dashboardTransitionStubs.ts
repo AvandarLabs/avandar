@@ -4,8 +4,6 @@
  */
 import { vi } from "vitest";
 import { DATASET_IDS } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 vi.mock(
   "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig",
@@ -20,24 +18,13 @@ vi.mock(
 
 vi.mock(
   "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder",
-  () => {
+  async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder")>();
     return {
       DashboardSliceBuilder: {
-        DEFAULT: { mode: "all_columns" },
-        buildSliceSql: vi.fn(),
-        extractReferencedColumns: () => {
-          return { perDataset: {}, unparseable: new Set<Dataset.Id>() };
-        },
-        readDashboardPublishConfig: () => {
-          return { slices: {} };
-        },
-        writeDashboardPublishConfig: ({
-          dashboardConfig,
-        }: Readonly<{
-          dashboardConfig: Dashboard.T["config"];
-        }>) => {
-          return dashboardConfig;
-        },
+        ...actual.DashboardSliceBuilder,
+        getPublishCharts: () => { return []; },
+        getPageFilterColumns: () => { return []; },
       },
     };
   },

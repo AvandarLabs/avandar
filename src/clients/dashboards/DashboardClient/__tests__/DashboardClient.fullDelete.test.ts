@@ -24,7 +24,7 @@ import {
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import {
   configurePausedBroadCleanup,
-  makePublishConfig,
+  makePublishSettings,
   setUpDashboardTransitionMocks,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionScenarios";
 
@@ -191,7 +191,7 @@ describe("DashboardClient.fullDelete", () => {
     const publishPromise = DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "public",
-      publishConfig: makePublishConfig(),
+      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
     });
     await vi.waitFor(() => {
       expect(deleteSnapshotsMock).toHaveBeenCalledTimes(2);

@@ -15,7 +15,8 @@ import {
   recoverTransition,
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
-import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -28,24 +29,15 @@ import type {
 } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
-import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { ILogger } from "@avandar/logger";
 
 function _getPublishUpdateModel(
   options: Readonly<{
-    dashboard: Dashboard.T;
     params: PublishDashboardParams;
-    publishConfig: PublishSliceConfig.Dashboard;
     snapshotRevision: string;
   }>,
 ): Partial<Dashboard.T> {
-  const { dashboard, params, publishConfig, snapshotRevision } = options;
-  const nextConfig = params.publishConfig
-    ? DashboardSliceBuilder.writeDashboardPublishConfig({
-        dashboardConfig: dashboard.config,
-        publishConfig,
-      })
-    : undefined;
+  const { params, snapshotRevision } = options;
   return {
     visibility: params.visibility,
     snapshotRevision,
@@ -53,7 +45,6 @@ function _getPublishUpdateModel(
     ...(params.slug
       ? { slug: params.slug.action === "set" ? params.slug.value : undefined }
       : {}),
-    ...(nextConfig ? { config: nextConfig } : {}),
   };
 }
 
@@ -126,16 +117,27 @@ async function _prepareDashboardForPublish(
     dashboard,
     params: options.params,
   });
-  const prepared = await preparePublishSnapshot({
-    dashboard,
-    incomingPublishConfig: options.params.publishConfig,
-  });
+  const { settings } = options.params.publishSettings ??
+    (await options.context.getPublishSettings(options.params.dashboardId));
+  const maps = PublishSettings.hasLimits(settings)
+    ? await loadPublishMaps({ dashboard, visibility: options.params.visibility })
+    : [];
+  const prepared = await preparePublishSnapshot({ dashboard, settings, maps });
   // Compiled before the claim, so a map that cannot be published stops the
   // whole publish with nothing staged and nothing to abort.
   const mapSnapshots = await prepareMapSnapshots({
     dashboard,
     visibility: options.params.visibility,
   });
+  if (options.params.publishSettings) {
+    const { expectedUpdatedAt, onSaved } = options.params.publishSettings;
+    const saved = await options.context.savePublishSettings({
+      dashboardId: options.params.dashboardId,
+      settings,
+      expectedUpdatedAt,
+    });
+    onSaved?.(saved);
+  }
   const { uploadBucket } =
     DashboardSnapshotTransition.makeSnapshotTransitionPlanFromVisibility(
       options.params.visibility,
@@ -277,9 +279,7 @@ export async function publishDashboard(
     visibility: options.params.visibility,
   });
   const updateModel = _getPublishUpdateModel({
-    dashboard,
     params: options.params,
-    publishConfig: prepared.publishConfig,
     snapshotRevision,
   });
   const updatedDashboard = await _commitPublishTransition({

@@ -21,7 +21,7 @@ import {
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import {
   makeCsvDataset,
-  makePublishConfig,
+  makePublishSettings,
   setUpDashboardTransitionMocks,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionScenarios";
 
@@ -46,7 +46,7 @@ describe("DashboardClient.publishDashboard", () => {
         dashboardId: DASHBOARD_ID,
         visibility,
         slug: { action: "set", value: "sales-overview" },
-        publishConfig: makePublishConfig(),
+        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
       });
 
       assertPublishTransition({ visibility, uploadBucket });
@@ -64,7 +64,7 @@ describe("DashboardClient.publishDashboard", () => {
     await DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "public",
-      publishConfig: makePublishConfig(),
+      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
     });
 
     expect(reconcileSnapshotsMock).toHaveBeenCalledWith({
@@ -95,7 +95,7 @@ describe("DashboardClient.publishDashboard", () => {
       DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
         visibility: "public",
-        publishConfig: makePublishConfig(),
+        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
       }),
     ).rejects.toThrow(String(danglingDatasetId));
 
@@ -115,7 +115,7 @@ describe("DashboardClient.publishDashboard", () => {
       DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
         visibility: "workspace",
-        publishConfig: makePublishConfig(),
+        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
       }),
     ).rejects.toThrow("reconciliation failed");
 
@@ -137,7 +137,7 @@ describe("DashboardClient.publishDashboard", () => {
         dashboardId: DASHBOARD_ID,
         visibility: "workspace",
         slug: { action: "set", value: "sales-overview" },
-        publishConfig: makePublishConfig(),
+        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
       }),
     ).rejects.toThrow("sales-overview");
 
@@ -155,7 +155,7 @@ describe("DashboardClient.publishDashboard", () => {
         dashboardId: DASHBOARD_ID,
         visibility: "public",
         slug: { action: "set", value: "" },
-        publishConfig: makePublishConfig(),
+        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
       }),
     ).rejects.toThrow('custom URL ""');
 
@@ -178,7 +178,7 @@ describe("DashboardClient.publishDashboard", () => {
       dashboardId: DASHBOARD_ID,
       visibility: "workspace",
       slug: { action: "clear" },
-      publishConfig: makePublishConfig(),
+      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
     });
 
     expect(apiPostMock).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe("DashboardClient.publishDashboard", () => {
       DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
         visibility: "public",
-        publishConfig: makePublishConfig(),
+        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
       }),
     ).rejects.toThrow("existing-slug");
 

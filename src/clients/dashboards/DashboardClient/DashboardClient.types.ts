@@ -2,12 +2,13 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
-import type { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
+import type { PublishDatasetPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
 import type {
   PublishedVisibility,
   SnapshotBucketName,
 } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
-import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { ILogger } from "@avandar/logger";
 import type { DashboardSlugValidationFailure } from "@sbfn/dashboards/DashboardsRoutes/DashboardsRoutes.types";
 
@@ -28,6 +29,12 @@ export type DashboardMutationContext = DashboardMutationConfig & {
   getDashboardById: (
     dashboardId: Dashboard.Id,
   ) => Promise<Dashboard.T | undefined>;
+  getPublishSettings: (dashboardId: Dashboard.Id) => Promise<SavedPublishSettings>;
+  savePublishSettings: (options: {
+    dashboardId: Dashboard.Id;
+    settings: PublishSettings.T;
+    expectedUpdatedAt: string | undefined;
+  }) => Promise<SavedPublishSettings>;
   validateDashboardSlug: (
     options: Readonly<{
       slug: string;
@@ -42,7 +49,13 @@ export type PublishDashboardParams = {
   dashboardId: Dashboard.Id;
   visibility: PublishedVisibility;
   slug?: { action: "set"; value: string } | { action: "clear" };
-  publishConfig?: PublishSliceConfig.Dashboard;
+  /** Choices from the share dialog. Left out, the stored ones are used. */
+  publishSettings?: {
+    settings: PublishSettings.T;
+    expectedUpdatedAt: string | undefined;
+    /** Receives the saved version even when a later publication step fails. */
+    onSaved?: (saved: SavedPublishSettings) => void;
+  };
 };
 
 /** The datasets a dashboard's published snapshot depends on. */
@@ -53,15 +66,14 @@ export type PublishDatasets = {
 
 /** Everything a publish needs before it starts writing snapshot objects. */
 export type PreparedPublishSnapshot = PublishDatasets & {
-  columnsByDataset: Record<string, string[]>;
   /**
    * Datasets whose column catalog renames or casts a stored column. Their
    * stored Parquet does not have the names and types queries use, so a
    * whole-dataset slice of one cannot be copied as is.
    */
   datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
-  publishConfig: PublishSliceConfig.Dashboard;
-  referenced: ReturnType<typeof DashboardSliceBuilder.extractReferencedColumns>;
+  slices: PublishSettings.T["slices"];
+  plansByDataset: ReadonlyMap<Dataset.Id, PublishDatasetPlan>;
 };
 
 /** Options for staging a publish snapshot into its bucket. */

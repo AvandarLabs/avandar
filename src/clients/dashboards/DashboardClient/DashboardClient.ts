@@ -2,6 +2,7 @@ import { omit } from "@avandar/utils";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient";
 import { APIClient } from "@/clients/APIClient";
+import { PublishSettingsClient } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
 import {
   fullDeleteDashboard,
@@ -49,6 +50,12 @@ function _createDashboardMutations(
     ...config,
     getDashboardById: async (dashboardId) => {
       return await DashboardClient.getById({ id: dashboardId });
+    },
+    getPublishSettings: async (dashboardId) => {
+      return await PublishSettingsClient.getPublishSettings({ dashboardId });
+    },
+    savePublishSettings: async (options) => {
+      return await PublishSettingsClient.savePublishSettings(options);
     },
     validateDashboardSlug: async (options) => {
       return await DashboardClient.validateDashboardSlug(options);

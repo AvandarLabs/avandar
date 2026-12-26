@@ -7,6 +7,7 @@ import {
   persistedVisibilityState,
   prepareMapSnapshotsMock,
   reconcileSnapshotsMock,
+  savePublishSettingsMock,
   uploadDatasetMock,
   uploadMapSnapshotsMock,
 } from "@/clients/dashboards/DashboardClient/__tests__/DashboardClient.transitions.fixtures";
@@ -15,7 +16,7 @@ import {
   SNAPSHOT_REVISION,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import {
-  makePublishConfig,
+  makePublishSettings,
   setUpDashboardTransitionMocks,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionScenarios";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
@@ -45,7 +46,7 @@ describe("DashboardClient.publishDashboard map snapshots", () => {
     await DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,
       visibility: "public",
-      publishConfig: makePublishConfig(),
+      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
     });
 
     expect(prepareMapSnapshotsMock).toHaveBeenCalledWith(
@@ -75,13 +76,14 @@ describe("DashboardClient.publishDashboard map snapshots", () => {
       DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
         visibility: "public",
-        publishConfig: makePublishConfig(),
+        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
       }),
     ).rejects.toBe(publishError);
 
     expect(uploadDatasetMock).not.toHaveBeenCalled();
     expect(uploadMapSnapshotsMock).not.toHaveBeenCalled();
     expect(dbUpdateMock).not.toHaveBeenCalled();
+    expect(savePublishSettingsMock).not.toHaveBeenCalled();
   });
 
   it("aborts the claimed generation when a map snapshot fails to upload", async () => {
@@ -91,7 +93,7 @@ describe("DashboardClient.publishDashboard map snapshots", () => {
       DashboardClient.publishDashboard({
         dashboardId: DASHBOARD_ID,
         visibility: "public",
-        publishConfig: makePublishConfig(),
+        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
       }),
     ).rejects.toThrow("upload failed");
 
