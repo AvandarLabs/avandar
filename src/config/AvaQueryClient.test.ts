@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SubscriptionParsers } from "$/models/Subscription/SubscriptionParsers";
 import { SessionExpiredError } from "$/ServerApiClient";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
@@ -141,6 +142,37 @@ describe("AvaQueryClient error reporting", () => {
   it.each([new TypeError("offline"), { code: "42501" }, { code: "PGRST205", message: "other table" }])("does not probe unrelated error %s", async (error) => {
     await expect(AvaQueryClient.fetchQuery({ queryKey: ["failure"], queryFn: () => Promise.reject(error), retry: false })).rejects.toBe(error);
     expect(checkForUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("probes when a retained workspace refetch fails subscription parsing", async () => {
+    const row = {
+      id: "11111111-1111-4111-8111-111111111111", workspace_id: "11111111-1111-4111-8111-111111111111",
+      subscription_owner_id: "11111111-1111-4111-8111-111111111111", polar_subscription_id: null,
+      polar_customer_id: null, polar_customer_email: null, polar_product_id: null, feature_plan_type: "free",
+      subscription_status: "active", started_at: null, ends_at: null, ended_at: null,
+      created_at: "2025-01-01T00:00:00Z", updated_at: "2025-01-01T00:00:00Z",
+      current_period_start: null, current_period_end: null, max_seats_allowed: 1,
+      max_datasets_allowed: null, max_dashboards_allowed: null,
+    } as unknown as Parameters<typeof SubscriptionParsers.fromDBReadToModelRead>[0];
+    const key = ["Workspace", "getWorkspacesOfCurrentUser"];
+    const saved = [{ id: "ws-1" }];
+    AvaQueryClient.setQueryData(key, saved);
+    await expect(AvaQueryClient.fetchQuery({ queryKey: key, retry: false, staleTime: 0, queryFn: async () => SubscriptionParsers.fromDBReadToModelRead(row) })).rejects.toBeInstanceOf(z.ZodError);
+    expect(AvaQueryClient.getQueryData(key)).toEqual(saved);
+    expect(reportErrorMock).toHaveBeenCalledWith(expect.any(z.ZodError));
+    expect(checkForUpdateMock).toHaveBeenCalledTimes(1);
+  });
+  it("probes concurrent background parse failures without losing cached data", async () => {
+    const key = ["Workspace", "getWorkspacesOfCurrentUser"];
+    const saved = [{ id: "ws-1" }];
+    AvaQueryClient.setQueryData(key, saved);
+    const failure = () => Promise.reject(new z.ZodError([]));
+    await Promise.allSettled([
+      AvaQueryClient.fetchQuery({ queryKey: ["mismatch", 1], queryFn: failure, retry: false }),
+      AvaQueryClient.fetchQuery({ queryKey: ["mismatch", 2], queryFn: failure, retry: false }),
+    ]);
+    expect(checkForUpdateMock).toHaveBeenCalledTimes(2);
+    expect(AvaQueryClient.getQueryData(key)).toEqual(saved);
   });
 
 });
