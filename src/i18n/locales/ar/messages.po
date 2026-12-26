@@ -1951,6 +1951,12 @@ msgstr "تسجيل الدخول"
 msgid "Save as new dataset"
 msgstr "احفظ كمجموعة بيانات جديدة"
 
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+msgid "We couldn't load what the map \"{mapName}\" needs to publish. Open it in "
+"Maps to check its layers."
+msgstr "تعذّر تحميل ما تحتاج إليه الخريطة \"{mapName}\" للنشر. افتحها في Maps "
+"للتحقق من طبقاتها."
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From derived dataset"
 msgstr "من مجموعة البيانات المشتقة"
@@ -4281,6 +4287,7 @@ msgid "Its features are removed from this workspace."
 msgstr "تمت إزالة ميزاته من مساحة العمل هذه."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 msgid "This dashboard can't be published yet"
 msgstr "لا يمكن نشر لوحة المعلومات هذه بعد"
 
@@ -5543,7 +5550,7 @@ msgid "Each point moves by the same amount every time this map is opened, so a "
 msgstr "تتحرك كل نقطة بالمقدار نفسه في كل مرة تُفتح فيها هذه الخريطة، لذلك لا "
 "يستطيع القارئ حساب متوسط عدة مشاهدات لاستعادة الموقع الحقيقي."
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "Only someone who can edit the map \"{mapName}\" can publish it. Ask an "
 "editor of the map to publish this dashboard."
 msgstr "يمكن فقط لشخص لديه صلاحية تعديل الخريطة \"{mapName}\" نشرها. اطلب من "
@@ -6111,6 +6118,11 @@ msgstr "الإبقاء كما هو"
 msgid "Register"
 msgstr "تسجيل"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "We couldn't load the data needed to check what this dashboard will "
+"publish."
+msgstr "تعذّر تحميل البيانات اللازمة للتحقق مما ستنشره لوحة المعلومات هذه."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useOpenAfterCreate.ts
 msgid "Saved {dictionaryName} to Dictionaries. Now choose how to apply it."
 msgstr "تم حفظ {dictionaryName} في القواميس. اختر الآن كيفية تطبيقه."
@@ -6584,6 +6596,7 @@ msgstr "{maxAllowed, plural, one {تسمح خطتك بمشاركة لوحة مع
 msgid "You are offline"
 msgstr "أنت غير متصل"
 
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "A map could not be prepared for publishing. Open it in Maps to check its "
 "layers."
@@ -8641,6 +8654,7 @@ msgstr "إنشاء مساحة عمل"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9782,7 +9796,7 @@ msgstr "نستخدم تلقائيًا رابطًا مباشرًا يستند إ�
 msgid "Make internal"
 msgstr "جعله داخليًا"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" has filters that no longer match its data. Open "
 "the map and fix them before publishing."
 msgstr "تحتوي الخريطة \"{mapName}\" على فلاتر لم تعد متوافقة مع بياناتها. افتح "
@@ -10438,7 +10452,7 @@ msgstr "جارٍ تحميل مربع لوحة المعلومات"
 msgid "Email"
 msgstr "البريد الإلكتروني"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
@@ -15197,7 +15211,7 @@ msgstr "لم يتم تحديد أي أعمدة، لذا سيكون القامو�
 msgid "Bin into a grid"
 msgstr "التجميع في شبكة"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "but the popup leaves that column out, so publishing would reveal its "
 "values. Before publishing, open the map and use different columns for "

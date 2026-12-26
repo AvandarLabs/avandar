@@ -302,7 +302,12 @@ describe("captured map publication inputs", () => {
     const expectedErrors = {
       "unavailable map": { message: expect.stringContaining("unavailable or outside this workspace") },
       "another workspace": { message: expect.stringContaining("unavailable or outside this workspace") },
-      "unavailable mappings": { message: "Mappings unavailable" },
+      "unavailable mappings": {
+        name: "MapPublishInputError",
+        mapId: savedMap.id,
+        mapName: savedMap.name,
+        cause: { message: "Mappings unavailable" },
+      },
       "invalid filter": { reason: "filtersNoLongerApply" },
       "unreadable salt": { reason: "cannotEditMap" },
       "restricted columns": { blockers: [{

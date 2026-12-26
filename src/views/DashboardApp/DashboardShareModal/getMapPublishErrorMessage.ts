@@ -1,0 +1,31 @@
+import { msg } from "@lingui/core/macro";
+import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
+import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
+import type { I18n } from "@lingui/core";
+
+export const MAP_PUBLISH_INPUTS_UNAVAILABLE = msg`A map could not be prepared for publishing. Open it in Maps to check its layers.`;
+
+/** Translates known map publication errors for the share preview and publish notification. */
+export function getMapPublishErrorMessage(error: unknown, i18n: I18n): string | undefined {
+  if (error instanceof MapPublishInputError) {
+    const { mapName } = error;
+    return mapName === undefined
+      ? i18n._(MAP_PUBLISH_INPUTS_UNAVAILABLE)
+      : i18n._(msg`We couldn't load what the map "${mapName}" needs to publish. Open it in Maps to check its layers.`);
+  }
+  if (!(error instanceof MapSnapshotPublishError)) {
+    return undefined;
+  }
+  const { mapName } = error;
+  const layerNames = error.layerNames.join(", ");
+  switch (error.reason) {
+    case "filtersNoLongerApply":
+      return i18n._(msg`The map "${mapName}" has filters that no longer match its data. Open the map and fix them before publishing.`);
+    case "cannotEditMap":
+      return i18n._(msg`Only someone who can edit the map "${mapName}" can publish it. Ask an editor of the map to publish this dashboard.`);
+    case "colorsByPrivateColumn":
+      return i18n._(msg`The map "${mapName}" is colored by a column that is never published, such as an exact location or a place's ID. Before publishing, open the map and choose another color column for: ${layerNames}.`);
+    case "sizesAndColorsByHiddenColumn":
+      return i18n._(msg`The map "${mapName}" uses the same column for symbol size and color, but the popup leaves that column out, so publishing would reveal its values. Before publishing, open the map and use different columns for size and color, or include the column in the popup if its values can be public. Layers to change: ${layerNames}.`);
+  }
+}

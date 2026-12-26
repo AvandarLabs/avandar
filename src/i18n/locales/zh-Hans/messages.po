@@ -1894,6 +1894,11 @@ msgstr "登录"
 msgid "Save as new dataset"
 msgstr "另存为新数据集"
 
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+msgid "We couldn't load what the map \"{mapName}\" needs to publish. Open it in "
+"Maps to check its layers."
+msgstr "我们无法加载地图“{mapName}”发布所需的内容。请在 Maps 中打开该地图，检查其图层。"
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From derived dataset"
 msgstr "来自派生数据集"
@@ -4160,6 +4165,7 @@ msgid "Its features are removed from this workspace."
 msgstr "其功能已从此工作区中移除。"
 
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 msgid "This dashboard can't be published yet"
 msgstr "此仪表板尚无法发布"
 
@@ -5379,7 +5385,7 @@ msgid "Each point moves by the same amount every time this map is opened, so a "
 "reader cannot average several views back to the real location."
 msgstr "每次打开此地图时，每个点都会移动相同的距离，因此读者无法通过对多个视图取平均来还原真实位置。"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "Only someone who can edit the map \"{mapName}\" can publish it. Ask an "
 "editor of the map to publish this dashboard."
 msgstr "只有可以编辑地图“{mapName}”的用户才能发布该地图。请让地图编辑者发布此信息中心。"
@@ -5930,6 +5936,11 @@ msgstr "保持不变"
 msgid "Register"
 msgstr "注册"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "We couldn't load the data needed to check what this dashboard will "
+"publish."
+msgstr "我们无法加载检查此仪表板将发布的内容所需的数据。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useOpenAfterCreate.ts
 msgid "Saved {dictionaryName} to Dictionaries. Now choose how to apply it."
 msgstr "已将 {dictionaryName} 保存到 Dictionaries。现在请选择应用方式。"
@@ -6390,6 +6401,7 @@ msgstr "{maxAllowed, plural, one {您的套餐允许 # 个已分享或公开的�
 msgid "You are offline"
 msgstr "您处于离线状态"
 
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "A map could not be prepared for publishing. Open it in Maps to check its "
 "layers."
@@ -8385,6 +8397,7 @@ msgstr "创建工作区"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9495,7 +9508,7 @@ msgstr "默认情况下，我们使用基于 UUID 的直接链接。您可以在
 msgid "Make internal"
 msgstr "设为内部"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" has filters that no longer match its data. Open "
 "the map and fix them before publishing."
 msgstr "地图“{mapName}”的筛选条件已不再与其数据匹配。请打开地图并修复筛选条件，然后再发布。"
@@ -10133,7 +10146,7 @@ msgstr "正在加载仪表板磁贴"
 msgid "Email"
 msgstr "电子邮件"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
@@ -14758,7 +14771,7 @@ msgstr "未选中任何列，因此字典将为空。请返回并选中应纳入
 msgid "Bin into a grid"
 msgstr "划分为网格"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "but the popup leaves that column out, so publishing would reveal its "
 "values. Before publishing, open the map and use different columns for "

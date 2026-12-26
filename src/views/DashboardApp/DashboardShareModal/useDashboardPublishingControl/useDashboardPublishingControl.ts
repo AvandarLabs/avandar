@@ -9,6 +9,7 @@ import { usePublishDashboardMutation } from "@/views/DashboardApp/DashboardShare
 import { useSlugValidation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/useSlugValidation";
 import { useUnpublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation";
 import { usePublishPlan } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishPlan";
+import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { GeneralAccessValue } from "@/components/permissions/ShareResourceModal/GeneralAccessModule/GeneralAccessModule";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
@@ -33,6 +34,8 @@ type DashboardPublishingControl = SlugValidationState & {
   publishPlan: PublishPlanPreview["plan"];
   sliceDatasets: PublishPlanPreview["sliceDatasets"];
   isPublishPlanLoading: boolean;
+  publishPreviewIssue: PublishPlanPreview["issue"];
+  onRetryPublishPreview: () => void;
   onSlugInputChange: (slugInput: string) => void;
   onPublishSettingsChange: (settings: PublishSettings.T) => void;
   onGeneralAccessChange: (value: GeneralAccessValue) => void;
@@ -149,15 +152,15 @@ function usePublishingMutations({
   onShareableLimitReached,
 }: {
   form: PublishingFormState;
-  onPublishSuccess: () => void;
+  onPublishSuccess: (params: PublishDashboardParams) => void;
   onShareableLimitReached: () => void;
 }): PublishingMutations {
   const [publishDashboard, isPublishing] = usePublishDashboardMutation({
     currentDashboard: form.currentDashboard,
-    onPublished: (updatedDashboard) => {
+    onPublished: (updatedDashboard, params) => {
       form.setCurrentDashboard(updatedDashboard);
       form.setSlugInput(updatedDashboard.slug ?? "");
-      onPublishSuccess();
+      onPublishSuccess(params);
       form.setTargetVisibility(updatedDashboard.visibility);
     },
     onShareableLimitReached,
@@ -203,7 +206,13 @@ export function useDashboardPublishingControl(
   const { currentDashboard, targetVisibility, normalisedSlug } = form;
   const { saved, settings, status, setEditedSettings, onSettingsSaved } =
     usePublishSettingsState(currentDashboard.id);
-  const { plan, sliceDatasets, isLoading: isPublishPlanLoading } = usePublishPlan({
+  const {
+    plan,
+    sliceDatasets,
+    isLoading: isPublishPlanLoading,
+    issue: publishPreviewIssue,
+    retry: onRetryPublishPreview,
+  } = usePublishPlan({
     dashboard: currentDashboard,
     targetVisibility,
     settings,
@@ -217,8 +226,10 @@ export function useDashboardPublishingControl(
   const { publishDashboard, unpublishDashboard, isBusy } =
     usePublishingMutations({
       form,
-      onPublishSuccess: () => {
-        setEditedSettings(undefined);
+      onPublishSuccess: (params) => {
+        setEditedSettings((edited) => {
+          return edited === params.publishSettings?.settings ? undefined : edited;
+        });
       },
       onShareableLimitReached: options.onShareableLimitReached,
     });
@@ -240,7 +251,8 @@ export function useDashboardPublishingControl(
       isPublishPlanLoading ||
       !saved ||
       !settings ||
-      Boolean(plan?.blockers.length) ||
+      !plan ||
+      plan.blockers.length > 0 ||
       (normalisedSlug && (hasPendingSlugCheck || isSlugRejected))
     ) {
       return;
@@ -294,6 +306,8 @@ export function useDashboardPublishingControl(
     publishPlan: plan,
     sliceDatasets,
     isPublishPlanLoading,
+    publishPreviewIssue,
+    onRetryPublishPreview,
     onSlugInputChange: form.setSlugInput,
     onPublishSettingsChange: setEditedSettings,
     onGeneralAccessChange: (value) => {

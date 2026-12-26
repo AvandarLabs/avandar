@@ -3,6 +3,7 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
+import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { MapSourceHydration } from "@/views/GisApp/useGisApp/MapSourceHydration/MapSourceHydration";
@@ -86,11 +87,12 @@ function _hydrateMapConfig(
 export async function getMapForPublish(
   options: Readonly<{ mapId: AvaMap.Id; workspaceId: Workspace.Id }>,
 ): Promise<AvaMap.T> {
-  const avaMap = await AvaMapClient.getById({ id: options.mapId });
-  if (!avaMap || avaMap.workspaceId !== options.workspaceId) {
-    throw new Error(
-      `Cannot publish: map ${options.mapId} is unavailable or outside this workspace.`,
-    );
+  const { mapId, workspaceId } = options;
+  const avaMap = await AvaMapClient.getById({ id: mapId }).catch((cause: unknown) => {
+    throw new MapPublishInputError({ mapId, cause });
+  });
+  if (!avaMap || avaMap.workspaceId !== workspaceId) {
+    throw new MapPublishInputError({ mapId });
   }
   return avaMap;
 }
@@ -111,7 +113,9 @@ export async function loadMapQueryInputs(
       DatasetColumnClient.getAll(inWorkspace),
       ConceptAttributeClient.getAll(inWorkspace),
       _getPlacesDatasetIds(avaMap.workspaceId),
-    ]);
+    ]).catch((cause: unknown) => {
+      throw new MapPublishInputError({ mapId: avaMap.id, mapName: avaMap.name, cause });
+    });
   const config = _hydrateMapConfig({
     avaMap,
     metadata: { datasetColumns, conceptAttributes },

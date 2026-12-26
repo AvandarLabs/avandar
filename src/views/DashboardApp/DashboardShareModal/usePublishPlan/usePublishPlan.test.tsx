@@ -1,11 +1,15 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { fireEvent, render, screen } from "@/test-utils";
+import { PublishingAdvancedOptions } from "../PublishingAdvancedOptions";
+import { useState } from "react";
 import { createTestDashboard } from "../useDashboardPublishingControl/__tests__/useDashboardPublishingControl.testFixtures";
 import { usePublishPlan } from "./usePublishPlan";
+import type { useDashboardPublishingControl } from "../useDashboardPublishingControl/useDashboardPublishingControl";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -28,9 +32,10 @@ const MAPS = [{
   name: "Coverage",
   reads: [{ datasetId: DATASET_ID, datasetName: "Cases", columnNames: ["county"] }],
 }];
+const readChartColumns = vi.fn<() => Promise<void>>();
 const DATASET = createPartialDoubleForTest<Dataset.T>({ id: DATASET_ID, name: "Cases" });
 const COLUMNS = ["county", "cases"].map((name) => {
-  return createPartialDoubleForTest<DatasetColumn.T>({ datasetId: DATASET_ID, name, dataType: "varchar" });
+  return createPartialDoubleForTest<DatasetColumn.T>({ id: name, datasetId: DATASET_ID, name, dataType: "varchar" });
 });
 
 vi.mock("@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads", () => {
@@ -60,13 +65,20 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
         const ids = options.where.dataset_id.in;
         const query = useQuery({
           queryKey: ["columns", ids],
-          queryFn: async () => COLUMNS.filter(({ datasetId }) => ids.includes(datasetId)),
+          queryFn: async () => {
+            await readChartColumns();
+            return COLUMNS.filter(({ datasetId }) => ids.includes(datasetId));
+          },
           enabled: options.useQueryOptions.enabled,
         });
         return [query.data, query.isLoading, query];
       },
     },
   };
+});
+
+vi.mock("../PublishMapLayersPreview/PublishMapLayersPreview", () => {
+  return { PublishMapLayersPreview: () => null };
 });
 
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
@@ -108,6 +120,7 @@ function renderPlan(
 
 describe("usePublishPlan", () => {
   beforeEach(() => {
+    readChartColumns.mockReset().mockResolvedValue(undefined);
     vi.mocked(loadPublishMaps).mockReset();
     vi.mocked(loadPublishMaps).mockResolvedValue(MAPS);
   });
@@ -156,12 +169,69 @@ describe("usePublishPlan", () => {
     expect(result.current.plan?.datasets[0]?.columns).toEqual(["cases"]);
   });
 
-  it("plans chart data without a map message if map reads are unavailable", async () => {
-    vi.mocked(loadPublishMaps).mockRejectedValue(new Error("map unavailable"));
+  it("offers a retry for chart metadata and plans the warning after the retry succeeds", async () => {
+    readChartColumns.mockRejectedValueOnce(new Error("Metadata unavailable"));
+    const { result } = renderPlan({ dashboard: makeDashboard(true), targetVisibility: "workspace" });
+
+    await waitFor(() => expect(result.current.issue).toEqual({ kind: "chart_data" }));
+    expect(result.current.plan).toBeUndefined();
+    act(() => {
+      result.current.retry();
+    });
+    await waitFor(() => expect(result.current.plan?.warnings).toMatchObject([
+      { kind: "held_back_columns", chartName: "Counties", columnNames: ["county"] },
+    ]));
+    expect(result.current.issue).toBeUndefined();
+  });
+
+  it("identifies a failed public map check while retaining the chart choices", async () => {
+    const error = new Error("map unavailable");
+    vi.mocked(loadPublishMaps).mockRejectedValue(error);
     const { result } = renderPlan({ dashboard: makeDashboard(true) });
 
-    await waitFor(() => expect(result.current.plan?.datasets).toHaveLength(1));
-    expect(result.current.plan?.blockers).toEqual([]);
-    expect(result.current.plan?.warnings).toMatchObject([{ kind: "held_back_columns", chartName: "Counties" }]);
+    await waitFor(() => expect(result.current.issue).toEqual({ kind: "map_data", error }));
+    expect(result.current.plan).toBeUndefined();
+    expect(result.current.sliceDatasets).toMatchObject([{ name: "Cases" }]);
+  });
+
+  it("keeps the focused dataset editor mounted while its first custom choice loads maps", async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const dashboard = makeDashboard(true);
+    const pendingMaps = Promise.withResolvers<typeof MAPS>();
+    vi.mocked(loadPublishMaps).mockReturnValue(pendingMaps.promise);
+
+    function Options(): React.ReactNode {
+      const [settings, setSettings] = useState(WHOLE_DATASET);
+      const preview = usePublishPlan({ dashboard, settings, savedSettings: WHOLE_DATASET, targetVisibility: "public" });
+      return <PublishingAdvancedOptions publishing={
+        createPartialDoubleForTest<ReturnType<typeof useDashboardPublishingControl>>({
+          currentDashboard: dashboard,
+          targetVisibility: "public",
+          publishSettings: settings,
+          onPublishSettingsChange: setSettings,
+          sliceDatasets: preview.sliceDatasets,
+          isPublishPlanLoading: preview.isLoading,
+        })
+      } />;
+    }
+
+    render(<QueryClientProvider client={queryClient}><Options /></QueryClientProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Advanced options" }));
+    const accordion = await screen.findByRole("button", { name: "Cases All columns" });
+    fireEvent.click(accordion);
+    const choice = await screen.findByRole("radio", { name: "Custom selection" });
+    choice.focus();
+    fireEvent.click(choice);
+
+    expect(loadPublishMaps).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("radio", { name: "Custom selection" })).toBe(choice);
+    expect(choice).toHaveFocus();
+    expect(accordion).toHaveAttribute("aria-expanded", "true");
+
+    await act(async () => {
+      pendingMaps.resolve(MAPS);
+    });
+    expect(choice).toBeChecked();
+    expect(choice).toHaveFocus();
   });
 });

@@ -1987,6 +1987,12 @@ msgstr "Ingia"
 msgid "Save as new dataset"
 msgstr "Hifadhi kama seti mpya ya data"
 
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+msgid "We couldn't load what the map \"{mapName}\" needs to publish. Open it in "
+"Maps to check its layers."
+msgstr "Hatukuweza kupakia kile ambacho ramani \"{mapName}\" inahitaji ili "
+"kuchapisha. Ifungue katika Maps ili kuangalia tabaka zake."
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From derived dataset"
 msgstr "Kutoka kwa seti ya data iliyotokana"
@@ -4350,6 +4356,7 @@ msgid "Its features are removed from this workspace."
 msgstr "Vipengele vyake vimeondolewa kwenye workspace hii."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 msgid "This dashboard can't be published yet"
 msgstr "Dashibodi hii bado haiwezi kuchapishwa"
 
@@ -5632,7 +5639,7 @@ msgstr "Kila nukta husogea kwa kiasi kilekile kila wakati ramani hii "
 "inapofunguliwa, kwa hivyo msomaji hawezi kukadiria wastani wa mionekano "
 "kadhaa ili kupata tena eneo halisi."
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "Only someone who can edit the map \"{mapName}\" can publish it. Ask an "
 "editor of the map to publish this dashboard."
 msgstr "Ni mtu anayeweza kuhariri ramani ya \"{mapName}\" pekee ndiye anayeweza "
@@ -6203,6 +6210,12 @@ msgstr "Iache jinsi ilivyo"
 msgid "Register"
 msgstr "Jisajili"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "We couldn't load the data needed to check what this dashboard will "
+"publish."
+msgstr "Hatukuweza kupakia data inayohitajika kuangalia kile dashibodi hii "
+"itachapisha."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useOpenAfterCreate.ts
 msgid "Saved {dictionaryName} to Dictionaries. Now choose how to apply it."
 msgstr "{dictionaryName} imehifadhiwa kwenye Kamusi. Sasa chagua jinsi ya "
@@ -6684,6 +6697,7 @@ msgstr "{maxAllowed, plural, one {Mpango wako unaruhusu dashibodi # "
 msgid "You are offline"
 msgstr "Uko bila mtandao"
 
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "A map could not be prepared for publishing. Open it in Maps to check its "
 "layers."
@@ -8761,6 +8775,7 @@ msgstr "Unda Mahali pa Kazi"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9914,7 +9929,7 @@ msgstr "Kwa chaguo-msingi tunatumia kiungo cha moja kwa moja kinachotegemea "
 msgid "Make internal"
 msgstr "Fanya iwe ya ndani"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" has filters that no longer match its data. Open "
 "the map and fix them before publishing."
 msgstr "Ramani ya \"{mapName}\" ina vichujio ambavyo havilingani tena na data "
@@ -10577,7 +10592,7 @@ msgstr "Inapakia kigae cha dashibodi"
 msgid "Email"
 msgstr "Barua pepe"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
@@ -15399,7 +15414,7 @@ msgstr "Hakuna safu wima iliyowekewa tiki, kwa hivyo kamusi itakuwa tupu. Rudi "
 msgid "Bin into a grid"
 msgstr "Panga katika gridi"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "but the popup leaves that column out, so publishing would reveal its "
 "values. Before publishing, open the map and use different columns for "

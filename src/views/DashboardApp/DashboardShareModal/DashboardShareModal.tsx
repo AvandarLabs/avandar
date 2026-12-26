@@ -88,9 +88,10 @@ function _getPublishBlockedReason(
     hasUnsavedChanges ? copy.unsavedChanges : undefined,
     isPublishing ? settingsReasons[publishing.settingsStatus] : undefined,
     isPublishing && publishing.isPublishPlanLoading ? copy.settingsLoading : undefined,
-    isPublishing && publishing.publishPlan?.blockers.length
+    isPublishing && (publishing.publishPreviewIssue || publishing.publishPlan?.blockers.length)
       ? copy.publishBlocked
       : undefined,
+    isPublishing && publishing.publishPlan === undefined ? copy.settingsLoading : undefined,
     publishing.normalisedSlug && publishing.hasPendingSlugCheck
       ? copy.slugChecking
       : undefined,

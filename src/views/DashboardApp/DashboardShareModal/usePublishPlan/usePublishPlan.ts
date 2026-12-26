@@ -23,10 +23,17 @@ type Options = {
   targetVisibility: Dashboard.Visibility;
 };
 
+/** Identifies the inputs that need attention before a dashboard can be published. */
+export type PublishPreviewIssue =
+  | { kind: "chart_data" }
+  | { kind: "map_data"; error: unknown };
+
 type PublishPlanPreview = {
   plan: PublishDatasetsPlan | undefined;
   sliceDatasets: readonly PublishSliceDataset[];
   isLoading: boolean;
+  issue: PublishPreviewIssue | undefined;
+  retry: () => void;
 };
 
 const EMPTY_MAPS: readonly PublishMap[] = [];
@@ -58,6 +65,19 @@ function _getMapOnlyDatasets({
   return mapOnlyDatasets;
 }
 
+function usePublishDatasetColumns(
+  workspaceId: Dashboard.T["workspaceId"],
+  datasetIds: Dataset.Id[],
+): ReturnType<typeof DatasetColumnClient.useGetAll> {
+  return DatasetColumnClient.useGetAll({
+    where: {
+      dataset_id: { in: datasetIds },
+      workspace_id: { eq: workspaceId },
+    },
+    useQueryOptions: { enabled: datasetIds.length > 0 },
+  });
+}
+
 /** Previews publish validation and the editable dataset choices for the target audience. */
 export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
   const { dashboard, settings, savedSettings, targetVisibility } = options;
@@ -79,7 +99,7 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
     gcTime: 0,
     meta: { persist: false },
   });
-  const publishMaps = !areMapsNeeded || mapsQuery.isError ? EMPTY_MAPS : maps;
+  const publishMaps = areMapsNeeded ? maps : EMPTY_MAPS;
   const mapOnlyDatasets = useMemo(() => {
     return _getMapOnlyDatasets({
       maps: publishMaps ?? EMPTY_MAPS,
@@ -89,36 +109,66 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
     });
   }, [publishMaps, chartDatasetIds, settings, savedSettings]);
 
-  const [chartDatasets, areDatasetsLoading] = DatasetClient.useGetAll({
-    where: { id: { in: chartDatasetIds }, workspace_id: { eq: workspaceId } },
-    useQueryOptions: { enabled: chartDatasetIds.length > 0 },
-  });
-  const columnDatasetIds = useMemo(() => {
-    return [...chartDatasetIds, ...mapOnlyDatasets.keys()];
-  }, [chartDatasetIds, mapOnlyDatasets]);
-  const [columns, areColumnsLoading] = DatasetColumnClient.useGetAll({
-    where: {
-      dataset_id: { in: columnDatasetIds },
-      workspace_id: { eq: workspaceId },
-    },
-    useQueryOptions: { enabled: columnDatasetIds.length > 0 },
-  });
+  const [chartDatasets, areDatasetsLoading, datasetsQuery] =
+    DatasetClient.useGetAll({
+      where: { id: { in: chartDatasetIds }, workspace_id: { eq: workspaceId } },
+      useQueryOptions: { enabled: chartDatasetIds.length > 0 },
+    });
+  // Chart metadata stays available while a custom choice checks map inputs.
+  const mapDatasetIds = useMemo(() => {
+    return [...mapOnlyDatasets.keys()];
+  }, [mapOnlyDatasets]);
+  const [chartColumns, areChartColumnsLoading, chartColumnsQuery] =
+    usePublishDatasetColumns(workspaceId, chartDatasetIds);
+  const [mapColumns, areMapColumnsLoading, mapColumnsQuery] =
+    usePublishDatasetColumns(workspaceId, mapDatasetIds);
   const isLoading =
     (areMapsNeeded && mapsQuery.isLoading) ||
     areDatasetsLoading ||
-    areColumnsLoading;
+    areChartColumnsLoading ||
+    areMapColumnsLoading;
 
-  return useMemo(() => {
-    if (
-      publishMaps === undefined ||
-      (chartDatasetIds.length > 0 && chartDatasets === undefined) ||
-      (columnDatasetIds.length > 0 && columns === undefined)
-    ) {
-      return { plan: undefined, sliceDatasets: [], isLoading };
+  const hasChartDatasets = chartDatasetIds.length === 0 ||
+    (chartDatasets !== undefined && chartDatasetIds.every((id) => {
+      return chartDatasets.some((dataset) => dataset.id === id);
+    }));
+  const failedDatasets = chartDatasetIds.length > 0 &&
+    (datasetsQuery.isError || (chartDatasets !== undefined && !hasChartDatasets));
+  const failedChartColumns = chartDatasetIds.length > 0 && chartColumnsQuery.isError;
+  const failedMaps = areMapsNeeded && mapsQuery.isError;
+  const failedMapColumns = mapDatasetIds.length > 0 && mapColumnsQuery.isError;
+  let issue: PublishPreviewIssue | undefined;
+  if (failedDatasets || failedChartColumns) {
+    issue = { kind: "chart_data" };
+  } else if (failedMaps || failedMapColumns) {
+    issue = {
+      kind: "map_data",
+      error: failedMaps ? mapsQuery.error : mapColumnsQuery.error,
+    };
+  }
+  const canPlan = issue === undefined && hasChartDatasets &&
+    (chartDatasetIds.length === 0 || chartColumns !== undefined) &&
+    (mapDatasetIds.length === 0 || mapColumns !== undefined);
+  const retry = (): void => {
+    if (failedDatasets) {
+      void datasetsQuery.refetch();
     }
-    const columnsByDataset = makeBucketRecord(columns ?? [], {
-      key: "datasetId",
-    });
+    if (failedChartColumns) {
+      void chartColumnsQuery.refetch();
+    }
+    if (failedMaps) {
+      void mapsQuery.refetch();
+    }
+    if (failedMapColumns) {
+      void mapColumnsQuery.refetch();
+    }
+  };
+
+  const { plan, sliceDatasets } = useMemo(() => {
+    const columnsByDataset = makeBucketRecord(
+      [...(chartColumns ?? []), ...(mapColumns ?? [])],
+      { key: "datasetId" },
+    );
     const datasets = (chartDatasets ?? []).map(({ id, name }) => {
       return {
         id,
@@ -135,15 +185,15 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
       pageFilterColumns: DashboardSliceBuilder.getPageFilterColumns(config),
     };
     const plan =
-      settings === undefined
-        ? undefined
-        : planPublishDatasets({ ...inputs, maps: publishMaps, settings });
+      canPlan && settings !== undefined && publishMaps !== undefined
+        ? planPublishDatasets({ ...inputs, maps: publishMaps, settings })
+        : undefined;
     const defaultPlan = planPublishDatasets({
       ...inputs,
       maps: EMPTY_MAPS,
       settings: PublishSettings.makeEmpty(),
     });
-    const sliceDatasets = datasets.map(({ id, name }): PublishSliceDataset => {
+    const sliceDatasets = (chartColumns === undefined ? [] : datasets).map(({ id, name }): PublishSliceDataset => {
       const defaultColumns = defaultPlan.datasets.find(({ datasetId }) => {
         return id === datasetId;
       })?.columns;
@@ -155,7 +205,7 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
         treatAsAllColumns: defaultColumns === "all",
       };
     });
-    for (const [id, name] of mapOnlyDatasets) {
+    for (const [id, name] of mapColumns === undefined ? [] : mapOnlyDatasets) {
       sliceDatasets.push({
         id,
         name,
@@ -164,16 +214,16 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
         treatAsAllColumns: true,
       });
     }
-    return { plan, sliceDatasets, isLoading };
+    return { plan, sliceDatasets };
   }, [
-    publishMaps,
-    chartDatasetIds,
+    canPlan,
+    chartColumns,
     chartDatasets,
-    columnDatasetIds,
-    columns,
     config,
-    settings,
+    mapColumns,
     mapOnlyDatasets,
-    isLoading,
+    publishMaps,
+    settings,
   ]);
+  return { plan, sliceDatasets, isLoading, issue, retry };
 }

@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
-import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
+import { getMapPublishErrorMessage } from "@/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { isShareableDashboardLimitError } from "@/utils/isShareableDashboardLimitError/isShareableDashboardLimitError";
@@ -10,6 +10,7 @@ import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { makeDashboardPublishAnalyticsEventFromDashboards } from "@/views/DashboardApp/DashboardShareModal/makeDashboardPublishAnalyticsEventFromDashboards/makeDashboardPublishAnalyticsEventFromDashboards";
 import { getPublishBlockerMessages } from "@/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 
 function usePublishErrorMessage(
   visibility: Dashboard.Visibility,
@@ -24,23 +25,10 @@ function usePublishErrorMessage(
         return getPublishBlockerMessages(blocker, i18n);
       }).join(" ");
     }
-    if (!(error instanceof MapSnapshotPublishError)) {
-      return visibility === "draft"
+    return getMapPublishErrorMessage(error, i18n) ??
+      (visibility === "draft"
         ? t`Please try again. Your dashboard has not been published.`
-        : t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`;
-    }
-    const { mapName } = error;
-    const layerNames = error.layerNames.join(", ");
-    switch (error.reason) {
-      case "filtersNoLongerApply":
-        return t`The map "${mapName}" has filters that no longer match its data. Open the map and fix them before publishing.`;
-      case "cannotEditMap":
-        return t`Only someone who can edit the map "${mapName}" can publish it. Ask an editor of the map to publish this dashboard.`;
-      case "colorsByPrivateColumn":
-        return t`The map "${mapName}" is colored by a column that is never published, such as an exact location or a place's ID. Before publishing, open the map and choose another color column for: ${layerNames}.`;
-      case "sizesAndColorsByHiddenColumn":
-        return t`The map "${mapName}" uses the same column for symbol size and color, but the popup leaves that column out, so publishing would reveal its values. Before publishing, open the map and use different columns for size and color, or include the column in the popup if its values can be public. Layers to change: ${layerNames}.`;
-    }
+        : t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`);
   };
 }
 
@@ -76,7 +64,7 @@ function _recordDashboardPublished({
 export function usePublishDashboardMutation(
   options: Readonly<{
     currentDashboard: Dashboard.T;
-    onPublished: (updatedDashboard: Dashboard.T) => void;
+    onPublished: (updatedDashboard: Dashboard.T, params: PublishDashboardParams) => void;
     /**
      * Called when the database, not the UI gate, is what refused the publish.
      * The caller owns the upgrade modal, so the hook reports the refusal
@@ -90,7 +78,7 @@ export function usePublishDashboardMutation(
   const getPublishErrorMessage = usePublishErrorMessage(currentDashboard.visibility);
 
   return DashboardClient.usePublishDashboard({
-    onSuccess: (updatedDashboard) => {
+    onSuccess: (updatedDashboard, params) => {
       notifySuccess(
         currentDashboard.visibility === "draft"
           ? t`Dashboard published!`
@@ -100,7 +88,7 @@ export function usePublishDashboardMutation(
         previousDashboard: currentDashboard,
         updatedDashboard,
       });
-      onPublished(updatedDashboard);
+      onPublished(updatedDashboard, params);
     },
     onError: (error: Error) => {
       console.error(error);

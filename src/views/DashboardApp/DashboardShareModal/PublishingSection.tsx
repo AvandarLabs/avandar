@@ -2,6 +2,7 @@ import { Divider, Stack } from "@mantine/core";
 import { DashboardMapAudienceAlert } from "@/views/DashboardApp/DashboardShareModal/DashboardMapAudienceAlert/DashboardMapAudienceAlert";
 import { PublishDashboardStatus } from "@/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus";
 import { PublishPlanMessages } from "@/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages";
+import { PublishPreviewFailure } from "@/views/DashboardApp/DashboardShareModal/PublishPreviewFailure";
 import { PublishingAdvancedOptions } from "@/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions";
 import { VanitySlugField } from "@/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugField";
 import type { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
@@ -35,6 +36,12 @@ export function PublishingSection({ publishing }: Readonly<Props>): ReactNode {
         dashboard={publishing.currentDashboard}
         targetVisibility={publishing.targetVisibility}
       />
+      {publishing.targetVisibility !== "draft" && publishing.publishPreviewIssue ? (
+        <PublishPreviewFailure
+          issue={publishing.publishPreviewIssue}
+          onRetry={publishing.onRetryPublishPreview}
+        />
+      ) : null}
       {publishing.targetVisibility !== "draft" ? (
         <PublishPlanMessages plan={publishing.publishPlan} />
       ) : null}

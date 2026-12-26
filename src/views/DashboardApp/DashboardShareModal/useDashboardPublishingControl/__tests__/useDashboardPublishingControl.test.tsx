@@ -36,7 +36,9 @@ const OPENED_AT = "2026-12-26T14:00:00Z";
 const SAVED_AT = "2026-12-26T14:01:00Z";
 let settingsRow: SavedPublishSettings | undefined;
 let settingsError: Error | null;
-let publishOnSuccess: ((dashboard: Dashboard.T) => void) | undefined;
+let publishOnSuccess: ((dashboard: Dashboard.T, params: PublishDashboardParams) => void) | undefined;
+let isPublishing = false;
+let previewPlan: { blockers: []; warnings: []; datasets: [] } | undefined;
 
 vi.mock("@/clients/dashboards/PublishSettingsClient/PublishSettingsClient", () => {
   return {
@@ -55,7 +57,7 @@ vi.mock("@/clients/dashboards/PublishSettingsClient/PublishSettingsClient", () =
 vi.mock("@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishPlan", () => {
   return {
     usePublishPlan: () => {
-      return { plan: { blockers: [], warnings: [], datasets: [] }, sliceDatasets: [], isLoading: false };
+      return { plan: previewPlan, sliceDatasets: [], isLoading: false };
     },
   };
 });
@@ -116,11 +118,11 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
     DashboardClient: {
       usePublishDashboard: (options: {
         onError: (error: Error) => void;
-        onSuccess: (dashboard: Dashboard.T) => void;
+        onSuccess: (dashboard: Dashboard.T, params: PublishDashboardParams) => void;
       }) => {
         publishOnSuccess = options.onSuccess;
         publishOnError = options.onError;
-        return [publish, false] as const;
+        return [publish, isPublishing] as const;
       },
       useUnpublishDashboard: () => {
         return [unpublish, false] as const;
@@ -180,6 +182,8 @@ describe("useDashboardPublishingControl", () => {
     deferredSlugResponses = [];
     settingsRow = { settings: PublishSettings.makeEmpty(), updatedAt: undefined };
     settingsError = null;
+    isPublishing = false;
+    previewPlan = { blockers: [], warnings: [], datasets: [] };
     publish.mockReset();
     unpublish.mockClear();
     validateSlug.mockClear();
@@ -208,7 +212,7 @@ describe("useDashboardPublishingControl", () => {
     const savedRow = { settings: EDITED_SETTINGS, updatedAt: SAVED_AT };
     publish.mockImplementationOnce((params) => {
       params.publishSettings?.onSaved?.(savedRow);
-      publishOnSuccess?.(createTestDashboard("public"));
+      publishOnSuccess?.(createTestDashboard("public"), params);
     });
 
     act(() => {
@@ -242,6 +246,59 @@ describe("useDashboardPublishingControl", () => {
       settings: EDITED_SETTINGS,
       expectedUpdatedAt: SAVED_AT,
     });
+  });
+
+  it("keeps a newer edit after a publication succeeds", () => {
+    settingsRow = { settings: STORED_SETTINGS, updatedAt: OPENED_AT };
+    const { result, rerender } = renderControl({ visibility: "public" });
+
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    const submitted = publish.mock.lastCall?.[0];
+    if (!submitted) {
+      throw new Error("Expected a publication request");
+    }
+    isPublishing = true;
+    rerender();
+    expect(result.current.isBusy).toBe(true);
+
+    act(() => {
+      submitted.publishSettings?.onSaved?.({ settings: STORED_SETTINGS, updatedAt: SAVED_AT });
+      result.current.onPublishSettingsChange(EDITED_SETTINGS);
+    });
+    act(() => {
+      publishOnSuccess?.(createTestDashboard("public"), submitted);
+    });
+    expect(result.current.publishSettings).toEqual(EDITED_SETTINGS);
+
+    isPublishing = false;
+    rerender();
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    expect(publish.mock.lastCall?.[0].publishSettings).toMatchObject({
+      settings: EDITED_SETTINGS,
+      expectedUpdatedAt: SAVED_AT,
+    });
+  });
+
+  it("requires a completed preview to publish and allows unpublishing", () => {
+    previewPlan = undefined;
+    const { result } = renderControl({ visibility: "public" });
+
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    expect(publish).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.onGeneralAccessChange("private");
+    });
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    expect(unpublish).toHaveBeenCalledTimes(1);
   });
 
   it("retries an upload with the version saved by the dialog", () => {

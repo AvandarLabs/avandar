@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => {
     isPlanBlocked: false,
     settingsStatus: "ready",
     isPublishPlanLoading: false,
+    hasPublishPlan: true,
     blockers: [] as PublishBlocker[],
   };
 });
@@ -116,7 +117,9 @@ vi.mock(
           isBusy: false,
           settingsStatus: mocks.settingsStatus,
           isPublishPlanLoading: mocks.isPublishPlanLoading,
-          publishPlan: { datasets: [], warnings: [], blockers: mocks.blockers },
+          publishPlan: mocks.hasPublishPlan
+            ? { datasets: [], warnings: [], blockers: mocks.blockers }
+            : undefined,
           normalisedSlug: mocks.normalisedSlug,
           hasPendingSlugCheck: mocks.hasPendingSlugCheck,
           isSlugRejected: mocks.isSlugRejected,
@@ -155,6 +158,7 @@ describe("DashboardShareModal", () => {
     mocks.isPlanBlocked = false;
     mocks.settingsStatus = "ready";
     mocks.isPublishPlanLoading = false;
+    mocks.hasPublishPlan = true;
     mocks.blockers = [];
   });
 
@@ -184,6 +188,13 @@ describe("DashboardShareModal", () => {
 
   it("waits for the publish preview before enabling the action", () => {
     mocks.isPublishPlanLoading = true;
+    renderModal();
+
+    expect(screen.getByRole("button", { name: "Publish to workspace" })).toBeDisabled();
+  });
+
+  it("blocks the action when a finished preview has no publish plan", () => {
+    mocks.hasPublishPlan = false;
     renderModal();
 
     expect(screen.getByRole("button", { name: "Publish to workspace" })).toBeDisabled();

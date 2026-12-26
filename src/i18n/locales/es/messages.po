@@ -1996,6 +1996,12 @@ msgstr "Iniciar sesión"
 msgid "Save as new dataset"
 msgstr "Guardar como nuevo conjunto de datos"
 
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+msgid "We couldn't load what the map \"{mapName}\" needs to publish. Open it in "
+"Maps to check its layers."
+msgstr "No pudimos cargar lo que el mapa \"{mapName}\" necesita para "
+"publicarse. Ábralo en Maps para revisar sus capas."
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From derived dataset"
 msgstr "Desde conjunto de datos derivado"
@@ -4366,6 +4372,7 @@ msgid "Its features are removed from this workspace."
 msgstr "Sus funciones se eliminaron de este espacio de trabajo."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 msgid "This dashboard can't be published yet"
 msgstr "Este panel aún no se puede publicar"
 
@@ -5654,7 +5661,7 @@ msgstr "Cada punto se desplaza la misma cantidad cada vez que se abre este "
 "mapa, por lo que un lector no puede promediar varias vistas para "
 "recuperar la ubicación real."
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "Only someone who can edit the map \"{mapName}\" can publish it. Ask an "
 "editor of the map to publish this dashboard."
 msgstr "Solo alguien que pueda editar el mapa \"{mapName}\" puede publicarlo. "
@@ -6230,6 +6237,12 @@ msgstr "Mantener como está"
 msgid "Register"
 msgstr "Registrar"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+msgid "We couldn't load the data needed to check what this dashboard will "
+"publish."
+msgstr "No pudimos cargar los datos necesarios para comprobar qué publicará "
+"este dashboard."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useOpenAfterCreate.ts
 msgid "Saved {dictionaryName} to Dictionaries. Now choose how to apply it."
 msgstr "Se guardó {dictionaryName} en Diccionarios. Ahora elija cómo aplicarlo."
@@ -6713,6 +6726,7 @@ msgstr "{maxAllowed, plural, one {Su plan permite # dashboard compartido o "
 msgid "You are offline"
 msgstr "Estás sin conexión"
 
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "A map could not be prepared for publishing. Open it in Maps to check its "
 "layers."
@@ -8802,6 +8816,7 @@ msgstr "Crear espacio de trabajo"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9960,7 +9975,7 @@ msgstr "De forma predeterminada, usamos un enlace directo basado en UUID. "
 msgid "Make internal"
 msgstr "Hacer interno"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" has filters that no longer match its data. Open "
 "the map and fix them before publishing."
 msgstr "El mapa \"{mapName}\" tiene filtros que ya no coinciden con sus datos. "
@@ -10623,7 +10638,7 @@ msgstr "Cargando mosaico del panel"
 msgid "Email"
 msgstr "Correo electrónico"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
@@ -15482,7 +15497,7 @@ msgstr "No hay columnas seleccionadas, por lo que el diccionario estaría vacío
 msgid "Bin into a grid"
 msgstr "Agrupar en una cuadrícula"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "but the popup leaves that column out, so publishing would reveal its "
 "values. Before publishing, open the map and use different columns for "

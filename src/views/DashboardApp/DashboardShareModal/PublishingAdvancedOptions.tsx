@@ -21,7 +21,8 @@ export function PublishingAdvancedOptions({
         </Accordion.Control>
         <Accordion.Panel>
           <Stack gap="lg">
-            {publishing.publishSettings && !publishing.isPublishPlanLoading ? (
+            {publishing.publishSettings &&
+            (publishing.sliceDatasets.length > 0 || !publishing.isPublishPlanLoading) ? (
               <PublishSliceSection
                 dashboard={publishing.currentDashboard}
                 publishSettings={publishing.publishSettings}

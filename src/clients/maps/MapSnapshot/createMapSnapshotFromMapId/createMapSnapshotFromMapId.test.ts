@@ -163,6 +163,35 @@ describe("createMapSnapshotFromMapId", () => {
     expect(compileMapSnapshotMock).not.toHaveBeenCalled();
   });
 
+  it("identifies the map whose publication metadata cannot be read", async () => {
+    getMapByIdMock.mockResolvedValue(MAP);
+    const cause = new Error("Internal source query details");
+    getVirtualDatasetsMock.mockRejectedValueOnce(cause);
+
+    await expect(
+      createMapSnapshotFromMapId({ mapId: MAP.id, workspaceId: WORKSPACE_ID }),
+    ).rejects.toMatchObject({
+      name: "MapPublishInputError",
+      mapId: MAP.id,
+      mapName: MAP.name,
+      cause,
+    });
+    expect(compileMapSnapshotMock).not.toHaveBeenCalled();
+  });
+
+  it("identifies an unreadable map by error type", async () => {
+    getMapByIdMock.mockRejectedValueOnce(new Error("Internal map query details"));
+
+    await expect(
+      createMapSnapshotFromMapId({ mapId: MAP.id, workspaceId: WORKSPACE_ID }),
+    ).rejects.toMatchObject({
+      name: "MapPublishInputError",
+      mapId: MAP.id,
+      mapName: undefined,
+    });
+    expect(compileMapSnapshotMock).not.toHaveBeenCalled();
+  });
+
   it("refuses a map the publisher cannot read", async () => {
     getMapByIdMock.mockResolvedValue(undefined);
 

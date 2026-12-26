@@ -2,6 +2,7 @@ import { propEq, where } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
+import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { getMapDatasetReads } from "@/clients/maps/MapSnapshot/getMapDatasetReads/getMapDatasetReads";
 import {
   getMapForPublish,
@@ -41,7 +42,9 @@ export async function loadPublishMapInputs(
         loadMapQueryInputs(avaMap),
         DatasetColumnMappingClient.getAll(
           where("workspace_id", "eq", dashboard.workspaceId),
-        ),
+        ).catch((cause: unknown) => {
+          throw new MapPublishInputError({ mapId, mapName: avaMap.name, cause });
+        }),
       ]);
       const { conceptAttributes, config, datasets } = inputs;
       return {

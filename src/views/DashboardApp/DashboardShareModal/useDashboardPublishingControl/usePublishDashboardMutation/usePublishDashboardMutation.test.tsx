@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
+import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { i18n } from "@/i18n/i18n";
@@ -208,6 +209,21 @@ describe("usePublishDashboardMutation", () => {
   });
 
   it.each([
+    [
+      new MapPublishInputError({
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+        mapName: "Coverage",
+        cause: new Error("Internal map request details"),
+      }),
+      'We couldn\'t load what the map "Coverage" needs to publish. Open it in Maps to check its layers.',
+    ],
+    [
+      new MapPublishInputError({
+        mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
+        cause: new Error("Internal map request details"),
+      }),
+      "A map could not be prepared for publishing. Open it in Maps to check its layers.",
+    ],
     [
       new Error("upload unavailable"),
       "Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
