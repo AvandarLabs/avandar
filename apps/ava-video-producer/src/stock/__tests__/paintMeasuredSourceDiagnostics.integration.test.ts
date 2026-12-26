@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getDrawnStockPaintFromMarkup } from "../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { stockContracts } from "../registry/stockContracts";
 import { createGraphicTextPatch } from "../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
@@ -154,7 +155,7 @@ test("Revenue Share still paints the 40 px Classic amount and ruler", () => {
   });
 });
 
-test("Revenue Share refuses curated amounts and the ruler end at the canvas boundary", () => {
+test("Revenue Share keeps the largest curated amounts apart and on the canvas", () => {
   const preset = "term-limited-revenue-share";
   const request = {
     preset,
@@ -166,20 +167,25 @@ test("Revenue Share refuses curated amounts and the ruler end at the canvas boun
     150,
     "inter-studio",
   );
-  assert.equal(result.report.ok, false);
-  assert.partialDeepStrictEqual(result.report.issues, [
-    {
-      slotId: "periods.0.amounts.2",
-      field: "input.periods.0.receiptsMinor",
-      reason: "word-overflow",
+  assert.equal(result.report.ok, true, JSON.stringify(result.report.issues));
+  const amounts = getDrawnStockPaintFromMarkup(result.draw()).texts.filter(
+    ({ label }) => {
+      return /^\d+\.\d\d$/u.test(label);
     },
-    {
-      slotId: "ruler.end",
-      field: "input.periods.0.receiptsMinor",
-      reason: "word-overflow",
-    },
-  ]);
-  assert.throws(result.draw, /periods\.0\.amounts\.2: word-overflow/u);
+  );
+  assert.equal(amounts.length, 6);
+  amounts.forEach((amount, index) => {
+    const { left, top, right, bottom } = amount;
+    assert.ok(left >= 0 && top >= 0 && right <= 960 && bottom <= 600);
+    amounts.slice(index + 1).forEach((other) => {
+      const isApart =
+        right <= other.left ||
+        other.right <= left ||
+        bottom <= other.top ||
+        other.bottom <= top;
+      assert.ok(isApart, `${amount.label} and ${other.label}`);
+    });
+  });
 });
 
 test("Environmental Observation Gaps reveals its own cell badge and rejects unsupported rough geometry", () => {
