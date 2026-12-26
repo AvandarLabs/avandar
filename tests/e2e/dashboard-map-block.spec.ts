@@ -276,4 +276,89 @@ test.describe("dashboard map block", () => {
       await deleteMapBlockDashboard({ admin, dashboardId });
     }
   });
+
+  test("a map that shows a column the author did not choose stops a public publish", async ({
+    page,
+    e2eWorkerDb,
+    e2eViewerMembership,
+  }) => {
+    const { workspaceSlug, primaryUser } = e2eWorkerDb;
+    const { admin, workspaceId } = e2eViewerMembership;
+    const { mapId, datasetId } = seededWorld;
+    if (!mapId || !datasetId) {
+      throw new Error("beforeAll did not seed the map and its dataset.");
+    }
+    const dashboardId = await seedMapBlockDashboard({
+      admin,
+      mapId,
+      ownerEmail: primaryUser.email,
+      workspaceId,
+    });
+    try {
+      await admin
+        .from("data_pages__publish_settings")
+        .insert({
+          data_page_id: dashboardId,
+          settings: {
+            version: 1,
+            slices: {
+              [datasetId]: { mode: "custom", columns: ["id"], rowFilters: [] },
+            },
+          },
+        })
+        .throwOnError();
+
+      await signInWithEmailPassword(page, {
+        email: primaryUser.email,
+        password: primaryUser.password,
+        workspaceSlug,
+      });
+      await page.goto(`/${workspaceSlug}/dashboards/edit/${dashboardId}`, {
+        waitUntil: "domcontentloaded",
+      });
+      await openShareModal(page);
+      const dialog = page.getByRole("dialog", { name: /^Share / });
+      const generalAccess = dialog.getByRole("combobox", {
+        name: "General access",
+      });
+      const publicOption = page.getByRole("option", {
+        name: "Anyone with the link",
+      });
+      const publishPublicly = dialog.getByRole("button", {
+        name: "Publish publicly",
+      });
+      const mapReason = dialog
+        .getByText(`The map "${MAP_BLOCK_MAP_NAME}" shows`)
+        .filter({ hasText: MAP_BLOCK_DATASET_NAME })
+        .filter({ hasText: "latitude" });
+
+      await generalAccess.click();
+      await publicOption.click();
+      await expect(mapReason).toBeVisible({ timeout: MEDIUM_WAIT });
+      await expect(publishPublicly).toBeDisabled();
+
+      await setGeneralAccess(page, "Workspace");
+      await expect(mapReason).toBeHidden();
+      await expect(
+        dialog.getByRole("button", { name: "Publish to workspace" }),
+      ).toBeEnabled();
+
+      await generalAccess.click();
+      await publicOption.click();
+      await dialog.getByRole("button", { name: "Advanced options" }).click();
+      await dialog
+        .getByRole("button", {
+          name: `${MAP_BLOCK_DATASET_NAME} Custom`,
+          exact: true,
+        })
+        .click();
+      await dialog.getByRole("radio", { name: "Whole dataset" }).check();
+      await publishPublicly.click();
+      await expect(dialog).toContainText("This dashboard is public", {
+        timeout: LONG_WAIT,
+      });
+    } finally {
+      await deleteMapBlockDashboard({ admin, dashboardId });
+    }
+  });
 });
