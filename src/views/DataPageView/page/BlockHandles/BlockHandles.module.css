@@ -1,0 +1,26 @@
+.handles {
+  align-items: center;
+  animation: appear 140ms ease-out;
+  display: flex;
+  inset-inline-end: calc(100% + 8px);
+  position: absolute;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The margin only has room for the grip. Typing `/` still adds. */
+@container page (max-width: 720px) {
+  .add {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handles {
+    animation: none;
+  }
+}

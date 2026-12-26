@@ -1,0 +1,73 @@
+import { useLingui } from "@lingui/react/macro";
+import { Textarea } from "@mantine/core";
+import { useEffect, useRef } from "react";
+import {
+  getDataPageAttribute,
+  setDataPageAttribute,
+} from "@/views/DataPageView/editor/dataPageAttributes";
+import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
+import {
+  useDataPageAttribute,
+  useDataPageEditorSession,
+} from "@/views/DataPageView/page/DataPageEditorSession";
+import css from "@/views/DataPageView/page/PageHeader/PageHeader.module.css";
+import type { Editor } from "@tiptap/react";
+import type { ReactNode } from "react";
+
+function _setTitle(options: { editor: Editor; title: string }): void {
+  const { editor, title } = options;
+  setDataPageAttribute(editor, {
+    name: "header",
+    value: {
+      ...getDataPageAttribute(editor.state, "header"),
+      // A title is one line, so pasted line breaks become spaces.
+      title: title.replaceAll(/\s*\n\s*/g, " "),
+    },
+    burst: "title",
+  });
+}
+
+/**
+ * The page's title, edited in place. It is part of the page, so undo covers
+ * it. Enter and the down arrow go on to the text. A new page starts here.
+ */
+export function PageTitle(): ReactNode {
+  const { t } = useLingui();
+  const { editor, isReadOnly } = useDataPageEditorSession();
+  const { title } = useDataPageAttribute("header");
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!isReadOnly && editor.isEmpty && !input.current?.value) {
+      input.current?.focus({ preventScroll: true });
+    }
+  }, [editor, isReadOnly]);
+  return (
+    <Textarea
+      ref={input}
+      variant="unstyled"
+      autosize
+      minRows={1}
+      className={css.title}
+      classNames={{ input: css.titleInput }}
+      aria-label={t`Page title`}
+      placeholder={t`Page title`}
+      data-page-title=""
+      readOnly={isReadOnly}
+      value={title}
+      onChange={(event) => {
+        _setTitle({ editor, title: event.currentTarget.value });
+      }}
+      onKeyDown={(event) => {
+        const { value, selectionEnd } = event.currentTarget;
+        const isLeaving =
+          event.key === "Enter" ||
+          (event.key === "ArrowDown" && selectionEnd === value.length);
+        // While composing a character, these keys belong to the input method.
+        if (isLeaving && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          focusDataPage(editor, "start");
+        }
+      }}
+    />
+  );
+}

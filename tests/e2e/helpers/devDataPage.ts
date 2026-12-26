@@ -1,0 +1,100 @@
+import { signInWithEmailPassword } from "./auth";
+import { createSupabaseAdminClient } from "./supabaseAdminClient";
+import { LONG_WAIT } from "./timeouts";
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { E2EWorkerDb } from "../fixtures/e2e.fixture";
+import type { Page } from "@playwright/test";
+
+/** The development page of a workspace, in the browser's own storage. */
+export type DevDataPage = {
+  /** What is stored now, with everything done up to here. */
+  read: () => Promise<DataPageDocument.T>;
+};
+
+/** Names and values for the browser's storage. No value takes a name away. */
+type StorageItems = Array<[name: string, value: string | undefined]>;
+
+async function _getWorkspaceId(workspaceSlug: string): Promise<string> {
+  const { data } = await createSupabaseAdminClient()
+    .from("workspaces")
+    .select("id")
+    .eq("slug", workspaceSlug)
+    .single()
+    .throwOnError();
+  return data.id;
+}
+
+/** A stored page with these blocks, or nothing when there are none. */
+function _makeStoredPage(blocks?: readonly object[]): string | undefined {
+  return (
+    blocks &&
+    JSON.stringify({
+      revision: 1,
+      document: {
+        version: 1,
+        header: { title: "Test page" },
+        style: { width: "standard", theme: "default", typography: "system" },
+        filters: [],
+        fieldLinks: [],
+        blocks,
+      },
+    })
+  );
+}
+
+async function _store(
+  options: Readonly<{ page: Page; items: StorageItems }>,
+): Promise<void> {
+  const { page, items } = options;
+  await page.evaluate((storageItems) => {
+    storageItems.forEach(([name, value]) => {
+      if (value === undefined) {
+        localStorage.removeItem(name);
+        return;
+      }
+      localStorage.setItem(name, value);
+    });
+  }, items);
+}
+
+/**
+ * Signs in and opens the page editor on its development address, with `blocks`
+ * already on the page, in the form they are stored in. Without blocks it opens
+ * an empty page. The app is in English unless another language is asked for.
+ */
+export async function openDevDataPage(
+  page: Page,
+  options: Readonly<{
+    e2eWorkerDb: E2EWorkerDb;
+    blocks?: readonly object[];
+    language?: "ar";
+  }>,
+): Promise<DevDataPage> {
+  const { e2eWorkerDb, blocks, language } = options;
+  const { workspaceSlug, primaryUser } = e2eWorkerDb;
+  const workspaceId = await _getWorkspaceId(workspaceSlug);
+  const key = `avandar:dev-data-page:${workspaceId}`;
+  await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
+  await _store({
+    page,
+    items: [
+      [key, _makeStoredPage(blocks)],
+      [`avandar:workspace-language:${workspaceId}`, language],
+    ],
+  });
+  await page.goto(`/${workspaceSlug}/page-editor-dev`);
+  await page.locator("[data-page-title]").waitFor({ timeout: LONG_WAIT });
+  return {
+    read: async () => {
+      const value = await page.evaluate(async (storageKey) => {
+        // The page stores what is waiting when it is about to be closed.
+        window.dispatchEvent(new Event("pagehide"));
+        await new Promise((resolve) => {
+          setTimeout(resolve);
+        });
+        return localStorage.getItem(storageKey);
+      }, key);
+      return JSON.parse(value ?? "null")?.document;
+    },
+  };
+}
