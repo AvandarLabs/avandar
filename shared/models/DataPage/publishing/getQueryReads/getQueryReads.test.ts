@@ -60,14 +60,71 @@ describe("getQueryReads", () => {
 
   it("names the columns a WITH gives to its result as aliases", () => {
     const reads = getQueryReads(
-      `WITH totals(place, n) AS (SELECT county, COUNT(*) FROM "d" GROUP BY 1)
-       SELECT place, n FROM totals`,
+      `WITH totals(place, n) AS (SELECT county, COUNT(*) FROM "d" AS source GROUP BY 1)
+       SELECT place, n FROM totals AS result_table`,
     );
 
     expect(reads).toMatchObject({
       kind: "columns",
       columns: expect.arrayContaining(["county"]),
       aliases: ["place", "n"],
+    });
+  });
+
+  it.each([
+    ["a table", `SELECT gone FROM "d" AS gone`],
+    [
+      "a derived table",
+      `SELECT gone FROM (SELECT gone FROM "d" AS source) AS gone`,
+    ],
+    [
+      "a CTE",
+      `WITH data AS (SELECT gone FROM "d" AS gone)
+       SELECT gone FROM data AS source`,
+    ],
+  ])("keeps relation names out of result aliases for %s", (_name, sqlQuery) => {
+    expect(getQueryReads(sqlQuery)).toEqual({
+      kind: "columns",
+      columns: ["gone"],
+      aliases: [],
+    });
+  });
+
+  it("lists result aliases from a derived table's SELECT", () => {
+    expect(
+      getQueryReads(
+        `SELECT place FROM (SELECT county AS place FROM "d" AS source) AS result_table`,
+      ),
+    ).toEqual({
+      kind: "columns",
+      columns: ["place", "county"],
+      aliases: ["place"],
+    });
+  });
+
+  it("lists result aliases from outer and scalar SELECTs", () => {
+    expect(
+      getQueryReads(
+        `SELECT (SELECT COUNT(*) AS n FROM "d" AS source) AS total
+         FROM "e" AS result_table`,
+      ),
+    ).toEqual({
+      kind: "columns",
+      columns: [],
+      aliases: ["total", "n"],
+    });
+  });
+
+  it("lists result aliases from each SELECT in a UNION", () => {
+    expect(
+      getQueryReads(
+        `SELECT county AS place FROM "d" AS source
+         UNION ALL SELECT pop AS population FROM "e" AS other_source`,
+      ),
+    ).toEqual({
+      kind: "columns",
+      columns: ["county", "pop"],
+      aliases: ["place", "population"],
     });
   });
 

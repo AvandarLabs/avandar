@@ -193,7 +193,7 @@ function _readsOnlyMissingColumns(
       return availableColumns;
     });
   const ownColumns = columns.filter((name) => {
-    return !_hasColumn(aliases, name);
+    return _hasColumn(chartColumns, name) || !_hasColumn(aliases, name);
   });
   return (
     ownColumns.length > 0 &&
@@ -218,12 +218,6 @@ function _planDefaultDataset(
     ...EVERYTHING,
     warnings: [{ ...datasetRef, kind: "publishes_every_column" }],
   };
-  const readColumns = charts.map(({ reads }) => {
-    return reads.kind === "columns" ? reads.columns : undefined;
-  });
-  if (!readColumns.every(isDefined)) {
-    return everyColumn;
-  }
   const brokenCharts = charts.filter((chart) => {
     return _readsOnlyMissingColumns(chart, datasets);
   });
@@ -239,11 +233,23 @@ function _planDefaultDataset(
       ],
     };
   }
+  const readColumns = charts.map(({ reads }) => {
+    return reads.kind === "columns" ? reads.columns : undefined;
+  });
+  if (!readColumns.every(isDefined)) {
+    return everyColumn;
+  }
   const namedColumns = [...readColumns.flat(), ...options.pageFilterColumns];
   const columns = availableColumns.filter((name) => {
     return _hasColumn(namedColumns, name);
   });
-  return columns.length > 0 ? { ...EVERYTHING, columns } : everyColumn;
+  if (columns.length === 0) {
+    return everyColumn;
+  }
+  return {
+    ...(columns.length === availableColumns.length ? everyColumn : EVERYTHING),
+    columns,
+  };
 }
 
 /**

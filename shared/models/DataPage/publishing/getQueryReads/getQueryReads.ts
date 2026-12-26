@@ -29,14 +29,22 @@ function _getColumnRefNames(columnRefs: unknown): string[] {
 }
 
 /**
- * The names a query gives to its own results, with `AS` or in the column list
- * of a `WITH`, as in `WITH totals(county, n) AS (...)`.
+ * The names each SELECT gives to its results, or names in the column list of
+ * a WITH, as in `WITH totals(county, n) AS (...)`.
  */
 function _getAliases(ast: unknown): string[] {
   const aliases = new Set<string>();
   traverse(ast, (node) => {
-    if (isPlainObject(node) && isString(node["as"])) {
-      aliases.add(node["as"]);
+    if (
+      isPlainObject(node) &&
+      node["type"] === "select" &&
+      Array.isArray(node["columns"])
+    ) {
+      node["columns"].forEach((column) => {
+        if (isPlainObject(column) && isString(column["as"])) {
+          aliases.add(column["as"]);
+        }
+      });
     }
     if (isPlainObject(node) && node["stmt"]) {
       _getColumnRefNames(node["columns"]).forEach((name) => {

@@ -204,6 +204,73 @@ describe("planPublishDatasets, nothing chosen", () => {
   });
 
   it.each([
+    {
+      name: "the query",
+      columns: ["county", "CASES", "onset", "notes"],
+      pageFilterColumns: [],
+    },
+    {
+      name: "the query and page filters",
+      columns: ["county", "cases"],
+      pageFilterColumns: ["county", "ONSET", "notes"],
+    },
+    {
+      name: "page filters",
+      columns: [],
+      pageFilterColumns: ["county", "cases", "onset", "notes"],
+    },
+  ])("warns when $name names every available column", ({ columns, pageFilterColumns }) => {
+    const plan = _plan({ charts: [_chart(columns)], pageFilterColumns });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toEqual(["county", "cases", "onset", "notes"]);
+    expect(plan.warnings).toEqual([EVERY_COLUMN]);
+  });
+
+  it("warns for an explicit queried choice that names every column", () => {
+    const plan = _plan({
+      slice: { mode: "queried" },
+      charts: [_chart(["county", "cases", "onset", "notes"])],
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toEqual(["county", "cases", "onset", "notes"]);
+    expect(plan.warnings).toEqual([EVERY_COLUMN]);
+  });
+
+  it.each<[string, PublishSliceConfig.T, readonly string[] | "all"]>([
+    [
+      "custom columns",
+      _custom(["county", "cases", "onset", "notes"]),
+      ["county", "cases", "onset", "notes"],
+    ],
+    ["all columns", { mode: "all_columns" }, "all"],
+  ])("has no all-column warning for an explicit %s choice", (_name, slice, columns) => {
+    const plan = _plan({
+      slice,
+      charts: [_chart(["county", "cases", "onset", "notes"])],
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toEqual(columns);
+    expect(plan.warnings).toEqual([]);
+  });
+
+  it("keeps row filters when every column is explicitly chosen", () => {
+    const plan = _plan({
+      slice: _custom(["county", "cases", "onset", "notes"], [_filter("county")]),
+      charts: [_chart(["county", "cases", "onset", "notes"])],
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]).toMatchObject({
+      columns: ["county", "cases", "onset", "notes"],
+      rowFilters: [_filter("county")],
+    });
+    expect(plan.warnings).toEqual([]);
+  });
+
+  it.each([
     ["selects every column", _chart({ kind: "all" })],
     ["cannot be read", _chart({ kind: "unknown" })],
     ["only counts rows", _chart(["n"], { aliases: ["n"] })],
@@ -246,11 +313,84 @@ describe("planPublishDatasets, nothing chosen", () => {
     ]);
   });
 
+  it.each([
+    ["all", _chart({ kind: "all" })],
+    ["unknown", _chart({ kind: "unknown" })],
+  ])("publishing stops for missing chart columns beside %s reads", (_kind, chart) => {
+    const plan = _plan({
+      charts: [
+        chart,
+        { ..._chart(["missing"]), blockId: "chart-2", name: "Missing columns" },
+      ],
+      pageFilterColumns: CASES.availableColumns,
+    });
+
+    expect(plan.blockers).toEqual([
+      {
+        kind: "missing_chart_columns",
+        ...CASES_REF,
+        chartNames: ["Missing columns"],
+      },
+    ]);
+    expect(plan.warnings).toEqual([]);
+  });
+
   it("publishes a chart that still has some of its columns", () => {
     const plan = _plan({ charts: [_chart(["county", "old"])] });
 
     expect(plan.blockers).toEqual([]);
     expect(plan.datasets[0]?.columns).toEqual(["county"]);
+  });
+
+  it.each([
+    ["county", "county"],
+    ["COUNTY", "County"],
+  ])("publishes a physical %s read also named as alias %s", (columnName, alias) => {
+    const plan = _plan({
+      charts: [_chart([columnName, "other_missing"], { aliases: [alias] })],
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toEqual(["county"]);
+    expect(plan.warnings).toEqual([]);
+  });
+
+  it("finds physical reads with aliases in joined datasets", () => {
+    const plan = _plan({
+      datasets: [CASES, POPULATION],
+      charts: [
+        _chart(["pop", "other_missing"], {
+          datasetIds: [CASES.id, POPULATION.id],
+          aliases: ["pop"],
+        }),
+      ],
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets.map(({ columns }) => columns)).toEqual(["all", ["pop"]]);
+    expect(plan.warnings).toEqual([EVERY_COLUMN]);
+  });
+
+  it("publishes physical reads beside distinct result aliases", () => {
+    const plan = _plan({
+      charts: [_chart(["county", "place"], { aliases: ["place"] })],
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toEqual(["county"]);
+    expect(plan.warnings).toEqual([]);
+  });
+
+  it("publishing stops when only nonalias reads are missing", () => {
+    expect(
+      _plan({ charts: [_chart(["missing", "n"], { aliases: ["n"] })] }).blockers,
+    ).toEqual([
+      {
+        kind: "missing_chart_columns",
+        ...CASES_REF,
+        chartNames: ["Cases by county"],
+      },
+    ]);
   });
 
   it("finds a column of a joined dataset in that dataset", () => {
