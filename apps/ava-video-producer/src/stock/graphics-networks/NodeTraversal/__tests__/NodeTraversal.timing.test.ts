@@ -12,8 +12,25 @@ import {
 import { nodeTraversalInputSchema } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getTraversalScheduleFromRoute } from "../getTraversalScheduleFromRoute";
-import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
+import { useTraversalWalk } from "../useTraversalWalk";
+import type {
+  VideoThemePatch,
+  VideoThemeSource,
+} from "../../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
+import type { TraversalWalk } from "../useTraversalWalk";
+
+/** Classic with some patches on top. */
+function _makeSource(patches: VideoThemePatch[]): VideoThemeSource {
+  return VideoThemeSnapshots.toSource({
+    snapshot: VideoThemeSnapshots.fromLibrary({
+      library: BUILT_IN_VIDEO_THEMES,
+      themeId: "classic",
+      patches,
+    }),
+    overrideIds: [],
+  });
+}
 
 function _renderTraversal({
   input,
@@ -29,18 +46,9 @@ function _renderTraversal({
       createElement(StockGraphic, { preset: "node-traversal", frame, input }),
     );
   }
-  const theme = VideoThemeSnapshots.fromLibrary({
-    library: BUILT_IN_VIDEO_THEMES,
-    themeId: "classic",
-    patches,
-  });
-  const source = VideoThemeSnapshots.toSource({
-    snapshot: theme,
-    overrideIds: [],
-  });
   return renderToStaticMarkup(
     createElement(VideoThemeProvider, {
-      source,
+      source: _makeSource(patches),
       element: "none",
       children: createElement(StockGraphic, {
         preset: "node-traversal",
@@ -49,6 +57,31 @@ function _renderTraversal({
       }),
     }),
   );
+}
+
+/** What a walk is drawn from on one frame of a patched theme. */
+function _getWalk({
+  input,
+  frame,
+  patches,
+}: Readonly<{
+  input: NodeTraversalInput;
+  frame: number;
+  patches: VideoThemePatch[];
+}>): TraversalWalk {
+  const walks: TraversalWalk[] = [];
+  function Probe(): null {
+    walks.push(useTraversalWalk({ input, frame, accent: "#9fefca", id: "t" }));
+    return null;
+  }
+  renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source: _makeSource(patches),
+      element: "none",
+      children: createElement(Probe),
+    }),
+  );
+  return walks[0];
 }
 
 function _marker(markup: string): [number, number] {
@@ -291,6 +324,47 @@ test("the reversed dense walk keeps eight frames of travel per hop at slow stagg
   [0.8, 1].forEach((tempo) => {
     [1, 1.5, 2, 3].forEach((staggerScale) => {
       _assertReversedRow({ input: reversed, tempo, staggerScale });
+    });
+  });
+});
+
+[1, 0].forEach((staggerScale) => {
+  test(`a theme without any motion still places every edge and hop in time, stagger ${staggerScale}`, () => {
+    const patches: VideoThemePatch[] = [
+      {
+        other: {
+          video: { semantic: { motion: { tempo: 0, staggerScale } } },
+        },
+      },
+    ];
+    [0, 60, 150].forEach((frame) => {
+      const walk = _getWalk({
+        input: NODE_TRAVERSAL_DEFAULT_INPUT,
+        frame,
+        patches,
+      });
+      const times = walk.schedule.flatMap(
+        ({ travelStartFrame, readyFrame, dockFrame }) => {
+          return [travelStartFrame, readyFrame, dockFrame];
+        },
+      );
+      assert.equal(times.length, 12);
+      assert.ok(!times.some(Number.isNaN), `f${frame} hops: ${times}`);
+      assert.equal(walk.markerOpacity, 0, `f${frame} marker`);
+      const markup = _renderTraversal({
+        input: NODE_TRAVERSAL_DEFAULT_INPUT,
+        frame,
+        patches,
+      });
+      const [, ...edges] = markup.split("data-traversal-edge=");
+      assert.equal(edges.length, NODE_TRAVERSAL_DEFAULT_INPUT.edges.length);
+      edges.forEach((edge, index) => {
+        assert.doesNotMatch(
+          edge.slice(0, edge.indexOf("</g>")),
+          /NaN/u,
+          `f${frame} edge ${index}`,
+        );
+      });
     });
   });
 });

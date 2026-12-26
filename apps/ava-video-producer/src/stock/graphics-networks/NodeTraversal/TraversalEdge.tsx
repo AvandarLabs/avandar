@@ -1,5 +1,6 @@
 import { Motion } from "../../../motion";
 import { SketchedShape } from "../../primitives/SketchedShape";
+import { getDelayFromStagger } from "./getDelayFromStagger";
 import { EDGE_CUE } from "./NodeTraversal.constants";
 import { getSpanProgress } from "./traversalBoxHelpers";
 import { TraversalShaft } from "./TraversalShaft";
@@ -19,6 +20,24 @@ type Props = {
   keyed: ReturnType<typeof getKeyedEdgesFromNodes>[number];
 };
 
+/** How much of an edge's shaft has drawn itself in, from 0 to 1. */
+function _getDrawnShare({
+  options: { frame, motion },
+  edge,
+  keyed,
+}: Readonly<Pick<Props, "options" | "edge" | "keyed">>): number {
+  const delay = getDelayFromStagger({
+    index: keyed.stepOffset,
+    stagger: motion.stagger.edge,
+  });
+  return Motion.ramp({
+    frame,
+    at: EDGE_CUE + delay,
+    dur: motion.scale(edge.drawDuration),
+    easing: motion.curve(edge.drawEasing),
+  });
+}
+
 /**
  * One neutral directed edge, trimmed to both painted perimeters. Its shaft
  * draws itself in, and its arrowhead fades in only once the shaft's painted
@@ -33,12 +52,7 @@ export function TraversalEdge({
   keyed,
 }: Readonly<Props>): ReactNode {
   const { segment, neutralHead } = layout;
-  const drawn = Motion.ramp({
-    frame: options.frame,
-    at: EDGE_CUE + keyed.stepOffset * options.motion.stagger.edge,
-    dur: options.motion.scale(edge.drawDuration),
-    easing: options.motion.curve(edge.drawEasing),
-  });
+  const drawn = _getDrawnShare({ options, edge, keyed });
   const stroke = {
     profile: edge.sketch,
     fill: "none",

@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getDelayFromStagger } from "./getDelayFromStagger";
 import { getKeyedEdgesFromNodes } from "./getKeyedEdgesFromNodes";
 import { getTraversalScheduleFromRoute } from "./getTraversalScheduleFromRoute";
 import { getTraversalStateFromSchedule } from "./getTraversalStateFromSchedule";
@@ -70,7 +71,7 @@ function _getHopReadyFrames({
   const arrivalEnd = (nodeIndex: number) => {
     return (
       TRAVERSAL_ARRIVAL_CUE +
-      nodeIndex * motion.stagger.list +
+      getDelayFromStagger({ index: nodeIndex, stagger: motion.stagger.list }) +
       motion.entrance.duration
     );
   };
@@ -81,7 +82,10 @@ function _getHopReadyFrames({
     });
     const edgeEnd = step
       ? EDGE_CUE +
-        step.stepOffset * motion.stagger.edge +
+        getDelayFromStagger({
+          index: step.stepOffset,
+          stagger: motion.stagger.edge,
+        }) +
         motion.scale(edge.drawDuration)
       : 0;
     return Math.max(arrivalEnd(fromIndex), arrivalEnd(toIndex), edgeEnd);
@@ -146,7 +150,9 @@ function _getMarkerOpacity({
 }>): number {
   return Motion.ramp({
     frame,
-    at: TRAVERSAL_ARRIVAL_CUE + nodeIndex * motion.stagger.list,
+    at:
+      TRAVERSAL_ARRIVAL_CUE +
+      getDelayFromStagger({ index: nodeIndex, stagger: motion.stagger.list }),
     dur: motion.entrance.duration,
     easing: motion.entrance.easing,
   });
