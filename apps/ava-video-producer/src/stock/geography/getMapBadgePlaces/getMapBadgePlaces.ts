@@ -245,6 +245,9 @@ function _getBadgeGroup({
     height: Math.ceil(numBadges / numColumns) * pitch,
   };
   const all = _getBoxesAround({ point, size, area });
+  if (all.length === 0) {
+    throw new Error("No badge fits inside the map area");
+  }
   const isFree = (box: Box): boolean => {
     return _isFree({ box, obstacles });
   };
@@ -356,7 +359,8 @@ function _getPlacedGroups({
  * point, so that it does not seem to belong to the neighboring area. A map
  * that must not have lines across its borders leaves out the lines with
  * `crossesBorder`. Records are placed in their order, so the same records
- * always get the same places.
+ * always get the same places. An area too small for the badges of one point
+ * is an error.
  *
  * All lengths are canvas units.
  */

@@ -140,6 +140,18 @@ test("no line runs over another record's point or badge while there is room", ()
   });
 });
 
+test("an area too small for the badges of a point is named as the problem", () => {
+  const point = { x: 70, y: 160 };
+  [
+    { points: [point], area: { ...AREA, width: 2 * RADIUS - 1 } },
+    { points: [point, point], area: { ...AREA, width: 4 * RADIUS - 1 } },
+  ].forEach((options) => {
+    assert.throws(() => {
+      return _getPlaces(options);
+    }, /^Error: No badge fits inside the map area$/);
+  });
+});
+
 test("a point in an area without room says that its line crosses the border", () => {
   const borders = [
     [
