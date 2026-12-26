@@ -14,7 +14,9 @@ import {
   PictureSchema,
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
 import {
+  filterAllBlocks,
   getAllBlocks,
+  getPlacedPictures,
   makeBlankParagraph,
   mapAllBlocks,
 } from "$/models/DataPage/DataPageDocument/DataPageTree.ts";
@@ -411,6 +413,37 @@ export const DataPageDocument = {
     return getAllBlocks(document.blocks).filter((block) => {
       return block.type === "gadget";
     });
+  },
+
+  /** Every picture on a page: the cover, the logo, then image blocks. */
+  getPictures: getPlacedPictures,
+
+  /**
+   * The same page with each block replaced, for example to give gadgets
+   * their published settings. Inner blocks go first. `update` must return a
+   * block that can sit where the old one was.
+   */
+  mapBlocks: (
+    document: Readonly<DataPageDocumentT>,
+    update: (block: DataPageBlock) => DataPageBlock,
+  ): DataPageDocumentT => {
+    return { ...document, blocks: mapAllBlocks(document.blocks, update) };
+  },
+
+  /**
+   * The page without some of its blocks, for example without empty spots.
+   * A column, canvas item, or container left empty goes too, the columns
+   * that stay fill the row, and a row of one becomes plain blocks.
+   */
+  filterBlocks: (
+    document: Readonly<DataPageDocumentT>,
+    isKept: (block: DataPageBlock) => boolean,
+  ): DataPageDocumentT => {
+    const blocks = filterAllBlocks(document.blocks, isKept);
+    return {
+      ...document,
+      blocks: blocks.length > 0 ? blocks : [makeBlankParagraph()],
+    };
   },
 };
 

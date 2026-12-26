@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
+import { makeFullDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeFullDataPage.ts";
+import { makeRandomDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeRandomDataPage.ts";
+
+describe("DataPageDocument walkers", () => {
+  it("finds every gadget, whatever it sits in", () => {
+    const ids = DataPageDocument.getGadgetBlocks(makeFullDataPage()).map(
+      ({ id }) => {
+        return id;
+      },
+    );
+
+    expect(ids).toEqual([
+      "gadget-wide",
+      "gadget-alone",
+      "gadget-tall",
+      "gadget-top",
+      "gadget-bottom",
+      "gadget-four-1",
+      "gadget-four-2",
+      "gadget-four-3",
+      "gadget-four-4",
+      "gadget-canvas-map",
+      "gadget-in-container",
+    ]);
+  });
+
+  it("finds the ids of blocks, columns, items, and blocks it cannot read", () => {
+    const ids = DataPageDocument.getIds({
+      ...DataPageDocument.makeEmpty(),
+      blocks: [
+        {
+          type: "row",
+          id: "row",
+          columns: [
+            { id: "a", width: 600, blocks: [{ type: "divider", id: "line" }] },
+            {
+              id: "b",
+              width: 600,
+              blocks: [{ type: "unknown", raw: { type: "timeline", id: "t" } }],
+            },
+          ],
+        },
+        { type: "canvas", id: "canvas", height: 200, items: [] },
+      ],
+    });
+
+    expect(ids.sort()).toEqual(["a", "b", "canvas", "line", "row", "t"]);
+  });
+
+  it("finds file and URL pictures with their descriptions", () => {
+    expect(DataPageDocument.getPictures(makeFullDataPage())).toEqual([
+      {
+        place: "cover",
+        blockId: undefined,
+        picture: { fileId: "cover-file" },
+        alt: "A clinic at dawn",
+      },
+      {
+        place: "block",
+        blockId: "image-1",
+        picture: { fileId: "picture-file" },
+        alt: "People waiting outside a clinic",
+      },
+      {
+        place: "block",
+        blockId: "image-url",
+        picture: { url: "https://example.org/image.png" },
+        alt: "",
+      },
+    ]);
+  });
+
+  it("changes blocks inside rows, containers, and canvas areas", () => {
+    const document = DataPageDocument.mapBlocks(makeFullDataPage(), (block) => {
+      return block.type === "gadget" ? { ...block, height: 111 } : block;
+    });
+
+    const heights = DataPageDocument.getGadgetBlocks(document).map((gadget) => {
+      return gadget.height;
+    });
+    expect(new Set(heights)).toEqual(new Set([111]));
+  });
+});
+
+describe("DataPageDocument.filterBlocks", () => {
+  const makeRowPage = (
+    widths: readonly number[],
+  ): DataPageDocument.T & { blocks: DataPageDocument.RowBlock[] } => {
+    return {
+      ...DataPageDocument.makeEmpty(),
+      blocks: [
+        {
+          type: "row",
+          id: "r",
+          spaceAbove: 32,
+          columns: widths.map((width, index) => {
+            return {
+              id: `c${index}`,
+              width,
+              blocks: [{ type: "paragraph", id: `p${index}`, content: [] }],
+            };
+          }),
+        },
+      ],
+    };
+  };
+  const removeBlock = (options: {
+    document: DataPageDocument.T;
+    id: string;
+  }) => {
+    return DataPageDocument.filterBlocks(options.document, (block) => {
+      return block.type === "unknown" || block.id !== options.id;
+    }).blocks;
+  };
+
+  it("lets the columns that stay fill the row in proportion", () => {
+    const document = makeRowPage([300, 300, 600]);
+
+    expect(removeBlock({ document, id: "p0" })).toMatchObject([
+      { columns: [{ width: 400 }, { width: 800 }] },
+    ]);
+  });
+
+  it("puts the last column's blocks on the page, with the row's space", () => {
+    const document = makeRowPage([600, 600]);
+
+    expect(removeBlock({ document, id: "p0" })).toEqual([
+      { type: "paragraph", id: "p1", content: [], spaceAbove: 32 },
+    ]);
+  });
+
+  it("leaves one blank line when nothing is kept", () => {
+    const document = makeRowPage([600, 600]);
+
+    expect(removeBlock({ document, id: "r" })).toMatchObject([
+      { type: "paragraph", content: [] },
+    ]);
+  });
+
+  it("always leaves a page that can be stored", () => {
+    const brokenSeeds = Array.from({ length: 500 }, (_, seed) => {
+      return seed;
+    }).filter((seed) => {
+      const document = DataPageDocument.filterBlocks(
+        makeRandomDataPage({ seed }),
+        ({ type }) => {
+          return type !== "gadget" && type !== "paragraph";
+        },
+      );
+      return DataPageDocument.getStorageProblems(document).length > 0;
+    });
+
+    expect(brokenSeeds).toEqual([]);
+  });
+});
