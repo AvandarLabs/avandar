@@ -265,4 +265,43 @@ describe("AppUpdateWait resumed probes", () => {
     ).toBe(30);
     expect(AppUpdateWait.getStatus()).toBe("stopped");
   });
+  it.each([
+    ["missing", MAIN_TABLE_IS_MISSING],
+    ["unreachable", new TypeError("Failed to fetch")],
+  ])(
+    "withholds registration and preserves the marker when runOnceOver runs without resume() and the table is %s",
+    async (_label, error) => {
+      sessionStorage.setItem(
+        "ava:app-update-wait",
+        JSON.stringify({ tryCount: 3, lastTriedAtMs: Date.now() }),
+      );
+      const registerCallback = vi.fn();
+      readMainTableMock.mockRejectedValue(error);
+
+      AppUpdateWait.runOnceOver(registerCallback);
+      await vi.advanceTimersByTimeAsync(61 * SECOND_MS);
+
+      expect(readMainTableMock).toHaveBeenCalled();
+      expect(registerCallback).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem("ava:app-update-wait")).not.toBeNull();
+    },
+  );
+
+  it("registers once after the quiet window when runOnceOver runs without resume() and the table is confirmed present", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 3, lastTriedAtMs: Date.now() }),
+    );
+    const registerCallback = vi.fn();
+    readMainTableMock.mockResolvedValue({ data: [] });
+
+    AppUpdateWait.runOnceOver(registerCallback);
+    await vi.advanceTimersByTimeAsync(59 * SECOND_MS);
+    expect(registerCallback).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(2 * SECOND_MS);
+    expect(readMainTableMock).toHaveBeenCalledTimes(1);
+    expect(registerCallback).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem("ava:app-update-wait")).toBeNull();
+  });
 });

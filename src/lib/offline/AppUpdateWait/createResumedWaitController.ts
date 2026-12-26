@@ -32,7 +32,7 @@ function _flushRunOnceOverIfReady(): void {
   if (
     options.getStatus() !== "idle" ||
     !runOnceOverWindowElapsed ||
-    (resumeState !== "unstarted" && resumeState !== "confirmed")
+    resumeState !== "confirmed"
   ) {
     return;
   }
@@ -148,6 +148,7 @@ function _runOnceOver(callback: () => void): void {
     runOnceOverTimer = undefined;
     _flushRunOnceOverIfReady();
   }, options.tryIntervalMs);
+  _resume();
 }
 
 

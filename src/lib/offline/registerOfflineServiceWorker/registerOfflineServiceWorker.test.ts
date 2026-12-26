@@ -22,6 +22,17 @@ vi.mock("@mantine/notifications", async (importOriginal) => {
   };
 });
 
+vi.mock("$/db/supabase/AvaSupabase", () => {
+  const query = {
+    from: () => query,
+    select: () => query,
+    limit: () => query,
+    abortSignal: () => query,
+    throwOnError: () => Promise.resolve({ data: [] }),
+  };
+  return { AvaSupabase: { db: () => query } };
+});
+
 type FakeWaitingWorker = {
   state: ServiceWorkerState;
   addEventListener: (type: string, listener: () => void) => void;
@@ -105,6 +116,8 @@ describe("registerOfflineServiceWorker", () => {
   });
 
   afterEach(() => {
+    sessionStorage.clear();
+    vi.clearAllTimers();
     vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -183,7 +196,7 @@ describe("registerOfflineServiceWorker", () => {
       expect(reloadMock).toHaveBeenCalledTimes(1);
     });
 
-    it("postpones the offline copy while this tab waits out an update", () => {
+    it("postpones the offline copy while this tab waits out an update", async () => {
       registerSWMock.mockClear();
       sessionStorage.setItem(
         "ava:app-update-wait",
@@ -193,7 +206,7 @@ describe("registerOfflineServiceWorker", () => {
       registerOfflineServiceWorker();
       expect(registerSWMock).not.toHaveBeenCalled();
 
-      vi.advanceTimersByTime(60 * 1000);
+      await vi.advanceTimersByTimeAsync(60 * 1000);
       expect(registerSWMock).toHaveBeenCalledTimes(1);
       expect(sessionStorage.getItem("ava:app-update-wait")).toBeNull();
     });
