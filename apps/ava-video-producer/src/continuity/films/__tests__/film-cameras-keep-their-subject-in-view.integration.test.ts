@@ -31,8 +31,6 @@ type FilmRule = Readonly<{
   action: string;
   /** The last beat frame on which nothing has left the view yet. */
   wholeUntil: number;
-  /** A word that may be out of view earlier, as the stage repeats it. */
-  repeatedWord?: string;
   /** The words that the closer view after that may leave out, if any. */
   introduction?: RegExp;
   camera: FilmCamera;
@@ -84,9 +82,6 @@ const FILMS: readonly FilmRule[] = [
     film: "film-qetl-motion",
     action: "the commit of the new column",
     wholeUntil: 177,
-    // The stage's own footer says that the data is fictional.
-    repeatedWord: "Fictional example",
-    introduction: /^(Before|After|Fictional example)$|[∖∪⊆]/,
     camera: makeFilmCamera({
       film: "film-qetl-motion",
       presetId: "query-column-cache-growth",
@@ -156,14 +151,14 @@ function _getCorners({
   ];
 }
 
-FILMS.forEach(({ film, action, wholeUntil, repeatedWord, camera }) => {
+FILMS.forEach(({ film, action, wholeUntil, camera }) => {
   THEMES.forEach((themeName) => {
     test(`all of the graphic is in view for ${action}: ${film} in ${themeName}`, () => {
       _getSampledFrames({ from: 0, until: wholeUntil + 1 }).forEach((frame) => {
         _assertWhole({
           shot: camera.getShot({ frame, themeName }),
-          isKey: ({ word }) => {
-            return word === undefined || word !== repeatedWord;
+          isKey: () => {
+            return true;
           },
         });
       });
