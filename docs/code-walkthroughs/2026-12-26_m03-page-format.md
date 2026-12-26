@@ -537,6 +537,15 @@ This strand builds on `DataPageDocument` (§4, §6) to give both this package's 
 - **`createChooser(seed)`** implements a Mulberry32 deterministic PRNG (`int`, `oneOf`, `chance`, `list`, `id`), chosen because its 32-bit integer arithmetic produces the exact same sequence across Node, Deno, and every browser engine, so any failing seed reproduces deterministically.
 - **`makeRandomDataPage({ seed })`** and `randomDataPagePartsHelpers.ts` compose `createChooser` to generate valid pages across edge-case strings (RTL Arabic text, non-breaking spaces, emoji, HTML characters, markdown prefixes), awkward `gadget.settings` (`null`, nested arrays, mixed casing), and nested layouts. The test suites run 3,000 seeds through JSON round-trips (`DataPageDocument.storage.test.ts`) and 500 seeds through `filterBlocks` + `getStorageProblems` (`DataPageDocument.walkers.test.ts`).
 
+Across runtimes, storing and reading back 3,000 random pages on the current code in Deno (with `supabase/functions/chat/deno.json`) and in three headless browsers produced:
+
+| Runtime | Output |
+| --- | --- |
+| Deno (chat function configuration) | `0 of 3000 pages changed` |
+| Chromium | `chromium: 0 of 3000 pages changed` |
+| Firefox | `firefox: 0 of 3000 pages changed` |
+| WebKit | `webkit: 0 of 3000 pages changed` |
+
 ## 8. Unrelated documentation updates shipped on this branch
 
 One documentation change is independent of the `DataPageDocument` TypeScript modules above and shipped on the same branch:
