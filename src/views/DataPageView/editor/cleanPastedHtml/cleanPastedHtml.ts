@@ -1,7 +1,7 @@
 import { getSafeLinkHrefFromInput } from "@/components/RichText/SafeLink/SafeLink";
 import { convertWordLists } from "@/views/DataPageView/editor/cleanPastedHtml/convertWordLists";
 
-/** What the editor adds to everything copied from it. */
+/** What ProseMirror adds to copied content. */
 const SLICE_ATTRIBUTE = "data-pm-slice";
 
 /** Parts of a pasted document that are not its text. */
@@ -81,7 +81,6 @@ export function cleanPastedHtml(html: string): string {
     // The editor notes here how the copied part was cut. The note is wrong
     // once a locked block is left out, and then pasting fails.
     copied.removeAttribute(SLICE_ATTRIBUTE);
-    return body.innerHTML;
   }
   body.querySelectorAll(DROPPED_SELECTOR).forEach((element) => {
     element.remove();

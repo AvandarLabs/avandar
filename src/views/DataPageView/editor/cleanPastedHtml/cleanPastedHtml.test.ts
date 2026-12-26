@@ -117,6 +117,61 @@ describe("cleanPastedHtml", () => {
     ]);
   });
 
+  it("keeps adjacent Word list types at each level", () => {
+    expect(
+      _paste(
+        [
+          _wordEntry({ level: 1, marker: "1.", text: "First" }),
+          _wordEntry({ level: 2, marker: "1.", text: "Nested number" }),
+          _wordEntry({ level: 2, marker: "·", text: "Nested bullet" }),
+          _wordEntry({ level: 2, marker: "2.", text: "Another number" }),
+          _wordEntry({ level: 1, marker: "·", text: "Second" }),
+          _wordEntry({ level: 1, marker: "2.", text: "Third" }),
+        ].join(""),
+      ),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          items: [{
+            content: [_text("First")],
+            lists: [
+              { ordered: true, items: [{ content: [_text("Nested number")] }] },
+              { ordered: false, items: [{ content: [_text("Nested bullet")] }] },
+              { ordered: true, items: [{ content: [_text("Another number")] }] },
+            ],
+          }],
+        },
+      },
+      {
+        type: "list",
+        list: { ordered: false, items: [{ content: [_text("Second")] }] },
+      },
+      {
+        type: "list",
+        list: { ordered: true, items: [{ content: [_text("Third")] }] },
+      },
+    ]);
+  });
+
+  it("converts tables and images from another ProseMirror editor", () => {
+    expect(_paste(
+      '<table data-pm-slice="1 1 []"><tr><td>County</td><td>Cases</td></tr></table><p><img src="map.png" alt="Map"></p>',
+    )).toEqual([
+      _paragraph(_text("County\tCases")),
+      _paragraph(_text("Map")),
+    ]);
+  });
+
+  it("keeps struck text in content copied from a data page", () => {
+    expect(_paste(
+      '<p data-tile-id="p" data-pm-slice="1 1 []"><s>Old</s></p>',
+    )).toEqual([
+      _paragraph(_text("Old", "strike")),
+    ]);
+  });
+
   it("does not make everything from Google Docs bold", () => {
     expect(
       _paste(

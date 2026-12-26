@@ -39,11 +39,11 @@ function _groupNeighbors(entries: readonly WordEntry[]): WordEntry[][] {
   }, []);
 }
 
-/** Builds one list, handing each run of deeper entries to the entry above. */
-function _buildList(entries: readonly WordEntry[]): HTMLElement {
+/** Builds lists, handing each run of deeper entries to the entry above. */
+function _buildLists(entries: readonly WordEntry[]): HTMLElement[] {
   const [first] = entries;
   const { ownerDocument } = first!.element;
-  const list = ownerDocument.createElement(first!.isOrdered ? "ol" : "ul");
+  const lists: HTMLElement[] = [];
   const level = Math.min(
     ...entries.map((entry) => {
       return entry.level;
@@ -53,14 +53,21 @@ function _buildList(entries: readonly WordEntry[]): HTMLElement {
     return entry.level === level || index === 0 ? [index] : [];
   });
   starts.forEach((start, index) => {
+    const entry = entries[start]!;
+    let list = lists.at(-1);
+    const tag = entry.isOrdered ? "OL" : "UL";
+    if (!list || list.tagName !== tag) {
+      list = ownerDocument.createElement(entry.isOrdered ? "ol" : "ul");
+      lists.push(list);
+    }
     const deeper = entries.slice(start + 1, starts[index + 1]);
     const item = ownerDocument.createElement("li");
     const line = ownerDocument.createElement("p");
-    line.append(...entries[start]!.element.childNodes);
-    item.append(line, ...(deeper.length > 0 ? [_buildList(deeper)] : []));
+    line.append(...entry.element.childNodes);
+    item.append(line, ...(deeper.length > 0 ? _buildLists(deeper) : []));
     list.append(item);
   });
-  return list;
+  return lists;
 }
 
 /**
@@ -80,10 +87,10 @@ export function convertWordLists(body: HTMLElement): void {
     const [first, ...others] = group;
     const placeholder = first!.element.ownerDocument.createComment("");
     first!.element.replaceWith(placeholder);
-    const list = _buildList(group);
+    const lists = _buildLists(group);
     others.forEach(({ element }) => {
       element.remove();
     });
-    placeholder.replaceWith(list);
+    placeholder.replaceWith(...lists);
   });
 }
