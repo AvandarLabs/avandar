@@ -21,13 +21,16 @@ vi.mock("@/views/DataPageView/blocks/CanvasArea", () => {
     },
   };
 });
-vi.mock("@/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView", () => {
-  return {
-    LockedBlockView: () => {
-      return <span>locked</span>;
-    },
-  };
-});
+vi.mock(
+  "@/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView",
+  () => {
+    return {
+      LockedBlockView: () => {
+        return <span>locked</span>;
+      },
+    };
+  },
+);
 
 it.each([
   ["image", "picture"],

@@ -38,7 +38,9 @@
 }
 
 /* A page nobody is in has a selection, but should not show it. */
-.pageBody:not(:focus-within) .pageBodyEditor [class~="ProseMirror-selectednode"] {
+.pageBody:not(:focus-within)
+  .pageBodyEditor
+  [class~="ProseMirror-selectednode"] {
   --selected-border: transparent;
 
   outline-color: transparent;
@@ -56,7 +58,9 @@
   position: relative;
 }
 
-.pageBodyEditor [class~="ProseMirror-focused"] [class~="ProseMirror-gapcursor"] {
+.pageBodyEditor
+  [class~="ProseMirror-focused"]
+  [class~="ProseMirror-gapcursor"] {
   display: block;
 }
 

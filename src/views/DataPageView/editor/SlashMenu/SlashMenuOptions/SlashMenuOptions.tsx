@@ -1,8 +1,8 @@
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Combobox } from "@mantine/core";
-import css from "@/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.module.css";
 import { SlashMenuOption } from "@/views/DataPageView/editor/SlashMenu/SlashMenuOption/SlashMenuOption";
+import css from "@/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.module.css";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
 import type { MessageDescriptor } from "@lingui/core";
 import type { ReactNode } from "react";

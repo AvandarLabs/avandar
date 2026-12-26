@@ -1,8 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
 import { Popover } from "@mantine/core";
 import { moveToolbarFocus } from "@/views/DataPageView/page/TextToolbar/moveToolbarFocus";
-import css from "@/views/DataPageView/page/TextToolbar/TextToolbarPanel/TextToolbarPanel.module.css";
 import { TextToolbarContent } from "@/views/DataPageView/page/TextToolbar/TextToolbarContent";
+import css from "@/views/DataPageView/page/TextToolbar/TextToolbarPanel/TextToolbarPanel.module.css";
 import type { OpenTextToolbar } from "@/views/DataPageView/page/TextToolbar/useTextToolbar";
 import type { ReactNode, Ref } from "react";
 
