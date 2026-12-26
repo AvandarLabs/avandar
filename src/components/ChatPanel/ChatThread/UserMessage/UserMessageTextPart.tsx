@@ -1,5 +1,8 @@
 import { useMessagePartText } from "@assistant-ui/react";
+import { match } from "ts-pattern";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
+import { noneOfAboveLabel } from "$/copy/noneOfAboveLabel";
+import { getClarificationAnswerFromContent } from "$/utils/chat/clarificationAnswerFormat";
 import { GadgetChip } from "@/components/RichText/Gadget/GadgetChip/GadgetChip";
 import css from "./UserMessageTextPart.module.css";
 import type { ReactNode } from "react";
@@ -12,6 +15,18 @@ import type { ReactNode } from "react";
  */
 export function UserMessageTextPart(): ReactNode {
   const { text } = useMessagePartText();
+  const answer = getClarificationAnswerFromContent(text);
+  if (answer) {
+    const display = match(answer)
+      .with({ kind: "none_of_above" }, () => {
+        return noneOfAboveLabel();
+      })
+      .with({ kind: "preset" }, { kind: "custom" }, ({ text: answerText }) => {
+        return answerText;
+      })
+      .exhaustive();
+    return <div className={css.messageText}>{display}</div>;
+  }
   return (
     <div className={css.messageText}>
       {ChatMentionToken.parse(text).map((segment, index) => {
