@@ -79,6 +79,7 @@ describe("AppUpdateWait", () => {
   });
 
   afterEach(() => {
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
     vi.clearAllTimers();
     vi.useRealTimers();
     vi.unstubAllEnvs();
@@ -596,5 +597,69 @@ describe("AppUpdateWait", () => {
     finishUpload();
     await upload;
   });
+
+  it("keeps manual upload confirmation until a deferred unload", async () => {
+    const { UploadsInProgress } =
+      await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
+    let finishUpload = () => {};
+    const upload = UploadsInProgress.track(new Promise<void>((resolve) => {
+      finishUpload = resolve;
+    }));
+    AppUpdateWait.tryAgain();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    const later = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(later);
+    expect(later.defaultPrevented).toBe(false);
+    finishUpload();
+    await upload;
+  });
+
+  it("keeps counting in a live tab after a long suspension", async () => {
+    fetchMock.mockResolvedValue({ ok: false });
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 9 * MINUTE_MS);
+    vi.setSystemTime(Date.now() + 4 * MINUTE_MS);
+    await vi.advanceTimersByTimeAsync(20 * MINUTE_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(30);
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    expect(AppUpdateWait.getStatus()).toBe("stopped");
+  });
+
+  it("does not consume a deferred confirmation during a synthetic work probe", async () => {
+    const { UploadsInProgress } =
+      await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
+    AppUpdateWait.tryAgain();
+    await vi.advanceTimersByTimeAsync(0);
+    fetchMock.mockResolvedValue({ ok: false });
+    await vi.advanceTimersByTimeAsync(MINUTE_MS);
+    let finishUpload = () => {};
+    const upload = UploadsInProgress.track(new Promise<void>((resolve) => {
+      finishUpload = resolve;
+    }));
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    finishUpload();
+    await upload;
+  });
+
+  it("starts a fresh count on a newly loaded page after the saved marker expires", async () => {
+    fetchMock.mockResolvedValue({ ok: false });
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 9 * MINUTE_MS);
+    const saved = JSON.parse(sessionStorage.getItem("ava:app-update-wait")!);
+    await _loadPage();
+    vi.setSystemTime(saved.lastTriedAtMs + 4 * MINUTE_MS);
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    expect(AppUpdateWait.getStatus()).toBe("waiting");
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS);
+    expect(JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount).toBe(1);
+  });
+
+
 
 });

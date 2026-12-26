@@ -40,6 +40,8 @@ let status: AppUpdateWaitStatus = "idle";
 let nextTryTimer: ReturnType<typeof setTimeout> | undefined;
 let attemptInProgress = false;
 let manualAttemptRequested = false;
+let probingWork = false;
+let activeTryCount: number | undefined;
 const listeners = new Set<() => void>();
 
 function _setStatus(nextStatus: AppUpdateWaitStatus): void {
@@ -86,7 +88,12 @@ function _isWorkStillRunning(): boolean {
     return true;
   }
   const event = new Event("beforeunload", { cancelable: true });
-  window.dispatchEvent(event);
+  probingWork = true;
+  try {
+    window.dispatchEvent(event);
+  } finally {
+    probingWork = false;
+  }
   return event.defaultPrevented;
 }
 
@@ -97,7 +104,7 @@ function _isAutomaticReloadHeld(): boolean {
   if (!_isWorkStillRunning()) {
     return false;
   }
-  if ((_readSavedWait()?.tryCount ?? 0) >= HELD_TRY_COUNT && status !== "held") {
+  if ((activeTryCount ?? 0) >= HELD_TRY_COUNT && status !== "held") {
     _setStatus("held");
   }
   return true;
@@ -136,6 +143,7 @@ async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
     return;
   }
   attemptInProgress = true;
+  let reloadRequested = false;
   try {
     if (!(await _isAppReachable())) {
       return;
@@ -147,9 +155,12 @@ async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
     if (!manualAttemptRequested && _isAutomaticReloadHeld()) {
       return;
     }
+    reloadRequested = true;
     window.location.reload();
   } finally {
-    window.removeEventListener("beforeunload", _askWhileUploading);
+    if (manualAttemptRequested && !reloadRequested) {
+      window.removeEventListener("beforeunload", _askWhileUploading);
+    }
     attemptInProgress = false;
     manualAttemptRequested = false;
   }
@@ -161,7 +172,8 @@ function _scheduleNextTry(delayMs: number): void {
 }
 
 function _tryAutomatically(): void {
-  const tryCount = (_readSavedWait()?.tryCount ?? 0) + 1;
+  const tryCount = (activeTryCount ?? 0) + 1;
+  activeTryCount = tryCount;
   if (!_saveTryCount(tryCount)) {
     // Without a count, reloading by itself would never end.
     _setStatus("stopped");
@@ -191,6 +203,7 @@ function _reportError(error: unknown): void {
     return;
   }
   const tryCount = _readSavedWait()?.tryCount ?? 0;
+  activeTryCount = tryCount;
   if (tryCount >= MAX_TRY_COUNT) {
     _setStatus("stopped");
     return;
@@ -234,17 +247,22 @@ function _resume(): void {
 }
 
 function _tryAgain(): void {
+  activeTryCount = 1;
   _saveTryCount(1);
   _setStatus("waiting");
   _scheduleNextTry(TRY_INTERVAL_MS);
   // Not held back by unsaved work: the person asked for it, and the browser
   // shows its own question before it leaves the page. Uploads have no guard of
   // their own, so this one asks for them, once.
-  window.addEventListener("beforeunload", _askWhileUploading, { once: true });
+  window.addEventListener("beforeunload", _askWhileUploading);
   void _clearSavedCopyAndReload(true);
 }
 
 function _askWhileUploading(event: BeforeUnloadEvent): void {
+  if (probingWork) {
+    return;
+  }
+  window.removeEventListener("beforeunload", _askWhileUploading);
   if (UploadsInProgress.hasAny()) {
     event.preventDefault();
   }
