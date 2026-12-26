@@ -12,7 +12,10 @@ import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { MapSnapshotQueryContext } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot";
-import type { MapQueryInputs } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
+import type {
+  LoadedMapQueryInputs,
+  MapQueryInputs,
+} from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 
 /** True when a visible layer's query uses DuckDB Spatial functions. */
@@ -91,10 +94,9 @@ function _createQueryContext(
 }
 
 /**
- * Loads a map the publisher can read, hydrates its saved config like the GIS
- * app does, and compiles it at its saved view. Throws when the map is
- * missing, outside the dashboard's workspace, or cannot be queried, so a
- * publish never goes out with a map silently left behind.
+ * Compiles a map at its saved view using captured publication inputs when
+ * supplied, or loading and hydrating its saved config like the GIS app does.
+ * The map must belong to the requested workspace.
  *
  * @throws MapSnapshotPublishError when a saved filter no longer matches the
  * map's data, so the snapshot would show rows the author filtered out, when
@@ -102,11 +104,20 @@ function _createQueryContext(
  * publishing a layer's color would disclose private values.
  */
 export async function createMapSnapshotFromMapId(
-  options: Readonly<{ mapId: AvaMap.Id; workspaceId: Workspace.Id }>,
+  options: Readonly<{
+    mapId: AvaMap.Id;
+    workspaceId: Workspace.Id;
+    loadedMap?: LoadedMapQueryInputs;
+  }>,
 ): Promise<MapSnapshot> {
-  const avaMap = await getMapForPublish(options);
+  const avaMap = options.loadedMap?.avaMap ?? (await getMapForPublish(options));
+  if (avaMap.id !== options.mapId || avaMap.workspaceId !== options.workspaceId) {
+    throw new Error(
+      `Cannot publish: map ${options.mapId} is unavailable or outside this workspace.`,
+    );
+  }
   const jitterSalt = await _getJitterSaltForPublish(avaMap);
-  const inputs = await loadMapQueryInputs(avaMap);
+  const inputs = options.loadedMap?.inputs ?? (await loadMapQueryInputs(avaMap));
   await _assertSpatialAvailable(inputs.config);
   return await compileMapSnapshot({
     mapId: avaMap.id,

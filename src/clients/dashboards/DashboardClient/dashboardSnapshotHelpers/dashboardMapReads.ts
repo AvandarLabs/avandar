@@ -8,9 +8,74 @@ import {
   loadMapQueryInputs,
 } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
 import { DatasetColumnMappingClient } from "@/clients/ontology/DatasetColumnMappingClient";
+import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishMap } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type { LoadedMapQueryInputs } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
 import type { PublishedVisibility } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
+
+/**
+ * Captures each public map's version and hydrated inputs alongside the reads
+ * to validate before compiling those same inputs into a snapshot.
+ */
+export async function loadPublishMapInputs(
+  options: Readonly<{
+    dashboard: Dashboard.T;
+    visibility: PublishedVisibility;
+  }>,
+): Promise<{
+  maps: PublishMap[];
+  inputsByMapId: ReadonlyMap<AvaMap.Id, LoadedMapQueryInputs>;
+}> {
+  const { dashboard, visibility } = options;
+  if (visibility !== "public") {
+    return { maps: [], inputsByMapId: new Map() };
+  }
+  const loadedMaps = await Promise.all(
+    DashboardMapBlocks.getMapIds(dashboard.config).map(async (mapId) => {
+      const avaMap = await getMapForPublish({
+        mapId,
+        workspaceId: dashboard.workspaceId,
+      });
+      const [inputs, datasetColumnMappings] = await Promise.all([
+        loadMapQueryInputs(avaMap),
+        DatasetColumnMappingClient.getAll(
+          where("workspace_id", "eq", dashboard.workspaceId),
+        ),
+      ]);
+      const { conceptAttributes, config, datasets } = inputs;
+      return {
+        loadedMap: { avaMap, inputs },
+        map: {
+          mapId,
+          name: avaMap.name,
+          reads: getMapDatasetReads({
+            config,
+            conceptAttributes,
+            datasetColumnMappings,
+          }).map((read) => {
+            return {
+              ...read,
+              datasetName:
+                datasets.find(propEq("id", read.datasetId))?.name ??
+                i18n._(msg`a dataset hidden from you`),
+            };
+          }),
+        },
+      };
+    }),
+  );
+  return {
+    maps: loadedMaps.map(({ map }) => {
+      return map;
+    }),
+    inputsByMapId: new Map(
+      loadedMaps.map(({ map, loadedMap }) => {
+        return [map.mapId, loadedMap];
+      }),
+    ),
+  };
+}
 
 /**
  * Each dashboard map's dataset reads for publication planning. Only public
@@ -22,39 +87,6 @@ export async function loadPublishMaps(
     visibility: PublishedVisibility;
   }>,
 ): Promise<PublishMap[]> {
-  const { dashboard, visibility } = options;
-  if (visibility !== "public") {
-    return [];
-  }
-  return await Promise.all(
-    DashboardMapBlocks.getMapIds(dashboard.config).map(async (mapId) => {
-      const avaMap = await getMapForPublish({
-        mapId,
-        workspaceId: dashboard.workspaceId,
-      });
-      const [{ conceptAttributes, config, datasets }, datasetColumnMappings] =
-        await Promise.all([
-          loadMapQueryInputs(avaMap),
-          DatasetColumnMappingClient.getAll(
-            where("workspace_id", "eq", dashboard.workspaceId),
-          ),
-        ]);
-      return {
-        mapId,
-        name: avaMap.name,
-        reads: getMapDatasetReads({
-          config,
-          conceptAttributes,
-          datasetColumnMappings,
-        }).map((read) => {
-          return {
-            ...read,
-            datasetName:
-              datasets.find(propEq("id", read.datasetId))?.name ??
-              i18n._(msg`a dataset hidden from you`),
-          };
-        }),
-      };
-    }),
-  );
+  const { maps } = await loadPublishMapInputs(options);
+  return maps;
 }

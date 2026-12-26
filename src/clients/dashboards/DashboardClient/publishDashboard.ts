@@ -16,7 +16,7 @@ import {
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
@@ -119,15 +119,23 @@ async function _prepareDashboardForPublish(
   });
   const { settings } = options.params.publishSettings ??
     (await options.context.getPublishSettings(options.params.dashboardId));
-  const maps = PublishSettings.hasLimits(settings)
-    ? await loadPublishMaps({ dashboard, visibility: options.params.visibility })
-    : [];
-  const prepared = await preparePublishSnapshot({ dashboard, settings, maps });
+  const mapInputs = PublishSettings.hasLimits(settings)
+    ? await loadPublishMapInputs({
+        dashboard,
+        visibility: options.params.visibility,
+      })
+    : undefined;
+  const prepared = await preparePublishSnapshot({
+    dashboard,
+    settings,
+    maps: mapInputs?.maps ?? [],
+  });
   // Compiled before the claim, so a map that cannot be published stops the
   // whole publish with nothing staged and nothing to abort.
   const mapSnapshots = await prepareMapSnapshots({
     dashboard,
     visibility: options.params.visibility,
+    ...(mapInputs ? { inputsByMapId: mapInputs.inputsByMapId } : {}),
   });
   if (options.params.publishSettings) {
     const { expectedUpdatedAt, onSaved } = options.params.publishSettings;

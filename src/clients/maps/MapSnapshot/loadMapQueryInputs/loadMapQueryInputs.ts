@@ -22,6 +22,12 @@ export type MapQueryInputs = {
   placesDatasetIds: ReadonlySet<Dataset.Id>;
 };
 
+/** One readable map version and the metadata used to hydrate its config. */
+export type LoadedMapQueryInputs = {
+  avaMap: AvaMap.T;
+  inputs: MapQueryInputs;
+};
+
 type HydrationMetadata = {
   datasetColumns: readonly DatasetColumn.T[];
   conceptAttributes: readonly ConceptAttribute.T[];

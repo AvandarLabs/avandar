@@ -231,7 +231,10 @@ const {
     persistedSettingsState: {
       current: { settings: { version: 1, slices: {} }, updatedAt: undefined } as SavedPublishSettings,
     },
-    loadPublishMapsMock: vi.fn<() => Promise<PublishMap[]>>(),
+    loadPublishMapsMock: vi.fn<(options: {
+      dashboard: Dashboard.T;
+      visibility: "public" | "workspace";
+    }) => Promise<PublishMap[]>>(),
     operationLog: operationHistory,
     persistedVisibilityState: visibilityState,
     prepareMapSnapshotsMock: vi.fn(async (): Promise<MapSnapshot[]> => {
@@ -313,7 +316,11 @@ vi.mock("@/clients/dashboards/PublishSettingsClient/PublishSettingsClient", () =
 });
 
 vi.mock("@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads", () => {
-  return { loadPublishMaps: loadPublishMapsMock };
+  return {
+    loadPublishMapInputs: async (options: Parameters<typeof loadPublishMapsMock>[0]) => {
+      return { maps: await loadPublishMapsMock(options), inputsByMapId: new Map() };
+    },
+  };
 });
 
 vi.mock("@/clients/APIClient", () => {
