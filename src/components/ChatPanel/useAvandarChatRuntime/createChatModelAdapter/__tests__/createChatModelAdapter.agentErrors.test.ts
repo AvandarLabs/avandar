@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { Model } from "@avandar/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { OfflineModeStore } from "@/stores/OfflineModeStore/OfflineModeStore";
@@ -51,7 +52,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn() } };
+  return {
+    PendingAcks: {
+      prepareAckForText: vi.fn().mockResolvedValue(() => {
+        return undefined;
+      }),
+    },
+  };
 });
 
 vi.mock(
@@ -129,6 +136,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
   beforeEach(() => {
     setNavigatorOnLine(true);
     isAgentEnabledMock.mockReturnValue(true);
+    detectBiasMock.mockReset().mockReturnValue({ hits: [] });
     apiPostMock
       .mockReset()
       .mockResolvedValue(
@@ -174,6 +182,51 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
     });
     expect(runOfflineDataAgentTurnMock).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { mode: "agent", isAgentEnabled: true },
+    { mode: "hosted chat", isAgentEnabled: false },
+  ])(
+    "starts no offline answer when a $mode turn stops as fallback is accepted",
+    async ({ isAgentEnabled }) => {
+      isAgentEnabledMock.mockReturnValue(isAgentEnabled);
+      runDataAgentTurnMock.mockRejectedValue(new TypeError("Failed to fetch"));
+      apiPostMock.mockRejectedValue(new TypeError("Failed to fetch"));
+      const controller = new AbortController();
+      const acceptance = Promise.withResolvers<boolean>();
+      offerOfflineFallbackMock.mockReturnValueOnce(acceptance.promise);
+      const adapter = createTestAdapter("data-explorer");
+      const run = Promise.resolve(
+        adapter.run(
+          createPartialDoubleForTest<Parameters<typeof adapter.run>[0]>({
+            abortSignal: controller.signal,
+            messages: [
+              {
+                role: "user",
+                content: [{ type: "text", text: "How many cases?" }],
+                metadata: {},
+              },
+            ],
+          }),
+        ),
+      );
+      try {
+        await vi.waitFor(() => {
+          expect(offerOfflineFallbackMock).toHaveBeenCalledWith(
+            expect.objectContaining({ signal: controller.signal }),
+          );
+        });
+        acceptance.resolve(true);
+        controller.abort();
+        await expect(run).resolves.toEqual({ content: [] });
+        expect(runOfflineDataAgentTurnMock).not.toHaveBeenCalled();
+      } finally {
+        controller.abort();
+        acceptance.resolve(true);
+        await run;
+      }
+    },
+  );
 
   it("says it could not answer after a network failure with no offline models", async () => {
     window.localStorage.clear();

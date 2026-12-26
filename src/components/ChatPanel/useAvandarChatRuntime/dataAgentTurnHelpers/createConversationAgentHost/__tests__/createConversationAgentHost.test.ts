@@ -214,11 +214,13 @@ describe("createConversationAgentHost", () => {
       workspaceId: laterWorkspaceId,
     });
 
-    await host.checkQuery!("SELECT 1");
+    const { signal } = new AbortController();
+    await host.checkQuery!("SELECT 1", signal);
 
     expect(checkQueryOnDeviceMock).toHaveBeenCalledWith({
       workspaceId: laterWorkspaceId,
       sql: "SELECT 1",
+      signal,
     });
   });
 });
@@ -326,13 +328,16 @@ describe("createConversationAgentHost placeholders", () => {
       makeAgentStateWithKings(makeAgentTurn("dashboard")),
     );
 
+    const { signal } = new AbortController();
     const values = await host.readColumnValues(
       `SELECT DISTINCT x FROM t WHERE x IN ('<value 1>', 'Kingston')`,
+      signal,
     );
 
     expect(runQueryMock).toHaveBeenCalledWith(
       expect.objectContaining({
         rawSql: `SELECT DISTINCT x FROM t WHERE x IN ('Kings', 'Kingston')`,
+        signal,
       }),
     );
     expect(values).toEqual(["<value 1>", "Kingston"]);

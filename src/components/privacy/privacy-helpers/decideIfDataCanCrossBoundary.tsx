@@ -1,10 +1,9 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { modals } from "@mantine/modals";
 import { ConsentAuditEntryClient } from "@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient";
-import { ConsentModal } from "@/components/privacy/ConsentModal/ConsentModal";
 import { detectBias } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
 import { detectPii } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
+import { openConsentModal } from "@/components/privacy/privacy-helpers/openConsentModal";
 import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
 import { SessionSecret } from "@/components/privacy/privacy-helpers/SessionSecret";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -52,6 +51,16 @@ export type CrossBoundaryRequest = {
    * for assumed SQL filter values after the clarification cap.
    */
   explicitConsentRequired?: boolean;
+  /**
+   * Aborts when the send is no longer wanted, for example because the user
+   * stopped the run that asked. The consent modal then closes and the
+   * request resolves as cancelled.
+   */
+  signal?: AbortSignal;
+  /** Fires synchronously when the modal settles, before minting or audit. */
+  onModalDecision?: (
+    outcome: { approved: true; text: string | undefined } | { approved: false },
+  ) => void;
 };
 
 /** Public type for approved payload. */
@@ -91,7 +100,12 @@ async function _mintAckFor({
     payloadHash,
   });
   if (text) {
-    await PendingAcks.registerAck({ text, ackToken });
+    await PendingAcks.registerAck({
+      workspaceId: req.workspaceId,
+      userId: req.userId,
+      text,
+      ackToken,
+    });
   }
   return ackToken;
 }
@@ -138,50 +152,16 @@ function _getModalTitle(mode: ConsentModalMode): string {
   }
 }
 
-type OpenModalArgs = {
-  mode: ConsentModalMode;
-  pii: PiiDetectionResult;
-  biasHits: BiasHit[];
-  userText: string | undefined;
-  sampleValues: readonly unknown[] | undefined;
-  totalCount: number | undefined;
-  columnName: string | undefined;
-};
-
-function _openModal(args: OpenModalArgs): Promise<ConsentDecision> {
-  return new Promise((resolve) => {
-    const title = _getModalTitle(args.mode);
-    let settled = false;
-    const settle = (decision: ConsentDecision): void => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      modals.close(modalId);
-      resolve(decision);
-    };
-
-    const modalId = modals.open({
-      title,
-      size: "md",
-      onClose: () => {
-        settle({ action: "cancel" });
-      },
-      children: (
-        <ConsentModal
-          mode={args.mode}
-          title={title}
-          pii={args.pii}
-          bias={args.biasHits}
-          userText={args.userText}
-          sampleValues={args.sampleValues}
-          totalCount={args.totalCount}
-          columnName={args.columnName}
-          onClose={settle}
-        />
-      ),
-    });
-  });
+function _getApprovedModalText(
+  options: Readonly<{
+    req: CrossBoundaryRequest;
+    biasHits: readonly BiasHit[];
+    decision: Extract<ConsentDecision, { action: "send" }>;
+  }>,
+): string | undefined {
+  return options.decision.useSuggestion && options.biasHits[0]?.suggestion
+    ? options.biasHits[0].suggestion
+    : options.req.text;
 }
 
 function _extractLabels({
@@ -275,13 +255,8 @@ async function _recordAndFinalizeModalDecision(
     });
   }
 
-  // When the user picked "Use suggestion" on a bias nudge, swap the
-  // suggestion into the outgoing text. The ack token must cover the
-  // FINAL text the model will see, so we hash post-swap.
-  const finalText =
-    decision.useSuggestion && biasHits[0]?.suggestion
-      ? biasHits[0].suggestion
-      : req.text;
+  // Swap any chosen bias suggestion so the ack covers the final text.
+  const finalText = _getApprovedModalText({ req, biasHits, decision });
   const ackToken = await _mintAckFor({ req, text: finalText ?? "" });
 
   await ConsentAuditEntryClient.recordConsentDecision({
@@ -309,19 +284,35 @@ async function _recordAndFinalizeModalDecision(
   };
 }
 
+function _notifyModalOutcome(
+  options: Readonly<{
+    req: CrossBoundaryRequest;
+    biasHits: readonly BiasHit[];
+    decision: ConsentDecision;
+  }>,
+): void {
+  const { req, biasHits, decision } = options;
+  req.onModalDecision?.(
+    decision.action === "send"
+      ? {
+          approved: true,
+          text: _getApprovedModalText({ req, biasHits, decision }),
+        }
+      : { approved: false },
+  );
+}
+
 /**
  * The privacy chokepoint for anything leaving the browser for the LLM. Avandar
  * keeps row-level data in DuckDB on the client; the boundary is browser to
  * model/API, and `decideIfDataCanCrossBoundary` is the only supported way to
  * move user-typed text or concrete cell values across it (chat messages,
- * clarification answers,
- * discovery dropdown picks, assumed SQL literals). It runs the local PII + bias
- * detectors, opens `ConsentModal` when approval is needed, and on approval
- * mints
- * an HMAC ack token queued in `PendingAcks` for `useAvandarChatRuntime` to
- * attach to the next chat POST (which the edge function verifies, else returns
- * `UNAPPROVED_DATA_TRANSFER`). Resolves with an approved payload or a rejection
- * reason.
+ * clarification answers, discovery dropdown picks, assumed SQL literals). It
+ * runs the local PII + bias detectors, opens `ConsentModal` when approval is
+ * needed, and on approval mints an HMAC ack token queued in `PendingAcks` for
+ * `useAvandarChatRuntime` to attach to the next chat POST (which the edge
+ * function verifies, else returns `UNAPPROVED_DATA_TRANSFER`). Resolves with
+ * an approved payload or a rejection reason.
  */
 export async function decideIfDataCanCrossBoundary(
   req: CrossBoundaryRequest,
@@ -348,14 +339,19 @@ export async function decideIfDataCanCrossBoundary(
     return _approveCleanSend(req);
   }
 
-  const decision = await _openModal({
+  const decision = await openConsentModal({
     mode,
+    title: _getModalTitle(mode),
     pii,
     biasHits,
     userText: req.text,
     sampleValues: req.values,
     totalCount: req.values?.length,
     columnName: req.sourceColumn,
+    signal: req.signal,
+    onDecision: (modalDecision) => {
+      _notifyModalOutcome({ req, biasHits, decision: modalDecision });
+    },
   });
   return _recordAndFinalizeModalDecision({
     req,

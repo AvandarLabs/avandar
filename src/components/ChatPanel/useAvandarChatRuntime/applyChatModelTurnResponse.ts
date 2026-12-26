@@ -19,6 +19,7 @@ import {
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { isSchemaAnswerTurn } from "@/lib/agent/schemaAnswer/isSchemaAnswerTurn";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
+import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import { notifyError } from "@/utils/notifications/notify";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
 import { applyCreatedCaseTypes } from "@/views/OntologyDesignerApp/applyCreatedCaseTypes/applyCreatedCaseTypes";
@@ -50,6 +51,7 @@ type ApplyChatModelTurnResponseOptions = {
   currentUser: User.T | undefined;
   currentPageContext: ChatPageContext.T;
   workspaceId: Workspace.Id;
+  signal?: AbortSignal;
   isGenerationStale: () => boolean;
   copyRef: MutableRefObject<ChatRuntimeCopy>;
   parseSqlRef: MutableRefObject<
@@ -70,15 +72,25 @@ type ReviewSqlOptions = Readonly<
     | "questionLabel"
     | "currentUser"
     | "workspaceId"
+    | "signal"
     | "isGenerationStale"
     | "parseSqlRef"
     | "dataExplorerDispatch"
   > & { sql: string }
 >;
 
+function _isAbandoned(
+  options: Readonly<{ signal?: AbortSignal; isGenerationStale: () => boolean }>,
+): boolean {
+  return Boolean(options.signal?.aborted) || options.isGenerationStale();
+}
+
 async function _approveGeneratedSqlAssumptions(
   options: ReviewSqlOptions,
 ): Promise<boolean> {
+  if (_isAbandoned(options)) {
+    return false;
+  }
   const assumptionReview = reviewGeneratedSqlAssumptions({
     sql: options.sql,
     messages: options.apiMessages,
@@ -89,20 +101,28 @@ async function _approveGeneratedSqlAssumptions(
   if (!options.currentUser) {
     return false;
   }
-  const consent = await decideIfDataCanCrossBoundary({
-    values: assumptionReview.unapprovedValues,
-    text: buildGeneratedSqlAssumptionAckText(assumptionReview.unapprovedValues),
-    context: "generated_sql_assumptions",
-    workspaceId: options.workspaceId,
-    userId: options.currentUser.id,
-    explicitConsentRequired: assumptionReview.assumptionCapReached,
+  const consent = await runUntilAborted({
+    signal: options.signal,
+    operation: () => {
+      return decideIfDataCanCrossBoundary({
+        values: assumptionReview.unapprovedValues,
+        text: buildGeneratedSqlAssumptionAckText(
+          assumptionReview.unapprovedValues,
+        ),
+        context: "generated_sql_assumptions",
+        workspaceId: options.workspaceId,
+        userId: options.currentUser!.id,
+        explicitConsentRequired: assumptionReview.assumptionCapReached,
+        signal: options.signal,
+      });
+    },
   });
   return consent.approved;
 }
 
 async function _reviewAndApplySql(options: ReviewSqlOptions): Promise<boolean> {
   const isApproved = await _approveGeneratedSqlAssumptions(options);
-  if (!isApproved || options.isGenerationStale()) {
+  if (!isApproved || _isAbandoned(options)) {
     return false;
   }
   const prompt =
@@ -136,7 +156,7 @@ async function _getAppliedSqlOutcome(
   options: Readonly<
     Pick<
       ApplyChatModelTurnResponseOptions,
-      "currentPageContext" | "workspaceId"
+      "currentPageContext" | "workspaceId" | "signal"
     >
   > & { sql: string },
 ): Promise<AppliedSqlOutcome> {
@@ -145,6 +165,7 @@ async function _getAppliedSqlOutcome(
         queryCache: AvaQueryClient.getQueryCache(),
         workspaceId: options.workspaceId,
         rawSql: options.sql,
+        ...(options.signal ? { signal: options.signal } : {}),
       })
     : "unknown";
 }
@@ -153,7 +174,10 @@ function _queueDashboardBlockHandler(
   options: Readonly<ApplyChatModelTurnResponseOptions>,
 ) {
   return (block: NonNullable<ChatResponse.T["dashboardBlock"]>): void => {
-    if (!shouldQueueDashboardBlock(options.currentPageContext.dashboardId)) {
+    if (
+      _isAbandoned(options) ||
+      !shouldQueueDashboardBlock(options.currentPageContext.dashboardId)
+    ) {
       return;
     }
     const payload = ChatAnalyticsPayloads.fromDashboardBlock({
@@ -175,6 +199,27 @@ function _queueDashboardBlockHandler(
   };
 }
 
+function _recordClarificationIfCurrent(
+  options: Readonly<ApplyChatModelTurnResponseOptions>,
+) {
+  return async (
+    clarification: NonNullable<ChatResponse.T["clarification"]>,
+  ) => {
+    if (_isAbandoned(options)) {
+      return undefined;
+    }
+    return runUntilAborted({
+      signal: options.signal,
+      operation: () => {
+        return recordClarificationShown({
+          workspaceId: options.workspaceId,
+          clarification,
+        });
+      },
+    });
+  };
+}
+
 function _buildTurnResponseHandlers(
   options: Readonly<ApplyChatModelTurnResponseOptions>,
 ) {
@@ -183,6 +228,9 @@ function _buildTurnResponseHandlers(
     applyCreatedCaseTypes: (
       caseTypes: NonNullable<ChatResponse.T["createdCaseTypes"]>,
     ) => {
+      if (_isAbandoned(options)) {
+        return;
+      }
       void applyCreatedCaseTypes({
         caseTypes,
         workspaceId: options.workspaceId,
@@ -192,16 +240,25 @@ function _buildTurnResponseHandlers(
         });
       });
     },
-    setPendingClarification: options.chatPanelDispatch.setPendingClarification,
-    setPendingCaseTypeDraft: options.chatPanelDispatch.setPendingCaseTypeDraft,
-    recordClarificationShown: (
-      clarification: NonNullable<ChatResponse.T["clarification"]>,
+    setPendingClarification: (
+      clarification: Parameters<
+        ApplyChatModelTurnResponseOptions["chatPanelDispatch"]["setPendingClarification"]
+      >[0],
     ) => {
-      return recordClarificationShown({
-        workspaceId: options.workspaceId,
-        clarification,
-      });
+      if (!_isAbandoned(options)) {
+        options.chatPanelDispatch.setPendingClarification(clarification);
+      }
     },
+    setPendingCaseTypeDraft: (
+      draft: Parameters<
+        ApplyChatModelTurnResponseOptions["chatPanelDispatch"]["setPendingCaseTypeDraft"]
+      >[0],
+    ) => {
+      if (!_isAbandoned(options)) {
+        options.chatPanelDispatch.setPendingCaseTypeDraft(draft);
+      }
+    },
+    recordClarificationShown: _recordClarificationIfCurrent(options),
   };
 }
 
@@ -226,15 +283,15 @@ async function _applyGeneratedSqlIfNeeded(params: {
   const sqlApplied = generatedSql
     ? await _reviewAndApplySql({ ...options, sql: generatedSql })
     : false;
+  if (_isAbandoned(options)) {
+    return { sqlApplied, sqlOutcome: undefined };
+  }
   if (sqlApplied) {
     // Dispatched for every applied answer, chart or not, so a chart left by
     // an earlier answer is checked against this one's columns.
     options.dataExplorerDispatch.applyChatQueryViz(
       explorerResponse?.kind === "chart" ? explorerResponse.vizType : undefined,
     );
-  }
-  if (options.isGenerationStale()) {
-    return { sqlApplied, sqlOutcome: undefined };
   }
   const sqlOutcome =
     sqlApplied && generatedSql
@@ -260,11 +317,7 @@ function _buildUnappliedSqlResult(
   };
 }
 
-/**
- * Applies SQL, dashboard blocks, and clarifications from a chat response
- * to the live page, or returns assistant text when SQL cannot be applied.
- */
-export async function applyChatModelTurnResponse(
+async function _applyTurnResponseBody(
   rawOptions: Readonly<ApplyChatModelTurnResponseOptions>,
 ): Promise<ChatModelRunResult> {
   const explorerResponse =
@@ -285,7 +338,7 @@ export async function applyChatModelTurnResponse(
     options,
     explorerResponse,
   });
-  if (options.isGenerationStale()) {
+  if (_isAbandoned(options)) {
     return { content: [] };
   }
   const isBlockedByApproval =
@@ -296,7 +349,7 @@ export async function applyChatModelTurnResponse(
     return _buildUnappliedSqlResult(options);
   }
   const copy = options.copyRef.current;
-  return applyChatTurnResponse({
+  const applied = await applyChatTurnResponse({
     response: options.response,
     sqlOutcome,
     sqlOutcomeCopy: {
@@ -307,4 +360,25 @@ export async function applyChatModelTurnResponse(
     },
     handlers: _buildTurnResponseHandlers(options),
   });
+  return _isAbandoned(options) ? { content: [] } : applied;
+}
+
+/**
+ * Applies SQL, dashboard blocks, and clarifications from a chat response
+ * to the live page, or returns assistant text when SQL cannot be applied.
+ */
+export async function applyChatModelTurnResponse(
+  rawOptions: Readonly<ApplyChatModelTurnResponseOptions>,
+): Promise<ChatModelRunResult> {
+  if (_isAbandoned(rawOptions)) {
+    return { content: [] };
+  }
+  try {
+    return await _applyTurnResponseBody(rawOptions);
+  } catch (error) {
+    if (_isAbandoned(rawOptions)) {
+      return { content: [] };
+    }
+    throw error;
+  }
 }
