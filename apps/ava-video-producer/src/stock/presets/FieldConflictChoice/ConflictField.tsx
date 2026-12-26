@@ -5,8 +5,8 @@ import { ConflictChoiceMark } from "./ConflictChoiceMark/ConflictChoiceMark";
 import { ConflictFieldHeading } from "./ConflictFieldHeading";
 import { ConflictRowCards } from "./ConflictRowCards";
 import { useConflictOpacity } from "./useConflictOpacity";
+import type { ConflictLane } from "./conflictCandidateStateHelpers";
 import type { Input } from "./FieldConflictChoice.schema";
-import type { ConflictLane } from "./getConflictCandidateStateFromField";
 import type { ConflictRowSchedule } from "./getConflictScheduleFromMotion";
 import type { ReactNode } from "react";
 

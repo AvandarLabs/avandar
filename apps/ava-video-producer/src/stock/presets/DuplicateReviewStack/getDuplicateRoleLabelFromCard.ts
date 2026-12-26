@@ -1,6 +1,6 @@
 import type { LabelRoom } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
+import type { DuplicateCard } from "./duplicateCardHelpers";
 import type { Input } from "./DuplicateReviewStack.schema";
-import type { DuplicateCard } from "./getDuplicateCardsFromProgress";
 
 /** Three lines under a card, over the next group's frame. */
 const ROOM = { width: 288, baseline: 16, bottom: 54 };

@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
-import type { CacheScene } from "../getCacheSceneFromFrame";
+import type { CacheScene } from "../cacheSceneHelpers";
 
 /** Top edge of the table in canvas units. */
 export const TABLE_TOP = 260;

@@ -1,6 +1,5 @@
 import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
-import { getByteLabelFromBytes } from "./getByteLabelFromBytes";
-import { TABS } from "./volumePlaceHelpers";
+import { getItemRooms, type ItemRooms } from "./getItemRooms";
 import type {
   LabelRoom,
   RoomyType,
@@ -9,26 +8,6 @@ import type { Input } from "./EqualCountUnequalVolume.schema";
 
 /** The sizes of all names and of all sizes on the tabs. */
 export type CountedItemTypes = { name: RoomyType; size: RoomyType };
-
-type ItemRooms = { name: LabelRoom; size: LabelRoom };
-
-/** The room for both labels of an item, on a tab with this top. */
-export function getItemRooms({
-  item,
-  displayUnit,
-  y,
-}: Readonly<{
-  item: Input["groups"][number]["items"][number];
-  displayUnit: Input["measure"]["displayUnit"];
-  y: number;
-}>): ItemRooms {
-  const room = { y: y + 13, bottom: y + TABS.height - 1 };
-  const size = getByteLabelFromBytes({ bytes: item.bytes, displayUnit });
-  return {
-    name: { ...room, text: item.label, width: 215, maxLines: 2 },
-    size: { ...room, text: size, width: 120, maxLines: 1 },
-  };
-}
 
 /** One size for the names and one for the sizes, on every tab. */
 export function useCountedItemTypes({

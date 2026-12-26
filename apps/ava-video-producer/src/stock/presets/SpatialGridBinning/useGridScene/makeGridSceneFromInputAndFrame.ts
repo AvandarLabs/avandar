@@ -1,9 +1,9 @@
-import { getBoxPlace } from "./getBoxPlace";
+import { getBoxPlace } from "./boxPlaceHelpers";
 import { getTokenPlace } from "./tokenPlan/getTokenPlace";
 import type { Input } from "../SpatialGridBinning.schema";
-import type { BoxPlace } from "./getBoxPlace";
+import type { BoxPlace } from "./boxPlaceHelpers";
 import type { TokenPlace } from "./tokenPlan/getTokenPlace";
-import type { PlannedToken } from "./tokenPlan/makePlannedToken";
+import type { PlannedToken } from "./tokenPlan/plannedTokenHelpers";
 
 /** One point on one frame. */
 export type GridPoint = {

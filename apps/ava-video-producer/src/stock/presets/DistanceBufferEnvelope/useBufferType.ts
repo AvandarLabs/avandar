@@ -1,14 +1,8 @@
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import { ROWS } from "./bufferLayout.constants";
+import { getNameRoom } from "./getNameRoom";
 import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./DistanceBufferEnvelope.schema";
-
-type Room = {
-  y: number;
-  bottom: number;
-  width: number;
-  maxLines: number;
-};
+import type { Room } from "./getNameRoom";
 
 /** The room of every heading, from its usual first baseline down. */
 export const HEADING_ROOMS = {
@@ -30,15 +24,6 @@ export const NAME_WIDTHS = {
   /** Up to the edge of the stage. */
   result: 200,
 } as const;
-
-/** The room of a location's name in a row. */
-export function getNameRoom({
-  row,
-  width,
-}: Readonly<{ row: number; width: number }>): Room {
-  const y = ROWS.y + row * ROWS.pitch;
-  return { y, bottom: y + 35, width, maxLines: 3 };
-}
 
 /** The type of every label, as large as the theme asks and rooms allow. */
 export function useBufferType({

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
-import { getBreakProgress, getCurveMiddle } from "../getBreakProgress";
+import { getBreakProgress, getCurveMiddle } from "../breakProgressHelpers";
 import {
   CLASS_BREAK_INPUT_NAMES,
   CLASS_BREAK_INPUTS,

@@ -2,7 +2,7 @@ import { SEED_CUES } from "../seedCues.constants";
 import { SEED_PLACES } from "../seedPlaces.constants";
 import { SeedBand } from "./SeedBand";
 import type { SeedPlace } from "../getSeedTransfersFromBalances";
-import type { SeedShare } from "../useSeedScene/getSeedShares";
+import type { SeedShare } from "../useSeedScene/seedShareHelpers";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; shares: readonly SeedShare[] };

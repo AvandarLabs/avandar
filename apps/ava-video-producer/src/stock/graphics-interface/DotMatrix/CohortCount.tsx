@@ -1,6 +1,6 @@
 import { Text } from "../../graphics-common/Text";
+import { isDotFilled } from "./cohortGeometryHelpers";
 import { COUNT_SIZE, FILL_CUE } from "./DotMatrix.constants";
-import { isDotFilled } from "./getCohortGeometryFromInput";
 import { useCohortCountFit } from "./useCohortCountFit";
 import type { Drawing } from "./DotMatrix.types";
 import type { ReactNode } from "react";

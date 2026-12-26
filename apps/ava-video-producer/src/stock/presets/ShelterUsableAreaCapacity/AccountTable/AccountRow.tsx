@@ -3,7 +3,7 @@ import { WordStack } from "../WordStack/WordStack";
 import { Figure } from "./Figure";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { TextFitHint } from "../../../textFit/textFit.types";
-import type { StackRoom } from "../WordStack/getWordStack";
+import type { StackRoom } from "../WordStack/wordStackHelpers";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = {

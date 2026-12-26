@@ -1,5 +1,5 @@
-import { getShadeAmountsFromInput } from "./getShadeAmountsFromInput";
 import { getShadeLayoutFromInput } from "./getShadeLayoutFromInput";
+import { getShadeAmountsFromInput } from "./shadeAmountHelpers";
 import { ShadeAmounts } from "./ShadeAmounts/ShadeAmounts";
 import { ShadeHeader } from "./ShadeHeader";
 import { ShadeHeads } from "./ShadeHeads/ShadeHeads";

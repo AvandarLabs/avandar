@@ -1,7 +1,7 @@
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../ShelterUsableAreaCapacity.schema";
-import type { StackRoom } from "../WordStack/getWordStack";
+import type { StackRoom } from "../WordStack/wordStackHelpers";
 import type { ACCOUNTS } from "./accounts.constants";
 
 /** One step from the usable area to the places. */

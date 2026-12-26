@@ -1,7 +1,7 @@
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { DotMatrixInput } from "../../presets/DotMatrix/DotMatrix.schema";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Cohort } from "./getCohortGeometryFromInput";
+import type { Cohort } from "./cohortGeometryHelpers";
 
 /** Rendering data shared within DotMatrix. */
 export type Props = GraphicProps & { input: DotMatrixInput };

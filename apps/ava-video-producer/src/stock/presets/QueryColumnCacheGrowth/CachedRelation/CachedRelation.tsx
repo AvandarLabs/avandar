@@ -1,8 +1,5 @@
 import { CacheColumn } from "../CacheColumn";
-import {
-  getColumnIndexFromInput,
-  type CacheScene,
-} from "../getCacheSceneFromFrame";
+import { getColumnIndexFromInput, type CacheScene } from "../cacheSceneHelpers";
 import { AddedColumnsOutline } from "./AddedColumnsOutline";
 import { CachedRelationFrame } from "./CachedRelationFrame";
 import { useCachedRelationPresentation } from "./useCachedRelationPresentation";

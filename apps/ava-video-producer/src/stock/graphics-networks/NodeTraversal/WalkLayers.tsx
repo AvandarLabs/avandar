@@ -1,9 +1,9 @@
+import { getEdgeKey } from "./getEdgeKey";
 import { TraversalEdges } from "./TraversalEdges";
 import { TraversalMarker } from "./TraversalMarker";
 import { TraversalNodes } from "./TraversalNodes";
 import { TraversalRoute } from "./TraversalRoute";
 import { TraversalRouteArrowheads } from "./TraversalRouteArrowheads";
-import { getEdgeKey } from "./useTraversalLayout";
 import type { Props } from "./NodeTraversal.types";
 import type { TraversalWalk } from "./useTraversalWalk";
 import type { ReactNode } from "react";

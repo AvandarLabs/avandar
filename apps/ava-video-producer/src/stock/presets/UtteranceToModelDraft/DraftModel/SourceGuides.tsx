@@ -11,8 +11,8 @@ import {
 } from "../draftLayoutHelpers";
 import { getDraftItems } from "../getDraftItems";
 import { getPathFromPoints } from "../getPathFromPoints";
+import { getSentenceStrip } from "../getSentenceStrip";
 import { getTransfer } from "../getTransfer";
-import { getSentenceStrip } from "../useSentenceParts";
 import type { Edges, Point } from "../draftLayoutHelpers";
 import type { DraftItem } from "../getDraftItems";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";

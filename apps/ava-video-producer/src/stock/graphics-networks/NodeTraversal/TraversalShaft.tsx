@@ -1,7 +1,7 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
-import { getSegmentPartFromSpan } from "./getTrimmedSegmentFromPoints";
 import { DRAW_ON_LENGTH } from "./NodeTraversal.constants";
 import { getSpanProgress } from "./traversalBoxHelpers";
+import { getSegmentPartFromSpan } from "./trimmedSegmentHelpers";
 import type { TraversalEdgeLayout } from "./useTraversalLayout";
 import type { ComponentProps, ReactNode } from "react";
 

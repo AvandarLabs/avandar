@@ -2,7 +2,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheColumnLabel } from "./CacheColumnLabel";
-import { COLUMN_WIDTH } from "./getCacheSceneFromFrame";
+import { COLUMN_WIDTH } from "./cacheSceneHelpers";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";

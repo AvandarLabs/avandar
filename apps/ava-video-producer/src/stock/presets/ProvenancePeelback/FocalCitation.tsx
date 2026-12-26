@@ -4,10 +4,7 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCitationTargetFromSource } from "./getCitationTargetFromSource";
 import { getPeelbackScheduleFromMotion } from "./getPeelbackScheduleFromMotion";
-import {
-  CLAIM,
-  SELECTED_PLACE,
-} from "./getSourceSheetGeometryFromSelectionAndFrame";
+import { CLAIM, SELECTED_PLACE } from "./sourceSheetGeometryHelpers";
 import type { Input } from "./ProvenancePeelback.schema";
 import type { ReactNode } from "react";
 

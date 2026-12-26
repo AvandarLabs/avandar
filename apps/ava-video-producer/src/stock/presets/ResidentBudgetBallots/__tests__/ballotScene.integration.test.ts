@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq } from "@avandar/utils";
 import { FOLDED_PAPER } from "../ballotScene/ballotScene.constants";
-import { getBallotSceneFromFrame } from "../ballotScene/getBallotSceneFromFrame";
 import {
   getBallotScheduleFromMotion,
   getSpanFromWave,
-} from "../ballotScene/getBallotScheduleFromMotion";
+} from "../ballotScene/ballotScheduleHelpers";
+import { getBallotSceneFromFrame } from "../ballotScene/getBallotSceneFromFrame";
 import { getTallyPlanFromInput } from "../ballotScene/getTallyPlanFromInput";
 import { METADATA } from "../ResidentBudgetBallots.metadata";
 import {

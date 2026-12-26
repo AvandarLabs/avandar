@@ -1,7 +1,5 @@
-import {
-  useCardInk,
-  useCopyFill,
-} from "../../../primitives/RoomyLabel/useCardInk";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCopyFill";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";

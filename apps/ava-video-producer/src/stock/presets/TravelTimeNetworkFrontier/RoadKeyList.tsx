@@ -1,7 +1,7 @@
 import { KEY_ROWS } from "./networkPlaces.constants";
 import { RoadKeyRow } from "./RoadKeyRow";
 import type { NetworkRoad } from "./getNetworkStateFromInput";
-import type { RoadLabelPlace } from "./getRoadLabelPlaces";
+import type { RoadLabelPlace } from "./roadLabelPlaceHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

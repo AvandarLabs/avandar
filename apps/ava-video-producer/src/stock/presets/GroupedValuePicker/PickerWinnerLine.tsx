@@ -3,7 +3,7 @@ import { getRoutePointFromProgress } from "../../primitives/RoutePath/getRoutePo
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getWinnerPort } from "./getPickerBoardFromInput";
+import { getWinnerPort } from "./pickerBoardHelpers";
 import { PICKER_CUES } from "./pickerCues.constants";
 import { PICKER_RESULT_BOX } from "./PickerDerivedResult/PickerDerivedResult.constants";
 import type { PickerValueGroup } from "./getPickerGroupsFromInput";

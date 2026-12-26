@@ -1,8 +1,8 @@
 import { prop } from "@avandar/utils";
 import { z } from "zod";
 import { cameraTrackSchema } from "../../motion-components/CameraTrack/CameraTrack";
-import { SCENE_TRANSITION_KINDS } from "../../motion-components/getSceneTransitionStyle";
 import { MotionSettings } from "../../motion-components/MotionSettings/MotionSettings";
+import { SCENE_TRANSITION_KINDS } from "../../motion-components/sceneTransitionStyleHelpers";
 import { stockRequestSchema } from "../../stock/contracts/stockRequestSchema/stockRequestSchema";
 import { objectFlightSchema } from "../camera/objectFlight/objectFlight";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";

@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
 import { MAP } from "../clusterPlaces.constants";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
-import type { PinPlace } from "./findPinPlace";
+import type { PinPlace } from "./pinPlaceHelpers";
 
 /** Four edges in canvas units. */
 export type Edges = {

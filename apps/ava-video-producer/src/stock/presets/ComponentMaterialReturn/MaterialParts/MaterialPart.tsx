@@ -5,8 +5,8 @@ import { MATERIAL_WORDS } from "../materialWords.constants";
 import { ROUTE_CATEGORY_KEYS } from "../routeColors";
 import { MaterialPartsShared } from "./MaterialPartsShared";
 import { PartWords } from "./PartWords";
-import type { MaterialBoard, Point } from "../getMaterialBoardFromInput";
 import type { getMaterialItemsFromInput } from "../getMaterialItemsFromInput";
+import type { MaterialBoard, Point } from "../materialBoardHelpers";
 import type { MaterialType } from "../useMaterialType";
 import type { ReactNode } from "react";
 

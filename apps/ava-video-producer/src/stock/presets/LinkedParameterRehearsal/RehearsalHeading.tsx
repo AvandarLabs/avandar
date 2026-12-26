@@ -1,10 +1,10 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
-import { NAME, NAME_ROOM } from "./getRulePlaceFromOutput";
 import { HEADINGS } from "./rehearsalLayout.constants";
 import { RehearsalRule } from "./RehearsalRule";
-import type { RulePlace } from "./getRulePlaceFromOutput";
+import { NAME, NAME_ROOM } from "./rulePlaceHelpers";
 import type { LanePath } from "./RehearsalReadout";
+import type { RulePlace } from "./rulePlaceHelpers";
 import type { ReactNode } from "react";
 
 /** An output's rule and how it is placed. */

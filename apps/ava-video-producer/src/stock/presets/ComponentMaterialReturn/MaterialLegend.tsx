@@ -1,5 +1,5 @@
-import { getLegendPlace } from "./getLegendPlace";
 import { getMaterialItemsFromInput } from "./getMaterialItemsFromInput";
+import { getLegendPlace } from "./legendPlaceHelpers";
 import { MaterialRouteMark } from "./MaterialRouteMark";
 import { getLegendText, getMassText } from "./materialTextHelpers";
 import { MATERIAL_WORDS } from "./materialWords.constants";

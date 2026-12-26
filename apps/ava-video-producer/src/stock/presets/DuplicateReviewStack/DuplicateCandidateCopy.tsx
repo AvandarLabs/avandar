@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CandidateLiteral } from "./CandidateLiteral";
-import { VALUE_ROW, type DuplicateCard } from "./getDuplicateCardsFromProgress";
+import { VALUE_ROW, type DuplicateCard } from "./duplicateCardHelpers";
 import type { DuplicateReview } from "./useDuplicateReview";
 import type { ReactNode } from "react";
 

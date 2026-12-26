@@ -1,6 +1,6 @@
+import { isDotFilled } from "./cohortGeometryHelpers";
 import { CohortRing } from "./CohortRing";
 import { DOT_RADIUS } from "./DotMatrix.constants";
-import { isDotFilled } from "./getCohortGeometryFromInput";
 import type { Drawing } from "./DotMatrix.types";
 import type { ReactNode } from "react";
 

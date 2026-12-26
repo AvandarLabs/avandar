@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ColumnRoute } from "./ColumnRoute";
-import type { CacheScene } from "../getCacheSceneFromFrame";
+import type { CacheScene } from "../cacheSceneHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

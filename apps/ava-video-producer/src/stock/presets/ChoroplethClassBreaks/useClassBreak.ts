@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { interpolateFiniteRange } from "../../numeric/interpolateFiniteRange/interpolateFiniteRange";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getBreakProgress, getCurveMiddle } from "./breakProgressHelpers";
 import { CLASS_BREAK_CUES } from "./classBreakCues.constants";
-import { getBreakProgress, getCurveMiddle } from "./getBreakProgress";
 import { getThresholdText } from "./getThresholdText";
 import type { Input } from "./ChoroplethClassBreaks.schema";
 

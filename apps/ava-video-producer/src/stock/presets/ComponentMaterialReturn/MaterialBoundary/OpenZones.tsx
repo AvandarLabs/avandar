@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BENCH } from "../getMaterialBoardFromInput";
-import type { MaterialBoard } from "../getMaterialBoardFromInput";
+import { BENCH } from "../materialBoardHelpers";
+import type { MaterialBoard } from "../materialBoardHelpers";
 import type { ReactNode } from "react";
 
 type Props = { board: MaterialBoard; stroke: string; strokeWidth: number };

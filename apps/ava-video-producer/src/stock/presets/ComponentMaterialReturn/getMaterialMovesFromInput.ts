@@ -1,16 +1,16 @@
 import { Motion } from "../../../motion";
 import { getCarriedRoute, getEmptyRoute } from "./benchRouteHelpers";
+import { getMaterialItemsFromInput } from "./getMaterialItemsFromInput";
 import {
   BENCH,
   getMaterialBoardFromInput,
   getMaterialPlaces,
-} from "./getMaterialBoardFromInput";
-import { getMaterialItemsFromInput } from "./getMaterialItemsFromInput";
-import { getRouteLength } from "./getPointOnRoute";
+} from "./materialBoardHelpers";
 import { MATERIAL_CUES } from "./materialCues.constants";
+import { getRouteLength } from "./pointOnRouteHelpers";
 import type { Input } from "./ComponentMaterialReturn.schema";
-import type { MaterialPlace } from "./getMaterialBoardFromInput";
 import type { MaterialDestination } from "./getMaterialItemsFromInput";
+import type { MaterialPlace } from "./materialBoardHelpers";
 
 /** The frames on which one part is handled, and where it goes. */
 export type MaterialMove = {

@@ -8,7 +8,7 @@ import { getDiagramMark } from "./getDiagramMark";
 function _readComposites() {
   return ["film-ontology-composite", "film-qetl-composite"].flatMap((name) => {
     const url = new URL(
-      `../../../storyboards/explainers/${name}.json`,
+      `../../../../storyboards/explainers/${name}.json`,
       import.meta.url,
     );
     const { shots } = JSON.parse(readFileSync(url, "utf8"));

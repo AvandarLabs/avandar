@@ -4,7 +4,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { PAGE } from "../reviewLayout.constants";
 import { SetupFadeIn } from "../SetupFadeIn";
 import { useLiteralWidth } from "../useLiteralWidth";
-import { useNumberSizes } from "../useNumberSize";
+import { useNumberSizes } from "../useNumberSizes";
 import { DistanceGuides } from "./DistanceGuides";
 import { FigureOnPage } from "./FigureOnPage";
 import { getPagePlaces } from "./getPagePlaces";

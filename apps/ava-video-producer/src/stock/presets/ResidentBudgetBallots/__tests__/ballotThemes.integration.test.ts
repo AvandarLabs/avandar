@@ -1,11 +1,11 @@
 /** The count keeps its order, its places and its hold under every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getBallotSceneFromFrame } from "../ballotScene/getBallotSceneFromFrame";
 import {
   getBallotScheduleFromMotion,
   getSpanFromWave,
-} from "../ballotScene/getBallotScheduleFromMotion";
+} from "../ballotScene/ballotScheduleHelpers";
+import { getBallotSceneFromFrame } from "../ballotScene/getBallotSceneFromFrame";
 import { assertScreenedMarks, getInkedShapes } from "./assertScreenedMarks";
 import { getSharedBox } from "./ballotPaint";
 import {

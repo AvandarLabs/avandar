@@ -1,8 +1,8 @@
 import { getMaterialItemsFromInput } from "../getMaterialItemsFromInput";
 import { MaterialPart } from "./MaterialPart";
 import type { Input } from "../ComponentMaterialReturn.schema";
-import type { MaterialBoard } from "../getMaterialBoardFromInput";
 import type { MaterialScene } from "../getMaterialSceneFromFrame";
+import type { MaterialBoard } from "../materialBoardHelpers";
 import type { MaterialType } from "../useMaterialType";
 import type { ReactNode } from "react";
 

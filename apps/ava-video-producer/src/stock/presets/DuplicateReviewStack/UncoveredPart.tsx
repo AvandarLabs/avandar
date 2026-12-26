@@ -1,4 +1,4 @@
-import type { DuplicateBox } from "./getDuplicateCardsFromProgress";
+import type { DuplicateBox } from "./duplicateCardHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -4,7 +4,7 @@ import {
   COLUMN_WIDTH,
   getColumnIndexFromInput,
   type CacheScene,
-} from "./getCacheSceneFromFrame";
+} from "./cacheSceneHelpers";
 import { MissingCacheColumnCard } from "./MissingCacheColumnCard";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";

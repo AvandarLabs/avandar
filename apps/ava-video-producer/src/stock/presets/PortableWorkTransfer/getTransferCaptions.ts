@@ -1,4 +1,4 @@
-import { getLetterTop } from "./getLetterReach";
+import { getLetterTop } from "./letterReachHelpers";
 import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
 import { getFirstFittingTextBox } from "./transferTextBoxHelpers";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";

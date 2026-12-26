@@ -1,14 +1,14 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { getCarriedRoute, getEmptyRoute } from "./benchRouteHelpers";
-import { BENCH } from "./getMaterialBoardFromInput";
-import { getPointOnRoute } from "./getPointOnRoute";
+import { BENCH } from "./materialBoardHelpers";
 import { MATERIAL_CUES } from "./materialCues.constants";
+import { getPointOnRoute } from "./pointOnRouteHelpers";
+import type { MaterialMove } from "./getMaterialMovesFromInput";
 import type {
   MaterialBoard,
   MaterialPlace,
   Point,
-} from "./getMaterialBoardFromInput";
-import type { MaterialMove } from "./getMaterialMovesFromInput";
+} from "./materialBoardHelpers";
 
 /** Every part and the operator's hand on one frame. */
 export type MaterialScene = {

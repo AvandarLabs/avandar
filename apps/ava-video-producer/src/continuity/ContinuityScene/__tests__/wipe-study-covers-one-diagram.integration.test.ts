@@ -9,7 +9,7 @@ import test from "node:test";
 import { propEq } from "@avandar/utils";
 import study from "../../../../storyboards/explainers/study-occlusion-wipe.json";
 import { getDrawnStockPaintFromMarkup } from "../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
-import { getWipeBandBounds } from "../../../motion-components/getSceneTransitionStyle";
+import { getWipeBandBounds } from "../../../motion-components/sceneTransitionStyleHelpers";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
 import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";

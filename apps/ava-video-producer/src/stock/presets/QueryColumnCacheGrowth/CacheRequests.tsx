@@ -1,7 +1,7 @@
 import { MeasuredSvgText } from "../../graphics-common/MeasuredSvgText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheRequestCards } from "./CacheRequestCards";
-import type { CacheScene } from "./getCacheSceneFromFrame";
+import type { CacheScene } from "./cacheSceneHelpers";
 import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 

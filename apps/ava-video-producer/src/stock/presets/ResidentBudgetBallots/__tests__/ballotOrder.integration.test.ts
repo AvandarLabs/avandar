@@ -4,13 +4,13 @@ import test from "node:test";
 import { isDefined } from "@avandar/utils";
 import { FOLDED_PAPER, MOUTH_TOP } from "../ballotScene/ballotScene.constants";
 import {
+  getBallotScheduleFromMotion,
+  type BallotWave,
+} from "../ballotScene/ballotScheduleHelpers";
+import {
   getBallotSceneFromFrame,
   type BallotScene,
 } from "../ballotScene/getBallotSceneFromFrame";
-import {
-  getBallotScheduleFromMotion,
-  type BallotWave,
-} from "../ballotScene/getBallotScheduleFromMotion";
 import {
   getMotionFromThemeName,
   INPUTS,

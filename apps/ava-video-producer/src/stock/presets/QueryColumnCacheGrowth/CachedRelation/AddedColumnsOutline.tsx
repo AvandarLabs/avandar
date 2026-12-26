@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
-import { COLUMN_WIDTH } from "../getCacheSceneFromFrame";
+import { COLUMN_WIDTH } from "../cacheSceneHelpers";
 import { useCachedRelationPresentation } from "./useCachedRelationPresentation";
-import type { CacheScene } from "../getCacheSceneFromFrame";
+import type { CacheScene } from "../cacheSceneHelpers";
 import type { ReactNode } from "react";
 
 type Props = { scene: CacheScene; accent: string };

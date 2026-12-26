@@ -1,6 +1,6 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import type { AliquotSchedule } from "./getAliquotSchedule";
+import type { AliquotSchedule } from "./aliquotScheduleHelpers";
 
 /** The child that is filling or being read, and how strongly it is marked. */
 export type AliquotFocus = {

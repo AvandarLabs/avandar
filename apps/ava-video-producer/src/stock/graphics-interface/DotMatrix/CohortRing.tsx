@@ -3,7 +3,7 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DOT_RADIUS, LEGEND_CUE } from "./DotMatrix.constants";
-import type { CohortDot } from "./getCohortGeometryFromInput";
+import type { CohortDot } from "./cohortGeometryHelpers";
 import type { ReactNode } from "react";
 
 type Props = { dot: CohortDot; frame: number; accent: string };

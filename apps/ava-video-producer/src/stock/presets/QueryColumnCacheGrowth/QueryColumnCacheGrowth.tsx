@@ -3,7 +3,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { CachedRelation } from "./CachedRelation/CachedRelation";
 import { CacheRequestRoutes } from "./CacheRequestRoutes/CacheRequestRoutes";
 import { CacheRequests } from "./CacheRequests";
-import { getCacheSceneFromFrame } from "./getCacheSceneFromFrame";
+import { getCacheSceneFromFrame } from "./cacheSceneHelpers";
 import { MissingCacheColumns } from "./MissingCacheColumns";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./QueryColumnCacheGrowth.schema";

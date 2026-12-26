@@ -1,12 +1,15 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getWorkPartitionFromInput } from "./getWorkPartitionFromInput";
-import { getSeparationFromSchedule, getWorkSchedule } from "./getWorkSchedule";
 import { OriginalWorkSlab } from "./OriginalWorkSlab";
 import { WorkCutLines } from "./WorkCutLines";
 import { WorkNames } from "./WorkNames";
 import { WorkParentTitle } from "./WorkParentTitle";
 import { WorkPiece } from "./WorkPiece";
+import {
+  getSeparationFromSchedule,
+  getWorkSchedule,
+} from "./workScheduleHelpers";
 import { WorkSlabBracket } from "./WorkSlabBracket";
 import { WorkTotal } from "./WorkTotal";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";

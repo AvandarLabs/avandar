@@ -2,10 +2,8 @@ import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SNAPSHOT_CUES } from "../snapshotCues.constants";
-import {
-  usePublishedSnapshotBox,
-  useSnapshotStroke,
-} from "../usePublishedSnapshotBox";
+import { usePublishedSnapshotBox } from "../usePublishedSnapshotBox";
+import { useSnapshotStroke } from "../useSnapshotStroke";
 import { SnapshotEmptySlots } from "./SnapshotEmptySlots";
 import type { Input } from "../PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";

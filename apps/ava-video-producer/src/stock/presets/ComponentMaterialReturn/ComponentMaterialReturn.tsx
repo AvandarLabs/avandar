@@ -1,11 +1,11 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getMaterialBalanceFromInput } from "./getMaterialBalanceFromInput";
+import { getMaterialMovesFromInput } from "./getMaterialMovesFromInput";
+import { getMaterialSceneFromFrame } from "./getMaterialSceneFromFrame";
+import { getMaterialBalanceFromInput } from "./materialBalanceHelpers";
 import {
   getMaterialBoardFromInput,
   getMaterialPlaces,
-} from "./getMaterialBoardFromInput";
-import { getMaterialMovesFromInput } from "./getMaterialMovesFromInput";
-import { getMaterialSceneFromFrame } from "./getMaterialSceneFromFrame";
+} from "./materialBoardHelpers";
 import { MaterialBoundary } from "./MaterialBoundary/MaterialBoundary";
 import { MaterialCaptions } from "./MaterialCaptions";
 import { MaterialLegend } from "./MaterialLegend";

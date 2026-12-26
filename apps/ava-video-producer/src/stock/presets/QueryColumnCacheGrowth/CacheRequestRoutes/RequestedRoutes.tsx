@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { ColumnRoute } from "./ColumnRoute";
-import type { CacheScene } from "../getCacheSceneFromFrame";
+import type { CacheScene } from "../cacheSceneHelpers";
 import type { Input } from "../QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 

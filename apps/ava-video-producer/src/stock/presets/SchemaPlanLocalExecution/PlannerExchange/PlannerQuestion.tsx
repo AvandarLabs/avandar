@@ -1,4 +1,4 @@
-import { useCopyFill } from "../../../primitives/RoomyLabel/useCardInk";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCopyFill";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";

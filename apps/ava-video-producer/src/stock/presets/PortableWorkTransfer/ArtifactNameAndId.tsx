@@ -1,4 +1,4 @@
-import { getLetterTop } from "./getLetterReach";
+import { getLetterTop } from "./letterReachHelpers";
 import { TransferText } from "./TransferText";
 import { useTransferTextRole } from "./useTransferTextRole";
 import type { TextFitHint } from "../../textFit/textFit.types";

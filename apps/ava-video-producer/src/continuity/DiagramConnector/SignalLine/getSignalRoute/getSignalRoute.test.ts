@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getLineFromPath } from "../getLineFromPath/getLineFromPath";
+import { getLineFromPath } from "../lineLengthHelpers/lineLengthHelpers";
 import { getSignalRoute } from "./getSignalRoute";
-import type { LinePoint } from "../getLineFromPath/getLineFromPath";
+import type { LinePoint } from "../lineLengthHelpers/lineLengthHelpers";
 
 const CARD = { x: 477, y: 542, width: 688, height: 234 };
 const CONTROL = { x: 502, y: 285, width: 822, height: 56 };

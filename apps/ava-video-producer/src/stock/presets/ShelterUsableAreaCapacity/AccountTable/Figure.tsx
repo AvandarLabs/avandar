@@ -1,5 +1,5 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
-import { CAP_HEIGHT } from "../WordStack/getWordStack";
+import { CAP_HEIGHT } from "../WordStack/wordStackHelpers";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";

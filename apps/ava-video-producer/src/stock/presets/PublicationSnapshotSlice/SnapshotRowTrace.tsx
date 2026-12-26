@@ -4,7 +4,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { getRouteStretches } from "./getRouteStretches";
 import { getSnapshotRowSpan } from "./getSnapshotRowSpan";
 import { getSnapshotRoute } from "./snapshotLayoutHelpers";
-import { useSnapshotStroke } from "./usePublishedSnapshotBox";
+import { useSnapshotStroke } from "./useSnapshotStroke";
 import type { Input } from "./PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";
 

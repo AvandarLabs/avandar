@@ -2,7 +2,7 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DeviceFoot } from "./DeviceFoot";
 import { ReturnedLid } from "./ReturnedLid";
-import type { MaterialBoard } from "../getMaterialBoardFromInput";
+import type { MaterialBoard } from "../materialBoardHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

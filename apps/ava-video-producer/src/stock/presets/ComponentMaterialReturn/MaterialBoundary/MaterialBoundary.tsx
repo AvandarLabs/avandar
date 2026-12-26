@@ -5,9 +5,9 @@ import { OutputShell } from "./OutputShell";
 import { RepairCradle } from "./RepairCradle";
 import { ReturnedShell } from "./ReturnedShell";
 import type { Input } from "../ComponentMaterialReturn.schema";
-import type { MaterialBoard } from "../getMaterialBoardFromInput";
 import type { MaterialMove } from "../getMaterialMovesFromInput";
 import type { MaterialScene } from "../getMaterialSceneFromFrame";
+import type { MaterialBoard } from "../materialBoardHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

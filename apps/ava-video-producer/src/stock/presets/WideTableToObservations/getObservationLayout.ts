@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
+import { getColumns, hasRoomForColumns } from "./columnHelpers";
 import { getColumnNeeds } from "./getColumnNeeds";
-import { getColumns, hasRoomForColumns } from "./getColumns";
 import {
   CAPTION_GAP,
   CARD_PAD,
@@ -11,7 +11,7 @@ import {
   UNIT_GAP,
 } from "./observationLayout/observationLayout.constants";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-import type { Column } from "./getColumns";
+import type { Column } from "./columnHelpers";
 import type { LabelMeasure } from "./makeLabelMeasure";
 import type { MeasuredCell } from "./measuredCellHelpers";
 import type {

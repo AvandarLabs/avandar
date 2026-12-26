@@ -1,7 +1,10 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CellBracket } from "./CellBracket";
-import { getMissedVisitBeforeReturn, type VisitState } from "./getVisitStates";
+import {
+  getMissedVisitBeforeReturn,
+  type VisitState,
+} from "./visitStateHelpers";
 import type { ColumnCues } from "./getCohortSchedule";
 import type { ReactNode } from "react";
 

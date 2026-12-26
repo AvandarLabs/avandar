@@ -2,7 +2,7 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { useConvoyStrokes } from "../useConvoyStrokes";
 import type { Input } from "../ConvoyRouteDetour.schema";
-import type { ClosurePlace } from "./getClosurePlace";
+import type { ClosurePlace } from "./closurePlaceHelpers";
 import type { ReactNode } from "react";
 
 type Props = ClosurePlace & { kind: Input["obstruction"]["kind"] };

@@ -1,10 +1,8 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSnapshotCellFromFrame } from "../getSnapshotCellFromFrame";
-import {
-  usePublishedSnapshotBox,
-  useSnapshotStroke,
-} from "../usePublishedSnapshotBox";
+import { usePublishedSnapshotBox } from "../usePublishedSnapshotBox";
+import { useSnapshotStroke } from "../useSnapshotStroke";
 import { SnapshotCellText } from "./SnapshotCellText";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { Input } from "../PublicationSnapshotSlice.schema";

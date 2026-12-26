@@ -1,5 +1,5 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
-import { getEquationY } from "./getLegendPlace";
+import { getEquationY } from "./legendPlaceHelpers";
 import { MATERIAL_CUES } from "./materialCues.constants";
 import { getEquationText } from "./materialTextHelpers";
 import { MATERIAL_WORDS } from "./materialWords.constants";

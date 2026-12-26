@@ -3,7 +3,7 @@ import {
   getStackHeight,
   getTextHeight,
   SAFE_LINE_HEIGHT,
-} from "./measureText";
+} from "./textMeasureHelpers";
 import {
   AXIS_END_GAP,
   HEADER,

@@ -1,6 +1,6 @@
 import { FIT_TEXT_SIZES } from "../../primitives/FitText/wrapTextToLines";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
-import { useCopyFill } from "../../primitives/RoomyLabel/useCardInk";
+import { useCopyFill } from "../../primitives/RoomyLabel/useCopyFill";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";

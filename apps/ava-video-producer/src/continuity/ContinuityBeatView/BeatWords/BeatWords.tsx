@@ -1,7 +1,7 @@
 import { useVideoMotion } from "../../../videoTheme/useVideoMotion";
-import { getInkStrength } from "../getBeatInk";
+import { getInkStrength } from "../beatInkHelpers";
 import css from "./BeatWords.module.css";
-import type { BeatInk } from "../getBeatInk";
+import type { BeatInk } from "../beatInkHelpers";
 import type { CSSProperties, ReactNode } from "react";
 
 type Props = {

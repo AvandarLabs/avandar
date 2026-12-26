@@ -1,16 +1,9 @@
 import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
 import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
-import {
-  getRoomyLabelLayout,
-  getRoomySizes,
-} from "../../primitives/RoomyLabel/roomyLabelHelpers";
+import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useNumberSizes } from "./useNumberSizes";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-
-/** The sizes of the theme for a number that is to be read first. */
-export function useNumberSizes(): FitTextSize[] {
-  return getRoomySizes(GraphicThemeHooks.useGraphicFontSize("6xl"));
-}
 
 /** The largest of those sizes at which all of some texts keep to one line. */
 export function useNumberSize({

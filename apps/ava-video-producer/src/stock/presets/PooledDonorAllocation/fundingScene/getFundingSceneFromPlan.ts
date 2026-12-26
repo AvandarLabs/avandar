@@ -2,7 +2,7 @@ import { propEq } from "@avandar/utils";
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { POUR_FRAMES, type PourFlight } from "../creditPour/getPourPlan";
 import { getPlaceOnTray } from "../creditPour/pourRouteHelpers";
-import { getBracketCorner } from "../fundingPlan/getBatchRoutes";
+import { getBracketCorner } from "../fundingPlan/batchRouteHelpers";
 import { getPointOnRoute, type Point } from "../fundingRouteHelpers";
 import { getAnsweringProgress } from "../getAnsweringProgress";
 import {

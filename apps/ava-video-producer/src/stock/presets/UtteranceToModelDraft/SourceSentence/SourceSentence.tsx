@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
 import { getDraftItems } from "../getDraftItems";
+import { getSentenceStrip } from "../getSentenceStrip";
 import { SetupFadeIn } from "../SetupFadeIn";
-import { getSentenceStrip } from "../useSentenceParts";
 import { PhraseUnderline } from "./PhraseUnderline";
 import { SourceFragmentText } from "./SourceFragmentText";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";

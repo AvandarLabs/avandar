@@ -1,8 +1,8 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
-import { getShadeAmountsFromInput } from "../getShadeAmountsFromInput";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
 import { getTextFromShadeAmount } from "../getTextFromShadeAmount";
+import { getShadeAmountsFromInput } from "../shadeAmountHelpers";
 import { SHADE_CUES } from "../shadeCues.constants";
 import { ShadeAmountRow } from "./ShadeAmountRow";
 import type { getShadeLayoutFromInput } from "../getShadeLayoutFromInput";

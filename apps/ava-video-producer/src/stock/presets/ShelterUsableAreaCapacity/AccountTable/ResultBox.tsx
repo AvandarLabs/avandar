@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { TABLE } from "../shelterPlaces.constants";
-import type { StackRoom } from "../WordStack/getWordStack";
+import type { StackRoom } from "../WordStack/wordStackHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

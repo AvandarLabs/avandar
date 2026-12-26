@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TRAY } from "./backfillPlaces.constants";
-import { isInTray } from "./backfillScene/getReportPlaceFromFrame";
+import { isInTray } from "./backfillScene/reportPlaceHelpers";
 import { getRaisedLabelFromRoom } from "./getRaisedLabelFromRoom";
 import { RaisedLabel } from "./RaisedLabel";
 import type { LateReport } from "./backfillScene/getLateReportsFromReports";

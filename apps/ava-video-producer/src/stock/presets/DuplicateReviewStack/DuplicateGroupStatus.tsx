@@ -1,5 +1,5 @@
 import { DuplicateDecisionLabel } from "./DuplicateDecisionLabel/DuplicateDecisionLabel";
-import type { DuplicateGroupPlace } from "./getDuplicateCardsFromProgress";
+import type { DuplicateGroupPlace } from "./duplicateCardHelpers";
 import type { DuplicateReview } from "./useDuplicateReview";
 import type { ReactNode } from "react";
 

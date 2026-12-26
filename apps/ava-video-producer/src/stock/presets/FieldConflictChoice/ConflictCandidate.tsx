@@ -1,12 +1,12 @@
 import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConflictCandidateCopy } from "./ConflictCandidateCopy";
-import { ConflictCandidateSurface } from "./ConflictCandidateSurface";
 import {
   CARD,
   getConflictCandidateStateFromField,
   type ConflictLane,
-} from "./getConflictCandidateStateFromField";
+} from "./conflictCandidateStateHelpers";
+import { ConflictCandidateSurface } from "./ConflictCandidateSurface";
 import type { Input } from "./FieldConflictChoice.schema";
 import type { ReactNode } from "react";
 

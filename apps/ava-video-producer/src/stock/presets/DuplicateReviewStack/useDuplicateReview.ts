@@ -4,7 +4,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import {
   getDuplicateCardsFromProgress,
   type DuplicateCard,
-} from "./getDuplicateCardsFromProgress";
+} from "./duplicateCardHelpers";
 import {
   getDuplicateScheduleFromMotion,
   type DuplicateSpan,

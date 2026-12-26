@@ -1,12 +1,17 @@
 import { GRID_CUES } from "../../gridCues.constants";
 import { PLOT } from "../../gridPlaces.constants";
-import { CLEAR, getClearance, getTokenTrack, isTooClose } from "./getClearance";
+import {
+  CLEAR,
+  getClearance,
+  getTokenTrack,
+  isTooClose,
+} from "./clearanceHelpers";
 import { getTokenPlace } from "./getTokenPlace";
-import { makePlannedToken } from "./makePlannedToken";
-import type { TokenTrack } from "./getClearance";
+import { makePlannedToken } from "./plannedTokenHelpers";
+import type { TokenTrack } from "./clearanceHelpers";
 import type { TokenWay } from "./getTokenWays";
 import type { Approach } from "./makeApproach";
-import type { Detour, PlannedToken } from "./makePlannedToken";
+import type { Detour, PlannedToken } from "./plannedTokenHelpers";
 
 /** One token on the way that was found for it. */
 export type TokenChange = {

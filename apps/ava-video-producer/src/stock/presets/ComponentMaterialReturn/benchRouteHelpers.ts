@@ -1,5 +1,5 @@
-import { BENCH } from "./getMaterialBoardFromInput";
-import type { Point } from "./getMaterialBoardFromInput";
+import { BENCH } from "./materialBoardHelpers";
+import type { Point } from "./materialBoardHelpers";
 
 /** The stretch over which an empty hand bends into the lane or out of it. */
 const BEND = 60;

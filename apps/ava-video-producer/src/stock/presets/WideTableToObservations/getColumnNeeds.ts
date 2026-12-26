@@ -6,7 +6,7 @@ import {
 } from "./observationLayout/observationLayout.constants";
 import { headingMessages } from "./WideTableToObservations.controls";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-import type { ColumnNeed } from "./getColumns";
+import type { ColumnNeed } from "./columnHelpers";
 import type { LabelMeasure } from "./makeLabelMeasure";
 import type { MeasuredCell } from "./measuredCellHelpers";
 import type { ObservationType } from "./observationLayout/observationLayout.types";

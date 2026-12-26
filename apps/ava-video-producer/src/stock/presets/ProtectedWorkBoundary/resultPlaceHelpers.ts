@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
+import { getCardInBlock } from "./blockBoxHelpers";
 import { CARD, GROUP, PLAN, RESULT, WAITING } from "./boundaryLayout.constants";
-import { getCardInBlock } from "./getBlockBox";
 import { getRaisedLabel } from "./getRaisedLabel";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";

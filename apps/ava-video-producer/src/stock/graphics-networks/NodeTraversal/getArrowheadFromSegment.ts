@@ -4,7 +4,7 @@ import {
   ARROWHEAD_LENGTH,
   ARROWHEAD_LENGTH_PER_STROKE,
 } from "./NodeTraversal.constants";
-import type { TrimmedSegment } from "./getTrimmedSegmentFromPoints";
+import type { TrimmedSegment } from "./trimmedSegmentHelpers";
 
 /** The direction mark at the end of one trimmed edge. */
 export type TraversalArrowhead = {

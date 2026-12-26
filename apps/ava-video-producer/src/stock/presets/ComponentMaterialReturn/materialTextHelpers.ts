@@ -1,7 +1,7 @@
 import {
   getMaterialBalanceFromInput,
   getWrittenMass,
-} from "./getMaterialBalanceFromInput";
+} from "./materialBalanceHelpers";
 import type { Input } from "./ComponentMaterialReturn.schema";
 
 /** A mass with its unit, as every label writes it. */

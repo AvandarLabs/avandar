@@ -1,6 +1,6 @@
 import { Motion } from "../../../motion";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
-import { getEdgeOffsetFromEdges } from "./getTrimmedSegmentFromPoints";
+import { getEdgeOffsetFromEdges } from "./trimmedSegmentHelpers";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
 import type { TraversalHop } from "./getTraversalScheduleFromRoute";
 

@@ -1,7 +1,5 @@
-import {
-  useCardInk,
-  useCopyFill,
-} from "../../../primitives/RoomyLabel/useCardInk";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCopyFill";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CountRing } from "../CountRing";

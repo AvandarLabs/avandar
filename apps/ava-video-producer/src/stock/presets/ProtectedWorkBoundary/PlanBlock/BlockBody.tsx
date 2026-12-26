@@ -2,7 +2,7 @@ import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getBlockBox } from "../getBlockBox";
+import { getBlockBox } from "../blockBoxHelpers";
 import { BlockPattern } from "./BlockPattern";
 import type { ReactNode } from "react";
 

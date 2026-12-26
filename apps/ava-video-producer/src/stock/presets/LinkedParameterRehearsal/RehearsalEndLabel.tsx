@@ -1,11 +1,7 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import {
-  END_LABEL,
-  END_ROOM,
-  getRiseFromLabel,
-} from "./getRulePlaceFromOutput";
 import { RULER } from "./rehearsalLayout.constants";
+import { END_LABEL, END_ROOM, getRiseFromLabel } from "./rulePlaceHelpers";
 import type { LanePath } from "./RehearsalReadout";
 import type { ReactNode } from "react";
 

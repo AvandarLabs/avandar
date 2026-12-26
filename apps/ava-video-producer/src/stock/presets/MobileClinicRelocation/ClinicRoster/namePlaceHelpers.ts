@@ -1,6 +1,6 @@
 import { ROSTER_COLUMNS } from "./rosterPlaces.constants";
 import type { RosterColumn } from "../getClinicLayoutFromInput";
-import type { RosterNamePlace } from "./getRosterNameRoom";
+import type { RosterNamePlace } from "./rosterNameRoomHelpers";
 
 type Options = {
   /** The name's position in the input. */

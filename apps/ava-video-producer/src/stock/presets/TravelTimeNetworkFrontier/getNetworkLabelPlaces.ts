@@ -3,14 +3,14 @@ import {
   getNetworkStateFromInput,
   type NetworkState,
 } from "./getNetworkStateFromInput";
+import { getTickFromTip } from "./getTickFromTip";
+import { LABEL_AREA, NUMBER_BOX, STOP } from "./networkPlaces.constants";
 import {
   getRoadLabelBox,
   getRoadLabelPlaces,
   type NetworkGround,
   type RoadLabelPlace,
-} from "./getRoadLabelPlaces";
-import { getTickFromTip } from "./getTickFromTip";
-import { LABEL_AREA, NUMBER_BOX, STOP } from "./networkPlaces.constants";
+} from "./roadLabelPlaceHelpers";
 import type { Input } from "./TravelTimeNetworkFrontier.schema";
 
 /** Where everything that is written on the network stands. */

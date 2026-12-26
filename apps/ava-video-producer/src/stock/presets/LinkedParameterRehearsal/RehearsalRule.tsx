@@ -1,8 +1,8 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RULE } from "./getRulePlaceFromOutput";
 import { HEADINGS } from "./rehearsalLayout.constants";
+import { RULE } from "./rulePlaceHelpers";
 import type { RowRule } from "./RehearsalHeading";
 import type { ReactNode } from "react";
 

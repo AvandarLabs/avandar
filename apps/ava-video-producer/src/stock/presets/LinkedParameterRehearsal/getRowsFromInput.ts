@@ -1,12 +1,12 @@
 import { getOutputValuesFromSource } from "./getOutputValuesFromSource";
-import { getRulePlaceFromOutput } from "./getRulePlaceFromOutput";
 import { getRulerXFromValue } from "./getRulerXFromValue";
 import { getRuleText } from "./getRuleText";
 import { ROWS } from "./rehearsalLayout.constants";
+import { getRulePlaceFromOutput } from "./rulePlaceHelpers";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type { SourceValue } from "./getRehearsalStateFromInputAndFrame";
 import type { Input } from "./LinkedParameterRehearsal.schema";
 import type { RehearsalRow } from "./RehearsalRow";
+import type { SourceValue } from "./rehearsalStateHelpers";
 import type { ComponentProps } from "react";
 
 /** What a row draws, apart from what every row shares. */

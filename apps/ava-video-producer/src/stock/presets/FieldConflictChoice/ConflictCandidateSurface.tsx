@@ -4,7 +4,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import {
   CARD,
   type ConflictCandidateState,
-} from "./getConflictCandidateStateFromField";
+} from "./conflictCandidateStateHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

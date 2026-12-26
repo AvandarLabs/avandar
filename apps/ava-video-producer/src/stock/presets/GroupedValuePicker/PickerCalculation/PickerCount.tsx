@@ -1,5 +1,5 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPickerBoardFromInput } from "../getPickerBoardFromInput";
+import { getPickerBoardFromInput } from "../pickerBoardHelpers";
 import { PickerModeGroups } from "../PickerModeGroups";
 import { PickerWinnerLine } from "../PickerWinnerLine";
 import { PickerCopies } from "./PickerCopies";

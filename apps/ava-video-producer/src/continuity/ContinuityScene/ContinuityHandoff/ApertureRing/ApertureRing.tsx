@@ -1,4 +1,4 @@
-import { getApertureOpenRadius } from "../../../../motion-components/getSceneTransitionStyle";
+import { getApertureOpenRadius } from "../../../../motion-components/sceneTransitionStyleHelpers";
 import { getForwardProgress } from "../../../../stock/primitives/getForwardProgress/getForwardProgress";
 import { SketchedShape } from "../../../../stock/primitives/SketchedShape";
 import { useVideoMotion } from "../../../../videoTheme/useVideoMotion";
@@ -6,7 +6,7 @@ import { useVideoShapeScales } from "../../../../videoTheme/useVideoShapeScales"
 import { useVideoTokens } from "../../../../videoTheme/videoThemeHelpers";
 import { CONTINUITY_STAGE } from "../../../continuityStage";
 import css from "./ApertureRing.module.css";
-import type { SceneTransitionProps } from "../../../../motion-components/getSceneTransitionStyle";
+import type { SceneTransitionProps } from "../../../../motion-components/sceneTransitionStyleHelpers";
 import type { ResolvedSketchProfile } from "../../../../videoTheme/videoTheme.types";
 import type { CSSProperties, ReactNode } from "react";
 

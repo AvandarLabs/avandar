@@ -3,10 +3,7 @@ import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCue
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMassText } from "./materialTextHelpers";
 import { SceneLabel } from "./SceneLabel";
-import type {
-  MaterialBoard,
-  MaterialZoneName,
-} from "./getMaterialBoardFromInput";
+import type { MaterialBoard, MaterialZoneName } from "./materialBoardHelpers";
 import type { MaterialType } from "./useMaterialType";
 import type { ReactNode } from "react";
 

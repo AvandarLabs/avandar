@@ -1,6 +1,7 @@
 import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
+import { getItemRooms } from "./getItemRooms";
 import { VOLUME_CUES } from "./getPieceSpan";
-import { getItemRooms, type CountedItemTypes } from "./useCountedItemTypes";
+import { type CountedItemTypes } from "./useCountedItemTypes";
 import { TABS, WORDS } from "./volumePlaceHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";

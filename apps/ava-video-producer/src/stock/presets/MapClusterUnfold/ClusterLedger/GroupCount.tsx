@@ -1,8 +1,6 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
-import {
-  useCopyFill,
-  useCardInk,
-} from "../../../primitives/RoomyLabel/useCardInk";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCopyFill";
 import { CountRing } from "../CountRing";
 import {
   GROUP_LIST,

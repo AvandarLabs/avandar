@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { getBlockBox } from "../blockBoxHelpers";
 import { BLOCK, MOST_LINES } from "../boundaryLayout.constants";
-import { getBlockBox } from "../getBlockBox";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { Input } from "../ProtectedWorkBoundary.schema";
 import type { ReactNode } from "react";

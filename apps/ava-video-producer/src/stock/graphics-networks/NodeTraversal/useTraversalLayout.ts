@@ -9,13 +9,14 @@ import { useRouteSummaryBox } from "../../presets/NodeTraversal/TraversalRouteSu
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getArrowheadFromSegment } from "./getArrowheadFromSegment";
+import { getEdgeKey } from "./getEdgeKey";
 import { getLabelPlacementsFromNodes } from "./getLabelPlacementsFromNodes";
+import { LABEL_CLEARANCE, MIN_RUN_PER_STROKE } from "./NodeTraversal.constants";
+import { getClearSpansFromLine } from "./traversalBoxHelpers";
 import {
   getEdgeOffsetFromEdges,
   getTrimmedSegmentFromPoints,
-} from "./getTrimmedSegmentFromPoints";
-import { LABEL_CLEARANCE, MIN_RUN_PER_STROKE } from "./NodeTraversal.constants";
-import { getClearSpansFromLine } from "./traversalBoxHelpers";
+} from "./trimmedSegmentHelpers";
 import { useDetailSize } from "./useDetailSize";
 import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
@@ -24,12 +25,12 @@ import type {
   MeasuredNodeText,
   NodeLabelPlacement,
 } from "./getLabelPlacementsFromNodes";
-import type { TrimmedSegment } from "./getTrimmedSegmentFromPoints";
 import type {
   LineSpan,
   TraversalBox,
   TraversalLine,
 } from "./traversalBoxHelpers";
+import type { TrimmedSegment } from "./trimmedSegmentHelpers";
 
 /** The settled geometry of one directed edge and of a trail along it. */
 export type TraversalEdgeLayout = {
@@ -47,14 +48,6 @@ export type TraversalLayout = {
   /** The place of each node's text, by node index. */
   labels: readonly NodeLabelPlacement[];
 };
-
-/** Names a directed pair, so an edge and its hops share one geometry. */
-export function getEdgeKey({
-  fromIndex,
-  toIndex,
-}: Readonly<{ fromIndex: number; toIndex: number }>): string {
-  return `${fromIndex}-${toIndex}`;
-}
 
 /** The painted stroke of a neutral edge and of the trail over it. */
 type LineStrokes = { edge: number; route: number };

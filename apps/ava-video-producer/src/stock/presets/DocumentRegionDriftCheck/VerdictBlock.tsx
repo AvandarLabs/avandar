@@ -1,8 +1,8 @@
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
-import { useCopyFill } from "../../primitives/RoomyLabel/useCardInk";
 import { useCardLineInk } from "../../primitives/RoomyLabel/useCardLineInk";
+import { useCopyFill } from "../../primitives/RoomyLabel/useCopyFill";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";

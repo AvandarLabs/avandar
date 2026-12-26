@@ -2,7 +2,7 @@ import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SNAPSHOT_CUES } from "../snapshotCues.constants";
-import { useSnapshotStroke } from "../usePublishedSnapshotBox";
+import { useSnapshotStroke } from "../useSnapshotStroke";
 import {
   getSnapshotOutlineBox,
   type OutlineProps,

@@ -1,7 +1,7 @@
 import { CELL, getColumnX } from "./cohortLayoutHelpers";
 import { VisitMark } from "./VisitMark";
 import type { RowCues } from "./getCohortSchedule";
-import type { VisitState } from "./getVisitStates";
+import type { VisitState } from "./visitStateHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

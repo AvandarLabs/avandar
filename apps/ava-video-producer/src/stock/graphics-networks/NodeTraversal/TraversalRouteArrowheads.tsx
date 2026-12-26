@@ -1,6 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getEdgeKey } from "./useTraversalLayout";
+import { getEdgeKey } from "./getEdgeKey";
 import type { TraversalHop } from "./getTraversalScheduleFromRoute";
 import type { TraversalLayout } from "./useTraversalLayout";
 import type { ReactNode } from "react";

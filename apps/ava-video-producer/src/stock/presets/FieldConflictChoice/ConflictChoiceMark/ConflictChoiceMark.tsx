@@ -4,7 +4,7 @@ import {
   CARD,
   getChosenPlaceFromLane,
   type ConflictLane,
-} from "../getConflictCandidateStateFromField";
+} from "../conflictCandidateStateHelpers";
 import { MAX_MARK_STROKE } from "./ConflictChoiceMark.constants";
 import { ReviewBracket } from "./ReviewBracket";
 import type { ReactNode } from "react";

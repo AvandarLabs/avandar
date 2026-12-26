@@ -1,6 +1,6 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { DuplicateCard } from "./getDuplicateCardsFromProgress";
+import type { DuplicateCard } from "./duplicateCardHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

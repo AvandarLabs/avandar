@@ -1,28 +1,13 @@
-import { toRgba } from "@mantine/core";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getColorOver } from "../getColorOver/getColorOver";
+import { useCopyFill } from "./useCopyFill";
 
 /** The cards of a graphic, by the theme color they are filled with. */
 export type LabelCard = "surface" | "elevated" | "copy";
 
 /** The contrast from which WCAG 2 calls text readable. */
 const READABLE = 4.5;
-
-/**
- * The fill of a copy that moves over other cards and their edges. None of them
- * may show through it, whatever the theme makes of its cards.
- */
-export function useCopyFill(): string {
-  const { elevated, surface, ground } =
-    GraphicThemeHooks.useGraphicTokens().color;
-  return toRgba(elevated).a === 1
-    ? elevated
-    : getColorOver({
-        color: elevated,
-        behind: getColorOver({ color: surface, behind: ground }),
-      });
-}
 
 /**
  * The color of words on a card: the theme's own for exact data, or where that

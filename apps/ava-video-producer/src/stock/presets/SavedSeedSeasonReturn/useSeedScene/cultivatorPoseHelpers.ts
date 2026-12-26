@@ -3,7 +3,7 @@ import { Motion } from "../../../../motion";
 import { SEED_CUES } from "../seedCues.constants";
 import { SEED_PLACES } from "../seedPlaces.constants";
 import { getCarryPoint, type Point } from "./getCarryPoint";
-import { getTransferPoint } from "./getSeedShares";
+import { getTransferPoint } from "./seedShareHelpers";
 import type { SeedTransfer } from "../getSeedTransfersFromBalances";
 import type { GetProgress } from "./useSeedScene";
 

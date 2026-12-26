@@ -1,7 +1,7 @@
 /** No theme can commit the cache early, late or in pieces. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getCacheSceneFromFrame } from "../getCacheSceneFromFrame";
+import { getCacheSceneFromFrame } from "../cacheSceneHelpers";
 import {
   getCacheScheduleFromMotion,
   type CacheSchedule,

@@ -6,10 +6,10 @@ import {
   useVideoProps,
   useVideoTokens,
 } from "../../../videoTheme/videoThemeHelpers";
-import { getLineFromPath } from "./getLineFromPath/getLineFromPath";
 import { getSignalRoute } from "./getSignalRoute/getSignalRoute";
+import { getLineFromPath } from "./lineLengthHelpers/lineLengthHelpers";
 import type { ContinuityAnchor } from "../../continuitySchema/continuitySchema";
-import type { LinePoint } from "./getLineFromPath/getLineFromPath";
+import type { LinePoint } from "./lineLengthHelpers/lineLengthHelpers";
 
 /**
  * The whole way of a signal's line as it is painted, smooth or by hand, from

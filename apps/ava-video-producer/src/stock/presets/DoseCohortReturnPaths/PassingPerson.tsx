@@ -3,7 +3,7 @@ import { BehindMarks } from "./BehindMarks";
 import { CohortPerson } from "./CohortPerson";
 import { getPersonX } from "./getPersonX";
 import type { ColumnCues } from "./getCohortSchedule";
-import type { VisitState } from "./getVisitStates";
+import type { VisitState } from "./visitStateHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

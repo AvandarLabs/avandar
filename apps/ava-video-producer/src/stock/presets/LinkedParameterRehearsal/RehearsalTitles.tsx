@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPhaseTitleFromFrame } from "./getRehearsalStateFromInputAndFrame";
+import { getPhaseTitleFromFrame } from "./rehearsalStateHelpers";
 import type { Input } from "./LinkedParameterRehearsal.schema";
 import type { ReactNode } from "react";
 

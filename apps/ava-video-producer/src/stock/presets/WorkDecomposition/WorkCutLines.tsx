@@ -3,8 +3,8 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { GUTTER } from "./WorkSlabGeometry.constants";
 import type { getWorkPartitionFromInput } from "./getWorkPartitionFromInput";
-import type { WorkSchedule } from "./getWorkSchedule";
 import type { Input } from "./WorkDecomposition.schema";
+import type { WorkSchedule } from "./workScheduleHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

@@ -2,7 +2,7 @@ import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyP
 import { BASELINE_X, CELL, getColumnX } from "./cohortLayoutHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ColumnCues } from "./getCohortSchedule";
-import type { VisitState } from "./getVisitStates";
+import type { VisitState } from "./visitStateHelpers";
 
 type GetPersonXOptions = {
   frame: number;

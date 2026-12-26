@@ -1,14 +1,14 @@
 import { propEq } from "@avandar/utils";
 import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import { getLandingEasingFromCurve } from "../../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
-import { getBallotScheduleFromMotion } from "./getBallotScheduleFromMotion";
+import { getBallotScheduleFromMotion } from "./ballotScheduleHelpers";
 import { getResidentPose, type ResidentPose } from "./getResidentPose";
 import { getTallyPaperPose, type TallyPaperPose } from "./getTallyPaperPose";
 import { getTallyPlanFromInput } from "./getTallyPlanFromInput";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "../ResidentBudgetBallots.schema";
 import type { BallotEasings } from "./ballotEasings.types";
-import type { BallotSchedule } from "./getBallotScheduleFromMotion";
+import type { BallotSchedule } from "./ballotScheduleHelpers";
 import type { TallyLane } from "./getTallyPlanFromInput";
 
 /** A lane and the papers counted in it so far. */

@@ -3,7 +3,7 @@ import { CohortRecord } from "./CohortRecord";
 import { isRecordEmphasized } from "./isRecordEmphasized";
 import type { Input } from "./DoseCohortReturnPaths.schema";
 import type { ColumnCues } from "./getCohortSchedule";
-import type { VisitState } from "./getVisitStates";
+import type { VisitState } from "./visitStateHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

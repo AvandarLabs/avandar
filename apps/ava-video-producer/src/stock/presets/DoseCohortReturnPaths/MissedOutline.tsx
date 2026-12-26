@@ -3,7 +3,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CELL, getColumnX } from "./cohortLayoutHelpers";
 import type { ColumnCues } from "./getCohortSchedule";
-import type { VisitState } from "./getVisitStates";
+import type { VisitState } from "./visitStateHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

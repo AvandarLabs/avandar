@@ -2,7 +2,7 @@ import { MaterialRouteMark } from "./MaterialRouteMark";
 import { MATERIAL_WORDS } from "./materialWords.constants";
 import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./ComponentMaterialReturn.schema";
-import type { MaterialBoard } from "./getMaterialBoardFromInput";
+import type { MaterialBoard } from "./materialBoardHelpers";
 import type { ROUTE_CATEGORY_KEYS } from "./routeColors";
 import type { MaterialType } from "./useMaterialType";
 import type { ReactNode } from "react";

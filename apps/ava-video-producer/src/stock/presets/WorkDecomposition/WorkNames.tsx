@@ -1,12 +1,12 @@
 import { isDefined, prop } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getWorkNames } from "./getWorkNames";
-import { getNameOpacityFromSchedule } from "./getWorkSchedule";
 import { WorkGroupingLabel } from "./WorkGroupingLabel";
 import { WorkItemName } from "./WorkItemName";
+import { getNameOpacityFromSchedule } from "./workScheduleHelpers";
 import type { getWorkPartitionFromInput } from "./getWorkPartitionFromInput";
-import type { WorkSchedule } from "./getWorkSchedule";
 import type { Input } from "./WorkDecomposition.schema";
+import type { WorkSchedule } from "./workScheduleHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

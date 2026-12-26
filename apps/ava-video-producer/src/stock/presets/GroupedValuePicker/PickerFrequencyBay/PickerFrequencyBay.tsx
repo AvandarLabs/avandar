@@ -6,9 +6,9 @@ import { PICKER_BAY } from "../getPickerGroupsFromInput";
 import { PICKER_CUES } from "../pickerCues.constants";
 import { PickerModeGroupsLabels } from "../PickerModeGroupsLabels/PickerModeGroupsLabels";
 import { PickerBayMarks } from "./PickerBayMarks";
-import type { PickerBoard } from "../getPickerBoardFromInput";
 import type { PickerValueGroup } from "../getPickerGroupsFromInput";
 import type { Input } from "../GroupedValuePicker.schema";
+import type { PickerBoard } from "../pickerBoardHelpers";
 import type { PickerContact } from "../pickerTripHelpers";
 import type { ReactNode } from "react";
 

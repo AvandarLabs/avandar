@@ -5,8 +5,8 @@ import {
 } from "../../../primitives/LabelInRoom/getLeastBottomFromLayout";
 import { getRoomyLabelLayout } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { DAY_NAMES, UNKNOWN_NAME } from "../clusterPlaces.constants";
-import { getNameWidth, getNameWidthInColumn } from "./getNameWidth";
 import { getNumBreaks } from "./getNumBreaks";
+import { getNameWidth, getNameWidthInColumn } from "./nameWidthHelpers";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";

@@ -1,5 +1,5 @@
 import { getPlaceObstacle } from "./carryObstacleHelpers";
-import { getObstacleSpan } from "./getObstacleSpan";
+import { getObstacleSpan } from "./obstacleSpanHelpers";
 import { getEvenPath, getRoundedRoute } from "./smoothPathHelpers";
 import type { Obstacle, StagePoint } from "./coordinationPlan.types";
 

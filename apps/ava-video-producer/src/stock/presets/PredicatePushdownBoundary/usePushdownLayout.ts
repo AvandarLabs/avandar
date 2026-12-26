@@ -1,6 +1,7 @@
 import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
 import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getConditionText } from "./getConditionText";
 import {
   PUSHDOWN_BADGE,
   PUSHDOWN_SOURCE,
@@ -35,21 +36,18 @@ export type PushdownLayout = {
 type Label = { text: string; width: number };
 
 const MOST_LINES = 4;
+
 /** One line has room for a larger step of the theme, several do not. */
 const BAND = { single: 24, padding: 8, line: 15.6, baseline: 12 };
+
 const BADGE_PADDING = 4;
+
 const GAP = { head: 4, rows: 2, counts: 8 };
+
 /** The lowest edge of the scene, and the most one row takes. */
 const STAGE_BOTTOM = 594;
-const MOST_PITCH = 46;
 
-/** The words of the condition, with its unit. */
-export function getConditionText({
-  predicate: { operator, threshold },
-  metric: { unit },
-}: Readonly<Pick<Input, "predicate" | "metric">>): string {
-  return `${operator} ${threshold} ${unit}`;
-}
+const MOST_PITCH = 46;
 
 function _getHeight(numLines: number): number {
   return numLines === 1 ? BAND.single : BAND.padding + BAND.line * numLines;

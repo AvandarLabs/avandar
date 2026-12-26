@@ -4,7 +4,7 @@ import {
   getClosureArea,
   getClosurePlace,
   type ClosurePlace,
-} from "./getClosurePlace";
+} from "./closurePlaceHelpers";
 import { getVehicleAreas } from "./getVehicleAreas";
 import { findSpot, getAreaAt, isOffRoad, type Area } from "./mapAreaHelpers";
 import type { ConvoyPoint } from "../convoyPathHelpers";

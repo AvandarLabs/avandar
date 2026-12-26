@@ -10,7 +10,7 @@ import { RehearsalRuler } from "./RehearsalRuler";
 import { RehearsalUnit } from "./RehearsalUnit";
 import { useFixedColor } from "./useFixedColor";
 import type { RestingValues } from "./getReadoutTextsFromValue";
-import type { RehearsalState } from "./getRehearsalStateFromInputAndFrame";
+import type { RehearsalState } from "./rehearsalStateHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

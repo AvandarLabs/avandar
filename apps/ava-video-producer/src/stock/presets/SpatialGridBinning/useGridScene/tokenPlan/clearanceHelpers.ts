@@ -1,6 +1,6 @@
 import { getTokenPlace } from "./getTokenPlace";
 import type { TokenPlace } from "./getTokenPlace";
-import type { PlannedToken } from "./makePlannedToken";
+import type { PlannedToken } from "./plannedTokenHelpers";
 
 /** Where a token is on every whole frame, or nothing once it is replaced. */
 export type TokenTrack = {

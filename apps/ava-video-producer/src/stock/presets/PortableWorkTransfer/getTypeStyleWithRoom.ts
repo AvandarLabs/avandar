@@ -1,4 +1,4 @@
-import { getLetterReach } from "./getLetterReach";
+import { getLetterReach } from "./letterReachHelpers";
 import { COLUMN_LINE_HEIGHT } from "./transferTextBoxHelpers";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { TextInBox } from "./transferTextBoxHelpers";

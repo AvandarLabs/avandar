@@ -2,8 +2,8 @@ import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DuplicateDecisionLabel } from "./DuplicateDecisionLabel/DuplicateDecisionLabel";
 import { useAlternativesPlace } from "./useAlternativesPlace";
+import type { DuplicateCard } from "./duplicateCardHelpers";
 import type { Input } from "./DuplicateReviewStack.schema";
-import type { DuplicateCard } from "./getDuplicateCardsFromProgress";
 import type { ReactNode } from "react";
 
 type Props = {

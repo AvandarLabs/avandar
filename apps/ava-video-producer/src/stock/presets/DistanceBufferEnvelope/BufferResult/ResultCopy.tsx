@@ -1,7 +1,8 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { COPY_RADIUS } from "../bufferLayout.constants";
+import { getNameRoom } from "../getNameRoom";
 import { MarkKey } from "../MarkKey";
-import { getNameRoom, NAME_WIDTHS } from "../useBufferType";
+import { NAME_WIDTHS } from "../useBufferType";
 import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { BufferCopy } from "../useBufferCopies/useBufferCopies";
 import type { BufferInks } from "../useBufferInks";

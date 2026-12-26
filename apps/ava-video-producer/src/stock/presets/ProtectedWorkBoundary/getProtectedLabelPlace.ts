@@ -1,6 +1,6 @@
 import { prop, propEq } from "@avandar/utils";
+import { getBlockBox } from "./blockBoxHelpers";
 import { CARD, GROUP, PLAN } from "./boundaryLayout.constants";
-import { getBlockBox } from "./getBlockBox";
 import { getProtectedGroups } from "./getProtectedGroups";
 import { getRaisedLabel } from "./getRaisedLabel";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";

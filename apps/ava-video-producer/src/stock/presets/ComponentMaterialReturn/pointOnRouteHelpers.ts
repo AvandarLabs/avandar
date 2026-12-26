@@ -1,4 +1,4 @@
-import type { Point } from "./getMaterialBoardFromInput";
+import type { Point } from "./materialBoardHelpers";
 
 /** How long a route is, corner by corner. */
 export function getRouteLength(route: readonly Point[]): number {

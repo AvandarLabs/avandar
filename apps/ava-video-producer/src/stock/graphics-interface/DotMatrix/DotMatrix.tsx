@@ -1,11 +1,11 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CohortCount } from "./CohortCount";
 import { CohortDots } from "./CohortDots";
+import { getCohortGeometryFromInput } from "./cohortGeometryHelpers";
 import { CohortHeading } from "./CohortHeading";
 import { CohortLegend } from "./CohortLegend";
 import { CohortTotal } from "./CohortTotal";
 import { COHORT_CUE } from "./DotMatrix.constants";
-import { getCohortGeometryFromInput } from "./getCohortGeometryFromInput";
 import { useCohortFade } from "./useCohortFade";
 import type { Props } from "./DotMatrix.types";
 import type { ReactNode } from "react";

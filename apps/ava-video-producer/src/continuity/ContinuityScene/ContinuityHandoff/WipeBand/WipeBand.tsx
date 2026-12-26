@@ -1,4 +1,4 @@
-import { getWipeBandBounds } from "../../../../motion-components/getSceneTransitionStyle";
+import { getWipeBandBounds } from "../../../../motion-components/sceneTransitionStyleHelpers";
 import { useVideoTokens } from "../../../../videoTheme/videoThemeHelpers";
 import { CONTINUITY_STAGE } from "../../../continuityStage";
 import css from "./WipeBand.module.css";

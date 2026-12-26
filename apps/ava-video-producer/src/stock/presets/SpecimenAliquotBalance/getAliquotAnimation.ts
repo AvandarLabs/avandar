@@ -3,7 +3,7 @@ import {
   getAliquotSchedule,
   getTransferProgress,
   type AliquotSchedule,
-} from "./getAliquotSchedule";
+} from "./aliquotScheduleHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 

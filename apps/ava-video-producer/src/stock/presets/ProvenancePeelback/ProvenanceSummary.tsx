@@ -3,10 +3,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { CitationTab } from "./CitationTab";
 import { getLocalCopyBoundsWithinCanvas } from "./getLocalCopyBoundsWithinCanvas";
 import { getPeelbackScheduleFromMotion } from "./getPeelbackScheduleFromMotion";
-import {
-  CLAIM,
-  getClaimOriginFromFrame,
-} from "./getSourceSheetGeometryFromSelectionAndFrame";
+import { CLAIM, getClaimOriginFromFrame } from "./sourceSheetGeometryHelpers";
 import { SummaryCopy } from "./SummaryCopy";
 import { usePeelbackOpacity } from "./usePeelbackOpacity";
 import type { Input } from "./ProvenancePeelback.schema";

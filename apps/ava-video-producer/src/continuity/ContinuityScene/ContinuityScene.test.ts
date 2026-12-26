@@ -26,7 +26,7 @@ const { storyboardSchema, StoryboardTimeline } =
 const { MotionSettings } =
   await import("../../motion-components/MotionSettings/MotionSettings");
 const { getSceneTransitionStyle } =
-  await import("../../motion-components/getSceneTransitionStyle");
+  await import("../../motion-components/sceneTransitionStyleHelpers");
 const {
   listFrames,
   makeDiagramViewPatch,

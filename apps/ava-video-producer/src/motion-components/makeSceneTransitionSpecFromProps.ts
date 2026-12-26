@@ -1,14 +1,14 @@
 import { linearTiming } from "@remotion/transitions";
 import { getForwardProgress } from "../stock/primitives/getForwardProgress/getForwardProgress";
-import { getApertureOpenRadius } from "./getSceneTransitionStyle";
 import { MotionSettings } from "./MotionSettings/MotionSettings";
 import { SceneTransition } from "./SceneTransition";
+import { getApertureOpenRadius } from "./sceneTransitionStyleHelpers";
+import type { MotionSettingsTheme } from "./MotionSettings/MotionSettings";
 import type {
   ApertureDwell,
   BlurSpan,
   SceneTransitionProps,
-} from "./getSceneTransitionStyle";
-import type { MotionSettingsTheme } from "./MotionSettings/MotionSettings";
+} from "./sceneTransitionStyleHelpers";
 import type { TransitionTiming } from "@remotion/transitions";
 /** The timing and presentation a `TransitionSeries.Transition` takes. */
 type SceneTransitionSpec = {

@@ -5,7 +5,7 @@ import {
   getMiddleBaseline,
   getRosterNameRoom,
   type RosterNamePlace,
-} from "./getRosterNameRoom";
+} from "./rosterNameRoomHelpers";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { ReactNode } from "react";
 

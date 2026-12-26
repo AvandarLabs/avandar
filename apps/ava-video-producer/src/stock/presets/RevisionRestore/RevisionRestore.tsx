@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getRestoreMomentFromMotion } from "./getRestoreMomentFromMotion";
 import { RestoreImpression } from "./RestoreImpression/RestoreImpression";
+import { getRestoreMomentFromMotion } from "./restoreMomentHelpers";
 import { RevisionDocument } from "./RevisionDocument";
 import { RevisionHeadings } from "./RevisionHeadings";
 import { RevisionHistory } from "./RevisionHistory";

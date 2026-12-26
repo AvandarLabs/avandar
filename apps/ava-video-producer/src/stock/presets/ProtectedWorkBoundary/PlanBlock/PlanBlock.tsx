@@ -1,9 +1,9 @@
 import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getCardInBlock } from "../blockBoxHelpers";
 import { BoundaryCard } from "../BoundaryCard";
 import { BOUNDARY_CUES } from "../boundaryCues.constants";
-import { getCardInBlock } from "../getBlockBox";
 import { BlockBody } from "./BlockBody";
 import { BlockCaptions } from "./BlockCaptions";
 import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";

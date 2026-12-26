@@ -1,4 +1,4 @@
-import { CARD } from "./getConflictCandidateStateFromField";
+import { CARD } from "./conflictCandidateStateHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

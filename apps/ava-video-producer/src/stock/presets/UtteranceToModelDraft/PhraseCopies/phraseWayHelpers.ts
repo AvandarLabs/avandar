@@ -5,7 +5,7 @@ import {
   type Edges,
   type Point,
 } from "../draftLayoutHelpers";
-import { getSentenceStrip } from "../useSentenceParts";
+import { getSentenceStrip } from "../getSentenceStrip";
 import type { DraftItem } from "../getDraftItems";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
 import type { Input } from "../UtteranceToModelDraft.schema";

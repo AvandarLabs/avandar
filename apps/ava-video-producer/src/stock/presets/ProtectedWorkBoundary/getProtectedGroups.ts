@@ -1,4 +1,4 @@
-import { getBlockBox } from "./getBlockBox";
+import { getBlockBox } from "./blockBoxHelpers";
 import type { Input } from "./ProtectedWorkBoundary.schema";
 
 /** Protected blocks that stand next to each other. */

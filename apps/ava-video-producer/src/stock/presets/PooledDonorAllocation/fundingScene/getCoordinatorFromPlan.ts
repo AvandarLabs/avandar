@@ -1,6 +1,9 @@
 import { Motion } from "../../../../motion";
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
-import { getLevelRoute, type BatchRoute } from "../fundingPlan/getBatchRoutes";
+import {
+  getLevelRoute,
+  type BatchRoute,
+} from "../fundingPlan/batchRouteHelpers";
 import {
   getPointOnRoute,
   type FundingRoute,

@@ -1,5 +1,5 @@
 import { MAP } from "../clusterPlaces.constants";
-import { BRACKET_PAD, getEdges } from "./getBracketBox";
+import { BRACKET_PAD, getEdges } from "./bracketBoxHelpers";
 import {
   getDistanceToSegment,
   getPointDistance,

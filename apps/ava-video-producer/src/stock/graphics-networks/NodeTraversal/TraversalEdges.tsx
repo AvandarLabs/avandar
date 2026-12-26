@@ -1,8 +1,8 @@
 import { TraversalRouteSummary } from "../../presets/NodeTraversal/TraversalRouteSummary/TraversalRouteSummary";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getEdgeKey } from "./getEdgeKey";
 import { getKeyedEdgesFromNodes } from "./getKeyedEdgesFromNodes";
 import { TraversalEdge } from "./TraversalEdge";
-import { getEdgeKey } from "./useTraversalLayout";
 import type { TraversalEdgesData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
 

@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TABLE_TOP } from "../CachedRelation/useCachedRelationPresentation";
-import { COLUMN_WIDTH } from "../getCacheSceneFromFrame";
+import { COLUMN_WIDTH } from "../cacheSceneHelpers";
 import { RouteLine } from "./RouteLine/RouteLine";
 import type { ReactNode } from "react";
 

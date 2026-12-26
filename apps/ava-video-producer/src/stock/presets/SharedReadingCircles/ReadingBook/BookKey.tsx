@@ -1,7 +1,5 @@
-import {
-  useCardInk,
-  useCopyFill,
-} from "../../../primitives/RoomyLabel/useCardInk";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCopyFill";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { SceneText } from "../SceneText";

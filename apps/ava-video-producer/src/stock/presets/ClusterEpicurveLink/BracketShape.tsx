@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Edges } from "./clusterScene/getBracketBox";
+import type { Edges } from "./clusterScene/bracketBoxHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

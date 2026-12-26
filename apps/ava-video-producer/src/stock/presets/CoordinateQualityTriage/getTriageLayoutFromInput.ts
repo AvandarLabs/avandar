@@ -1,7 +1,7 @@
 import { isDefined, prop } from "@avandar/utils";
 import { getOutcomeFromRow, type Outcome } from "./getOutcomeFromRow";
-import { getMapRoute } from "./mapPlaces/getMapRoute";
 import { getLeaderLanes, getLeaderLine } from "./mapPlaces/leaderLineHelpers";
+import { getMapRoute } from "./mapPlaces/mapRouteHelpers";
 import { getClosestSeat, getMapSeats } from "./mapPlaces/mapSeatHelpers";
 import {
   getTrayOrderFromOutcomes,

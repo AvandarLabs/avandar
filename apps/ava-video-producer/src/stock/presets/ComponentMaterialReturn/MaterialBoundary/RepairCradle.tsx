@@ -1,10 +1,10 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BENCH } from "../getMaterialBoardFromInput";
+import { BENCH } from "../materialBoardHelpers";
 import { MaterialRouteMark } from "../MaterialRouteMark";
 import { MATERIAL_WORDS } from "../materialWords.constants";
-import type { MaterialBoard } from "../getMaterialBoardFromInput";
+import type { MaterialBoard } from "../materialBoardHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

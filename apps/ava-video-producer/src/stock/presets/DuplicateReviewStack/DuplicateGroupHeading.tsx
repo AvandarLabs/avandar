@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getDuplicateGroupPlace } from "./duplicateCardHelpers";
 import { DuplicateGroupStatus } from "./DuplicateGroupStatus";
-import { getDuplicateGroupPlace } from "./getDuplicateCardsFromProgress";
 import { OneLineLabel } from "./OneLineLabel";
 import type { DuplicateReview } from "./useDuplicateReview";
 import type { ReactNode } from "react";

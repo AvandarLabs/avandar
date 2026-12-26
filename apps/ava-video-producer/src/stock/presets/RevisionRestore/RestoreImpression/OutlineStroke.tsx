@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Point } from "./getOutlineStrandsFromAnchors";
+import type { Point } from "./outlineStrandHelpers";
 import type { ReactNode } from "react";
 
 type Props = { points: readonly Point[]; accent: string; strokeWidth: number };

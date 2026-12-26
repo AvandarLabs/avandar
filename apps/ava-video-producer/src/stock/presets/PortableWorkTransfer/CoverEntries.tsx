@@ -1,6 +1,6 @@
 import { ArtifactNameAndId } from "./ArtifactNameAndId";
 import { getFirstFittingArrangement } from "./getFirstFittingArrangement";
-import { getLetterTop } from "./getLetterReach";
+import { getLetterTop } from "./letterReachHelpers";
 import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
 import { useTransferLabelGeometry } from "./useTransferLabelGeometry";
 import { useTransferTextRole } from "./useTransferTextRole";

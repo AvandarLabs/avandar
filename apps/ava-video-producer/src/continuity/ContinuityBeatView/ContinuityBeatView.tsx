@@ -5,7 +5,7 @@ import css from "./ContinuityBeatView.module.css";
 import { ContinuityHeading } from "./ContinuityHeading/ContinuityHeading";
 import type { ProductSceneRenderer } from "../../storyboard/StoryFilm/ShotView";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
-import type { BeatInk } from "./getBeatInk";
+import type { BeatInk } from "./beatInkHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

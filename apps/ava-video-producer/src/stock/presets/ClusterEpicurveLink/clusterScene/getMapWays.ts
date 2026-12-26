@@ -5,7 +5,7 @@ import {
   getSegmentsFromPoints,
 } from "./segmentDistanceHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
-import type { PinPlace } from "./findPinPlace";
+import type { PinPlace } from "./pinPlaceHelpers";
 
 /** From a line to the middle of any other pin. */
 const PIN_ROOM = 13;

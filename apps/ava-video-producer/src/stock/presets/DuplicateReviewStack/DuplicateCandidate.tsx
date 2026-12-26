@@ -2,10 +2,7 @@ import { DuplicateCandidateCopy } from "./DuplicateCandidateCopy";
 import { DuplicateCandidateSurface } from "./DuplicateCandidateSurface";
 import { DuplicateValueBand } from "./DuplicateValueBand";
 import { UncoveredPart } from "./UncoveredPart";
-import type {
-  DuplicateBox,
-  DuplicateCard,
-} from "./getDuplicateCardsFromProgress";
+import type { DuplicateBox, DuplicateCard } from "./duplicateCardHelpers";
 import type { DuplicateReview } from "./useDuplicateReview";
 import type { ReactNode } from "react";
 

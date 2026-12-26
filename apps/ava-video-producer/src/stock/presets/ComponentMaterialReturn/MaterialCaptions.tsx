@@ -2,7 +2,7 @@ import { MATERIAL_WORDS } from "./materialWords.constants";
 import { RouteKey } from "./RouteKey";
 import { ZoneName } from "./ZoneName";
 import type { Input } from "./ComponentMaterialReturn.schema";
-import type { MaterialBoard } from "./getMaterialBoardFromInput";
+import type { MaterialBoard } from "./materialBoardHelpers";
 import type { MaterialType } from "./useMaterialType";
 import type { ReactNode } from "react";
 

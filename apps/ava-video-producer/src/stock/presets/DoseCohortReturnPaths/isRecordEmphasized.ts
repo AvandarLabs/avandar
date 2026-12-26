@@ -1,6 +1,6 @@
 import { matchLiteral } from "@avandar/utils";
 import type { Input } from "./DoseCohortReturnPaths.schema";
-import type { VisitState } from "./getVisitStates";
+import type { VisitState } from "./visitStateHelpers";
 
 /** Whether a record takes the accent in the mode an input asks for. */
 export function isRecordEmphasized({

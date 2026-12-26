@@ -6,7 +6,7 @@ import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePr
 import {
   getClearance,
   getTokenTrack,
-} from "../useGridScene/tokenPlan/getClearance";
+} from "../useGridScene/tokenPlan/clearanceHelpers";
 import { getTokenPlan } from "../useGridScene/tokenPlan/getTokenPlan";
 import {
   getTokensFromMarkup,

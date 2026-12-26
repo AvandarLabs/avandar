@@ -1,8 +1,8 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
-import { MOST_LINES } from "./getWordStack";
+import { MOST_LINES } from "./wordStackHelpers";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { TextFitHint } from "../../../textFit/textFit.types";
-import type { StackedLabel } from "./getWordStack";
+import type { StackedLabel } from "./wordStackHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

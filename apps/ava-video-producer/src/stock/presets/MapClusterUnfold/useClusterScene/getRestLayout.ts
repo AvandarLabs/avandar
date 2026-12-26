@@ -3,11 +3,11 @@ import {
   MAP_PLOT,
   POINT_MARK,
 } from "../MapClusterUnfold.constants";
-import { getBoxesFromPlace, getFreePlace } from "./getFreePlace";
+import { getBoxesFromPlace, getFreePlace } from "./freePlaceHelpers";
 import { getMemberKeys } from "./getMemberKeys";
 import type { Input } from "../MapClusterUnfold.schema";
+import type { FreePlace, Leader, Obstacles } from "./freePlaceHelpers";
 import type { ClusterPlace } from "./getClusterPlaces";
-import type { FreePlace, Leader, Obstacles } from "./getFreePlace";
 
 type Circle = { x: number; y: number; radius: number };
 

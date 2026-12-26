@@ -1,7 +1,7 @@
 import { LANDING_STEP } from "../../gridCues.constants";
 import { SEAT_PUSH } from "../../gridPlaces.constants";
 import type { RoutePoint } from "../../../../primitives/RoutePath/getRoutePointFromProgress";
-import type { PlannedToken } from "./makePlannedToken";
+import type { PlannedToken } from "./plannedTokenHelpers";
 
 /** Where a token is on a frame, and whether it is under way or counted. */
 export type TokenPlace = RoutePoint & {

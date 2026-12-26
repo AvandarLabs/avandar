@@ -4,9 +4,9 @@ import {
   getRoomyTypeFromRooms,
 } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getEquationY, getLegendPlace } from "./getLegendPlace";
-import { getMaterialTotalsFromInput } from "./getMaterialBalanceFromInput";
 import { getMaterialItemsFromInput } from "./getMaterialItemsFromInput";
+import { getEquationY, getLegendPlace } from "./legendPlaceHelpers";
+import { getMaterialTotalsFromInput } from "./materialBalanceHelpers";
 import {
   getEquationText,
   getLegendText,
@@ -19,7 +19,7 @@ import type {
   RoomyType,
 } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./ComponentMaterialReturn.schema";
-import type { MaterialBoard } from "./getMaterialBoardFromInput";
+import type { MaterialBoard } from "./materialBoardHelpers";
 
 /** One size for each group of words, and the rows that depend on them. */
 export type MaterialType = {

@@ -12,7 +12,7 @@ import { useOutlineStroke } from "../useOutlineStroke";
 import {
   getOutlineStrandsFromAnchors,
   getStretchFromPoints,
-} from "./getOutlineStrandsFromAnchors";
+} from "./outlineStrandHelpers";
 import { OutlineStroke } from "./OutlineStroke";
 import type { Input } from "../RevisionRestore.schema";
 import type { ReactNode } from "react";

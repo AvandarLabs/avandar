@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Motion } from "../../motion";
-import { getSceneTransitionStyle } from "../getSceneTransitionStyle";
 import { makeSceneTransitionSpecFromProps } from "../makeSceneTransitionSpecFromProps";
 import { MotionSettings } from "../MotionSettings/MotionSettings";
+import { getSceneTransitionStyle } from "../sceneTransitionStyleHelpers";
 import type { MotionSettingsTheme } from "../MotionSettings/MotionSettings";
 
 test("scene factory applies duration and easing to the same transition", () => {

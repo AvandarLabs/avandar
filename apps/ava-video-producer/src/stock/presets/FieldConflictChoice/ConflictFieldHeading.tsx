@@ -2,7 +2,7 @@ import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import {
   getChosenPlaceFromLane,
   type ConflictLane,
-} from "./getConflictCandidateStateFromField";
+} from "./conflictCandidateStateHelpers";
 import { OneLineLabel } from "./OneLineLabel";
 import type { ReactNode } from "react";
 

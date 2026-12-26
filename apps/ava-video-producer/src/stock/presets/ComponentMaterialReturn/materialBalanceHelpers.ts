@@ -2,9 +2,9 @@ import { propEq } from "@avandar/utils";
 import { getMaterialMovesFromInput } from "./getMaterialMovesFromInput";
 import { MATERIAL_CUES } from "./materialCues.constants";
 import type { Input } from "./ComponentMaterialReturn.schema";
-import type { MaterialZoneName } from "./getMaterialBoardFromInput";
 import type { MaterialDestination } from "./getMaterialItemsFromInput";
 import type { MaterialMove } from "./getMaterialMovesFromInput";
+import type { MaterialZoneName } from "./materialBoardHelpers";
 
 /** The mass of each zone once everything is in its place. */
 type MaterialBalance = Record<MaterialZoneName, number>;

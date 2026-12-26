@@ -1,7 +1,7 @@
 import { prop, propEq } from "@avandar/utils";
 import { KEY, MAP } from "../triagePlaces.constants";
-import { findClearRoute } from "./getMapRoute";
 import { getGapToLine } from "./lineGapHelpers";
+import { findClearRoute } from "./mapRouteHelpers";
 import type { Line, PlaceOnMap, Point } from "./mapPlaces.types";
 
 /** From the edge of the map to the middle of the outermost key. */

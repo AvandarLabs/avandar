@@ -7,7 +7,7 @@ import {
   RULER,
   TABLE,
 } from "../shelterPlaces.constants";
-import { getStackSize, isStackPainted } from "../WordStack/getWordStack";
+import { getStackSize, isStackPainted } from "../WordStack/wordStackHelpers";
 import { getAccountRooms } from "./getAccountRooms";
 import { getFigureSizes } from "./getFigureSizes";
 import { getRestColumn } from "./getRestColumn";

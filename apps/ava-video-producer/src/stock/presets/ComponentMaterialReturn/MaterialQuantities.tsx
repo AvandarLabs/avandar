@@ -1,10 +1,7 @@
-import { getMaterialTotalsFromInput } from "./getMaterialBalanceFromInput";
+import { getMaterialTotalsFromInput } from "./materialBalanceHelpers";
 import { ZoneTotal } from "./ZoneTotal";
 import type { Input } from "./ComponentMaterialReturn.schema";
-import type {
-  MaterialBoard,
-  MaterialZoneName,
-} from "./getMaterialBoardFromInput";
+import type { MaterialBoard, MaterialZoneName } from "./materialBoardHelpers";
 import type { MaterialType } from "./useMaterialType";
 import type { ReactNode } from "react";
 

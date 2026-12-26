@@ -1,9 +1,9 @@
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getIntroOpacity } from "./getIntroOpacity";
-import { getVisitStates } from "./getVisitStates";
 import { VisitFraction } from "./VisitFraction";
 import { VisitHeader } from "./VisitHeader";
+import { getVisitStates } from "./visitStateHelpers";
 import type { Input } from "./DoseCohortReturnPaths.schema";
 import type { ColumnCues } from "./getCohortSchedule";
 import type { ReactNode } from "react";

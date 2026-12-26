@@ -1,8 +1,6 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
-import {
-  useCardInk,
-  useCopyFill,
-} from "../../primitives/RoomyLabel/useCardInk";
+import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
+import { useCopyFill } from "../../primitives/RoomyLabel/useCopyFill";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { useSpacingShift } from "../../primitives/RoomyLabel/useSpacingShift";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";

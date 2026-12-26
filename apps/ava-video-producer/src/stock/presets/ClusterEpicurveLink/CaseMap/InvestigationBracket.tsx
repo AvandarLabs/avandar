@@ -1,7 +1,7 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { BracketShape } from "../BracketShape";
 import { CLUSTER_CUES } from "../clusterCues.constants";
-import type { Edges } from "../clusterScene/getBracketBox";
+import type { Edges } from "../clusterScene/bracketBoxHelpers";
 import type { ReactNode } from "react";
 
 type Props = { edges: Edges; frame: number; accent: string };

@@ -1,9 +1,9 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { getCardInBlock } from "./blockBoxHelpers";
 import { BOUNDARY_CUES } from "./boundaryCues.constants";
 import { CARD, WAITING, WORKER } from "./boundaryLayout.constants";
-import { getCardInBlock } from "./getBlockBox";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ProtectedWorkBoundary.schema";
 

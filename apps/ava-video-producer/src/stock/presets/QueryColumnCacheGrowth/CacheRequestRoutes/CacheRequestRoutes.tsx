@@ -1,6 +1,6 @@
 import { MissingRoutes } from "./MissingRoutes";
 import { RequestedRoutes } from "./RequestedRoutes";
-import type { CacheScene } from "../getCacheSceneFromFrame";
+import type { CacheScene } from "../cacheSceneHelpers";
 import type { Input } from "../QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 

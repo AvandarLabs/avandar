@@ -2,7 +2,7 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { PinPlace } from "../clusterScene/findPinPlace";
+import type { PinPlace } from "../clusterScene/pinPlaceHelpers";
 import type { ReactNode } from "react";
 
 type Props = { id: string; place: PinPlace; accent: string };

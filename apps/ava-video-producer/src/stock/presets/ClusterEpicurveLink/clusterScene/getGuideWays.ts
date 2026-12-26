@@ -7,9 +7,9 @@ import {
   getSegmentsFromPoints,
 } from "./segmentDistanceHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
-import type { PinPlace } from "./findPinPlace";
 import type { CaseLink } from "./getCaseLinksFromInput";
 import type { ClusterChart } from "./getChartFromInput";
+import type { PinPlace } from "./pinPlaceHelpers";
 
 /** From the middle of its pin to the beginning of a line. */
 const PIN_REACH = 11;

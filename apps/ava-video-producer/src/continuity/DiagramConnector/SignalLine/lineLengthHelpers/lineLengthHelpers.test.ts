@@ -4,7 +4,7 @@ import {
   getLineFromPath,
   getLineLength,
   getLineUntil,
-} from "./getLineFromPath";
+} from "./lineLengthHelpers";
 
 test("straight pieces keep their corners", () => {
   const line = getLineFromPath("M 0 0 L 30 0 L 30 40");

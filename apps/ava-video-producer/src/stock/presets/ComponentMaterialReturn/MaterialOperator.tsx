@@ -2,9 +2,9 @@ import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BENCH } from "./getMaterialBoardFromInput";
-import type { Point } from "./getMaterialBoardFromInput";
+import { BENCH } from "./materialBoardHelpers";
 import type { MaterialScene } from "./getMaterialSceneFromFrame";
+import type { Point } from "./materialBoardHelpers";
 import type { ReactNode } from "react";
 
 type Props = { id: string; scene: MaterialScene; accent: string };

@@ -9,7 +9,7 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PLAIN_DISSOLVE } from "../../continuitySchema/plainDissolve.fixtures";
-import { getBeatInk, getInkStrength } from "../getBeatInk";
+import { getBeatInk, getInkStrength } from "../beatInkHelpers";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { ContinuityPlan } from "../../continuitySchema/continuitySchema";
 // Loaded after the hooks register, so every renderer gets the test Remotion.

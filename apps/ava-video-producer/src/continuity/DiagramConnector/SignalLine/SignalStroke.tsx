@@ -1,10 +1,13 @@
 import { SketchedShape } from "../../../stock/primitives/SketchedShape";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
 import { getSolidColor } from "../DiagramConnectorShared/getSolidColor";
-import { getLineLength, getLineUntil } from "./getLineFromPath/getLineFromPath";
+import {
+  getLineLength,
+  getLineUntil,
+} from "./lineLengthHelpers/lineLengthHelpers";
 import { SignalArrowhead } from "./SignalArrowhead";
 import { writePathFromPoints } from "./writePathFromPoints";
-import type { LinePoint } from "./getLineFromPath/getLineFromPath";
+import type { LinePoint } from "./lineLengthHelpers/lineLengthHelpers";
 import type { SignalPen } from "./useSignalPen";
 import type { ReactNode } from "react";
 

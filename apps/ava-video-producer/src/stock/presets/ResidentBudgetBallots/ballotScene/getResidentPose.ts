@@ -8,10 +8,10 @@ import {
   RESIDENT_ROW,
   SIDE_SCREEN,
 } from "./ballotScene.constants";
-import { getSpanFromWave } from "./getBallotScheduleFromMotion";
+import { getSpanFromWave } from "./ballotScheduleHelpers";
 import type { Input } from "../ResidentBudgetBallots.schema";
 import type { BallotEasings } from "./ballotEasings.types";
-import type { BallotSchedule, BallotSpan } from "./getBallotScheduleFromMotion";
+import type { BallotSchedule, BallotSpan } from "./ballotScheduleHelpers";
 
 type Point = { x: number; y: number };
 

@@ -1,6 +1,6 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
-import { getPiecesFromItems, getTotalBytes } from "./getPiecesFromItems";
 import { VOLUME_CUES } from "./getPieceSpan";
+import { getPiecesFromItems, getTotalBytes } from "./pieceHelpers";
 import { TotalName } from "./TotalName";
 import { TotalNumber } from "./TotalNumber";
 import { BARS } from "./volumePlaceHelpers";

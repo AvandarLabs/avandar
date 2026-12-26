@@ -10,14 +10,14 @@ import {
 } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getFieldValue } from "./getFieldValue";
 import {
   getFittedFields,
   getUsualRoom,
   hasWholeWords,
   type FieldText,
   type FittedFields,
-} from "./getFittedFields";
+} from "./fittedFieldHelpers";
+import { getFieldValue } from "./getFieldValue";
 import {
   type LedgerColumns,
   NAME_BASELINE,

@@ -3,8 +3,8 @@ import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getBlockBox } from "../blockBoxHelpers";
 import { BOUNDARY_CUES } from "../boundaryCues.constants";
-import { getBlockBox } from "../getBlockBox";
 import type { ReactNode } from "react";
 
 type Props = {

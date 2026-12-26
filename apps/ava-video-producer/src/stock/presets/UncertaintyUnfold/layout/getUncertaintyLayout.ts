@@ -2,7 +2,7 @@ import { normalizeFiniteRange } from "../../../numeric/normalizeFiniteRange/norm
 import { getAnchorLabels } from "./getAnchorLabels";
 import { getVerticalPlan, type VerticalPlan } from "./getVerticalPlan";
 import { measureCopy, type MeasuredCopy } from "./measureCopy";
-import { SAFE_LINE_HEIGHT } from "./measureText";
+import { SAFE_LINE_HEIGHT } from "./textMeasureHelpers";
 import {
   placeAnchorLabel,
   placeAxisEnd,

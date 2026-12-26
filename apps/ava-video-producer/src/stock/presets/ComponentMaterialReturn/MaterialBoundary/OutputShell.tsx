@@ -4,7 +4,7 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { MATERIAL_CUES } from "../materialCues.constants";
 import { DeviceFoot } from "./DeviceFoot";
 import { MaterialBoundaryShared } from "./MaterialBoundaryShared";
-import type { MaterialBoard, Point } from "../getMaterialBoardFromInput";
+import type { MaterialBoard, Point } from "../materialBoardHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

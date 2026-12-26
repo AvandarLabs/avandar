@@ -10,7 +10,7 @@ import { VideoThemeScope } from "../../../../videoTheme/VideoThemeScope/VideoThe
 import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { mountSessionInDom } from "../../VaccinationSessionBalance/__tests__/VaccinationSessionBalance.test/mountSessionInDom";
-import { getCacheSceneFromFrame } from "../getCacheSceneFromFrame";
+import { getCacheSceneFromFrame } from "../cacheSceneHelpers";
 import {
   drawCache,
   getAddedOutlineInkFromMarkup,

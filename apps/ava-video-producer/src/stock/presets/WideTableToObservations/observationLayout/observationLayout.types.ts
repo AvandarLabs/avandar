@@ -1,5 +1,5 @@
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-import type { Column } from "../getColumns";
+import type { Column } from "../columnHelpers";
 
 /** A part of the stage that a label or a card has to itself. */
 export type Room = { x: number; width: number; top: number; bottom: number };

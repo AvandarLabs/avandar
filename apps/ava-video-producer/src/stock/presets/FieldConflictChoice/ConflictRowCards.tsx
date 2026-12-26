@@ -4,7 +4,7 @@ import {
   getChosenPlaceFromLane,
   getConflictCandidateStateFromField,
   type ConflictLane,
-} from "./getConflictCandidateStateFromField";
+} from "./conflictCandidateStateHelpers";
 import { PassingClip } from "./PassingClip";
 import type { ReactNode } from "react";
 

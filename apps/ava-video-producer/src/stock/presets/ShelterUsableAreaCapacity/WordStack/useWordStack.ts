@@ -1,6 +1,6 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getWordStack } from "./getWordStack";
-import type { PlacedStack, StackedWords, StackRoom } from "./getWordStack";
+import { getWordStack } from "./wordStackHelpers";
+import type { PlacedStack, StackedWords, StackRoom } from "./wordStackHelpers";
 
 /** Where labels under each other stand in a room, in the theme's type. */
 export function useWordStack(

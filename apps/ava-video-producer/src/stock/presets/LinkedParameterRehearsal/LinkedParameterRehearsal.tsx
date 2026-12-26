@@ -1,15 +1,15 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCouplingGapsFromRows } from "./getCouplingGapsFromRows";
+import { getRowsFromInput } from "./getRowsFromInput";
+import { RehearsalCoupling } from "./RehearsalCoupling";
+import { RehearsalRow } from "./RehearsalRow";
 import {
   getRehearsalStateFromInputAndFrame,
   getRowOpacityFromFrame,
   getSourceValuesFromInput,
   type SourceValue,
-} from "./getRehearsalStateFromInputAndFrame";
-import { getRowsFromInput } from "./getRowsFromInput";
-import { RehearsalCoupling } from "./RehearsalCoupling";
-import { RehearsalRow } from "./RehearsalRow";
+} from "./rehearsalStateHelpers";
 import { RehearsalTitles } from "./RehearsalTitles";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";

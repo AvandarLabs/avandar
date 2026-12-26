@@ -1,7 +1,7 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SEED_PLACES } from "../seedPlaces.constants";
-import type { CultivatorPose } from "../useSeedScene/getCultivatorPose";
+import type { CultivatorPose } from "../useSeedScene/cultivatorPoseHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

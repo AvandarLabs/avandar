@@ -6,7 +6,7 @@ import {
   getSnapshotRowHeight,
   SNAPSHOT_TOP,
 } from "../snapshotLayoutHelpers";
-import { useSnapshotStroke } from "../usePublishedSnapshotBox";
+import { useSnapshotStroke } from "../useSnapshotStroke";
 import type { Input } from "../PublicationSnapshotSlice.schema";
 import type { ReactNode } from "react";
 

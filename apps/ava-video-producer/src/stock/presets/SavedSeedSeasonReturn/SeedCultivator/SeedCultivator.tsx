@@ -2,7 +2,7 @@ import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { SEED_PLACES } from "../seedPlaces.constants";
 import { CultivatorArm } from "./CultivatorArm";
 import type { Input } from "../SavedSeedSeasonReturn.schema";
-import type { CultivatorPose } from "../useSeedScene/getCultivatorPose";
+import type { CultivatorPose } from "../useSeedScene/cultivatorPoseHelpers";
 import type { ReactNode } from "react";
 
 type Props = {

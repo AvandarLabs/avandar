@@ -6,9 +6,9 @@ import {
   SIDE_SCREEN,
   WAITING_TOP,
 } from "./ballotScene.constants";
-import { getSpanFromWave } from "./getBallotScheduleFromMotion";
+import { getSpanFromWave } from "./ballotScheduleHelpers";
 import type { BallotEasings } from "./ballotEasings.types";
-import type { BallotSchedule, BallotSpan } from "./getBallotScheduleFromMotion";
+import type { BallotSchedule, BallotSpan } from "./ballotScheduleHelpers";
 import type { BallotRect, TallyPaper } from "./getTallyPlanFromInput";
 
 /** One ballot on its way from the box or side screen into its lane. */

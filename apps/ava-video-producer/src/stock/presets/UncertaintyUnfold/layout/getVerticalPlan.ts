@@ -1,5 +1,9 @@
 import { isDefined, propEq } from "@avandar/utils";
-import { getStackHeight, getTextHeight, SAFE_LINE_HEIGHT } from "./measureText";
+import {
+  getStackHeight,
+  getTextHeight,
+  SAFE_LINE_HEIGHT,
+} from "./textMeasureHelpers";
 import {
   BOTTOM,
   HEADER,

@@ -1,4 +1,4 @@
-import { measureText } from "./measureText";
+import { measureText } from "./textMeasureHelpers";
 import { NUMBER_WIDTH, SIDES } from "./uncertaintyLayout.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../UncertaintyUnfold.schema";

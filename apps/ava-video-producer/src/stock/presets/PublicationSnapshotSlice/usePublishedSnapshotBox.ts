@@ -1,22 +1,12 @@
-import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   getSnapshotRowHeight,
   SNAPSHOT_CARD,
   SNAPSHOT_TOP,
 } from "./snapshotLayoutHelpers";
+import { useSnapshotStroke } from "./useSnapshotStroke";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./PublicationSnapshotSlice.schema";
-
-/** The heaviest outline that leaves the words of a cell their distance. */
-const HEAVIEST = 2.5;
-
-/** The weight of the outlines of cells, card and lines. */
-export function useSnapshotStroke(
-  weight: "hairline" | "default" | "emphasis",
-): number {
-  return Math.min(useCappedStroke(weight), HEAVIEST);
-}
 
 /** The published card, closed under its last row, for its paint and words. */
 export function usePublishedSnapshotBox(

@@ -1,8 +1,9 @@
-import { useCopyFill } from "../../../primitives/RoomyLabel/useCardInk";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCopyFill";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { getConditionText } from "../getConditionText";
 import { PushdownLabel } from "../PushdownLabel";
 import { PUSHDOWN_BADGE } from "../pushdownPlaces.constants";
-import { getConditionText, type PushdownLayout } from "../usePushdownLayout";
+import { type PushdownLayout } from "../usePushdownLayout";
 import { usePushdownStyle } from "../usePushdownStyle";
 import type { Input } from "../PredicatePushdownBoundary.schema";
 import type { ReactNode } from "react";

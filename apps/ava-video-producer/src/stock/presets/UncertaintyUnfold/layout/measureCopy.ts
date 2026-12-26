@@ -1,5 +1,5 @@
 import { isDefined } from "@avandar/utils";
-import { measureText } from "./measureText";
+import { measureText } from "./textMeasureHelpers";
 import {
   AXIS_END_GAP,
   NUMBER_WIDTH,

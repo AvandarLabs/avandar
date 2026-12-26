@@ -1,6 +1,6 @@
 import { GRID_CUES, LANDING_STEP } from "../../gridCues.constants";
 import { MOST_SEATS, PLOT } from "../../gridPlaces.constants";
-import { getBoxPlace, getSeat } from "../getBoxPlace";
+import { getBoxPlace, getSeat } from "../boxPlaceHelpers";
 import type { RoutePoint } from "../../../../primitives/RoutePath/getRoutePointFromProgress";
 import type { Input } from "../../SpatialGridBinning.schema";
 

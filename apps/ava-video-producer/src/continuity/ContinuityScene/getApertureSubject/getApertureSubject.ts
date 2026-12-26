@@ -1,8 +1,8 @@
 import { CONTINUITY_STAGE } from "../../continuityStage";
 import { ContinuityTimeline } from "../../ContinuityTimeline/ContinuityTimeline";
 import { getContinuityTokenAnchor } from "../../ContinuityToken/getContinuityTokenAnchor";
-import type { ApertureDwell } from "../../../motion-components/getSceneTransitionStyle";
 import type { MotionSettingsTheme } from "../../../motion-components/MotionSettings/MotionSettings";
+import type { ApertureDwell } from "../../../motion-components/sceneTransitionStyleHelpers";
 import type { ResolvedVideoSemantic } from "../../../videoTheme/videoTheme.types";
 import type {
   ContinuityAnchor,

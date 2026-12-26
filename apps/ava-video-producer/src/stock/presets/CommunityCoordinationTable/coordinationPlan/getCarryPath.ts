@@ -6,10 +6,13 @@ import {
   type Nuisance,
 } from "./getHindranceViews";
 import { getLiftedPath } from "./getLiftedPath";
-import { getObstacleCorners, getWidenedObstacle } from "./getObstacleCorners";
-import { getObstacleSpan, isInsideObstacle } from "./getObstacleSpan";
 import { getRodGrips, type PricedGrip } from "./getRodGrips";
 import { getShortestRoute, type CarryRoute } from "./getShortestRoute";
+import {
+  getObstacleCorners,
+  getWidenedObstacle,
+} from "./obstacleCornerHelpers";
+import { getObstacleSpan, isInsideObstacle } from "./obstacleSpanHelpers";
 import type {
   CoordinationPlan,
   Obstacle,

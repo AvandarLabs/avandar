@@ -5,7 +5,7 @@ import {
   type FundingSchedule,
   type ScheduleMotion,
 } from "../getFundingScheduleFromMotion";
-import { getBatchRoutes, type BatchRoute } from "./getBatchRoutes";
+import { getBatchRoutes, type BatchRoute } from "./batchRouteHelpers";
 import {
   getCreditSeatsFromInput,
   type CreditSeat,

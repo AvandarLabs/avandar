@@ -1,7 +1,7 @@
 import { TABLE } from "../shelterPlaces.constants";
 import { ACCOUNTS } from "./accounts.constants";
 import { getRowHeights } from "./getRowHeights/getRowHeights";
-import type { StackRoom } from "../WordStack/getWordStack";
+import type { StackRoom } from "../WordStack/wordStackHelpers";
 import type { Account, AccountRooms } from "./shelterLayout.types";
 
 type RowOptions = {

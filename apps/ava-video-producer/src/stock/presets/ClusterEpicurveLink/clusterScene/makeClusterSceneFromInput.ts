@@ -1,14 +1,14 @@
-import { getBracketBox } from "./getBracketBox";
+import { getBracketBox } from "./bracketBoxHelpers";
 import { getCaseLinksFromInput } from "./getCaseLinksFromInput";
 import { getChartFromInput } from "./getChartFromInput";
 import { getGuideWays } from "./getGuideWays";
 import { getPinPlacesFromInput } from "./getPinPlacesFromInput";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 import type { Input } from "../ClusterEpicurveLink.schema";
-import type { PinPlace } from "./findPinPlace";
-import type { Edges } from "./getBracketBox";
+import type { Edges } from "./bracketBoxHelpers";
 import type { CaseLink } from "./getCaseLinksFromInput";
 import type { ClusterChart } from "./getChartFromInput";
+import type { PinPlace } from "./pinPlaceHelpers";
 
 /** Where everything stands. None of it moves. */
 export type ClusterScene = {
