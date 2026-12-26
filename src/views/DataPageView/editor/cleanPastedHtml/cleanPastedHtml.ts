@@ -35,20 +35,21 @@ function _makeLevel4(heading: Element): void {
  * table reads once its grid is gone.
  */
 function _convertTable(table: Element): void {
-  const caption = table
-    .querySelector("caption")
-    ?.textContent?.replaceAll(/\s+/g, " ")
-    .trim();
   table.querySelectorAll("br").forEach((br) => {
     br.replaceWith(" ");
   });
   table
     .querySelectorAll(
-      "td :is(p, div, li, h1, h2, h3, h4, blockquote), th :is(p, div, li, h1, h2, h3, h4, blockquote)",
+      ":is(td, th, caption) :is(p, div, li, h1, h2, h3, h4, blockquote, pre)",
     )
     .forEach((block) => {
-      block.append(" ");
+      block.before(" ");
+      block.after(" ");
     });
+  const caption = table
+    .querySelector("caption")
+    ?.textContent?.replaceAll(/\s+/g, " ")
+    .trim();
   const lines = [...table.querySelectorAll("tr")].map((row) => {
     const line = table.ownerDocument.createElement("p");
     // Without this, the editor reads a tab as a space.
@@ -70,7 +71,8 @@ function _convertTable(table: Element): void {
 
 function _splitQuote(quote: Element): void {
   quote.querySelectorAll("p").forEach((paragraph) => {
-    if (paragraph.closest("ul, ol")) {
+    const list = paragraph.closest("ul, ol");
+    if (list && quote.contains(list)) {
       return;
     }
     const replacement = quote.ownerDocument.createElement("blockquote");
@@ -119,6 +121,13 @@ export function cleanPastedHtml(html: string): string {
   const { body } = new DOMParser().parseFromString(html, "text/html");
   const slices = [...body.querySelectorAll(`[${SLICE_ATTRIBUTE}]`)];
   const hadSlice = slices.length > 0;
+  if (hadSlice) {
+    [...body.childNodes].forEach((node) => {
+      if (node.nodeType === Node.COMMENT_NODE || (node.nodeType === Node.TEXT_NODE && node.textContent?.trim() === "")) {
+        node.remove();
+      }
+    });
+  }
   const isClosedCandidate =
     slices[0]?.getAttribute(SLICE_ATTRIBUTE) === "0 0 []" &&
     body.querySelector(
@@ -135,7 +144,7 @@ export function cleanPastedHtml(html: string): string {
   body.querySelectorAll("img").forEach(_convertImage);
   [...body.querySelectorAll("b")].filter(_isFalseBold).forEach(_unwrap);
   [...body.querySelectorAll("a")].filter(_isDeadLink).forEach(_unwrap);
-  body.querySelectorAll("h5, h6").forEach(_makeLevel4);
+  body.querySelectorAll('h5:not([data-heading="4"]), h6').forEach(_makeLevel4);
   // The innermost table goes first, so its text is in the cell around it.
   [...body.querySelectorAll("table")].reverse().forEach(_convertTable);
   [...body.querySelectorAll("blockquote")].reverse().forEach(_splitQuote);
