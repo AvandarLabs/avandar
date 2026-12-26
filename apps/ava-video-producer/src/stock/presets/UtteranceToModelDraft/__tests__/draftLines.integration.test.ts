@@ -18,7 +18,7 @@ const LINES = [
 ];
 
 /** The lines of the relation on one frame. */
-function getArrow(shot: Parameters<typeof getTexts>[0]) {
+function _getArrow(shot: Parameters<typeof getTexts>[0]) {
   return LINES.flatMap((name) => {
     return getMarkedInk({ ...shot, name });
   });
@@ -30,13 +30,13 @@ test("the arrow waits for both cards and the word, and is complete at f107", () 
       const input = DRAFT_INPUTS[name];
       const where = `${name} ${themeName}`;
       [12, 56, 76, 98, 99, 99.75].forEach((frame) => {
-        assert.deepEqual(getArrow({ frame, input, themeName }), [], where);
+        assert.deepEqual(_getArrow({ frame, input, themeName }), [], where);
       });
-      assert.ok(getArrow({ frame: 100, input, themeName }).length > 0, where);
-      const whole = getArrow({ frame: 107, input, themeName });
+      assert.ok(_getArrow({ frame: 100, input, themeName }).length > 0, where);
+      const whole = _getArrow({ frame: 107, input, themeName });
       assert.deepEqual(
         whole,
-        getArrow({ frame: 150, input, themeName }),
+        _getArrow({ frame: 150, input, themeName }),
         where,
       );
       whole.forEach(({ opacity }) => {

@@ -3,20 +3,12 @@ import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedSt
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { TABLE } from "../exchangeLayout.constants";
-import type { Input } from "../ExpertiseRoleExchange.schema";
-import type { ExchangeScene } from "../useExchangeScene";
 import type { ReactNode } from "react";
 
-type Props = Pick<ExchangeScene, "gripX" | "tool" | "toolExit" | "topicIndex"> &
-  Pick<Input, "topics"> & {
-    frame: number;
-    accent: string;
-  };
+type Props = { accent: string };
 
 /** The table's top and its two legs. */
-export function TableTop({
-  accent,
-}: Readonly<Pick<Props, "accent">>): ReactNode {
+export function TableTop({ accent }: Readonly<Props>): ReactNode {
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useCappedStroke("emphasis");
   const stroke = useQuietLineColor({ accent, on: "ground" });

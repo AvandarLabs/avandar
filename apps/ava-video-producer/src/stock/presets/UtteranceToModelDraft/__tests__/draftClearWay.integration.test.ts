@@ -45,9 +45,7 @@ test("a clip, a mask, a cover, a word and the edge of the stage are each found",
     mask: before + group.replace("<g", '<g mask="url(#a)"') + after,
     cover: before + group + cover + after,
     word: before + word + group + after,
-    edge:
-      before.replace("<svg>", '<svg><g transform="translate(-200 0)">') +
-      `${group}${after.replace("</svg>", "</g></svg>")}`,
+    edge: `${before.replace("<svg>", '<svg><g transform="translate(-200 0)">')}${group}${after.replace("</svg>", "</g></svg>")}`,
   };
   Object.entries(broken).forEach(([name, drawing]) => {
     const hindrances = listHindrances({ markup: drawing, id });

@@ -152,13 +152,6 @@ function _fitHeadline({
   );
 }
 
-/** Whether a pair shows its counters and stats, which also fits them. */
-function _hasPairMetrics({
-  showPairMetrics = true,
-}: Readonly<Pick<TiltedWindowSceneProps, "showPairMetrics">>): boolean {
-  return showPairMetrics;
-}
-
 function _fitLabel({
   label,
   badge,
@@ -254,7 +247,11 @@ export const TiltedWindowLayout = {
    * Whether a pair shows its counters and stats. The scene draws them by it
    * and the stage text fit report checks them by it.
    */
-  hasPairMetrics: _hasPairMetrics,
+  hasPairMetrics: ({
+    showPairMetrics = true,
+  }: Readonly<Pick<TiltedWindowSceneProps, "showPairMetrics">>): boolean => {
+    return showPairMetrics;
+  },
   /**
    * The size of a pair's label: its full size, or smaller when it would run
    * into the other column, the badge or the edge of the frame.

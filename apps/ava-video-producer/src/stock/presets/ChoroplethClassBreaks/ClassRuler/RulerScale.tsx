@@ -6,7 +6,6 @@ import { useClassPaint } from "../useClassPaint";
 import type { ReactNode } from "react";
 
 const { left, width, height } = RULER;
-const top = RULER.y - height / 2;
 
 /** The scale: the low class to the left of the border, the high one after. */
 export function RulerScale({
@@ -16,7 +15,7 @@ export function RulerScale({
   const { line } = GraphicThemeHooks.useGraphicTokens().color;
   const { low, high } = useClassPaint(accent);
   const strokeWidth = useClassBreakStroke("hairline");
-  const band = { y: top, height };
+  const band = { y: RULER.y - height / 2, height };
   return (
     <>
       <rect

@@ -13,20 +13,15 @@ const ROLE = {
   anchor: "middle",
 } as const;
 
-type Props = Pick<
-  ExchangeScene,
-  "seats" | "expertIndices" | "topicIndex" | "topicExit"
-> &
-  Pick<Input, "topics" | "labels"> & { frame: number };
+type Props = Pick<ExchangeScene, "seats"> &
+  Pick<Input, "labels"> & { expertIndex: number };
 
 /** What each person does with the topic. */
 export function RoleLabels({
   seats,
   labels,
   expertIndex,
-}: Readonly<
-  Pick<Props, "seats" | "labels"> & { expertIndex: number }
->): ReactNode {
+}: Readonly<Props>): ReactNode {
   const type = useRoomyType({
     step: "xs",
     rooms: [labels.demonstrates, labels.learns].map((text) => {

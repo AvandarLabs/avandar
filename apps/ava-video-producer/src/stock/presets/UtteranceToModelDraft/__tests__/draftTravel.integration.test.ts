@@ -39,7 +39,7 @@ const STAGE = { left: 24, top: 16, right: 948, bottom: 594 };
 type ItemShot = Shot<Input> & Readonly<{ id: string }>;
 
 /** The words of the phrase that travels for an item. */
-function getCopyText(shot: Readonly<ItemShot>): SeenText {
+function _getCopyText(shot: Readonly<ItemShot>): SeenText {
   const copy = getCopy(shot)!;
   return getTexts(shot).find((text) => {
     return isInside(text, copy);
@@ -47,7 +47,7 @@ function getCopyText(shot: Readonly<ItemShot>): SeenText {
 }
 
 /** Where a phrase is, by the place it is painted from. */
-function getCopyPoint({ id, ...shot }: Readonly<ItemShot>): {
+function _getCopyPoint({ id, ...shot }: Readonly<ItemShot>): {
   x: number;
   y: number;
 } {
@@ -97,7 +97,7 @@ test("a phrase comes down exactly where the label of its card takes over", () =>
       const input = DRAFT_INPUTS[name];
       getTimedItems(input).forEach(({ id, land }) => {
         const shot = { input, themeName, id };
-        const copy = getCopyText({ ...shot, frame: land - 0.01 });
+        const copy = _getCopyText({ ...shot, frame: land - 0.01 });
         const [, label] = getCardTexts({ ...shot, frame: land });
         const where = `${name} ${themeName} ${id}`;
         const isCentered = id === input.draft.relationships[0].id;
@@ -125,7 +125,7 @@ test("a phrase never slows down only to jump at its card", () => {
         // In quarters, so that a turn of the way does not look like a stop.
         const steps = [land - 2, land - 1].map((from) => {
           const points = [0, 0.25, 0.5, 0.75, 0.999].map((part) => {
-            return getCopyPoint({ frame: from + part, input, themeName, id });
+            return _getCopyPoint({ frame: from + part, input, themeName, id });
           });
           return points.slice(1).reduce((sum, { x, y }, index) => {
             return sum + Math.hypot(x - points[index].x, y - points[index].y);
@@ -231,7 +231,7 @@ test("nothing shows through a phrase, and its words can be read in any theme", (
         [cue + 2, land - 1].forEach((frame) => {
           const shot = { frame, input, themeName };
           const where = `${name} ${themeName} ${id} f${frame}`;
-          const text = getCopyText({ ...shot, id });
+          const text = _getCopyText({ ...shot, id });
           const slip = getMarkedInk({
             ...shot,
             name: "data-phrase-copy",
@@ -255,7 +255,7 @@ test("a phrase is solid by its third frame and stays so until it is down", () =>
     getTimedItems(input).forEach(({ id, partId, cue, land }) => {
       const part = input.sentenceParts.find(propEq("id", partId))!;
       getQuarterFrames({ from: cue + 2, to: land - 0.25 }).forEach((frame) => {
-        const text = getCopyText({ frame, input, themeName, id });
+        const text = _getCopyText({ frame, input, themeName, id });
         assert.ok(text.opacity >= 0.9, `${themeName} ${id} f${frame}`);
         assert.equal(text.label.trim(), part.text.trim());
       });

@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { isNotNull, prop } from "@avandar/utils";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./FieldConflictChoice.schema";
 
@@ -77,9 +77,7 @@ export function getConflictScheduleFromMotion({
     title: { from: TITLE_CUE, to: TITLE_CUE + entering },
     rows: choices.map((choice, index) => {
       const from = TITLE_CUE + index * rowStagger;
-      const place = choices.slice(0, index).filter((earlier) => {
-        return earlier !== null;
-      }).length;
+      const place = choices.slice(0, index).filter(isNotNull).length;
       const { length } = DECIDING;
       return {
         entering: { from, to: from + entering },

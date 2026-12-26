@@ -31,7 +31,7 @@ const NAMES = (
   return name !== "dense";
 });
 
-function draw(
+function _draw(
   shot: Readonly<{ input: Input; frame: number; themeName?: string }>,
 ): string {
   return getMarkupWithoutClips(layerStage.draw(shot));
@@ -124,7 +124,7 @@ NAMES.forEach((name) => {
   test(`no words run into words, lines or the edge in any theme: ${name}`, () => {
     paintThemes.forEach((themeName) => {
       [14, 60, 90, 120].forEach((frame) => {
-        const markup = draw({ frame, input: LAYER_INPUTS[name], themeName });
+        const markup = _draw({ frame, input: LAYER_INPUTS[name], themeName });
         const where = `${name} ${themeName} f${frame}`;
         assert.deepEqual(_listClashes({ markup, themeName }), [], where);
       });
@@ -136,7 +136,7 @@ test("every word is readable in any theme", () => {
   INK_THEMES.forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     [14, 60, 90, 165].forEach((frame) => {
-      const markup = draw({ frame, input: LAYER_INPUTS.default, themeName });
+      const markup = _draw({ frame, input: LAYER_INPUTS.default, themeName });
       const where = `${themeName} f${frame}`;
       const { badges } = _getBadgeWords(markup);
       const isInBadge = ({ left, top }: { left: number; top: number }) => {
@@ -164,7 +164,7 @@ test("numbers on the map cover no home and no other number", () => {
     NAMES.forEach((name) => {
       const input = LAYER_INPUTS[name];
       const ink = getPaintedInkFromMarkup(
-        draw({ frame: 120, input, themeName }),
+        _draw({ frame: 120, input, themeName }),
       );
       const badges = _getBoxes({ ink, name: "data-household-marker" });
       const homes = _getBoxes({ ink, name: "data-map-household" });
@@ -191,7 +191,7 @@ test("numbers on the map cover no home and no other number", () => {
 test("rings of neighboring rows stay apart", () => {
   paintThemes.forEach((themeName) => {
     const ink = getPaintedInkFromMarkup(
-      draw({ frame: 120, input: LAYER_INPUTS.denseLatin, themeName }),
+      _draw({ frame: 120, input: LAYER_INPUTS.denseLatin, themeName }),
     );
     const rings = _getBoxes({ ink, name: "data-home-row-ring" });
     assert.equal(rings.length, 12);
@@ -205,7 +205,7 @@ test("homes that are not chosen are never stronger than the chosen ones", () => 
   INK_THEMES.forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     const ink = getPaintedInkFromMarkup(
-      draw({ frame: 120, input: LAYER_INPUTS.default, themeName }),
+      _draw({ frame: 120, input: LAYER_INPUTS.default, themeName }),
     );
     const getStrongest = (wanted: (ink: Ink) => boolean): number => {
       const [{ color: fill }] = ink.filter(({ data }) => {
@@ -256,7 +256,7 @@ test("large totals stay clear of the words and units around them", () => {
 });
 
 test("Classic keeps the type sizes of the graphic", () => {
-  const markup = draw({ frame: 120, input: LAYER_INPUTS.default });
+  const markup = _draw({ frame: 120, input: LAYER_INPUTS.default });
   const getSize = (label: string): number => {
     const tag = markup.match(
       new RegExp(`<text[^>]*aria-label="${label}"[^>]*>`),

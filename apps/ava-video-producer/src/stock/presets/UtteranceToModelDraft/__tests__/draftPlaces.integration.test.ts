@@ -27,7 +27,7 @@ const { drawShot, getMarkedInk, getMarkedBox, getTheme, paintThemes } =
 const STAGE = { left: 24, top: 16, right: 940, bottom: 594 };
 const HELD = 150;
 
-function getMiddle({ left, top, right, bottom }: Box) {
+function _getMiddle({ left, top, right, bottom }: Box) {
   return { x: (left + right) / 2, y: (top + bottom) / 2 };
 }
 
@@ -41,7 +41,7 @@ test("the relation word stands on the middle of its line in both layouts", () =>
       const line = getMarkedBox({ ...shot, name: "data-relation-arrow" })!;
       const [, label] = getCardTexts({ ...shot, id });
       const where = `${name} ${themeName}`;
-      const [words, stroke] = [getMiddle(label), getMiddle(line)];
+      const [words, stroke] = [_getMiddle(label), _getMiddle(line)];
       const offset = isStacked ? words.y - stroke.y : words.x - stroke.x;
       // Letters further apart shift a word by half of that, and a role on two
       // lines leaves its label less room over the line.
@@ -51,7 +51,7 @@ test("the relation word stands on the middle of its line in both layouts", () =>
       const across = isStacked
         ? getMarkedBox({ ...shot, name: "data-relation-hinge" })!
         : line;
-      const height = getMiddle(across).y - getMiddle(place).y;
+      const height = _getMiddle(across).y - _getMiddle(place).y;
       assert.ok(Math.abs(height) <= 1.6, `${where} ${height}`);
     });
   });

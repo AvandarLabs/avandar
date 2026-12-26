@@ -1,3 +1,4 @@
+import { match } from "ts-pattern";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   FIELD_INSET,
@@ -26,23 +27,27 @@ function _getBoundsFromField({
   y: number;
   field: keyof typeof CLASSIC_REFERENCE;
 }>): TextFitHint["bounds"] {
-  if (field === "target") {
-    return {
-      x: x + ROW_INSET + FIELD_INSET,
-      y: y - ROW_HALF_HEIGHT,
-      width: TARGET_NAME_SLOT_WIDTH,
-      height: ROW_HEIGHT,
-    };
-  }
-  if (field === "type") {
-    return {
-      x: x + ROW_INSET + ROW_WIDTH - TYPE_INSET - TYPE_SLOT_WIDTH,
-      y: y - ROW_HALF_HEIGHT,
-      width: TYPE_SLOT_WIDTH,
-      height: ROW_HEIGHT,
-    };
-  }
-  return undefined;
+  return match(field)
+    .with("target", () => {
+      return {
+        x: x + ROW_INSET + FIELD_INSET,
+        y: y - ROW_HALF_HEIGHT,
+        width: TARGET_NAME_SLOT_WIDTH,
+        height: ROW_HEIGHT,
+      };
+    })
+    .with("type", () => {
+      return {
+        x: x + ROW_INSET + ROW_WIDTH - TYPE_INSET - TYPE_SLOT_WIDTH,
+        y: y - ROW_HALF_HEIGHT,
+        width: TYPE_SLOT_WIDTH,
+        height: ROW_HEIGHT,
+      };
+    })
+    .with("source", () => {
+      return undefined;
+    })
+    .exhaustive();
 }
 
 /**

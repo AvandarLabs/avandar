@@ -31,7 +31,7 @@ const NAMES = Object.keys(CATCHMENT_INPUTS) as Array<
   keyof typeof CATCHMENT_INPUTS
 >;
 
-function draw(
+function _draw(
   shot: Readonly<{ input: Input; frame: number; themeName?: string }>,
 ): string {
   return getMarkupWithoutMask(catchmentStage.draw(shot));
@@ -124,7 +124,7 @@ NAMES.forEach((name) => {
   test(`no words run into words, lines or the edge in any theme: ${name}`, () => {
     paintThemes.forEach((themeName) => {
       [30, 50, 80, 120].forEach((frame) => {
-        const markup = draw({
+        const markup = _draw({
           frame,
           input: CATCHMENT_INPUTS[name],
           themeName,
@@ -164,7 +164,7 @@ test("every word is readable in any theme", () => {
   INK_THEMES.forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     [30, 50, 90, 165].forEach((frame) => {
-      const markup = draw({
+      const markup = _draw({
         frame,
         input: CATCHMENT_INPUTS.default,
         themeName,
@@ -199,7 +199,7 @@ test("numbers with their rings cover no home and no other number", () => {
       });
     }).forEach(({ name, frame }) => {
       const input = CATCHMENT_INPUTS[name];
-      const ink = getPaintedInkFromMarkup(draw({ frame, input, themeName }));
+      const ink = getPaintedInkFromMarkup(_draw({ frame, input, themeName }));
       const badges = _getBoxes({ ink, name: "data-map-home" });
       const homes = _getBoxes({ ink, name: "data-home-anchor" });
       const where = `${name} ${themeName} f${frame}`;
@@ -226,7 +226,7 @@ test("marks of neighboring rows stay apart", () => {
   paintThemes.forEach((themeName) => {
     [CATCHMENT_INPUTS.dense, CATCHMENT_INPUTS.scattered].forEach((input) => {
       const ink = getPaintedInkFromMarkup(
-        draw({ frame: 120, input, themeName }),
+        _draw({ frame: 120, input, themeName }),
       );
       const rows = _getBoxes({ ink, name: "data-badge" }).filter(({ id }) => {
         return id.startsWith("list-");
@@ -241,7 +241,7 @@ test("marks of neighboring rows stay apart", () => {
 
 test("the two rings around a number stay apart from each other and from it", () => {
   paintThemes.forEach((themeName) => {
-    const markup = draw({
+    const markup = _draw({
       frame: 60,
       input: CATCHMENT_INPUTS.default,
       themeName,
@@ -267,7 +267,7 @@ test("the two rings around a number stay apart from each other and from it", () 
 test("inner outlines and quiet numbers are never stronger than the outer edge", () => {
   INK_THEMES.forEach((themeName) => {
     const ground = getCardColorFromTheme(getTheme(themeName));
-    const markup = draw({
+    const markup = _draw({
       frame: 165,
       input: CATCHMENT_INPUTS.default,
       themeName,
@@ -291,7 +291,7 @@ test("inner outlines and quiet numbers are never stronger than the outer edge", 
 });
 
 test("Classic keeps the type sizes of the graphic", () => {
-  const markup = draw({ frame: 120, input: CATCHMENT_INPUTS.default });
+  const markup = _draw({ frame: 120, input: CATCHMENT_INPUTS.default });
   const getSize = (label: string): number => {
     const tag = markup.match(
       new RegExp(`<text[^>]*aria-label="${label}"[^>]*>`),
@@ -316,7 +316,7 @@ test("the dense fixture is drawn whole and clear under both studio themes", () =
     });
     assert.deepEqual(refused.slotIds, [], themeName);
     [14, 50, 80, 120].forEach((frame) => {
-      const markup = draw({ frame, input, themeName });
+      const markup = _draw({ frame, input, themeName });
       const where = `${themeName} f${frame}`;
       assert.deepEqual(_listClashes({ markup, themeName }), [], where);
       const labels = getWordsFromMarkup(getMarkupWithoutMask(markup)).map(

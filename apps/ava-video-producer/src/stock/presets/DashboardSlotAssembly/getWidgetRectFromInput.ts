@@ -24,7 +24,7 @@ export const FEATURE_CONTACT = 72;
 export const GUIDES_END = 117;
 
 /** Each identity gets one reserved slot, independent of its content values. */
-export function getWidgetSlotFromInput({
+function _getWidgetSlotFromInput({
   input,
   widgetId,
 }: Readonly<SlotOptions>): Rect {
@@ -57,7 +57,7 @@ export function getWidgetRectFromInput({
   minimumHeight: number;
   progress: number;
 } {
-  const slot = getWidgetSlotFromInput({ input, widgetId });
+  const slot = _getWidgetSlotFromInput({ input, widgetId });
   const featured = widgetId === input.featuredWidgetId;
   const position = input.widgets
     .filter(propNotEq("id", input.featuredWidgetId))

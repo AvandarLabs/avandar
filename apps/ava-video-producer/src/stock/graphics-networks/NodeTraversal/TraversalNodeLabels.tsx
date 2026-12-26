@@ -9,7 +9,7 @@ const CLASSIC_REFERENCES = {
   detail: { fontId: "arial", fontSize: 12, width: DETAIL_WIDTH },
 } as const;
 
-function getLabelFit({
+function _getLabelFit({
   index,
   field,
 }: Readonly<{
@@ -25,7 +25,7 @@ function getLabelFit({
   };
 }
 
-type LabelProps = {
+type Props = {
   frame: number;
   index: number;
   placement: NodeLabelPlacement;
@@ -40,7 +40,7 @@ export function TraversalNodeLabels({
   placement,
   label,
   detail,
-}: Readonly<LabelProps>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { x, labelY, detailY, detailSize, anchor } = placement;
   return (
     <>
@@ -48,7 +48,7 @@ export function TraversalNodeLabels({
         {...{ frame, index, x, anchor }}
         y={labelY}
         role="label"
-        fit={getLabelFit({ index, field: "label" })}
+        fit={_getLabelFit({ index, field: "label" })}
       >
         {label}
       </TraversalText>
@@ -58,7 +58,7 @@ export function TraversalNodeLabels({
           y={detailY}
           role="detail"
           fittedSize={detailSize}
-          fit={getLabelFit({ index, field: "detail" })}
+          fit={_getLabelFit({ index, field: "detail" })}
         >
           {detail}
         </TraversalText>

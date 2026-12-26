@@ -1,5 +1,5 @@
 /** Frame the first stage starts working on. */
-export const FIRST_STAGE_ACTIVE = 44;
+const FIRST_STAGE_ACTIVE = 44;
 /** Frame the heading and the rail appear on. */
 export const HEADING_CUE = 12;
 /** Frame every entrance is over by, one frame before the first stage works. */

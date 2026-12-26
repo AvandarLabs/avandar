@@ -1,3 +1,4 @@
+import { matchLiteral } from "@avandar/utils";
 import type { Input } from "./DoseCohortReturnPaths.schema";
 import type { VisitState } from "./getVisitStates";
 
@@ -12,13 +13,11 @@ export function isRecordEmphasized({
   visitIndex: number;
 }>): boolean {
   const state = states[visitIndex];
-  if (emphasis === "all-records") {
-    return true;
-  }
-  if (emphasis === "unknown-records") {
-    return state === "unknown";
-  }
   const isBack =
     state === "recorded" && states.slice(0, visitIndex).includes("missed");
-  return state === "missed" || isBack;
+  return matchLiteral(emphasis, {
+    "all-records": true,
+    "unknown-records": state === "unknown",
+    "missed-and-returned": state === "missed" || isBack,
+  });
 }

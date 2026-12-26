@@ -20,7 +20,7 @@ export const JUNCTION: Readonly<DecisionRoutePoint> = {
   y: 235,
 };
 /** Baseline row of the condition cards the rails run beside. */
-export const CONDITION_CENTER_Y = 338;
+const CONDITION_CENTER_Y = 338;
 /** The common line every unused gate closes on, above the outcomes. */
 export const GATE_Y = 386;
 /** Canvas units kept between the marker's edge and painted ink. */

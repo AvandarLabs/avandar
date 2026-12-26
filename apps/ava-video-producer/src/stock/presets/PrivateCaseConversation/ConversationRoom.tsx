@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CONVERSATION_LAYOUT } from "./PrivateCaseConversation.constants";
-import { RoomName, type RoomNameProps } from "./RoomName";
+import { RoomName, type Props as RoomNameProps } from "./RoomName";
 import { useConversationLine } from "./useConversationLine";
 import { useRoomRadius } from "./useRoomRadius";
 import type { ReactNode } from "react";

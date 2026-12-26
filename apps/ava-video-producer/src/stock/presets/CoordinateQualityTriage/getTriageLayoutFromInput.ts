@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { isDefined, prop } from "@avandar/utils";
 import { getOutcomeFromRow, type Outcome } from "./getOutcomeFromRow";
 import {
   getTrayOrderFromOutcomes,
@@ -93,9 +93,7 @@ function _getSeatsOnMap(
   });
   const seats = getMapSeats({
     places,
-    leaders: leaders.flat().filter((line) => {
-      return line !== undefined;
-    }),
+    leaders: leaders.flat().filter(isDefined),
   });
   return new Map(
     places.flatMap(({ point, rows }, place) => {

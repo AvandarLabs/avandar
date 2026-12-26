@@ -24,7 +24,7 @@ const LINES = [
 ];
 
 /** The items whose phrases are on their way. */
-function listCopies(shot: Parameters<typeof getTexts>[0]): string[] {
+function _listCopies(shot: Parameters<typeof getTexts>[0]): string[] {
   return getItems(shot.input ?? DRAFT_INPUTS.default)
     .filter(({ id }) => {
       return getCopy({ ...shot, id }) !== undefined;
@@ -148,7 +148,7 @@ test("only one phrase is on its way, and in its own time", () => {
   (["default", "changed", "reversedStacked", "secondOwner"] as const).forEach(
     (name) => {
       getQuarterFrames({ from: 38, to: 131 }).forEach((frame) => {
-        const copies = listCopies({ frame, input: DRAFT_INPUTS[name] });
+        const copies = _listCopies({ frame, input: DRAFT_INPUTS[name] });
         assert.deepEqual(copies, getOwn({ name, frame }), `${name} f${frame}`);
       });
     },
@@ -158,7 +158,7 @@ test("only one phrase is on its way, and in its own time", () => {
       const input = DRAFT_INPUTS[name];
       getTimedItems(input).forEach(({ cue, land }) => {
         [cue - 0.25, cue, cue + 3, land - 1, land].forEach((frame) => {
-          const copies = listCopies({ frame, input, themeName });
+          const copies = _listCopies({ frame, input, themeName });
           const own = getOwn({ name, frame });
           assert.deepEqual(copies, own, `${name} ${themeName} f${frame}`);
         });

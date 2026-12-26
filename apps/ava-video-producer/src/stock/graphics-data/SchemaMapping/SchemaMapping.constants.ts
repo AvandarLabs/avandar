@@ -37,7 +37,7 @@ export const TARGET_ROW_CUE = 22;
 /** Width reserved at the right of a target row for its type label. */
 export const TYPE_SLOT_WIDTH = 70;
 /** Gap kept between the target name slot and the type slot. */
-export const NAME_TYPE_GAP = 8;
+const NAME_TYPE_GAP = 8;
 /** Width available to a target name before the type slot begins. */
 export const TARGET_NAME_SLOT_WIDTH =
   ROW_WIDTH - FIELD_INSET - TYPE_INSET - TYPE_SLOT_WIDTH - NAME_TYPE_GAP;

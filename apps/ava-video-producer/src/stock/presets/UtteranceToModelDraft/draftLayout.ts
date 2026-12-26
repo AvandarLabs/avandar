@@ -1,3 +1,4 @@
+import { match } from "ts-pattern";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { LabelRoom } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
 import type { DraftItem } from "./getDraftItems";
@@ -84,21 +85,31 @@ export function getCardPlace({
   const { kind, index, entityId } = item;
   const owner = entityId ? _getEntityIndex({ input, entityId }) : index;
   if (input.modelLayout === "stacked") {
-    return kind === "relationships"
-      ? STACK.relation
-      : {
-          x: kind === "entities" ? STACK.left : STACK.attributeX,
-          y: STACK.tops[owner],
-        };
+    return match(kind)
+      .with("relationships", () => {
+        return STACK.relation;
+      })
+      .with("entities", () => {
+        return { x: STACK.left, y: STACK.tops[owner] };
+      })
+      .with("attributes", () => {
+        return { x: STACK.attributeX, y: STACK.tops[owner] };
+      })
+      .exhaustive();
   }
   const { left, middle, right, y } = _getRow(input);
-  if (kind === "relationships") {
-    return { x: middle, y };
-  }
-  return {
-    x: owner === 0 ? left : right,
-    y: kind === "attributes" ? ATTRIBUTE_Y : y,
-  };
+  const x = owner === 0 ? left : right;
+  return match(kind)
+    .with("relationships", () => {
+      return { x: middle, y };
+    })
+    .with("entities", () => {
+      return { x, y };
+    })
+    .with("attributes", () => {
+      return { x, y: ATTRIBUTE_Y };
+    })
+    .exhaustive();
 }
 
 /** The line between two entities, on its way from the first to the second. */

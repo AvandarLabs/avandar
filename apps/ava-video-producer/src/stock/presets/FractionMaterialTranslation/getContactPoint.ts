@@ -1,3 +1,4 @@
+import { match } from "ts-pattern";
 import { FRACTION_PLACES } from "./fractionPlaces.constants";
 import { getCounterPlace } from "./getCounterPlace";
 import { getFoldDepth } from "./getFoldDepth";
@@ -20,11 +21,17 @@ export function getContactPoint({
 } {
   const [part] = getPartPlaces(denominator);
   const top = -FRACTION_PLACES.material.height / 2;
-  if (material === "counters") {
-    const { x, y, radius } = getCounterPlace({ denominator, divided, part });
-    return { x, y: y - radius };
-  }
-  const bend =
-    material === "folded-paper" ? getFoldDepth({ divided, index: 1 }) / 2 : 0;
-  return { x: part.center, y: top + bend };
+  return match(material)
+    .with("counters", () => {
+      const { x, y, radius } = getCounterPlace({ denominator, divided, part });
+      return { x, y: y - radius };
+    })
+    .with("folded-paper", () => {
+      const bend = getFoldDepth({ divided, index: 1 }) / 2;
+      return { x: part.center, y: top + bend };
+    })
+    .with("shaded-board", () => {
+      return { x: part.center, y: top };
+    })
+    .exhaustive();
 }

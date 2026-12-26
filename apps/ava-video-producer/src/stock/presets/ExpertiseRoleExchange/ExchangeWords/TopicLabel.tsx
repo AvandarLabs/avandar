@@ -14,18 +14,15 @@ const TOPIC = {
   anchor: "middle",
 } as const;
 
-type Props = Pick<
-  ExchangeScene,
-  "seats" | "expertIndices" | "topicIndex" | "topicExit"
-> &
-  Pick<Input, "topics" | "labels"> & { frame: number };
+type Props = Pick<ExchangeScene, "seats" | "topicIndex"> &
+  Pick<Input, "topics">;
 
 /** What is shown, between the two people who look at it. */
 export function TopicLabel({
   seats,
   topics,
   topicIndex,
-}: Readonly<Pick<Props, "seats" | "topics" | "topicIndex">>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const type = useRoomyType({
     step: "xs",
     rooms: topics.map(({ label }) => {

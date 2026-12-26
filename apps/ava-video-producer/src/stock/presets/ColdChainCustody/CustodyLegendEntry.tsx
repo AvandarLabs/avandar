@@ -1,3 +1,4 @@
+import { match } from "ts-pattern";
 import { CustodyCount } from "./CustodyCount";
 import { CustodyFactMark, type CustodyFact } from "./CustodyFactMark";
 import { SceneLabel } from "./SceneLabel";
@@ -27,11 +28,17 @@ function _isRecorded({
   checkpoint,
   fact,
 }: Readonly<{ checkpoint: Checkpoint; fact: CustodyFact }>): boolean {
-  return fact.kind === "monitoring"
-    ? checkpoint.state === fact.value
-    : fact.kind === "acknowledgement"
-      ? checkpoint.acknowledged === fact.value
-      : checkpoint.seal === fact.value;
+  return match(fact)
+    .with({ kind: "monitoring" }, ({ value }) => {
+      return checkpoint.state === value;
+    })
+    .with({ kind: "acknowledgement" }, ({ value }) => {
+      return checkpoint.acknowledged === value;
+    })
+    .with({ kind: "seal" }, ({ value }) => {
+      return checkpoint.seal === value;
+    })
+    .exhaustive();
 }
 
 /**

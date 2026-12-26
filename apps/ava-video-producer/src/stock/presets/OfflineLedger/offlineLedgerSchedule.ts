@@ -10,21 +10,21 @@ export const COLLAPSE_CUE = 30;
 /** The cue the connection reads unavailable on, at every tempo. */
 export const OFFLINE_CUE = 36;
 /** The cue the first entry starts being written on. */
-export const FIRST_WRITE_CUE = 44;
+const FIRST_WRITE_CUE = 44;
 /** Frames between entries, the fixed writing cadence. */
-export const CADENCE_FRAMES = 16;
+const CADENCE_FRAMES = 16;
 /** Frames one row's ink takes to appear, inside its slot. */
 export const WRITE_FRAMES = 6;
 /** Frames after a write starts at which its row mark confirms. */
 export const CONFIRM_OFFSET = 10;
 /** Frames after a write starts at which its impression has settled. */
-export const IMPRESSION_OFFSET = 11;
+const IMPRESSION_OFFSET = 11;
 /** The cue the retained caption may first appear on. */
 export const RETAINED_CUE = 108;
 /** The first frame of the stored group's brief emphasis. */
-export const EMPHASIS_FROM = 112;
+const EMPHASIS_FROM = 112;
 /** The frame the stored group's emphasis has ended by. */
-export const EMPHASIS_TO = 120;
+const EMPHASIS_TO = 120;
 
 /** One entry's write, confirmation and impression cues. */
 export function getEntrySchedule(index: number): {

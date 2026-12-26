@@ -43,9 +43,7 @@ const OTHER_FRAMES = [10, 9, 9];
 export const NOTES_CUE = 114;
 
 /** The roles in the order the sentence names them. */
-export function getReadingOrder({
-  fragments,
-}: Readonly<Input>): ProseSemanticRole[] {
+function _getReadingOrder({ fragments }: Readonly<Input>): ProseSemanticRole[] {
   return fragments
     .map(({ role }) => {
       return role;
@@ -79,7 +77,7 @@ export function getMarkTiming({
 export function getTransfers(
   input: Readonly<Input>,
 ): Record<ProseSemanticRole, Transfer> {
-  const order = getReadingOrder(input);
+  const order = _getReadingOrder(input);
   const measures = order.filter((role) => {
     return MEASURE_ROLES.includes(role);
   });

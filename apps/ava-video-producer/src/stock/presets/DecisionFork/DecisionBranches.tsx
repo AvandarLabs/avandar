@@ -157,8 +157,10 @@ function usePortYReader(): (columnX: number) => number {
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const strokeWidth = scales.stroke(style.outcomeStrokeWidth);
   return (columnX: number) => {
-    let paintedTop = OUTCOME_CARD.y - strokeWidth / 2;
-    if (tokens.sketch.box.roughness) {
+    const paintedTop = (() => {
+      if (!tokens.sketch.box.roughness) {
+        return OUTCOME_CARD.y - strokeWidth / 2;
+      }
       const shape = {
         kind: "rect",
         x: columnX - OUTCOME_CARD.width / 2,
@@ -177,8 +179,8 @@ function usePortYReader(): (columnX: number) => number {
           }),
         );
       });
-      paintedTop = Math.min(...tops) - strokeWidth / 2;
-    }
+      return Math.min(...tops) - strokeWidth / 2;
+    })();
     // Never above the gate line: a sketch wild enough to bow the card top
     // up to it docks the marker on the line, clear of the condition row,
     // instead of chasing the bow into it and leaving a rail stub.

@@ -11,7 +11,7 @@ export const SCALE = {
 };
 
 /** The two shelves. */
-export const SHELVES = {
+const SHELVES = {
   /** The top of the first one. */
   y: 88,
   /** From one to the next. */

@@ -6,7 +6,7 @@ import { useRoomRadius } from "./useRoomRadius";
 import type { ReactNode } from "react";
 
 /** A room, what it is called and where its name fits. */
-export type RoomNameProps = {
+export type Props = {
   room: keyof typeof CONVERSATION_LAYOUT.rooms;
   label: string;
   /** Whether what the label says has come true. It is quiet until then. */
@@ -31,7 +31,7 @@ export function RoomName({
   isReached,
   maxLines,
   bottom,
-}: Readonly<RoomNameProps>): ReactNode {
+}: Readonly<Props>): ReactNode {
   const { opacity } = GraphicThemeHooks.useGraphicTheme().atomic;
   const stroke = useConversationLine("room") / 2;
   const radius = useRoomRadius();

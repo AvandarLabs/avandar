@@ -32,7 +32,7 @@ export const MARK_REACH = 7.25;
 export const COPY_RADIUS = 8;
 
 /** Where the copies lie in the result. */
-export const RESULT_X = 700;
+const RESULT_X = 700;
 
 /** The spot of a place that is given in schematic units. */
 export function getStagePoint({ x, y }: Readonly<StagePoint>): StagePoint {

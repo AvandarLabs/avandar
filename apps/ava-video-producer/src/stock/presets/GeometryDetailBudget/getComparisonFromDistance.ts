@@ -1,5 +1,5 @@
 /** At most two decimals, without zeros at the end. */
-export function getRoundedFigure(value: number): string {
+function _getRoundedFigure(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
@@ -25,7 +25,7 @@ export function getComparisonFromDistance({
   figure: string;
   verdict: string;
 } {
-  const [figure, limit] = [distance, tolerance].map(getRoundedFigure);
+  const [figure, limit] = [distance, tolerance].map(_getRoundedFigure);
   const isLost = figure === limit && distance !== tolerance;
   return {
     figure: isLost ? `≈ ${figure}` : figure,

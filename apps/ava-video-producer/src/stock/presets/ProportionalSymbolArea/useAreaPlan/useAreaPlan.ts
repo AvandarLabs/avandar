@@ -1,3 +1,4 @@
+import { isDefined } from "@avandar/utils";
 import { getLetterReachFromLayout } from "../../../primitives/LabelInRoom/getLetterReachFromLayout";
 import { getPaintedWidthFromLayout } from "../../../primitives/LabelInRoom/getPaintedWidthFromLayout";
 import {
@@ -112,9 +113,7 @@ export function useAreaPlan({
     const room = radius - paint.outlineWidth / 2 - margin;
     return _getSizeInDisc({ value, radius: room, sizes, role });
   });
-  const isInside = valueSizes.map((size) => {
-    return size !== undefined;
-  });
+  const isInside = valueSizes.map(isDefined);
   const places = getAreaSitePlaces({
     input,
     needsCallout: isInside.map((fits) => {
@@ -122,9 +121,7 @@ export function useAreaPlan({
     }),
     tagSize: _getTextSize({ text: WIDEST_TAG, fontSize: tagSize, role }),
   });
-  const sizesInDiscs = valueSizes.filter((size) => {
-    return size !== undefined;
-  });
+  const sizesInDiscs = valueSizes.filter(isDefined);
   return {
     paint,
     tagSize,
