@@ -3,9 +3,9 @@ import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataTex
 import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
-import { withContainer } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -13,9 +13,11 @@ type Props = {
   value: string;
   x: number;
   y: number;
+  /** The style the lines of its cell were measured in. */
+  role: ResolvedTypeStyle;
   color?: string;
   fit?: Required<Pick<TextFitHint, "slotId" | "fieldPath">> &
-    Pick<TextFitHint, "container" | "bounds">;
+    Pick<TextFitHint, "bounds">;
 };
 
 /** Measures exact data including visible whitespace at its painted baseline. */
@@ -23,6 +25,7 @@ export function GridLiteralLine({
   value,
   x,
   y,
+  role,
   color,
   fit,
 }: Readonly<Props>): ReactNode {
@@ -31,8 +34,8 @@ export function GridLiteralLine({
   if (!fit) {
     return <LiteralDataText {...{ value, x, y, color }} />;
   }
-  const { slotId, fieldPath, container, bounds } = fit;
-  const slot = getLiteralDataTextSlot({
+  const { slotId, fieldPath, bounds } = fit;
+  const themed = getLiteralDataTextSlot({
     theme,
     item: "pdf-grid-reconstruction",
     slotId,
@@ -43,9 +46,23 @@ export function GridLiteralLine({
     width: bounds?.width ?? STOCK_TEXT_CANVAS.width,
     availableBounds: bounds,
   });
-  const measured = measureSlotForPaint({
+  const { fontSize } = role;
+  const fitted = measureSlotForPaint({
     collector,
-    slot: container ? withContainer({ slot, container }) : slot,
+    slot: { ...themed, fontSize, role },
   });
-  return <PaintedLiteralDataText fitted={measured} color={color} />;
+  const scale = fontSize / themed.fontSize;
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+   * Classic paints exact data at the theme's own size, whatever was measured,
+   * so its lines are scaled. Measured fonts are painted as measured. */
+  return fitted?.profile === "classic" && scale < 1 ? (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <PaintedLiteralDataText
+        {...{ fitted, color }}
+        position={{ x: 0, y: 0 }}
+      />
+    </g>
+  ) : (
+    <PaintedLiteralDataText {...{ fitted, color }} />
+  );
 }

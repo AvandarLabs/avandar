@@ -1,53 +1,56 @@
-import { Motion } from "../../../../motion";
-import { ReconstructionCell } from "../ReconstructionCell";
-import { ReconstructionHeaders } from "../ReconstructionHeaders";
-import { useReconstructionGridPresentation } from "./useReconstructionGridPresentation";
-import type { Input } from "../PdfGridReconstruction.schema.ts";
+import { getRowCue, HEAD_CUE } from "../getGridSchedule";
+import { getRowY, HEAD, ROW_HEIGHT } from "../gridLayout.constants";
+import { HeadCells } from "./HeadCells";
+import { RowAnswer } from "./RowAnswer";
+import { RowCells } from "./RowCells";
+import type { Input } from "../PdfGridReconstruction.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string; isResult: boolean };
-/** The cue the first literal cell registers on the page. */
-const REGISTER_CUE = 56;
-/** Frames each literal cell takes to register. */
-const REGISTER_FRAMES = 19;
-/** Coordinate occurrences register before an equal sized result unfolds. */
-export function ReconstructionGrid(props: Readonly<Props>): ReactNode {
-  const presentation = useReconstructionGridPresentation(props);
+type Props = {
+  input: Input;
+  frame: number;
+  accent: string;
+  /** The words on the page, or the table that is read from them. */
+  region: "source" | "result";
+};
 
+/**
+ * The page's words, all there from the start, or the table, whose head and
+ * rows each appear in their own place on their own cue.
+ */
+export function ReconstructionGrid({
+  region,
+  ...props
+}: Readonly<Props>): ReactNode {
+  const { input, frame, accent } = props;
+  const answer = { region, frame, accent };
+  const isThere = (cue: number): boolean => {
+    return region === "source" || frame >= cue;
+  };
   return (
-    <g data-grid-region={props.isResult ? "result" : "source"}>
-      <ReconstructionHeaders
-        isResult={props.isResult}
-        input={props.input}
-        columnXs={presentation.columnXs}
-        width={presentation.width}
-      />
-      {props.input.grid.rows.flatMap((row, rowIndex) => {
-        return row.map((value, columnIndex) => {
-          return (
-            <ReconstructionCell
-              key={`${rowIndex}:${columnIndex}`}
-              value={value}
-              rowIndex={rowIndex}
-              columnIndex={columnIndex}
-              x={presentation.columnXs[columnIndex]}
-              y={290 + rowIndex * 64}
-              registration={Motion.ramp({
-                frame: props.frame,
-                at:
-                  REGISTER_CUE +
-                  (rowIndex * props.input.grid.columnLabels.length +
-                    columnIndex) *
-                    presentation.motion.stagger.list,
-                dur: presentation.motion.scale(REGISTER_FRAMES),
-                easing: presentation.motion.entrance.easing,
-              })}
-              isResult={props.isResult}
-              width={presentation.width}
-              accent={props.accent}
+    <g data-grid-region={region}>
+      {isThere(HEAD_CUE) ? (
+        <>
+          <RowAnswer {...{ ...answer, ...HEAD }} row="head" cue={HEAD_CUE} />
+          <HeadCells {...{ input, region }} />
+        </>
+      ) : undefined}
+      {input.grid.rows.map((_, rowIndex) => {
+        const cue = getRowCue(rowIndex);
+        return isThere(cue) ? (
+          // prettier-ignore
+          // Rows never change places, and two of them may hold the same words.
+          // react-doctor-disable-next-line no-array-index-as-key
+          <g key={rowIndex}>
+            <RowAnswer
+              {...{ ...answer, cue }}
+              row={rowIndex}
+              y={getRowY(rowIndex)}
+              height={ROW_HEIGHT}
             />
-          );
-        });
+            <RowCells {...{ input, region, rowIndex, accent }} />
+          </g>
+        ) : undefined;
       })}
     </g>
   );
