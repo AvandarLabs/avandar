@@ -75,6 +75,22 @@ describe("isAppUpdatingError", () => {
     expect(isAppUpdatingError(error)).toBe(false);
   });
 
+  it("ignores a relation whose quoted name continues after the main table", () => {
+    const error = _makeApiError({
+      code: "42P01",
+      message: 'relation "public.dashboards"archive" does not exist',
+    });
+    expect(isAppUpdatingError(error)).toBe(false);
+  });
+
+  it("ignores a message associated with a different missing-table code", () => {
+    const error = _makeApiError({
+      code: "42P01",
+      message: "Could not find the table 'public.dashboards' in the schema cache",
+    });
+    expect(isAppUpdatingError(error)).toBe(false);
+  });
+
   it("ignores a non-string message whose coercion throws", () => {
     const message = {
       toString: () => {

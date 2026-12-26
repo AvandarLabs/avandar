@@ -6,15 +6,6 @@ export const MAIN_TABLE_NAME =
   "dashboards" satisfies keyof Database["public"]["Tables"];
 
 /**
- * How the API reports a table that does not exist: `PGRST205` once it has
- * reloaded its list of tables, and Postgres's own `42P01` just before that.
- */
-const MISSING_TABLE_ERROR_CODES: readonly unknown[] = ["PGRST205", "42P01"];
-
-// Match the complete quoted table name, not a prefix of another identifier.
-const MAIN_TABLE_PATTERN = new RegExp(`(['"])public\\.${MAIN_TABLE_NAME}\\1`);
-
-/**
  * Whether an error means that the database has moved on to a newer version of
  * the app than the one running in this tab. Network failures, server errors,
  * refused access and other missing tables are not that, and return `false`.
@@ -35,9 +26,12 @@ export function isAppUpdatingError(error: unknown): boolean {
       return false;
     }
     return (
-      MISSING_TABLE_ERROR_CODES.includes(error.code) &&
-      typeof error.message === "string" &&
-      MAIN_TABLE_PATTERN.test(error.message) &&
+      ((error.code === "PGRST205" &&
+        error.message ===
+          `Could not find the table 'public.${MAIN_TABLE_NAME}' in the schema cache`) ||
+        (error.code === "42P01" &&
+          error.message ===
+            `relation "public.${MAIN_TABLE_NAME}" does not exist`)) &&
       !isDesktop() &&
       !import.meta.env.DEV
     );
