@@ -1,25 +1,9 @@
-import {
-  act,
-} from "@testing-library/react";
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import {
-  PublishSettings,
-} from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import {
-  PublishSettingsConflictError,
-} from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
-import {
-  PublishSettingsUnreadableError,
-} from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
-import {
-  createTestDashboard,
-} from "./useDashboardPublishingControl.testFixtures";
-
+import { act } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
+import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
+import { createTestDashboard } from "./useDashboardPublishingControl.testFixtures";
 import {
   controlState,
   publish,
@@ -33,7 +17,10 @@ import {
 
 describe("useDashboardPublishingControl", () => {
   it("opens with the stored choices and uses them for republishing", () => {
-    controlState.settingsRow = { settings: STORED_SETTINGS, updatedAt: OPENED_AT };
+    controlState.settingsRow = {
+      settings: STORED_SETTINGS,
+      updatedAt: OPENED_AT,
+    };
     const { result } = renderControl({ visibility: "public" });
 
     expect(result.current.publishSettings).toEqual(STORED_SETTINGS);
@@ -48,7 +35,10 @@ describe("useDashboardPublishingControl", () => {
   });
 
   it("uses the saved choices and their version on the next publish and on reopening", () => {
-    controlState.settingsRow = { settings: STORED_SETTINGS, updatedAt: OPENED_AT };
+    controlState.settingsRow = {
+      settings: STORED_SETTINGS,
+      updatedAt: OPENED_AT,
+    };
     const { result, unmount } = renderControl({ visibility: "public" });
     const savedRow = { settings: EDITED_SETTINGS, updatedAt: SAVED_AT };
     publish.mockImplementationOnce((params) => {
@@ -90,7 +80,10 @@ describe("useDashboardPublishingControl", () => {
   });
 
   it("keeps a newer edit after a publication succeeds", () => {
-    controlState.settingsRow = { settings: STORED_SETTINGS, updatedAt: OPENED_AT };
+    controlState.settingsRow = {
+      settings: STORED_SETTINGS,
+      updatedAt: OPENED_AT,
+    };
     const { result, rerender } = renderControl({ visibility: "public" });
 
     act(() => {
@@ -149,7 +142,10 @@ describe("useDashboardPublishingControl", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
-    controlState.settingsRow = { settings: STORED_SETTINGS, updatedAt: OPENED_AT };
+    controlState.settingsRow = {
+      settings: STORED_SETTINGS,
+      updatedAt: OPENED_AT,
+    };
     const { result } = renderControl({ visibility: "public" });
     publish.mockImplementationOnce((params) => {
       params.publishSettings?.onSaved?.({
@@ -181,10 +177,15 @@ describe("useDashboardPublishingControl", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
-    controlState.settingsRow = { settings: STORED_SETTINGS, updatedAt: OPENED_AT };
+    controlState.settingsRow = {
+      settings: STORED_SETTINGS,
+      updatedAt: OPENED_AT,
+    };
     const { result, rerender } = renderControl({ visibility: "public" });
     publish.mockImplementationOnce((params) => {
-      controlState.publishOnError?.(new PublishSettingsConflictError(params.dashboardId));
+      controlState.publishOnError?.(
+        new PublishSettingsConflictError(params.dashboardId),
+      );
     });
 
     act(() => {

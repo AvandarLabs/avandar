@@ -1,11 +1,4 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import type {
-  PublishSliceConfig,
-} from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
+import { describe, expect, it } from "vitest";
 import {
   CASES,
   POPULATION,
@@ -15,14 +8,17 @@ import {
   makeRowFilter,
   makePublishMap,
   makeDatasetPlan,
-} from "./planPublishDatasetsTestHelpers.ts";
-
+} from "$/models/DataPage/publishing/planPublishDatasets/__tests__/planPublishDatasetsTestHelpers.ts";
+import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 
 describe("planPublishDatasets, maps", () => {
   it("publishing stops when a map reads a dataset with a row filter", () => {
     expect(
       makeDatasetPlan({
-        slice: makeCustomSlice({ columns: ["county"], rowFilters: [makeRowFilter("county")] }),
+        slice: makeCustomSlice({
+          columns: ["county"],
+          rowFilters: [makeRowFilter("county")],
+        }),
         maps: [makePublishMap({ columnNames: ["county"] })],
       }).blockers,
     ).toEqual([
@@ -37,8 +33,10 @@ describe("planPublishDatasets, maps", () => {
 
   it("publishing stops when a map shows a column that was not chosen", () => {
     expect(
-      makeDatasetPlan({ slice: makeCustomSlice({ columns: ["county"] }), maps: [makePublishMap({ columnNames: ["county", "notes"] })] })
-        .blockers,
+      makeDatasetPlan({
+        slice: makeCustomSlice({ columns: ["county"] }),
+        maps: [makePublishMap({ columnNames: ["county", "notes"] })],
+      }).blockers,
     ).toEqual([
       {
         kind: "map_shows_held_back_data",
@@ -52,14 +50,19 @@ describe("planPublishDatasets, maps", () => {
 
   it("publishing stops when nobody can list what a map reads", () => {
     expect(
-      makeDatasetPlan({ slice: makeCustomSlice({ columns: ["county"] }), maps: [makePublishMap({ columnNames: "unknown" })] }).blockers,
+      makeDatasetPlan({
+        slice: makeCustomSlice({ columns: ["county"] }),
+        maps: [makePublishMap({ columnNames: "unknown" })],
+      }).blockers,
     ).toMatchObject([{ kind: "map_shows_held_back_data", reason: "unknown" }]);
   });
 
   it("checks a dataset that only a map reads, and plans no file for it", () => {
     const plan = makeDatasetPlan({
       slices: { [POPULATION.id]: makeCustomSlice({ columns: ["fips"] }) },
-      maps: [makePublishMap({ columnNames: ["pop"], datasetRef: POPULATION_REF })],
+      maps: [
+        makePublishMap({ columnNames: ["pop"], datasetRef: POPULATION_REF }),
+      ],
     });
 
     expect(plan.blockers).toMatchObject([
@@ -78,7 +81,10 @@ describe("planPublishDatasets, maps", () => {
     ["a dataset published whole", { mode: "all_columns" }],
   ])("a map that reads %s is published", (_name, slice) => {
     expect(
-      makeDatasetPlan({ slice, maps: [makePublishMap({ columnNames: ["county", "cases"] })] }).blockers,
+      makeDatasetPlan({
+        slice,
+        maps: [makePublishMap({ columnNames: ["county", "cases"] })],
+      }).blockers,
     ).toEqual([]);
   });
 });

@@ -1,48 +1,31 @@
+import { chromium } from "@playwright/test";
 import {
-  chromium,
-} from "@playwright/test";
-import {
+  expectMissingColumnBlocksRepublish,
   expectPublishedCountySlice,
 } from "./dashboard-public-link-data.helpers";
 import {
-  expect,
-  test as e2eTest,
-} from "./fixtures/e2e.fixture";
+  withDashboardContext,
+  signInAtPath,
+  renameColumn,
+  openPublicShareModal,
+} from "./dashboardPublicLinkTestHelpers";
+import { expect, test as e2eTest } from "./fixtures/e2e.fixture";
 import {
   SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT,
   SMALL_CALIFORNIA_CSV_PATH,
 } from "./helpers/constants";
-import {
-  createDashboardWithDataVizBlock,
-} from "./helpers/createDashboardWithDataVizBlock";
-import {
-  deleteDatasetFixture,
-} from "./helpers/deleteDatasetFixture";
-import {
-  importDatasetViaUi,
-} from "./helpers/importDatasetViaUi";
-import {
-  deleteDashboardsByIds,
-} from "./helpers/seedDashboard";
-import {
-  openShareModal,
-} from "./helpers/shareModalFlow";
+import { createDashboardWithDataVizBlock } from "./helpers/createDashboardWithDataVizBlock";
+import { deleteDatasetFixture } from "./helpers/deleteDatasetFixture";
+import { importDatasetViaUi } from "./helpers/importDatasetViaUi";
+import { deleteDashboardsByIds } from "./helpers/seedDashboard";
+import { openShareModal } from "./helpers/shareModalFlow";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
-import {
-  LONG_WAIT,
-  MEDIUM_WAIT,
-} from "./helpers/timeouts";
-import type {
-  AvaSupabaseDBClient,
-} from "$/types/AvaSupabaseDbClient.types";
-import type {
-  Browser,
-  Page,
-} from "@playwright/test";
-import { withDashboardContext, signInAtPath, renameColumn, openPublicShareModal } from "./dashboardPublicLinkTestHelpers";
+import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
+import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
+import type { Page } from "@playwright/test";
 
 /*
  * A publicly published dashboard, opened by a visitor with no session, runs
@@ -56,25 +39,6 @@ import { withDashboardContext, signInAtPath, renameColumn, openPublicShareModal 
  * The dataset is imported and its column renamed in `beforeAll`, in a browser
  * context of its own, so the session under test starts after both exist.
  */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 const ORIGINAL_COLUMN_NAME = "Admin2";
 const RENAMED_COLUMN_NAME = "County";
@@ -122,24 +86,6 @@ async function _publishWholeDatasetPublicly(
   await dialog.getByRole("button", { name: "Publish publicly" }).click();
   await expect(dialog).toContainText("This dashboard is public", {
     timeout: LONG_WAIT,
-  });
-}
-
-/** Checks the parquet delivered to a signed-out visitor and returns its URL. */
-async function _expectPublishedCountySlice(
-  options: Readonly<{
-    browser: Browser;
-    baseURL: string | undefined;
-    dashboardId: string;
-    datasetId: string;
-  }>,
-): Promise<string> {
-  return await expectPublishedCountySlice({
-    ...options,
-    renamedColumnName: RENAMED_COLUMN_NAME,
-    selectedCounty: SELECTED_COUNTY,
-    selectedCountyRowCount: SELECTED_COUNTY_ROW_COUNT,
-    withDashboardContext: withDashboardContext,
   });
 }
 
@@ -340,7 +286,16 @@ test.describe("public dashboard link", () => {
     });
     const baseURL = testInfo.project.use.baseURL;
     const editorPath = `/${workspaceSlug}/dashboards/edit/${dashboardId}`;
-    const visitorOptions = { browser, baseURL, dashboardId, datasetId };
+    const visitorOptions = {
+      browser,
+      baseURL,
+      dashboardId,
+      datasetId,
+      renamedColumnName: RENAMED_COLUMN_NAME,
+      selectedCounty: SELECTED_COUNTY,
+      selectedCountyRowCount: SELECTED_COUNTY_ROW_COUNT,
+      withDashboardContext,
+    };
 
     try {
       await signInAtPath({ page, path: editorPath, user: primaryUser });
@@ -381,7 +336,7 @@ test.describe("public dashboard link", () => {
       await expect(dialog).toContainText("This dashboard is public", {
         timeout: LONG_WAIT,
       });
-      const firstSnapshot = await _expectPublishedCountySlice(visitorOptions);
+      const firstSnapshot = await expectPublishedCountySlice(visitorOptions);
 
       await page.reload({ waitUntil: "domcontentloaded" });
       await openShareModal(page);
@@ -393,7 +348,7 @@ test.describe("public dashboard link", () => {
       await expect(
         page.getByText("Dashboard share settings updated."),
       ).toBeVisible({ timeout: LONG_WAIT });
-      const secondSnapshot = await _expectPublishedCountySlice(visitorOptions);
+      const secondSnapshot = await expectPublishedCountySlice(visitorOptions);
       expect(secondSnapshot).not.toBe(firstSnapshot);
 
       await page.close();
@@ -418,23 +373,11 @@ test.describe("public dashboard link", () => {
               user: primaryUser,
             });
             await openShareModal(reopenedPage);
-            const reopenedDialog = reopenedPage.getByRole("dialog", {
-              name: /^Share /,
+            await expectMissingColumnBlocksRepublish({
+              dialog: reopenedPage.getByRole("dialog", { name: /^Share / }),
+              datasetName: dataset.name,
+              columnName: RENAMED_COLUMN_NAME,
             });
-            await expect(
-              reopenedDialog.getByText("This dashboard can't be published yet"),
-            ).toBeVisible();
-            await expect(
-              reopenedDialog.getByText(
-                `"${dataset.name}" no longer has ${RENAMED_COLUMN_NAME}. Under "Advanced options", choose again what to publish.`,
-                { exact: true },
-              ),
-            ).toBeVisible();
-            await expect(
-              reopenedDialog.getByRole("button", {
-                name: "Update & republish",
-              }),
-            ).toBeDisabled();
           },
         });
       } finally {

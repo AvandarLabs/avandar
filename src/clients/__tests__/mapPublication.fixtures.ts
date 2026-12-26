@@ -68,6 +68,18 @@ function _makeMap({
   });
 }
 
+function _makeMapDashboard(map: AvaMap.T) {
+  return {
+    ...DASHBOARD,
+    config: {
+      content: [
+        { type: "Map" as const, props: { id: "Map-1", mapId: map.id } },
+        { type: "Map" as const, props: { id: "Map-2", mapId: map.id } },
+      ],
+    },
+  };
+}
+
 /** A saved point map whose metadata belongs to its source and workspace. */
 export function createMapPublicationFixture(
   options: Readonly<{
@@ -107,15 +119,7 @@ export function createMapPublicationFixture(
     datasetColumns,
     layer,
     map,
-    dashboard: {
-      ...DASHBOARD,
-      config: {
-        content: [
-          { type: "Map", props: { id: "Map-1", mapId: map.id } },
-          { type: "Map", props: { id: "Map-2", mapId: map.id } },
-        ],
-      },
-    },
+    dashboard: _makeMapDashboard(map),
   };
 }
 
@@ -223,6 +227,30 @@ function _makeConcept(dataset: Readonly<Dataset.T>): Concept.T {
   });
 }
 
+function _makeConceptColumnMappings({
+  dataset,
+  datasetColumns,
+  conceptAttributes,
+}: Readonly<{
+  dataset: Dataset.T;
+  datasetColumns: DatasetColumn.T[];
+  conceptAttributes: ConceptAttribute.T[];
+}>): DatasetColumnMapping.T[] {
+  return conceptAttributes.map((attribute, index) => {
+    return DatasetColumnMappingParsers.fromDBReadToModelRead({
+      id: uuid(),
+      workspace_id: dataset.workspaceId,
+      concept_attribute_id: attribute.id,
+      dataset_id: dataset.id,
+      dataset_column_id: datasetColumns[index]!.id,
+      bucket_column_id: null,
+      value_picker_rule_type: "first",
+      created_at: dataset.createdAt,
+      updated_at: dataset.updatedAt,
+    });
+  });
+}
+
 /** A case type whose fields use complete dataset-column mapping rows. */
 export function createConceptPublicationFixture(
   fixture: Readonly<MapPublicationFixture>,
@@ -242,18 +270,10 @@ export function createConceptPublicationFixture(
     QueryColumn.makeFromConceptAttributes(conceptAttributes);
   return {
     conceptAttributes,
-    datasetColumnMappings: conceptAttributes.map((attribute, index) => {
-      return DatasetColumnMappingParsers.fromDBReadToModelRead({
-        id: uuid(),
-        workspace_id: dataset.workspaceId,
-        concept_attribute_id: attribute.id,
-        dataset_id: dataset.id,
-        dataset_column_id: datasetColumns[index]!.id,
-        bucket_column_id: null,
-        value_picker_rule_type: "first",
-        created_at: dataset.createdAt,
-        updated_at: dataset.updatedAt,
-      });
+    datasetColumnMappings: _makeConceptColumnMappings({
+      dataset,
+      datasetColumns,
+      conceptAttributes,
     }),
     layer: {
       ...layer,

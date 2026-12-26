@@ -6,6 +6,8 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { UseQueryResultTuple } from "@avandar/query-hooks";
 
 /** A chart referenced by a publish preview issue. */
 export type PreviewChart = {
@@ -27,7 +29,7 @@ export function usePublishDatasetColumns({
   workspaceId: Dashboard.T["workspaceId"];
   datasetIds: Dataset.Id[];
   verifyOnMount?: boolean;
-}>): ReturnType<typeof DatasetColumnClient.useGetAll> {
+}>): UseQueryResultTuple<DatasetColumn.T[]> {
   return DatasetColumnClient.useGetAll({
     where: {
       dataset_id: { in: datasetIds },

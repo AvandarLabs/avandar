@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
 const { WorkspaceQuerySession } =
   await import("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession");
 import { withDuckDb } from "../../../../../tests/integration/queries/executedDuckDb";

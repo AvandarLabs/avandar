@@ -1,56 +1,14 @@
-import {
-  mkdtemp,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import {
-  tmpdir,
-} from "node:os";
-import {
-  join,
-} from "node:path";
-import {
-  createWebLogger,
-} from "@avandar/logger";
-import {
-  afterEach,
-  beforeEach,
-  vi,
-} from "vitest";
-import {
-  AvaSupabase,
-} from "$/db/supabase/AvaSupabase";
-import {
-  uuid,
-} from "$/lib/uuid";
-import {
-  DashboardParsers,
-} from "$/models/Dashboard/DashboardParsers";
-import {
-  publishDashboard,
-} from "@/clients/dashboards/DashboardClient/publishDashboard";
-import {
-  createQueryResult,
-} from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
-import {
-  withDuckDb,
-} from "../../../tests/integration/queries/executedDuckDb";
-import {
-  createConceptPublicationFixture,
-  createMapPublicationFixture,
-} from "./mapPublication.fixtures";
-import type {
-  Dashboard,
-} from "$/models/Dashboard/Dashboard";
-import type {
-  PublishSettings,
-} from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import type {
-  DashboardMutationContext,
-} from "@/clients/dashboards/DashboardClient/DashboardClient.types";
-import type {
-  UnknownRow,
-} from "@/clients/DuckDbClient/DuckDbClient";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createWebLogger } from "@avandar/logger";
+import { afterEach, beforeEach, vi } from "vitest";
+import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import { uuid } from "$/lib/uuid";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
+import { createQueryResult } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
+import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
 import {
   getMapMock,
   getSaltMock,
@@ -73,9 +31,14 @@ import {
   getStatusesMock,
   operations,
 } from "./dashboardConceptPublicationMocks";
-
-
-
+import {
+  createConceptPublicationFixture,
+  createMapPublicationFixture,
+} from "./mapPublication.fixtures";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { DashboardMutationContext } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 
 /** Shared values and setup for publication tests. */
 export const primary = createMapPublicationFixture({ name: "Collection A" });
@@ -101,7 +64,9 @@ export const mappingsToSecondary = concept.datasetColumnMappings.map(
 /** Shared values and setup for publication tests. */
 export const savedMap = {
   ...primary.map,
+  /** Map display name. */
   name: "Collection map",
+  /** Map layer configuration. */
   config: {
     ...primary.map.config,
     layers: [
@@ -133,7 +98,8 @@ export const settings: PublishSettings.T = {
   },
 };
 /** Shared values and setup for publication tests. */
-export const saveSettings = vi.fn<DashboardMutationContext["savePublishSettings"]>();
+export const saveSettings =
+  vi.fn<DashboardMutationContext["savePublishSettings"]>();
 const context: DashboardMutationContext = {
   clientLogger: createWebLogger({ enabled: false }),
   dbClient: AvaSupabase.db(),
@@ -216,28 +182,28 @@ function _configureConceptCsv({
   connection: Parameters<Parameters<typeof withDuckDb>[0]>[0];
   directory: string;
 }>): void {
-loadCsvMock.mockImplementation(
-  async ({
-    tableName,
-    fileText,
-    columns,
-  }: {
-    tableName: string;
-    fileText: string;
-    columns: Array<[string, string]>;
-  }) => {
-    operations.push("loadSpine");
-    const path = join(directory, "spine.csv");
-    await writeFile(path, fileText);
-    const columnTypes = columns
-      .map(([name, type]) => {
-        return `'${name}': '${type}'`;
-      })
-      .join(", ");
-    await connection.run(`CREATE OR REPLACE TABLE "${tableName}" AS
+  loadCsvMock.mockImplementation(
+    async ({
+      tableName,
+      fileText,
+      columns,
+    }: {
+      tableName: string;
+      fileText: string;
+      columns: Array<[string, string]>;
+    }) => {
+      operations.push("loadSpine");
+      const path = join(directory, "spine.csv");
+      await writeFile(path, fileText);
+      const columnTypes = columns
+        .map(([name, type]) => {
+          return `'${name}': '${type}'`;
+        })
+        .join(", ");
+      await connection.run(`CREATE OR REPLACE TABLE "${tableName}" AS
     SELECT * FROM read_csv('${path}', header=true, columns={${columnTypes}})`);
-  },
-);
+    },
+  );
 }
 
 /** Shared values and setup for publication tests. */

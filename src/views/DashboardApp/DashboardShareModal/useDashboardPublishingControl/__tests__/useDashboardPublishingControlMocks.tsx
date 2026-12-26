@@ -1,65 +1,55 @@
-import {
-  renderHook,
-} from "@testing-library/react";
-import {
-  beforeEach,
-  vi,
-} from "vitest";
-import {
-  PublishSettings,
-} from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import {
-  useDashboardPublishingControl,
-} from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
-import {
-  PublishingControlTestWrapper,
-} from "./PublishingControlTestWrapper";
-import {
-  createTestDashboard,
-} from "./useDashboardPublishingControl.testFixtures";
-import type {
-  Dashboard,
-} from "$/models/Dashboard/Dashboard";
-import type {
-  Dataset,
-} from "$/models/datasets/Dataset/Dataset";
+import { renderHook } from "@testing-library/react";
+import { beforeEach, vi } from "vitest";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
+import { PublishingControlTestWrapper } from "./PublishingControlTestWrapper";
+import { createTestDashboard } from "./useDashboardPublishingControl.testFixtures";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   SlugValidationVariables,
   SlugVerdict,
 } from "./useDashboardPublishingControl.testFixtures";
-import type {
-  PublishDashboardParams,
-} from "@/clients/dashboards/DashboardClient/DashboardClient.types";
-import type {
-  SavedPublishSettings,
-} from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
-
+import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
 
 type PublishingControlTestState = {
   settingsRow: SavedPublishSettings | undefined;
   settingsError: Error | null;
-  publishOnSuccess: | ((dashboard: Dashboard.T, params: PublishDashboardParams) => void)
-  | undefined;
+  publishOnSuccess:
+    | ((dashboard: Dashboard.T, params: PublishDashboardParams) => void)
+    | undefined;
   isPublishing: boolean;
   previewPlan: { blockers: []; warnings: []; datasets: [] } | undefined;
   publishOnError: ((error: Error) => void) | undefined;
   nextSlugVerdict: SlugVerdict;
-  onSlugValidated: | ((verdict: SlugVerdict, variables: SlugValidationVariables) => void)
-  | undefined;
+  onSlugValidated:
+    | ((verdict: SlugVerdict, variables: SlugValidationVariables) => void)
+    | undefined;
   deferredSlugResponses: Array<() => void>;
   isDeferringSlugResponses: boolean;
 };
 /** Shared values and setup for publication tests. */
 export const controlState: PublishingControlTestState = {
+  /** Stored publish settings row returned by the mock query. */
   settingsRow: undefined,
+  /** Error returned by the mock publish settings query. */
   settingsError: null,
+  /** Optional callback invoked when publish succeeds. */
   publishOnSuccess: undefined,
+  /** Whether the mock publish mutation is in flight. */
   isPublishing: false,
+  /** Preview publish plan returned by the mock hook. */
   previewPlan: undefined,
+  /** Optional callback invoked when publish fails. */
   publishOnError: undefined,
+  /** Next slug validation verdict returned by the mock mutation. */
   nextSlugVerdict: { isValid: true },
+  /** Optional observer called when slug validation settles. */
   onSlugValidated: undefined,
+  /** Pending deferred slug validation resolvers. */
   deferredSlugResponses: [],
+  /** Whether slug validation responses are deferred. */
   isDeferringSlugResponses: false,
 };
 
@@ -89,11 +79,6 @@ export const OPENED_AT = "2026-12-26T14:00:00Z";
 /** Shared values and setup for publication tests. */
 export const SAVED_AT = "2026-12-26T14:01:00Z";
 
-
-
-
-
-
 vi.mock(
   "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient",
   () => {
@@ -106,7 +91,8 @@ vi.mock(
             {
               error: controlState.settingsError,
               isError: Boolean(controlState.settingsError),
-              isFetching: !controlState.settingsRow && !controlState.settingsError,
+              isFetching:
+                !controlState.settingsRow && !controlState.settingsError,
             },
           ];
         },
@@ -120,7 +106,11 @@ vi.mock(
   () => {
     return {
       usePublishPlan: () => {
-        return { plan: controlState.previewPlan, sliceDatasets: [], isLoading: false };
+        return {
+          plan: controlState.previewPlan,
+          sliceDatasets: [],
+          isLoading: false,
+        };
       },
     };
   },
@@ -146,13 +136,10 @@ export const onShareableLimitReached = vi.fn();
  * PostgREST and a snapshot transition, neither of which this hook owns.
  */
 
-
 /**
  * The verdict the mocked server returns for the next slug check. Tests that
  * exercise the accepted/rejected flags set this before advancing the timers.
  */
-
-
 
 /**
  * Withheld responses, in dispatch order, when `isDeferringSlugResponses` is
@@ -160,8 +147,6 @@ export const onShareableLimitReached = vi.fn();
  * that answers two in-flight checks out of order, which is what the
  * superseded-answer guard exists for.
  */
-
-
 
 /**
  * Resolves synchronously so a test can observe the derived slug flags. The
@@ -235,7 +220,9 @@ export function renderControl({
 }: {
   visibility: Dashboard.Visibility;
   isRestricted?: boolean;
-}): ReturnType<typeof renderHook<ReturnType<typeof useDashboardPublishingControl>, unknown>> {
+}): ReturnType<
+  typeof renderHook<ReturnType<typeof useDashboardPublishingControl>, unknown>
+> {
   return renderHook(
     () => {
       return useDashboardPublishingControl({
@@ -246,7 +233,6 @@ export function renderControl({
     { wrapper: PublishingControlTestWrapper },
   );
 }
-
 
 beforeEach(() => {
   controlState.nextSlugVerdict = { isValid: true };

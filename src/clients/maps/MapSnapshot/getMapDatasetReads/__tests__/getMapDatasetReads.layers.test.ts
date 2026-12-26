@@ -1,38 +1,21 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import {
-  uuid,
-} from "$/lib/uuid";
-import {
-  MapLayer,
-} from "$/models/AvaMap/MapLayer/MapLayer";
-import {
-  QueryColumn,
-} from "$/models/queries/QueryColumn/QueryColumn";
+import { describe, expect, it } from "vitest";
+import { uuid } from "$/lib/uuid";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import {
   createConceptPublicationFixture,
   createMapPublicationFixture,
 } from "@/clients/__tests__/mapPublication.fixtures";
-import type {
-  Dataset,
-} from "$/models/datasets/Dataset/Dataset";
-import type {
-  DatasetColumn,
-} from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type {
-  ConceptAttribute,
-} from "$/models/ontology/ConceptAttribute/ConceptAttribute";
-
 import {
   getMapReads,
   getMapReadsWithMetadata,
 } from "./getMapDatasetReadsTestHelpers";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 
 describe("getMapDatasetReads", () => {
-it("lists each dataset column once across its layers", () => {
+  it("lists each dataset column once across its layers", () => {
     const { layer, dataset, datasetColumns } = createMapPublicationFixture();
     const second = {
       ...layer,
@@ -47,7 +30,7 @@ it("lists each dataset column once across its layers", () => {
     ]);
   });
 
-it("counts every source field in an exact layer with an all-fields popup", () => {
+  it("counts every source field in an exact layer with an all-fields popup", () => {
     const { layer, dataset, datasetColumns } = createMapPublicationFixture();
     expect(
       getMapReads([
@@ -66,7 +49,7 @@ it("counts every source field in an exact layer with an all-fields popup", () =>
     ]);
   });
 
-it("keeps a selected-fields popup limited to queried columns", () => {
+  it("keeps a selected-fields popup limited to queried columns", () => {
     const { layer, dataset, datasetColumns } = createMapPublicationFixture();
     expect(
       getMapReads([
@@ -87,7 +70,7 @@ it("keeps a selected-fields popup limited to queried columns", () => {
     ).toEqual([{ datasetId: dataset.id, columnNames: ["lat", "lon"] }]);
   });
 
-it("keeps a displaced layer limited to queried columns", () => {
+  it("keeps a displaced layer limited to queried columns", () => {
     const { layer, dataset, datasetColumns } = createMapPublicationFixture();
     expect(
       getMapReads([
@@ -107,7 +90,7 @@ it("keeps a displaced layer limited to queried columns", () => {
     ).toEqual([{ datasetId: dataset.id, columnNames: ["lat", "lon"] }]);
   });
 
-it("counts fields used as labels by a buffer layer", () => {
+  it("counts fields used as labels by a buffer layer", () => {
     const { layer, dataset, datasetColumns } = createMapPublicationFixture();
     const columns = datasetColumns.map(QueryColumn.makeFromDatasetColumn);
     const source = {
@@ -131,7 +114,7 @@ it("counts fields used as labels by a buffer layer", () => {
     ]);
   });
 
-it("counts all mapped datasets of a case type with unknown columns", () => {
+  it("counts all mapped datasets of a case type with unknown columns", () => {
     const fixture = createMapPublicationFixture();
     const concept = createConceptPublicationFixture(fixture);
     const secondDatasetId = uuid<Dataset.Id>();
@@ -155,7 +138,7 @@ it("counts all mapped datasets of a case type with unknown columns", () => {
     ]);
   });
 
-it.each([true, false])(
+  it.each([true, false])(
     "keeps unknown reads with mixed sources, concept first: %s",
     (conceptFirst) => {
       const fixture = createMapPublicationFixture();
@@ -169,14 +152,14 @@ it.each([true, false])(
     },
   );
 
-it("counts hidden layers that can supply spatial filters", () => {
+  it("counts hidden layers that can supply spatial filters", () => {
     const { layer, dataset } = createMapPublicationFixture();
     expect(getMapReads([{ ...layer, isVisible: false }])).toEqual([
       { datasetId: dataset.id, columnNames: ["lat", "lon"] },
     ]);
   });
 
-it("uses unknown columns for a nested query", () => {
+  it("uses unknown columns for a nested query", () => {
     const { layer, dataset } = createMapPublicationFixture();
     expect(
       getMapReads([
@@ -196,7 +179,7 @@ it("uses unknown columns for a nested query", () => {
     ).toEqual([{ datasetId: dataset.id, columnNames: "unknown" }]);
   });
 
-it("uses unknown columns for a joined query", () => {
+  it("uses unknown columns for a joined query", () => {
     const { layer, dataset } = createMapPublicationFixture();
     expect(
       getMapReads([
@@ -218,7 +201,7 @@ it("uses unknown columns for a joined query", () => {
     ).toEqual([{ datasetId: dataset.id, columnNames: "unknown" }]);
   });
 
-it.each(["joinToBoundaries", "aggregatePointsToBoundaries"] as const)(
+  it.each(["joinToBoundaries", "aggregatePointsToBoundaries"] as const)(
     "counts boundary datasets for %s without column names",
     (bindingType) => {
       const boundaryDatasetId = uuid<Dataset.Id>();
@@ -259,7 +242,7 @@ it.each(["joinToBoundaries", "aggregatePointsToBoundaries"] as const)(
     },
   );
 
-it("returns no reads for a layer without a source or boundary", () => {
+  it("returns no reads for a layer without a source or boundary", () => {
     expect(getMapReads([MapLayer.makeEmpty("Draft")])).toEqual([]);
   });
 });

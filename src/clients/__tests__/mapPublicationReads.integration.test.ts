@@ -1,31 +1,13 @@
-import { vi,
-  describe,
-  expect,
-  it,
-} from "vitest";
-import {
-  uuid,
-} from "$/lib/uuid";
-import {
-  AvaMapConfigSchema,
-} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
-import {
-  loadPublishMaps,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { vi, describe, expect, it } from "vitest";
+import { uuid } from "$/lib/uuid";
+import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
+import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import {
   getSentSql,
   mockDuckDb,
 } from "@/clients/maps/MapSnapshot/compileMapSnapshot/__tests__/compileMapSnapshot.testHelpers";
-import {
-  createMapSnapshotFromMapId,
-} from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
-import {
-  createConceptPublicationFixture,
-} from "./mapPublication.fixtures";
-import type {
-  Workspace,
-} from "$/models/Workspace/Workspace";
-
+import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
+import { createConceptPublicationFixture } from "./mapPublication.fixtures";
 import {
   getMapByIdMock,
   getDatasetsMock,
@@ -39,6 +21,7 @@ import {
   dataset,
   datasetColumns,
 } from "./mapPublicationReadTestHelpers";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 describe("map publication reads", () => {
   it("plans each public map once using hydrated popup fields", async () => {

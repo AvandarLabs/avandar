@@ -1,23 +1,9 @@
-import {
-  beforeEach,
-  vi,
-} from "vitest";
-import {
-  planPublishDatasets,
-} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
-import {
-  mockDuckDb,
-} from "@/clients/maps/MapSnapshot/compileMapSnapshot/__tests__/compileMapSnapshot.testHelpers";
-import {
-  createMapPublicationFixture,
-} from "./mapPublication.fixtures";
-import type {
-  PublishMap,
-} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
-import type {
-  PublishSettings,
-} from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-
+import { beforeEach, vi } from "vitest";
+import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
+import { mockDuckDb } from "@/clients/maps/MapSnapshot/compileMapSnapshot/__tests__/compileMapSnapshot.testHelpers";
+import { createMapPublicationFixture } from "./mapPublication.fixtures";
+import type { PublishMap } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 
 /** Shared values and setup for publication tests. */
 export function getPublicationBlockers(
@@ -69,16 +55,24 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: { getAll: fixtureMocks0.getDatasetsMock } };
 });
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return { DatasetColumnClient: { getAll: fixtureMocks0.getDatasetColumnsMock } };
+  return {
+    DatasetColumnClient: { getAll: fixtureMocks0.getDatasetColumnsMock },
+  };
 });
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
-  return { VirtualDatasetClient: { getAll: fixtureMocks0.getVirtualDatasetsMock } };
+  return {
+    VirtualDatasetClient: { getAll: fixtureMocks0.getVirtualDatasetsMock },
+  };
 });
 vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
-  return { ConceptAttributeClient: { getAll: fixtureMocks0.getConceptAttributesMock } };
+  return {
+    ConceptAttributeClient: { getAll: fixtureMocks0.getConceptAttributesMock },
+  };
 });
 vi.mock("@/clients/ontology/DatasetColumnMappingClient", () => {
-  return { DatasetColumnMappingClient: { getAll: fixtureMocks0.getMappingsMock } };
+  return {
+    DatasetColumnMappingClient: { getAll: fixtureMocks0.getMappingsMock },
+  };
 });
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return { DuckDbClient: { ensureSpatial: vi.fn().mockResolvedValue(true) } };
@@ -86,7 +80,6 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
   return { WorkspaceQuerySession: { runQuery: fixtureMocks0.runQueryMock } };
 });
-
 
 /** Shared values and setup for publication tests. */
 export const fixture = createMapPublicationFixture();

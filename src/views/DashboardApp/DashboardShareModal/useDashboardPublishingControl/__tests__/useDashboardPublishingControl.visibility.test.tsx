@@ -1,16 +1,6 @@
-import {
-  act,
-} from "@testing-library/react";
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import {
-  createTestDashboard,
-} from "./useDashboardPublishingControl.testFixtures";
-
+import { act } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { createTestDashboard } from "./useDashboardPublishingControl.testFixtures";
 import {
   controlState,
   publish,

@@ -74,21 +74,21 @@ async function _captureVisitorParquet(
 }
 
 type PublishedCountySliceOptions = {
-    browser: Browser;
-    baseURL: string | undefined;
-    dashboardId: string;
-    datasetId: string;
-    renamedColumnName: string;
-    selectedCounty: string;
-    selectedCountyRowCount: number;
-    withDashboardContext: <T>(
-      opts: Readonly<{
-        browser: Browser;
-        baseURL: string | undefined;
-        run: (context: BrowserContext) => Promise<T>;
-    };
-    ) => Promise<T>;
-  }>,
+  browser: Browser;
+  baseURL: string | undefined;
+  dashboardId: string;
+  datasetId: string;
+  renamedColumnName: string;
+  selectedCounty: string;
+  selectedCountyRowCount: number;
+  withDashboardContext: <T>(
+    opts: Readonly<{
+      browser: Browser;
+      baseURL: string | undefined;
+      run: (context: BrowserContext) => Promise<T>;
+    }>,
+  ) => Promise<T>;
+};
 
 /** Checks the parquet delivered to a signed-out visitor and returns its URL. */
 export async function expectPublishedCountySlice(
@@ -121,4 +121,27 @@ export async function expectPublishedCountySlice(
       return url;
     },
   });
+}
+
+/** Checks that a missing chosen column blocks republishing in the modal. */
+export async function expectMissingColumnBlocksRepublish(
+  options: Readonly<{
+    dialog: ReturnType<Page["getByRole"]>;
+    datasetName: string;
+    columnName: string;
+  }>,
+): Promise<void> {
+  const { dialog, datasetName, columnName } = options;
+  await expect(
+    dialog.getByText("This dashboard can't be published yet"),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText(
+      `"${datasetName}" no longer has ${columnName}. Under "Advanced options", choose again what to publish.`,
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Update & republish" }),
+  ).toBeDisabled();
 }

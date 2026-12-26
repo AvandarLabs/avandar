@@ -1,11 +1,4 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import type {
-  PublishSliceConfig,
-} from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
+import { describe, expect, it } from "vitest";
 import {
   CASES,
   POPULATION,
@@ -15,8 +8,8 @@ import {
   makeRowFilter,
   makePublishChart,
   makeDatasetPlan,
-} from "./planPublishDatasetsTestHelpers.ts";
-
+} from "$/models/DataPage/publishing/planPublishDatasets/__tests__/planPublishDatasetsTestHelpers.ts";
+import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 
 describe("planPublishDatasets, nothing chosen", () => {
   it("publishes the columns charts and page filters read", () => {
@@ -45,7 +38,10 @@ describe("planPublishDatasets, nothing chosen", () => {
   ])(
     "warns when $name names every available column",
     ({ columns, pageFilterColumns }) => {
-      const plan = makeDatasetPlan({ charts: [makePublishChart({ reads: columns })], pageFilterColumns });
+      const plan = makeDatasetPlan({
+        charts: [makePublishChart({ reads: columns })],
+        pageFilterColumns,
+      });
 
       expect(plan.blockers).toEqual([]);
       expect(plan.datasets[0]?.columns).toEqual([
@@ -61,7 +57,9 @@ describe("planPublishDatasets, nothing chosen", () => {
   it("warns for an explicit queried choice that names every column", () => {
     const plan = makeDatasetPlan({
       slice: { mode: "queried" },
-      charts: [makePublishChart({ reads: ["county", "cases", "onset", "notes"] })],
+      charts: [
+        makePublishChart({ reads: ["county", "cases", "onset", "notes"] }),
+      ],
     });
 
     expect(plan.blockers).toEqual([]);
@@ -86,7 +84,9 @@ describe("planPublishDatasets, nothing chosen", () => {
     (_name, slice, columns) => {
       const plan = makeDatasetPlan({
         slice,
-        charts: [makePublishChart({ reads: ["county", "cases", "onset", "notes"] })],
+        charts: [
+          makePublishChart({ reads: ["county", "cases", "onset", "notes"] }),
+        ],
       });
 
       expect(plan.blockers).toEqual([]);
@@ -97,9 +97,13 @@ describe("planPublishDatasets, nothing chosen", () => {
 
   it("keeps row filters when every column is explicitly chosen", () => {
     const plan = makeDatasetPlan({
-      slice: makeCustomSlice({ columns: ["county", "cases", "onset", "notes"], rowFilters: [makeRowFilter("county")] }
-      ),
-      charts: [makePublishChart({ reads: ["county", "cases", "onset", "notes"] })],
+      slice: makeCustomSlice({
+        columns: ["county", "cases", "onset", "notes"],
+        rowFilters: [makeRowFilter("county")],
+      }),
+      charts: [
+        makePublishChart({ reads: ["county", "cases", "onset", "notes"] }),
+      ],
     });
 
     expect(plan.blockers).toEqual([]);
@@ -113,7 +117,10 @@ describe("planPublishDatasets, nothing chosen", () => {
   it.each([
     ["selects every column", makePublishChart({ reads: { kind: "all" } })],
     ["cannot be read", makePublishChart({ reads: { kind: "unknown" } })],
-    ["only counts rows", makePublishChart({ reads: ["n"], ...{ aliases: ["n"] } })],
+    [
+      "only counts rows",
+      makePublishChart({ reads: ["n"], ...{ aliases: ["n"] } }),
+    ],
   ])("publishes and names every column when a chart %s", (_name, chart) => {
     const plan = makeDatasetPlan({ charts: [chart] });
 
@@ -123,7 +130,9 @@ describe("planPublishDatasets, nothing chosen", () => {
   });
 
   it("publishing stops when a chart reads only columns that are gone", () => {
-    const plan = makeDatasetPlan({ charts: [makePublishChart({ reads: ["old"] })] });
+    const plan = makeDatasetPlan({
+      charts: [makePublishChart({ reads: ["old"] })],
+    });
 
     expect(plan.blockers).toEqual([
       {
@@ -139,7 +148,11 @@ describe("planPublishDatasets, nothing chosen", () => {
     const plan = makeDatasetPlan({
       charts: [
         makePublishChart({ reads: ["county"] }),
-        { ...makePublishChart({ reads: ["old"] }), blockId: "chart-2", name: "Old chart" },
+        {
+          ...makePublishChart({ reads: ["old"] }),
+          blockId: "chart-2",
+          name: "Old chart",
+        },
       ],
       pageFilterColumns: ["onset"],
     });
@@ -183,7 +196,9 @@ describe("planPublishDatasets, nothing chosen", () => {
   );
 
   it("publishes a chart that still has some of its columns", () => {
-    const plan = makeDatasetPlan({ charts: [makePublishChart({ reads: ["county", "old"] })] });
+    const plan = makeDatasetPlan({
+      charts: [makePublishChart({ reads: ["county", "old"] })],
+    });
 
     expect(plan.blockers).toEqual([]);
     expect(plan.datasets[0]?.columns).toEqual(["county"]);
@@ -196,7 +211,12 @@ describe("planPublishDatasets, nothing chosen", () => {
     "publishes a physical %s read also named as alias %s",
     (columnName, alias) => {
       const plan = makeDatasetPlan({
-        charts: [makePublishChart({ reads: [columnName, "other_missing"], ...{ aliases: [alias] } })],
+        charts: [
+          makePublishChart({
+            reads: [columnName, "other_missing"],
+            ...{ aliases: [alias] },
+          }),
+        ],
       });
 
       expect(plan.blockers).toEqual([]);
@@ -209,10 +229,13 @@ describe("planPublishDatasets, nothing chosen", () => {
     const plan = makeDatasetPlan({
       datasets: [CASES, POPULATION],
       charts: [
-        makePublishChart({ reads: ["pop", "other_missing"], ...{
-          datasetIds: [CASES.id, POPULATION.id],
-          aliases: ["pop"],
-        } }),
+        makePublishChart({
+          reads: ["pop", "other_missing"],
+          ...{
+            datasetIds: [CASES.id, POPULATION.id],
+            aliases: ["pop"],
+          },
+        }),
       ],
     });
 
@@ -227,7 +250,12 @@ describe("planPublishDatasets, nothing chosen", () => {
 
   it("publishes physical reads beside distinct result aliases", () => {
     const plan = makeDatasetPlan({
-      charts: [makePublishChart({ reads: ["county", "place"], ...{ aliases: ["place"] } })],
+      charts: [
+        makePublishChart({
+          reads: ["county", "place"],
+          ...{ aliases: ["place"] },
+        }),
+      ],
     });
 
     expect(plan.blockers).toEqual([]);
@@ -237,8 +265,11 @@ describe("planPublishDatasets, nothing chosen", () => {
 
   it("publishing stops when only nonalias reads are missing", () => {
     expect(
-      makeDatasetPlan({ charts: [makePublishChart({ reads: ["missing", "n"], ...{ aliases: ["n"] } })] })
-        .blockers,
+      makeDatasetPlan({
+        charts: [
+          makePublishChart({ reads: ["missing", "n"], ...{ aliases: ["n"] } }),
+        ],
+      }).blockers,
     ).toEqual([
       {
         kind: "missing_chart_columns",
@@ -251,7 +282,12 @@ describe("planPublishDatasets, nothing chosen", () => {
   it("finds a column of a joined dataset in that dataset", () => {
     const plan = makeDatasetPlan({
       datasets: [CASES, POPULATION],
-      charts: [makePublishChart({ reads: ["pop"], ...{ datasetIds: [CASES.id, POPULATION.id] } })],
+      charts: [
+        makePublishChart({
+          reads: ["pop"],
+          ...{ datasetIds: [CASES.id, POPULATION.id] },
+        }),
+      ],
     });
 
     expect(plan.blockers).toEqual([]);

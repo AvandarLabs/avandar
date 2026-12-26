@@ -1,24 +1,8 @@
-import {
-  QueryClient,
-} from "@tanstack/react-query";
-import {
-  act,
-  waitFor,
-} from "@testing-library/react";
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import {
-  loadPublishMaps,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
-import {
-  fireEvent,
-  screen,
-} from "@/test-utils";
-
+import { QueryClient } from "@tanstack/react-query";
+import { act, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { fireEvent, screen } from "@/test-utils";
 import {
   DATASET_ID,
   MISSING_DATASET_ID,
@@ -169,34 +153,36 @@ describe("usePublishPlan", () => {
 
   it("names the charts that reference an unavailable dataset as a source", async () => {
     const dashboard = makeDashboard(true);
-    renderShareDialog({ dashboard: {
-      ...dashboard,
-      config: {
-        ...(dashboard.config as Record<string, unknown>),
-        content: [
-          {
-            type: "DataViz",
-            props: {
-              id: "missing-chart",
-              nlQuery: {
-                rawSql: `SELECT county FROM "${MISSING_DATASET_ID}"`,
-                prompt: "County trends",
+    renderShareDialog({
+      dashboard: {
+        ...dashboard,
+        config: {
+          ...(dashboard.config as Record<string, unknown>),
+          content: [
+            {
+              type: "DataViz",
+              props: {
+                id: "missing-chart",
+                nlQuery: {
+                  rawSql: `SELECT county FROM "${MISSING_DATASET_ID}"`,
+                  prompt: "County trends",
+                },
               },
             },
-          },
-          {
-            type: "DataViz",
-            props: {
-              id: "other-chart",
-              nlQuery: {
-                rawSql: `SELECT '${MISSING_DATASET_ID}' AS label FROM "${DATASET_ID}"`,
-                prompt: "Source labels",
+            {
+              type: "DataViz",
+              props: {
+                id: "other-chart",
+                nlQuery: {
+                  rawSql: `SELECT '${MISSING_DATASET_ID}' AS label FROM "${DATASET_ID}"`,
+                  prompt: "Source labels",
+                },
               },
             },
-          },
-        ],
+          ],
+        },
       },
-    } });
+    });
 
     expect(
       await screen.findByText(
@@ -216,48 +202,53 @@ describe("usePublishPlan", () => {
     async (hasNamedChart) => {
       const dashboard = makeDashboard(true);
       const unavailableQuery = `SELECT county FROM "${MISSING_DATASET_ID}"`;
-      renderShareDialog({ dashboard: {
-        ...dashboard,
-        config: {
-          ...(dashboard.config as Record<string, unknown>),
-          content: [
-            {
-              type: "DataViz",
-              props: { id: "counties", nlQuery: { rawSql: unavailableQuery } },
-            },
-            {
-              type: "DataViz",
-              props: {
-                id: "regions",
-                nlQuery: { rawSql: unavailableQuery, prompt: "  " },
-              },
-            },
-            {
-              type: "DataViz",
-              props: {
-                id: "source-labels",
-                nlQuery: {
-                  rawSql: `SELECT '${MISSING_DATASET_ID}' AS label FROM "${DATASET_ID}"`,
+      renderShareDialog({
+        dashboard: {
+          ...dashboard,
+          config: {
+            ...(dashboard.config as Record<string, unknown>),
+            content: [
+              {
+                type: "DataViz",
+                props: {
+                  id: "counties",
+                  nlQuery: { rawSql: unavailableQuery },
                 },
               },
-            },
-            ...(hasNamedChart
-              ? [
-                  {
-                    type: "DataViz",
-                    props: {
-                      id: "county-trends",
-                      nlQuery: {
-                        rawSql: unavailableQuery,
-                        prompt: "County trends",
+              {
+                type: "DataViz",
+                props: {
+                  id: "regions",
+                  nlQuery: { rawSql: unavailableQuery, prompt: "  " },
+                },
+              },
+              {
+                type: "DataViz",
+                props: {
+                  id: "source-labels",
+                  nlQuery: {
+                    rawSql: `SELECT '${MISSING_DATASET_ID}' AS label FROM "${DATASET_ID}"`,
+                  },
+                },
+              },
+              ...(hasNamedChart
+                ? [
+                    {
+                      type: "DataViz",
+                      props: {
+                        id: "county-trends",
+                        nlQuery: {
+                          rawSql: unavailableQuery,
+                          prompt: "County trends",
+                        },
                       },
                     },
-                  },
-                ]
-              : []),
-          ],
+                  ]
+                : []),
+            ],
+          },
         },
-      } });
+      });
 
       expect(
         await screen.findAllByText(

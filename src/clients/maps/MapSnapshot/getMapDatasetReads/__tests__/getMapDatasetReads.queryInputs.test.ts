@@ -1,24 +1,11 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import {
-  uuid,
-} from "$/lib/uuid";
-import {
-  QueryColumn,
-} from "$/models/queries/QueryColumn/QueryColumn";
-import {
-  createMapPublicationFixture,
-} from "@/clients/__tests__/mapPublication.fixtures";
-
-import {
-  getMapReads,
-} from "./getMapDatasetReadsTestHelpers";
+import { describe, expect, it } from "vitest";
+import { uuid } from "$/lib/uuid";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { createMapPublicationFixture } from "@/clients/__tests__/mapPublication.fixtures";
+import { getMapReads } from "./getMapDatasetReadsTestHelpers";
 
 describe("getMapDatasetReads", () => {
-it("uses unknown columns when a filter ID cannot be matched", () => {
+  it("uses unknown columns when a filter ID cannot be matched", () => {
     const { layer, dataset } = createMapPublicationFixture();
     expect(
       getMapReads([
@@ -50,7 +37,7 @@ it("uses unknown columns when a filter ID cannot be matched", () => {
     ).toEqual([{ datasetId: dataset.id, columnNames: "unknown" }]);
   });
 
-it("uses unknown columns when a filter ID matches several source columns", () => {
+  it("uses unknown columns when a filter ID matches several source columns", () => {
     const { layer, dataset, datasetColumns } = createMapPublicationFixture();
     const column = QueryColumn.makeFromDatasetColumn(datasetColumns[2]!);
     expect(
@@ -82,7 +69,7 @@ it("uses unknown columns when a filter ID matches several source columns", () =>
     ).toEqual([{ datasetId: dataset.id, columnNames: "unknown" }]);
   });
 
-it("uses the SQL source name for a projected column", () => {
+  it("uses the SQL source name for a projected column", () => {
     const { layer, dataset } = createMapPublicationFixture();
     expect(
       getMapReads([
@@ -101,7 +88,7 @@ it("uses the SQL source name for a projected column", () => {
     ).toEqual([{ datasetId: dataset.id, columnNames: ["latitude", "lon"] }]);
   });
 
-it.each(["SELECT * FROM districts", "SELECT * FROM reject_errors"])(
+  it.each(["SELECT * FROM districts", "SELECT * FROM reject_errors"])(
     "stops planning when relation identities are unavailable in %s",
     (sql) => {
       const { layer } = createMapPublicationFixture();
@@ -124,7 +111,7 @@ it.each(["SELECT * FROM districts", "SELECT * FROM reject_errors"])(
     },
   );
 
-it("resolves nested relation names through CTEs and literal table queries", () => {
+  it("resolves nested relation names through CTEs and literal table queries", () => {
     const { layer, dataset } = createMapPublicationFixture();
     const contributor = createMapPublicationFixture();
     expect(

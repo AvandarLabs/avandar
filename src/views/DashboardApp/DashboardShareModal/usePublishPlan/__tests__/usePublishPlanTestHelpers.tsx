@@ -3,57 +3,29 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import {
-  renderHook,
-} from "@testing-library/react";
-import {
-  beforeEach,
-  vi,
-} from "vitest";
-import {
-  PublishSettings,
-} from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import {
-  createPartialDoubleForTest,
-} from "$/test-utils/createPartialDoubleForTest";
-import {
-  loadPublishMaps,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
-import {
-  render,
-} from "@/test-utils";
-import {
-  DashboardShareModal,
-} from "../../DashboardShareModal";
-import {
-  createTestDashboard,
-} from "../../useDashboardPublishingControl/__tests__/useDashboardPublishingControl.testFixtures";
-import {
-  usePublishPlan,
-} from "../usePublishPlan";
-import type {
-  AvaMap,
-} from "$/models/AvaMap/AvaMap";
-import type {
-  Dashboard,
-} from "$/models/Dashboard/Dashboard";
-import type {
-  Dataset,
-} from "$/models/datasets/Dataset/Dataset";
-import type {
-  DatasetColumn,
-} from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type {
-  ShareResourcePublishing,
-} from "@/components/permissions/ShareResourceModal/ShareResourceModal.types";
-
+import { renderHook } from "@testing-library/react";
+import { beforeEach, vi } from "vitest";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { render } from "@/test-utils";
+import { DashboardShareModal } from "../../DashboardShareModal";
+import { createTestDashboard } from "../../useDashboardPublishingControl/__tests__/useDashboardPublishingControl.testFixtures";
+import { usePublishPlan } from "../usePublishPlan";
+import type { AvaMap } from "$/models/AvaMap/AvaMap";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { ShareResourcePublishing } from "@/components/permissions/ShareResourceModal/ShareResourceModal.types";
 
 /** Shared values and setup for publication tests. */
 export const DATASET_ID = "00000000-0000-4000-8000-000000000001" as Dataset.Id;
 /** Shared values and setup for publication tests. */
-export const MAP_DATASET_ID = "00000000-0000-4000-8000-000000000003" as Dataset.Id;
+export const MAP_DATASET_ID =
+  "00000000-0000-4000-8000-000000000003" as Dataset.Id;
 /** Shared values and setup for publication tests. */
-export const MISSING_DATASET_ID = "00000000-0000-4000-8000-000000000004" as Dataset.Id;
+export const MISSING_DATASET_ID =
+  "00000000-0000-4000-8000-000000000004" as Dataset.Id;
 /** Shared values and setup for publication tests. */
 export const MAP_ID = "00000000-0000-4000-8000-000000000002" as AvaMap.Id;
 /** Shared values and setup for publication tests. */
@@ -87,7 +59,10 @@ export const publish = vi.fn();
 /** Shared values and setup for publication tests. */
 export const unpublish = vi.fn();
 /** Shared values and setup for publication tests. */
-export const settingsState = { current: CUSTOM as PublishSettings.T };
+export const settingsState = {
+  /** Current publish settings used by the test harness. */
+  current: CUSTOM as PublishSettings.T,
+};
 /** Shared values and setup for publication tests. */
 export const DATASET = createPartialDoubleForTest<Dataset.T>({
   id: DATASET_ID,
@@ -353,7 +328,12 @@ export function makeDashboard(withChart: boolean): Dashboard.T {
 /** Shared values and setup for publication tests. */
 export function renderPlan(
   options: Partial<Parameters<typeof usePublishPlan>[0]> = {},
-): ReturnType<typeof renderHook<ReturnType<typeof usePublishPlan>, Parameters<typeof usePublishPlan>[0]>> {
+): ReturnType<
+  typeof renderHook<
+    ReturnType<typeof usePublishPlan>,
+    Parameters<typeof usePublishPlan>[0]
+  >
+> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -376,9 +356,14 @@ export function renderPlan(
 }
 
 /** Shared values and setup for publication tests. */
-export function renderShareDialog(
-  { dashboard, ...options }: Readonly<{ dashboard: Dashboard.T; staleTime?: number; queryClient?: QueryClient }>,
-): QueryClient {
+export function renderShareDialog({
+  dashboard,
+  ...options
+}: Readonly<{
+  dashboard: Dashboard.T;
+  staleTime?: number;
+  queryClient?: QueryClient;
+}>): QueryClient {
   const queryClient =
     options.queryClient ??
     new QueryClient({
@@ -397,7 +382,6 @@ export function renderShareDialog(
   );
   return queryClient;
 }
-
 
 beforeEach(() => {
   readDatasets.mockReset().mockResolvedValue(undefined);

@@ -1,13 +1,6 @@
-import {
-  AvaMapConfig,
-} from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
-import {
-  MapLayer,
-} from "$/models/AvaMap/MapLayer/MapLayer";
-import {
-  getMapDatasetReads,
-} from "@/clients/maps/MapSnapshot/getMapDatasetReads/getMapDatasetReads";
-
+import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
+import { getMapDatasetReads } from "@/clients/maps/MapSnapshot/getMapDatasetReads/getMapDatasetReads";
+import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 
 /** Shared values and setup for publication tests. */
 export function getMapReads(

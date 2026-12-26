@@ -1,26 +1,13 @@
-import { vi,
-  describe,
-  expect,
-  it,
-} from "vitest";
-import {
-  QueryColumn,
-} from "$/models/queries/QueryColumn/QueryColumn";
-import {
-  loadPublishMaps,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
-import {
-  getSentSql,
-} from "@/clients/maps/MapSnapshot/compileMapSnapshot/__tests__/compileMapSnapshot.testHelpers";
-import {
-  createMapSnapshotFromMapId,
-} from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
+import { vi, describe, expect, it } from "vitest";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { getSentSql } from "@/clients/maps/MapSnapshot/compileMapSnapshot/__tests__/compileMapSnapshot.testHelpers";
+import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
 import {
   createConceptPublicationFixture,
   createMapLayerWithContributor,
   createMapPublicationFixture,
 } from "./mapPublication.fixtures";
-
 import {
   getPublicationBlockers,
   getMapByIdMock,

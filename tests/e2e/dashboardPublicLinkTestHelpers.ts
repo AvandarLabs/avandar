@@ -1,40 +1,13 @@
-import {
-  mkdtemp,
-  rm,
-} from "node:fs/promises";
-import {
-  tmpdir,
-} from "node:os";
-import {
-  join,
-} from "node:path";
-import {
-  expect,
-} from "./fixtures/e2e.fixture";
-import {
-  openShareModal,
-} from "./helpers/shareModalFlow";
-import {
-  LONG_WAIT,
-  MEDIUM_WAIT,
-} from "./helpers/timeouts";
-import {
-  installDuckDbExtensionCache,
-} from "./setup/installDuckDbExtensionCache";
-import {
-  stubFeaturebaseSdk,
-} from "./setup/stubFeaturebaseSdk";
-import {
-  stubTurnstileScript,
-} from "./setup/stubTurnstileScript";
-import type {
-  Browser,
-  BrowserContext,
-  Locator,
-  Page,
-} from "@playwright/test";
-
-
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect } from "./fixtures/e2e.fixture";
+import { openShareModal } from "./helpers/shareModalFlow";
+import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
+import { installDuckDbExtensionCache } from "./setup/installDuckDbExtensionCache";
+import { stubFeaturebaseSdk } from "./setup/stubFeaturebaseSdk";
+import { stubTurnstileScript } from "./setup/stubTurnstileScript";
+import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
 
 /** Supplies an isolated context with an IndexedDB Parquet cache. */
 export async function withDashboardContext<T>(
@@ -74,7 +47,6 @@ export async function withDashboardContext<T>(
   }
 }
 
-
 /** Lets the sign-in route send the author directly to the requested page. */
 export async function signInAtPath(
   options: Readonly<{
@@ -91,7 +63,6 @@ export async function signInAtPath(
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(path, { timeout: LONG_WAIT });
 }
-
 
 /** Renames one column from the dataset page's column table. */
 export async function renameColumn(
@@ -117,7 +88,6 @@ export async function renameColumn(
     page.getByText("Column description updated successfully!"),
   ).toBeVisible({ timeout: MEDIUM_WAIT });
 }
-
 
 /** Opens Share and selects the public audience. */
 export async function openPublicShareModal(page: Page): Promise<Locator> {

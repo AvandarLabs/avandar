@@ -1,45 +1,13 @@
-import {
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
-import {
-  act,
-  waitFor,
-} from "@testing-library/react";
-import {
-  useState,
-} from "react";
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import {
-  PublishSettings,
-} from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import {
-  createPartialDoubleForTest,
-} from "$/test-utils/createPartialDoubleForTest";
-import {
-  loadPublishMaps,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
-import {
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@/test-utils";
-import {
-  PublishingAdvancedOptions,
-} from "../../PublishingAdvancedOptions";
-import {
-  usePublishPlan,
-} from "../usePublishPlan";
-import type {
-  useDashboardPublishingControl,
-} from "../../useDashboardPublishingControl/useDashboardPublishingControl";
-
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { fireEvent, render, screen, within } from "@/test-utils";
+import { PublishingAdvancedOptions } from "../../PublishingAdvancedOptions";
+import { usePublishPlan } from "../usePublishPlan";
 import {
   DATASET_ID,
   MAP_DATASET_ID,
@@ -55,6 +23,7 @@ import {
   renderPlan,
   renderShareDialog,
 } from "./usePublishPlanTestHelpers";
+import type { useDashboardPublishingControl } from "../../useDashboardPublishingControl/useDashboardPublishingControl";
 
 describe("usePublishPlan", () => {
   it("keeps a map-only dataset editable while changing its saved custom choice to the whole dataset", async () => {

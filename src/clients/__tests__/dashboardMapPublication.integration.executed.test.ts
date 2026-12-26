@@ -1,54 +1,16 @@
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import {
-  uuid,
-} from "$/lib/uuid";
-import {
-  AvaMapConfigSchema,
-} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
+import { describe, expect, it, vi } from "vitest";
+import { uuid } from "$/lib/uuid";
+import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
 import * as publishPlanner from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
-import {
-  loadPublishMapInputs,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
-import {
-  prepareMapSnapshots,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
-import {
-  publishDashboard,
-} from "@/clients/dashboards/DashboardClient/publishDashboard";
+import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { prepareMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
+import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
 import * as mapCompiler from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot";
-import {
-  createQueryResult,
-} from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
-import {
-  createMapSnapshotFromMapId,
-} from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
+import { createQueryResult } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
+import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
 import * as mapReads from "@/clients/maps/MapSnapshot/getMapDatasetReads/getMapDatasetReads";
-import {
-  MapSnapshotJson,
-} from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
-import {
-  withDuckDb,
-} from "../../../tests/integration/queries/executedDuckDb";
-import type {
-  AvaMap,
-} from "$/models/AvaMap/AvaMap";
-import type {
-  PublishSettings,
-} from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import type {
-  DatasetColumn,
-} from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type {
-  Workspace,
-} from "$/models/Workspace/Workspace";
-import type {
-  UnknownRow,
-} from "@/clients/DuckDbClient/DuckDbClient";
+import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
+import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
 import {
   getMapMock,
   getSaltMock,
@@ -68,13 +30,17 @@ import {
   fixture,
   dataset,
   dashboard,
-  columns,
   savedMap,
   settings,
   revision,
   saveSettings,
   context,
 } from "./dashboardMapPublicationTestHelpers";
+import type { AvaMap } from "$/models/AvaMap/AvaMap";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 
 describe("captured map publication inputs", () => {
   it("writes the validated map version when saved config and metadata change before compilation", async () => {

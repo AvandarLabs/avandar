@@ -1,11 +1,4 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
-import type {
-  PublishSliceConfig,
-} from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
+import { describe, expect, it } from "vitest";
 import {
   CASES,
   CASES_REF,
@@ -13,13 +6,16 @@ import {
   makeRowFilter,
   makePublishChart,
   makeDatasetPlan,
-} from "./planPublishDatasetsTestHelpers.ts";
-
+} from "$/models/DataPage/publishing/planPublishDatasets/__tests__/planPublishDatasetsTestHelpers.ts";
+import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 
 describe("planPublishDatasets, columns and rows the author chose", () => {
   it("a chart that reads every column receives only the chosen ones", () => {
     expect(
-      makeDatasetPlan({ slice: makeCustomSlice({ columns: ["county"] }), charts: [makePublishChart({ reads: { kind: "all" } })] }),
+      makeDatasetPlan({
+        slice: makeCustomSlice({ columns: ["county"] }),
+        charts: [makePublishChart({ reads: { kind: "all" } })],
+      }),
     ).toEqual({
       datasets: [
         {
@@ -43,9 +39,27 @@ describe("planPublishDatasets, columns and rows the author chose", () => {
   });
 
   it.each([
-    ["a chosen column", makeCustomSlice({ columns: ["county", "gone"] }), ["gone"]],
-    ["a filtered column", makeCustomSlice({ columns: ["county"], rowFilters: [makeRowFilter("gone")] }), ["gone"]],
-    ["both, named once", makeCustomSlice({ columns: ["gone"], rowFilters: [makeRowFilter("gone")] }), ["gone"]],
+    [
+      "a chosen column",
+      makeCustomSlice({ columns: ["county", "gone"] }),
+      ["gone"],
+    ],
+    [
+      "a filtered column",
+      makeCustomSlice({
+        columns: ["county"],
+        rowFilters: [makeRowFilter("gone")],
+      }),
+      ["gone"],
+    ],
+    [
+      "both, named once",
+      makeCustomSlice({
+        columns: ["gone"],
+        rowFilters: [makeRowFilter("gone")],
+      }),
+      ["gone"],
+    ],
   ])(
     "publishing stops when %s no longer exists",
     (_name, slice, columnNames) => {
@@ -56,15 +70,17 @@ describe("planPublishDatasets, columns and rows the author chose", () => {
   );
 
   it("a column chosen twice, spelled differently, is published once", () => {
-    const plan = makeDatasetPlan({ slice: makeCustomSlice({ columns: ["County", "county"] }) });
+    const plan = makeDatasetPlan({
+      slice: makeCustomSlice({ columns: ["County", "county"] }),
+    });
 
     expect(plan.datasets[0]?.columns).toEqual(["county"]);
   });
 
   it("publishing stops when no column is chosen", () => {
-    expect(makeDatasetPlan({ slice: makeCustomSlice({ columns: [] }) }).blockers).toEqual([
-      { kind: "no_columns_selected", ...CASES_REF },
-    ]);
+    expect(
+      makeDatasetPlan({ slice: makeCustomSlice({ columns: [] }) }).blockers,
+    ).toEqual([{ kind: "no_columns_selected", ...CASES_REF }]);
   });
 
   it.each<[string, PublishSliceConfig.RowFilter]>([
@@ -77,13 +93,25 @@ describe("planPublishDatasets, columns and rows the author chose", () => {
     ],
     ["dates without bounds", { kind: "range_date", columnName: "county" }],
   ])("publishing stops for a row filter with %s", (_name, rowFilter) => {
-    expect(makeDatasetPlan({ slice: makeCustomSlice({ columns: ["county"], rowFilters: [rowFilter] }) }).blockers).toEqual(
-      [{ kind: "incomplete_row_filter", ...CASES_REF, columnName: "county" }],
-    );
+    expect(
+      makeDatasetPlan({
+        slice: makeCustomSlice({
+          columns: ["county"],
+          rowFilters: [rowFilter],
+        }),
+      }).blockers,
+    ).toEqual([
+      { kind: "incomplete_row_filter", ...CASES_REF, columnName: "county" },
+    ]);
   });
 
   it("a row filter can use a column that is not published", () => {
-    const plan = makeDatasetPlan({ slice: makeCustomSlice({ columns: ["county"], rowFilters: [makeRowFilter("CASES")] }) });
+    const plan = makeDatasetPlan({
+      slice: makeCustomSlice({
+        columns: ["county"],
+        rowFilters: [makeRowFilter("CASES")],
+      }),
+    });
 
     expect(plan.blockers).toEqual([]);
     expect(plan.datasets[0]).toMatchObject({

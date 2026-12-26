@@ -1,45 +1,11 @@
-import {
-  withWarmVirtualSources,
-} from "./withWarmVirtualSources";
-import {
-  createWebLogger,
-} from "@avandar/logger";
-import {
-  afterEach,
-  beforeEach,
-  vi,
-} from "vitest";
-import {
-  AvaSupabase,
-} from "$/db/supabase/AvaSupabase";
-import {
-  uuid,
-} from "$/lib/uuid";
-import {
-  DashboardParsers,
-} from "$/models/Dashboard/DashboardParsers";
-import {
-  publishDashboard,
-} from "@/clients/dashboards/DashboardClient/publishDashboard";
-import {
-  QueryableRelationColumns,
-} from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
-import {
-  DexieRelationCache,
-} from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
-import {
-  createConceptPublicationFixture,
-  createMapPublicationFixture,
-} from "./mapPublication.fixtures";
-import type {
-  Dashboard,
-} from "$/models/Dashboard/Dashboard";
-import type {
-  PublishSettings,
-} from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import type {
-  DashboardMutationContext,
-} from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import { createWebLogger } from "@avandar/logger";
+import { afterEach, beforeEach, vi } from "vitest";
+import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import { uuid } from "$/lib/uuid";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
+import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import {
   getMapMock,
   getSaltMock,
@@ -59,9 +25,14 @@ import {
   getStatusesMock,
   operations,
 } from "./dashboardVirtualConceptCacheMocks";
-
-
-
+import {
+  createConceptPublicationFixture,
+  createMapPublicationFixture,
+} from "./mapPublication.fixtures";
+import { withWarmVirtualSources } from "./withWarmVirtualSources";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { DashboardMutationContext } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 
 const primary = createMapPublicationFixture({ name: "Collection A" });
 /** Shared values and setup for publication tests. */
@@ -96,7 +67,9 @@ const allColumns = [
 /** Shared values and setup for publication tests. */
 export const savedMap = {
   ...virtual.map,
+  /** Map display name. */
   name: "Collection map",
+  /** Map layer configuration. */
   config: {
     ...virtual.map.config,
     layers: [
@@ -122,7 +95,8 @@ export const settings: PublishSettings.T = {
   },
 };
 /** Shared values and setup for publication tests. */
-export const saveSettings = vi.fn<DashboardMutationContext["savePublishSettings"]>();
+export const saveSettings =
+  vi.fn<DashboardMutationContext["savePublishSettings"]>();
 const context: DashboardMutationContext = {
   clientLogger: createWebLogger({ enabled: false }),
   dbClient: AvaSupabase.db(),
@@ -234,10 +208,12 @@ afterEach(() => {
 });
 
 /** Shared values and setup for publication tests. */
-export async function withWarmVirtual(options: Readonly<{
-  tier: "queryable" | "storage";
-  run: () => Promise<void>;
-}>): Promise<void> {
+export async function withWarmVirtual(
+  options: Readonly<{
+    tier: "queryable" | "storage";
+    run: () => Promise<void>;
+  }>,
+): Promise<void> {
   await withWarmVirtualSources({
     ...options,
     sources: { primary, secondary, virtual, virtualSql, principal },

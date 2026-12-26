@@ -1,51 +1,14 @@
-import {
-  mkdtemp,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import {
-  tmpdir,
-} from "node:os";
-import {
-  join,
-} from "node:path";
-import {
-  expect,
-} from "vitest";
-import {
-  uuid,
-} from "$/lib/uuid";
-import {
-  DatasetDuckDbCoordinator,
-} from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import {
-  loadParquetIntoDuckDb,
-} from "@/clients/DuckDbClient/duckDbParquetLoad";
-import {
-  QueryableRelationColumns,
-} from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
-import {
-  DexieRelationCache,
-} from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
-import {
-  withDuckDb,
-} from "../../../tests/integration/queries/executedDuckDb";
-import type {
-  DatasetDuckDbLease,
-} from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import type {
-  DuckDbClientOperations,
-  RawQueryOptions,
-} from "@/clients/DuckDbClient/duckDbClientOperations";
-import type {
-  DuckDBConnection,
-} from "@duckdb/node-api";
-import type {
-  createMapPublicationFixture,
-} from "./mapPublication.fixtures";
-import {
-  createVirtualConceptNativeClient,
-} from "./createVirtualConceptNativeClient";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect } from "vitest";
+import { uuid } from "$/lib/uuid";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
+import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
+import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
+import { createVirtualConceptNativeClient } from "./createVirtualConceptNativeClient";
 import {
   loadParquetMock,
   getTableNamesMock,
@@ -53,6 +16,14 @@ import {
   runQueryMock,
   operations,
 } from "./dashboardVirtualConceptCacheMocks";
+import type { createMapPublicationFixture } from "./mapPublication.fixtures";
+import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import type {
+  DuckDbClientOperations,
+  RawQueryOptions,
+} from "@/clients/DuckDbClient/duckDbClientOperations";
+import type { DuckDBConnection } from "@duckdb/node-api";
+
 type VirtualConceptSources = {
   primary: ReturnType<typeof createMapPublicationFixture>;
   secondary: ReturnType<typeof createMapPublicationFixture>;
@@ -61,7 +32,10 @@ type VirtualConceptSources = {
   principal: string;
 };
 
-function _configureParquetReads({ connection, client }: Readonly<{
+function _configureParquetReads({
+  connection,
+  client,
+}: Readonly<{
   connection: DuckDBConnection;
   client: DuckDbClientOperations;
 }>): void {
@@ -84,7 +58,10 @@ function _configureParquetReads({ connection, client }: Readonly<{
   });
 }
 
-async function _seedNativeSources({ connection, sources }: Readonly<{
+async function _seedNativeSources({
+  connection,
+  sources,
+}: Readonly<{
   connection: DuckDBConnection;
   sources: VirtualConceptSources;
 }>): Promise<void> {
@@ -103,7 +80,12 @@ async function _seedNativeSources({ connection, sources }: Readonly<{
   );
 }
 
-async function _warmVirtualCache({ tier, parquet, client, sources }: Readonly<{
+async function _warmVirtualCache({
+  tier,
+  parquet,
+  client,
+  sources,
+}: Readonly<{
   tier: "queryable" | "storage";
   parquet: ReturnType<typeof createVirtualConceptNativeClient>["parquet"];
   client: DuckDbClientOperations;
@@ -137,10 +119,16 @@ async function _warmVirtualCache({ tier, parquet, client, sources }: Readonly<{
   }
 }
 
-function _configureConceptReads({ connection, directory, nativeQuery }: Readonly<{
+function _configureConceptReads({
+  connection,
+  directory,
+  nativeQuery,
+}: Readonly<{
   connection: DuckDBConnection;
   directory: string;
-  nativeQuery: ReturnType<typeof createVirtualConceptNativeClient>["nativeQuery"];
+  nativeQuery: ReturnType<
+    typeof createVirtualConceptNativeClient
+  >["nativeQuery"];
 }>): void {
   loadCsvMock.mockImplementation(
     async ({
@@ -170,15 +158,16 @@ function _configureConceptReads({ connection, directory, nativeQuery }: Readonly
   );
   runQueryMock.mockImplementation(
     async (rawSql: string, options?: RawQueryOptions) => {
-      operations.push(
-        rawSql.startsWith("CREATE") ? "createConcept" : "query",
-      );
+      operations.push(rawSql.startsWith("CREATE") ? "createConcept" : "query");
       return await nativeQuery(rawSql, options);
     },
   );
 }
 
-function _rememberQueryableSources({ tier, sources }: Readonly<{
+function _rememberQueryableSources({
+  tier,
+  sources,
+}: Readonly<{
   tier: "queryable" | "storage";
   sources: VirtualConceptSources;
 }>): void {
@@ -196,9 +185,11 @@ function _rememberQueryableSources({ tier, sources }: Readonly<{
   });
 }
 
-/** Runs cache assertions with native sources and a populated virtual relation. */
+/** Runs cache assertions with native sources and a warm virtual relation. */
 export async function withWarmVirtualSources({
-  tier, run, sources,
+  tier,
+  run,
+  sources,
 }: Readonly<{
   tier: "queryable" | "storage";
   run: () => Promise<void>;
@@ -207,7 +198,9 @@ export async function withWarmVirtualSources({
   const directory = await mkdtemp(join(tmpdir(), "virtual-concept-cache-"));
   try {
     await withDuckDb(async (connection) => {
-      const { client, parquet, nativeQuery } = createVirtualConceptNativeClient({ connection, directory });
+      const { client, parquet, nativeQuery } = createVirtualConceptNativeClient(
+        { connection, directory },
+      );
       _configureParquetReads({ connection, client });
       await _seedNativeSources({ connection, sources });
       await _warmVirtualCache({ tier, parquet, client, sources });

@@ -1,35 +1,8 @@
-import {
-  createWebLogger,
-} from "@avandar/logger";
-import {
-  afterEach,
-  beforeEach,
-  vi,
-} from "vitest";
-import {
-  AvaSupabase,
-} from "$/db/supabase/AvaSupabase";
-import {
-  DashboardParsers,
-} from "$/models/Dashboard/DashboardParsers";
-import {
-  QueryColumn,
-} from "$/models/queries/QueryColumn/QueryColumn";
-import {
-  createMapPublicationFixture,
-} from "./mapPublication.fixtures";
-import type {
-  AvaMap,
-} from "$/models/AvaMap/AvaMap";
-import type {
-  Dashboard,
-} from "$/models/Dashboard/Dashboard";
-import type {
-  PublishSettings,
-} from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import type {
-  DashboardMutationContext,
-} from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import { createWebLogger } from "@avandar/logger";
+import { afterEach, beforeEach, vi } from "vitest";
+import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import {
   getMapMock,
   getSaltMock,
@@ -43,16 +16,20 @@ import {
   commitMock,
   operations,
 } from "./dashboardMapPublicationMocks";
-
-
-
+import { createMapPublicationFixture } from "./mapPublication.fixtures";
+import type { AvaMap } from "$/models/AvaMap/AvaMap";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { DashboardMutationContext } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 
 /** Shared values and setup for publication tests. */
 export const fixture = createMapPublicationFixture();
 /** Shared values and setup for publication tests. */
 export const { dataset, dashboard } = fixture;
 /** Shared values and setup for publication tests. */
-export const columns = fixture.datasetColumns.map(QueryColumn.makeFromDatasetColumn);
+export const columns = fixture.datasetColumns.map(
+  QueryColumn.makeFromDatasetColumn,
+);
 /** Shared values and setup for publication tests. */
 export const savedMap: AvaMap.T = {
   ...fixture.map,
@@ -103,7 +80,8 @@ export const settings: PublishSettings.T = {
 /** Shared values and setup for publication tests. */
 export const revision = "88888888-8888-4888-8888-888888888888";
 /** Shared values and setup for publication tests. */
-export const saveSettings = vi.fn<DashboardMutationContext["savePublishSettings"]>();
+export const saveSettings =
+  vi.fn<DashboardMutationContext["savePublishSettings"]>();
 /** Shared values and setup for publication tests. */
 export const context: DashboardMutationContext = {
   clientLogger: createWebLogger({ enabled: false }),

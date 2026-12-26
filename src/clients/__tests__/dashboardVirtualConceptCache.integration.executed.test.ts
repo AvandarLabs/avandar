@@ -1,16 +1,7 @@
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import {
-  MapSnapshotJson,
-} from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
+import { describe, expect, it, vi } from "vitest";
+import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
 import * as conceptPlanner from "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql";
-import {
-  WorkspaceQuerySession,
-} from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
+import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import {
   resolveMappingsMock,
   runQueryMock,
@@ -33,24 +24,27 @@ import {
 } from "./dashboardVirtualConceptCacheTestHelpers";
 
 describe("public map queries through virtual concept caches", () => {
-describe.each(["queryable", "storage"] as const)(
+  describe.each(["queryable", "storage"] as const)(
     "with a warm %s tier",
     (tier) => {
       it("stops a public publish for the resolved restricted contributor before settings or snapshot writes", async () => {
         resolveMappingsMock.mockResolvedValue(mappingsToSecondary);
-        await withWarmVirtual({ tier: tier, run: async () => {
-          await expect(publish()).rejects.toMatchObject({
-            blockers: [
-              {
-                kind: "map_shows_held_back_data",
-                mapName: savedMap.name,
-                datasetId: secondary.dataset.id,
-                datasetName: "Collection B",
-                reason: "unknown",
-              },
-            ],
-          });
-        } });
+        await withWarmVirtual({
+          tier: tier,
+          run: async () => {
+            await expect(publish()).rejects.toMatchObject({
+              blockers: [
+                {
+                  kind: "map_shows_held_back_data",
+                  mapName: savedMap.name,
+                  datasetId: secondary.dataset.id,
+                  datasetName: "Collection B",
+                  reason: "unknown",
+                },
+              ],
+            });
+          },
+        });
         expect(resolveMappingsMock).toHaveBeenCalledOnce();
         expect(runQueryMock).not.toHaveBeenCalled();
         expect(loadParquetMock).not.toHaveBeenCalled();
@@ -64,9 +58,12 @@ describe.each(["queryable", "storage"] as const)(
           conceptPlanner,
           "getConceptRelationPlansFromSql",
         );
-        await withWarmVirtual({ tier: tier, run: async () => {
-          await publish();
-        } });
+        await withWarmVirtual({
+          tier: tier,
+          run: async () => {
+            await publish();
+          },
+        });
         const snapshot = MapSnapshotJson.fromJson(
           await uploadMock.mock.calls[0]![1].text(),
         );
@@ -106,13 +103,16 @@ describe.each(["queryable", "storage"] as const)(
 
       it("serves an ordinary workspace read from the virtual cache", async () => {
         resolveMappingsMock.mockResolvedValue(mappingsToSecondary);
-        await withWarmVirtual({ tier: tier, run: async () => {
-          const result = await WorkspaceQuerySession.runQuery({
-            rawSql: `SELECT notes FROM "${virtual.dataset.id}"`,
-            workspaceId: dashboard.workspaceId,
-          });
-          expect(result.data).toEqual([{ notes: "B note" }]);
-        } });
+        await withWarmVirtual({
+          tier: tier,
+          run: async () => {
+            const result = await WorkspaceQuerySession.runQuery({
+              rawSql: `SELECT notes FROM "${virtual.dataset.id}"`,
+              workspaceId: dashboard.workspaceId,
+            });
+            expect(result.data).toEqual([{ notes: "B note" }]);
+          },
+        });
         expect(resolveMappingsMock).not.toHaveBeenCalled();
         expect(loadParquetMock).toHaveBeenCalledTimes(
           tier === "queryable" ? 0 : 1,
