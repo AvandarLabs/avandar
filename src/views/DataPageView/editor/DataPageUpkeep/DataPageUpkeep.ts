@@ -5,6 +5,7 @@ import { Mapping } from "@tiptap/pm/transform";
 import { uuid } from "$/lib/uuid";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { splitDataPageBlock } from "@/views/DataPageView/editor/splitDataPageBlock";
+import { toggleDataPageList } from "@/views/DataPageView/editor/toggleDataPageList/toggleDataPageList";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 
@@ -180,7 +181,7 @@ function _repair(options: {
 export const DataPageUpkeep = Extension.create({
   name: "dataPageUpkeep",
   addCommands: () => {
-    return { splitBlock: splitDataPageBlock };
+    return { splitBlock: splitDataPageBlock, toggleBulletList: () => toggleDataPageList("bulletList"), toggleOrderedList: () => toggleDataPageList("orderedList") };
   },
   addProseMirrorPlugins() {
     return [

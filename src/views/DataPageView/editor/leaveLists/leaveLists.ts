@@ -27,3 +27,18 @@ export function leaveLists(tr: Transaction): void {
     line = _findListedLine(tr);
   }
 }
+
+/** Lifts selected list lines one level for the list keyboard shortcut. */
+export function liftListItemsOneLevel(tr: Transaction): boolean {
+  const positions: number[] = [];
+  tr.doc.nodesBetween(tr.selection.from, tr.selection.to, (node, position, parent) => {
+    if (node.isTextblock && parent?.type.name === "listItem") {
+      positions.push(position + 1);
+    }
+  });
+  let lifted = false;
+  positions.reverse().forEach((position) => {
+    lifted = _liftLine(tr, position) || lifted;
+  });
+  return lifted;
+}

@@ -1,9 +1,11 @@
 import { mergeAttributes, wrappingInputRule } from "@tiptap/core";
 import { StarterKit } from "@tiptap/starter-kit";
+import { liftListItemsOneLevel } from "@/views/DataPageView/editor/leaveLists/leaveLists";
 import type { AnyExtension, Node } from "@tiptap/core";
 
 /** Where every text block may go: on the page, in a column, in a box. */
 const TEXT_BLOCK_GROUPS = "pageBlock cellBlock";
+const LIST_GROUPS = `${TEXT_BLOCK_GROUPS} list`;
 
 /** How a numbered list starts when someone types `3. `. One is the usual. */
 const NUMBERED_LINE_PATTERN = /^(\d+)\.\s$/;
@@ -39,7 +41,7 @@ function _limitHeading(heading: Node): Node {
 /** Numbered lists whose first number is null when it is the usual one. */
 function _limitOrderedList(orderedList: Node): Node {
   return orderedList.extend({
-    group: TEXT_BLOCK_GROUPS,
+    group: LIST_GROUPS,
     addAttributes: () => {
       return {
         start: {
@@ -75,13 +77,20 @@ function _limitToPageFormat(extension: AnyExtension): AnyExtension {
     case "paragraph":
     case "codeBlock":
     case "horizontalRule":
-    case "bulletList":
       return extension.extend({ group: TEXT_BLOCK_GROUPS });
+    case "bulletList":
+      return extension.extend({ group: LIST_GROUPS });
     case "orderedList":
       return _limitOrderedList(extension as Node);
     case "listItem":
       return extension.extend({
         content: "paragraph (bulletList | orderedList)*",
+        addKeyboardShortcuts() {
+          return {
+            ...this.parent?.(),
+            "Shift-Tab": () => this.editor.commands.liftListItem(this.name) || this.editor.commands.command(({ tr }) => liftListItemsOneLevel(tr)),
+          };
+        },
       });
     case "code":
       // The page format can hold code that is also bold or a link.
