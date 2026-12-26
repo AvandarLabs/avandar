@@ -104,6 +104,33 @@ const longWords: Input = {
   },
 };
 
+/** Parts as long as they may be, which take three lines in wide letters. */
+const longParts: Input = {
+  ...DEFAULT_INPUT,
+  sentenceParts: [
+    { id: "a", text: "W".repeat(28) },
+    { id: "b", text: "W".repeat(28) },
+    { id: "c", text: "W".repeat(28) },
+    { id: "d", text: "WWWWW." },
+  ],
+  draft: {
+    entities: [
+      { id: "one", label: "W".repeat(24), partId: "a" },
+      { id: "two", label: "W".repeat(24), partId: "b" },
+    ],
+    relationships: [
+      {
+        id: "three",
+        label: "W".repeat(24),
+        partId: "c",
+        fromEntityId: "one",
+        toEntityId: "two",
+      },
+    ],
+    attributes: [{ id: "four", label: "WWWWW", partId: "d", entityId: "two" }],
+  },
+};
+
 /** Inputs by layout, by direction, by owner and by how long the words are. */
 export const DRAFT_INPUTS = {
   default: DEFAULT_INPUT,
@@ -135,6 +162,7 @@ export const DRAFT_INPUTS = {
     review: { ...DEFAULT_INPUT.review, outcome: "accept" },
   },
   longWords,
+  longParts,
   longWordsStacked: { ...longWords, modelLayout: "stacked" },
 } satisfies Record<string, Input>;
 
@@ -143,12 +171,11 @@ export const DRAFT_NAMES = Object.keys(DRAFT_INPUTS) as Array<
   keyof typeof DRAFT_INPUTS
 >;
 
+/** What a phrase becomes a card for. */
+type Item = { id: string; label: string; partId: string };
+
 /** Every item of a draft, in the order in which its phrase travels. */
-export function getItems({ draft }: Readonly<Input>): Array<{
-  id: string;
-  label: string;
-  partId: string;
-}> {
+export function getItems({ draft }: Readonly<Input>): Item[] {
   return [...draft.entities, ...draft.relationships, ...draft.attributes];
 }
 
@@ -214,4 +241,40 @@ export function getCardTexts(
         );
       })
     : [];
+}
+
+/** When the phrase of each kind of item leaves the sentence and is down. */
+const TRANSFERS = {
+  entities: [
+    { cue: 39, land: 56 },
+    { cue: 59, land: 76 },
+  ],
+  relationships: [{ cue: 79, land: 99 }],
+  attributes: [{ cue: 108, land: 121 }],
+};
+
+/** An item with the frames its phrase leaves on and is down on. */
+type TimedItem = Item & { cue: number; land: number };
+
+/** The items of a draft with the frames their phrases travel on. */
+export function getTimedItems(input: Readonly<Input>): TimedItem[] {
+  return (["entities", "relationships", "attributes"] as const).flatMap(
+    (kind) => {
+      return input.draft[kind].map(({ id, label, partId }, index) => {
+        return { id, label, partId, ...TRANSFERS[kind][index] };
+      });
+    },
+  );
+}
+
+/** The phrase that travels for an item, or undefined while none does. */
+export function getCopy({
+  id,
+  ...shot
+}: Shot<Input> & Readonly<{ id: string }>): Box | undefined {
+  return draftStage.getMarkedBox({
+    ...shot,
+    name: "data-phrase-copy",
+    value: id,
+  });
 }

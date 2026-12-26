@@ -23,15 +23,17 @@ intent:
 creativeDirection:
   id: motionAtlas.utterance-to-model-draft.creativeDirection
   message:
-    Frames 0-11 reveal a short sentence on a 960x600 canvas. Frames 12-48 underline
-    the supplied entity and relation tokens while all connector words remain in place.
-    Frames 49-105 lift duplicate phrase slips from those exact spans into two entity
-    sockets and one relationship hinge; an optional attribute slip docks to its declared
-    entity. Frames 106-135 place the supplied review note and, only for accept, a human
-    acceptance marker. Frames 136-167 hold the unchanged source sentence beside the
-    complete proposed model. Fade to the common opaque palette ground at frames 168-179.
-    All React/SVG motion is deterministic at 30fps and no language-model request is
-    executed.
+    Frames 12-38 show the whole sentence, the titles and an empty place for both
+    entities and their relation on a 960x600 canvas, and underline every supplied
+    phrase that becomes a card. Then one phrase at a time leaves the sentence as a copy,
+    passes behind the title of the draft and comes down over its place, where its card
+    takes over in one frame, at frames 56 and 76 for the entities and at frame 99 for
+    the relation. The arrow waits for both entities and the relation word and is drawn
+    in the supplied direction by frame 107. An optional attribute lands at frame 121 and
+    is then tied to the entity it belongs to. Frame 131 adds the supplied reviewer, note
+    and state and, only for accept, a human acceptance marker, and everything holds until
+    the common fade at frames 168-179. The sentence never changes. All React/SVG motion
+    is deterministic at 30fps and no language-model request is executed.
 distinction:
   id: motionAtlas.utterance-to-model-draft.distinction
   message:
@@ -110,33 +112,28 @@ notFor:
       Free prose is author supplied; only structural, reference, numeric and
       documented lexical constraints are runtime-validated.
 motionBeats:
-  - startFrame: 0
-    endFrame: 11
+  - startFrame: 12
+    endFrame: 38
     description:
       id: motionAtlas.utterance-to-model-draft.beats.0
-      message: Reveal the authored scene.
-  - startFrame: 12
-    endFrame: 48
+      message: Show the whole sentence over empty places and underline its phrases.
+  - startFrame: 39
+    endFrame: 78
     description:
       id: motionAtlas.utterance-to-model-draft.beats.1
-      message: Underline authored mapped fragments.
-  - startFrame: 49
-    endFrame: 105
+      message: Bring the phrase of each entity to its place, one after the other.
+  - startFrame: 79
+    endFrame: 107
     description:
       id: motionAtlas.utterance-to-model-draft.beats.2
-      message: Lift duplicate phrase slips to their supplied model sockets.
-  - startFrame: 106
-    endFrame: 135
+      message: Put the relation between them, then draw its arrow in the supplied direction.
+  - startFrame: 108
+    endFrame: 130
     description:
       id: motionAtlas.utterance-to-model-draft.beats.3
-      message: Reveal the supplied review note and only an authored acceptance.
-  - startFrame: 136
+      message: Tie an attribute, if there is one, to the entity it belongs to.
+  - startFrame: 131
     endFrame: 167
     description:
       id: motionAtlas.utterance-to-model-draft.beats.4
-      message: Hold the unchanged sentence and complete draft.
-  - startFrame: 168
-    endFrame: 179
-    description:
-      id: motionAtlas.utterance-to-model-draft.beats.5
-      message: Return to the common opaque ground.
+      message: Add the supplied reviewer, note and state and hold.

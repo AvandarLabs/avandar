@@ -161,6 +161,31 @@ DRAFT_NAMES.forEach((name) => {
   });
 });
 
+test("the parts of the sentence stand side by side, however wide the letters", () => {
+  DRAFT_NAMES.forEach((name) => {
+    const input = DRAFT_INPUTS[name];
+    paintThemes.forEach((themeName) => {
+      const pieces = getTexts({ frame: 36, input, themeName }).filter(
+        ({ top, bottom }) => {
+          return top > 98 && bottom < 200;
+        },
+      );
+      pieces.forEach((piece, index) => {
+        pieces.slice(index + 1).forEach((other) => {
+          const across =
+            Math.min(piece.right, other.right) -
+            Math.max(piece.left, other.left);
+          const down =
+            Math.min(piece.bottom, other.bottom) -
+            Math.max(piece.top, other.top);
+          const where = `${name} ${themeName} "${piece.label}" ${across}`;
+          assert.ok(across <= 0.5 || down <= 0, where);
+        });
+      });
+    });
+  });
+});
+
 test("every word is readable on its own ground in any theme", () => {
   INK_THEMES.forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;

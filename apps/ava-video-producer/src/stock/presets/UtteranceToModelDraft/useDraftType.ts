@@ -4,6 +4,12 @@ import { getDraftItems, type DraftKind } from "./getDraftItems";
 import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./UtteranceToModelDraft.schema";
 
+/** The sizes of the words on every card. */
+export type DraftType = {
+  role: RoomyType;
+  label: RoomyType;
+};
+
 /** The copy that names the role of a card. */
 export const ROLE_COPY_KEYS = {
   entities: "entity",
@@ -21,10 +27,7 @@ export const CARD_TEXT_WIDTH = CARD.width - 2 * CARD_PADDING;
 const LARGE_RELATION_BOTTOM = 80;
 
 /** The sizes of the roles and of the labels, the same on every card. */
-export function useDraftType(input: Readonly<Input>): {
-  role: RoomyType;
-  label: RoomyType;
-} {
+export function useDraftType(input: Readonly<Input>): DraftType {
   const items = getDraftItems(input);
   const width = CARD_TEXT_WIDTH;
   const role = useRoomyType({

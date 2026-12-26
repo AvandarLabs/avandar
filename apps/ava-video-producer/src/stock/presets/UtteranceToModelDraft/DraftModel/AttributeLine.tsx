@@ -2,8 +2,11 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getAttributeLine } from "../draftLayout";
+import { ATTRIBUTE_LINE } from "../draftSchedule";
 import { getDraftItems } from "../getDraftItems";
+import { getDrawnStretches } from "../getDrawnStretches";
 import { getPathFromPoints } from "../getPathFromPoints";
+import { useDrawnShare } from "../useDrawnShare";
 import type { Input } from "../UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";
 
@@ -13,23 +16,21 @@ export function AttributeLine({
   input,
 }: Readonly<{ frame: number; input: Input }>): ReactNode {
   const { sketch, color } = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const strokeWidth = useCappedStroke("default");
+  const progress = useDrawnShare({ frame, drawing: ATTRIBUTE_LINE });
   return getDraftItems(input)
     .filter(({ kind }) => {
-      return kind === "attributes";
+      return kind === "attributes" && frame >= ATTRIBUTE_LINE.cue;
     })
     .map((item) => {
+      const stretches = [getAttributeLine({ input, item })];
+      const [drawn = []] = getDrawnStretches({ stretches, progress });
       return (
         <SteadyShape
           key={item.id}
-          shape={{
-            kind: "path",
-            d: getPathFromPoints(getAttributeLine({ input, item })),
-          }}
+          shape={{ kind: "path", d: getPathFromPoints(drawn) }}
           profile={sketch.shape}
           data-attribute-attachment={item.entityId}
-          opacity={motion.ramp(frame, 75, motion.scale(30))}
           stroke={color.highlight}
           strokeWidth={strokeWidth}
         />

@@ -3,6 +3,7 @@ import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { REVIEW_CUE } from "./draftSchedule";
 import type { Input } from "./UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";
 
@@ -15,14 +16,16 @@ const ROOMS = {
   status: { x: 60, y: 565, width: 810, maxLines: 2, bottom: 594 },
 };
 
-/** Review copy and acceptance reflect only the supplied human decision. */
+/**
+ * What a person says to the draft, once all of it stands. It comes at once,
+ * and it is marked as accepted only when the person did accept it.
+ */
 export function DraftReview({
   frame,
   input: { review, copy },
   accent,
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const strokeWidth = useCappedStroke("emphasis");
   const isAccepted = review.outcome === "accept";
   const status = isAccepted ? "accepted" : "pending";
@@ -32,8 +35,8 @@ export function DraftReview({
     status: { ...ROOMS.status, text: copy[status] },
   };
   const type = useRoomyType({ step: "3xs", rooms: Object.values(rooms) });
-  return (
-    <g data-review="true" opacity={motion.ramp(frame, 106, motion.scale(29))}>
+  return frame < REVIEW_CUE ? null : (
+    <g data-review="true">
       <RoomyLabel
         {...{ ...rooms.reviewer, type }}
         fit={{

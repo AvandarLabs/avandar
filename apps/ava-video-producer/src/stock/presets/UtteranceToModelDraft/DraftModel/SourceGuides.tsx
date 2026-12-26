@@ -57,7 +57,7 @@ export function SourceGuides({
   const stroke = useQuietLineColor({ accent, on: "ground" });
   const strokeWidth = useCappedStroke("hairline");
   return getDraftItems(input).map((item) => {
-    const { cue, land: last } = getTransfer({ input, item });
+    const { cue, land: last } = getTransfer(item);
     const paths = _getStretches({ input, item, parts }).map(getPathFromPoints);
     return (
       <CueFadeIn

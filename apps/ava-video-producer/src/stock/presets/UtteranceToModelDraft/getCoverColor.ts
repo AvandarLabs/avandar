@@ -5,6 +5,12 @@ import { toRgba } from "@mantine/core";
  * ground through, and then a phrase would be seen under the words it passes.
  */
 export function getCoverColor(ground: string): string {
-  const { r, g, b, a } = toRgba(ground);
-  return a < 1 ? `rgb(${[r, g, b].map(Math.round).join(", ")})` : ground;
+  const color = toRgba(ground);
+  if (color.a >= 1) {
+    return ground;
+  }
+  const channels = (["r", "g", "b"] as const).map((channel) => {
+    return Math.round(color[channel]).toString(16).padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
 }

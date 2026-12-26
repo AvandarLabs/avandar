@@ -1,5 +1,5 @@
 import { getDraftItems } from "../getDraftItems";
-import { PhraseCopies } from "../PhraseCopies";
+import { PhraseCopies } from "../PhraseCopies/PhraseCopies";
 import { useDraftType } from "../useDraftType";
 import { AttributeLine } from "./AttributeLine";
 import { DraftCard } from "./DraftCard";
@@ -35,7 +35,7 @@ export function DraftModel({ parts, ...scene }: Readonly<Props>): ReactNode {
       {items.map((item) => {
         return <DraftCard key={item.id} {...{ ...scene, item, type }} />;
       })}
-      <PhraseCopies {...{ ...scene, parts }} />
+      <PhraseCopies {...{ ...scene, parts, type }} />
     </g>
   );
 }

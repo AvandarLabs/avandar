@@ -26,10 +26,7 @@ export function EmptyPlaces({
     <SetupFadeIn frame={frame}>
       {getDraftItems(input)
         .filter((item) => {
-          return (
-            item.kind !== "attributes" &&
-            frame < getTransfer({ input, item }).land
-          );
+          return item.kind !== "attributes" && frame < getTransfer(item).land;
         })
         .map((item) => {
           return (

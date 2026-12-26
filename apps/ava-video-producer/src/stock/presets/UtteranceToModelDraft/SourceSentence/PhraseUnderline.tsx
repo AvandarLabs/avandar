@@ -1,8 +1,8 @@
-import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { UNDERLINE } from "../draftSchedule";
+import { useDrawnShare } from "../useDrawnShare";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
 import type { ReactNode } from "react";
 
@@ -22,18 +22,12 @@ export function PhraseUnderline({
   accent: string;
 }>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const strokeWidth = useCappedStroke("default");
-  const { cue, last, frames } = UNDERLINE;
-  if (frame < cue) {
+  const share = useDrawnShare({ frame, drawing: UNDERLINE });
+  if (frame < UNDERLINE.cue) {
     return null;
   }
-  const drawn =
-    (width - GAP) *
-    getCueProgress({
-      ...{ frame, cue, last, frames: motion.scale(frames) },
-      easing: motion.reveal.easing,
-    });
+  const drawn = Math.max(width - GAP, width / 2) * share;
   return (
     <SteadyShape
       shape={{ kind: "path", d: `M${x} ${y + OFFSET_Y} h${drawn}` }}

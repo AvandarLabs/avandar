@@ -5,7 +5,7 @@ import { CARD, getCardPlace } from "../draftLayout";
 import { getTransfer } from "../draftSchedule";
 import { CardWords } from "./CardWords";
 import type { DraftItem } from "../getDraftItems";
-import type { useDraftType } from "../useDraftType";
+import type { DraftType } from "../useDraftType";
 import type { Input } from "../UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";
 
@@ -14,7 +14,7 @@ type Props = {
   input: Input;
   accent: string;
   item: DraftItem;
-  type: ReturnType<typeof useDraftType>;
+  type: DraftType;
 };
 
 /** What a phrase has become. It takes the phrase's place when that is down. */
@@ -28,7 +28,7 @@ export function DraftCard({
   const { corner, color } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const strokeWidth = useCappedStroke("hairline");
-  if (frame < getTransfer({ input, item }).land) {
+  if (frame < getTransfer(item).land) {
     return null;
   }
   const place = getCardPlace({ input, item });
