@@ -334,6 +334,23 @@ test("a guide leads from under its phrase to its own card and past all others", 
   });
 });
 
+test("a guide is one line from its phrase to its card where the title lets it", () => {
+  (["default", "minimum", "reversed", "longWords"] as const).forEach((name) => {
+    const input = DRAFT_INPUTS[name];
+    BUILT_IN_THEMES.forEach((themeName) => {
+      const markup = drawShot({ frame: HELD, input, themeName });
+      const { entities, relationships } = input.draft;
+      [...entities, ...relationships].forEach(({ id }) => {
+        const [, guide] = markup.match(
+          new RegExp(`data-source-guide="${id}"[^>]*>(.*?)</g>`, "u"),
+        )!;
+        const starts = guide.match(/ d="M/gu) ?? [];
+        assert.equal(starts.length, 1, `${name} ${themeName} ${id}`);
+      });
+    });
+  });
+});
+
 test("the cards do not all come at once", () => {
   DRAFT_NAMES.forEach((name) => {
     const input = DRAFT_INPUTS[name];

@@ -13,7 +13,7 @@ type Props = {
   input: Input;
   accent: string;
   parts: readonly PlacedPhrasePart[];
-  /** The color that hides what moves behind the sentence. */
+  /** The color of the strip under the sentence. */
   cover: string;
 };
 

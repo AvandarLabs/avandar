@@ -131,6 +131,29 @@ const longParts: Input = {
   },
 };
 
+/** No attribute, so the cards stand close under a title of two lines. */
+const longTitle: Input = {
+  ...longParts,
+  copy: { ...DEFAULT_INPUT.copy, draft: "W".repeat(48) },
+  draft: { ...longParts.draft, attributes: [] },
+};
+
+/** A phrase of three lines, which has no room over a title. */
+export const TALL_PHRASE_INPUT: Input = {
+  ...longTitle,
+  sentenceParts: [
+    { id: "a", text: `${"W".repeat(6)} ${"W".repeat(18)} WW` },
+    ...longParts.sentenceParts.slice(1),
+  ],
+  draft: {
+    ...longTitle.draft,
+    entities: [
+      { id: "one", label: "W".repeat(6), partId: "a" },
+      longTitle.draft.entities[1],
+    ],
+  },
+};
+
 /** Inputs by layout, by direction, by owner and by how long the words are. */
 export const DRAFT_INPUTS = {
   default: DEFAULT_INPUT,
@@ -163,6 +186,7 @@ export const DRAFT_INPUTS = {
   },
   longWords,
   longParts,
+  longTitle,
   longWordsStacked: { ...longWords, modelLayout: "stacked" },
 } satisfies Record<string, Input>;
 

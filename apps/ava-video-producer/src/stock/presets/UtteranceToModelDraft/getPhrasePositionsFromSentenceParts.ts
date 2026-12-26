@@ -19,8 +19,11 @@ const SENTENCE_X = 60;
 const SENTENCE_Y = 115;
 const SENTENCE_MAX_X = 900;
 const SENTENCE_WIDTH = SENTENCE_MAX_X - SENTENCE_X;
-/** The usual distance of two lines, and the most from the first to the last. */
-const SENTENCE_LINES = { step: 38, most: 54 };
+/**
+ * The usual distance of two lines, the least of more than two, and how far the
+ * last of those should be from the first.
+ */
+const SENTENCE_LINES = { step: 38, least: 18, most: 40 };
 
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
@@ -57,7 +60,8 @@ function _placeLines(
   parts: ReadonlyArray<PlacedPhrasePart & { line: number }>,
 ): PlacedPhrasePart[] {
   const gaps = Math.max(1, ...parts.map(prop("line")));
-  const step = Math.min(SENTENCE_LINES.step, SENTENCE_LINES.most / gaps);
+  const { step: usual, least, most } = SENTENCE_LINES;
+  const step = gaps === 1 ? usual : Math.max(least, most / gaps);
   return parts.map(({ line, ...part }) => {
     return { ...part, y: SENTENCE_Y + line * step };
   });

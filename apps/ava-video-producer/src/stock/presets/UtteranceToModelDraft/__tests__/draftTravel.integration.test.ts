@@ -11,7 +11,6 @@ import {
   type Box,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
-import { CAPTION_BAND } from "../draftLayout";
 import { UtteranceToModelDraft } from "../UtteranceToModelDraft";
 import {
   DRAFT_INPUTS,
@@ -55,16 +54,13 @@ function getCopyPoint({ id, ...shot }: ItemShot): { x: number; y: number } {
   return { x: Number(x), y: Number(y) };
 }
 
-function getBottom({ y, height }: Readonly<{ y: number; height: number }>) {
-  return y + height;
-}
-
 test("each phrase sets out right under its own words", () => {
   DRAFT_NAMES.forEach((name) => {
     const input = DRAFT_INPUTS[name];
     [
       ...["classic", "figtree-studio"],
       ...["widest-tracking-classic", "widest-tracking-inter-studio"],
+      ...["widest-tracking-tall", "data-line-height-3.5"],
     ].forEach((themeName) => {
       getTimedItems(input).forEach(({ id, partId, cue }) => {
         const shot = { frame: cue, input, themeName };
@@ -80,13 +76,13 @@ test("each phrase sets out right under its own words", () => {
         const copy = getCopy({ ...shot, id })!;
         const where = `${name} ${themeName} ${id}`;
         // The cue frame already shows a first trace of the way.
-        const middle = (source.left + source.right) / 2;
-        assert.ok(copy.left - 24 <= middle, where);
-        assert.ok(copy.right + 24 >= middle, where);
+        const isCentered = id === input.draft.relationships[0].id;
+        const aside = isCentered
+          ? (copy.left + copy.right - source.left - source.right) / 2
+          : copy.left - source.left;
+        assert.ok(Math.abs(aside) <= 24, `${where} ${aside}`);
         assert.ok(copy.top >= sentence.bottom, where);
         assert.ok(copy.top <= sentence.bottom + 14, `${where} ${copy.top}`);
-        // Its first line can be read before it passes behind the title.
-        assert.ok(copy.top <= CAPTION_BAND.y - 16, `${where} ${copy.top}`);
       });
     });
   });
@@ -250,23 +246,45 @@ test("nothing shows through a phrase, and its words can be read in any theme", (
   });
 });
 
-test("a phrase shows by the third frame and passes behind the title", () => {
+test("a phrase is solid by its third frame and stays so until it is down", () => {
+  const input = DRAFT_INPUTS.default;
+  timingThemes.forEach((themeName) => {
+    getTimedItems(input).forEach(({ id, partId, cue, land }) => {
+      const part = input.sentenceParts.find(propEq("id", partId))!;
+      getQuarterFrames({ from: cue + 2, to: land - 0.25 }).forEach((frame) => {
+        const text = getCopyText({ frame, input, themeName, id });
+        assert.ok(text.opacity >= 0.9, `${themeName} ${id} f${frame}`);
+        assert.equal(text.label.trim(), part.text.trim());
+      });
+    });
+  });
+});
+
+test("a phrase goes no further around the title than its words reach", () => {
   const input = DRAFT_INPUTS.default;
   const [{ id, cue, land }] = getTimedItems(input);
-  const heights = getQuarterFrames({ from: cue, to: land - 0.25 }).map(
-    (frame) => {
-      return getCopy({ frame, input, id })!;
-    },
-  );
-  const band = { top: CAPTION_BAND.y, bottom: getBottom(CAPTION_BAND) };
-  assert.ok(
-    heights.some(({ top, bottom }) => {
-      return top < band.bottom && bottom > band.top;
-    }),
-  );
-  timingThemes.forEach((themeName) => {
-    const text = getCopyText({ frame: cue + 2, input, themeName, id });
-    assert.ok(text.opacity >= 0.9, themeName);
-    assert.equal(text.label, input.sentenceParts[0].text);
+  const longTitle = {
+    ...input,
+    copy: { ...input.copy, draft: "Proposed model of the shared workshop" },
+  };
+  const [short, long] = [input, longTitle].map((drawn) => {
+    const title = getTexts({ frame: 38, input: drawn }).find(
+      propEq("label", drawn.copy.draft),
+    )!;
+    const passing = getQuarterFrames({ from: cue, to: land - 0.25 })
+      .map((frame) => {
+        return getCopy({ frame, input: drawn, id })!;
+      })
+      .filter(({ top, bottom }) => {
+        return top < title.bottom && bottom > title.top;
+      });
+    assert.ok(passing.length > 0);
+    return { title, passing };
   });
+  [short, long].forEach(({ title, passing }) => {
+    passing.forEach(({ left }) => {
+      assert.ok(left > title.right && left < title.right + 24);
+    });
+  });
+  assert.ok(long.title.right > short.title.right + 60);
 });

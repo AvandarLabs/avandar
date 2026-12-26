@@ -26,7 +26,7 @@ creativeDirection:
     Frames 12-38 show the whole sentence, the titles and an empty place for both
     entities and their relation on a 960x600 canvas, and underline every supplied
     phrase that becomes a card. Then one phrase at a time leaves the sentence as a copy,
-    passes behind the title of the draft and comes down over its place, where its card
+    passes beside the title of the draft and comes down over its place, where its card
     takes over in one frame, at frames 56 and 76 for the entities and at frame 99 for
     the relation. The arrow waits for both entities and the relation word and is drawn
     in the supplied direction by frame 107. An optional attribute lands at frame 121 and

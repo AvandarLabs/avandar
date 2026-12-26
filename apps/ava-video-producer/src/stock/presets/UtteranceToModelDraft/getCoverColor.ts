@@ -1,8 +1,8 @@
 import { toRgba } from "@mantine/core";
 
 /**
- * The color of a cover that hides what moves behind it. A theme may let its
- * ground through, and then a phrase would be seen under the words it passes.
+ * The color of a cover that keeps the ground under words clean. A theme may let
+ * its ground through, and then a cover in that color would hide nothing.
  */
 export function getCoverColor(ground: string): string {
   const color = toRgba(ground);

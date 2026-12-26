@@ -4,12 +4,12 @@ import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CAPTION_BAND, getGuideWay } from "../draftLayout";
+import { CAPTION_BAND, getGuideWay, isBehindTitle } from "../draftLayout";
 import { getTransfer } from "../draftSchedule";
 import { getDraftItems } from "../getDraftItems";
 import { getPathFromPoints } from "../getPathFromPoints";
 import { getSentenceStrip } from "../useSentenceParts";
-import type { Point } from "../draftLayout";
+import type { Edges, Point } from "../draftLayout";
 import type { DraftItem } from "../getDraftItems";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
 import type { Input } from "../UtteranceToModelDraft.schema";
@@ -20,45 +20,52 @@ type Props = {
   input: Input;
   accent: string;
   parts: readonly PlacedPhrasePart[];
+  /** The part of the stage that the draft's title keeps for itself. */
+  title: Edges;
 };
 
-/** The two stretches of a guide, over the draft's title and under it. */
+/**
+ * A guide from under its phrase to its card. It is one line where it passes
+ * beside the draft's title and two where the title stands in its way.
+ */
 function _getStretches({
   input,
   item,
   parts,
+  title,
 }: Readonly<
-  Pick<Props, "input" | "parts"> & { item: DraftItem }
+  Pick<Props, "input" | "parts" | "title"> & { item: DraftItem }
 >): ReadonlyArray<readonly Point[]> {
   const strip = getSentenceStrip(parts);
   const part = parts.find(propEq("id", item.partId));
-  const way = getGuideWay({ input, item });
+  const way = getGuideWay({ input, item, title });
   const [{ x }] = way;
-  return [
-    [
-      { x: part ? part.x + part.width / 2 : x, y: strip.y + strip.height },
-      { x, y: CAPTION_BAND.y },
-    ],
-    way,
+  const start = [
+    { x: part ? part.x + part.width / 2 : x, y: strip.y + strip.height },
+    { x, y: CAPTION_BAND.y },
   ];
+  return isBehindTitle({ x, title }) ? [start, way] : [[...start, ...way]];
 }
 
 /**
- * Thin lines from under a phrase to its card. They pause for the title of the
- * draft and go around cards that they do not lead to.
+ * Thin lines from under a phrase to its card. They pause where the title of the
+ * draft is in their way and go around cards that they do not lead to.
  */
 export function SourceGuides({
   frame,
   input,
   accent,
   parts,
+  title,
 }: Readonly<Props>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const stroke = useQuietLineColor({ accent, on: "ground" });
   const strokeWidth = useCappedStroke("hairline");
   return getDraftItems(input).map((item) => {
     const { cue, land: last } = getTransfer(item);
-    const paths = _getStretches({ input, item, parts }).map(getPathFromPoints);
+    const paths = _getStretches({ input, item, parts, title }).map(
+      getPathFromPoints,
+    );
     return (
       <CueFadeIn
         key={item.id}

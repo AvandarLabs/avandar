@@ -6,6 +6,14 @@ import type { Input } from "./UtteranceToModelDraft.schema";
 /** A place on the stage. */
 export type Point = { x: number; y: number };
 
+/** The four sides of what is painted, on the stage or from a point. */
+export type Edges = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+};
+
 /** Words on a card, and their room from the top of it. */
 export type CardRoom = Pick<
   LabelRoom,
@@ -27,7 +35,7 @@ export const CARD_ROOMS: Record<
   role: { y: 19, bottom: 40, maxLines: 2 },
   label: { y: 53, bottom: 93, maxLines: 3 },
 };
-/** The strip with the draft's title, which nothing that moves is seen in. */
+/** The strip the draft's title stands in. */
 export const CAPTION_BAND: StockTextRectangle = {
   ...{ x: 44, y: 208 },
   ...{ width: 896, height: 48 },
@@ -200,14 +208,45 @@ export function getAttributeLine({
   ];
 }
 
+/** What a guide keeps free on either side of the draft's title. */
+const TITLE_MARGIN = 4;
+
+/** Whether a line straight down at some place would run into the title. */
+export function isBehindTitle({
+  x,
+  title,
+}: Readonly<{ x: number; title: Edges }>): boolean {
+  return x > title.left - TITLE_MARGIN && x < title.right + TITLE_MARGIN;
+}
+
 /**
- * The way from the caption's strip to an item's card: straight down onto it,
- * or along the side of the stage where another card stands over it.
+ * Where a guide comes down on a card: on its middle, or right beside the title
+ * where that is in the way and the card still reaches that far.
+ */
+function _getGuideX({
+  left,
+  title,
+}: Readonly<{ left: number; title: Edges }>): number {
+  const middle = left + HALF_WIDTH;
+  const beside = title.right + TITLE_MARGIN;
+  const isReached = beside <= left + CARD.width - CARD_PADDING;
+  return isBehindTitle({ x: middle, title }) && isReached ? beside : middle;
+}
+
+/**
+ * The way from the end of the title's strip to an item's card: straight down
+ * onto it, or along the side of the stage where another card stands over it.
  */
 export function getGuideWay({
   input,
   item,
-}: Readonly<{ input: Input; item: DraftItem }>): readonly Point[] {
+  title,
+}: Readonly<{
+  input: Input;
+  item: DraftItem;
+  /** The part of the stage that the draft's title keeps for itself. */
+  title: Edges;
+}>): readonly Point[] {
   const { x, y } = getCardPlace({ input, item });
   const top = CAPTION_BAND.y + CAPTION_BAND.height;
   const isUnderCard =
@@ -218,9 +257,10 @@ export function getGuideWay({
           return entityId === item.id;
         }));
   if (!isUnderCard) {
+    const guideX = _getGuideX({ left: x, title });
     return [
-      { x: x + HALF_WIDTH, y: top },
-      { x: x + HALF_WIDTH, y },
+      { x: guideX, y: top },
+      { x: guideX, y },
     ];
   }
   const isLeft = x === ROW.left;

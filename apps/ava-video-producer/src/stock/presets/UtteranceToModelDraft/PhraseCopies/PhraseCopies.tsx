@@ -2,6 +2,7 @@ import { propEq } from "@avandar/utils";
 import { getTransfer } from "../draftSchedule";
 import { getDraftItems } from "../getDraftItems";
 import { PhraseCopy } from "./PhraseCopy";
+import type { Edges } from "../draftLayout";
 import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
 import type { DraftType } from "../useDraftType";
 import type { Input } from "../UtteranceToModelDraft.schema";
@@ -13,11 +14,13 @@ type Props = {
   accent: string;
   parts: readonly PlacedPhrasePart[];
   type: DraftType;
+  /** The part of the stage that the draft's title keeps for itself. */
+  title: Edges;
 };
 
 /** The phrase that is on its way to its card, while there is one. */
-export function PhraseCopies({ parts, ...scene }: Readonly<Props>): ReactNode {
-  const { frame, input } = scene;
+export function PhraseCopies(scene: Readonly<Props>): ReactNode {
+  const { frame, input, parts } = scene;
   return getDraftItems(input)
     .filter((item) => {
       const { cue, land } = getTransfer(item);
@@ -26,7 +29,7 @@ export function PhraseCopies({ parts, ...scene }: Readonly<Props>): ReactNode {
     .map((item) => {
       const partIndex = parts.findIndex(propEq("id", item.partId));
       return partIndex < 0 ? null : (
-        <PhraseCopy key={item.id} {...{ ...scene, item, parts, partIndex }} />
+        <PhraseCopy key={item.id} {...{ ...scene, item, partIndex }} />
       );
     });
 }
