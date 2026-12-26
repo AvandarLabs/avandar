@@ -164,7 +164,6 @@ async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
     return;
   }
   attemptInProgress = true;
-  let reloadRequested = false;
   try {
     if (!(await _isAppReachable())) {
       return;
@@ -178,12 +177,11 @@ async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
     if (!manualAttemptRequested && _isAutomaticReloadHeld()) {
       return;
     }
-    reloadRequested = true;
+    if (manualAttemptRequested) {
+      window.addEventListener("beforeunload", _askWhileUploading);
+    }
     window.location.reload();
   } finally {
-    if (manualAttemptRequested && !reloadRequested) {
-      window.removeEventListener("beforeunload", _askWhileUploading);
-    }
     attemptInProgress = false;
     manualAttemptRequested = false;
   }
@@ -274,10 +272,6 @@ function _tryAgain(): void {
   _saveTryCount(1);
   _setStatus("waiting");
   _scheduleNextTry(TRY_INTERVAL_MS);
-  // Not held back by unsaved work: the person asked for it, and the browser
-  // shows its own question before it leaves the page. Uploads have no guard of
-  // their own, so this one asks for them, once.
-  window.addEventListener("beforeunload", _askWhileUploading);
   void _clearSavedCopyAndReload(true);
 }
 

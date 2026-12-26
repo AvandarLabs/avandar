@@ -253,6 +253,7 @@ describe("AppUpdateWait", () => {
     expect(leave()).toBe(false);
 
     AppUpdateWait.tryAgain();
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(leave()).toBe(true);
     // Staying on the page does not make later visits to other pages ask.
@@ -404,7 +405,7 @@ describe("AppUpdateWait", () => {
     await upload;
   });
 
-  it("keeps the manual upload confirmation while a reachability check is pending", async () => {
+  it("arms the manual upload confirmation after reachability succeeds", async () => {
     let finishFetch = () => {};
     fetchMock.mockImplementation(() => {
       return new Promise((resolve) => {
@@ -423,12 +424,15 @@ describe("AppUpdateWait", () => {
     );
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(true);
-    finishUpload();
-    await upload;
+    expect(event.defaultPrevented).toBe(false);
     finishFetch();
     await vi.advanceTimersByTimeAsync(0);
     expect(reloadMock).toHaveBeenCalledTimes(1);
+    const retry = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(retry);
+    expect(retry.defaultPrevented).toBe(true);
+    finishUpload();
+    await upload;
   });
   it("retries after a stalled reachability check and ignores its late response", async () => {
     let finishStalled = () => {};
@@ -685,5 +689,46 @@ describe("AppUpdateWait", () => {
     expect(reloadMock).toHaveBeenCalledTimes(1);
     expect(unregisterMock).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["reachability", "cleanup"])(
+    "asks on retry after an earlier cancelled unload during %s",
+    async (stage) => {
+      let finishStage = () => {};
+      const pending = new Promise<void>((resolve) => {
+        finishStage = resolve;
+      });
+      if (stage === "reachability") {
+        fetchMock.mockImplementation(() => pending.then(() => ({ ok: true })));
+      } else {
+        unregisterMock.mockImplementation(() => pending.then(() => true));
+      }
+      const { UploadsInProgress } =
+        await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
+      let finishUpload = () => {};
+      const upload = UploadsInProgress.track(
+        new Promise<void>((resolve) => {
+          finishUpload = resolve;
+        }),
+      );
+      const otherGuard = (event: Event) => {
+        event.preventDefault();
+      };
+      window.addEventListener("beforeunload", otherGuard);
+      AppUpdateWait.tryAgain();
+      await vi.advanceTimersByTimeAsync(0);
+      const earlier = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(earlier);
+      expect(earlier.defaultPrevented).toBe(true);
+      window.removeEventListener("beforeunload", otherGuard);
+      finishStage();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(reloadMock).toHaveBeenCalledTimes(1);
+      const retry = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(retry);
+      expect(retry.defaultPrevented).toBe(true);
+      finishUpload();
+      await upload;
+    },
+  );
 
 });
