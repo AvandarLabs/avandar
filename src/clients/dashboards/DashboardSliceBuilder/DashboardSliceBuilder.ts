@@ -1,10 +1,14 @@
 import { isDefined, isPlainObject, isString, traverse } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
-import { Parser } from "node-sql-parser";
 import { match } from "ts-pattern";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import { collectDataVizNodes } from "@/clients/dashboards/findDashboardTile/findDashboardTile";
+import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads";
+import type {
+  PublishChart,
+  PublishDatasetPlan,
+} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 const UUID_REGEX = new RegExp(
   [
@@ -19,76 +23,6 @@ const UUID_REGEX = new RegExp(
   "gi",
 );
 
-function _formatLiteral(value: string | number): string {
-  return typeof value === "number"
-    ? Number.isFinite(value)
-      ? String(value)
-      : "NULL"
-    : `'${value.replace(/'/g, "''")}'`;
-}
-
-/** Columns that publication must retain for each dashboard dataset. */
-export type DashboardReferencedColumns = {
-  /** Column names referenced by each dashboard dataset. */
-  perDataset: Record<Dataset.Id, Set<string>>;
-  /** Datasets whose SQL could not be narrowed safely. */
-  unparseable: Set<Dataset.Id>;
-};
-
-type DataVizLike = {
-  type: string;
-  props: {
-    nlQuery?: { rawSql?: unknown; prompt?: unknown };
-    columnName?: unknown;
-  };
-};
-
-type BuildSliceSqlOptions = {
-  baseSelectExpr: string;
-  sliceConfig: PublishSliceConfig.T;
-  availableColumns: readonly string[];
-  queriedColumns: readonly string[];
-  treatAsAllColumns: boolean;
-};
-
-function _extractDataVizSqlQueries(dashboardConfig: unknown): string[] {
-  const sqlQueries: string[] = [];
-  traverse(dashboardConfig, (node) => {
-    if (!isPlainObject(node)) {
-      return;
-    }
-    const dataViz = node as DataVizLike;
-    if (dataViz.type !== "DataViz" || !isPlainObject(dataViz.props)) {
-      return;
-    }
-    const rawSql: unknown = dataViz.props.nlQuery?.rawSql;
-    if (isString(rawSql) && rawSql.trim().length > 0) {
-      sqlQueries.push(rawSql.trim());
-    }
-  });
-  return sqlQueries;
-}
-
-function _extractFilterColumns(dashboardConfig: unknown): string[] {
-  const filterColumns: string[] = [];
-  traverse(dashboardConfig, (node) => {
-    if (!isPlainObject(node)) {
-      return;
-    }
-    const filterBlock = node as DataVizLike;
-    if (filterBlock.type !== "Filter" || !isPlainObject(filterBlock.props)) {
-      return;
-    }
-    if (
-      isString(filterBlock.props.columnName) &&
-      filterBlock.props.columnName.length > 0
-    ) {
-      filterColumns.push(filterBlock.props.columnName);
-    }
-  });
-  return filterColumns;
-}
-
 function _extractDatasetIdsFromSql(sql: string): Dataset.Id[] {
   const datasetIds = Array.from(sql.matchAll(UUID_REGEX)).map((matchResult) => {
     return String(matchResult[0]).toLowerCase() as Dataset.Id;
@@ -96,223 +30,127 @@ function _extractDatasetIdsFromSql(sql: string): Dataset.Id[] {
   return Array.from(new Set(datasetIds));
 }
 
-function _parseReferencedColumnNames(options: {
-  parser: Parser;
-  sqlQuery: string;
-}): string[] | undefined {
-  try {
-    const rawColumnNames = options.parser.columnList(options.sqlQuery, {
-      database: "PostgresQL",
-    });
-    const columnNames = rawColumnNames.map((entry) => {
-      return entry.split("::").at(-1) ?? "";
-    });
-    return columnNames.some((columnName) => {
-      return columnName === "(.*)" || columnName === "*";
-    })
-      ? undefined
-      : columnNames;
-  } catch {
-    return undefined;
-  }
-}
-
-function _extractReferencedColumns(
+function _getPublishCharts(
   options: Readonly<{
     dashboardConfig: unknown;
     allDatasetIds: readonly Dataset.Id[];
   }>,
-): DashboardReferencedColumns {
-  const perDataset = Object.fromEntries(
-    options.allDatasetIds.map((datasetId) => {
-      return [datasetId, new Set<string>()];
-    }),
-  ) as Record<Dataset.Id, Set<string>>;
-  const unparseable = new Set<Dataset.Id>();
+): PublishChart[] {
   const allDatasetIds = new Set(options.allDatasetIds);
-  const parser = new Parser();
-
-  _extractDataVizSqlQueries(options.dashboardConfig).forEach((sqlQuery) => {
-    const datasetIds = _extractDatasetIdsFromSql(sqlQuery).filter(
-      (datasetId) => {
-        return allDatasetIds.has(datasetId);
+  return collectDataVizNodes(options.dashboardConfig).flatMap(({ props }) => {
+    const blockId = props["id"];
+    const nlQuery = props["nlQuery"];
+    if (!isString(blockId) || !isPlainObject(nlQuery)) {
+      return [];
+    }
+    const rawSql = nlQuery["rawSql"];
+    if (!isString(rawSql) || rawSql.trim().length === 0) {
+      return [];
+    }
+    const prompt = nlQuery["prompt"];
+    const sqlQuery = rawSql.trim();
+    return [
+      {
+        blockId,
+        name: isString(prompt) && prompt.trim().length > 0 ? prompt : undefined,
+        datasetIds: _extractDatasetIdsFromSql(sqlQuery).filter((datasetId) => {
+          return allDatasetIds.has(datasetId);
+        }),
+        reads: getQueryReads(sqlQuery),
       },
-    );
-    const columnNames = _parseReferencedColumnNames({ parser, sqlQuery });
+    ];
+  });
+}
 
-    if (!columnNames) {
-      datasetIds.forEach((datasetId) => {
-        unparseable.add(datasetId);
-      });
+function _getPageFilterColumns(dashboardConfig: unknown): string[] {
+  const filterColumns: string[] = [];
+  traverse(dashboardConfig, (node) => {
+    if (!isPlainObject(node) || node["type"] !== "Filter") {
       return;
     }
-
-    datasetIds.forEach((datasetId) => {
-      columnNames
-        .filter((columnName) => {
-          return columnName.length > 0;
-        })
-        .forEach((columnName) => {
-          perDataset[datasetId]?.add(columnName);
-        });
-    });
+    const props = node["props"];
+    if (!isPlainObject(props)) {
+      return;
+    }
+    const columnName = props["columnName"];
+    if (isString(columnName) && columnName.length > 0) {
+      filterColumns.push(columnName);
+    }
   });
-
-  const filterColumns = _extractFilterColumns(options.dashboardConfig);
-  options.allDatasetIds.forEach((datasetId) => {
-    filterColumns.forEach((columnName) => {
-      perDataset[datasetId]?.add(columnName);
-    });
-  });
-
-  return { perDataset, unparseable };
+  return filterColumns;
 }
 
-function _buildColumnProjection(
-  options: Readonly<
-    BuildSliceSqlOptions & { availableColumnNames: ReadonlySet<string> }
-  >,
-): string {
-  if (options.treatAsAllColumns) {
-    return "*";
-  }
+function _formatLiteral(value: string): string {
+  return `'${value.replace(/'/gu, "''")}'`;
+}
 
-  return match(options.sliceConfig)
-    .with({ mode: "all_columns" }, () => {
-      return "*";
-    })
-    .with({ mode: "queried" }, () => {
-      const columnNames = options.queriedColumns.filter((columnName) => {
-        return options.availableColumnNames.has(columnName);
+function _rowFilterToSql(filter: Readonly<PublishSliceConfig.RowFilter>): string {
+  const columnName = quoteSqlIdentifier(filter.columnName);
+  const clause = match(filter)
+    .with({ kind: "enum" }, ({ values }) => {
+      const nonemptyValues = values.filter((value) => {
+        return value.length > 0;
       });
-      return columnNames.length > 0
-        ? columnNames.map(quoteSqlIdentifier).join(", ")
-        : "*";
+      return nonemptyValues.length > 0
+        ? `${columnName} IN (${nonemptyValues.map(_formatLiteral).join(", ")})`
+        : "";
     })
-    .with({ mode: "custom" }, (sliceConfig) => {
-      const columnNames = sliceConfig.columns.filter((columnName) => {
-        return options.availableColumnNames.has(columnName);
-      });
-      return columnNames.length > 0
-        ? columnNames.map(quoteSqlIdentifier).join(", ")
-        : "*";
+    .with({ kind: "range_number" }, ({ min, max }) => {
+      return [
+        typeof min === "number" && Number.isFinite(min)
+          ? `${columnName} >= ${min}`
+          : undefined,
+        typeof max === "number" && Number.isFinite(max)
+          ? `${columnName} <= ${max}`
+          : undefined,
+      ]
+        .filter(isDefined)
+        .join(" AND ");
+    })
+    .with({ kind: "range_date" }, ({ start, end }) => {
+      return [
+        start ? `${columnName} >= ${_formatLiteral(start)}` : undefined,
+        end ? `${columnName} <= ${_formatLiteral(end)}` : undefined,
+      ]
+        .filter(isDefined)
+        .join(" AND ");
     })
     .exhaustive();
+  if (clause.length === 0) {
+    throw new Error(`The filter on "${filter.columnName}" has no value.`);
+  }
+  return `(${clause})`;
 }
 
-function _buildSliceSql(options: Readonly<BuildSliceSqlOptions>): string {
-  const availableColumnNames = new Set(options.availableColumns);
-  const projection = _buildColumnProjection({
-    ...options,
-    availableColumnNames,
-  });
-  const whereClauses =
-    options.sliceConfig.mode === "custom"
-      ? options.sliceConfig.rowFilters
-          .map((filter) => {
-            return _rowFilterToSql({
-              filter,
-              availableColumnNames,
-            });
-          })
-          .filter(isDefined)
-      : [];
+function _buildSliceSql(
+  options: Readonly<{
+    baseSelectExpr: string;
+    plan: Pick<PublishDatasetPlan, "columns" | "rowFilters">;
+  }>,
+): string {
+  const { columns, rowFilters } = options.plan;
+  if (columns !== "all" && columns.length === 0) {
+    throw new Error("No columns to publish.");
+  }
+  const projection =
+    columns === "all" ? "*" : columns.map(quoteSqlIdentifier).join(", ");
   const innerSql = options.baseSelectExpr.trim().replace(/;\s*$/u, "");
   const whereClause =
-    whereClauses.length > 0 ? ` WHERE ${whereClauses.join(" AND ")}` : "";
-
+    rowFilters.length > 0
+      ? ` WHERE ${rowFilters.map(_rowFilterToSql).join(" AND ")}`
+      : "";
   return `SELECT ${projection} FROM (${innerSql}) AS _ava_slice${whereClause}`;
 }
 
-function _rowFilterToSql(
-  options: Readonly<{
-    filter: PublishSliceConfig.RowFilter;
-    availableColumnNames: ReadonlySet<string>;
-  }>,
-): string | undefined {
-  if (!options.availableColumnNames.has(options.filter.columnName)) {
-    return undefined;
-  }
-  const columnName = quoteSqlIdentifier(options.filter.columnName);
-
-  return match(options.filter)
-    .with({ kind: "enum" }, (filter) => {
-      const values = filter.values.filter((value) => {
-        return value.length > 0;
-      });
-      return values.length > 0
-        ? `${columnName} IN (${values.map(_formatLiteral).join(", ")})`
-        : undefined;
-    })
-    .with({ kind: "range_number" }, (filter) => {
-      const rangeClauses = [
-        typeof filter.min === "number" && Number.isFinite(filter.min)
-          ? `${columnName} >= ${filter.min}`
-          : undefined,
-        typeof filter.max === "number" && Number.isFinite(filter.max)
-          ? `${columnName} <= ${filter.max}`
-          : undefined,
-      ].filter(isDefined);
-      return rangeClauses.length > 0 ? rangeClauses.join(" AND ") : undefined;
-    })
-    .with({ kind: "range_date" }, (filter) => {
-      const rangeClauses = [
-        filter.start
-          ? `${columnName} >= ${_formatLiteral(filter.start)}`
-          : undefined,
-        filter.end
-          ? `${columnName} <= ${_formatLiteral(filter.end)}`
-          : undefined,
-      ].filter(isDefined);
-      return rangeClauses.length > 0 ? rangeClauses.join(" AND ") : undefined;
-    })
-    .exhaustive();
-}
-
-function _readDashboardPublishConfig(
-  dashboardConfig: unknown,
-): PublishSliceConfig.Dashboard {
-  if (!isPlainObject(dashboardConfig)) {
-    return { slices: {} };
-  }
-  const rawPublishConfig = dashboardConfig["__publishConfig"];
-  if (!isPlainObject(rawPublishConfig)) {
-    return { slices: {} };
-  }
-  const slices = rawPublishConfig.slices;
-  return isPlainObject(slices)
-    ? { slices: slices as PublishSliceConfig.Dashboard["slices"] }
-    : { slices: {} };
-}
-
-function _writeDashboardPublishConfig(
-  options: Readonly<{
-    dashboardConfig: Dashboard.T["config"];
-    publishConfig: PublishSliceConfig.Dashboard;
-  }>,
-): Dashboard.T["config"] {
-  const dashboardConfig = isPlainObject(options.dashboardConfig)
-    ? (options.dashboardConfig as Record<string, Dashboard.T["config"]>)
-    : {};
-  return {
-    ...dashboardConfig,
-    __publishConfig: options.publishConfig,
-  };
-}
-
 /**
- * Builds dataset slice SQL and reads or updates dashboard publication
- * configuration.
- * Use it, for example, when preparing dataset slices for a dashboard
- * publication.
+ * Reads chart and page filter requirements and builds SQL from a dataset's
+ * publish plan, for example when preparing files for dashboard publication.
  */
 export const DashboardSliceBuilder = {
-  /** Returns referenced columns for visualizations and filters. */
-  extractReferencedColumns: _extractReferencedColumns,
-  /** Returns publication SQL for one dataset slice. */
+  /** Returns each chart's identity, question, datasets and query reads. */
+  getPublishCharts: _getPublishCharts,
+  /** Returns the column names targeted by page Filter blocks at any depth. */
+  getPageFilterColumns: _getPageFilterColumns,
+  /** Returns publication SQL for the planned columns and row filters. */
   buildSliceSql: _buildSliceSql,
-  /** Returns a validated publication configuration from dashboard data. */
-  readDashboardPublishConfig: _readDashboardPublishConfig,
-  /** Returns dashboard data with the publication configuration attached. */
-  writeDashboardPublishConfig: _writeDashboardPublishConfig,
 };
