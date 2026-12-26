@@ -1,4 +1,4 @@
-import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { submitSignInForm } from "./auth";
 import { dismissBillingModalIfVisible } from "./dismissBillingModal";
 import { createSupabaseAdminClient } from "./supabaseAdminClient";
@@ -98,7 +98,8 @@ export async function openDevDataPage(
         });
         return localStorage.getItem(storageKey);
       }, key);
-      return value ? JSON.parse(value).document : DataPageDocument.makeEmpty();
+      if (value === null) throw new Error(`No stored data page found for key "${key}"`);
+      return JSON.parse(value).document;
     },
   };
 }

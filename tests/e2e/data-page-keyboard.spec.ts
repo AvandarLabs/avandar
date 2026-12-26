@@ -1,3 +1,4 @@
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { openDevDataPage } from "./helpers/devDataPage";
 
@@ -34,12 +35,16 @@ test("IME confirmation does not leave the title", async ({
   await expect(title).toBeFocused();
 });
 
-test("an empty page reads as a valid document", async ({
-  page,
-  e2eWorkerDb,
-}) => {
+test("an empty page starts with a blank paragraph and saves a valid titled page", async ({ page, e2eWorkerDb }) => {
   const devPage = await openDevDataPage(page, { e2eWorkerDb, blocks: [] });
-  const document = await devPage.read();
-  expect(document.blocks).toHaveLength(1);
-  await expect(page.locator("main")).toHaveCount(1);
+  const title = page.getByLabel("Page title");
+  const paragraphs = page.getByLabel("Page content").locator("> p");
+  await expect(title).toBeFocused();
+  await expect(paragraphs).toHaveCount(1);
+  await expect(paragraphs).toHaveText("");
+  await page.keyboard.type("Fresh page");
+  const stored = await devPage.read();
+  expect(DataPageDocument.fromJson(stored).status).toBe("ready");
+  expect(stored.header.title).toBe("Fresh page");
+  expect(stored.blocks).toMatchObject([{ type: "paragraph", content: [] }]);
 });
