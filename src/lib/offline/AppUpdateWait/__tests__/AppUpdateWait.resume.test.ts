@@ -190,4 +190,79 @@ describe("AppUpdateWait resumed probes", () => {
       JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
     ).toBe(11);
   });
+  it("advances counts on 60-second deadlines even when online events fire every 50 seconds", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 28, lastTriedAtMs: Date.now() }),
+    );
+    readMainTableMock.mockRejectedValue(new TypeError("offline"));
+
+    AppUpdateWait.resume();
+    await vi.advanceTimersByTimeAsync(50 * SECOND_MS);
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(28);
+
+    await vi.advanceTimersByTimeAsync(10 * SECOND_MS);
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(29);
+
+    await vi.advanceTimersByTimeAsync(40 * SECOND_MS);
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(29);
+
+    await vi.advanceTimersByTimeAsync(20 * SECOND_MS);
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(30);
+    expect(AppUpdateWait.getStatus()).toBe("stopped");
+  });
+
+  it("advances the count once and shares the in-flight probe when an online check spans the minute tick", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 28, lastTriedAtMs: Date.now() }),
+    );
+    let rejectPending: (error: unknown) => void = () => {};
+    readMainTableMock
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockImplementationOnce(() => {
+        return new Promise((_resolve, reject) => {
+          rejectPending = reject;
+        });
+      })
+      .mockRejectedValue(new TypeError("offline"));
+
+    AppUpdateWait.resume();
+    await vi.advanceTimersByTimeAsync(55 * SECOND_MS);
+    window.dispatchEvent(new Event("online"));
+    expect(readMainTableMock).toHaveBeenCalledTimes(2);
+
+    // Cross the 60s minute tick while the online probe is still pending.
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS);
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(29);
+    expect(readMainTableMock).toHaveBeenCalledTimes(2);
+
+    // Settle the spanning probe at 63s: next minute tick must remain at 120s.
+    await vi.advanceTimersByTimeAsync(3 * SECOND_MS);
+    rejectPending(new TypeError("offline"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(29);
+
+    await vi.advanceTimersByTimeAsync(57 * SECOND_MS);
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(30);
+    expect(AppUpdateWait.getStatus()).toBe("stopped");
+  });
 });

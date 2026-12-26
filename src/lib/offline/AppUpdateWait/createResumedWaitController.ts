@@ -52,18 +52,33 @@ function _flushRunOnceOverIfReady(): void {
 }
 
 function _onResumeOnline(): void {
-  void _runResumedProbe(false);
+  void _runResumedProbe();
 }
 
-async function _runResumedProbe(countMinute: boolean): Promise<void> {
+function _ensureMinuteSchedule(): void {
+  if (resumeRetryTimer !== undefined || (options.getActiveTryCount() ?? 0) >= options.maxTryCount) {
+    return;
+  }
+  resumeRetryTimer = setTimeout(_onResumeMinuteTick, options.tryIntervalMs);
+}
+
+function _onResumeMinuteTick(): void {
+  resumeRetryTimer = undefined;
+  if (options.getStatus() !== "idle" || !isAppUpdateWaitEnabled() || resumeState === "confirmed") {
+    return;
+  }
+  const nextCount = (options.getActiveTryCount() ?? readSavedWait()?.tryCount ?? 0) + 1;
+  options.setActiveTryCount(nextCount);
+  saveTryCount(nextCount);
+  _ensureMinuteSchedule();
+  void _runResumedProbe();
+}
+
+async function _runResumedProbe(): Promise<void> {
   if (options.getStatus() !== "idle" || !isAppUpdateWaitEnabled() || resumeCheckInProgress) {
     return;
   }
   resumeCheckInProgress = true;
-  if (countMinute) {
-    options.setActiveTryCount((options.getActiveTryCount() ?? readSavedWait()?.tryCount ?? 0) + 1);
-    saveTryCount(options.getActiveTryCount() ?? 0);
-  }
   let result: Awaited<ReturnType<typeof probeMainTable>>;
   try {
     result = await probeMainTable();
@@ -79,6 +94,7 @@ async function _runResumedProbe(countMinute: boolean): Promise<void> {
   } else if (result.kind === "present") {
     resumeState = "confirmed";
     clearTimeout(resumeRetryTimer);
+    resumeRetryTimer = undefined;
     window.removeEventListener("online", _onResumeOnline);
     resumeOnlineListenerAttached = false;
     if (runOnceOverCallbacks.size === 0) { options.setActiveTryCount(undefined); }
@@ -95,12 +111,7 @@ async function _runResumedProbe(countMinute: boolean): Promise<void> {
       window.addEventListener("online", _onResumeOnline);
       resumeOnlineListenerAttached = true;
     }
-    clearTimeout(resumeRetryTimer);
-    if ((options.getActiveTryCount() ?? 0) < options.maxTryCount) {
-      resumeRetryTimer = setTimeout(() => {
-        void _runResumedProbe(true);
-      }, options.tryIntervalMs);
-    }
+    _ensureMinuteSchedule();
   }
 }
 
@@ -118,7 +129,8 @@ function _resume(): void {
   }
   options.setActiveTryCount(savedWait.tryCount);
   resumeState = "checking";
-  void _runResumedProbe(false);
+  _ensureMinuteSchedule();
+  void _runResumedProbe();
 }
 
 function _runOnceOver(callback: () => void): void {
