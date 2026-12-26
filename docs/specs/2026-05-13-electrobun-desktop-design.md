@@ -1,8 +1,18 @@
 # Electrobun Desktop App — V1 Design
 
 **Date:** 2026-05-13
-**Status:** Draft for review
+**Status:** Partly superseded on 2026-12-26
 **Author:** Pablo (with Claude)
+
+> **Partly superseded.** Do not implement the shell, native runtime, packaging,
+> login or phased rollout sections. The
+> [Tauri design](2026-08-11-tauri-desktop-migration-design.md) replaces the first
+> four, and the
+> [desktop roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) replaces the
+> rollout. The migration generation section is replaced by the
+> [generated baseline](../../apps/desktop/migrations/README.md). The sync engine
+> design is still input for roadmap milestones T17 to T23, and the logging design
+> for T25 and T26. Where they differ, the roadmap wins.
 
 ## Summary
 

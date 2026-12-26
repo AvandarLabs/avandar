@@ -1,25 +1,44 @@
 # Tauri Desktop Migration Design
 
 **Date:** 2026-08-11
-**Status:** Approved for implementation
+**Status:** Approved for implementation. Amended 2026-12-26
 **Scope:** Replace the implemented Electrobun desktop application with Tauri on macOS and Windows
+**Order of work:** [Desktop App on Tauri Roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md)
+
+## What Changed Since August
+
+This document describes the native side. The roadmap decides the order, and wins
+where the two differ.
+
+| Topic | August | Now |
+| --- | --- | --- |
+| Certificates and signing | Proven in the first task | Real certificates, notarization and clean-computer tests come last (U1 to U3). Everything before that is proven with throwaway keys (T28, T29, T32) |
+| Local database schema | One SQLite migration for each Postgres migration | One baseline generated from `supabase/schemas/`, rewritten when the schema changes. It is frozen at launch, and later migrations are then converted one to one (T30, U3) |
+| Screens | Only the implemented native services are ported | The screens also move to native DuckDB and files on disk (T10 to T16) |
+| Cloud features | Unavailable unless ported one by one | They go through one native path (T08, decision D2) |
+| Tests of the packaged app | Smoke tests and a person | Agents drive the packaged app with WebdriverIO (T01, decision D9) |
+| Sync | A later, separate design | T17 to T23 |
+
+Since August the web app has also gained or extended maps, cases with comments, crosswalks,
+data dictionaries, geocoding, plugins, public publishing, PDF import, more
+connectors, offline AI, billing limits and captcha. The roadmap places each one.
 
 ## Summary
 
 Avandar will replace its Electrobun and Bun desktop runtime with a Tauri 2
 application whose privileged backend is written in Rust. The existing React and
 Vite application, platform interfaces, TypeScript desktop clients, IPC contract
-definitions, generated SQLite migrations, and web behavior remain in place where
+definitions, generated SQLite schema, and web behavior remain in place where
 their contracts are still appropriate.
 
-The migration ports only desktop functionality that is implemented today. It
-does not implement the planned synchronization engine. It does establish the
-ownership, authentication, error, and persistence boundaries that the later
-offline-first synchronization design will require.
+This design ports only desktop functionality that is implemented today. The
+roadmap adds the rest. This design does not cover the planned synchronization
+engine. It does establish the ownership, authentication, error, and persistence
+boundaries that the later offline-first synchronization design will require.
 
-The completed migration ships signed installers and automatic updates for macOS
-Apple Silicon, macOS Intel, and Windows x64. Releases and updater metadata are
-published through GitHub Releases.
+The targets are macOS Apple Silicon, macOS Intel, and Windows x64. Signed
+installers and automatic updates are published through GitHub Releases in the
+roadmap's final stage. No earlier work depends on a certificate.
 
 No production Electrobun application was released. The Tauri application may
 therefore create fresh application data, databases, blob storage, and keychain
@@ -75,8 +94,8 @@ authentication and XLSX-import implementations.
   narrow Tauri command boundary.
 - Provide local-only operation after an authenticated user relaunches offline.
 - Avoid persisting expired access tokens as offline identity.
-- Ship signed macOS and Windows installers.
-- Ship signed automatic updates from GitHub Releases.
+- Prepare macOS and Windows installers and automatic updates that need only real
+  certificates and keys to be released.
 - Preserve clean boundaries for a later offline synchronization engine without
   implementing speculative sync infrastructure now.
 - Keep the existing web application behavior unchanged.
@@ -84,16 +103,17 @@ authentication and XLSX-import implementations.
 ## Non-Goals
 
 - Migrating Bun-based non-desktop applications elsewhere in the repository
-- Implementing the planned mutation outbox or sync engine
+- Implementing the planned mutation outbox or sync engine (roadmap T17 to T23)
 - Implementing conflict resolution, tombstones, pull cursors, or cross-device
   convergence
 - Migrating data or credentials from unreleased Electrobun builds
-- Adding new authentication methods
+- Adding new authentication methods. Signing in through the browser, which captcha
+  requires, is roadmap T14
 - Adding Linux support
 - Publishing to the Mac App Store or Microsoft Store
 - Adding MSI packaging while NSIS satisfies the Windows distribution need
 - Reworking the React application beyond the desktop transport, title-bar, and
-  recovery-state changes required for Tauri
+  recovery-state changes required for Tauri. Roadmap T10 to T16 cover the screens
 
 ## Decisions
 
@@ -135,9 +155,10 @@ The renderer receives no access token, refresh token, keychain capability,
 unrestricted HTTP capability, or direct Supabase client on the desktop path.
 Rust is the only Supabase network egress for the desktop application.
 
-Cloud-only renderer paths outside the implemented native parity surface are
-explicitly unavailable in Tauri until a later approved design adds a narrow
-native operation. Web behavior remains unchanged.
+Renderer paths that call Supabase directly have no session on the desktop. They
+work through one narrow native path that is limited to Avandar's own Supabase
+project (roadmap T08, decision D2). Until that lands they are unavailable. Web
+behavior remains unchanged.
 
 ### Use native OS credential stores
 
@@ -295,7 +316,8 @@ handles expose only typed request methods.
 
 1. Resolve fresh Tauri application data and resource paths.
 2. Initialize structured redacted logging.
-3. Start the SQLite worker and apply bundled migrations.
+3. Start the SQLite worker and create the database from the generated baseline,
+   or apply the changes that follow a frozen baseline.
 4. Start the DuckDB worker and verify required built-in capabilities.
 5. Initialize the dataset blob root.
 6. Initialize the OS keychain backend.
@@ -308,7 +330,8 @@ The window opens even if one service fails. React receives a structured startup
 status and displays translated recovery UI. Network and updater failures never
 block local startup. A failed SQLite migration disables relational features. A
 failed DuckDB start disables analytical features. Neither failure silently
-deletes or recreates user data.
+deletes or recreates user data. Before version 0.1.0 there is no user data to
+protect, so a rewritten baseline rebuilds the database.
 
 ## IPC and Capabilities
 
@@ -451,10 +474,10 @@ The parity release guarantees:
 - Snapshot bootstrap is resumable and idempotent.
 - Native logs record state transitions without tokens or user data.
 
-### Deferred offline-first roadmap
+### Offline-first work after parity
 
-After Tauri parity is established, the existing synchronization design will be
-rewritten for the proven Rust architecture. That separate design covers:
+Roadmap T17 to T23 rewrite the existing synchronization design for the proven Rust
+architecture, one spec per milestone. Together they cover:
 
 1. Transactional mutation outbox
 2. Retry and backoff
@@ -513,7 +536,21 @@ appear in IPC errors, stdout, stderr, or log files.
 
 ## Packaging, Signing, and Updates
 
+### Order
+
+Installers, signing and updates are built and tested with throwaway certificates
+and keys first (roadmap T28, T29 and T32). The real ones are added in the final
+stage (U1 to U3). The update key is separate from the Apple and Microsoft
+certificates, so updates can be proven without either.
+
+DuckDB's ready-made spatial extension needs special care on macOS. Under the
+hardened runtime that notarization requires, macOS refuses to load it, and the
+file cannot carry a normal code signature because DuckDB adds its own data after
+the program code. Decision D10 covers how it ships.
+
 ### Target matrix
+
+This is the final state, after U2.
 
 | Platform | Architecture  | Installer                    |
 | -------- | ------------- | ---------------------------- |
@@ -596,10 +633,11 @@ incompatibly.
   native commands for online, offline, failure, and recovery states.
 - E2E tests continue to use UI interactions rather than direct database calls.
 
-WebdriverIO is not added during parity. Tauri supports it across the target
-platforms, but adding a second browser automation framework is not justified
-while Rust integration tests and packaged smoke tests cover the native boundary.
-It may be reconsidered if those tests leave a demonstrated gap.
+The packaged application is driven with WebdriverIO and Tauri's embedded test
+driver on all three targets (roadmap T01, decision D9). This reverses the August
+choice. No person tests builds before the final stage, so smoke tests alone would
+leave every screen unproven. The test driver must be absent from release builds.
+Playwright remains the framework for the web application.
 
 ### Packaged smoke tests
 
@@ -607,7 +645,8 @@ GitHub Actions launches the built application on macOS and Windows, waits for a
 native readiness marker, verifies expected startup state, requests clean
 shutdown, and inspects redacted logs.
 
-Manual release acceptance on clean machines covers:
+Manual release acceptance on clean machines happens once, in roadmap U2. The full
+list is there. It includes:
 
 1. Install
 2. Launch
@@ -620,9 +659,8 @@ Manual release acceptance on clean machines covers:
 9. Uninstall
 
 CSV, XLSX, and Parquet import parity is proven by Rust integration tests and
-desktop-adapter tests on every target. The current renderer has no production
-call site for `DuckDbClient.loadFromUpload`, so this migration does not invent a
-new visible import screen. That UI remains part of the later desktop roadmap.
+desktop-adapter tests on every target. The import screens still use the in-browser
+DuckDB and never call the native import. Moving them is roadmap T11.
 
 References:
 
@@ -645,14 +683,14 @@ References:
 
 - `apps/desktop/package.json` uses pnpm, Tauri CLI, and Node-based TypeScript
   test tooling only.
-- Root desktop build, development, migration-generation, and migration-check
-  scripts do not invoke Bun.
+- Root desktop build and development scripts do not invoke Bun. The schema
+  generation and check scripts already run without it.
 - `scripts/devDesktop.sh` is replaced or rewritten for Tauri.
 - Desktop-facing shared comments, types, global names, and errors no longer
   refer to Bun or Electrobun.
 - Electrobun draggable-region classes become Tauri drag-region attributes or
   scoped Tauri window calls.
-- ESLint and ignore rules remove desktop Bun and Electrobun exceptions.
+- Lint and ignore rules remove desktop Bun and Electrobun exceptions.
 - The desktop README documents Rust and Tauri prerequisites and workflows.
 - Active desktop CI uses pnpm, Node, Rust, and native platform toolchains.
 
@@ -662,8 +700,8 @@ depend on them.
 
 ### No-Bun acceptance checks
 
-- A clean machine without Bun can install dependencies, generate and check
-  desktop migrations, run desktop tests, run the desktop development shell,
+- A clean machine without Bun can install dependencies, generate and check the
+  desktop schema, run desktop tests, run the desktop development shell,
   and build installers.
 - The `@avandar/desktop` dependency graph contains neither `bun` nor
   `electrobun` packages.
@@ -677,28 +715,30 @@ depend on them.
 
 ## Implementation Scope
 
-The later implementation plan may modify only the desktop migration surface:
+The implementation plans for this design may modify only the desktop migration
+surface:
 
 - `apps/desktop/`
 - Desktop-facing platform and IPC code under `shared/`
 - Desktop-facing client adapters under `packages/`
 - Desktop detection and title-bar integration under `src/`
 - Root desktop scripts and package commands
-- Desktop-related ESLint and TypeScript configuration
+- Desktop-related lint and TypeScript configuration
 - Desktop CI and release workflows
 - Desktop architecture, testing, and operational documentation
 
-Supabase schema changes are not required. Changes to unrelated Bun-based
-servers are out of scope.
+This design needs no Supabase schema changes. Some later roadmap milestones do, and
+each one says so. Changes to unrelated Bun-based servers are out of scope.
 
 ## Risks and Mitigations
 
 ### DuckDB build and packaging
 
 `duckdb-rs` with bundled DuckDB increases compilation time and artifact size.
-The first implementation task must prove builds on all three target
-architectures, Parquet support, row-value serialization, signing, and update
-installation before the rest of the port proceeds.
+Builds on all three target architectures, Parquet support and row-value
+serialization are proven first (roadmap T01 and T05). Signing and update
+installation are proven with throwaway keys in T28 and T29, before any real
+certificate is bought.
 
 ### XLSX semantic differences
 
@@ -723,9 +763,9 @@ authentication logic.
 ### Native E2E coverage
 
 Playwright cannot directly exercise every system-webview and installer detail.
-Rust integration tests, signed-artifact smoke tests, and clean-machine release
-acceptance cover the native boundary. Tauri WebDriver support remains a focused
-fallback if a concrete automation gap persists.
+Rust integration tests and WebdriverIO runs of the packaged application cover the
+native boundary on every pull request. Signed artifacts and clean machines are
+checked in the final stage.
 
 ## Acceptance Criteria
 
@@ -733,7 +773,7 @@ fallback if a concrete automation gap persists.
    macOS Intel, and Windows x64.
 2. All eighteen implemented Electrobun business operations have tested Tauri
    command parity or an explicitly specified replacement.
-3. SQLite migrations, RDB operations, snapshot bootstrap, dataset blobs,
+3. The generated SQLite baseline, RDB operations, snapshot bootstrap, dataset blobs,
    DuckDB queries, and CSV, XLSX, and Parquet imports work from fresh app data.
 4. Sign-in uses native OS credential storage without shell commands,
    application-owned FFI, Stronghold, or persisted access tokens.
@@ -743,25 +783,26 @@ fallback if a concrete automation gap persists.
 8. The renderer has no unrestricted SQL, filesystem, credential, shell, or HTTP
    capability.
 9. The web application behavior remains unchanged.
-10. Signed macOS DMGs and a signed Windows NSIS installer pass clean-machine
-    acceptance.
-11. Signed updates install from GitHub Releases on all target architectures.
+10. In the final stage, signed macOS DMGs and a signed Windows NSIS installer pass
+    clean-machine acceptance. Before it, the same installers pass with throwaway
+    certificates.
+11. In the final stage, signed updates install from GitHub Releases on all target
+    architectures. Before it, updates install from a local server with a throwaway
+    key.
 12. Desktop unit, integration, contract, renderer, targeted Playwright, and
     packaged smoke tests pass.
 13. The no-Bun acceptance checks pass on a machine where Bun is unavailable.
 14. Active desktop code, dependencies, scripts, tests, and documentation contain
     no Bun or Electrobun runtime dependency.
-15. The previous sync-engine plan remains unimplemented and is rewritten only
-    after Tauri parity is accepted.
+15. The previous sync-engine plan remains unimplemented until Tauri parity is
+    accepted (roadmap T09).
 
 ## Estimated Effort
 
-The expected effort is six to nine engineer-weeks for one engineer to reach
-signed, updateable parity across both operating systems. The highest-variance
-items are bundled DuckDB builds, XLSX normalization parity, native credential
-behavior, and signing infrastructure.
+The August estimate of six to nine engineer-weeks covered signed parity only, so it
+no longer matches the scope. The highest-variance items are bundled DuckDB builds,
+the spatial extension on macOS, XLSX normalization parity, and native credential
+behavior.
 
-The implementation plan should start with a cross-platform vertical spike and
-then proceed through shell and IPC, SQLite, DuckDB and imports, dataset files,
-authentication and server API, renderer cutover, packaging, updates, and final
-removal verification.
+The roadmap sets the order. This design covers T02 and T04 to T09, plus the
+packaging and update work in T28, T29 and T32.
