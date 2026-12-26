@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import apertureStudy from "../../../../storyboards/explainers/study-aperture-detail.json";
 import wipeStudy from "../../../../storyboards/explainers/study-occlusion-wipe.json";
 import { mountInDom } from "../../../../tests/helpers/mountInDom";
-import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
+import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type { StudyScene } from "./bodyTransitionStudies.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { STUDY_OVERLAPS, makeSceneElement, makeStudyScene } =

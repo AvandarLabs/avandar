@@ -1,11 +1,11 @@
 /** Coverage-specific caching for rendered stock text fit. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { stockContracts } from "../registry/stockContracts";
-import { stockRenderers } from "../registry/stockRenderers/stockRenderers";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { stockContracts } from "../../registry/stockContracts";
+import { stockRenderers } from "../../registry/stockRenderers/stockRenderers";
 import { getStockFitFromParsedRequest } from "./getStockFitFromParsedRequest";
-import type { StockRequest } from "../contracts/StockContract.types";
+import type { StockRequest } from "../../contracts/StockContract.types";
 
 test("sampled and all-frame checks retain independent cached results", (context) => {
   const contract = stockContracts["metric-counter"];

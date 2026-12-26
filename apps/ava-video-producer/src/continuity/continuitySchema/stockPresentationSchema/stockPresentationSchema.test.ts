@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { NODE_TRAVERSAL_DEFAULT_INPUT } from "../../../stock/presets/NodeTraversal/NodeTraversal.fixtures";
+import { PLAIN_DISSOLVE } from "../../__tests__/plainDissolve.fixtures";
 import { continuitySchema } from "../continuitySchema";
-import { PLAIN_DISSOLVE } from "../plainDissolve.fixtures";
 
 const TRAVERSAL_REQUEST = {
   preset: "node-traversal",

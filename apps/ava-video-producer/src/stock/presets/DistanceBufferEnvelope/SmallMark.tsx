@@ -1,4 +1,4 @@
-import { getSteadySketchProfile } from "../../primitives/SteadyShape/getSteadySketchProfile";
+import { getSteadySketchProfile } from "../../primitives/SteadyShape/getSteadySketchProfile/getSteadySketchProfile";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";

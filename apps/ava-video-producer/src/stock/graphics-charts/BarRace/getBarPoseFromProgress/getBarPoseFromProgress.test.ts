@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { barRaceDefaultInput } from "../../../presets/BarRace/BarRace.fixtures";
-import { getBarPoseFromProgress } from "../getBarPoseFromProgress";
+import { getBarPoseFromProgress } from "./getBarPoseFromProgress";
 
 type Bar = (typeof barRaceDefaultInput)["bars"][number];
 

@@ -1,6 +1,6 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getRoomyTypeFromRooms } from "../../primitives/RoomyLabel/roomyLabelHelpers";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";

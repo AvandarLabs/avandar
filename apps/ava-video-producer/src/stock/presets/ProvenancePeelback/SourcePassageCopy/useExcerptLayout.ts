@@ -5,7 +5,7 @@ import {
 } from "../../../primitives/LabelInRoom/getRoomyLabelSlot";
 import { getSlotWithRoomForSpacing } from "../../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
 import { getTypeStyleWithRoom } from "../../../primitives/LabelInRoom/getTypeStyleWithRoom";
-import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";

@@ -2,7 +2,7 @@ import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedF
 import {
   measureSlotForPaint,
   type SlotWitness,
-} from "../../textFit/measureSlotForPaint";
+} from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {

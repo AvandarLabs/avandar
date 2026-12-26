@@ -1,12 +1,12 @@
 import {
   buildOwnBoundsIssuesMessage,
   getTextFitInsideOwnBounds,
-} from "./getTextFitInsideOwnBounds";
+} from "../getTextFitInsideOwnBounds";
 import type {
   StockTextLayout,
   TextSlot,
-} from "../contracts/stockTextLayout/stockTextLayout.types";
-import type { TextFitCollector } from "./textFit.types";
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitCollector } from "../textFit.types";
 
 type MeasureOptions = {
   collector: TextFitCollector | undefined;

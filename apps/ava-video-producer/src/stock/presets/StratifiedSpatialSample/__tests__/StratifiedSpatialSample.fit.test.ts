@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
 import {
   VideoThemeSnapshots,
   type VideoThemeSnapshot,
-} from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { drawStock } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
-import { defaultInput } from "./StratifiedSpatialSample.fixtures";
+} from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { drawStock } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { defaultInput } from "../StratifiedSpatialSample.fixtures";
 
 const theme: VideoThemeSnapshot = {
   themeId: "figtree-studio",

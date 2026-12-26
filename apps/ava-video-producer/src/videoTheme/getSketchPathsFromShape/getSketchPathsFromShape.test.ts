@@ -4,7 +4,7 @@ import test from "node:test";
 import {
   getSketchPathsFromShape,
   type SketchShape,
-} from "../getSketchPathsFromShape/getSketchPathsFromShape";
+} from "./getSketchPathsFromShape";
 
 const PROFILE = { roughness: 1.5, bowing: 1, seed: 17, randomness: 3 };
 const PAINT = { stroke: "#2a404e", strokeWidth: 1.5 };

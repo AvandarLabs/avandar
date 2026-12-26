@@ -1,7 +1,7 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getCueOpacity } from "../../primitives/getCueOpacity";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";

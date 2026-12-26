@@ -1,6 +1,6 @@
 import { getCachedTextCalculation } from "../../../textMetrics/getCachedTextCalculation";
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import {
   getSingleLineSlotFromHint,
   withContainer,

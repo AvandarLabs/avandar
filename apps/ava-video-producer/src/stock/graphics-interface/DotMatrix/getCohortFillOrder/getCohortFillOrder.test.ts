@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getCohortFillOrder } from "../getCohortFillOrder";
+import { getCohortFillOrder } from "./getCohortFillOrder";
 
 test("every cohort size fills each of its dots once", () => {
   Array.from({ length: 100 }, (_, index) => {

@@ -3,7 +3,10 @@ import { BarGlyph } from "./BarGlyph";
 import { BarLeader } from "./BarLeader";
 import { BarShape } from "./BarShape";
 import type { BarColors, RaceBar } from "./BarRace.types";
-import type { BarDrawing, RaceLineWidths } from "./raceGeometry/getRaceDrawing";
+import type {
+  BarDrawing,
+  RaceLineWidths,
+} from "./raceGeometry/getRaceDrawing/getRaceDrawing";
 import type { CalloutType } from "./useCalloutType";
 import type { ReactNode } from "react";
 

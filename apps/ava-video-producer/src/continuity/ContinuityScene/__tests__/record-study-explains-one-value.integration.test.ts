@@ -9,8 +9,8 @@ import test from "node:test";
 import { propEq } from "@avandar/utils";
 import fixtures from "../../../../avandar-adapter/fixtures.json";
 import study from "../../../../storyboards/explainers/study-record-to-relationships.json";
+import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import { getInkGapToBox } from "../../../stock/graphics-networks/NodeTraversal/__tests__/traversalInk";
-import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
 import { CONTINUITY_CATALOG } from "../../isSceneEntry";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { getBodyBounds, getStagePaint, isWithin } =

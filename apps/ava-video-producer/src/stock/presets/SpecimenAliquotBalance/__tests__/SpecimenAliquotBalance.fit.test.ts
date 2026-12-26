@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
 import {
   VideoThemeSnapshots,
   type VideoThemeSnapshot,
-} from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { drawStock } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
-import { getRenderedTextFitReport } from "../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
-import { DEFAULT_INPUT } from "./SpecimenAliquotBalance.fixtures";
+} from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { drawStock } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { DEFAULT_INPUT } from "../SpecimenAliquotBalance.fixtures";
 
 const THEME: VideoThemeSnapshot = {
   themeId: "figtree-studio",

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
-import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { getChartSource } from "../__tests__/chartSlots.fixtures";
-import { getStockLabelSlot } from "../primitives/stockTextSlots";
-import { createTextFitCollector } from "./createTextFitCollector/createTextFitCollector";
+import { makeResolvedVideoThemeFromSource } from "../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
+import { DEFAULT_VIDEO_THEME_SOURCE } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { getChartSource } from "../../__tests__/chartSlots.fixtures";
+import { getStockLabelSlot } from "../../primitives/stockTextSlots";
+import { createTextFitCollector } from "../createTextFitCollector/createTextFitCollector";
 import { measureSlotForPaint } from "./measureSlotForPaint";
-import type { WrappedTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
+import type { WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
 const theme = makeResolvedVideoThemeFromSource(getChartSource());
 const classicTheme = makeResolvedVideoThemeFromSource(

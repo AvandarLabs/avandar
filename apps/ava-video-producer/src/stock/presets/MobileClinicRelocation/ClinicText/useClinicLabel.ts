@@ -1,4 +1,4 @@
-import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getClinicSlotFromRoom } from "./getClinicSlotFromRoom";

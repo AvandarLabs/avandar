@@ -6,8 +6,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { STOCK_THEME_EXTREMES } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import { makeVideoCssVariablesFromTheme } from "../../../videoTheme/makeVideoCssVariablesFromTheme/makeVideoCssVariablesFromTheme";
-import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
 import {
   drawDiagram,
   getBodyBounds,

@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { FILL_CUE, FILL_LENGTH, GRID_COLUMNS } from "./DotMatrix.constants";
-import { getCohortFillOrder } from "./getCohortFillOrder";
+import { getCohortFillOrder } from "./getCohortFillOrder/getCohortFillOrder";
 import type { DotMatrixInput } from "../../presets/DotMatrix/DotMatrix.schema";
 
 const GRID_ORIGIN = { x: 78, y: 222 } as const;

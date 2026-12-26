@@ -2,18 +2,18 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import {
   createGraphicTextPatch,
   drawStock,
   getSourceWithThemePatch,
-} from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
-import { getRenderedTextFitReport } from "../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSpliceGeometryFromInputAndFrame } from "./getSpliceGeometryFromInputAndFrame";
-import { DEFAULT_INPUT } from "./PipelineStepSplice.fixtures";
-import { PreviewLiteralValue } from "./PreviewLiteralValue";
-import { SpliceModule } from "./SpliceModule/SpliceModule";
+} from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getSpliceGeometryFromInputAndFrame } from "../getSpliceGeometryFromInputAndFrame";
+import { DEFAULT_INPUT } from "../PipelineStepSplice.fixtures";
+import { PreviewLiteralValue } from "../PreviewLiteralValue";
+import { SpliceModule } from "../SpliceModule/SpliceModule";
 import type { ReactNode } from "react";
 
 const SETTLED_FRAME = 151;

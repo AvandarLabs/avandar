@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import study from "../../../storyboards/explainers/study-causal-signal.json";
+import { continuitySchema } from "../continuitySchema/continuitySchema";
+import { diagramSchema } from "../continuitySchema/diagramSchemas/diagramSchemas";
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
-import { continuitySchema } from "./continuitySchema";
-import { diagramSchema } from "./diagramSchemas/diagramSchemas";
 
 type Changes = {
   overlay?: object;

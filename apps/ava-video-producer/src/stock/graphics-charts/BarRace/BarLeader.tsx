@@ -1,6 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { BarDrawing } from "./raceGeometry/getRaceDrawing";
+import type { BarDrawing } from "./raceGeometry/getRaceDrawing/getRaceDrawing";
 import type { ReactNode } from "react";
 
 type Props = {

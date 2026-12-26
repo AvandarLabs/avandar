@@ -8,8 +8,8 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PLAIN_DISSOLVE } from "../../continuitySchema/plainDissolve.fixtures";
-import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
+import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
+import { PLAIN_DISSOLVE } from "../../__tests__/plainDissolve.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { ContinuityPlan } from "../../continuitySchema/continuitySchema";
 // Loaded after the hooks register, so every renderer gets the test Remotion.

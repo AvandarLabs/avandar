@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSlotFromLabelPlace } from "./getSlotFromLabelPlace";

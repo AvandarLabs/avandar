@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getRaceDrawing } from "../raceGeometry/getRaceDrawing";
-import type { RaceBar } from "../BarRace.types";
-import type { BarDrawing } from "../raceGeometry/getRaceDrawing";
+import { getRaceDrawing } from "./getRaceDrawing";
+import type { RaceBar } from "../../BarRace.types";
+import type { BarDrawing } from "./getRaceDrawing";
 
 /** The least of a bar, and of a line at its bar, that can be followed. */
 const LEAST_SHOWN = 3;

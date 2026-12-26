@@ -12,7 +12,7 @@ import study from "../../../../storyboards/explainers/study-aperture-detail.json
 import {
   listFrames,
   makeDiagramViewPatch,
-} from "../../ContinuityToken/ContinuityToken.fixtures";
+} from "../../../__tests__/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { Bounds, StudyScene } from "./bodyTransitionStudies.fixtures";
 import type { Opening } from "./drawnStudyScene.fixtures";

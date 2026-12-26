@@ -3,7 +3,7 @@ import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/Video
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import { getEffectiveStockTextStyle } from "../../graphics-common/getEffectiveStockTextStyle";
 import { Text } from "../../graphics-common/Text";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";

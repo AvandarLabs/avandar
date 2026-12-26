@@ -3,14 +3,14 @@ import test from "node:test";
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
-import { StratifiedSpatialSample } from "./StratifiedSpatialSample";
+import { SvgPaintAssertions } from "../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { StratifiedSpatialSample } from "../StratifiedSpatialSample";
 import {
   defaultInput,
   fixtures,
   invalidInputs,
   changedInput,
-} from "./StratifiedSpatialSample.fixtures";
+} from "../StratifiedSpatialSample.fixtures";
 
 test("default stratum hold frame reports one of three west and one of two east selections", () => {
   const markup = _render({ frame: 150 });
@@ -18,11 +18,11 @@ test("default stratum hold frame reports one of three west and one of two east s
   assert.match(markup, /data-stratum="e" data-selected="1" data-eligible="2"/);
 });
 
-import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
-import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
-import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
-import { stratifiedSpatialSampleContract } from "./StratifiedSpatialSample.contract";
-import { inputSchema, type Input } from "./StratifiedSpatialSample.schema";
+import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
+import { registerStockTextLayoutAssertions } from "../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
+import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
+import { stratifiedSpatialSampleContract } from "../StratifiedSpatialSample.contract";
+import { inputSchema, type Input } from "../StratifiedSpatialSample.schema";
 
 /**
  * Rendered markup with each marked sketch-aware shape read as one element.

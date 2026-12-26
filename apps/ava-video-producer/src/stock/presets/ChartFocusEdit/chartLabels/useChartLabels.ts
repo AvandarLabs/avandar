@@ -1,7 +1,7 @@
 import { getSlotWithRoomForSpacing } from "../../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
 import { getTypeStyleWithOpenLines } from "../../../primitives/LabelInRoom/getTypeStyleWithOpenLines";
 import { getTypeStyleWithRoom } from "../../../primitives/LabelInRoom/getTypeStyleWithRoom";
-import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getChartLabelSlot } from "./getChartLabelSlot";

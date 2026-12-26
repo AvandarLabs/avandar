@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
-import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
-import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { stockContracts } from "../../registry/stockContracts";
-import { drawStock } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
-import { assertClearCopy } from "./__tests__/assertClearCopy";
-import { getReportFrameFromMarkup } from "./__tests__/ReportPaint";
-import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
+import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { stockContracts } from "../../../registry/stockContracts";
+import { drawStock } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { assertClearCopy } from "./assertClearCopy";
+import { getReportFrameFromMarkup } from "./ReportPaint";
+import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 
 const PRESET = "report-page-bind";
 const CONTRACT = stockContracts[PRESET];

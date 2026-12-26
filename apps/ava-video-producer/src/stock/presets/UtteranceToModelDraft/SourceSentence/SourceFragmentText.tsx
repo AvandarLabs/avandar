@@ -1,6 +1,6 @@
 import { getLetterSpacingFromTypeStyle } from "../../../graphics-common/getLetterSpacingFromTypeStyle";
 import { PaintedSvgText } from "../../../graphics-common/PaintedSvgText/PaintedSvgText";
-import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {

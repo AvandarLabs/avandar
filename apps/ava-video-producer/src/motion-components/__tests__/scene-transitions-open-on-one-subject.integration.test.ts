@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { makePatchedTheme } from "../../continuity/ContinuityToken/ContinuityToken.fixtures";
+import { makePatchedTheme } from "../../__tests__/ContinuityToken.fixtures";
 import { makeSceneTransitionSpecFromProps } from "../makeSceneTransitionSpecFromProps";
 import { MotionSettings } from "../MotionSettings/MotionSettings";
 import {

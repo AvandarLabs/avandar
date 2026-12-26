@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import {
   drawStock,
   getSourceWithThemePatch,
-} from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
-import { getRenderedTextFitReport } from "../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
-import { DEFAULT_INPUT } from "./CellNormalization.fixtures";
-import { CleanupRetainedValue } from "./CleanupRetainedValue";
+} from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { DEFAULT_INPUT } from "../CellNormalization.fixtures";
+import { CleanupRetainedValue } from "../CleanupRetainedValue";
 
 const FRAME = 151;
 const REQUEST = {

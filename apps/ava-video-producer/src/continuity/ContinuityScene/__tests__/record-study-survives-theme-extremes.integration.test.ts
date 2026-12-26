@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mountInDom } from "../../../../tests/helpers/mountInDom";
 import { STOCK_THEME_EXTREMES } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
-import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
+import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { makeSceneElement } = await import("./bodyTransitionStudies.fixtures");

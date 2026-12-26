@@ -1,4 +1,4 @@
-import type { BarDrawing } from "./raceGeometry/getRaceDrawing";
+import type { BarDrawing } from "./raceGeometry/getRaceDrawing/getRaceDrawing";
 import type { ReactNode } from "react";
 
 type Props = { id: string; drawing: BarDrawing };

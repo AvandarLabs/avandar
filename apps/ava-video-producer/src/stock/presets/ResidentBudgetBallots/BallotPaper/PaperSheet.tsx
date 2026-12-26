@@ -1,5 +1,5 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
-import { getSteadySketchProfile } from "../../../primitives/SteadyShape/getSteadySketchProfile";
+import { getSteadySketchProfile } from "../../../primitives/SteadyShape/getSteadySketchProfile/getSteadySketchProfile";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ResolvedSketchProfile } from "../../../../videoTheme/videoTheme.types";

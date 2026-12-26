@@ -1,6 +1,6 @@
 import { PaintedSvgText } from "../../../graphics-common/PaintedSvgText/PaintedSvgText";
 import { getStockRawSlot } from "../../../primitives/stockTextSlots";
-import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LOCATION_BADGE_RADIUS, MAP_PLOT } from "../MapClusterUnfold.constants";

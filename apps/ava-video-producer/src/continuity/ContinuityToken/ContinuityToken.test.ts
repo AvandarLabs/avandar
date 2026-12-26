@@ -28,7 +28,7 @@ const {
   makeHandoffSpeedPatch,
   makePatchedTheme,
   makeThemedMorphStudy,
-} = await import("./ContinuityToken.fixtures");
+} = await import("../../__tests__/ContinuityToken.fixtures");
 const { makeVideoMotionFromTokens } =
   await import("../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens");
 const { VideoThemeScope } =

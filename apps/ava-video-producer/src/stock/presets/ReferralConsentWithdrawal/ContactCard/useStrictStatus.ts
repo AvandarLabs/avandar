@@ -1,5 +1,5 @@
 import { getRoomyLabelSlot } from "../../../primitives/LabelInRoom/getRoomyLabelSlot";
-import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CARD, CARD_PADDING } from "../consentLayoutHelpers";

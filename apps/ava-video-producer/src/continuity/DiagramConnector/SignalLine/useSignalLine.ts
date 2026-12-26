@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { useMemo } from "react";
-import { getSteadySketchProfile } from "../../../stock/primitives/SteadyShape/getSteadySketchProfile";
+import { getSteadySketchProfile } from "../../../stock/primitives/SteadyShape/getSteadySketchProfile/getSteadySketchProfile";
 import { getSketchPathsFromShape } from "../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 import {
   useVideoProps,

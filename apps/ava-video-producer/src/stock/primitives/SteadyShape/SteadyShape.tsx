@@ -1,5 +1,5 @@
 import { SketchedShape } from "../SketchedShape";
-import { getSteadySketchProfile } from "./getSteadySketchProfile";
+import { getSteadySketchProfile } from "./getSteadySketchProfile/getSteadySketchProfile";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = ComponentProps<typeof SketchedShape> & {

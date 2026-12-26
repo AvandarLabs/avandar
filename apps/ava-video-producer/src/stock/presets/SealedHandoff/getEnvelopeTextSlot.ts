@@ -6,7 +6,7 @@ import type {
   StockTextRectangle,
   WrappedTextSlot,
 } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import type { SlotWitness } from "../../textFit/measureSlotForPaint";
+import type { SlotWitness } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 
 /** One text of the handoff, where it stands, and the room it has. */
 export type EnvelopeTextRoom = SlotWitness & {

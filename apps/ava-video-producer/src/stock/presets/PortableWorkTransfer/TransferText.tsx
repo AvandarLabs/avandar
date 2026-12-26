@@ -1,5 +1,5 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { getTypeStyleWithRoom } from "./getTypeStyleWithRoom";
 import { getTransferTextSlot } from "./transferTextBoxHelpers";

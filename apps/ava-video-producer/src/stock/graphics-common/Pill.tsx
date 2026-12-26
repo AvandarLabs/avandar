@@ -1,6 +1,6 @@
 import { VIDEO_FONT_REGISTRY } from "../../videoTheme/videoFontRegistry/VideoFonts";
 import { getStrokeInsetFromPaint } from "../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
-import { measureSlotForPaint } from "../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../textFit/measureSlotForPaint/measureSlotForPaint";
 import { TextFitSlot } from "../textFit/TextFitSlot";
 import { withEnclosingBounds } from "../textFit/textFitSlotHelpers";
 import { usePaintMeasuredTextFit } from "../textFit/usePaintMeasuredTextFit";

@@ -1,7 +1,7 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { getRoomyLabelSlot } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
 import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLineRole } from "./getLineRole";

@@ -3,7 +3,7 @@ import { Card } from "../../../graphics-common/Card";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLines";
 import { getStrokeInsetFromPaint } from "../../../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
-import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import {
   getWrappedSlotFromHint,
   withContainer,

@@ -1,6 +1,6 @@
-import { Motion } from "../../../motion";
-import { ROW } from "./BarRace.constants";
-import type { RaceBar, RaceProgress } from "./BarRace.types";
+import { Motion } from "../../../../motion";
+import { ROW } from "../BarRace.constants";
+import type { RaceBar, RaceProgress } from "../BarRace.types";
 
 /** A bar's value and the top of its row at one moment. */
 export type BarPose = { value: number; y: number };

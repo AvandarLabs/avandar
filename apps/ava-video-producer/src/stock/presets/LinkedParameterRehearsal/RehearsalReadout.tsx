@@ -4,7 +4,7 @@ import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaint
 import { getSlotWithRoomForSpacing } from "../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";

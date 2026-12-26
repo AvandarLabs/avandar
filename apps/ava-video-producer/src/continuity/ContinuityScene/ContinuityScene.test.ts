@@ -33,7 +33,7 @@ const {
   makeHandoffSpeedPatch,
   makePatchedTheme,
   makeThemedMorphStudy,
-} = await import("../ContinuityToken/ContinuityToken.fixtures");
+} = await import("../../__tests__/ContinuityToken.fixtures");
 const { ContinuityScene } = await import("./ContinuityScene");
 const { getContinuityBeatTransition } =
   await import("./getContinuityBeatTransition");

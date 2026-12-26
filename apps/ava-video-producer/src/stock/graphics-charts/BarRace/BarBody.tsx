@@ -2,7 +2,7 @@ import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BAR_CORNER, PLOT, ROW, WIDEST_LINE } from "./BarRace.constants";
 import type { BarColors } from "./BarRace.types";
-import type { BarDrawing } from "./raceGeometry/getRaceDrawing";
+import type { BarDrawing } from "./raceGeometry/getRaceDrawing/getRaceDrawing";
 import type { ReactNode } from "react";
 
 type Props = { drawing: BarDrawing; colors: BarColors; hatchId: string };

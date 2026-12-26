@@ -4,7 +4,7 @@ import {
   VideoThemeContext,
 } from "../../../videoTheme/videoThemeHelpers";
 import { Pill } from "../../graphics-common/Pill";
-import { getSteadySketchProfile } from "../../primitives/SteadyShape/getSteadySketchProfile";
+import { getSteadySketchProfile } from "../../primitives/SteadyShape/getSteadySketchProfile/getSteadySketchProfile";
 import type { VideoThemeContextValue } from "../../../videoTheme/videoThemeHelpers";
 import type { ReactNode } from "react";
 

@@ -6,7 +6,7 @@ import { BarRaceFooter } from "./BarRaceFooter";
 import { BarRaceHeading } from "./BarRaceHeading";
 import { getRaceProgressFromFrame } from "./getRaceProgressFromFrame";
 import { RaceEntry } from "./RaceEntry";
-import { getRaceDrawing } from "./raceGeometry/getRaceDrawing";
+import { getRaceDrawing } from "./raceGeometry/getRaceDrawing/getRaceDrawing";
 import { useBarColors } from "./useBarColors";
 import { useCalloutType } from "./useCalloutType";
 import type { Props } from "./BarRace.types";

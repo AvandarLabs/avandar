@@ -5,7 +5,7 @@ import { BarGround } from "./BarGround";
 import { BarHatch } from "./BarHatch";
 import { BAR_CORNER, PLOT } from "./BarRace.constants";
 import type { BarColors } from "./BarRace.types";
-import type { BarDrawing } from "./raceGeometry/getRaceDrawing";
+import type { BarDrawing } from "./raceGeometry/getRaceDrawing/getRaceDrawing";
 import type { ReactNode } from "react";
 
 type Props = {

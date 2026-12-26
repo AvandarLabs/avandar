@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getSketchPathsFromShape } from "../../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
-import { getSteadySketchProfile } from "../getSteadySketchProfile";
+import { getSteadySketchProfile } from "./getSteadySketchProfile";
 import type { SketchShape } from "../../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 
 const PAINT = { stroke: "#fff", strokeWidth: 6, fill: "none" };

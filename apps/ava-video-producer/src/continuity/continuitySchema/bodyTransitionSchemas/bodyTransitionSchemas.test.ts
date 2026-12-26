@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
 import morphStudy from "../../../../storyboards/explainers/study-frame-to-interface.json";
+import { PLAIN_DISSOLVE } from "../../__tests__/plainDissolve.fixtures";
 import { continuitySchema } from "../continuitySchema";
-import { PLAIN_DISSOLVE } from "../plainDissolve.fixtures";
 
 type Fields = Record<string, unknown>;
 

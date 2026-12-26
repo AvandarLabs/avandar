@@ -7,7 +7,7 @@ import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import study from "../../../../storyboards/explainers/study-graphic-match.json";
-import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
+import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type {
   StudyChanges,
   StudyScene,

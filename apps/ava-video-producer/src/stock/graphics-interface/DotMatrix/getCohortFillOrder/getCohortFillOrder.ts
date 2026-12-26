@@ -1,4 +1,4 @@
-import { GRID_COLUMNS } from "./DotMatrix.constants";
+import { GRID_COLUMNS } from "../DotMatrix.constants";
 
 type Cell = { index: number; column: number; row: number };
 /** A cell, and how far it is from everything already placed. */

@@ -9,9 +9,9 @@ import test from "node:test";
 import { propEq } from "@avandar/utils";
 import study from "../../../../storyboards/explainers/study-occlusion-wipe.json";
 import { getDrawnStockPaintFromMarkup } from "../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import { getWipeBandBounds } from "../../../motion-components/sceneTransitionStyleHelpers";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
-import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { Bounds, StudyScene } from "./bodyTransitionStudies.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.

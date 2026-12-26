@@ -1,8 +1,8 @@
-import { getRenderedTextFitReport } from "./getRenderedTextFitReport/getRenderedTextFitReport";
-import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
-import type { StockRequest } from "../contracts/StockContract.types";
-import type { TextFitReport } from "../contracts/stockTextLayout/stockTextLayout.types";
-import type { TextFitFrameCoverage } from "./getRenderedTextFitReport/getRenderedTextFitReport";
+import { getRenderedTextFitReport } from "../getRenderedTextFitReport/getRenderedTextFitReport";
+import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
+import type { StockRequest } from "../../contracts/StockContract.types";
+import type { TextFitReport } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { TextFitFrameCoverage } from "../getRenderedTextFitReport/getRenderedTextFitReport";
 
 type Options = {
   request: StockRequest;

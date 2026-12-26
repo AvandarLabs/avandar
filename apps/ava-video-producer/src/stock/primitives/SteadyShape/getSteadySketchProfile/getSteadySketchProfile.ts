@@ -2,8 +2,8 @@ import {
   getSketchPathsFromShape,
   type SketchPaint,
   type SketchShape,
-} from "../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
-import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
+} from "../../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
+import type { ResolvedSketchProfile } from "../../../../videoTheme/videoTheme.types";
 
 /** How far a hand-drawn line may stray from the edge it draws. */
 const MAX_STRAY = 1.5;

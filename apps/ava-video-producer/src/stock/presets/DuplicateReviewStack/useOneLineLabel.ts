@@ -3,7 +3,7 @@ import {
   type LabelRoom,
 } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
 import { getSlotWithRoomForSpacing } from "../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";

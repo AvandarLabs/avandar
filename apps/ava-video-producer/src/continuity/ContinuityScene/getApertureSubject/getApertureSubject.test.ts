@@ -5,8 +5,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MotionSettings } from "../../../motion-components/MotionSettings/MotionSettings";
+import { PLAIN_DISSOLVE } from "../../__tests__/plainDissolve.fixtures";
 import { continuitySchema } from "../../continuitySchema/continuitySchema";
-import { PLAIN_DISSOLVE } from "../../continuitySchema/plainDissolve.fixtures";
 import { getApertureSubject } from "./getApertureSubject";
 
 /** The area classic leaves for the diagrams, and one that is much lower. */

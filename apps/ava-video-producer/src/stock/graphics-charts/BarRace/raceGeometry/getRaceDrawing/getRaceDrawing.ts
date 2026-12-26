@@ -1,17 +1,17 @@
-import { CALLOUT, PLOT, ROW } from "../BarRace.constants";
-import { getBarPoseFromProgress } from "../getBarPoseFromProgress";
-import { getBarGrounds } from "./getBarGrounds";
-import { getLeaderKnee } from "./getLeaderKnee";
-import { getLeadersFromPaths } from "./getLeadersFromPaths";
-import { getOriginGlyphXs } from "./getOriginGlyphXs";
-import type { RaceBar, RaceProgress } from "../BarRace.types";
-import type { LeaderPath } from "./getLeadersFromPaths";
+import { CALLOUT, PLOT, ROW } from "../../BarRace.constants";
+import { getBarPoseFromProgress } from "../../getBarPoseFromProgress/getBarPoseFromProgress";
+import { getBarGrounds } from "../getBarGrounds";
+import { getLeaderKnee } from "../getLeaderKnee";
+import { getLeadersFromPaths } from "../getLeadersFromPaths";
+import { getOriginGlyphXs } from "../getOriginGlyphXs";
+import type { RaceBar, RaceProgress } from "../../BarRace.types";
+import type { LeaderPath } from "../getLeadersFromPaths";
 import type {
   BarBox,
   LeaderLane,
   RacePoint,
   RaceSegment,
-} from "./raceGeometry.types";
+} from "../raceGeometry.types";
 
 /** Everything one bar paints at one moment, apart from its colors. */
 export type BarDrawing = {

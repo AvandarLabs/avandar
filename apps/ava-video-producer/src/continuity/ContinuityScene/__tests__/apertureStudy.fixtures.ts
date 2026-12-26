@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { z } from "zod";
 import study from "../../../../storyboards/explainers/study-aperture-detail.json";
-import { listFrames } from "../../ContinuityToken/ContinuityToken.fixtures";
+import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import {
   getBodyBounds,
   getStagePaint,

@@ -82,13 +82,11 @@ ROWS.forEach((extreme) => {
   });
 });
 
-test("the type-check refuses a type step or text role no theme has", () => {
-  // The producer's type-check is what fails here: each marked line must be a
-  // type error. At run time either row would quietly draw plain Classic.
-  makeStockTextExtremes({
-    // @ts-expect-error Classic has no step 82.
-    fontSizeSteps: ["82"],
-    // @ts-expect-error No text role is spelled this way.
-    textRoles: ["lable"],
-  });
+// The producer's type-check is what fails here: each marked line must be a
+// type error. At run time either row would quietly draw plain Classic.
+makeStockTextExtremes({
+  // @ts-expect-error Classic has no step 82.
+  fontSizeSteps: ["82"],
+  // @ts-expect-error No text role is spelled this way.
+  textRoles: ["lable"],
 });

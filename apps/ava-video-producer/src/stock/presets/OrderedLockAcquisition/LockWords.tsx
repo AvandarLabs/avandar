@@ -2,7 +2,7 @@ import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedF
 import { getClassicSlotWithRoom } from "../../primitives/LabelInRoom/getClassicSlotWithRoom";
 import { getRoomyLabelSlot } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LOCK_CUES } from "./lockCues.constants";
