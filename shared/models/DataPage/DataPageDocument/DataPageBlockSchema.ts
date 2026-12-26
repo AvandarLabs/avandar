@@ -6,8 +6,9 @@ import {
   InlinesSchema,
   ListSchema,
   PictureSchema,
+  withOmittedUndefinedKeys,
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
-import { hasOwnProto } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
+import { hasBlockProto } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
 import type {
   DataPageBlock,
   DataPageCellBlock,
@@ -39,7 +40,7 @@ const TEXT_BASE = {
   align: z.enum(["center", "end"]).optional(),
 };
 
-const TextBlockSchema: z.ZodType<DataPageTextBlock> = z.discriminatedUnion(
+const TextBlockSchema: z.ZodType<DataPageTextBlock> = withOmittedUndefinedKeys(z.discriminatedUnion(
   "type",
   [
     z.strictObject({
@@ -71,9 +72,9 @@ const TextBlockSchema: z.ZodType<DataPageTextBlock> = z.discriminatedUnion(
     }),
     z.strictObject({ ...TEXT_BASE, type: z.literal("divider") }),
   ],
-);
+));
 
-const ImageBlockSchema: z.ZodType<DataPageImageBlock> = z.strictObject({
+const ImageBlockSchema: z.ZodType<DataPageImageBlock> = withOmittedUndefinedKeys(z.strictObject({
   ...BLOCK_BASE,
   type: z.literal("image"),
   picture: PictureSchema.nullable(),
@@ -82,9 +83,9 @@ const ImageBlockSchema: z.ZodType<DataPageImageBlock> = z.strictObject({
   width: PixelsSchema.optional(),
   height: PixelsSchema.optional(),
   wide: WideSchema,
-});
+}));
 
-const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> = z.strictObject({
+const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> = withOmittedUndefinedKeys(z.strictObject({
   ...BLOCK_BASE,
   type: z.literal("gadget"),
   kind: z.string().min(1),
@@ -97,7 +98,7 @@ const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> = z.strictObject({
     return settings !== undefined;
   }),
   pageFilters: z
-    .union([z.literal("none"), z.strictObject({ except: z.array(IdSchema) })])
+    .union([z.literal("none"), withOmittedUndefinedKeys(z.strictObject({ except: z.array(IdSchema) }))])
     .optional(),
   ownFilters: z
     .array(FilterSchema)
@@ -111,13 +112,12 @@ const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> = z.strictObject({
       { message: "Filter ids must be unique" },
     )
     .optional(),
-  onSelect: z
-    .strictObject({
+  onSelect: withOmittedUndefinedKeys(z.strictObject({
       action: z.enum(["none", "filter", "openDataPage"]),
       targetId: z.string().optional(),
-    })
+    }))
     .optional(),
-});
+}));
 
 const CONTAINER_BASE = {
   ...BLOCK_BASE,
@@ -129,17 +129,17 @@ const CONTAINER_BASE = {
 
 const RAW_CELL = { id: IdSchema, blocks: z.array(z.unknown()).min(1) };
 
-const ContainerShellSchema = z.strictObject({
+const ContainerShellSchema = withOmittedUndefinedKeys(z.strictObject({
   ...CONTAINER_BASE,
   blocks: z.array(z.unknown()).min(1),
-});
+}));
 
-const RowShellSchema = z.strictObject({
+const RowShellSchema = withOmittedUndefinedKeys(z.strictObject({
   ...BLOCK_BASE,
   type: z.literal("row"),
   wide: WideSchema,
   columns: z
-    .array(z.strictObject({ ...RAW_CELL, width: UnitsSchema }))
+    .array(withOmittedUndefinedKeys(z.strictObject({ ...RAW_CELL, width: UnitsSchema })))
     .min(2)
     .refine(
       (columns) => {
@@ -150,22 +150,21 @@ const RowShellSchema = z.strictObject({
       },
       { message: `Column widths must add up to ${DATA_PAGE_WIDTH_UNITS}` },
     ),
-});
+}));
 
-const CanvasShellSchema = z.strictObject({
+const CanvasShellSchema = withOmittedUndefinedKeys(z.strictObject({
   ...BLOCK_BASE,
   type: z.literal("canvas"),
   height: PixelsSchema,
   wide: WideSchema,
   items: z.array(
-    z
-      .strictObject({
+    withOmittedUndefinedKeys(z.strictObject({
         ...RAW_CELL,
         x: PositionSchema,
         y: PositionSchema,
         width: UnitsSchema,
         height: PixelsSchema,
-      })
+      }))
       .refine(
         ({ x, width }) => {
           return x + width <= DATA_PAGE_WIDTH_UNITS;
@@ -173,7 +172,7 @@ const CanvasShellSchema = z.strictObject({
         { message: "A canvas item must fit the area's width" },
       ),
   ),
-});
+}));
 
 type ParsedBlockShell =
   | DataPageTextBlock
@@ -219,45 +218,6 @@ function _getBlockType(value: unknown): unknown {
   return typeof value === "object" && value !== null && "type" in value
     ? value.type
     : undefined;
-}
-
-/** Checks a block without inspecting child blocks or opaque gadget settings. */
-function _hasBlockProto(value: unknown): boolean {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  if (Object.hasOwn(value, "__proto__")) {
-    return true;
-  }
-  const record = value as Record<string, unknown>;
-  return Object.entries(record).some(([key, part]) => {
-    if (record.type === "gadget" && key === "settings") {
-      return false;
-    }
-    if (record.type === "container" && key === "blocks") {
-      return false;
-    }
-    if (
-      (record.type === "row" && key === "columns") ||
-      (record.type === "canvas" && key === "items")
-    ) {
-      return (
-        Array.isArray(part) &&
-        part.some((cell) => {
-          if (typeof cell !== "object" || cell === null) {
-            return false;
-          }
-          return (
-            Object.hasOwn(cell, "__proto__") ||
-            Object.entries(cell).some(([cellKey, cellPart]) => {
-              return cellKey !== "blocks" && hasOwnProto(cellPart);
-            })
-          );
-        })
-      );
-    }
-    return hasOwnProto(part);
-  });
 }
 
 function _readCellBlocks(options: {
@@ -346,7 +306,7 @@ function _readBlock(options: {
     return unknownBlock;
   }
   if (
-    _hasBlockProto(value) ||
+    hasBlockProto(value) ||
     (blockType === "list" && hasExcessiveListDepth(value))
   ) {
     return unknownBlock;
@@ -387,7 +347,7 @@ export function getStoredBlockProblems(value: unknown): string[] {
   if (!schema) {
     return [`No block of type ${String(blockType)}`];
   }
-  if (_hasBlockProto(value)) {
+  if (hasBlockProto(value)) {
     return ["Unrecognized key: __proto__"];
   }
   if (blockType === "list" && hasExcessiveListDepth(value)) {

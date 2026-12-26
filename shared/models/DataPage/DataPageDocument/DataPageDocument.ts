@@ -8,6 +8,7 @@ import {
   FieldLinkSchema,
   FilterSchema,
   PictureSchema,
+  withOmittedUndefinedKeys,
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
 import {
   documentToJson,
@@ -92,13 +93,13 @@ function _getRepeatedDocumentIds(options: {
 function _createDocumentSchema(
   createObject: typeof z.strictObject | typeof z.object,
 ): z.ZodType<DataPageDocumentT> {
-  const headerPicture = createObject({
+  const headerPicture = withOmittedUndefinedKeys(createObject({
     picture: PictureSchema.nullable(),
     alt: z.string(),
-  }).optional();
-  return createObject({
+  })).optional();
+  return withOmittedUndefinedKeys(createObject({
     version: z.literal(DATA_PAGE_VERSION),
-    header: createObject({
+    header: withOmittedUndefinedKeys(createObject({
       title: z.string(),
       hideTitle: z.literal(true).optional(),
       subtitle: z.string().optional(),
@@ -106,8 +107,8 @@ function _createDocumentSchema(
       date: z.string().optional(),
       cover: headerPicture,
       logo: headerPicture,
-    }),
-    style: createObject({
+    })),
+    style: withOmittedUndefinedKeys(createObject({
       width: z.enum(["narrow", "standard", "full"]),
       theme: z.enum([
         "default",
@@ -118,11 +119,11 @@ function _createDocumentSchema(
         "graphite",
       ]),
       typography: z.enum(["system", "serif", "mono"]),
-    }),
+    })),
     filters: z.array(FilterSchema),
     fieldLinks: z.array(FieldLinkSchema),
     blocks: z.array(PageBlockSchema).min(1),
-  }).superRefine(({ blocks, filters, fieldLinks }, context) => {
+  })).superRefine(({ blocks, filters, fieldLinks }, context) => {
     _getRepeatedDocumentIds({ blocks, filters, fieldLinks }).forEach((id) => {
       context.addIssue({ code: "custom", message: `Id ${id} is repeated` });
     });

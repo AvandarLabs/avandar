@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  isPlainObject,
   NewerFieldLinkSchema,
   NewerFilterSchema,
   PictureSchema,
@@ -11,16 +12,6 @@ import type {
   DataPageDocumentT,
 } from "$/models/DataPage/DataPageDocument/DataPageDocument.types.ts";
 import type { Json } from "$/types/database.types.ts";
-
-function _isPlainObject(value: object): boolean {
-  const prototype = Object.getPrototypeOf(value);
-  return (
-    prototype === null ||
-    (Object.getPrototypeOf(prototype) === null &&
-      Object.hasOwn(prototype, "constructor") &&
-      prototype.constructor?.name === "Object")
-  );
-}
 
 type JsonCheckFrame =
   | { kind: "enter"; value: unknown }
@@ -62,7 +53,7 @@ function _pushContainerChildren(options: {
     });
     return true;
   }
-  if (!_isPlainObject(value)) {
+  if (!isPlainObject(value)) {
     return false;
   }
   const record = value as Record<string, unknown>;
@@ -139,6 +130,45 @@ export function hasOwnProto(value: unknown): boolean {
     });
   }
   return false;
+}
+
+/** Checks a block without inspecting child blocks or opaque gadget settings. */
+export function hasBlockProto(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  if (Object.hasOwn(value, "__proto__")) {
+    return true;
+  }
+  const record = value as Record<string, unknown>;
+  return Object.entries(record).some(([key, part]) => {
+    if (record.type === "gadget" && key === "settings") {
+      return false;
+    }
+    if (record.type === "container" && key === "blocks") {
+      return false;
+    }
+    if (
+      (record.type === "row" && key === "columns") ||
+      (record.type === "canvas" && key === "items")
+    ) {
+      return (
+        Array.isArray(part) &&
+        part.some((cell) => {
+          if (typeof cell !== "object" || cell === null) {
+            return false;
+          }
+          return (
+            Object.hasOwn(cell, "__proto__") ||
+            Object.entries(cell).some(([cellKey, cellPart]) => {
+              return cellKey !== "blocks" && hasOwnProto(cellPart);
+            })
+          );
+        })
+      );
+    }
+    return hasOwnProto(part);
+  });
 }
 
 function _validEntries<T extends { id: string }>(options: {

@@ -9,6 +9,77 @@ const PARAGRAPH: DataPageDocument.TextBlock = {
 };
 
 describe("DataPageDocument.getStorageProblems", () => {
+  it("detects an inner id collision hidden behind an undefined extra key before saving", () => {
+    const raw: Json = {
+      type: "container",
+      id: "b",
+      surface: "card",
+      unused: undefined,
+      blocks: [{ type: "divider", id: "x" }],
+    };
+    const document: DataPageDocument.T = {
+      ...DataPageDocument.makeEmpty(),
+      blocks: [
+        { type: "unknown", raw },
+        { type: "divider", id: "x" },
+      ],
+    };
+
+    expect(DataPageDocument.getStorageProblems(document)).toEqual([
+      ": Id x is repeated",
+    ]);
+  });
+
+  it("treats undefined extra keys as absent while locking defined extra keys", () => {
+    const empty = DataPageDocument.toJson(
+      DataPageDocument.makeEmpty(),
+    ) as object;
+    const withUndefinedExtra = {
+      type: "divider",
+      id: "d1",
+      extra: undefined,
+    };
+    const withDefinedExtra = { type: "divider", id: "d2", extra: "red" };
+
+    const read = DataPageDocument.fromJson({
+      ...empty,
+      blocks: [withUndefinedExtra, withDefinedExtra],
+    });
+    expect(read.status).toBe("ready");
+    if (read.status !== "ready") {
+      throw new Error("Expected a readable page");
+    }
+    expect(read.document.blocks).toEqual([
+      { type: "divider", id: "d1" },
+      { type: "unknown", raw: withDefinedExtra },
+    ]);
+
+    const lockedDoc: DataPageDocument.T = {
+      ...DataPageDocument.makeEmpty(),
+      blocks: [{ type: "unknown", raw: withUndefinedExtra }],
+    };
+    expect(DataPageDocument.getStorageProblems(lockedDoc)).toEqual([
+      expect.stringContaining("Block d1:"),
+    ]);
+  });
+
+  it("accepts a picture union object whose unused branch is undefined", () => {
+    const image: DataPageDocument.ImageBlock = {
+      type: "image",
+      id: "img1",
+      alt: "",
+      picture: Object.assign(
+        { url: "https://example.org/a.png" },
+        { fileId: undefined },
+      ),
+    };
+    const document: DataPageDocument.T = {
+      ...DataPageDocument.makeEmpty(),
+      blocks: [image],
+    };
+
+    expect(DataPageDocument.getStorageProblems(document)).toEqual([]);
+  });
   it("reports a page-level unknown block that would reopen as a row or canvas", () => {
     const rawRow: Json = {
       type: "row",
