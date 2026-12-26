@@ -2,7 +2,7 @@ import { posToDOMRect } from "@tiptap/core";
 import { AllSelection, TextSelection } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useEffect, useState } from "react";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { getAllSelectionTextRange } from "@/views/DataPageView/editor/getAllSelectionTextRange";
 import type { Editor } from "@tiptap/react";
 
 /** Where the selected words are, from the top left of the page's blocks. */
@@ -20,36 +20,11 @@ export type TextToolbarTarget =
   /** The caret is in a link. */
   | { type: "link"; from: number; to: number; href: string };
 
-function _getAllSelectionRange(
-  doc: ProseMirrorNode,
-): { from: number; to: number } | undefined {
-  let from: number | undefined;
-  let to: number | undefined;
-  let hasWords = false;
-  let hasProtectedBlock = false;
-  doc.descendants((node, pos) => {
-    if (node.type.name === "gadget" || node.type.name === "lockedBlock") {
-      hasProtectedBlock = true;
-    }
-    if (node.isTextblock && !node.type.spec.code) {
-      from ??= pos + 1;
-      to = pos + 1 + node.content.size;
-      hasWords ||= node.textContent.trim() !== "";
-    }
-  });
-  return !hasProtectedBlock &&
-    hasWords &&
-    from !== undefined &&
-    to !== undefined
-    ? { from, to }
-    : undefined;
-}
-
 function _getTarget(editor: Editor): TextToolbarTarget | undefined {
   const { selection, doc } = editor.state;
   const { from, to, empty, $from } = selection;
   if (selection instanceof AllSelection) {
-    const range = _getAllSelectionRange(doc);
+    const range = getAllSelectionTextRange(doc);
     return range ? { type: "words", ...range } : undefined;
   }
   if (!(selection instanceof TextSelection) || $from.parent.type.spec.code) {

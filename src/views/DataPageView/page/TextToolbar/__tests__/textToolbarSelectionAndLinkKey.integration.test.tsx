@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
+import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection/KeptSelection";
 import { useTextSelection } from "@/views/DataPageView/page/TextToolbar/useTextSelection";
 import { useTextToolbarKeys } from "@/views/DataPageView/page/TextToolbar/useTextToolbarKeys";
 
@@ -12,7 +13,7 @@ afterEach(() => {
 function open(content: string) {
   activeEditor = new Editor({
     element: document.createElement("div"),
-    extensions: createDataPageNodes(),
+    extensions: [...createDataPageNodes(), KeptSelection],
     content,
   });
   return activeEditor;
@@ -85,3 +86,28 @@ it.each(["gadget", "lockedBlock"])(
     expect(result.current).toBeUndefined();
   },
 );
+
+it.each([
+  "<hr><p>Hello</p>",
+  "<p>Hello</p><hr>",
+  "<hr><p>Hello</p><hr>",
+])("keeps all selected text highlighted beside dividers: %s", (content) => {
+  const editor = open(content);
+  const { result } = renderHook(() => useTextSelection(editor));
+  act(() => { editor.commands.selectAll(); });
+  expect(result.current?.type).toBe("words");
+  expect(editor.view.dom.querySelector("[data-kept-selection]")?.textContent).toBe("Hello");
+});
+
+it.each(["gadget", "lockedBlock", "codeBlock"])("keeps no selection highlight for %s", (type) => {
+  const editor = open("<p>Hello</p>");
+  editor.commands.setContent({ type: "doc", content: type === "codeBlock" ? [
+    { type, content: [{ type: "text", text: "code" }] },
+  ] : [
+    { type: "paragraph", content: [{ type: "text", text: "Hello" }] }, { type },
+  ] });
+  const { result } = renderHook(() => useTextSelection(editor));
+  act(() => { editor.commands.selectAll(); });
+  expect(result.current).toBeUndefined();
+  expect(editor.view.dom.querySelector("[data-kept-selection]")).toBeNull();
+});

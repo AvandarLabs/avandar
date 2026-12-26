@@ -2,10 +2,10 @@ import { Extension } from "@tiptap/core";
 import {
   AllSelection,
   Plugin,
-  Selection,
   TextSelection,
 } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { getAllSelectionTextRange } from "@/views/DataPageView/editor/getAllSelectionTextRange";
 
 /**
  * Marks the selected words while the focus is elsewhere, because browsers stop
@@ -25,15 +25,11 @@ export const KeptSelection = Extension.create({
             }
             let { from, to } = selection;
             if (selection instanceof AllSelection) {
-              from = Selection.atStart(doc).from;
-              to = Selection.atEnd(doc).to;
-              if (
-                from >= to ||
-                !doc.resolve(from).parent.isTextblock ||
-                !doc.resolve(to).parent.isTextblock
-              ) {
+              const range = getAllSelectionTextRange(doc);
+              if (!range) {
                 return null;
               }
+              ({ from, to } = range);
             } else if (!(selection instanceof TextSelection)) {
               return null;
             }
