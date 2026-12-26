@@ -2,12 +2,15 @@ import { I18nProvider } from "@lingui/react";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
+import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { i18n } from "@/i18n/i18n";
 import { notifyError } from "@/utils/notifications/notify";
 import { usePublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactNode } from "react";
 
@@ -202,6 +205,45 @@ describe("usePublishDashboardMutation", () => {
         'The map "Coverage risk" uses the same column for symbol size and color, but the popup leaves that column out, so publishing would reveal its values. Before publishing, open the map and use different columns for size and color, or include the column in the popup if its values can be public. Layers to change: Cases, Clinics.',
     });
     consoleErrorSpy.mockRestore();
+  });
+
+  it.each([
+    [
+      new Error("upload unavailable"),
+      "Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
+    ],
+    [
+      new PublishSettingsConflictError(makeDashboard("public").id),
+      "Someone else changed what this dashboard publishes, or your access changed. Close this window, open it again, and check the choices.",
+    ],
+    [
+      new PublishBlockedError([{
+        kind: "no_columns_selected",
+        datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+        datasetName: "Cases",
+      }]),
+      'Choose at least one column to publish from "Cases".',
+    ],
+  ])("explains a publication failure (%s)", (error, message) => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderHook(
+      () => {
+        return usePublishDashboardMutation({
+          currentDashboard: makeDashboard("public"),
+          onPublished: vi.fn(),
+          onShareableLimitReached: vi.fn(),
+        });
+      },
+      { wrapper: TestWrapper },
+    );
+
+    publishOnError?.(error);
+
+    expect(notifyError).toHaveBeenCalledWith({
+      title: "Could not publish dashboard",
+      message,
+    });
+    consoleError.mockRestore();
   });
 
   it("announces dashboard.published on the first publish from draft", () => {

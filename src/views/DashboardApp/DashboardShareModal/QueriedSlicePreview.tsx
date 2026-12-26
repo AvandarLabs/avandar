@@ -13,22 +13,13 @@ export function QueriedSlicePreview({ dataset }: Props): ReactNode {
     return (
       <Text size="xs" c="dimmed">
         <Trans>
-          At least one query on this dataset uses <code>SELECT *</code> or
-          couldn't be parsed safely, so all columns will be published.
+          We can't tell which columns the charts need from this dataset, so
+          every column will be published.
         </Trans>
       </Text>
     );
   }
   const columns = dataset.queriedColumns;
-  if (columns.length === 0) {
-    return (
-      <Text size="xs" c="dimmed">
-        <Trans>
-          No columns detected for this dataset. Falling back to all columns.
-        </Trans>
-      </Text>
-    );
-  }
   return (
     <Stack gap={4}>
       <Text size="xs" c="dimmed">

@@ -32,6 +32,10 @@ type Props = {
 type PublishBlockedCopy = {
   offline: string;
   unsavedChanges: string;
+  settingsLoading: string;
+  settingsFailed: string;
+  newerSettings: string;
+  publishBlocked: string;
   slugChecking: string;
   slugRejected: string;
   planLimit: string;
@@ -72,15 +76,28 @@ function _getPublishBlockedReason(
   const { isOffline, hasUnsavedChanges, isBlockedByLimit, publishing, copy } =
     options;
 
-  const otherBlockedReason = isOffline
-    ? copy.offline
-    : hasUnsavedChanges
-      ? copy.unsavedChanges
-      : publishing.normalisedSlug && publishing.hasPendingSlugCheck
-        ? copy.slugChecking
-        : publishing.normalisedSlug && publishing.isSlugRejected
-          ? copy.slugRejected
-          : undefined;
+  const settingsReasons: Record<PublishingControl["settingsStatus"], string | undefined> = {
+    ready: undefined,
+    loading: copy.settingsLoading,
+    failed: copy.settingsFailed,
+    newer_version: copy.newerSettings,
+  };
+  const isPublishing = publishing.targetVisibility !== "draft";
+  const otherBlockedReason = [
+    isOffline ? copy.offline : undefined,
+    hasUnsavedChanges ? copy.unsavedChanges : undefined,
+    isPublishing ? settingsReasons[publishing.settingsStatus] : undefined,
+    isPublishing && publishing.isPublishPlanLoading ? copy.settingsLoading : undefined,
+    isPublishing && publishing.publishPlan?.blockers.length
+      ? copy.publishBlocked
+      : undefined,
+    publishing.normalisedSlug && publishing.hasPendingSlugCheck
+      ? copy.slugChecking
+      : undefined,
+    publishing.normalisedSlug && publishing.isSlugRejected
+      ? copy.slugRejected
+      : undefined,
+  ].find((reason) => reason !== undefined);
 
   const isBlockedByPlan = otherBlockedReason === undefined && isBlockedByLimit;
 
@@ -114,6 +131,10 @@ function usePublishBlockedReason(
     copy: {
       offline: t`Unavailable offline`,
       unsavedChanges: t`You cannot publish while there are unsaved changes. Save first.`,
+      settingsLoading: t`Loading what you chose to publish.`,
+      settingsFailed: t`We couldn't load what you chose to publish. Close this window and try again.`,
+      newerSettings: t`Reload Avandar to publish. These choices were saved by a newer version.`,
+      publishBlocked: t`Fix the problems above before publishing.`,
       slugChecking: t`Checking whether that custom URL is available.`,
       slugRejected: t`Fix the custom URL before publishing.`,
       planLimit:

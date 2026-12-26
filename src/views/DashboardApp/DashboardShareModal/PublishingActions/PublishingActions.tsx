@@ -45,7 +45,10 @@ export function PublishingActions({
         </Button>
       ) : null}
       <Tooltip label={isBlockedReason ?? ""} disabled={!isBlockedReason}>
-        <Box {...NuxAnchors.props(NuxAnchors.ids.dashboardPublishButton)}>
+        <Box
+          {...NuxAnchors.props(NuxAnchors.ids.dashboardPublishButton)}
+          tabIndex={isBlockedReason ? 0 : undefined}
+        >
           <Button
             loading={isBusy}
             disabled={isDisabled}

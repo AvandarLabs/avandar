@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { PublishingSection } from "@/views/DashboardApp/DashboardShareModal/PublishingSection";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
 
@@ -79,8 +81,12 @@ function _makePublishing(
     isSlugRejected: false,
     slugErrorMessage: undefined,
     onSlugInputChange: vi.fn(),
-    publishConfig: { slices: {} },
-    onPublishConfigChange: vi.fn(),
+    publishSettings: PublishSettings.makeEmpty(),
+    settingsStatus: "ready",
+    sliceDatasets: [],
+    publishPlan: undefined,
+    isPublishPlanLoading: false,
+    onPublishSettingsChange: vi.fn(),
     onGeneralAccessChange: vi.fn(),
     onPrimaryAction: vi.fn(),
   } as ReturnType<typeof useDashboardPublishingControl>;
@@ -98,6 +104,26 @@ describe("PublishingSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Advanced options" }));
 
     expect(await screen.findByText("Data scope")).toBeInTheDocument();
+  });
+
+  it("shows a data warning before the author opens Advanced options", () => {
+    render(<PublishingSection publishing={{
+      ..._makePublishing("public"),
+      publishPlan: {
+        blockers: [],
+        datasets: [],
+        warnings: [{
+          kind: "held_back_columns",
+          blockId: "chart",
+          chartName: "Cases by county",
+          datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+          datasetName: "Cases",
+          columnNames: ["county"],
+        }],
+      },
+    }} />);
+
+    expect(screen.getByText('"Cases by county" uses county from "Cases". People who open the published dashboard won\'t see that data.')).toBeInTheDocument();
   });
 
   it("does not show a direct link before the dashboard is published", () => {

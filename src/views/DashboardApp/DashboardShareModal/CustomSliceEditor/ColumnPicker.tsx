@@ -16,8 +16,18 @@ type Props = {
 
 /** Chooses which of the dataset's columns the published slice carries. */
 export function ColumnPicker(props: Readonly<Props>): ReactNode {
-  const { dataset, queriedColumnNames, selectedColumnNames, setColumns } =
+  const { dataset, queriedColumnNames, selectedColumnNames, setColumns, slice } =
     props;
+  const availableColumnNames = new Set(dataset.columns.map(({ name }) => {
+    return name.toLowerCase();
+  }));
+  const missingColumns = new Map<string, string>();
+  for (const name of slice.columns) {
+    const normalizedName = name.toLowerCase();
+    if (!availableColumnNames.has(normalizedName) && !missingColumns.has(normalizedName)) {
+      missingColumns.set(normalizedName, name);
+    }
+  }
   return (
     <Stack gap={6}>
       <ColumnPickerHeader
@@ -31,14 +41,29 @@ export function ColumnPicker(props: Readonly<Props>): ReactNode {
       />
       <ScrollArea.Autosize mah={200}>
         <Stack gap={2}>
+          {Array.from(missingColumns, ([normalizedName, columnName]) => {
+            return (
+              <ColumnCheckbox
+                key={normalizedName}
+                columnName={columnName}
+                dataType={undefined}
+                isQueried={false}
+                isSelected
+                selectedColumns={slice.columns}
+                setColumns={setColumns}
+              />
+            );
+          })}
           {dataset.columns.map((column) => {
+            const normalizedName = column.name.toLowerCase();
             return (
               <ColumnCheckbox
                 key={column.id}
-                column={column}
-                isQueried={queriedColumnNames.has(column.name)}
-                isSelected={selectedColumnNames.has(column.name)}
-                selectedColumns={props.slice.columns}
+                columnName={column.name}
+                dataType={column.dataType}
+                isQueried={queriedColumnNames.has(normalizedName)}
+                isSelected={selectedColumnNames.has(normalizedName)}
+                selectedColumns={slice.columns}
                 setColumns={setColumns}
               />
             );

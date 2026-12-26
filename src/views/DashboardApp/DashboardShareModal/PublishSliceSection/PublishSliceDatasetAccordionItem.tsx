@@ -12,21 +12,19 @@ type Props = {
   onChange: (updatedSlice: PublishSliceConfig.T) => void;
 };
 
-function _getSliceBadgeColor(mode: PublishSliceConfig.T["mode"]): string {
-  if (mode === "queried") {
-    return "teal";
-  }
-  if (mode === "all_columns") {
-    return "yellow";
-  }
-  return "blue";
-}
-
 /** Accordion item configuring the published data slice for one dataset. */
 export function PublishSliceDatasetAccordionItem(
   props: Readonly<Props>,
 ): ReactNode {
   const { dataset, slice, onChange } = props;
+  const isCustom = slice.mode === "custom";
+  const defaultIncludesAllColumns =
+    dataset.treatAsAllColumns ||
+    (dataset.columns.length > 0 &&
+      dataset.queriedColumns.length === dataset.columns.length);
+  const allColumns =
+    slice.mode === "all_columns" ||
+    (slice.mode === "queried" && defaultIncludesAllColumns);
   return (
     <Accordion.Item value={dataset.id}>
       <Accordion.Control icon={<IconDatabase size={16} />}>
@@ -37,14 +35,14 @@ export function PublishSliceDatasetAccordionItem(
           <Badge
             size="xs"
             variant="light"
-            color={_getSliceBadgeColor(slice.mode)}
+            color={isCustom ? "blue" : allColumns ? "yellow" : "teal"}
           >
-            {slice.mode === "queried" ? (
-              <Trans>Narrowest</Trans>
-            ) : slice.mode === "all_columns" ? (
+            {isCustom ? (
+              <Trans>Custom</Trans>
+            ) : allColumns ? (
               <Trans>All columns</Trans>
             ) : (
-              <Trans>Custom</Trans>
+              <Trans>Narrowest</Trans>
             )}
           </Badge>
         </Group>

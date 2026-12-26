@@ -1,15 +1,64 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
+import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
+import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
 import { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
 import { PublishingControlTestWrapper } from "./PublishingControlTestWrapper";
 import { createTestDashboard } from "./useDashboardPublishingControl.testFixtures";
+import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
+import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   SlugValidationVariables,
   SlugVerdict,
 } from "./useDashboardPublishingControl.testFixtures";
 
-const publish = vi.fn();
+const publish = vi.fn<(params: PublishDashboardParams) => void>();
+const SETTINGS_DATASET_ID = "00000000-0000-4000-8000-000000000001" as Dataset.Id;
+const STORED_SETTINGS: PublishSettings.T = {
+  version: 1,
+  slices: {
+    [SETTINGS_DATASET_ID]: {
+      mode: "custom",
+      columns: ["county", "cases"],
+      rowFilters: [{ kind: "enum", columnName: "county", values: ["Alpine"] }],
+    },
+  },
+};
+const EDITED_SETTINGS = PublishSettings.withSlice({
+  settings: STORED_SETTINGS,
+  datasetId: SETTINGS_DATASET_ID,
+  slice: { mode: "all_columns" },
+});
+const OPENED_AT = "2026-12-26T14:00:00Z";
+const SAVED_AT = "2026-12-26T14:01:00Z";
+let settingsRow: SavedPublishSettings | undefined;
+let settingsError: Error | null;
+let publishOnSuccess: ((dashboard: Dashboard.T) => void) | undefined;
+
+vi.mock("@/clients/dashboards/PublishSettingsClient/PublishSettingsClient", () => {
+  return {
+    PublishSettingsClient: {
+      useGetPublishSettings: () => {
+        return [settingsRow, !settingsRow && !settingsError, {
+          error: settingsError,
+          isError: Boolean(settingsError),
+          isFetching: !settingsRow && !settingsError,
+        }];
+      },
+    },
+  };
+});
+
+vi.mock("@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishPlan", () => {
+  return {
+    usePublishPlan: () => {
+      return { plan: { blockers: [], warnings: [], datasets: [] }, sliceDatasets: [], isLoading: false };
+    },
+  };
+});
 const unpublish = vi.fn();
 /**
  * Hoisted because `vi.mock`'s factory runs before the module body: a plain
@@ -65,7 +114,11 @@ const validateSlug = vi.fn((variables: SlugValidationVariables) => {
 vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
   return {
     DashboardClient: {
-      usePublishDashboard: (options: { onError: (error: Error) => void }) => {
+      usePublishDashboard: (options: {
+        onError: (error: Error) => void;
+        onSuccess: (dashboard: Dashboard.T) => void;
+      }) => {
+        publishOnSuccess = options.onSuccess;
         publishOnError = options.onError;
         return [publish, false] as const;
       },
@@ -83,6 +136,10 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
       },
     },
   };
+});
+
+vi.mock("@/lib/analytics/AnalyticsClient", () => {
+  return { AnalyticsClient: { logEvent: vi.fn() } };
 });
 
 vi.mock("@/utils/notifications/notify", () => {
@@ -121,11 +178,141 @@ describe("useDashboardPublishingControl", () => {
     nextSlugVerdict = { isValid: true };
     isDeferringSlugResponses = false;
     deferredSlugResponses = [];
-    publish.mockClear();
+    settingsRow = { settings: PublishSettings.makeEmpty(), updatedAt: undefined };
+    settingsError = null;
+    publish.mockReset();
     unpublish.mockClear();
     validateSlug.mockClear();
     notifyError.mockClear();
     onShareableLimitReached.mockClear();
+  });
+
+  it("opens with the stored choices and uses them for republishing", () => {
+    settingsRow = { settings: STORED_SETTINGS, updatedAt: OPENED_AT };
+    const { result } = renderControl({ visibility: "public" });
+
+    expect(result.current.publishSettings).toEqual(STORED_SETTINGS);
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    expect(publish.mock.lastCall?.[0].publishSettings).toEqual({
+      settings: STORED_SETTINGS,
+      expectedUpdatedAt: OPENED_AT,
+      onSaved: expect.any(Function),
+    });
+  });
+
+  it("uses the saved choices and their version on the next publish and on reopening", () => {
+    settingsRow = { settings: STORED_SETTINGS, updatedAt: OPENED_AT };
+    const { result, unmount } = renderControl({ visibility: "public" });
+    const savedRow = { settings: EDITED_SETTINGS, updatedAt: SAVED_AT };
+    publish.mockImplementationOnce((params) => {
+      params.publishSettings?.onSaved?.(savedRow);
+      publishOnSuccess?.(createTestDashboard("public"));
+    });
+
+    act(() => {
+      result.current.onPublishSettingsChange(EDITED_SETTINGS);
+    });
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    expect(publish.mock.lastCall?.[0].publishSettings).toMatchObject({
+      settings: EDITED_SETTINGS,
+      expectedUpdatedAt: OPENED_AT,
+    });
+    expect(result.current.publishSettings).toEqual(EDITED_SETTINGS);
+
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    expect(publish.mock.lastCall?.[0].publishSettings).toMatchObject({
+      settings: EDITED_SETTINGS,
+      expectedUpdatedAt: SAVED_AT,
+    });
+
+    unmount();
+    settingsRow = savedRow;
+    const reopened = renderControl({ visibility: "public" });
+    expect(reopened.result.current.publishSettings).toEqual(EDITED_SETTINGS);
+    act(() => {
+      reopened.result.current.onPrimaryAction();
+    });
+    expect(publish.mock.lastCall?.[0].publishSettings).toMatchObject({
+      settings: EDITED_SETTINGS,
+      expectedUpdatedAt: SAVED_AT,
+    });
+  });
+
+  it("retries an upload with the version saved by the dialog", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    settingsRow = { settings: STORED_SETTINGS, updatedAt: OPENED_AT };
+    const { result } = renderControl({ visibility: "public" });
+    publish.mockImplementationOnce((params) => {
+      params.publishSettings?.onSaved?.({ settings: EDITED_SETTINGS, updatedAt: SAVED_AT });
+      publishOnError?.(new Error("upload unavailable"));
+    });
+
+    act(() => {
+      result.current.onPublishSettingsChange(EDITED_SETTINGS);
+    });
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+
+    expect(result.current.publishSettings).toEqual(EDITED_SETTINGS);
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    expect(publish.mock.lastCall?.[0].publishSettings).toMatchObject({
+      settings: EDITED_SETTINGS,
+      expectedUpdatedAt: SAVED_AT,
+    });
+    consoleError.mockRestore();
+  });
+
+  it("retries a conflict with the version the author opened", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    settingsRow = { settings: STORED_SETTINGS, updatedAt: OPENED_AT };
+    const { result, rerender } = renderControl({ visibility: "public" });
+    publish.mockImplementationOnce((params) => {
+      publishOnError?.(new PublishSettingsConflictError(params.dashboardId));
+    });
+
+    act(() => {
+      result.current.onPublishSettingsChange(EDITED_SETTINGS);
+    });
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    settingsRow = { settings: PublishSettings.makeEmpty(), updatedAt: SAVED_AT };
+    rerender();
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+
+    expect(publish.mock.lastCall?.[0].publishSettings).toMatchObject({
+      settings: EDITED_SETTINGS,
+      expectedUpdatedAt: OPENED_AT,
+    });
+    consoleError.mockRestore();
+  });
+
+  it.each([
+    { settingsStatus: "loading", error: null },
+    { settingsStatus: "failed", error: new Error("settings unavailable") },
+    { settingsStatus: "newer_version", error: new PublishSettingsUnreadableError("newer_version") },
+  ])("requires readable settings to publish ($settingsStatus)", ({ settingsStatus, error }) => {
+    settingsRow = undefined;
+    settingsError = error;
+    const { result } = renderControl({ visibility: "public" });
+
+    expect(result.current.settingsStatus).toBe(settingsStatus);
+    expect(result.current.publishSettings).toBeUndefined();
+    act(() => {
+      result.current.onPrimaryAction();
+    });
+    expect(publish).not.toHaveBeenCalled();
   });
 
   it("starts with the target equal to the persisted visibility", () => {
@@ -384,7 +571,7 @@ describe("useDashboardPublishingControl", () => {
     consoleError.mockRestore();
   });
 
-  it("still shows the generic failure for any other publish error", () => {
+  it("shows the generic failure for a publish error on a draft", () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});

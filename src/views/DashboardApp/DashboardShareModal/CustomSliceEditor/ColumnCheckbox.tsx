@@ -1,10 +1,11 @@
 import { Trans } from "@lingui/react/macro";
 import { Badge, Checkbox, Group, Text } from "@mantine/core";
-import type { PublishSliceDataset } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.types";
+import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { ReactNode } from "react";
 
 type Props = {
-  column: PublishSliceDataset["columns"][number];
+  columnName: string;
+  dataType: AvaDataType.T | undefined;
   isQueried: boolean;
   isSelected: boolean;
   selectedColumns: readonly string[];
@@ -13,7 +14,8 @@ type Props = {
 
 /** One selectable column in the slice's column picker. */
 export function ColumnCheckbox({
-  column,
+  columnName,
+  dataType,
   isQueried,
   isSelected,
   selectedColumns,
@@ -23,10 +25,16 @@ export function ColumnCheckbox({
     <Checkbox
       label={
         <Group gap={6}>
-          <Text size="sm">{column.name}</Text>
-          <Badge size="xs" variant="outline" color="neutral">
-            {column.dataType}
-          </Badge>
+          <Text size="sm">{columnName}</Text>
+          {dataType === undefined ? (
+            <Badge size="xs" variant="light" color="yellow">
+              <Trans>no longer in this dataset</Trans>
+            </Badge>
+          ) : (
+            <Badge size="xs" variant="outline" color="neutral">
+              {dataType}
+            </Badge>
+          )}
           {isQueried ? (
             <Badge size="xs" variant="light" color="teal">
               <Trans>queried</Trans>
@@ -36,13 +44,11 @@ export function ColumnCheckbox({
       }
       checked={isSelected}
       onChange={(event) => {
-        const columnNames = new Set(selectedColumns);
-        if (event.currentTarget.checked) {
-          columnNames.add(column.name);
-        } else {
-          columnNames.delete(column.name);
-        }
-        setColumns(Array.from(columnNames));
+        const normalizedName = columnName.toLowerCase();
+        const otherColumns = selectedColumns.filter((name) => {
+          return name.toLowerCase() !== normalizedName;
+        });
+        setColumns(event.currentTarget.checked ? [...otherColumns, columnName] : otherColumns);
       }}
     />
   );

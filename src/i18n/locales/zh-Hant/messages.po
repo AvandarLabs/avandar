@@ -59,11 +59,6 @@ msgstr "關閉聊天面板"
 msgid "ID field is required"
 msgstr "ID 欄位為必填"
 
-#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
-msgid "At least one query on this dataset uses <0>SELECT *</0> or couldn't be "
-"parsed safely, so all columns will be published."
-msgstr "此資料集中的至少一個查詢使用了 <0>SELECT *</0> 或無法安全解析，因此所有欄位將被發布。"
-
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbarRows.tsx
 msgid "No records yet"
 msgstr "尚無記錄"
@@ -84,10 +79,6 @@ msgstr "前 {numRows} 列"
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextTrayRemoveButtonContent.tsx
 msgid "Remove from context"
 msgstr "從上下文中移除"
-
-#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
-msgid "No columns detected for this dataset. Falling back to all columns."
-msgstr "此資料集未檢測到任何欄位。將回退至所有欄位。"
 
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "1 group"
@@ -455,6 +446,11 @@ msgstr "詢問 Avandar"
 msgid "Choose an X axis and at least one series to draw it."
 msgstr "選擇 X 軸和至少一個數列以繪製圖表。"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "Let the map use a dataset that holds only what may be public, take it "
+"off this dashboard, or change what you publish from \"{datasetName}\"."
+msgstr "讓地圖使用僅包含可公開資料的資料集、將地圖從此儀表板移除，或變更您要從「{datasetName}」發布的內容。"
+
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What is a source value?"
 msgstr "什麼是來源值？"
@@ -482,6 +478,10 @@ msgstr "小寫"
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeSwitch.tsx
 msgid "How to apply the dictionary"
 msgstr "如何套用字典"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "Finish or remove the filter on \"{columnName}\" in \"{datasetName}\"."
+msgstr "完成或移除「{datasetName}」中「{columnName}」上的篩選條件。"
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid " access"
@@ -1231,6 +1231,10 @@ msgstr "保留未對應的值"
 msgid "← Back"
 msgstr "← 返回"
 
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads.ts
+msgid "a dataset hidden from you"
+msgstr "您無法查看的資料集"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "Changes:"
 msgstr "變更："
@@ -1520,6 +1524,11 @@ msgstr "將計劃更改為 {newPlanName} ({newPlanSubType})"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx
 msgid "Content"
 msgstr "內容"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "The map \"{mapName}\" shows {columns} from \"{datasetName}\", which you "
+"chose not to publish."
+msgstr "地圖「{mapName}」會顯示「{datasetName}」中的 {columns}，但您選擇不發布這些資料。"
 
 #. placeholder {0}: current.bookmarks.length + 1
 #: src/views/GisApp/useGisAppTopBarActions.ts
@@ -2140,6 +2149,10 @@ msgstr "建議需要連線或離線模型。您仍可自行撰寫描述。"
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogSearchField/DataCatalogSearchField.tsx
 msgid "Search datasets"
 msgstr "搜尋資料集"
+
+#: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckbox.tsx
+msgid "no longer in this dataset"
+msgstr "已不在此資料集中"
 
 #: src/components/forms/AvaForm/AvaTextInput/hydrateTextFieldSchema.ts
 msgid "Enter email"
@@ -3358,6 +3371,11 @@ msgstr "按群組"
 msgid "Please select a file to import"
 msgstr "請選擇一個檔案以導入"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "We couldn't check what the map \"{mapName}\" shows from "
+"\"{datasetName}\"."
+msgstr "我們無法檢查地圖「{mapName}」會從「{datasetName}」顯示哪些內容。"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 msgid "Role for everyone in the workspace"
 msgstr "工作區中的每個人都有角色"
@@ -4140,6 +4158,10 @@ msgstr "有兩個狀態名稱相同。請分別為它們命名。"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallModalBody.tsx
 msgid "Its features are removed from this workspace."
 msgstr "其功能已從此工作區移除。"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+msgid "This dashboard can't be published yet"
+msgstr "此儀表板尚未準備好發布"
 
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 msgid "Made from"
@@ -5267,6 +5289,12 @@ msgstr "{0} 中沒有任何欄位的名稱被辨識為座標。請在上方選�
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
 msgid "Assignee unavailable"
 msgstr "受指派人無法使用"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
+msgid "We couldn't check which columns \"{chartName}\" uses from "
+"\"{datasetName}\". Look at the published dashboard to make sure it "
+"works."
+msgstr "我們無法檢查圖表「{chartName}」會從「{datasetName}」使用哪些欄位。請查看已發布的儀表板，確認其運作正常。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
@@ -7383,6 +7411,10 @@ msgstr "更新失敗"
 msgid "Attach"
 msgstr "附加"
 
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Fix the problems above before publishing."
+msgstr "請先修正上述問題，再發布。"
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/ProportionalSymbolControls/ProportionalScaleSelect.tsx
 msgid "Linear"
 msgstr "線性"
@@ -7693,6 +7725,16 @@ msgstr "X 軸標籤旋轉"
 msgid "A dataset in this crosswalk couldn't be read, so it can't be part of the "
 "combined dataset. Check that it still exists and that you can open it."
 msgstr "無法讀取此交叉對照表中的某個資料集，因此無法將它納入合併資料集。請確認該資料集仍存在，且您可以開啟它。"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "\"{datasetName}\" no longer has {columns}. Under \"Advanced options\", "
+"choose again what to publish."
+msgstr "「{datasetName}」已不再包含 {columns}。請在「進階選項」下重新選擇要發布的內容。"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "\"{chartName}\" reads columns that \"{datasetName}\" no longer has. Fix "
+"the chart or remove it."
+msgstr "「{chartName}」讀取「{datasetName}」中已不存在的欄位。請修正圖表或將其移除。"
 
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "Refreshed from the database"
@@ -8959,6 +9001,11 @@ msgid "Your workspace is on the Free plan, which supports up to 2 seats. To "
 "invite more team members, upgrade to a paid plan for unlimited seats."
 msgstr "您的工作區目前使用免費計劃，最多支持 2 個席位。要邀請更多團隊成員，請升級到付費計劃以獲得無限制席位。"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
+msgid "\"{chartName}\" uses {columns} from \"{datasetName}\". People who open "
+"the published dashboard won't see that data."
+msgstr "「{chartName}」使用「{datasetName}」中的 {columns}。開啟已發布儀表板的人將看不到這些資料。"
+
 #: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Options (comma-separated, for select modes)"
 msgstr "選項（以逗號分隔，適用於選擇模式）"
@@ -9658,6 +9705,11 @@ msgstr "時間格式"
 msgid "Select aggregation"
 msgstr "選擇聚合"
 
+#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
+msgid "We can't tell which columns the charts need from this dataset, so every "
+"column will be published."
+msgstr "我們無法判斷圖表需要此資料集中的哪些欄位，因此將發布所有欄位。"
+
 #. placeholder {0}: index + 1
 #. placeholder {1}: entry.count
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
@@ -9787,6 +9839,11 @@ msgstr "第 1 欄"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "{mapped} of {total} rows mapped"
 msgstr "已對應 {mapped} / {total} 筆資料列"
+
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "We couldn't load what you chose to publish. Close this window and try "
+"again."
+msgstr "我們無法載入您選擇要發布的內容。請關閉此視窗後再試一次。"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/PinnedNote.tsx
 msgid "Applied version {appliedText}, now version {nowText}"
@@ -10461,6 +10518,10 @@ msgstr "{code} - UTM 北帶 {0}"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginsTabContent.tsx
 msgid "Some plugins could not be loaded. Reload the page to try again."
 msgstr "部分外掛無法載入。請重新載入頁面再試一次。"
+
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Reload Avandar to publish. These choices were saved by a newer version."
+msgstr "請重新載入 Avandar 以發布。這些選項已由較新版本儲存。"
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "No tables or views were found in this database. Check that the database "
@@ -11523,6 +11584,10 @@ msgstr "此欄位的填入方式"
 msgid "Untitled status"
 msgstr "未命名狀態"
 
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Loading what you chose to publish."
+msgstr "正在載入您選擇要發布的內容。"
+
 #. placeholder {0}: subscription.maxDatasetsAllowed
 #: src/views/DataManagerApp/DataImportView/DatasetLimitReachedModal/DatasetLimitReachedMessage.tsx
 msgid "Your current plan only supports up to {0} datasets. Upgrade to our "
@@ -12076,6 +12141,10 @@ msgstr "已讀取的區域"
 msgid "Bar layout"
 msgstr "長條圖配置"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "Choose at least one column to publish from \"{datasetName}\"."
+msgstr "請至少選擇要從「{datasetName}」發布的一個欄位。"
+
 #. placeholder {0}: options.dictionaryCount
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{0, plural, one {from {usedText} of # dictionary} other {from {usedText} "
@@ -12355,6 +12424,10 @@ msgstr "百分比"
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
 msgid "Each case type is a kind of record you manage."
 msgstr "每個案件類型都是您管理的一種記錄。"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+msgid "Some charts use data you are not publishing"
+msgstr "部分圖表使用了您未發布的資料"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Open Data"
@@ -12825,6 +12898,11 @@ msgstr "建議的目標值已填入。請在儲存前檢查。"
 #: src/components/VisualizationContainer/VizSettingsForm/VizTypeSelect/VizTypeSelect.tsx
 msgid "Plugin chart"
 msgstr "插件圖表"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "The map \"{mapName}\" reads \"{datasetName}\", and maps don't use the "
+"filters you added to it."
+msgstr "地圖「{mapName}」會讀取「{datasetName}」，而地圖不會套用您新增至該資料集的篩選條件。"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stack group"
@@ -13576,6 +13654,10 @@ msgstr "僅顯示數量。工作區管理員永遠無法查看私人內容。您
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "What this status means"
 msgstr "此狀態的含義"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+msgid "Every column will be published"
+msgstr "將發布所有欄位"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
@@ -14463,6 +14545,11 @@ msgstr "請再試一次。您的儀表板仍已發布。"
 msgid "Red"
 msgstr "紅色"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "Please try again. The published dashboard has not changed, so your new "
+"choices don't apply to it yet."
+msgstr "請再試一次。已發布的儀表板尚未變更，因此您的新選擇目前尚未套用。"
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesGroup.tsx
 msgid "Add a series to choose which numeric column drives the chart."
 msgstr "添加一個系列以選擇哪個數字列驅動圖表。"
@@ -14862,6 +14949,11 @@ msgstr "選擇 X 軸以繪製此圖表。"
 msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
 msgstr "您的工作區已使用所有 {currentSeatUsage} 的 {totalSeats} 座位。"
+
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "Someone else changed what this dashboard publishes, or your access "
+"changed. Close this window, open it again, and check the choices."
+msgstr "其他人已變更此儀表板發布的內容，或您的存取權限已變更。請關閉此視窗、重新開啟，然後檢查這些選項。"
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "There's your answer"
@@ -15348,6 +15440,11 @@ msgstr "{datasetName} 已排除：自完成對應後，其欄位已有變更。�
 msgid "SELECT references column \"{columnName}\" not present in the dataset."
 msgstr "SELECT 參照的欄位「{columnName}」不在資料集內。"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishesEveryColumnMessage.tsx
+msgid "Every column of \"{datasetName}\" will be published, not only those the "
+"charts show. To publish fewer, choose them under \"Advanced options\"."
+msgstr "「{datasetName}」的所有欄位都會發布，而不僅是圖表顯示的欄位。若要發布較少欄位，請在「進階選項」下選取。"
+
 #: src/components/DataManagerEmptyState.tsx
 msgid "Upload a CSV, Excel, or PDF file, connect a Google Sheet, or browse the "
 "open data catalog. Everything else in Avandar builds on what you import "
@@ -15832,6 +15929,7 @@ msgid "Annotation text"
 msgstr "註記文字"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Untitled chart"
 msgstr "未命名圖表"
 

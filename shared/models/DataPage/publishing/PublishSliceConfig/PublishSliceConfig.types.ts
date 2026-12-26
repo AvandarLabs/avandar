@@ -1,5 +1,3 @@
-import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
-
 /** Internal union backing `PublishSliceConfig.RowFilter`. */
 export type PublishSliceRowFilter =
   | {
@@ -35,9 +33,3 @@ export type PublishSliceConfigRead =
       columns: string[];
       rowFilters: PublishSliceRowFilter[];
     };
-
-/** Internal shape backing `PublishSliceConfig.Dashboard`. */
-export type DashboardPublishConfig = {
-  /** Per-dataset slice. Missing entries default to `{ mode: "queried" }`. */
-  slices: Record<Dataset.Id, PublishSliceConfigRead>;
-};

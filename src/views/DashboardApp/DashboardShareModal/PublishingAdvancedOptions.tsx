@@ -21,11 +21,14 @@ export function PublishingAdvancedOptions({
         </Accordion.Control>
         <Accordion.Panel>
           <Stack gap="lg">
-            <PublishSliceSection
-              dashboard={publishing.currentDashboard}
-              publishConfig={publishing.publishConfig}
-              onChange={publishing.onPublishConfigChange}
-            />
+            {publishing.publishSettings && !publishing.isPublishPlanLoading ? (
+              <PublishSliceSection
+                dashboard={publishing.currentDashboard}
+                publishSettings={publishing.publishSettings}
+                sliceDatasets={publishing.sliceDatasets}
+                onChange={publishing.onPublishSettingsChange}
+              />
+            ) : null}
             {publishing.targetVisibility === "public" ? (
               <PublishMapLayersPreview
                 dashboard={publishing.currentDashboard}

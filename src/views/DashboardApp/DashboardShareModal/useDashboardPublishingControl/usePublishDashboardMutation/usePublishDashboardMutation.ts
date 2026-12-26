@@ -1,20 +1,33 @@
 import { useLingui } from "@lingui/react/macro";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
+import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { isShareableDashboardLimitError } from "@/utils/isShareableDashboardLimitError/isShareableDashboardLimitError";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { makeDashboardPublishAnalyticsEventFromDashboards } from "@/views/DashboardApp/DashboardShareModal/makeDashboardPublishAnalyticsEventFromDashboards/makeDashboardPublishAnalyticsEventFromDashboards";
+import { getPublishBlockerMessages } from "@/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
-function usePublishErrorMessage(): (error: Error) => string {
-  const { t } = useLingui();
-  // A map that cannot be published safely stops the whole publish, so the
-  // message names the map the author has to fix. Anything else is transient.
+function usePublishErrorMessage(
+  visibility: Dashboard.Visibility,
+): (error: Error) => string {
+  const { t, i18n } = useLingui();
   return (error: Error): string => {
+    if (error instanceof PublishSettingsConflictError) {
+      return t`Someone else changed what this dashboard publishes, or your access changed. Close this window, open it again, and check the choices.`;
+    }
+    if (error instanceof PublishBlockedError) {
+      return error.blockers.flatMap((blocker) => {
+        return getPublishBlockerMessages(blocker, i18n);
+      }).join(" ");
+    }
     if (!(error instanceof MapSnapshotPublishError)) {
-      return t`Please try again. Your dashboard has not been published.`;
+      return visibility === "draft"
+        ? t`Please try again. Your dashboard has not been published.`
+        : t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`;
     }
     const { mapName } = error;
     const layerNames = error.layerNames.join(", ");
@@ -73,8 +86,8 @@ export function usePublishDashboardMutation(
   }>,
 ): ReturnType<typeof DashboardClient.usePublishDashboard> {
   const { t } = useLingui();
-  const getPublishErrorMessage = usePublishErrorMessage();
   const { currentDashboard, onPublished, onShareableLimitReached } = options;
+  const getPublishErrorMessage = usePublishErrorMessage(currentDashboard.visibility);
 
   return DashboardClient.usePublishDashboard({
     onSuccess: (updatedDashboard) => {

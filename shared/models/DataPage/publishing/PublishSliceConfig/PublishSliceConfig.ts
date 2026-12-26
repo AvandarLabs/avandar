@@ -1,6 +1,5 @@
 /* oxlint-disable typescript/no-namespace */
 import type {
-  DashboardPublishConfig,
   PublishSliceConfigRead,
   PublishSliceRowFilter,
 } from "./PublishSliceConfig.types.ts";
@@ -12,9 +11,6 @@ export namespace PublishSliceConfig {
 
   /** A row predicate applied when publishing a custom dataset slice. */
   export type RowFilter = PublishSliceRowFilter;
-
-  /** Selection rules for every dataset referenced by a dashboard. */
-  export type Dashboard = DashboardPublishConfig;
 
   /** Default dataset publication behavior for newly configured slices. */
   export const DEFAULT: T = {

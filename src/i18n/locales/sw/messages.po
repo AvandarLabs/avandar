@@ -60,12 +60,6 @@ msgstr "Funga paneli ya mazungumzo"
 msgid "ID field is required"
 msgstr "Sehemu ya ID inahitajika"
 
-#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
-msgid "At least one query on this dataset uses <0>SELECT *</0> or couldn't be "
-"parsed safely, so all columns will be published."
-msgstr "Angalau swali moja kwenye dataset hii linatumia <0>SELECT *</0> au "
-"haliwezi kuchambuliwa kwa usalama, hivyo safu zote zitawekwa wazi."
-
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbarRows.tsx
 msgid "No records yet"
 msgstr "Bado hakuna rekodi"
@@ -86,10 +80,6 @@ msgstr "Safu mlalo {numRows} za kwanza"
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextTrayRemoveButtonContent.tsx
 msgid "Remove from context"
 msgstr "Ondoa kwenye muktadha"
-
-#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
-msgid "No columns detected for this dataset. Falling back to all columns."
-msgstr "Hakuna safu zilizogundulika kwa dataset hii. Kurudi kwenye safu zote."
 
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "1 group"
@@ -481,6 +471,13 @@ msgstr "Uliza Avandar"
 msgid "Choose an X axis and at least one series to draw it."
 msgstr "Chagua mhimili wa X na mfululizo angalau mmoja ili kuuchora."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "Let the map use a dataset that holds only what may be public, take it "
+"off this dashboard, or change what you publish from \"{datasetName}\"."
+msgstr "Ruhusu ramani itumie seti ya data iliyo na tu data inayoweza kuwa ya "
+"umma, iondoe kwenye dashibodi hii, au badilisha unachochapisha kutoka "
+"\"{datasetName}\"."
+
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What is a source value?"
 msgstr "Thamani chanzo ni nini?"
@@ -508,6 +505,11 @@ msgstr "herufi ndogo"
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeSwitch.tsx
 msgid "How to apply the dictionary"
 msgstr "Jinsi ya kutumia kamusi"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "Finish or remove the filter on \"{columnName}\" in \"{datasetName}\"."
+msgstr "Kamilisha au ondoa kichujio kwenye \"{columnName}\" katika "
+"\"{datasetName}\"."
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid " access"
@@ -1286,6 +1288,10 @@ msgstr "Acha zisizopangiwa"
 msgid "← Back"
 msgstr "← Nyuma"
 
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads.ts
+msgid "a dataset hidden from you"
+msgstr "seti ya data iliyofichwa usiione"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "Changes:"
 msgstr "Mabadiliko:"
@@ -1590,6 +1596,12 @@ msgstr "Kubadilisha mpango kuwa {newPlanName} ({newPlanSubType})"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx
 msgid "Content"
 msgstr "Maudhui"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "The map \"{mapName}\" shows {columns} from \"{datasetName}\", which you "
+"chose not to publish."
+msgstr "Ramani ya \"{mapName}\" inaonyesha {columns} kutoka \"{datasetName}\", "
+"ambayo ulichagua kutochapisha."
 
 #. placeholder {0}: current.bookmarks.length + 1
 #: src/views/GisApp/useGisAppTopBarActions.ts
@@ -2244,6 +2256,10 @@ msgstr "Mapendekezo yanahitaji muunganisho au modeli ya nje ya mtandao. Bado "
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogSearchField/DataCatalogSearchField.tsx
 msgid "Search datasets"
 msgstr "Tafuta seti za data"
+
+#: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckbox.tsx
+msgid "no longer in this dataset"
+msgstr "haipo tena katika seti hii ya data"
 
 #: src/components/forms/AvaForm/AvaTextInput/hydrateTextFieldSchema.ts
 msgid "Enter email"
@@ -3512,6 +3528,12 @@ msgstr "Panga kwa"
 msgid "Please select a file to import"
 msgstr "Tafadhali chagua faili ya kuagiza"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "We couldn't check what the map \"{mapName}\" shows from "
+"\"{datasetName}\"."
+msgstr "Hatukuweza kuangalia kile ambacho ramani ya \"{mapName}\" inaonyesha "
+"kutoka \"{datasetName}\"."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 msgid "Role for everyone in the workspace"
 msgstr "Jukumu kwa kila mtu katika eneo la kazi"
@@ -4326,6 +4348,10 @@ msgstr "Hali mbili zina jina sawa. Zipe kila moja jina lake."
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallModalBody.tsx
 msgid "Its features are removed from this workspace."
 msgstr "Vipengele vyake vimeondolewa kwenye workspace hii."
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+msgid "This dashboard can't be published yet"
+msgstr "Dashibodi hii bado haiwezi kuchapishwa"
 
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 msgid "Made from"
@@ -5507,6 +5533,14 @@ msgstr "Hakuna safu katika {0} iliyotambuliwa kwa jina kuwa koordinati. Chagua "
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl.tsx
 msgid "Assignee unavailable"
 msgstr "Anayekabidhiwa hayupo"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
+msgid "We couldn't check which columns \"{chartName}\" uses from "
+"\"{datasetName}\". Look at the published dashboard to make sure it "
+"works."
+msgstr "Hatukuweza kuangalia ni safu wima zipi \"{chartName}\" inatumia kutoka "
+"\"{datasetName}\". Angalia dashibodi iliyochapishwa ili kuhakikisha "
+"inafanya kazi."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
@@ -7706,6 +7740,10 @@ msgstr "Sasisho limefeli"
 msgid "Attach"
 msgstr "Ambatisha"
 
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Fix the problems above before publishing."
+msgstr "Rekebisha matatizo yaliyo hapo juu kabla ya kuchapisha."
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/ProportionalSymbolControls/ProportionalScaleSelect.tsx
 msgid "Linear"
 msgstr "Ya mstari"
@@ -8032,6 +8070,18 @@ msgid "A dataset in this crosswalk couldn't be read, so it can't be part of the 
 msgstr "Seti ya data katika crosswalk hii haikuweza kusomwa, kwa hivyo haiwezi "
 "kuwa sehemu ya seti ya data iliyounganishwa. Hakikisha bado ipo na "
 "kwamba unaweza kuifungua."
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "\"{datasetName}\" no longer has {columns}. Under \"Advanced options\", "
+"choose again what to publish."
+msgstr "\"{datasetName}\" haina tena {columns}. Chini ya \"Chaguo za kina\", "
+"chagua tena utakachochapisha."
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "\"{chartName}\" reads columns that \"{datasetName}\" no longer has. Fix "
+"the chart or remove it."
+msgstr "\"{chartName}\" inasoma safu wima ambazo \"{datasetName}\" haina tena. "
+"Rekebisha chati au iondoe."
 
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "Refreshed from the database"
@@ -9352,6 +9402,12 @@ msgstr "Ofisi yako iko kwenye mpango wa Bure, ambao unasaidia viti 2 tu. Ili "
 "kuwaleta wanachama zaidi wa timu, pandisha hadhi kwa mpango wa kulipwa "
 "kwa viti visivyo na kikomo."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
+msgid "\"{chartName}\" uses {columns} from \"{datasetName}\". People who open "
+"the published dashboard won't see that data."
+msgstr "\"{chartName}\" inatumia {columns} kutoka \"{datasetName}\". Watu "
+"watakaofungua dashibodi iliyochapishwa hawataona data hiyo."
+
 #: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Options (comma-separated, for select modes)"
 msgstr "Chaguzi (zinazo tengwa kwa koma, kwa njia za kuchagua)"
@@ -10081,6 +10137,12 @@ msgstr "Muundo wa muda"
 msgid "Select aggregation"
 msgstr "Chagua muungano"
 
+#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
+msgid "We can't tell which columns the charts need from this dataset, so every "
+"column will be published."
+msgstr "Hatuwezi kubaini ni safu wima zipi chati zinahitaji kutoka kwenye seti "
+"hii ya data, kwa hiyo kila safu wima itachapishwa."
+
 #. placeholder {0}: index + 1
 #. placeholder {1}: entry.count
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
@@ -10211,6 +10273,12 @@ msgstr "Safu wima ya 1"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "{mapped} of {total} rows mapped"
 msgstr "Safu {mapped} kati ya {total} zimechorwa"
+
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "We couldn't load what you chose to publish. Close this window and try "
+"again."
+msgstr "Hatukuweza kupakia ulichagua kuchapisha. Funga dirisha hili na ujaribu "
+"tena."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/PinnedNote.tsx
 msgid "Applied version {appliedText}, now version {nowText}"
@@ -10908,6 +10976,11 @@ msgstr "{code} - ukanda wa kaskazini wa UTM {0}"
 msgid "Some plugins could not be loaded. Reload the page to try again."
 msgstr "Baadhi ya plugins hazikuweza kupakiwa. Pakia upya ukurasa ili ujaribu "
 "tena."
+
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Reload Avandar to publish. These choices were saved by a newer version."
+msgstr "Pakia upya Avandar ili uchapishe. Chaguo hizi zilihifadhiwa na toleo "
+"jipya zaidi."
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "No tables or views were found in this database. Check that the database "
@@ -12022,6 +12095,10 @@ msgstr "Jinsi safu hii inavyojazwa"
 msgid "Untitled status"
 msgstr "Hali isiyo na kichwa"
 
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Loading what you chose to publish."
+msgstr "Inapakia ulichagua kuchapisha."
+
 #. placeholder {0}: subscription.maxDatasetsAllowed
 #: src/views/DataManagerApp/DataImportView/DatasetLimitReachedModal/DatasetLimitReachedMessage.tsx
 msgid "Your current plan only supports up to {0} datasets. Upgrade to our "
@@ -12606,6 +12683,10 @@ msgstr "Maeneo yaliyosomwa"
 msgid "Bar layout"
 msgstr "Mpangilio wa pau"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "Choose at least one column to publish from \"{datasetName}\"."
+msgstr "Chagua angalau safu wima moja ya kuchapisha kutoka \"{datasetName}\"."
+
 #. placeholder {0}: options.dictionaryCount
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{0, plural, one {from {usedText} of # dictionary} other {from {usedText} "
@@ -12894,6 +12975,10 @@ msgstr "Asilimia"
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
 msgid "Each case type is a kind of record you manage."
 msgstr "Kila aina ya kesi ni aina ya rekodi unayosimamia."
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+msgid "Some charts use data you are not publishing"
+msgstr "Baadhi ya chati zinatumia data usiyochapisha"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Open Data"
@@ -13383,6 +13468,12 @@ msgstr "Thamani lengwa zilizopendekezwa zimejazwa. Zikague kabla ya kuhifadhi."
 #: src/components/VisualizationContainer/VizSettingsForm/VizTypeSelect/VizTypeSelect.tsx
 msgid "Plugin chart"
 msgstr "Chati ya Plugin"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "The map \"{mapName}\" reads \"{datasetName}\", and maps don't use the "
+"filters you added to it."
+msgstr "Ramani ya \"{mapName}\" inasoma \"{datasetName}\", na ramani hazitumii "
+"vichujio ulivyoongeza kwenye seti hiyo ya data."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stack group"
@@ -14158,6 +14249,10 @@ msgstr "Hesabu pekee. Maudhui ya faragha hayaonekani kamwe kwa wasimamizi wa "
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "What this status means"
 msgstr "Maana ya hali hii"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+msgid "Every column will be published"
+msgstr "Kila safu wima itachapishwa"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
@@ -15080,6 +15175,12 @@ msgstr "Tafadhali jaribu tena. Dashibodi yako bado imechapishwa."
 msgid "Red"
 msgstr "Nyekundu"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "Please try again. The published dashboard has not changed, so your new "
+"choices don't apply to it yet."
+msgstr "Tafadhali jaribu tena. Dashibodi iliyochapishwa haijabadilika, kwa hiyo "
+"chaguo zako mpya bado hazitumiki humo."
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesGroup.tsx
 msgid "Add a series to choose which numeric column drives the chart."
 msgstr "Ongeza mfululizo kuchagua ni safu ipi ya nambari inayoendesha chati."
@@ -15503,6 +15604,13 @@ msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
 msgstr "Eneo lako la kazi limetumia {currentSeatUsage} ya viti vyake "
 "{totalSeats}."
+
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "Someone else changed what this dashboard publishes, or your access "
+"changed. Close this window, open it again, and check the choices."
+msgstr "Mtu mwingine alibadilisha kile ambacho dashibodi hii inachapisha, au "
+"ufikiaji wako ulibadilika. Funga dirisha hili, lifungue tena, na ukague "
+"chaguo hizo."
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "There's your answer"
@@ -16011,6 +16119,13 @@ msgid "SELECT references column \"{columnName}\" not present in the dataset."
 msgstr "SELECT inarejelea safu wima \"{columnName}\" ambayo haipo kwenye seti "
 "ya data."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishesEveryColumnMessage.tsx
+msgid "Every column of \"{datasetName}\" will be published, not only those the "
+"charts show. To publish fewer, choose them under \"Advanced options\"."
+msgstr "Kila safu wima ya \"{datasetName}\" itachapishwa, si zile "
+"zinazoonyeshwa na chati pekee. Ili kuchapisha chache, zichague chini ya "
+"\"Chaguo za kina\"."
+
 #: src/components/DataManagerEmptyState.tsx
 msgid "Upload a CSV, Excel, or PDF file, connect a Google Sheet, or browse the "
 "open data catalog. Everything else in Avandar builds on what you import "
@@ -16510,6 +16625,7 @@ msgid "Annotation text"
 msgstr "Maandishi ya dokezo"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Untitled chart"
 msgstr "Chati isiyo na kichwa"
 
