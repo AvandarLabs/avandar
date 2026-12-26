@@ -1,56 +1,47 @@
 import { prop } from "@avandar/utils";
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { getDraftItems } from "../getDraftItems";
+import { SetupFadeIn } from "../SetupFadeIn";
+import { getSentenceStrip } from "../useSentenceParts";
+import { PhraseUnderline } from "./PhraseUnderline";
 import { SourceFragmentText } from "./SourceFragmentText";
-import { SourceSentenceBacking } from "./SourceSentenceBacking";
-import { useSourceSentencePresentation } from "./useSourceSentencePresentation";
-import type { Input } from "../UtteranceToModelDraft.schema.ts";
+import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
+import type { Input } from "../UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   frame: number;
   input: Input;
   accent: string;
-  background: string;
+  parts: readonly PlacedPhrasePart[];
+  /** The color that hides what moves behind the sentence. */
+  cover: string;
 };
-/** Exact fragments stay in place while only mapped fragments are underlined. */
-export function SourceSentence(props: Readonly<Props>): ReactNode {
-  const presentation = useSourceSentencePresentation(props);
 
-  const top = 96;
-  const backing = {
-    x: 44,
-    y: top,
-    width: 896,
-    height: Math.max(...presentation.parts.map(prop("y"))) - top + 14,
-  };
+/** The sentence never changes. Only what becomes a card is underlined. */
+export function SourceSentence({
+  frame,
+  input,
+  accent,
+  parts,
+  cover,
+}: Readonly<Props>): ReactNode {
+  const strip = getSentenceStrip(parts);
+  const mapped = new Set(getDraftItems(input).map(prop("partId")));
   return (
-    <g aria-label={props.input.sentenceParts.map(prop("text")).join("")}>
-      <SourceSentenceBacking bounds={backing} background={props.background} />
-      {presentation.parts.map((part, index) => {
-        return (
-          <g key={part.id} data-source-fragment={part.id}>
-            <SourceFragmentText
-              part={part}
-              index={index}
-              tokens={presentation.tokens}
-              bounds={backing}
-            />
-            {presentation.mapped.has(part.id) ? (
-              <SketchedShape
-                shape={{
-                  kind: "path",
-                  d: `M${part.x} ${part.y + 8} h${part.width * presentation.motion.ramp(props.frame, 12, presentation.motion.scale(36))}`,
-                }}
-                profile={presentation.tokens.sketch.shape}
-                stroke={props.accent}
-                strokeWidth={presentation.scales.stroke(
-                  presentation.tokens.stroke.default,
-                )}
-              />
-            ) : undefined}
-          </g>
-        );
-      })}
+    <g aria-label={input.sentenceParts.map(prop("text")).join("")}>
+      <rect data-source-backing="true" {...strip} fill={cover} />
+      <SetupFadeIn frame={frame}>
+        {parts.map((part, index) => {
+          return (
+            <g key={part.id} data-source-fragment={part.id}>
+              <SourceFragmentText {...{ part, index }} bounds={strip} />
+              {mapped.has(part.id) ? (
+                <PhraseUnderline {...{ frame, part, accent }} />
+              ) : undefined}
+            </g>
+          );
+        })}
+      </SetupFadeIn>
     </g>
   );
 }

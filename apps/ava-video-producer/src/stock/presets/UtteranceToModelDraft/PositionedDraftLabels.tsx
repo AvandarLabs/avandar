@@ -46,8 +46,8 @@ function _getPositionedSlot({
 }
 
 /**
- * Measures translated copy at its canvas pose for PhraseCopy and PhraseSocket,
- * then paints it in the enclosing group's local coordinates.
+ * Measures translated copy at its canvas pose for PhraseCopy, then
+ * paints it in the enclosing group's local coordinates.
  */
 export function PositionedDraftLabels({
   labels,

@@ -39,8 +39,8 @@ function usePhraseCopyPresentation({
     motion.ramp(frame, start, motion.scale(2)) *
     (1 - motion.ramp(frame, start + duration - 2, motion.scale(2)));
   const origin = {
-    x: Motion.mix({ t: progress, from: source.x, to: x + 12 }),
-    y: Motion.mix({ t: progress, from: source.y, to: y + 53 }),
+    x: Motion.mix({ t: progress, from: source.x, to: x }),
+    y: Motion.mix({ t: progress, from: source.y, to: y }),
   };
   // Publication samples frames, so the whole curve must stay in range.
   const motionDiagnostic = getUncertifiedMotionEasingFromTheme({
