@@ -71,6 +71,14 @@ describe("query dependencies in publishing", () => {
       selectedColumns: ["cases"],
       publishedColumns: ["county", "cases"],
     },
+    {
+      clause: "ORDER BY expression",
+      sqlQuery: `SELECT county AS name FROM "d" ORDER BY lower(name)`,
+      availableColumns: ["county", "name", "notes"],
+      sourceColumn: "name",
+      selectedColumns: ["county"],
+      publishedColumns: ["county", "name"],
+    },
   ])("source columns in $clause", ({ sqlQuery, availableColumns, sourceColumn, selectedColumns, publishedColumns }) => {
     it("publishes a physical column that shares a result alias", () => {
       const plan = _planQuery({ sqlQuery, availableColumns });
@@ -118,6 +126,12 @@ describe("query dependencies in publishing", () => {
       sqlQuery: `SELECT SUM(cases) AS county FROM "d" HAVING county > 10`,
       availableColumns: ["cases", "notes"],
       publishedColumns: ["cases"],
+    },
+    {
+      clause: "ORDER BY expression",
+      sqlQuery: `SELECT county AS name FROM "d" ORDER BY lower(name)`,
+      availableColumns: ["county", "notes"],
+      publishedColumns: ["county"],
     },
   ])("uses an alias in $clause when no physical column has that name", ({ sqlQuery, availableColumns, publishedColumns }) => {
     const plan = _planQuery({ sqlQuery, availableColumns });

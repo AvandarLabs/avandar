@@ -71,6 +71,20 @@ describe("query results on publication projections", () => {
       publishedColumns: ["county"],
       rows: [["Alpine"], ["Alpine"], ["Kern"]],
     },
+    {
+      name: "ORDER BY expressions bind a physical name before a result alias",
+      sqlQuery: `SELECT county AS name FROM "d" ORDER BY lower(name)`,
+      sourceColumns: SOURCE_COLUMNS,
+      publishedColumns: ["county", "name"],
+      rows: [["Alpine"], ["Kern"], ["Alpine"]],
+    },
+    {
+      name: "ORDER BY expressions use a result alias when the source has no name field",
+      sqlQuery: `SELECT county AS name FROM "d" ORDER BY lower(name)`,
+      sourceColumns: ["county", "cases", "notes"],
+      publishedColumns: ["county"],
+      rows: [["Alpine"], ["Alpine"], ["Kern"]],
+    },
   ])("$name", async ({ sqlQuery, sourceColumns, publishedColumns, rows }) => {
     await withDuckDb(async (connection) => {
       await connection.run(`CREATE TABLE "d" AS SELECT ${sourceColumns.join(", ")} FROM ${ROWS_SQL}`);

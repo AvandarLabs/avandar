@@ -137,10 +137,16 @@ function _getSourceColumns(
       }
       const selectScope = { ctes, derivedTables, aliases, hasBaseTable };
       Object.entries(node).forEach(([key, value]) => {
-        if (key !== "with") {
-          visit(value, selectScope, key === "orderby"
-            ? "result"
-            : ["groupby", "having", "where"].includes(key) ? "source" : "none");
+        if (key === "orderby" && Array.isArray(value)) {
+          value.forEach((order) => {
+            if (isPlainObject(order)) {
+              const expression = order["expr"];
+              visit(expression, selectScope,
+                _getColumnRefName(expression) === undefined ? "source" : "result");
+            }
+          });
+        } else if (key !== "with") {
+          visit(value, selectScope, ["groupby", "having", "where"].includes(key) ? "source" : "none");
         }
       });
       return;
