@@ -13046,7 +13046,7 @@ msgstr "Porcentagem"
 msgid "Each case type is a kind of record you manage."
 msgstr "Cada tipo de caso é um tipo de registro que você gerencia."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Some charts use data you are not publishing"
 msgstr "Alguns gráficos usam dados que você não está publicando"
 
@@ -14329,7 +14329,7 @@ msgstr "Apenas contagens. O conteúdo privado nunca é visível para "
 msgid "What this status means"
 msgstr "O que este status significa"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Every column will be published"
 msgstr "Todas as colunas serão publicadas"
 

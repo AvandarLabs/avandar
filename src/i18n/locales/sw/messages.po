@@ -13009,7 +13009,7 @@ msgstr "Asilimia"
 msgid "Each case type is a kind of record you manage."
 msgstr "Kila aina ya kesi ni aina ya rekodi unayosimamia."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Some charts use data you are not publishing"
 msgstr "Baadhi ya chati zinatumia data usiyochapisha"
 
@@ -14283,7 +14283,7 @@ msgstr "Hesabu pekee. Maudhui ya faragha hayaonekani kamwe kwa wasimamizi wa "
 msgid "What this status means"
 msgstr "Maana ya hali hii"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Every column will be published"
 msgstr "Kila safu wima itachapishwa"
 

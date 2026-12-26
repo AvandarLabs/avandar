@@ -13179,7 +13179,7 @@ msgid "Each case type is a kind of record you manage."
 msgstr "Chaque type de dossier correspond à une catégorie d’enregistrements que "
 "vous gérez."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Some charts use data you are not publishing"
 msgstr "Certains graphiques utilisent des données que vous ne publiez pas"
 
@@ -14468,7 +14468,7 @@ msgstr "Comptages uniquement. Le contenu privé n’est jamais visible par les "
 msgid "What this status means"
 msgstr "Signification de ce statut"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Every column will be published"
 msgstr "Toutes les colonnes seront publiées"
 

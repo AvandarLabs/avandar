@@ -12851,7 +12851,7 @@ msgstr "Percent"
 msgid "Each case type is a kind of record you manage."
 msgstr "Each case type is a kind of record you manage."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Some charts use data you are not publishing"
 msgstr "Some charts use data you are not publishing"
 
@@ -14115,7 +14115,7 @@ msgstr "Counts only. Private content is never visible to workspace admins. You "
 msgid "What this status means"
 msgstr "What this status means"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Every column will be published"
 msgstr "Every column will be published"
 

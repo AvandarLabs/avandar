@@ -12454,7 +12454,7 @@ msgstr "百分比"
 msgid "Each case type is a kind of record you manage."
 msgstr "每种案例类型都是您管理的一类记录。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Some charts use data you are not publishing"
 msgstr "部分图表使用了您未发布的数据"
 
@@ -13685,7 +13685,7 @@ msgstr "仅显示数量。工作区管理员永远无法查看私有内容。您
 msgid "What this status means"
 msgstr "此状态的含义"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Every column will be published"
 msgstr "将发布所有列"
 

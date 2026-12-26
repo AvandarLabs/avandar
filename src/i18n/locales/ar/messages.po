@@ -12831,7 +12831,7 @@ msgstr "نسبة مئوية"
 msgid "Each case type is a kind of record you manage."
 msgstr "كل نوع حالة هو نوع من السجلات التي تديرها."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Some charts use data you are not publishing"
 msgstr "تستخدم بعض المخططات بيانات لا تنشرها"
 
@@ -14090,7 +14090,7 @@ msgstr "الأعداد فقط. لا يظهر المحتوى الخاص لمسؤ�
 msgid "What this status means"
 msgstr "معنى هذه الحالة"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Every column will be published"
 msgstr "سيتم نشر كل عمود"
 
