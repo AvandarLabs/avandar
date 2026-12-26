@@ -3,6 +3,7 @@ import type { MatchModelFn } from "@models/Model/matchModel/matchModel.ts";
 import type { ModelBase, ModelTypedId } from "@models/Model/Model.types.ts";
 import type { EmptyObject, Simplify } from "type-fest";
 
+/** Public type for i model module. */
 export type IModelModule = {
   /**
    * Make a new model instance.
@@ -53,20 +54,20 @@ export type IModelModule = {
 
   /**
    * Checks if a value is a model object of any type.
-   * @param val - The value to check.
+   * @param value - The value to check.
    * @returns `true` if the value is a model, `false` otherwise.
    */
-  isModel: (val: unknown) => val is ModelBase;
+  isModel: (value: unknown) => value is ModelBase;
 
   /**
    * Checks if a value is a model of the given type.
-   * @param val - The value to check.
+   * @param value - The value to check.
    * @param modelType - The model type to check.
    */
   isOfModelType: <T extends string>(
-    val: unknown,
+    value: unknown,
     modelType: T,
-  ) => val is ModelBase<T>;
+  ) => value is ModelBase<T>;
 
   /**
    * Returns a function that checks if a value is a model of the given type.
@@ -80,6 +81,7 @@ export type IModelModule = {
   ) => v is MaybeModel & ModelBase<MType>;
 };
 
+/** Shared model module configuration. */
 export const ModelModule: IModelModule = {
   make: <
     MType extends string,
@@ -105,25 +107,25 @@ export const ModelModule: IModelModule = {
     } as ModelTypedId<M>;
   },
 
-  isModel: (val: unknown): val is ModelBase => {
+  isModel: (value: unknown): value is ModelBase => {
     return (
-      typeof val === "object" &&
-      val !== null &&
-      "__type" in val &&
-      typeof val.__type === "string"
+      typeof value === "object" &&
+      value !== null &&
+      "__type" in value &&
+      typeof value.__type === "string"
     );
   },
 
   isOfModelType: <MType extends string, MaybeModel>(
-    val: MaybeModel,
+    value: MaybeModel,
     modelType: MType,
-  ): val is MaybeModel & ModelBase<MType> => {
+  ): value is MaybeModel & ModelBase<MType> => {
     return (
-      typeof val === "object" &&
-      val !== null &&
-      "__type" in val &&
-      typeof val.__type === "string" &&
-      (modelType === undefined || val.__type === modelType)
+      typeof value === "object" &&
+      value !== null &&
+      "__type" in value &&
+      typeof value.__type === "string" &&
+      (modelType === undefined || value.__type === modelType)
     );
   },
 

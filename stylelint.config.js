@@ -1,7 +1,12 @@
+/** Configures lint rules for app stylesheets and CSS Modules. */
 export default {
+  ignoreFiles: ["**/*.gen.*"],
   extends: ["stylelint-config-standard", "stylelint-config-css-modules"],
-  plugins: ["stylelint-order"],
+  plugins: ["stylelint-order", "@avandar/lint-css/stylelint"],
   rules: {
+    "avandar/canonical-block-comments": true,
+    "avandar/no-comment-em-dash": true,
+    "avandar/require-disable-reason": true,
     "at-rule-no-unknown": [
       true,
       {
@@ -17,7 +22,7 @@ export default {
     ],
 
     // Allow Mantine CSS custom properties like
-    // var(--mantine-color-neutral-7)
+    // var(--mantine-color-neutral-palette-7)
     "custom-property-pattern": null,
 
     // CSS modules use camelCase class selectors by convention.

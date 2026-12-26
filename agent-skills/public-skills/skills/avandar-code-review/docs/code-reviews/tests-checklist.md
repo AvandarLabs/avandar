@@ -292,3 +292,33 @@ and select it by position/id instead of renaming it mid-test.
     __tests__/
       checkoutTotals.integration.test.tsx
   ```
+
+## Unit tests should not force per-file isolation
+
+Flag a new or changed unit test that adds `vi.mock`, `vi.doMock`,
+`vi.stubGlobal`, or `vi.stubEnv`, reads or writes `process.env`, or assigns to
+`window`, `document`, `navigator`, or `globalThis`, when the code under test
+could take that dependency, value, or global as an argument instead. Runners
+that reuse one worker across files (Vitest `--no-isolate`) must fall back to
+per-file isolation for these patterns, and the suite slows down with no failing
+test to warn anyone. Recommend injecting the collaborator or passing the value
+in.
+
+Exceptions: 1) the code under test imports its dependency directly and the
+change does not include refactoring it to accept the dependency; 2) the test
+covers a boundary that is the mock's purpose, such as a network client or a
+browser API; 3) the file restores every mutation in `afterEach`.
+
+```ts
+// Flag this. The module mock forces the whole file into isolation.
+vi.mock("./clock", () => ({ now: () => 1000 }));
+test("stamps the record", () => {
+  expect(stamp(record).at).toBe(1000);
+});
+
+// Recommend this. The test passes the clock in and needs no mock.
+test("stamps the record", () => {
+  expect(stamp(record, { now: () => 1000 }).at).toBe(1000);
+});
+```
+

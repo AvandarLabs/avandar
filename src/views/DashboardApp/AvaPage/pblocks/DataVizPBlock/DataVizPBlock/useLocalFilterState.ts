@@ -9,8 +9,10 @@ export type {
   GlobalFilterSubscriptionMode,
   LocalFilter,
 } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
+/** Public type for local filter value. */
 export type LocalFilterValue = string | readonly string[] | undefined;
 
+/** Public type for local filter state API. */
 export type LocalFilterStateApi = {
   valuesById: Record<string, LocalFilterValue>;
   setValue: (
@@ -20,7 +22,10 @@ export type LocalFilterStateApi = {
 };
 
 /**
- * Returns viewer-selected values for a visualization's local filters.
+ * Tracks values for a visualization's local filters and provides controls to
+ * update or reset them.
+ * Use it, for example, to manage a viewer's filter selections in a
+ * visualization.
  */
 export function useLocalFilterState(
   localFilters: readonly LocalFilter[],

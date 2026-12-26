@@ -31,26 +31,42 @@ with public_tables as (
   where
     table_name not in (
       'activity_events',
+      'background_jobs',
       'comment_gadget_refs',
       'comment_mentions',
       'comment_revisions',
       'comments',
       'connections',
       'connections__postgres',
+      'crosswalks__columns',
+      'crosswalks__datasets',
+      'crosswalks__layouts',
+      'crosswalks__mappings',
       'data_catalog_drives',
       'data_catalog_facet_counts',
       'data_catalog_listings__relation_columns',
       'data_catalog_listings',
+      'data_dictionaries__code_lists',
+      'data_dictionaries__entries',
+      'data_dictionaries__entry_codings',
+      'dataset_columns__dictionary_bindings',
+      'datasets__geocoded_addresses',
+      'datasets__geocoding_bindings',
       'datasets__postgres_table',
       'map_jitter_salts',
+      'plugin_content_imports',
+      'plugin_data_slot_bindings',
       -- Service role only: no `authenticated` grant at all.
+      'background_jobs__claims',
+      'background_jobs__payloads',
       'pipeline_execution_scopes',
       'pipeline_executions',
       'pipeline_scope_checkpoints',
       'subscriptions',
       'usage_analytics_events',
       'user_group_memberships',
-      'user_nux_progress'
+      'user_nux_progress',
+      'workspaces__geocoding_usage'
     )
 ), expected_table_privileges as (
   select
@@ -92,17 +108,29 @@ with public_tables as (
   where
     table_name in (
       'activity_events',
+      'background_jobs',
       'comment_gadget_refs',
       'comment_mentions',
       'connections',
       'connections__postgres',
+      'crosswalks__columns',
+      'crosswalks__datasets',
+      'crosswalks__layouts',
+      'crosswalks__mappings',
       'data_catalog_drives',
       'data_catalog_facet_counts',
       'map_jitter_salts',
       'data_catalog_listings__relation_columns',
       'data_catalog_listings',
+      'data_dictionaries__code_lists',
+      'data_dictionaries__entries',
+      'data_dictionaries__entry_codings',
+      'dataset_columns__dictionary_bindings',
+      'datasets__geocoded_addresses',
+      'datasets__geocoding_bindings',
       'subscriptions',
-      'usage_analytics_events'
+      'usage_analytics_events',
+      'workspaces__geocoding_usage'
     )
   union all
   select
@@ -133,6 +161,26 @@ with public_tables as (
   -- see its dataset reads, and no signed-in user may change it.
   select
     'datasets__postgres_table',
+    'authenticated',
+    privilege_type,
+    false
+  from
+    unnest(array['DELETE', 'INSERT', 'SELECT']) as privileges (privilege_type)
+  union all
+  -- No `update`: a plugin content import is written once and only ever
+  -- deleted.
+  select
+    'plugin_content_imports',
+    'authenticated',
+    privilege_type,
+    false
+  from
+    unnest(array['DELETE', 'INSERT', 'SELECT']) as privileges (privilege_type)
+  union all
+  -- `update` is granted per column, below: a binding never moves to another
+  -- workspace or install.
+  select
+    'plugin_data_slot_bindings',
     'authenticated',
     privilege_type,
     false
@@ -213,6 +261,23 @@ with expected_column_privileges as (
         'deleted_at'
       ]
     ) as columns (column_name)
+  union all
+  select
+    'plugin_data_slot_bindings'::text as table_name,
+    column_name,
+    'authenticated'::text as grantee,
+    'UPDATE'::text as privilege_type,
+    false as is_grantable
+  from
+    unnest(
+      array[
+        'attribute_map',
+        'bound_by',
+        'concept_id',
+        'dataset_id',
+        'source_type'
+      ]
+    ) as columns (column_name)
 ), actual_column_privileges as (
   select
     c.relname::text as table_name,
@@ -256,7 +321,7 @@ select is(
     ),
     '[]'::jsonb
   ),
-  'explicit column privileges exactly match the analytics event insert contract'
+  'explicit column privileges exactly match the column grant contract'
 );
 
 with analytics_views as (

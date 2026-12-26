@@ -1,6 +1,6 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { type FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-import { STOCK } from "../../stockPalette";
+import { MarketCaptionSlots } from "./MarketCaptionSlots/MarketCaptionSlots";
+import { MarketProductLabel } from "./MarketProductLabel";
+import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Input } from "./HouseholdMarketChoice.schema";
 import type { ReactNode } from "react";
 
@@ -14,42 +14,23 @@ export function MarketLabels({ input }: Readonly<Props>): ReactNode {
   ];
   return (
     <g>
-      {labels.map(([text, x, y, width, fontSize], index) => (
-        <FitText
-          key={index}
-          text={text}
-          x={x}
-          y={y}
-          width={width}
-          fontSize={fontSize}
-          maxLines={3}
-          normalizeWhitespace
-          breakLongWords
-        />
-      ))}
-      {input.products.map((product, index) => (
-        <g key={product.id}>
-          <FitText
-            text={product.label}
-            x={42 + index * 176}
-            y={128}
-            width={156}
-            fontSize={14}
-            maxLines={4}
-            normalizeWhitespace
-            breakLongWords
+      <MarketCaptionSlots
+        labels={labels}
+        fits={[
+          { slotId: "scenarioCaption", fieldPath: ["scenarioCaption"] },
+          { slotId: "labels.shopper", fieldPath: ["labels", "shopper"] },
+          { slotId: "labels.retailer", fieldPath: ["labels", "retailer"] },
+        ]}
+      />
+      {input.products.map((product, index) => {
+        return (
+          <MarketProductLabel
+            key={product.id}
+            product={product}
+            index={index}
           />
-          <text
-            x={120 + index * 176}
-            y={216}
-            textAnchor="middle"
-            fill={STOCK.muted}
-            fontSize={16}
-          >
-            {product.price}
-          </text>
-        </g>
-      ))}
+        );
+      })}
     </g>
   );
 }

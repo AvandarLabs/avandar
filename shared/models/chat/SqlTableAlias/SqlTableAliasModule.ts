@@ -1,4 +1,5 @@
 import { makeBucketMap } from "@avandar/utils";
+import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
 import { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus.ts";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef.ts";
@@ -25,6 +26,8 @@ type SchemaColumn = {
   dataset_id: string;
   name: string;
   data_type: string;
+  /** The column's code list, when a dictionary is attached to it. */
+  codes?: ColumnCodes.Context;
 };
 
 function _sortNamedRelations<T extends { id: string }>(
@@ -35,10 +38,13 @@ function _sortNamedRelations<T extends { id: string }>(
   });
 }
 
-function _relationTableName(
-  kind: "dataset" | "concept",
-  relationId: string,
-): string {
+function _relationTableName({
+  kind,
+  relationId,
+}: {
+  kind: "dataset" | "concept";
+  relationId: string;
+}): string {
   // Chat schema ids are unbranded Postgres strings; RelationRef needs
   // branded ids.
   if (kind === "dataset") {
@@ -62,7 +68,10 @@ function _fromDatasets(
       alias: `t${index}`,
       datasetId: dataset.id,
       name: dataset.name,
-      tableName: _relationTableName("dataset", dataset.id),
+      tableName: _relationTableName({
+        kind: "dataset",
+        relationId: dataset.id,
+      }),
     };
   });
 }
@@ -76,20 +85,23 @@ function _fromConcepts(
       alias: `c${index}`,
       conceptId: concept.id,
       name: concept.name,
-      tableName: _relationTableName("concept", concept.id),
+      tableName: _relationTableName({
+        kind: "concept",
+        relationId: concept.id,
+      }),
     };
   });
 }
 
 function _fromSchema(
-  args: Readonly<{
+  options: Readonly<{
     datasets: readonly SqlTableAliasDataset[];
     concepts?: readonly SqlTableAliasConcept[];
   }>,
 ): SqlTableAliasT[] {
   return [
-    ..._fromDatasets(args.datasets),
-    ..._fromConcepts(args.concepts ?? []),
+    ..._fromDatasets(options.datasets),
+    ..._fromConcepts(options.concepts ?? []),
   ];
 }
 
@@ -104,14 +116,54 @@ function _getDatasetIdFromAlias(
   return datasetAlias?.kind === "dataset" ? datasetAlias.datasetId : undefined;
 }
 
-function _formatAliasLine(
-  entry: SqlTableAliasT,
-  names: readonly string[],
-): string {
+function _formatAliasLine({
+  entry,
+  names,
+}: {
+  entry: SqlTableAliasT;
+  names: readonly string[];
+}): string {
   if (names.length === 0) {
     return `- ${entry.alias}: ${entry.name}`;
   }
   return `- ${entry.alias}: ${entry.name} (${names.join(", ")})`;
+}
+
+/**
+ * The code list the schema block writes after a column's name: ` [1=Male,
+ * 2=Female]` for a column holding codes, ` [values Male, Female]` for one
+ * holding labels, and nothing otherwise.
+ */
+function _formatColumnCodes(column: Readonly<SchemaColumn>): string {
+  const pairsText = column.codes ? ColumnCodes.formatPairs(column.codes) : "";
+  if (pairsText === "") {
+    return "";
+  }
+  return column.codes?.direction === "encode"
+    ? ` [values ${pairsText}]`
+    : ` [${pairsText}]`;
+}
+
+/**
+ * Each dataset column as the schema block names it, such as `GENDER [1=Male,
+ * 2=Female]`, with the note that says how many columns' lists the block's
+ * code-list budget left out. A list stays whole however the block is cut,
+ * because it is part of the column's name.
+ */
+function _formatColumnNames(columns: readonly SchemaColumn[]): {
+  names: Array<{ dataset_id: string; label: string }>;
+  hiddenNote: string | undefined;
+} {
+  const codeTexts = columns.map(_formatColumnCodes);
+  const { isKept, hiddenCount } = ColumnCodes.fitToPromptBudget(codeTexts);
+  const names = columns.map((column, index) => {
+    return {
+      dataset_id: column.dataset_id,
+      label: isKept[index] ? `${column.name}${codeTexts[index]}` : column.name,
+    };
+  });
+  const note = ColumnCodes.formatHiddenCodesNote(hiddenCount);
+  return { names, hiddenNote: note ? `(${note})` : undefined };
 }
 
 /**
@@ -137,10 +189,13 @@ function _buildStatusFields(
  * brackets, then in parentheses a `list` marker (for a plain list) and, when
  * the column name differs from the field's name, `field "<name>"`.
  */
-function _formatConceptAttributeName(
-  attribute: SqlTableAliasConceptAttribute,
-  columnName: string,
-): string {
+function _formatConceptAttributeName({
+  attribute,
+  columnName,
+}: {
+  attribute: SqlTableAliasConceptAttribute;
+  columnName: string;
+}): string {
   const notes = [
     ...(attribute.is_array === true && !attribute.bucket_grain ? ["list"] : []),
     ...(columnName === attribute.name ? [] : [`field "${attribute.name}"`]),
@@ -188,12 +243,13 @@ function _formatConceptAttributeNames(
       return [
         conceptId,
         conceptAttributes.map((attribute) => {
-          return _formatConceptAttributeName(
+          return _formatConceptAttributeName({
             attribute,
-            (attribute.id === undefined
-              ? undefined
-              : columnNamesById.get(attribute.id)) ?? attribute.name,
-          );
+            columnName:
+              (attribute.id === undefined
+                ? undefined
+                : columnNamesById.get(attribute.id)) ?? attribute.name,
+          });
         }),
       ];
     }),
@@ -225,24 +281,25 @@ function _formatBucketedFieldNote(
 }
 
 function _formatSchemaBlock(
-  args: Readonly<{
+  options: Readonly<{
     aliases: readonly SqlTableAliasT[];
     columns: readonly SchemaColumn[];
     conceptAttributes?: readonly SqlTableAliasConceptAttribute[];
     conceptStatuses?: readonly SqlTableAliasConceptStatus[];
   }>,
 ): string {
-  const namesByDatasetId = makeBucketMap(args.columns, {
+  const columnNames = _formatColumnNames(options.columns);
+  const namesByDatasetId = makeBucketMap(columnNames.names, {
     key: "dataset_id",
-    valueKey: "name",
+    valueKey: "label",
   });
   const namesByConceptId = _formatConceptAttributeNames(
-    args.conceptAttributes ?? [],
+    options.conceptAttributes ?? [],
   );
-  const statusesByConceptId = makeBucketMap(args.conceptStatuses ?? [], {
+  const statusesByConceptId = makeBucketMap(options.conceptStatuses ?? [], {
     key: "concept_id",
   });
-  return args.aliases
+  return options.aliases
     .map((entry) => {
       const names =
         entry.kind === "dataset"
@@ -253,8 +310,9 @@ function _formatSchemaBlock(
                 statusesByConceptId.get(entry.conceptId) ?? [],
               ),
             ];
-      return _formatAliasLine(entry, names);
+      return _formatAliasLine({ entry, names });
     })
+    .concat(columnNames.hiddenNote ? [columnNames.hiddenNote] : [])
     .join("\n");
 }
 
@@ -304,6 +362,7 @@ function _toAliasedSql(
  * rewritten before execution.
  */
 export const SqlTableAliasModule = {
+  /** Max schema block chars exposed by `SqlTableAliasModule`. */
   MAX_SCHEMA_BLOCK_CHARS,
   /** Assigns `tN` by sorted dataset id. */
   fromDatasets: _fromDatasets,

@@ -1,13 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import { Checkbox } from "@mantine/core";
-import clsx from "clsx";
+import { clsx } from "clsx";
 import css from "@/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftCard.module.css";
 import { AttributeNameFields } from "./AttributeNameFields";
 import { AttributeValueControls } from "./AttributeValueControls";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { ChatProposedCaseAttribute } from "$/types/chat.types";
 import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
-import type { CaseTypeDraftEditor } from "@/components/ChatPanel/CaseTypeDraftBlock/useCaseTypeDraftEditor";
+import type { CaseTypeDraftEditor } from "@/components/ChatPanel/CaseTypeDraftBlock/useCaseTypeDraftEditor/useCaseTypeDraftEditor";
 
 type Props = {
   attribute: ChatProposedCaseAttribute;

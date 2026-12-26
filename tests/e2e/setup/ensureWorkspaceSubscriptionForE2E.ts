@@ -12,6 +12,60 @@ import type { UUID } from "@avandar/utils";
 const LEGACY_E2E_FAKE_POLAR_SUBSCRIPTION_ID =
   "00000000-0000-4000-8000-000000000001";
 
+async function _lookupWorkspaceBySlug(options: {
+  adminClient: ReturnType<typeof createSupabaseAdminClient>;
+  workspaceSlug: string;
+}): Promise<{ id: string; owner_id: string } | null> {
+  const { data: workspaceRow, error: workspaceError } =
+    await options.adminClient
+      .from("workspaces")
+      .select("id, owner_id")
+      .eq("slug", options.workspaceSlug)
+      .maybeSingle();
+
+  if (workspaceError) {
+    throw new Error(`[e2e] workspace lookup failed: ${workspaceError.message}`);
+  }
+
+  return workspaceRow;
+}
+
+async function _insertNativeFreeSubscription(options: {
+  adminClient: ReturnType<typeof createSupabaseAdminClient>;
+  workspaceRow: { id: string; owner_id: string };
+  workspaceSlug: string;
+}): Promise<void> {
+  const { adminClient, workspaceRow, workspaceSlug } = options;
+
+  // Remove orphaned legacy rows that shared one polar_subscription_id globally.
+  await adminClient
+    .from("subscriptions")
+    .delete()
+    .eq("polar_subscription_id", LEGACY_E2E_FAKE_POLAR_SUBSCRIPTION_ID);
+
+  const startedAt = new Date().toISOString();
+  const insertRow: TablesInsert<"subscriptions"> = {
+    ...SubscriptionModule.buildNativeFreeFieldsForDB({
+      workspaceId: workspaceRow.id as UUID<"Workspace">,
+      subscriptionOwnerId: workspaceRow.owner_id as UserId,
+      startedAt,
+    }),
+  };
+
+  const { error: insertError } = await adminClient
+    .from("subscriptions")
+    .insert(insertRow);
+
+  if (insertError) {
+    throw new Error(`[e2e] subscription insert failed: ${insertError.message}`);
+  }
+
+  console.log(
+    `[e2e] Inserted native free subscription for workspace ` +
+      `"${workspaceSlug}".`,
+  );
+}
+
 /**
  * Ensures the workspace has a native free `subscriptions` row (no Polar).
  * Skips when a row already exists.
@@ -25,16 +79,10 @@ export async function ensureWorkspaceSubscriptionForE2E(options: {
   polarCustomerEmail: string;
 }): Promise<void> {
   const adminClient = createSupabaseAdminClient();
-
-  const { data: workspaceRow, error: workspaceError } = await adminClient
-    .from("workspaces")
-    .select("id, owner_id")
-    .eq("slug", options.workspaceSlug)
-    .maybeSingle();
-
-  if (workspaceError) {
-    throw new Error(`[e2e] workspace lookup failed: ${workspaceError.message}`);
-  }
+  const workspaceRow = await _lookupWorkspaceBySlug({
+    adminClient,
+    workspaceSlug: options.workspaceSlug,
+  });
 
   if (!workspaceRow) {
     console.warn(
@@ -54,32 +102,9 @@ export async function ensureWorkspaceSubscriptionForE2E(options: {
     return;
   }
 
-  // Remove orphaned legacy rows that shared one polar_subscription_id globally.
-  await adminClient
-    .from("subscriptions")
-    .delete()
-    .eq("polar_subscription_id", LEGACY_E2E_FAKE_POLAR_SUBSCRIPTION_ID);
-
-  const startedAt = new Date().toISOString();
-
-  const insertRow: TablesInsert<"subscriptions"> = {
-    ...SubscriptionModule.buildNativeFreeFieldsForDB({
-      workspaceId: workspaceRow.id as UUID<"Workspace">,
-      subscriptionOwnerId: workspaceRow.owner_id as UserId,
-      startedAt,
-    }),
-  };
-
-  const { error: insertError } = await adminClient
-    .from("subscriptions")
-    .insert(insertRow);
-
-  if (insertError) {
-    throw new Error(`[e2e] subscription insert failed: ${insertError.message}`);
-  }
-
-  console.log(
-    `[e2e] Inserted native free subscription for workspace ` +
-      `"${options.workspaceSlug}".`,
-  );
+  await _insertNativeFreeSubscription({
+    adminClient,
+    workspaceRow,
+    workspaceSlug: options.workspaceSlug,
+  });
 }

@@ -5,8 +5,10 @@ import type { Model } from "@avandar/models";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for virtual dataset ID. */
 export type VirtualDatasetId = UUID<"VirtualDataset">;
 
+/** Public type for virtual dataset read. */
 export type VirtualDatasetRead = Model.Base<
   "VirtualDataset",
   {
@@ -34,12 +36,17 @@ export type VirtualDatasetRead = Model.Base<
      * datasets it may edit; every other reader treats it as a plain query.
      */
     isPlaces: boolean;
+
+    /**
+     * For a linked dataset, the dataset its `rawSql` reads and whose
+     * columns it converts. Undefined for any other virtual dataset, and
+     * once the source dataset is deleted.
+     */
+    linkedSourceDatasetId: DatasetId | undefined;
   }
 >;
 
-/**
- * CRUD type definitions for the VirtualDataset model.
- */
+/** CRUD type definitions for the VirtualDataset model. */
 export type VirtualDatasetModel = SupabaseCrudModelSpec<
   {
     tableName: "datasets__virtual";
@@ -49,7 +56,7 @@ export type VirtualDatasetModel = SupabaseCrudModelSpec<
       Read: VirtualDatasetRead;
       Insert: SetOptional<
         VirtualDatasetRead,
-        "id" | "createdAt" | "updatedAt" | "isPlaces"
+        "id" | "createdAt" | "updatedAt" | "isPlaces" | "linkedSourceDatasetId"
       >;
 
       Update: Partial<VirtualDatasetRead>;

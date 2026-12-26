@@ -2,7 +2,7 @@ import { z } from "zod";
 import { contentColorSchema } from "../../theme/getContentColorFromValue/getContentColorFromValue";
 import { createLabelSchema } from "../legacy/createLabelSchema";
 
-/** Strict authored content within the fixed SourceMerge layout. */
+/** Content shape and character limits without a font-specific width gate. */
 export const sourceMergeInputSchema: z.ZodObject<
   {
     sources: z.ZodArray<
@@ -28,11 +28,9 @@ export const sourceMergeInputSchema: z.ZodObject<
       z.strictObject({
         name: createLabelSchema({
           maxLength: 12,
-          bounds: { fontSize: 21, width: 127 },
         }),
         kind: createLabelSchema({
           maxLength: 3,
-          bounds: { fontSize: 13, width: 40, mono: true },
         }),
         color: contentColorSchema,
       }),
@@ -42,11 +40,9 @@ export const sourceMergeInputSchema: z.ZodObject<
   destination: z.strictObject({
     label: createLabelSchema({
       maxLength: 20,
-      bounds: { fontSize: 25, width: 194 },
     }),
     detail: createLabelSchema({
       maxLength: 24,
-      bounds: { fontSize: 16, width: 194 },
     }),
   }),
   showPackets: z.boolean(),

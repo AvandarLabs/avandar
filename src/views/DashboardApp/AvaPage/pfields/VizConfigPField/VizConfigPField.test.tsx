@@ -13,13 +13,6 @@ import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LegacyLocalFilter } from "../../pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 
-type RenderFieldOptions = {
-  value: AvaVizConfig.T | UiVizConfig;
-  legacy?: boolean;
-  localFilters?: readonly LegacyLocalFilter[];
-  local?: boolean;
-};
-
 const TEST_WORKSPACE_ID =
   "00000000-0000-4000-8000-000000000001" as Workspace.Id;
 const TEST_DASHBOARD_ID =
@@ -115,10 +108,14 @@ vi.mock(
   },
 );
 
-function _renderField(props: RenderFieldOptions): {
-  onChange: ReturnType<typeof vi.fn>;
-} {
-  const onChange = vi.fn();
+/** Sets the block the editor has selected to a viz block holding `value`. */
+function _setSelectedVizBlockProps(
+  props: Readonly<{
+    value: AvaVizConfig.T | UiVizConfig;
+    legacy?: boolean;
+    localFilters?: readonly LegacyLocalFilter[];
+  }>,
+): void {
   editor.selectedItem.props = {
     id: "viz-block",
     columnBindingVersion: props.legacy ? 0 : 1,
@@ -134,6 +131,18 @@ function _renderField(props: RenderFieldOptions): {
     globalFilterTargets: {},
     globalFilterSubscription: { mode: "all", subscribedFilterIds: [] },
   };
+}
+
+function _renderField(props: {
+  value: AvaVizConfig.T | UiVizConfig;
+  legacy?: boolean;
+  localFilters?: readonly LegacyLocalFilter[];
+  local?: boolean;
+}): {
+  onChange: ReturnType<typeof vi.fn>;
+} {
+  const onChange = vi.fn();
+  _setSelectedVizBlockProps(props);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });

@@ -21,33 +21,33 @@ function _listDeclaredKeys<TDrive, TScope extends EtlScope>(
  * declares none of them is left out. A drive that failed before its scopes
  * were known stays, so the run still reports it.
  *
- * @param args.pipelineName - Named in the error.
- * @param args.resolvedDrives - Every drive, resolved.
- * @param args.requestedScopeKeys - `options.scopes`.
+ * @param params.pipelineName - Named in the error.
+ * @param params.resolvedDrives - Every drive, resolved.
+ * @param params.requestedScopeKeys - `options.scopes`.
  * @returns The drives to crawl, each with only the named scopes.
  * @throws EtlRunOptionsError when a named scope is declared by no drive whose
  * scopes could be listed.
  */
-export function selectRequestedScopes<TDrive, TScope extends EtlScope>(args: {
+export function selectRequestedScopes<TDrive, TScope extends EtlScope>(params: {
   pipelineName: string;
   resolvedDrives: ReadonlyArray<ResolvedDrive<TDrive, TScope>>;
   requestedScopeKeys: readonly string[] | undefined;
 }): ReadonlyArray<ResolvedDrive<TDrive, TScope>> {
-  const { requestedScopeKeys } = args;
+  const { requestedScopeKeys } = params;
   if (requestedScopeKeys === undefined) {
-    return args.resolvedDrives;
+    return params.resolvedDrives;
   }
-  const declaredKeys = _listDeclaredKeys(args.resolvedDrives);
+  const declaredKeys = _listDeclaredKeys(params.resolvedDrives);
   const unknownKeys = requestedScopeKeys.filter((scopeKey) => {
     return !declaredKeys.has(scopeKey);
   });
   if (unknownKeys.length > 0) {
     throw new EtlRunOptionsError(
-      `The ${args.pipelineName} pipeline has no scope ${unknownKeys.join(", ")}. Its scopes are ${[...declaredKeys].join(", ") || "none"}.`,
+      `The ${params.pipelineName} pipeline has no scope ${unknownKeys.join(", ")}. Its scopes are ${[...declaredKeys].join(", ") || "none"}.`,
     );
   }
   const requestedKeys = new Set(requestedScopeKeys);
-  return args.resolvedDrives.flatMap(
+  return params.resolvedDrives.flatMap(
     (resolved): Array<ResolvedDrive<TDrive, TScope>> => {
       if (!resolved.isResolved) {
         return [resolved];

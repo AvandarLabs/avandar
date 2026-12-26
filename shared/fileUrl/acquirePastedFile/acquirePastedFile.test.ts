@@ -5,7 +5,13 @@ import { PrivateFileHostError } from "$/fileUrl/PrivateFileHostError.ts";
 
 const CSV = strToU8("borough,doses\nManhattan,10\n");
 
-function _ok(bytes: Uint8Array, headers: Record<string, string>): Response {
+function _ok({
+  bytes,
+  headers,
+}: {
+  bytes: Uint8Array;
+  headers: Record<string, string>;
+}): Response {
   return new Response(bytes as Uint8Array<ArrayBuffer>, {
     status: 200,
     headers,
@@ -20,7 +26,7 @@ function _fetchFrom(routes: Record<string, Response>): typeof fetch {
       throw new Error(`No fixture for ${url}`);
     }
     return response;
-  }) as unknown as typeof fetch;
+  }) as typeof fetch;
 }
 
 const allowPublicHost = vi.fn(async () => {});
@@ -30,7 +36,7 @@ describe("acquirePastedFile", () => {
     const raw =
       "https://raw.githubusercontent.com/nychealth/immunization-data/main/geo/Main_Routine_Vaccine_Geo.csv";
     const fetchImpl = _fetchFrom({
-      [raw]: _ok(CSV, { "content-type": "text/csv" }),
+      [raw]: _ok({ bytes: CSV, headers: { "content-type": "text/csv" } }),
     });
 
     const acquired = await acquirePastedFile({
@@ -56,7 +62,7 @@ describe("acquirePastedFile", () => {
 
     const acquired = await acquirePastedFile({
       url: "https://files.example.com/vaccines.csv",
-      fetch: fetchImpl as unknown as typeof fetch,
+      fetch: fetchImpl as typeof fetch,
       assertPublicHost: async () => {
         throw new PrivateFileHostError("files.example.com");
       },
@@ -90,9 +96,12 @@ describe("acquirePastedFile", () => {
 
   it("names a file that is larger than the download ceiling", async () => {
     const fetchImpl = _fetchFrom({
-      "https://files.example.com/vaccines.csv": _ok(CSV, {
-        "content-type": "text/csv",
-        "content-length": "999999999",
+      "https://files.example.com/vaccines.csv": _ok({
+        bytes: CSV,
+        headers: {
+          "content-type": "text/csv",
+          "content-length": "999999999",
+        },
       }),
     });
 
@@ -110,12 +119,16 @@ describe("acquirePastedFile", () => {
     const page = "https://drive.google.com/uc?export=download&id=1AbC";
     const confirmed = `${page}&confirm=t`;
     const fetchImpl = _fetchFrom({
-      [page]: _ok(strToU8("<html>uc-download-link confirm=t</html>"), {
-        "content-type": "text/html",
+      [page]: _ok({
+        bytes: strToU8("<html>uc-download-link confirm=t</html>"),
+        headers: { "content-type": "text/html" },
       }),
-      [confirmed]: _ok(CSV, {
-        "content-type": "text/csv",
-        "content-disposition": 'attachment; filename="vaccines.csv"',
+      [confirmed]: _ok({
+        bytes: CSV,
+        headers: {
+          "content-type": "text/csv",
+          "content-disposition": 'attachment; filename="vaccines.csv"',
+        },
       }),
     });
 
@@ -139,8 +152,9 @@ describe("acquirePastedFile", () => {
       "README.md": strToU8("hi"),
     });
     const fetchImpl = _fetchFrom({
-      "https://files.example.com/drop.zip": _ok(zipped, {
-        "content-type": "application/zip",
+      "https://files.example.com/drop.zip": _ok({
+        bytes: zipped,
+        headers: { "content-type": "application/zip" },
       }),
     });
 
@@ -174,8 +188,9 @@ describe("acquirePastedFile", () => {
       "README.md": strToU8("hi"),
     });
     const fetchImpl = _fetchFrom({
-      "https://files.example.com/drop.zip": _ok(zipped, {
-        "content-type": "application/zip",
+      "https://files.example.com/drop.zip": _ok({
+        bytes: zipped,
+        headers: { "content-type": "application/zip" },
       }),
     });
 
@@ -199,8 +214,9 @@ describe("acquirePastedFile", () => {
       "geo/notes.csv": notes,
     });
     const fetchImpl = _fetchFrom({
-      "https://files.example.com/drop.zip": _ok(zipped, {
-        "content-type": "application/zip",
+      "https://files.example.com/drop.zip": _ok({
+        bytes: zipped,
+        headers: { "content-type": "application/zip" },
       }),
     });
 
@@ -224,8 +240,8 @@ describe("acquirePastedFile", () => {
     const packageUrl =
       "https://data.humdata.org/api/3/action/package_show?id=cod-ab-afg";
     const fetchImpl = _fetchFrom({
-      [packageUrl]: _ok(
-        strToU8(
+      [packageUrl]: _ok({
+        bytes: strToU8(
           JSON.stringify({
             success: true,
             result: {
@@ -255,8 +271,8 @@ describe("acquirePastedFile", () => {
             },
           }),
         ),
-        { "content-type": "application/json" },
-      ),
+        headers: { "content-type": "application/json" },
+      }),
     });
 
     const acquired = await acquirePastedFile({
@@ -292,7 +308,7 @@ describe("acquirePastedFile", () => {
 
     const acquired = await acquirePastedFile({
       url: "https://docs.google.com/spreadsheets/d/1AbC/edit",
-      fetch: fetchImpl as unknown as typeof fetch,
+      fetch: fetchImpl as typeof fetch,
       assertPublicHost: allowPublicHost,
     });
 
@@ -302,8 +318,9 @@ describe("acquirePastedFile", () => {
 
   it("reports a link that is not a data file", async () => {
     const fetchImpl = _fetchFrom({
-      "https://example.com/about": _ok(strToU8("<html>about</html>"), {
-        "content-type": "text/html",
+      "https://example.com/about": _ok({
+        bytes: strToU8("<html>about</html>"),
+        headers: { "content-type": "text/html" },
       }),
     });
 

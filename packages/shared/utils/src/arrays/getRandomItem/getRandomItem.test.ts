@@ -28,9 +28,9 @@ describe("getRandomItem", () => {
 
   it("always returns an item that is a member of the array", () => {
     const items = [1, 2, 3, 4, 5];
-    for (let attempt = 0; attempt < 100; attempt++) {
+    Array.from({ length: 100 }).forEach(() => {
       expect(items).toContain(getRandomItem(items));
-    }
+    });
   });
 
   it("returns undefined when the array is empty", () => {

@@ -1,6 +1,6 @@
-import { ramp } from "../../../motion";
-import { FitText } from "../../primitives/FitText/FitText";
-import { STOCK } from "../../stockPalette";
+import { StockRect } from "../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SavedRevisionLabel } from "./SavedRevisionLabel";
 import { SavedRevisionLines } from "./SavedRevisionLines";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
@@ -14,42 +14,48 @@ type Props = {
   accent: string;
 };
 /** A retained historical impression never moves when a copy is restored. */
-export function SavedRevision({
-  revision,
-  index,
-  frame,
-  selected,
-  showLabel,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const x = 40 + index * 225;
+export function SavedRevision(props: Readonly<Props>): ReactNode {
+  const { revision, index, frame, selected, showLabel, accent } = props;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const strokeWidth = scales.stroke(
+    selected ? tokens.stroke.default : tokens.stroke.hairline,
+  );
+  const container = {
+    left: 40 + index * 225,
+    top: 382,
+    width: 205,
+    height: 190,
+    radius: scales.corner(9),
+    stroke: strokeWidth / 2,
+  };
   return (
-    <g opacity={ramp(frame, 16 + index * 3, 12)}>
-      <rect
+    <g opacity={motion.reveal(frame, 16 + index * motion.scaleStagger(3))}>
+      <StockRect
         data-history-id={revision.id}
-        x={x}
+        x={container.left}
         y={382}
         width={205}
         height={190}
-        rx={9}
-        fill={STOCK.surface}
-        stroke={selected ? accent : STOCK.line}
-        strokeWidth={selected ? 2 : 1}
+        rx={container.radius}
+        fill={tokens.color.surface}
+        stroke={selected ? accent : tokens.color.line}
+        strokeWidth={strokeWidth}
       />
       {showLabel ? (
-        <FitText
+        <SavedRevisionLabel
           text={revision.label}
-          x={x + 10}
-          y={403}
-          width={185}
-          maxLines={2}
-          fontSize={12}
-          normalizeWhitespace
-          breakLongWords
-          color={selected ? accent : STOCK.text}
+          index={index}
+          color={selected ? accent : tokens.color.text}
+          container={container}
         />
       ) : undefined}
-      <SavedRevisionLines content={revision.content} x={x} />
+      <SavedRevisionLines
+        content={revision.content}
+        index={index}
+        container={container}
+      />
     </g>
   );
 }

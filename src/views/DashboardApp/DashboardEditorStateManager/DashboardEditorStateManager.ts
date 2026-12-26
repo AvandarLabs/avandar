@@ -2,6 +2,7 @@ import { propEq } from "@avandar/utils";
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
+/** Public type for dashboard editor pending block. */
 export type DashboardEditorPendingBlock = {
   /**
    * The block payload to append to the active dashboard's content. We carry
@@ -21,6 +22,7 @@ export type DashboardEditorPendingBlock = {
   dashboardId?: string | undefined;
 };
 
+/** Public type for dashboard editor app state. */
 export type DashboardEditorAppState = {
   /**
    * Set only when a dashboard editor is currently mounted. The chat panel
@@ -66,7 +68,13 @@ const INITIAL_STATE: DashboardEditorAppState = {
  * True when two JSON-like values have the same structure and primitive
  * values.
  */
-function _areJsonValuesEqual(left: unknown, right: unknown): boolean {
+function _areJsonValuesEqual({
+  left,
+  right,
+}: {
+  left: unknown;
+  right: unknown;
+}): boolean {
   if (Object.is(left, right)) {
     return true;
   }
@@ -77,7 +85,7 @@ function _areJsonValuesEqual(left: unknown, right: unknown): boolean {
     return (
       left.length === right.length &&
       left.every((item, index) => {
-        return _areJsonValuesEqual(item, right[index]);
+        return _areJsonValuesEqual({ left: item, right: right[index] });
       })
     );
   }
@@ -93,7 +101,10 @@ function _areJsonValuesEqual(left: unknown, right: unknown): boolean {
   return leftKeys.every((key) => {
     return (
       Object.prototype.hasOwnProperty.call(rightRecord, key) &&
-      _areJsonValuesEqual(leftRecord[key], rightRecord[key])
+      _areJsonValuesEqual({
+        left: leftRecord[key],
+        right: rightRecord[key],
+      })
     );
   });
 }
@@ -107,10 +118,13 @@ function _getBlockId(
 }
 
 /** True when `content` already contains a block with the given id. */
-function _contentHasBlockId(
-  content: AvaPageData["content"] | undefined,
-  blockId: string | undefined,
-): boolean {
+function _contentHasBlockId({
+  content,
+  blockId,
+}: {
+  content: AvaPageData["content"] | undefined;
+  blockId: string | undefined;
+}): boolean {
   if (!content || blockId === undefined) {
     return false;
   }
@@ -135,7 +149,7 @@ function _mergePendingBlocks(options: {
   // push onto a single accumulator (O(n)) rather than spreading it each step.
   const content = [...options.content];
   options.pendingBlocks.forEach((pending) => {
-    if (!_contentHasBlockId(content, _getBlockId(pending.block))) {
+    if (!_contentHasBlockId({ content, blockId: _getBlockId(pending.block) })) {
       content.push(pending.block);
     }
   });
@@ -280,11 +294,11 @@ export const DashboardEditorStateManager = createAppStateManager({
       // a later remount (e.g. after the user deletes it).
       const remainingPending = state.pendingBlocks.filter((pending) => {
         const blockId = _getBlockId(pending.block);
-        return !_contentHasBlockId(editorData.content, blockId);
+        return !_contentHasBlockId({ content: editorData.content, blockId });
       });
       const pendingUnchanged =
         remainingPending.length === state.pendingBlocks.length;
-      if (_areJsonValuesEqual(state.editorData, editorData)) {
+      if (_areJsonValuesEqual({ left: state.editorData, right: editorData })) {
         return pendingUnchanged
           ? state
           : { ...state, pendingBlocks: remainingPending };

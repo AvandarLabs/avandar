@@ -13,38 +13,9 @@ This file is the core of the `docstrings` focused review. That pack also
 applies the comment bullets listed under **Focused Reviews** in
 `SKILL.md`; it does not apply any other phase.
 
-- Use block comments (`/** ... */`) only as documentation attached to an
-  identifier (functions, types, exports, etc.). Do not use file-level header
-  comments (see the file-level-comment rule below). Any comment inside a
-  function body must use `//` line comments, even when it spans multiple lines.
-
-  This is bad:
-
-  ```ts
-  function load(id: string): Result {
-    /**
-     * We bail early on empty ids because the upstream cache treats them
-     * as wildcards and would return stale rows.
-     */
-    if (id === "") {
-      return emptyResult();
-    }
-    // ...
-  }
-  ```
-
-  This is good:
-
-  ```ts
-  function load(id: string): Result {
-    // We bail early on empty ids because the upstream cache treats them
-    // as wildcards and would return stale rows.
-    if (id === "") {
-      return emptyResult();
-    }
-    // ...
-  }
-  ```
+- Assess the purpose and usefulness of attached API documentation below.
+  Attachment, detached headers and function-body markers are checked through
+  their deterministic fallback capabilities.
 
 - Keep function JSDoc focused on what the function is: its purpose and the
   output callers get back. Do not use the block comment above a function to
@@ -134,100 +105,6 @@ applies the comment bullets listed under **Focused Reviews** in
    */
   export function getQueryColumnIdFromQueryResultColumnName(
   ```
-
-- Do not use file-level comments in a file that has a main export. A file-level
-  comment is a detached block comment describing the file as a whole rather than
-  a specific member; it counts whether it sits at the very top of the file or
-  just below the import block (a common miss: a header that moved down after
-  imports were added). Document members directly instead: every exported member
-  gets its own JSDoc, and the main export (the member the file is named after)
-  must always carry its own block comment. Fold any whole-file purpose or design
-  context into the main export's JSDoc. IDE intellisense surfaces member
-  comments, not detached headers, so a file-level block leaves the real API
-  undocumented in the editor.
-
-  Detecting it: a detached block comment is one whose closing `*/` is followed
-  by a blank line (a member docstring sits directly above its declaration with
-  no blank line). In a file with a main export, flag any such block above the
-  code.
-
-- Exception: a file with no main export may keep a file-level comment describing
-  the whole file. "Main export" means the export whose name matches the file
-  name. Test files have none, so a header describing the suite is expected and
-  correct; the same applies to same-kind collections with no single primary
-  export (`*.types.ts`, `*.constants.ts`, a group of sibling helpers). Do not
-  flag file-level comments in those files.
-
-  This is bad:
-
-  ```ts
-  /**
-   * Discovery query helpers shared by client and server validators.
-   */
-
-  export const MAX_QUERY_CHARS = 2000;
-
-  export function isReadOnlyDiscoveryQuery(query: string): boolean {}
-  ```
-
-  This is good:
-
-  ```ts
-  /** Maximum length accepted for generated discovery queries. */
-  export const MAX_QUERY_CHARS = 2000;
-
-  /**
-   * Validates a generated discovery query before local execution, so the
-   * client and server share one read-only check. Returns whether the query is
-   * read-only.
-   */
-  export function isReadOnlyDiscoveryQuery(query: string): boolean {}
-  ```
-
-- Put the docstring on the module's exported key, not on the underlying
-  declaration, when a non-exported declaration is defined in the same file as
-  the module object that exports it. TypeScript intellisense does not carry a
-  declaration's docstring across the assignment into a module object: hovering
-  `MyModule.myFunc` or `MyModule.MY_LIMIT` shows the type but not the docstring
-  that sits on `_myFunc` or `MY_LIMIT`. This covers every kind of key, not just
-  methods: constants and other values lose their docstring the same way, and a
-  shorthand key (`{ MY_LIMIT }`) hides it exactly as an explicit one does. Flag
-  a docstring that sits on the underlying declaration while its exported object
-  key has none.
-
-  This is bad (neither docstring is visible at the call site):
-
-  ```ts
-  /** Smallest allowed value. */
-  const MY_LIMIT = 10;
-
-  /** What myFunc does. */
-  function _myFunc() {}
-
-  export const MyModule = { MY_LIMIT, myFunc: _myFunc };
-  ```
-
-  This is good:
-
-  ```ts
-  const MY_LIMIT = 10;
-
-  function _myFunc() {}
-
-  export const MyModule = {
-    /** Smallest allowed value. */
-    MY_LIMIT,
-
-    /** What myFunc does. */
-    myFunc: _myFunc,
-  };
-  ```
-
-  Exception: when the object is annotated by an interface or type that already
-  documents its members (`const Store: BlobStore = { ... }`), that interface is
-  the intellisense source; the docstrings belong there, not on the object keys
-  or the underlying declarations. Do not flag missing key docstrings in that
-  case.
 
 - Comments must describe the present, never the past. Flag any comment that
   narrates what the code *used to* do: a former implementation, a rename, a

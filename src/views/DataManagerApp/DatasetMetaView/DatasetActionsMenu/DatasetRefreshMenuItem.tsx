@@ -29,28 +29,34 @@ export function DatasetRefreshMenuItem({
   return match(getDatasetRefreshFromSourceType(dataset.sourceType))
     .with("google_sheets", () => {
       return (
-        <Menu.Item
-          leftSection={<IconRefresh size={16} />}
-          disabled={isGoogleSheetRefreshPending}
-          onClick={() => {
-            refreshGoogleSheetDataset({ datasetId: dataset.id });
-          }}
-        >
-          <Trans>Refresh from Google Sheets</Trans>
-        </Menu.Item>
+        <>
+          <Menu.Item
+            leftSection={<IconRefresh size={16} aria-hidden />}
+            disabled={isGoogleSheetRefreshPending}
+            onClick={() => {
+              refreshGoogleSheetDataset({ datasetId: dataset.id });
+            }}
+          >
+            <Trans>Refresh from Google Sheets</Trans>
+          </Menu.Item>
+          <Menu.Divider />
+        </>
       );
     })
     .with("postgres_table", () => {
       return (
-        <Menu.Item
-          leftSection={<IconRefresh size={16} />}
-          disabled={isPostgresRefreshPending}
-          onClick={() => {
-            refreshPostgresTableDataset({ datasetId: dataset.id });
-          }}
-        >
-          <Trans>Refresh from the database</Trans>
-        </Menu.Item>
+        <>
+          <Menu.Item
+            leftSection={<IconRefresh size={16} aria-hidden />}
+            disabled={isPostgresRefreshPending}
+            onClick={() => {
+              refreshPostgresTableDataset({ datasetId: dataset.id });
+            }}
+          >
+            <Trans>Refresh from the database</Trans>
+          </Menu.Item>
+          <Menu.Divider />
+        </>
       );
     })
     .with(undefined, () => {

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-namespace */
+/* oxlint-disable typescript/no-namespace */
 import type {
   CommentReactionId,
   CommentReactionKind,
@@ -9,8 +9,11 @@ export { CommentReactionParsers } from "$/models/comments/CommentReaction/Commen
 
 /** A member's reaction to a comment. */
 export namespace CommentReaction {
+  /** Public type for t. */
   export type T<K extends keyof CommentReactionModel = "Read"> =
     CommentReactionModel[K];
+  /** Public type for ID. */
   export type Id = CommentReactionId;
+  /** Public type for kind. */
   export type Kind = CommentReactionKind;
 }

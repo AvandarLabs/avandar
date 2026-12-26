@@ -1,5 +1,4 @@
 import { MIMEType } from "@avandar/utils";
-import * as arrow from "apache-arrow";
 import { uuid } from "$/lib/uuid";
 import { abortDuckDbQuery } from "@/clients/DuckDbClient/abortDuckDbQuery/abortDuckDbQuery";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -19,6 +18,7 @@ import type {
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DuckDbSqlAnalysis } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.types";
 import type * as duckdb from "@duckdb/duckdb-wasm";
+import type * as arrow from "apache-arrow";
 
 /**
  * Where a raw query may read dataset tables from. A public read carries the
@@ -112,10 +112,7 @@ function _getRawQueryExecutionPlan(
   return { datasetIds, mutatedDatasetIds, readDatasetIds, readScope };
 }
 
-function _prepareRawQueryDatasetTables(
-  input: Readonly<{ plan: RawQueryExecutionPlan }>,
-): void {
-  const { plan } = input;
+function _prepareRawQueryDatasetTables(plan: RawQueryExecutionPlan): void {
   if (plan.readScope.kind === "public") {
     DatasetDuckDbCoordinator.assertPublicSnapshotDatasetOwners({
       datasetIds: plan.readDatasetIds,
@@ -194,7 +191,7 @@ export async function runDuckDbRawQuery<RowObject extends UnknownRow>(
     datasetIds: plan.datasetIds,
     lease: options.datasetDuckDbLease,
     operation: async () => {
-      _prepareRawQueryDatasetTables({ plan });
+      _prepareRawQueryDatasetTables(plan);
       return await _executeRawQuery<RowObject>({
         client,
         options,

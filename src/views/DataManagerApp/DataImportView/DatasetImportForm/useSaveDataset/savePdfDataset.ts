@@ -6,47 +6,52 @@ import { makePdfTableFingerprintFromTable } from "@/clients/datasets/pdfTableFin
 import { duckDbColumnsToImportedColumns } from "./duckDbColumnsToImportedColumns";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DataSourceMetadata } from "../DatasetImportForm.types";
-import type { DatasetInsertContext } from "./useSaveDataset";
+import type { DatasetInsertContext } from "./useSaveDataset.types";
+
+type PdfPayload = Extract<DataSourceMetadata, { sourceType: "pdf_file" }>;
+
+async function _transcodeReviewedPdf(options: {
+  datasetId: Dataset.Id;
+  workspaceId: Dataset.T["workspaceId"];
+  cells: ReadonlyArray<readonly string[]>;
+  headerRows: number;
+}): Promise<
+  Awaited<ReturnType<typeof LocalDatasetClient.transcodeReviewedPdfExtraction>>
+> {
+  const reviewedCsv = makeCsvFromPdfTable({
+    cells: options.cells,
+    headerRows: options.headerRows,
+  });
+  return LocalDatasetClient.transcodeReviewedPdfExtraction({
+    datasetId: options.datasetId,
+    workspaceId: options.workspaceId,
+    csvFile: new File([reviewedCsv], `${options.datasetId}.csv`, {
+      type: MIMEType.TEXT_CSV,
+    }),
+  });
+}
 
 /** Inserts a dataset backed by a reviewed PDF table extraction. */
 export async function savePdfDataset(
-  options: Readonly<{
-    context: DatasetInsertContext;
-    payload: Extract<DataSourceMetadata, { sourceType: "pdf_file" }>;
-  }>,
+  options: Readonly<{ context: DatasetInsertContext; payload: PdfPayload }>,
 ): Promise<Dataset.T> {
   const { datasetLoadResult, onlineStorageAllowed, parseOptions, sizeInBytes } =
     options.payload;
-
   if (datasetLoadResult.status !== "extracted") {
-    // The submit button is disabled while a PDF is awaiting a selection, so
-    // getting here means something bypassed the form. Saving anyway would
-    // write a dataset with no columns and no rows.
     throw new Error("Select a region before saving.");
   }
 
-  // The dataset is rebuilt from `combinedCells`, which is what the review
-  // grid has been writing to: corrected values and any model-assisted rows
-  // are already in it. The import-time transcode ran against the raw
-  // extraction, so without this the saved rows would be the ones the user
-  // just finished fixing, in their unfixed form. The review grid exists
-  // because association-by-position was measured getting roughly one figure
-  // in sixteen silently wrong, so a review that does not reach the data is
-  // worse than no review: it manufactures confidence in the same bad rows.
-  //
-  // This runs once, on save, rather than on every edit: typing each
-  // keystroke through DuckDB would be wasteful and would make the grid feel
-  // broken.
-  const reviewedCsv = makeCsvFromPdfTable({
+  // Rebuild from `combinedCells` so review corrections and model-assisted
+  // rows reach the persisted dataset instead of the raw import-time sniff.
+  const transcode = await _transcodeReviewedPdf({
+    datasetId: datasetLoadResult.datasetId,
+    workspaceId: options.context.workspaceId,
     cells: datasetLoadResult.combinedCells,
     headerRows: datasetLoadResult.combinedHeaderRows,
   });
-  const transcode = await LocalDatasetClient.transcodeReviewedPdfExtraction({
-    datasetId: datasetLoadResult.datasetId,
-    workspaceId: options.context.workspaceId,
-    csvFile: new File([reviewedCsv], `${datasetLoadResult.datasetId}.csv`, {
-      type: MIMEType.TEXT_CSV,
-    }),
+  const fingerprint = await makePdfTableFingerprintFromTable({
+    cells: datasetLoadResult.combinedCells,
+    headerRows: datasetLoadResult.combinedHeaderRows,
   });
 
   return DatasetClient.insertPdfFileDataset({
@@ -54,32 +59,22 @@ export async function savePdfDataset(
     workspaceId: options.context.workspaceId,
     datasetName: options.context.datasetName,
     datasetDescription: options.context.datasetDescription,
-    // The transcode's schema, not the sniff's: it is the authoritative
-    // typing of the rows that were actually written.
     columns: duckDbColumnsToImportedColumns(transcode.columns).map(
       snakeCaseKeysShallow,
     ),
     isInCloudStorage: onlineStorageAllowed,
     sizeInBytes,
-    // A PDF is pinned in local storage from the moment it is read, so the
-    // original exists whether or not the user allowed the cloud upload.
     hasOriginalFile: true,
     regions: parseOptions.regions ?? [],
     outputMode: parseOptions.outputMode ?? "natural",
     llmModel: parseOptions.llmModel,
-    // The form's range is inclusive and one-based; the stored one is
-    // inclusive and zero-based, matching `PageGeometry.pageIndex`.
+    // Convert the form's inclusive one-based range to zero-based page indices.
     pageRangeStart: parseOptions.pageRange
       ? parseOptions.pageRange[0] - 1
       : undefined,
     pageRangeEnd: parseOptions.pageRange
       ? parseOptions.pageRange[1] - 1
       : undefined,
-    // Fingerprinted from the combination rather than any single region,
-    // because the combination is what the dataset's rows actually are.
-    fingerprint: await makePdfTableFingerprintFromTable({
-      cells: datasetLoadResult.combinedCells,
-      headerRows: datasetLoadResult.combinedHeaderRows,
-    }),
+    fingerprint,
   });
 }

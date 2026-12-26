@@ -11,7 +11,13 @@ const SPACE_GAP_RATIO = 0.25;
 /** Baselines further apart than this are different lines. */
 const SAME_LINE_TOLERANCE = 1.5;
 
-function _isSameRun(previous: TextItem, current: TextItem): boolean {
+function _isSameRun({
+  previous,
+  current,
+}: {
+  previous: TextItem;
+  current: TextItem;
+}): boolean {
   if (Math.abs(previous.y - current.y) > SAME_LINE_TOLERANCE) {
     return false;
   }
@@ -70,16 +76,15 @@ export function assembleWords(items: readonly TextItem[]): readonly TextItem[] {
   const words: TextItem[] = [];
   let run: TextItem[] = [items[0]!];
 
-  for (let i = 1; i < items.length; i += 1) {
-    const current = items[i]!;
+  items.slice(1).forEach((current) => {
     const previous = run[run.length - 1]!;
-    if (_isSameRun(previous, current)) {
+    if (_isSameRun({ previous, current })) {
       run.push(current);
     } else {
       words.push(_mergeRun(run));
       run = [current];
     }
-  }
+  });
   words.push(_mergeRun(run));
 
   return words;

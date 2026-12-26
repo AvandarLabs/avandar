@@ -12,6 +12,21 @@ type SignInOptions = {
 };
 
 /**
+ * Opens `/register`, fills the form with one address and password, and submits
+ * it. It does not wait for the outcome, so each spec asserts its own.
+ */
+export async function submitRegistrationForm(
+  page: Page,
+  options: Readonly<{ email: string; password: string }>,
+): Promise<void> {
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(options.email);
+  await page.locator('input[name="password"]').fill(options.password);
+  await page.locator('input[name="confirmPassword"]').fill(options.password);
+  await page.getByRole("button", { name: "Register" }).click();
+}
+
+/**
  * Signs in via `/signin`, waits until the route leaves the sign-in page, then
  * navigates to the given workspace home.
  */
@@ -37,7 +52,8 @@ export async function signInWithEmailPassword(
 }
 
 /**
- * Opens the workspace user menu and signs out.
+ * Signs out through the workspace user menu and resolves on the sign-in page.
+ * Use it, for example, when an E2E test needs to end a workspace session.
  */
 export async function signOutViaUserMenu(page: Page): Promise<void> {
   await page
@@ -48,7 +64,8 @@ export async function signOutViaUserMenu(page: Page): Promise<void> {
 }
 
 /**
- * Signs out the current user, then signs in as another account.
+ * Changes the signed-in account and opens the requested workspace.
+ * Use it, for example, to test access to shared content as another user.
  */
 export async function switchToWorkspaceUser(
   page: Page,

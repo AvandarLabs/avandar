@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import { SaveToDashboardModal } from "@/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal";
@@ -16,13 +17,30 @@ const {
   useGetAllMock,
   useInsertConfigSpy,
   useUpdateConfigSpy,
+  runMockUpdate,
 } = vi.hoisted(() => {
+  const update = vi.fn();
+  const getAll = vi.fn();
   return {
     insertMock: vi.fn(),
-    updateMock: vi.fn(),
-    useGetAllMock: vi.fn(),
+    updateMock: update,
+    useGetAllMock: getAll,
     useInsertConfigSpy: vi.fn(),
     useUpdateConfigSpy: vi.fn(),
+    runMockUpdate: (
+      args: { id: DashboardId; data: Partial<Dashboard.T> },
+      onSuccess?: (dashboard: Dashboard.T) => void,
+    ) => {
+      update(args);
+      const dashboards: Dashboard.T[] =
+        getAll.mock.results[0]?.value?.[0] ?? [];
+      const matched = dashboards.find((dashboard) => {
+        return dashboard.id === args.id;
+      });
+      if (matched && onSuccess) {
+        onSuccess({ ...matched, ...args.data });
+      }
+    },
   };
 });
 
@@ -89,15 +107,7 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
         useUpdateConfigSpy(config);
         return [
           (args) => {
-            updateMock(args);
-            const dashboards: Dashboard.T[] =
-              useGetAllMock.mock.results[0]?.value?.[0] ?? [];
-            const matched = dashboards.find((d) => {
-              return d.id === args.id;
-            });
-            if (matched && config.onSuccess) {
-              config.onSuccess({ ...matched, ...args.data });
-            }
+            runMockUpdate(args, config.onSuccess);
           },
           false,
         ];
@@ -144,10 +154,10 @@ function _makeDashboard(overrides: Partial<Dashboard.T> = {}): Dashboard.T {
     ownerId: "00000000-0000-4000-8000-0000000000bb" as UserId,
     ownerProfileId: "00000000-0000-4000-8000-0000000000cc" as UserProfileId,
     workspaceId: "00000000-0000-4000-8000-0000000000aa" as Workspace.Id,
-    config: {
+    config: createPartialDoubleForTest<Dashboard.T["config"]>({
       root: { props: { title: "Existing" } },
       content: [{ type: "HeadingBlock", props: { id: "h-1", text: "Pre" } }],
-    } as unknown as Dashboard.T["config"],
+    }),
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-02T00:00:00.000Z",
     ...overrides,

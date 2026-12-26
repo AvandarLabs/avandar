@@ -33,7 +33,7 @@ function _datasetQuery(): PartialStructuredQuery {
       id: datasetId,
       name: "Large",
     },
-  } as unknown as PartialStructuredQuery;
+  } as PartialStructuredQuery;
 }
 
 describe("useSyncLargeDatasetAutoLimit", () => {

@@ -1,10 +1,53 @@
-import { EASE, mix, ramp } from "../../../motion";
-import { STOCK } from "../../stockPalette";
+import { Motion } from "../../../motion";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BlockCaption } from "./BlockCaption";
+import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./RepeatingBlocksToTable.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string; index: number };
+type Props = {
+  input: Input;
+  frame: number;
+  accent: string;
+  index: number;
+};
+/**
+ * The heading over its source block, fading out, and beside its result row,
+ * arriving last block first.
+ */
+function _createIdentityPoses({
+  input,
+  index,
+  frame,
+  motion,
+}: Readonly<{
+  input: Input;
+  index: number;
+  frame: number;
+  motion: VideoMotion;
+}>) {
+  const duration = 9 / input.blocks.length,
+    departure = 96 + (input.blocks.length - 1 - index) * duration;
+  return [
+    {
+      x: 52 + index * 294,
+      y: 135,
+      width: 268,
+      opacity: 1 - motion.ramp(frame, 96, motion.panel),
+    },
+    {
+      x: 52,
+      y: Motion.mix({
+        t: motion.ramp(frame, departure, duration - 0.5, motion.travel.easing),
+        from: 210,
+        to: 280 + index * 112,
+      }),
+      width: 224,
+      opacity: motion.ramp(frame, departure, motion.scale(0.5)),
+    },
+  ];
+}
+
 /** Source block headings retain their identities beside the resulting rows. */
 export function BlockIdentity({
   input,
@@ -12,39 +55,24 @@ export function BlockIdentity({
   accent,
   index,
 }: Readonly<Props>): ReactNode {
-  const duration = 9 / input.blocks.length,
-    departure = 96 + (input.blocks.length - 1 - index) * duration;
-  const color = [accent, STOCK.cyan, STOCK.orange][index];
-  const poses = [
-    {
-      x: 52 + index * 294,
-      y: 135,
-      width: 268,
-      opacity: 1 - ramp(frame, 96, 9),
-    },
-    {
-      x: 52,
-      y: mix(
-        ramp(frame, departure, duration - 0.5, EASE.inOut),
-        210,
-        280 + index * 112,
-      ),
-      width: 224,
-      opacity: ramp(frame, departure, 0.5),
-    },
-  ];
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const color = [accent, tokens.color.accentAlt, tokens.color.highlight][index];
+  const poses = _createIdentityPoses({ input, index, frame, motion });
   return (
     <g data-output-block={input.blocks[index].id}>
-      {poses.map((pose, poseIndex) => (
-        <BlockCaption
-          key={poseIndex}
-          {...pose}
-          heading={input.blocks[index].heading}
-          index={index}
-          showBlockNumbers={input.showBlockNumbers}
-          accent={color}
-        />
-      ))}
+      {poses.map((pose, poseIndex) => {
+        return (
+          <BlockCaption
+            key={poseIndex}
+            {...pose}
+            heading={input.blocks[index].heading}
+            index={index}
+            showBlockNumbers={input.showBlockNumbers}
+            accent={color}
+          />
+        );
+      })}
     </g>
   );
 }

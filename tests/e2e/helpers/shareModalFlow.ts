@@ -12,13 +12,32 @@ function shareDialog(page: Page): Locator {
 }
 
 /**
- * Opens the share modal from the dataset meta page and waits for the Add
- * people/groups/tags combobox.
+ * Opens the share modal from a dataset, dashboard, or map view and waits for
+ * the Add people/groups/tags combobox. Datasets place Share inside the
+ * "More dataset actions" menu; dashboards and maps expose a top-level button.
  */
 export async function openShareModal(page: Page): Promise<void> {
+  const moreActionsButton = page.getByRole("button", {
+    name: "More dataset actions",
+  });
   const shareButton = page.getByRole("button", { name: "Share" });
-  await expect(shareButton).toBeEnabled({ timeout: LONG_WAIT });
-  await shareButton.click();
+  await expect(moreActionsButton.or(shareButton)).toBeVisible({
+    timeout: LONG_WAIT,
+  });
+
+  if (await moreActionsButton.isVisible()) {
+    await moreActionsButton.click();
+    const shareMenuItem = page.getByRole("menuitem", { name: /^Share\b/ });
+    await expect(shareMenuItem).toBeVisible({ timeout: MEDIUM_WAIT });
+    await expect(shareMenuItem).not.toHaveAttribute("aria-disabled", "true", {
+      timeout: LONG_WAIT,
+    });
+    await shareMenuItem.click();
+  } else {
+    await expect(shareButton).toBeEnabled({ timeout: LONG_WAIT });
+    await shareButton.click();
+  }
+
   await expect(
     shareDialog(page).getByRole("combobox", {
       name: "Add people or user groups",
@@ -118,7 +137,10 @@ export async function addShare(options: {
 }
 
 /**
- * Toggles "Limit to app access" for a group share row (idempotent).
+ * Sets the app-access limit for a group share to the requested state.
+ * Use it, for example, when a sharing test needs to enable or disable that
+ * limit.
+ * Resolves after the checkbox reflects the requested state.
  */
 export async function toggleRequiresAppAccess(options: {
   page: Page;
@@ -146,9 +168,11 @@ export async function expectShareSummaryText(
     name: "Share summary",
   });
   await expect(summary).toBeVisible({ timeout: MEDIUM_WAIT });
-  for (const substring of substrings) {
-    await expect(summary).toContainText(substring, { timeout: MEDIUM_WAIT });
-  }
+  await Promise.all(
+    substrings.map((substring) => {
+      return expect(summary).toContainText(substring, { timeout: MEDIUM_WAIT });
+    }),
+  );
 }
 
 /**

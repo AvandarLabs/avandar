@@ -16,10 +16,23 @@ export function GroupingLedger({
     <g>
       <LabelSlots
         labels={[[input.groupings[index].label, 60, 90, 360, 16, 3]]}
+        fits={[
+          {
+            slotId: `groupings.${index}.label`,
+            fieldPath: ["groupings", index, "label"],
+          },
+        ]}
       />
-      {getGroupingFromCells({ input, index }).map((zone) => (
-        <GroupingZone key={zone.id} zone={zone} accent={accent} />
-      ))}
+      {getGroupingFromCells({ input, index }).map((zone) => {
+        return (
+          <GroupingZone
+            key={zone.id}
+            zone={zone}
+            accent={accent}
+            groupingIndex={index}
+          />
+        );
+      })}
     </g>
   );
 }

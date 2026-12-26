@@ -1,16 +1,15 @@
-import { getIssuesFromVizTypes } from "@plugin-manifest/PluginManifest/getIssuesFromVizTypes.ts";
-import { getIssuesFromWhenCondition } from "@plugin-manifest/PluginManifest/getIssuesFromWhenCondition.ts";
 import {
   COMMAND_ID_MESSAGE,
   COMMAND_ID_PATTERN,
   IconNameSchema,
   LocalizedStringSchema,
 } from "@plugin-manifest/PluginManifest/manifestFieldSchemas.ts";
+import { PluginAiToolSchema } from "@plugin-manifest/PluginManifest/PluginAiToolSchema.ts";
+import { PluginContentItemSchema } from "@plugin-manifest/PluginManifest/PluginContentSchema.ts";
+import { PluginDataSlotsSchema } from "@plugin-manifest/PluginManifest/PluginDataSlotSchema.ts";
 import { PluginVizTypeSchema } from "@plugin-manifest/PluginManifest/PluginVizTypeSchema.ts";
-import {
-  SLOT_IDS,
-  SlotFactRegistry,
-} from "@plugin-manifest/SlotFacts/SlotFactRegistry.ts";
+import { refinePluginManifest } from "@plugin-manifest/PluginManifest/refinePluginManifest.ts";
+import { SLOT_IDS } from "@plugin-manifest/SlotFacts/SlotFactRegistry.ts";
 import { z } from "zod";
 import type {
   WhenCondition,
@@ -35,10 +34,15 @@ const WHEN_SHAPES_MESSAGE = `must be "all: [...]", "any: [...]", "not: ...", or 
 /**
  * Permissions a manifest may request in this version of the schema.
  * `data:context` lets a command read the rows of the result it was invoked
- * on, and `query:addColumns` lets a Data Explorer toolbar command add
- * computed columns to that result's query.
+ * on, `query:addColumns` lets a Data Explorer toolbar command add computed
+ * columns to that result's query, and `data:slots` lets a command read the
+ * records an admin bound to the plugin's `dataSlots`.
  */
-export const PLUGIN_PERMISSIONS = ["data:context", "query:addColumns"] as const;
+export const PLUGIN_PERMISSIONS = [
+  "data:context",
+  "query:addColumns",
+  "data:slots",
+] as const;
 
 /**
  * A permission a plugin may request in `permissions`, for typing code that
@@ -124,99 +128,26 @@ const BasePluginManifestSchema = z.strictObject({
     .regex(
       ENTRY_PATTERN,
       "must be a relative path to a .ts or .tsx file inside the plugin folder",
-    ),
+    )
+    .optional(),
   icon: IconNameSchema,
   permissions: z.array(z.enum(PLUGIN_PERMISSIONS)).default([]),
+  dataSlots: PluginDataSlotsSchema.default({}),
   contributes: z.strictObject({
     commands: z.array(CommandSchema).default([]),
     menus: MenusSchema.default({}),
     vizTypes: z.array(PluginVizTypeSchema).default([]),
+    aiTools: z.array(PluginAiToolSchema).default([]),
+    content: z.array(PluginContentItemSchema).default([]),
   }),
 });
-
-type BasePluginManifest = z.output<typeof BasePluginManifestSchema>;
-
-function _refineCommands(
-  manifest: BasePluginManifest,
-  context: z.RefinementCtx,
-): void {
-  const seenIds = new Set<string>();
-  manifest.contributes.commands.forEach((command, index) => {
-    if (seenIds.has(command.id)) {
-      context.addIssue({
-        code: "custom",
-        path: ["contributes", "commands", index, "id"],
-        message: `duplicate command id "${command.id}"`,
-      });
-    }
-    seenIds.add(command.id);
-  });
-}
-
-function _refineMenus(
-  manifest: BasePluginManifest,
-  context: z.RefinementCtx,
-): void {
-  const commandIds = new Set(
-    manifest.contributes.commands.map((command) => {
-      return command.id;
-    }),
-  );
-  SLOT_IDS.forEach((slotId) => {
-    const items = manifest.contributes.menus[slotId] ?? [];
-    items.forEach((item, index) => {
-      const path = ["contributes", "menus", slotId, index];
-      if (!commandIds.has(item.command)) {
-        context.addIssue({
-          code: "custom",
-          path: [...path, "command"],
-          message: `unknown command "${item.command}"`,
-        });
-      }
-      if (item.when !== undefined) {
-        getIssuesFromWhenCondition({
-          condition: item.when,
-          slotFacts: SlotFactRegistry[slotId],
-          path: [...path, "when"],
-        }).forEach((issue) => {
-          context.addIssue({
-            code: "custom",
-            path: [...issue.path],
-            message: issue.message,
-          });
-        });
-      }
-    });
-  });
-}
-
-function _refineVizTypes(
-  manifest: BasePluginManifest,
-  context: z.RefinementCtx,
-): void {
-  getIssuesFromVizTypes({
-    vizTypes: manifest.contributes.vizTypes,
-    path: ["contributes", "vizTypes"],
-  }).forEach((issue) => {
-    context.addIssue({
-      code: "custom",
-      path: [...issue.path],
-      message: issue.message,
-    });
-  });
-}
 
 /**
  * The schema for a compiled `ava.yaml`. Strict: unknown keys fail, so a typo
  * is a build error rather than a silently ignored setting.
  */
-export const PluginManifestSchema = BasePluginManifestSchema.superRefine(
-  (manifest, context) => {
-    _refineCommands(manifest, context);
-    _refineMenus(manifest, context);
-    _refineVizTypes(manifest, context);
-  },
-);
+export const PluginManifestSchema =
+  BasePluginManifestSchema.superRefine(refinePluginManifest);
 
 /**
  * A plugin manifest that passed `PluginManifestSchema`, with omitted lists
@@ -254,3 +185,29 @@ export type PluginVizSetting = PluginVizType["settings"][number];
  * `kind`, for example to map it onto a settings form control.
  */
 export type PluginVizSettingControl = PluginVizSetting["control"];
+
+/**
+ * A tool a plugin declares under `contributes.aiTools`, for example to list
+ * it among the data agent's tools with its name, description, and JSON
+ * Schema parameters.
+ */
+export type PluginAiTool = PluginManifest["contributes"]["aiTools"][number];
+
+/**
+ * A data slot a plugin declares under `dataSlots`, for example to list it in
+ * the install wizard or to check a binding against its attributes.
+ */
+export type PluginDataSlot = PluginManifest["dataSlots"][string];
+
+/**
+ * One attribute of a data slot, for code that maps it to a workspace field
+ * or reads its value from a bound record.
+ */
+export type PluginDataSlotAttribute = PluginDataSlot["attributes"][string];
+
+/**
+ * A dataset a plugin bundles under `contributes.content`, for example to
+ * offer it in the install wizard or to import it into a workspace.
+ */
+export type PluginContentItem =
+  PluginManifest["contributes"]["content"][number];

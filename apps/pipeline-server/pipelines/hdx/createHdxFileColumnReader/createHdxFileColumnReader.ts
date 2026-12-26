@@ -1,4 +1,7 @@
-import { duckDbDescribeColumnTypeToSniffable, NodeDuckDb } from "@avandar/etl";
+import {
+  createNodeDuckDb,
+  duckDbDescribeColumnTypeToSniffable,
+} from "@avandar/etl";
 import type { RelationColumn } from "@avandar/etl";
 import type { HdxFileColumnReader } from "@pipelines/hdx/readHdxResourceColumns/readHdxResourceColumns";
 
@@ -18,7 +21,7 @@ type _ParquetReader = (
 export async function readParquetColumnsWithDuckDb(
   path: string,
 ): Promise<readonly RelationColumn[] | undefined> {
-  const duckDb = new NodeDuckDb();
+  const duckDb = createNodeDuckDb();
   try {
     const parquet = await duckDb.summarizeParquetFile(path);
     const columns = parquet.columnNames.map((name, index) => {
@@ -46,16 +49,16 @@ export async function readParquetColumnsWithDuckDb(
  * base URL, so a resource URL cannot point DuckDB at a local path or another
  * host.
  *
- * @param args.baseUrl - The drive's base URL, e.g. `https://data.humdata.org`.
- * @param args.readParquet - Replaces `readParquetColumnsWithDuckDb`, for
+ * @param options.baseUrl - The drive's base URL, e.g. `https://data.humdata.org`.
+ * @param options.readParquet - Replaces `readParquetColumnsWithDuckDb`, for
  *   tests.
  */
-export function createHdxFileColumnReader(args: {
+export function createHdxFileColumnReader(options: {
   baseUrl: string;
   readParquet?: _ParquetReader;
 }): HdxFileColumnReader {
-  const readParquet = args.readParquet ?? readParquetColumnsWithDuckDb;
-  const drivePrefix = `${args.baseUrl.replace(/\/+$/, "")}/`;
+  const readParquet = options.readParquet ?? readParquetColumnsWithDuckDb;
+  const drivePrefix = `${options.baseUrl.replace(/\/+$/, "")}/`;
   return async (resource) => {
     const isOnDrive =
       drivePrefix.startsWith("https://") &&

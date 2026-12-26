@@ -29,46 +29,51 @@ function _moveBreak(options: {
   });
 }
 
-function _onHandleKeyDown(
-  event: KeyboardEvent,
-  options: {
-    breaks: readonly number[];
-    onLayerChange: LayerChangeHandler;
-    index: number;
-    value: number;
-  },
-): void {
+/** The arrow-key handler's inputs: the key event and the break it moves. */
+type HandleKeyDownOptions = Readonly<{
+  event: KeyboardEvent;
+  breaks: readonly number[];
+  onLayerChange: LayerChangeHandler;
+  index: number;
+  value: number;
+}>;
+
+function _onHandleKeyDown({
+  event,
+  ...moveOptions
+}: HandleKeyDownOptions): void {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
     return;
   }
   event.preventDefault();
   const direction = event.key === "ArrowRight" ? 1 : -1;
   _moveBreak({
-    ...options,
-    value: options.value + direction * (event.shiftKey ? 10 : 1),
+    ...moveOptions,
+    value: moveOptions.value + direction * (event.shiftKey ? 10 : 1),
   });
 }
 
-function _onHandlePointerUp(
-  event: PointerEvent<HTMLButtonElement>,
-  options: {
-    breaks: readonly number[];
-    onLayerChange: LayerChangeHandler;
-    index: number;
-  },
-): void {
+function _onHandlePointerUp({
+  event,
+  ...moveOptions
+}: Readonly<{
+  event: PointerEvent<HTMLButtonElement>;
+  breaks: readonly number[];
+  onLayerChange: LayerChangeHandler;
+  index: number;
+}>): void {
   const bounds = event.currentTarget.parentElement?.getBoundingClientRect();
   if (!bounds || bounds.width === 0) {
     return;
   }
-  const minimum = options.breaks[0]!;
-  const maximum = options.breaks.at(-1)!;
+  const minimum = moveOptions.breaks[0]!;
+  const maximum = moveOptions.breaks.at(-1)!;
   const ratio = Math.min(
     1,
     Math.max(0, (event.clientX - bounds.left) / bounds.width),
   );
   _moveBreak({
-    ...options,
+    ...moveOptions,
     value: minimum + (maximum - minimum) * ratio,
   });
 }
@@ -95,7 +100,8 @@ export function ClassificationBreakHandles({
             role="slider"
             type="button"
             onKeyDown={(event) => {
-              return _onHandleKeyDown(event, {
+              return _onHandleKeyDown({
+                event,
                 breaks,
                 onLayerChange,
                 index,
@@ -103,7 +109,8 @@ export function ClassificationBreakHandles({
               });
             }}
             onPointerUp={(event) => {
-              return _onHandlePointerUp(event, {
+              return _onHandlePointerUp({
+                event,
                 breaks,
                 onLayerChange,
                 index,

@@ -12,6 +12,13 @@ export function GroupingTotals({
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "copy.total", fieldPath: ["copy", "total"] },
+          { slotId: "totals.records", fieldPath: ["cells"] },
+          { slotId: "copy.records", fieldPath: ["copy", "records"] },
+          { slotId: "totals.population", fieldPath: ["cells"] },
+          { slotId: "copy.population", fieldPath: ["copy", "population"] },
+        ]}
         labels={[
           [input.copy.total, 60, 520, 270, 14, 4],
           [String(records), 360, 510, 260, 18, 1],
@@ -22,6 +29,10 @@ export function GroupingTotals({
       />
       {input.measure === "normalized" ? (
         <LabelSlots
+          fits={[
+            { slotId: "copy.per", fieldPath: ["copy", "per"] },
+            { slotId: "rateBase", fieldPath: ["rateBase"] },
+          ]}
           labels={[
             [input.copy.per, 520, 90, 280, 12, 3],
             [String(input.rateBase), 830, 90, 70, 16, 1],

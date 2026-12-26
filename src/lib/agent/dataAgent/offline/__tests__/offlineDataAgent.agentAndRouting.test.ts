@@ -1,0 +1,160 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  createHost,
+  createLlm,
+  US,
+  WORLD,
+} from "@/lib/agent/dataAgent/offline/__tests__/offlineDataAgent.fixtures";
+import { routeOfflineMessageByRules } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
+import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
+
+vi.mock(
+  "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage")
+      >();
+    return {
+      ...actual,
+      classifyOfflineMessage: vi.fn(actual.classifyOfflineMessage),
+    };
+  },
+);
+
+vi.mock(
+  "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues")
+      >();
+    return {
+      ...actual,
+      findQuestionValues: vi.fn(actual.findQuestionValues),
+    };
+  },
+);
+
+describe("createOfflineDataAgent", () => {
+  const MODELS = { answer: "answer-model", router: "router-model" };
+
+  it("keeps one system prompt across questions so it stays cached", async () => {
+    const { llm, requests } = createLlm([
+      '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"Ohio."}}',
+      '{"action":"reply","text":"Done."}',
+      '{"action":"run_query","args":{"sql":"SELECT 2 FROM \\"t0\\"","summary":"Utah."}}',
+      '{"action":"reply","text":"Done."}',
+    ]);
+    const agent = createOfflineDataAgent({
+      datasets: [US, WORLD],
+      host: createHost(),
+      llm,
+      models: MODELS,
+      contextWindow: 8192,
+      today: "2026-11-07",
+    });
+
+    await agent.ask("How many cases in Ohio?");
+    await agent.ask("How many cases in Georgia?");
+
+    const firstCall = requests[0]!.messages;
+    const laterCall = requests[2]!.messages;
+    expect(laterCall.slice(0, firstCall.length)).toEqual(firstCall);
+  });
+
+  it("makes a data question run a query, then shows the model its rows", async () => {
+    const { llm, requests } = createLlm([
+      '{"action":"run_query","args":{"sql":"SELECT 1 FROM \\"t0\\"","summary":"All cases."}}',
+      '{"action":"reply","text":"There were 42 cases."}',
+    ]);
+    const agent = createOfflineDataAgent({
+      datasets: [US, WORLD],
+      host: createHost(),
+      llm,
+      models: MODELS,
+      contextWindow: 8192,
+      today: "2026-11-07",
+    });
+
+    const reply = await agent.ask("How many cases in Ohio?");
+
+    expect(requests[0]?.modelId).toBe("answer-model");
+    expect(JSON.stringify(requests[0]?.jsonSchema)).not.toContain('"reply"');
+    expect(JSON.stringify(requests[1]?.jsonSchema)).toContain('"reply"');
+    expect(requests[1]?.messages.at(-1)?.content).toContain("cases\n42");
+    expect(reply.text).toBe("There were 42 cases.");
+  });
+
+  it("asks the router model only when rules cannot tell", async () => {
+    const { llm, requests } = createLlm([
+      '{"route":"chat"}',
+      '{"action":"reply","text":"It is a virus."}',
+    ]);
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host: createHost(),
+      llm,
+      models: MODELS,
+      contextWindow: 8192,
+      today: "2026-11-07",
+    });
+
+    const reply = await agent.ask("covid in a few words");
+
+    expect(requests[0]?.modelId).toBe("router-model");
+    expect(JSON.stringify(requests[1]?.jsonSchema)).toContain('"reply"');
+    expect(reply.text).toBe("It is a virus.");
+  });
+
+  it("lets a greeting be answered in words without asking the router", async () => {
+    const { llm, requests } = createLlm(['{"action":"reply","text":"Hello!"}']);
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host: createHost(),
+      llm,
+      models: MODELS,
+      contextWindow: 8192,
+      today: "2026-11-07",
+    });
+
+    const reply = await agent.ask("hi there");
+
+    expect(requests).toHaveLength(1);
+    expect(JSON.stringify(requests[0]?.jsonSchema)).toContain('"reply"');
+    expect(reply.text).toBe("Hello!");
+  });
+
+  it("rejects with the engine's error when the local model fails", async () => {
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host: createHost(),
+      llm: {
+        complete: async () => {
+          throw new Error(
+            "Prompt tokens exceed context window size: number of prompt tokens: 9000",
+          );
+        },
+      },
+      models: { answer: "answer-model" },
+      contextWindow: 8192,
+      today: "2026-11-07",
+    });
+
+    // The chat turns this message into its "too long" reply.
+    await expect(agent.ask("hi there")).rejects.toThrow(/context window/);
+  });
+});
+
+describe("routeOfflineMessageByRules", () => {
+  it.each([
+    ["hi there", "chat"],
+    ["Thanks!", "chat"],
+    ["How do I import a file?", "chat"],
+    ["thanks, now show it by week", "data"],
+    ["Total covid cases in New York in 2021", "data"],
+    ["covid in georgia", undefined],
+  ])("routes %j as %s", (message, route) => {
+    expect(routeOfflineMessageByRules(message, ["us.csv"])).toBe(route);
+  });
+});

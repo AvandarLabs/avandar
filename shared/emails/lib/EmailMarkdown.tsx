@@ -1,5 +1,6 @@
 import { Markdown } from "@react-email/components";
 
+/** Renders email markdown. */
 export function EmailMarkdown({ children }: { children: string }): JSX.Element {
   return (
     <Markdown

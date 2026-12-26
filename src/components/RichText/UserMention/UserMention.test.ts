@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { isRichTextDocument } from "$/models/RichTextDocument/RichTextDocument";

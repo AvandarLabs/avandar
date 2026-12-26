@@ -42,17 +42,17 @@ function useOwnDashboards(): [
  * or create one, with the same pickers as the explorer's "Save to dashboard".
  * Either way the dashboard gains a Map block showing this map.
  */
-export function AddMapToDashboardModal({
-  mapId,
-  workspaceSlug,
-  onClose,
-}: Props): ReactNode {
+export function AddMapToDashboardModal(props: Readonly<Props>): ReactNode {
+  const { mapId, workspaceSlug, onClose } = props;
   const { t } = useLingui();
   const [dashboards, isLoading] = useOwnDashboards();
   const [isCreateMode, setIsCreateMode] = useState(false);
   const actions = useAddMapToDashboard({ mapId, workspaceSlug, onClose });
   const isMutating = actions.isAdding || actions.isCreating;
   const hasDashboards = dashboards.length > 0;
+  const onBackToList = (): void => {
+    setIsCreateMode(false);
+  };
   return (
     <Stack gap="md">
       <Text c="dimmed" size="sm">
@@ -64,13 +64,7 @@ export function AddMapToDashboardModal({
           isCreating={actions.isCreating}
           isDisabled={isMutating}
           showEmptyStateBanner={!hasDashboards}
-          onBack={
-            hasDashboards
-              ? () => {
-                  setIsCreateMode(false);
-                }
-              : undefined
-          }
+          onBack={hasDashboards ? onBackToList : undefined}
           onCancel={onClose}
           onSubmit={actions.createDashboard}
         />

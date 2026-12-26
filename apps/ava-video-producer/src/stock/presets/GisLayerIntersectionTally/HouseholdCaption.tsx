@@ -12,6 +12,10 @@ export function HouseholdCaption({
     <g data-household-caption={household.id}>
       <FitText
         text={String(index + 1)}
+        fit={{
+          slotId: `households.${index}.ordinal`,
+          fieldPath: ["households", index],
+        }}
         x={610}
         y={178 + index * 28}
         width={24}
@@ -21,6 +25,10 @@ export function HouseholdCaption({
       />
       <FitText
         text={household.label}
+        fit={{
+          slotId: `households.${index}.label`,
+          fieldPath: ["households", index, "label"],
+        }}
         x={645}
         y={178 + index * 28}
         width={280}

@@ -1,43 +1,44 @@
-import { STOCK } from "../../stockPalette";
+import { StockRect } from "../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PoolBalance } from "./PoolBalance";
 import type { getAllocationTokensFromInputAndFrame } from "./getAllocationTokensFromInputAndFrame";
 import type { Input } from "./PooledDonorAllocation.schema";
 import type { ReactNode } from "react";
-
+/** The funding pool's tint, before the theme's tint strength. */
+const POOL_TINT = 0.025;
 type Props = {
   input: Input;
   tokens: ReturnType<typeof getAllocationTokensFromInputAndFrame>;
   accent: string;
 };
-
 /** The transparent pool counts only physically present, unallocated credits. */
 export function FundingPool({
   input,
   tokens,
   accent,
 }: Readonly<Props>): ReactNode {
-  const remaining = tokens.filter(({ owner }) => owner === "pool").length;
+  const graphicTokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const remaining = tokens.filter(({ owner }) => {
+    return owner === "pool";
+  }).length;
   return (
     <g>
-      <rect
+      <StockRect
         x={248}
         y={232}
         width={655}
         height={104}
-        rx={12}
+        rx={scales.corner(graphicTokens.corner.card)}
         fill={accent}
-        fillOpacity={0.025}
-        stroke={STOCK.muted}
+        fillOpacity={scales.wash(POOL_TINT)}
+        stroke={graphicTokens.color.inactive}
       />
       {input.showAllocationTotals ? (
-        <text
-          data-pool-balance={remaining}
-          x={220}
-          y={277}
-          fill={accent}
-          fontSize={16}
-        >
-          {remaining}
-        </text>
+        <PoolBalance
+          {...{ remaining, accent, graphicTokens }}
+          total={tokens.length}
+        />
       ) : undefined}
     </g>
   );

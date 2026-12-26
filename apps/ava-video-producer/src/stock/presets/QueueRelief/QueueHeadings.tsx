@@ -1,16 +1,20 @@
-import { ramp } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./QueueRelief.schema";
 import type { ReactNode } from "react";
 /** Inputs for QueueHeadings. */
 type Props = { frame: number; input: Input };
-
 /** Queue, completion and expansion captions label their respective regions. */
 export function QueueHeadings({ frame, input }: Readonly<Props>): ReactNode {
+  const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g>
-      <g opacity={ramp(frame, 54, 18)}>
+      <g opacity={motion.ramp(frame, 54, motion.hero)}>
         <FitText
+          fit={{
+            slotId: "capacityChangeLabel",
+            fieldPath: ["capacityChangeLabel"],
+          }}
           text={input.capacityChangeLabel}
           x={44}
           y={50}
@@ -22,6 +26,7 @@ export function QueueHeadings({ frame, input }: Readonly<Props>): ReactNode {
         />
       </g>
       <FitText
+        fit={{ slotId: "queueLabel", fieldPath: ["queueLabel"] }}
         text={input.queueLabel}
         x={44}
         y={105}
@@ -32,6 +37,7 @@ export function QueueHeadings({ frame, input }: Readonly<Props>): ReactNode {
         normalizeWhitespace
       />
       <FitText
+        fit={{ slotId: "completionLabel", fieldPath: ["completionLabel"] }}
         text={input.completionLabel}
         x={648}
         y={105}

@@ -68,10 +68,13 @@ async function _buildCopyParts(): Promise<Uint8Array[]> {
 }
 
 /** Removes every object in one `opendata` folder. */
-async function _removeCopyFolder(
-  admin: AdminClient,
-  folderPath: string,
-): Promise<void> {
+async function _removeCopyFolder({
+  admin,
+  folderPath,
+}: {
+  admin: AdminClient;
+  folderPath: string;
+}): Promise<void> {
   const { data: objects, error: listError } = await admin.storage
     .from(OPEN_DATA_BUCKET)
     .list(folderPath);
@@ -90,6 +93,34 @@ async function _removeCopyFolder(
     );
   if (removeError) {
     throw new Error(`e2e copy remove: ${removeError.message}`);
+  }
+}
+
+async function _deleteDatasetsAddedFromListings(
+  options: Readonly<{ admin: AdminClient; listingIds: readonly string[] }>,
+): Promise<void> {
+  const { admin, listingIds } = options;
+  const { data: sources, error: sourcesError } = await admin
+    .from("datasets__open_data")
+    .select("dataset_id")
+    .in("catalog_listing_id", [...listingIds]);
+  if (sourcesError) {
+    throw new Error(`e2e open-data source read: ${sourcesError.message}`);
+  }
+  if (sources.length === 0) {
+    return;
+  }
+  const { error: datasetsError } = await admin
+    .from("datasets")
+    .delete()
+    .in(
+      "id",
+      sources.map((source) => {
+        return source.dataset_id;
+      }),
+    );
+  if (datasetsError) {
+    throw new Error(`e2e dataset delete: ${datasetsError.message}`);
   }
 }
 
@@ -113,30 +144,13 @@ async function _deleteFixtures(admin: AdminClient): Promise<void> {
   const listingIds = listings.map((listing) => {
     return listing.id;
   });
-  const { data: sources, error: sourcesError } = await admin
-    .from("datasets__open_data")
-    .select("dataset_id")
-    .in("catalog_listing_id", listingIds);
-  if (sourcesError) {
-    throw new Error(`e2e open-data source read: ${sourcesError.message}`);
-  }
-  if (sources.length > 0) {
-    const { error: datasetsError } = await admin
-      .from("datasets")
-      .delete()
-      .in(
-        "id",
-        sources.map((source) => {
-          return source.dataset_id;
-        }),
-      );
-    if (datasetsError) {
-      throw new Error(`e2e dataset delete: ${datasetsError.message}`);
-    }
-  }
+  await _deleteDatasetsAddedFromListings({ admin, listingIds });
   for (const listing of listings) {
     if (listing.parquet_cache_folder_path !== null) {
-      await _removeCopyFolder(admin, listing.parquet_cache_folder_path);
+      await _removeCopyFolder({
+        admin,
+        folderPath: listing.parquet_cache_folder_path,
+      });
     }
   }
   const { error: deleteError } = await admin
@@ -148,20 +162,12 @@ async function _deleteFixtures(admin: AdminClient): Promise<void> {
   }
 }
 
-/**
- * Seeds an API-backed Parquet listing whose copy the pipeline server has
- * already built: its parts are in `opendata` and the listing records them.
- * The build itself is the pipeline server's work and is tested there; this
- * spec covers what a user does with a built copy.
- *
- * The listing's host is unreachable on purpose. The edge function's
- * freshness check then fails, and a failed check serves the copy as current,
- * so nothing here reaches a real source.
- */
-async function _seedListingWithCopy(admin: AdminClient): Promise<void> {
-  const parts = await _buildCopyParts();
-  const listingId = crypto.randomUUID();
-  const folderPath = `catalog-cache/${listingId}/${crypto.randomUUID()}`;
+async function _uploadCopyParts(options: {
+  admin: AdminClient;
+  folderPath: string;
+  parts: readonly Uint8Array[];
+}): Promise<void> {
+  const { admin, folderPath, parts } = options;
   const partPaths = buildParquetCachePartPaths({
     folderPath,
     partCount: NUM_PARTS,
@@ -179,6 +185,50 @@ async function _seedListingWithCopy(admin: AdminClient): Promise<void> {
       }
     }),
   );
+}
+
+async function _insertSeededListingColumns(
+  options: Readonly<{ admin: AdminClient; listingId: string }>,
+): Promise<void> {
+  const { admin, listingId } = options;
+  const { error: columnsError } = await admin
+    .from("data_catalog_listings__relation_columns")
+    .insert([
+      {
+        catalog_listing_id: listingId,
+        column_name: "row_number",
+        display_order: 0,
+        original_data_type: "BIGINT",
+        cast_data_type: "BIGINT",
+      },
+      {
+        catalog_listing_id: listingId,
+        column_name: "part_label",
+        display_order: 1,
+        original_data_type: "VARCHAR",
+        cast_data_type: "VARCHAR",
+      },
+    ]);
+  if (columnsError) {
+    throw new Error(`e2e relation columns insert: ${columnsError.message}`);
+  }
+}
+
+/**
+ * Seeds an API-backed Parquet listing whose copy the pipeline server has
+ * already built: its parts are in `opendata` and the listing records them.
+ * The build itself is the pipeline server's work and is tested there; this
+ * spec covers what a user does with a built copy.
+ *
+ * The listing's host is unreachable on purpose. The edge function's
+ * freshness check then fails, and a failed check serves the copy as current,
+ * so nothing here reaches a real source.
+ */
+async function _seedListingWithCopy(admin: AdminClient): Promise<void> {
+  const parts = await _buildCopyParts();
+  const listingId = crypto.randomUUID();
+  const folderPath = `catalog-cache/${listingId}/${crypto.randomUUID()}`;
+  await _uploadCopyParts({ admin, folderPath, parts });
 
   const { error: listingError } = await admin
     .from("data_catalog_listings")
@@ -208,27 +258,7 @@ async function _seedListingWithCopy(admin: AdminClient): Promise<void> {
   if (listingError) {
     throw new Error(`e2e listing insert: ${listingError.message}`);
   }
-  const { error: columnsError } = await admin
-    .from("data_catalog_listings__relation_columns")
-    .insert([
-      {
-        catalog_listing_id: listingId,
-        column_name: "row_number",
-        display_order: 0,
-        original_data_type: "BIGINT",
-        cast_data_type: "BIGINT",
-      },
-      {
-        catalog_listing_id: listingId,
-        column_name: "part_label",
-        display_order: 1,
-        original_data_type: "VARCHAR",
-        cast_data_type: "VARCHAR",
-      },
-    ]);
-  if (columnsError) {
-    throw new Error(`e2e relation columns insert: ${columnsError.message}`);
-  }
+  await _insertSeededListingColumns({ admin, listingId });
 }
 
 /** Finds the seeded listing in the open data catalog and opens it. */

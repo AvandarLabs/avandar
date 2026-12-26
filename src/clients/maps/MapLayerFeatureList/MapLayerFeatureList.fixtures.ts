@@ -34,7 +34,13 @@ function _makeDataset(name: string): Dataset.T {
   });
 }
 
-function _makeQueryColumn(dataset: Dataset.T, name: string): QueryColumn.T {
+function _makeQueryColumn({
+  dataset,
+  name,
+}: {
+  dataset: Dataset.T;
+  name: string;
+}): QueryColumn.T {
   const now = new Date().toISOString();
   return QueryColumn.makeFromDatasetColumn(
     Model.make("DatasetColumn", {
@@ -55,11 +61,17 @@ function _makeQueryColumn(dataset: Dataset.T, name: string): QueryColumn.T {
 }
 
 /** A latitude and longitude layer whose popup shows its name column. */
-function _makePointLayer(name: string, nameColumn: string): MapLayer.Standard {
+function _makePointLayer({
+  name,
+  nameColumn,
+}: {
+  name: string;
+  nameColumn: string;
+}): MapLayer.Standard {
   const dataset = _makeDataset(name);
-  const label = _makeQueryColumn(dataset, nameColumn);
-  const latitude = _makeQueryColumn(dataset, "latitude");
-  const longitude = _makeQueryColumn(dataset, "longitude");
+  const label = _makeQueryColumn({ dataset, name: nameColumn });
+  const latitude = _makeQueryColumn({ dataset, name: "latitude" });
+  const longitude = _makeQueryColumn({ dataset, name: "longitude" });
   const layer = MapLayer.makeEmpty(name);
   return {
     ...layer,
@@ -85,7 +97,7 @@ function _makePointLayer(name: string, nameColumn: string): MapLayer.Standard {
 export function createSitesAndSchoolsFixture(
   schoolSensitivity: MapLayer.Sensitivity = { mode: "exact" },
 ): SitesAndSchoolsFixture {
-  const sites = _makePointLayer("Sites", "site_name");
+  const sites = _makePointLayer({ name: "Sites", nameColumn: "site_name" });
   const buffer: MapLayer.T = {
     ...MapLayer.createArea("Buffer of Sites"),
     geoBinding: {
@@ -99,7 +111,7 @@ export function createSitesAndSchoolsFixture(
   };
   const schools = MapLayer.withSensitivity(
     {
-      ..._makePointLayer("Schools", "school_name"),
+      ..._makePointLayer({ name: "Schools", nameColumn: "school_name" }),
       spatialFilter: { layerId: buffer.id },
     },
     schoolSensitivity,

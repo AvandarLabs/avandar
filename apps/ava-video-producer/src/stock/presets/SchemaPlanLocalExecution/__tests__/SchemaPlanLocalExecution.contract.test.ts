@@ -1,16 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { objectValuesMap, prop } from "@avandar/utils";
 import { registerStockDefaultTextAssertions } from "../../../../../tests/helpers/registerStockDefaultTextAssertions";
 import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { stockContracts } from "../../../registry/stockContracts";
+import {
+  createGraphicTextPatch,
+  drawStock,
+} from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
+import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import {
   DEFAULT_INPUT,
   FIXTURES,
   invalidInputs,
 } from "../SchemaPlanLocalExecution.fixtures";
 import { inputSchema } from "../SchemaPlanLocalExecution.schema";
+import { assertActualRawRowsRemainShowRows as _assertActualRawRowsRemainShowRows } from "./assertActualRawRowsRemainShowRows";
+import { assertExchangeCardsRetainCompleteInput as _assertExchangeCardsRetainCompleteInput } from "./assertExchangeCardsRetainCompleteInput";
 import {
   render,
   options,
@@ -18,18 +29,20 @@ import {
   _getCardBounds,
   _assertSeparate,
 } from "./SchemaPlanLocalExecutionTestHelpers";
+import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
+import type { StockRequest } from "../../../contracts/StockContract.types";
 
 test("all authored fixtures are accepted and every rejection fixture fails", () => {
-  FIXTURES.forEach(({ input }) =>
-    assert.deepEqual(inputSchema.parse(input), input),
-  );
-  invalidInputs.forEach((input) =>
-    assert.equal(
+  FIXTURES.forEach(({ input }) => {
+    return assert.deepEqual(inputSchema.parse(input), input);
+  });
+  invalidInputs.forEach((input) => {
+    return assert.equal(
       inputSchema.safeParse(input).success,
       false,
       JSON.stringify(input),
-    ),
-  );
+    );
+  });
 });
 
 test("only supplied schema/question travel while retained rows compute five or ten locally", () => {
@@ -80,50 +93,7 @@ registerStockDefaultTextAssertions({
 
 test("all actual raw rows remain inside the device throughout outbound and inbound travel", () => {
   [true, false].forEach((showRows) => {
-    const input = { ...FIXTURES[2].input, showRows };
-    [13, 34.5, 55, 56, 78.5, 100, 120, 150].forEach((frame) => {
-      const markup = render({ frame: frame, input: input }),
-        boundary = SvgAttributes.fromMarker({
-          markup,
-          marker: "local-boundary",
-        });
-      const edge =
-        SvgAttributes.getNumberFromMarkup({ attributes: boundary, name: "x" }) +
-        SvgAttributes.getNumberFromMarkup({
-          attributes: boundary,
-          name: "width",
-        });
-      [...markup.matchAll(/<rect[^>]*data-row-body="[^"]*"[^>]*>/g)].forEach(
-        ([row]) => {
-          assert.ok(
-            SvgAttributes.getNumberFromMarkup({ attributes: row, name: "x" }) >=
-              SvgAttributes.getNumberFromMarkup({
-                attributes: boundary,
-                name: "x",
-              }),
-          );
-          assert.ok(
-            SvgAttributes.getNumberFromMarkup({ attributes: row, name: "x" }) +
-              SvgAttributes.getNumberFromMarkup({
-                attributes: row,
-                name: "width",
-              }) <
-              edge,
-          );
-        },
-      );
-      const start = markup.indexOf('<g data-outbound="true"');
-      const end = markup.indexOf('<g data-inbound="true"');
-      const outbound = markup.slice(start, end);
-      assert.doesNotMatch(
-        outbound,
-        /data-raw-value=|data-local-row=|data-literal-value=/,
-      );
-      assert.ok(outbound.includes(`aria-label="${input.request.question}"`));
-      assert.ok(outbound.includes(`aria-label="${input.columns.category}"`));
-      assert.ok(outbound.includes(`aria-label="${input.columns.measure}"`));
-      assert.equal((markup.match(/data-row-body=/g) || []).length, 6);
-    });
+    return _assertActualRawRowsRemainShowRows(showRows);
   });
 });
 
@@ -155,7 +125,9 @@ test("exact categories including whitespace select only equal rows and hidden ro
 test("maximum supplied question and schema words fit their outbound card without narrowing inputs", () => {
   Array.from(
     { length: Math.max(0, Math.floor((25 - 1) / 1) + 1) },
-    (_, sampleIndex) => 1 + sampleIndex * 1,
+    (_, sampleIndex) => {
+      return 1 + sampleIndex * 1;
+    },
   ).forEach((wordLength) => {
     const words = `${"界".repeat(wordLength)} `.repeat(60);
     const input = inputSchema.parse({
@@ -171,9 +143,11 @@ test("maximum supplied question and schema words fit their outbound card without
         planLabel: words.slice(0, 38),
       },
     });
-    [30, 55, 90, 150].forEach((frame) =>
-      assert.doesNotThrow(() => render({ frame: frame, input: input })),
-    );
+    [30, 55, 90, 150].forEach((frame) => {
+      return assert.doesNotThrow(() => {
+        return render({ frame: frame, input: input });
+      });
+    });
   });
 });
 
@@ -181,7 +155,9 @@ test("the complete returning plan avoids every retained header line throughout t
   FIXTURES.forEach(({ input }) => {
     Array.from(
       { length: Math.max(0, Math.floor((167 - 56) / 1) + 1) },
-      (_, sampleIndex) => 56 + sampleIndex * 1,
+      (_, sampleIndex) => {
+        return 56 + sampleIndex * 1;
+      },
     ).forEach((frame) => {
       const markup = render({ frame: frame, input: input });
       const card = _getCardBounds({ markup, kind: "inbound" });
@@ -191,13 +167,13 @@ test("the complete returning plan avoids every retained header line throughout t
         markup: markup.slice(tableStart, firstRow),
       });
       assert.ok(headers.length >= 2);
-      headers.forEach((header) =>
-        _assertSeparate({
+      headers.forEach((header) => {
+        return _assertSeparate({
           first: card,
           second: header,
           context: `frame ${frame}: plan/header`,
-        }),
-      );
+        });
+      });
     });
   });
 });
@@ -209,85 +185,97 @@ test("exchange cards retain complete wrapped text and avoid other cards, caption
       ...FIXTURES[2].input,
       columns: { category: words.slice(0, 20), measure: "V".repeat(20) },
       request: { ...FIXTURES[2].input.request, planLabel: words.slice(0, 38) },
-      boundaryLabels: Object.fromEntries(
-        Object.keys(DEFAULT_INPUT.boundaryLabels).map((key) => [
-          key,
-          words.slice(0, 30),
-        ]),
-      ),
+      boundaryLabels: objectValuesMap(DEFAULT_INPUT.boundaryLabels, () => {
+        return words.slice(0, 30);
+      }),
     });
   });
   [...FIXTURES.map(prop("input")), ...stress].forEach((input) => {
-    Array.from(
-      { length: Math.max(0, Math.floor((167 - 56) / 3) + 1) },
-      (_, sampleIndex) => 56 + sampleIndex * 3,
-    ).forEach((frame) => {
-      const markup = render({ frame: frame, input: input }),
-        inbound = _getCardBounds({ markup, kind: "inbound" }),
-        outbound = _getCardBounds({ markup, kind: "outbound" });
-      _assertSeparate({
-        first: inbound,
-        second: outbound,
-        context: `frame ${frame}: exchange cards`,
-      });
-      [inbound, outbound].forEach((card) => {
-        const lines = _getTextLineBounds({
-          markup: card.markup,
-          x: card.left,
-          y: card.top,
-        });
-        assert.ok(lines.length);
-        lines.forEach((line) =>
-          assert.ok(
-            line.left >= card.left &&
-              line.right <= card.right &&
-              line.top >= card.top &&
-              line.bottom <= card.bottom,
-            `frame ${frame}: complete card text ${JSON.stringify(line)}`,
-          ),
-        );
-        const tableStart = markup.indexOf('data-local-table="true"');
-        _getTextLineBounds({ markup: markup.slice(0, tableStart) }).forEach(
-          (caption) =>
-            _assertSeparate({
-              first: card,
-              second: caption,
-              context: `frame ${frame}: card/caption`,
-            }),
-        );
-        [...markup.matchAll(/<rect[^>]*data-row-body="[^"]*"[^>]*>/g)].forEach(
-          ([row]) => {
-            const left = SvgAttributes.getNumberFromMarkup({
-                attributes: row,
-                name: "x",
-              }),
-              top = SvgAttributes.getNumberFromMarkup({
-                attributes: row,
-                name: "y",
-              });
-            _assertSeparate({
-              first: card,
-              second: {
-                left,
-                top,
-                right:
-                  left +
-                  SvgAttributes.getNumberFromMarkup({
-                    attributes: row,
-                    name: "width",
-                  }),
-                bottom:
-                  top +
-                  SvgAttributes.getNumberFromMarkup({
-                    attributes: row,
-                    name: "height",
-                  }),
-              },
-              context: `frame ${frame}: retained row`,
-            });
-          },
-        );
-      });
-    });
+    return _assertExchangeCardsRetainCompleteInput(input);
+  });
+});
+
+const REVIEW_PRESET = "schema-plan-local-execution";
+
+function _getPaintFitProbe({
+  request,
+  themeId,
+  patch,
+}: Readonly<{
+  request: StockRequest;
+  themeId: string;
+  patch: VideoThemePatch;
+}>) {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [patch],
+  });
+  const overrideIds = [request.preset];
+  return {
+    report: getStockRequestTextFitReport({ request, theme, overrideIds }),
+    source: VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds }),
+  };
+}
+
+test("paint-measured local results fit within the device panel", () => {
+  const input = structuredClone(stockContracts[REVIEW_PRESET].defaultInput);
+  const category = "W".repeat(16);
+  input.rows[0].category = category;
+  input.request.selectedCategory = category;
+  input.request.question = category;
+  input.showRows = false;
+  const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: createGraphicTextPatch({
+      data: { letterSpacing: 1.25 },
+    }),
+  });
+  assert.ok(
+    report.issues.some((issue) => {
+      return (
+        issue.slotId === "result.category" &&
+        issue.fieldPath.join(".") === "input.request.selectedCategory" &&
+        issue.reason === "word-overflow"
+      );
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return drawStock(request, source, 150);
+  }, /result\.category.*request\.selectedCategory/u);
+});
+
+test("paint-measured local and outbound column labels retain both layouts", () => {
+  const request = { preset: REVIEW_PRESET, schemaVersion: 1 } as const;
+  const { report, source } = _getPaintFitProbe({
+    request,
+    themeId: "figtree-studio",
+    patch: {},
+  });
+  assert.equal(report.ok, true);
+  const atHold = getRenderedTextFitReport({
+    request,
+    outerSource: source,
+    frames: [150],
+  });
+  const markup = drawStock(request, source, 150);
+  (["category", "measure"] as const).forEach((column) => {
+    const local = atHold.layouts["columns." + column]?.slot;
+    const outbound = atHold.layouts["outbound.columns." + column]?.slot;
+    assert.deepEqual(local?.fieldPath, ["columns", column]);
+    assert.deepEqual(outbound?.fieldPath, ["columns", column]);
+    assert.equal(local?.y, 312);
+    assert.equal(outbound?.y, 460);
+    assert.match(
+      markup,
+      new RegExp('data-text-slot="columns\\.' + column + '"', "u"),
+    );
+    assert.match(
+      markup,
+      new RegExp('data-text-slot="outbound\\.columns\\.' + column + '"', "u"),
+    );
   });
 });

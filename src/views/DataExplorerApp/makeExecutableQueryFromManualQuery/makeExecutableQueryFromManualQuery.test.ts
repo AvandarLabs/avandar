@@ -34,6 +34,9 @@ const workspaceId = "workspace_test" as Workspace.Id;
 const datasetId = "dataset_large" as DatasetId;
 
 function _datasetQuery(): ReturnType<typeof StructuredQuery.makeEmpty> {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The query fixture uses readable placeholder ids and a partial Dataset
+     source, which the branded id and full source types reject. */
   return {
     ...StructuredQuery.makeEmpty(),
     dataSource: {

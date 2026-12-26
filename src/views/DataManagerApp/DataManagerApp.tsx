@@ -1,80 +1,53 @@
-import { where } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { Button, Flex } from "@mantine/core";
-import { IconPlus } from "@tabler/icons-react";
-import { Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router";
-import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { useState } from "react";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
-import { AppLinks } from "@/config/AppLinks/AppLinks";
-import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
-import css from "@/views/DataManagerApp/DataManagerApp.module.css";
-import { DatasetNavbar } from "@/views/DataManagerApp/DatasetNavbar/DatasetNavbar";
+import { DataManagerSplitPane } from "@/views/DataManagerApp/DataManagerSplitPane";
+import { DataManagerToolbarActions } from "@/views/DataManagerApp/DataManagerToolbarActions/DataManagerToolbarActions";
+import { NewDataDictionaryModal } from "@/views/DataManagerApp/NewDataDictionaryModal/NewDataDictionaryModal";
+import { useDataManagerLists } from "@/views/DataManagerApp/useDataManagerLists/useDataManagerLists";
+import { useListPaneToggle } from "@/views/DataManagerApp/useListPaneToggle/useListPaneToggle";
 
 /**
- * Data Sources: the dataset list beside whichever dataset or task is open.
+ * Data Sources: the list of datasets, dictionaries, and crosswalks beside
+ * whichever one is open.
  *
  * On a phone the two do not fit side by side, so only one shows at a time.
  * The list shows on the app's home while there are datasets to pick from;
  * any page under it, such as a dataset or the import flow, takes the whole
- * width instead.
+ * width instead. A task view, such as learning a dictionary, hides the list
+ * until Show list brings it back.
  */
 export function DataManagerApp(): JSX.Element {
-  const workspace = useCurrentWorkspace();
-  const [allDatasets, isLoadingDatasets] = DatasetClient.useGetAll(
-    where("workspace_id", "eq", workspace.id),
-  );
-  const navigate = useNavigate();
+  const lists = useDataManagerLists();
+  const [isNewDictionaryOpen, setIsNewDictionaryOpen] = useState(false);
   const { t } = useLingui();
-  const matchRoute = useMatchRoute();
-  const isOnHome = Boolean(matchRoute({ to: "/$workspaceSlug/data-manager" }));
-  const phonePane =
-    isOnHome && (isLoadingDatasets || (allDatasets ?? []).length > 0)
-      ? "list"
-      : "detail";
+  const listPane = useListPaneToggle();
+  const listToggle = listPane.isToggleOffered
+    ? {
+        isListShown: listPane.isListShown,
+        onToggle: listPane.onToggleList,
+      }
+    : undefined;
 
   return (
     <AppSlate
       title={t`Data Sources`}
       toolbarButtonSection={
-        <Button
-          leftSection={<IconPlus size={18} />}
-          onClick={() => {
-            navigate(AppLinks.dataImport(workspace.slug));
+        <DataManagerToolbarActions
+          onNewDictionary={() => {
+            setIsNewDictionaryOpen(true);
           }}
-          size="compact-sm"
-          variant="light"
-        >
-          {t`Add new dataset`}
-        </Button>
+          listToggle={listToggle}
+        />
       }
     >
-      {
-        // The routed view owns its own scrolling so its header band can stay
-        // put while the content moves under it. Wrapping the outlet in a
-        // scroll container here would scroll the band away with it.
-      }
-      <Flex
-        align="stretch"
-        h="100%"
-        mih={0}
-        className={css.dataManagerApp}
-        data-phone-pane={phonePane}
-      >
-        <DatasetNavbar
-          className={css.dataManagerAppList}
-          isLoading={isLoadingDatasets}
-          datasets={allDatasets ?? []}
-        />
-        <Flex
-          direction="column"
-          flex={1}
-          miw={0}
-          mih={0}
-          className={css.dataManagerAppDetail}
-        >
-          <Outlet />
-        </Flex>
-      </Flex>
+      <DataManagerSplitPane lists={lists} isListShown={listPane.isListShown} />
+      <NewDataDictionaryModal
+        opened={isNewDictionaryOpen}
+        onClose={() => {
+          setIsNewDictionaryOpen(false);
+        }}
+      />
     </AppSlate>
   );
 }

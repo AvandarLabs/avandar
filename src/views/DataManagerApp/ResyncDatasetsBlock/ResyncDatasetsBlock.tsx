@@ -1,12 +1,13 @@
 import { Trans } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
-import { Dataset } from "$/models/datasets/Dataset/Dataset";
 import { ResyncDatasetCard } from "@/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
 type Props = {
   datasets: Dataset.T[];
 };
 
+/** Renders resync datasets block. */
 export function ResyncDatasetsBlock({ datasets }: Props): JSX.Element {
   return (
     <Stack>

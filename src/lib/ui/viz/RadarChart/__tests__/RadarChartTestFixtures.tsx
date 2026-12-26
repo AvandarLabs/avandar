@@ -66,10 +66,16 @@ const RADAR_BASELINE: UiVizConfigRadar = {
  * back.
  */
 export const RadarChartTestFixtures = {
+  /** Expect used by the radar chart test assertions. */
   expect,
+  /** It used by the radar chart test assertions. */
   it,
+  /** Mantine radar chart mock used by the radar chart test assertions. */
   mantineRadarChartMock,
+  /** Last props used by the radar chart test assertions. */
   lastProps,
+  /** Renders radar. */
   renderRadar,
+  /** Radar baseline used by the radar chart test assertions. */
   RADAR_BASELINE,
 };

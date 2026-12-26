@@ -1,5 +1,8 @@
+import { propEq } from "@avandar/utils";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
+import { LocalQuerySum } from "./LocalQuerySum";
+import { LocalResultCategory } from "./LocalResultCategory";
+import { useLocalDeviceFrame } from "./useLocalDeviceFrame";
 import type { Input } from "./SchemaPlanLocalExecution.schema";
 import type { ReactNode } from "react";
 
@@ -12,28 +15,38 @@ export function LocalQueryResult({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const box = useLocalDeviceFrame();
+  const container = {
+    left: box.x,
+    top: box.y,
+    width: box.width,
+    height: box.height,
+    radius: box.rx,
+    stroke: box.strokeWidth / 2,
+  };
   const result = input.rows
-    .filter(({ category }) => category === input.request.selectedCategory)
-    .reduce((sum, { value }) => sum + value, 0);
+    .filter(propEq("category", input.request.selectedCategory))
+    .reduce((sum, { value }) => {
+      return sum + value;
+    }, 0);
   return (
     <g>
       <LabelSlots
+        fits={[
+          {
+            slotId: "boundaryLabels.result",
+            fieldPath: ["boundaryLabels", "result"],
+            container,
+          },
+        ]}
         labels={[[input.boundaryLabels.result, 360, 120, 190, 14, 4]]}
       />
-      <text
-        data-local-result={result}
-        x={360}
-        y={216}
-        fill={accent}
-        fontSize={12}
-        aria-label={String(result)}
-      >
-        {String(result)}
-      </text>
-      <text x={345} y={248} fill={accent} fontSize={14}>
-        {"="}
-      </text>
-      <LiteralDataText value={input.request.selectedCategory} x={360} y={248} />
+      <LocalQuerySum {...{ result, accent, container }} />
+      <LocalResultCategory
+        category={input.request.selectedCategory}
+        container={container}
+        accent={accent}
+      />
     </g>
   );
 }

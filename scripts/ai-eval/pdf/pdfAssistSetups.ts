@@ -1,5 +1,5 @@
 import { COVID_WORKSPACE_SCHEMA } from "../covid/covidWorkspace";
-import { DenoChatTurnRunner } from "../harnesses/baseline/DenoChatTurnRunner";
+import { createDenoChatTurnRunner } from "../harnesses/baseline/DenoChatTurnRunner";
 import type { PreparedPdfAssistCase } from "./preparePdfAssistCase";
 
 /** What one setup returned for one region. */
@@ -23,7 +23,7 @@ function _createChatRouteSetup(
     openRouterApiKey: string;
   }>,
 ): PdfAssistSetup {
-  const runner = new DenoChatTurnRunner({
+  const runner = createDenoChatTurnRunner({
     repoRoot: options.repoRoot,
     openRouterApiKey: options.openRouterApiKey,
   });
@@ -59,7 +59,7 @@ function _createExtractRouteSetup(
     openRouterApiKey: string;
   }>,
 ): PdfAssistSetup {
-  const runner = new DenoChatTurnRunner({
+  const runner = createDenoChatTurnRunner({
     repoRoot: options.repoRoot,
     openRouterApiKey: options.openRouterApiKey,
   });

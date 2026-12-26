@@ -18,6 +18,8 @@
 .git
 .temp
 .videos
-.difit
 supabase/.branches
 supabase/.temp
+
+# Protect local review files left by older versions from build uploads.
+.difit

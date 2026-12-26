@@ -1,6 +1,4 @@
-/**
- * Spatial filter compilation over every spatial compiler's output.
- */
+/** Spatial filter compilation over every spatial compiler's output. */
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -110,14 +108,18 @@ function _createBoundaryJoinFixture(): LayerFixture {
 }
 
 /** Compile options over `fixtures`, each layer resolving its own metadata. */
-function _makeOptions(
-  target: MapLayer.T,
-  fixtures: readonly LayerFixture[],
-  overlay: SpatialFilterCompileOptions["overlay"] = {
+function _makeOptions({
+  target,
+  fixtures,
+  overlay = {
     aoi: undefined,
     timeRange: undefined,
   },
-): SpatialFilterCompileOptions {
+}: {
+  target: MapLayer.T;
+  fixtures: readonly LayerFixture[];
+  overlay?: SpatialFilterCompileOptions["overlay"];
+}): SpatialFilterCompileOptions {
   return {
     layer: target,
     stack: fixtures.map((fixture) => {
@@ -155,7 +157,10 @@ describe("compileSpatialFilteredQuery", () => {
     "leaves an unfiltered $name layer's SQL unchanged",
     ({ create }) => {
       const target = create();
-      const options = _makeOptions(target.layer, [target]);
+      const options = _makeOptions({
+        target: target.layer,
+        fixtures: [target],
+      });
 
       expect(compileSpatialFilteredQuery(options).rawSql).toBe(
         compileMapLayerSpatialQuery({ ...options, metadata: target.metadata })
@@ -174,7 +179,7 @@ describe("compileSpatialFilteredQuery", () => {
         spatialFilter: { layerId: filter.layer.id },
       };
       const { rawSql } = compileSpatialFilteredQuery(
-        _makeOptions(filtered, [filter, target]),
+        _makeOptions({ target: filtered, fixtures: [filter, target] }),
       );
 
       expect(rawSql).toContain("filter_geoms AS (");
@@ -193,7 +198,10 @@ describe("compileSpatialFilteredQuery", () => {
       ...target.layer,
       spatialFilter: { layerId: filter.layer.id },
     };
-    const options = _makeOptions(filtered, [filter, target]);
+    const options = _makeOptions({
+      target: filtered,
+      fixtures: [filter, target],
+    });
     const fullDetailFilterSql = compileMapLayerSpatialQuery({
       ...options,
       layer: filter.layer,
@@ -214,9 +222,13 @@ describe("compileSpatialFilteredQuery", () => {
       spatialFilter: { layerId: filter.layer.id },
     };
     const { rawSql } = compileSpatialFilteredQuery(
-      _makeOptions(filtered, [filter, target], {
-        aoi: SAMPLE_AOI,
-        timeRange: undefined,
+      _makeOptions({
+        target: filtered,
+        fixtures: [filter, target],
+        overlay: {
+          aoi: SAMPLE_AOI,
+          timeRange: undefined,
+        },
       }),
     );
 
@@ -232,7 +244,9 @@ describe("compileSpatialFilteredQuery", () => {
     };
 
     expect(() => {
-      return compileSpatialFilteredQuery(_makeOptions(filtered, [target]));
+      return compileSpatialFilteredQuery(
+        _makeOptions({ target: filtered, fixtures: [target] }),
+      );
     }).toThrow("Spatial filter layer is missing");
   });
 
@@ -246,7 +260,7 @@ describe("compileSpatialFilteredQuery", () => {
 
     expect(() => {
       return compileSpatialFilteredQuery(
-        _makeOptions(filtered, [pointFilter, target]),
+        _makeOptions({ target: filtered, fixtures: [pointFilter, target] }),
       );
     }).toThrow("Spatial filter layer must output polygons");
   });
@@ -265,7 +279,7 @@ describe("compileSpatialFilteredQuery", () => {
 
     expect(() => {
       return compileSpatialFilteredQuery(
-        _makeOptions(filtered, [loopedFilter, target]),
+        _makeOptions({ target: filtered, fixtures: [loopedFilter, target] }),
       );
     }).toThrow("Spatial filter chain contains a cycle");
   });
@@ -305,7 +319,10 @@ describe("compileSpatialFilteredQuery", () => {
 
     expect(() => {
       return compileSpatialFilteredQuery(
-        _makeOptions(filtered, [jitterSource, bufferFixture, target]),
+        _makeOptions({
+          target: filtered,
+          fixtures: [jitterSource, bufferFixture, target],
+        }),
       );
     }).toThrow(SensitivityViolationError);
   });

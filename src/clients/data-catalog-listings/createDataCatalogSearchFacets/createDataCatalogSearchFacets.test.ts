@@ -2,21 +2,25 @@ import { describe, expect, it } from "vitest";
 import { createDataCatalogSearchFacets } from "@/clients/data-catalog-listings/createDataCatalogSearchFacets/createDataCatalogSearchFacets";
 import type { DataCatalogSearchFacetDBRow } from "@/clients/data-catalog-listings/createDataCatalogSearchFacets/createDataCatalogSearchFacets";
 
-function _row(
-  facet: string,
-  value: string | null,
-  listingCount: number | null,
-): DataCatalogSearchFacetDBRow {
+function _row({
+  facet,
+  value,
+  listingCount,
+}: {
+  facet: string;
+  value: string | null;
+  listingCount: number | null;
+}): DataCatalogSearchFacetDBRow {
   return { facet, value, listing_count: listingCount };
 }
 
 describe("createDataCatalogSearchFacets", () => {
   it("keeps each facet's options in the order Postgres ranked them", () => {
     const facets = createDataCatalogSearchFacets([
-      _row("source", "World Bank", 40),
-      _row("source", "City of New York", 12),
-      _row("format", "CSV", 30),
-      _row("format", "PARQUET", 22),
+      _row({ facet: "source", value: "World Bank", listingCount: 40 }),
+      _row({ facet: "source", value: "City of New York", listingCount: 12 }),
+      _row({ facet: "format", value: "CSV", listingCount: 30 }),
+      _row({ facet: "format", value: "PARQUET", listingCount: 22 }),
     ]);
 
     expect(facets.sources).toEqual([
@@ -31,12 +35,24 @@ describe("createDataCatalogSearchFacets", () => {
 
   it("reads the second organization level, its labels, and the topics", () => {
     const facets = createDataCatalogSearchFacets([
-      _row("organization2", "Taxi and Limousine Commission", 80),
-      _row("organization2", "Department of Health", 12),
-      _row("organization2_label", "Agency", 90),
-      _row("organization2_label", "Department", 2),
-      _row("domain", "Transportation", 95),
-      _row("domain", "Health", 12),
+      _row({
+        facet: "organization2",
+        value: "Taxi and Limousine Commission",
+        listingCount: 80,
+      }),
+      _row({
+        facet: "organization2",
+        value: "Department of Health",
+        listingCount: 12,
+      }),
+      _row({ facet: "organization2_label", value: "Agency", listingCount: 90 }),
+      _row({
+        facet: "organization2_label",
+        value: "Department",
+        listingCount: 2,
+      }),
+      _row({ facet: "domain", value: "Transportation", listingCount: 95 }),
+      _row({ facet: "domain", value: "Health", listingCount: 12 }),
     ]);
 
     expect(facets.organization2).toEqual([
@@ -52,8 +68,8 @@ describe("createDataCatalogSearchFacets", () => {
 
   it("reads the keywords", () => {
     const facets = createDataCatalogSearchFacets([
-      _row("tag", "taxi", 40),
-      _row("tag", "for hire", 12),
+      _row({ facet: "tag", value: "taxi", listingCount: 40 }),
+      _row({ facet: "tag", value: "for hire", listingCount: 12 }),
     ]);
 
     expect(facets.tags).toEqual([
@@ -64,8 +80,12 @@ describe("createDataCatalogSearchFacets", () => {
 
   it("lists the labels with the most listings first", () => {
     const facets = createDataCatalogSearchFacets([
-      _row("organization2_label", "Department", 2),
-      _row("organization2_label", "Agency", 90),
+      _row({
+        facet: "organization2_label",
+        value: "Department",
+        listingCount: 2,
+      }),
+      _row({ facet: "organization2_label", value: "Agency", listingCount: 90 }),
     ]);
 
     expect(facets.organization2Labels).toEqual(["Agency", "Department"]);
@@ -73,10 +93,10 @@ describe("createDataCatalogSearchFacets", () => {
 
   it("reads the update windows into the camel-cased names the filters use", () => {
     const facets = createDataCatalogSearchFacets([
-      _row("updated_within", "any", 52),
-      _row("updated_within", "past_month", 4),
-      _row("updated_within", "past_year", 31),
-      _row("updated_within", "over_a_year", 21),
+      _row({ facet: "updated_within", value: "any", listingCount: 52 }),
+      _row({ facet: "updated_within", value: "past_month", listingCount: 4 }),
+      _row({ facet: "updated_within", value: "past_year", listingCount: 31 }),
+      _row({ facet: "updated_within", value: "over_a_year", listingCount: 21 }),
     ]);
 
     expect(facets.updatedWithin).toEqual({
@@ -89,8 +109,8 @@ describe("createDataCatalogSearchFacets", () => {
 
   it("reads the unloadable count and the whole catalog's size", () => {
     const facets = createDataCatalogSearchFacets([
-      _row("unloadable", null, 3),
-      _row("catalog", null, 5012),
+      _row({ facet: "unloadable", value: null, listingCount: 3 }),
+      _row({ facet: "catalog", value: null, listingCount: 5012 }),
     ]);
 
     expect(facets.numUnloadable).toBe(3);
@@ -137,9 +157,9 @@ describe("createDataCatalogSearchFacets", () => {
 
   it("leaves out the counts Postgres could not count", () => {
     const facets = createDataCatalogSearchFacets([
-      _row("source", "World Bank", null),
-      _row("updated_within", "any", null),
-      _row("unloadable", null, null),
+      _row({ facet: "source", value: "World Bank", listingCount: null }),
+      _row({ facet: "updated_within", value: "any", listingCount: null }),
+      _row({ facet: "unloadable", value: null, listingCount: null }),
     ]);
 
     expect(facets.sources).toEqual([{ value: "World Bank", count: undefined }]);

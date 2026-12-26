@@ -1,10 +1,19 @@
 import { propEq } from "@avandar/utils";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Workspace } from "$/models/Workspace/Workspace";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { RootLayout } from "@/components/layouts/RootLayout/RootLayout";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
+/**
+ * Renders the workspace-mode root layout.
+ * Registered by `Route` as its component.
+ */
+function WorkspaceRootLayout() {
+  return <RootLayout mode="workspace" />;
+}
+
+/** Resolves workspace access and renders the authenticated app shell. */
 export const Route = createFileRoute("/_auth/$workspaceSlug")({
   component: WorkspaceRootLayout,
   loader: async ({
@@ -28,12 +37,3 @@ export const Route = createFileRoute("/_auth/$workspaceSlug")({
     return workspaceToLoad;
   },
 });
-
-/**
- * This is the layout for loading a workspace.
- */
-function WorkspaceRootLayout() {
-  return <RootLayout mode="workspace" />;
-}
-
-export const WorkspaceRootRouteAPI = Route;

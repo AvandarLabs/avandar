@@ -73,7 +73,7 @@
 }
 
 .markdownTextPartMarkdown li::marker {
-  color: var(--mantine-color-neutral-5);
+  color: var(--mantine-color-neutral-palette-5);
 }
 
 .markdownTextPartMarkdown li + li {
@@ -87,7 +87,7 @@
 
 .markdownTextPartMarkdown blockquote {
   border-left: 3px solid var(--ava-border-default);
-  color: var(--mantine-color-neutral-7);
+  color: var(--mantine-color-neutral-palette-7);
   margin: 0 0 var(--mantine-spacing-xs);
   padding-left: var(--mantine-spacing-sm);
 }
@@ -113,15 +113,15 @@
 }
 
 .markdownTextPartMarkdown th {
-  background: var(--mantine-color-neutral-1);
+  background: var(--mantine-color-neutral-palette-1);
   font-weight: 600;
 }
 
 /* Inline code only (not fenced blocks). */
 .markdownTextPartMarkdown :not(pre) > code {
-  background: var(--mantine-color-neutral-1);
+  background: var(--mantine-color-neutral-palette-1);
   border-radius: var(--mantine-radius-xs);
-  color: var(--mantine-color-neutral-9);
+  color: var(--mantine-color-neutral-palette-9);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.85em;
   padding: 1px 4px;
@@ -129,7 +129,7 @@
 
 .markdownTextPartCodeBlockPre,
 .markdownTextPartMarkdown pre.markdownTextPartCodeBlockPre {
-  background: var(--mantine-color-neutral-9);
+  background: var(--mantine-color-neutral-palette-9);
   border: 1px solid var(--chat-code-border);
   border-radius: 0 0 var(--mantine-radius-sm) var(--mantine-radius-sm);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

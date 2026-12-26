@@ -25,17 +25,17 @@ const MAX_QUOTED_LENGTH = 200;
  * names the pipeline, the source, and the start of the text, with the JSON
  * or schema error as its `cause`.
  */
-function _parseLiveScopesBody(args: {
+function _parseLiveScopesBody(options: {
   text: string;
   pipelineName: string;
   source: string;
 }): readonly LiveDriveScopes[] {
   try {
-    return LiveScopesBodySchema.parse(JSON.parse(args.text)).drives;
+    return LiveScopesBodySchema.parse(JSON.parse(options.text)).drives;
   } catch (error: unknown) {
-    const quoted = args.text.trim().slice(0, MAX_QUOTED_LENGTH);
+    const quoted = options.text.trim().slice(0, MAX_QUOTED_LENGTH);
     throw new Error(
-      `Could not read the ${args.pipelineName} pipeline's scopes from ${args.source}. It answered: ${JSON.stringify(quoted)}`,
+      `Could not read the ${options.pipelineName} pipeline's scopes from ${options.source}. It answered: ${JSON.stringify(quoted)}`,
       { cause: error },
     );
   }

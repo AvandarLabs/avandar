@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { z } from "zod";
 import type { StockSemanticRule } from "../../contracts/StockContract.types";
 /** Strict complete authored input with cross-field validation. */
@@ -45,30 +45,41 @@ export const inputSchema = z
     }),
   })
   .superRefine((input, context) => {
-    const issue = (path: string, message: string) =>
-      context.addIssue({ code: "custom", path: [path], message });
+    const issue = ({ path, message }: { path: string; message: string }) => {
+      return context.addIssue({ code: "custom", path: [path], message });
+    };
     Array.from(["hosts", "jobs"] as const).forEach((field) => {
       if (
         new Set(input[field].map(prop<{ id: string }, "id", string>("id")))
           .size !== input[field].length
       ) {
-        issue(field, "IDs must be unique, including an empty ID.");
+        issue({
+          path: field,
+          message: "IDs must be unique, including an empty ID.",
+        });
       }
     });
     input.jobs.forEach((job) => {
       Array.from(["initialHostId", "finalHostId"] as const).forEach((field) => {
-        if (!input.hosts.some(({ id }) => id === job[field])) {
-          issue("jobs", "Both host references must exist.");
+        if (!input.hosts.some(propEq("id", job[field]))) {
+          issue({ path: "jobs", message: "Both host references must exist." });
         }
       });
     });
     input.hosts.forEach((host) => {
       Array.from(["initialHostId", "finalHostId"] as const).forEach((field) => {
         const used = input.jobs
-          .filter((job) => job[field] === host.id)
-          .reduce((sum, job) => sum + job.cpuHours, 0);
+          .filter((job) => {
+            return job[field] === host.id;
+          })
+          .reduce((sum, job) => {
+            return sum + job.cpuHours;
+          }, 0);
         if (used > host.capacityCpuHours) {
-          issue("jobs", "Each placement must fit every host capacity.");
+          issue({
+            path: "jobs",
+            message: "Each placement must fit every host capacity.",
+          });
         }
       });
     });

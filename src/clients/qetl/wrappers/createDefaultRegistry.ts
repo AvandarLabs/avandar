@@ -18,6 +18,7 @@ import type {
   SourceWrapper,
 } from "$/models/relations/SourceWrapper/SourceWrapper.types";
 import type { RelationRegistry } from "@/clients/qetl/RelationRegistry/RelationRegistry";
+import type { NestedParquetQueryResult } from "@/clients/qetl/wrappers/VirtualDatasetWrapper/VirtualDatasetWrapper";
 import type { FetchedOpenDataParquetCopy } from "@/lib/openData/fetchOpenDataParquetCopy/fetchOpenDataParquetCopy";
 
 type DatasetRef = Extract<RelationRef.T, { kind: "dataset" }>;
@@ -36,9 +37,12 @@ export type DefaultRegistryOptions = {
    * Runs a nested QETL query and returns Parquet bytes. A virtual dataset's
    * defining SQL is itself a QETL query, so this must be bound per query with
    * the caller's `datasetDuckDbLease` closed over, or the nested query races
-   * the outer one on the shared queryable relation cache.
+   * the outer one on the shared queryable relation cache. It returns the
+   * rows and when the datasets they were read from go stale.
    */
-  runParquetQuery: (options: Readonly<{ rawSql: string }>) => Promise<Blob>;
+  runParquetQuery: (
+    options: Readonly<{ rawSql: string }>,
+  ) => Promise<NestedParquetQueryResult>;
 
   /**
    * Resolves a dataset record, shared by the composite and by the wrappers it
@@ -141,6 +145,38 @@ async function _getDataset(id: Dataset.Id): Promise<Dataset.T> {
   return dataset;
 }
 
+type DatasetWrapperDelegates = {
+  parquet: SourceWrapper<DatasetRef>;
+  virtual: SourceWrapper<DatasetRef>;
+  googleSheets: SourceWrapper<DatasetRef>;
+  postgres: SourceWrapper<DatasetRef>;
+  getDataset: (id: Dataset.Id) => Promise<Dataset.T>;
+};
+
+async function _resolveDatasetDelegate({
+  delegates,
+  ref,
+}: {
+  delegates: Readonly<DatasetWrapperDelegates>;
+  ref: DatasetRef;
+}): Promise<SourceWrapper<DatasetRef>> {
+  const dataset = await delegates.getDataset(ref.id);
+  return match(dataset.sourceType)
+    .with("csv_file", "xlsx_file", "pdf_file", "open_data", () => {
+      return delegates.parquet;
+    })
+    .with("virtual", () => {
+      return delegates.virtual;
+    })
+    .with("google_sheets", () => {
+      return delegates.googleSheets;
+    })
+    .with("postgres_table", () => {
+      return delegates.postgres;
+    })
+    .exhaustive();
+}
+
 /**
  * One wrapper for the `dataset` relation kind, delegating by source type.
  *
@@ -152,34 +188,8 @@ async function _getDataset(id: Dataset.Id): Promise<Dataset.T> {
  * no other file changes.
  */
 function _createDatasetWrapper(
-  delegates: Readonly<{
-    parquet: SourceWrapper<DatasetRef>;
-    virtual: SourceWrapper<DatasetRef>;
-    googleSheets: SourceWrapper<DatasetRef>;
-    postgres: SourceWrapper<DatasetRef>;
-    getDataset: (id: Dataset.Id) => Promise<Dataset.T>;
-  }>,
+  delegates: Readonly<DatasetWrapperDelegates>,
 ): SourceWrapper<DatasetRef> {
-  const getDelegateFromRef = async (
-    ref: DatasetRef,
-  ): Promise<SourceWrapper<DatasetRef>> => {
-    const dataset = await delegates.getDataset(ref.id);
-    return match(dataset.sourceType)
-      .with("csv_file", "xlsx_file", "pdf_file", "open_data", () => {
-        return delegates.parquet;
-      })
-      .with("virtual", () => {
-        return delegates.virtual;
-      })
-      .with("google_sheets", () => {
-        return delegates.googleSheets;
-      })
-      .with("postgres_table", () => {
-        return delegates.postgres;
-      })
-      .exhaustive();
-  };
-
   return {
     name: "dataset",
     capabilities: DATASET_CAPABILITIES,
@@ -189,12 +199,15 @@ function _createDatasetWrapper(
     },
 
     describe: async (ref, ctx) => {
-      const delegate = await getDelegateFromRef(ref);
+      const delegate = await _resolveDatasetDelegate({ delegates, ref });
       return await delegate.describe(ref, ctx);
     },
 
     acquire: async (req, ctx): Promise<AcquiredRelation> => {
-      const delegate = await getDelegateFromRef(req.ref);
+      const delegate = await _resolveDatasetDelegate({
+        delegates,
+        ref: req.ref,
+      });
       if (!delegate.acquire) {
         throw new Error(
           `Wrapper '${delegate.name}' cannot acquire relation '${req.ref.id}'`,

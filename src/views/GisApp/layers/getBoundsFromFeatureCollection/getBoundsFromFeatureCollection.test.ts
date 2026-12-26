@@ -124,9 +124,9 @@ describe("getBoundsFromFeatureCollection", () => {
   });
 
   it("ignores features with no geometry", () => {
-    const withoutGeometry: GeoJSON.Feature = {
+    const withoutGeometry: GeoJSON.Feature<GeoJSON.Geometry | null> = {
       type: "Feature",
-      geometry: null as unknown as GeoJSON.Geometry,
+      geometry: null,
       properties: {},
     };
     expect(

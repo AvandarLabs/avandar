@@ -1,38 +1,40 @@
-import { Text } from "../../graphics-common/Text";
-import { STOCK } from "../../stockPalette";
+import { SketchedShape } from "../../primitives/SketchedShape";
+import { StockRect } from "../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CoordinateGraticuleRulers } from "./CoordinateGraticuleRulers";
 import type { ReactNode } from "react";
 /** Inclusive latitude and longitude ruler extents remain schematic. */
 export function CoordinateGraticule(): ReactNode {
+  const { color, stroke, alpha, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const hairline = shapes.stroke(stroke.hairline);
   return (
     <g>
-      <rect
+      <StockRect
         x={50}
         y={180}
         width={340}
         height={210}
         fill="none"
-        stroke={STOCK.line}
+        stroke={color.line}
+        strokeWidth={hairline}
       />
-      {[0, 1, 2, 3, 4].map((index) => (
-        <path
-          key={index}
-          d={`M${50 + index * 85} 180 V390 M50 ${180 + index * 52.5} H390`}
-          stroke={STOCK.line}
-          strokeOpacity={0.5}
-        />
-      ))}
-      <Text x={50} y={410} size={12}>
-        −180
-      </Text>
-      <Text x={390} y={410} size={12} anchor="end">
-        180
-      </Text>
-      <Text x={30} y={184} size={12}>
-        90
-      </Text>
-      <Text x={22} y={390} size={12}>
-        −90
-      </Text>
+      {[0, 1, 2, 3, 4].map((index) => {
+        return (
+          <SketchedShape
+            key={index}
+            shape={{
+              kind: "path",
+              d: `M${50 + index * 85} 180 V390 M50 ${180 + index * 52.5} H390`,
+            }}
+            profile={sketch.shape}
+            stroke={color.line}
+            strokeOpacity={alpha.guide}
+            strokeWidth={hairline}
+          />
+        );
+      })}
+      <CoordinateGraticuleRulers />
     </g>
   );
 }

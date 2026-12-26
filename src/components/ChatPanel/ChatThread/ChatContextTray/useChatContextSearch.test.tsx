@@ -52,7 +52,13 @@ const CASE_RESULT: GadgetSearchResult = {
 
 let queryClient: QueryClient;
 
-function _renderSearch(query: string, isEnabled = true) {
+function _renderSearch({
+  query,
+  isEnabled = true,
+}: {
+  query: string;
+  isEnabled?: boolean;
+}) {
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -83,7 +89,7 @@ describe("useChatContextSearch", () => {
   it("drops cases from the results", async () => {
     mocks.searchGadgets.mockResolvedValue([CASE_RESULT, DATASET_RESULT]);
 
-    const { result } = _renderSearch("us");
+    const { result } = _renderSearch({ query: "us" });
 
     await waitFor(() => {
       expect(result.current.results).toEqual([DATASET_RESULT]);
@@ -94,7 +100,7 @@ describe("useChatContextSearch", () => {
   it("sends a blank query as an empty string with every type's rows", async () => {
     mocks.searchGadgets.mockResolvedValue([]);
 
-    _renderSearch("   ");
+    _renderSearch({ query: "   " });
 
     await waitFor(() => {
       expect(mocks.searchGadgets).toHaveBeenCalledTimes(1);
@@ -111,7 +117,7 @@ describe("useChatContextSearch", () => {
   it("does not search while it is off", async () => {
     mocks.searchGadgets.mockResolvedValue([]);
 
-    const { result } = _renderSearch("us", false);
+    const { result } = _renderSearch({ query: "us", isEnabled: false });
 
     await new Promise((resolve) => {
       setTimeout(resolve, 250);
@@ -123,7 +129,7 @@ describe("useChatContextSearch", () => {
   it("keeps results out of the persisted cache and refreshes them", async () => {
     mocks.searchGadgets.mockResolvedValue([DATASET_RESULT]);
 
-    const { result } = _renderSearch("us");
+    const { result } = _renderSearch({ query: "us" });
 
     await waitFor(() => {
       expect(result.current.results).toEqual([DATASET_RESULT]);
@@ -175,7 +181,7 @@ describe("useChatContextSearch", () => {
   it("reports a failed search", async () => {
     mocks.searchGadgets.mockRejectedValue(new Error("offline"));
 
-    const { result } = _renderSearch("us");
+    const { result } = _renderSearch({ query: "us" });
 
     await waitFor(() => {
       expect(result.current.searchFailed).toBe(true);
@@ -185,7 +191,7 @@ describe("useChatContextSearch", () => {
 
   it("counts as searching while the typed query waits for its debounce", async () => {
     mocks.searchGadgets.mockResolvedValue([DATASET_RESULT]);
-    const { result, rerender } = _renderSearch("us");
+    const { result, rerender } = _renderSearch({ query: "us" });
     await waitFor(() => {
       expect(result.current.results).toEqual([DATASET_RESULT]);
     });

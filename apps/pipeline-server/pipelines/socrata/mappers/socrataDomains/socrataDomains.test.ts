@@ -1,4 +1,4 @@
-import socrataDomains from "@pipelines/socrata/mappers/socrataDomains/socrataDomains";
+import { socrataDomains } from "@pipelines/socrata/mappers/socrataDomains/socrataDomains";
 import { describe, expect, it } from "vitest";
 
 describe("socrataDomains", () => {

@@ -1,6 +1,6 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConsentDesk } from "./ConsentDesk";
 import { ConsentSlips } from "./ConsentSlips";
 import { PreparedContacts } from "./PreparedContacts";
@@ -18,9 +18,18 @@ export function ReferralConsentWithdrawal({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "labels.example", fieldPath: ["labels", "example"] },
+          {
+            slotId: "people.participant",
+            fieldPath: ["people", "participant"],
+          },
+          { slotId: "people.worker", fieldPath: ["people", "worker"] },
+        ]}
         labels={[
           [input.labels.example, 48, 38, 864, 18, 1],
           [input.people.participant, 48, 80, 300, 14, 3],
@@ -28,7 +37,12 @@ export function ReferralConsentWithdrawal({
         ]}
       />
       <PersonGlyph x={200} y={150} color={accent} />
-      <PersonGlyph x={760} y={150} role="worker" color={STOCK.cyan} />
+      <PersonGlyph
+        x={760}
+        y={150}
+        role="worker"
+        color={tokens.color.accentAlt}
+      />
       <ConsentDesk />
       <ConsentSlips frame={frame} input={input} accent={accent} />
       <PreparedContacts frame={frame} input={input} accent={accent} />

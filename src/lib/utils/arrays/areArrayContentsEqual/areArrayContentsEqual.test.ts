@@ -19,6 +19,13 @@ describe("areArrayContentsEqual", () => {
     expect(areArrayContentsEqual([1, 2, 3], [1, 2, 4])).toBe(false);
   });
 
+  it("skips holes in the second array", () => {
+    const sparse: number[] = [1, 2, 3];
+    delete sparse[1];
+
+    expect(areArrayContentsEqual([1, 2, 3], sparse)).toBe(true);
+  });
+
   it("supports hashing to compare objects", () => {
     const left = [
       { id: 1, label: "a" },

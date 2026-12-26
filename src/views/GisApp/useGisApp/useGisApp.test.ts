@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * useGisApp opens the layer panel's settings when an annotation is created
  * or selected.

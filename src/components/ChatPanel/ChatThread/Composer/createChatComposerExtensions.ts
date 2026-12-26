@@ -1,8 +1,8 @@
 import { Extension } from "@tiptap/core";
-import Placeholder from "@tiptap/extension-placeholder";
+import { Placeholder } from "@tiptap/extension-placeholder";
 import { PluginKey } from "@tiptap/pm/state";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import { StarterKit } from "@tiptap/starter-kit";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { ChatGadgetLinkView } from "@/components/ChatPanel/ChatThread/Composer/ChatGadgetLinkView";
 import { createGadgetRefFromAttrs } from "@/components/RichText/Gadget/GadgetNodes/createGadgetRefFromAttrs";
@@ -15,6 +15,26 @@ import type { Extensions } from "@tiptap/core";
 const CHAT_MENTION_PLUGIN_KEY = new PluginKey<{ active: boolean }>(
   "chatComposerMention",
 );
+
+const COMPOSER_STARTER_KIT_OPTIONS = {
+  blockquote: false,
+  bold: false,
+  bulletList: false,
+  code: false,
+  codeBlock: false,
+  dropcursor: false,
+  gapcursor: false,
+  heading: false,
+  horizontalRule: false,
+  italic: false,
+  link: false,
+  listItem: false,
+  listKeymap: false,
+  orderedList: false,
+  strike: false,
+  trailingNode: false,
+  underline: false,
+} as const;
 
 /**
  * Enter sends, and never adds a paragraph. Shift+Enter keeps StarterKit's
@@ -72,25 +92,7 @@ export function createChatComposerExtensions(
   }>,
 ): Extensions {
   return [
-    StarterKit.configure({
-      blockquote: false,
-      bold: false,
-      bulletList: false,
-      code: false,
-      codeBlock: false,
-      dropcursor: false,
-      gapcursor: false,
-      heading: false,
-      horizontalRule: false,
-      italic: false,
-      link: false,
-      listItem: false,
-      listKeymap: false,
-      orderedList: false,
-      strike: false,
-      trailingNode: false,
-      underline: false,
-    }),
+    StarterKit.configure(COMPOSER_STARTER_KIT_OPTIONS),
     Placeholder.configure({ placeholder: options.getPlaceholder }),
     UserMention.configure({
       suggestion: {

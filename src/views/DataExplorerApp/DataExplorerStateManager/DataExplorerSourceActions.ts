@@ -1,11 +1,11 @@
 import { Model } from "@avandar/models";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { QueryColumnReconciliation } from "$/models/queries/QueryColumn/QueryColumnReconciliation/QueryColumnReconciliation";
-import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { applyQueryChange } from "@/views/DataExplorerApp/DataExplorerStateManager/dataExplorerStateHelpers";
 import { applyDefaultManualQueryLimit } from "@/views/DataExplorerApp/manualQueryLimit/manualQueryLimit";
 import type { QueryDataSource } from "$/models/queries/QueryDataSource/QueryDataSource";
+import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import type { DataExplorerAppState } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerAppState.types";
 
 function _getQueryFromSourceColumns(options: {
@@ -127,9 +127,12 @@ export const DataExplorerSourceActions = {
       incoming: catalog.columns,
     });
     const query = _getQueryFromSourceColumns({ query: state.query, columns });
-    const updatedState = state.isStructuredQueryInSync
-      ? applyQueryChange({ state, newQuery: query })
-      : { ...state, query };
+    // Loading the catalog is not an edit. Rewriting chat SQL here would
+    // detach the pending answer from the query the chat is waiting for.
+    const updatedState =
+      state.isStructuredQueryInSync && !state.pendingChatQuery
+        ? applyQueryChange({ state, newQuery: query })
+        : { ...state, query };
     return {
       ...updatedState,
       queryTrigger: state.queryTrigger,
@@ -162,7 +165,7 @@ export const DataExplorerSourceActions = {
       state.vizConfig,
       newQuery,
     );
-    const next = applyQueryChange({ state, newQuery });
-    return { ...next, vizConfig: newVizConfig };
+    const updatedState = applyQueryChange({ state, newQuery });
+    return { ...updatedState, vizConfig: newVizConfig };
   },
 };

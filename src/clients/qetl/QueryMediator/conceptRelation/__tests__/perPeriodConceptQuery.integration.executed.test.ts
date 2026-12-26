@@ -65,10 +65,13 @@ function _attribute(
   };
 }
 
-function _column(
-  name: string,
-  dataType: DatasetColumn.T["dataType"],
-): DatasetColumn.T {
+function _column({
+  name,
+  dataType,
+}: {
+  name: string;
+  dataType: DatasetColumn.T["dataType"];
+}): DatasetColumn.T {
   return {
     id: `col-${name}` as DatasetColumn.Id,
     name,
@@ -106,9 +109,9 @@ const TEMPERATURE_PER_MONTH = _attribute({
   isArray: true,
   bucketGrain: "month",
 });
-const PERSON_ID_COLUMN = _column("person_id", "bigint");
-const TEMPERATURE_COLUMN = _column("temperature", "bigint");
-const VISIT_DATE_COLUMN = _column("visit_date", "date");
+const PERSON_ID_COLUMN = _column({ name: "person_id", dataType: "bigint" });
+const TEMPERATURE_COLUMN = _column({ name: "temperature", dataType: "bigint" });
+const VISIT_DATE_COLUMN = _column({ name: "visit_date", dataType: "date" });
 
 const METADATA: ConceptRelationMetadata = {
   attributes: [PERSON_ID, TEMPERATURE_PER_MONTH],
@@ -137,10 +140,13 @@ const METADATA: ConceptRelationMetadata = {
  * table and in the row-numbered view beside it. A column of the file outside
  * the list does not exist for the query.
  */
-async function _loadVisits(
-  connection: DuckDBConnection,
-  neededColumns: readonly string[],
-): Promise<void> {
+async function _loadVisits({
+  connection,
+  neededColumns,
+}: {
+  connection: DuckDBConnection;
+  neededColumns: readonly string[];
+}): Promise<void> {
   const path = join(tmpdir(), `ava-per-period-${randomUUID()}.parquet`);
   const columnList = neededColumns
     .map((name) => {
@@ -206,7 +212,10 @@ describe("a concept query that reads a per-period field", () => {
     expect(neededColumns).toEqual(["person_id", "temperature", "visit_date"]);
 
     const rows = await withDuckDb(async (connection) => {
-      await _loadVisits(connection, neededColumns as string[]);
+      await _loadVisits({
+        connection,
+        neededColumns: neededColumns as string[],
+      });
       await connection.run(
         buildConceptViewSql({
           viewName: CONCEPT_VIEW,

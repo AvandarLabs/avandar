@@ -1,5 +1,5 @@
 import { propEq } from "@avandar/utils";
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { transformAvaPageProps } from "../../utils/makeTraversalConfigFromAvaPageData/transformAvaPageProps";
 import type { AvaPageDataMigration } from "../AvaPageDataMigrator";
 import type {
@@ -9,24 +9,19 @@ import type {
   V5_PBlockPropsRegistry,
 } from "./AvaPageDataMigrationV5.types";
 
-function _downgradeChart(
-  props: V5_PBlockPropsRegistry["DataViz"],
-): Record<string, unknown> {
-  if (props.columnBindingVersion === 0) {
-    const { columnBindingVersion: _version, ...legacy } = props;
-    return legacy;
-  }
-  const {
-    columnBindingVersion: _version,
-    columnBindings,
-    globalFilterTargets,
-    ...rest
-  } = props;
-  Object.values(globalFilterTargets).forEach((target) => {
+function _assertGlobalFilterTargetsDowngradeable(
+  props: Extract<
+    V5_PBlockPropsRegistry["DataViz"],
+    { columnBindingVersion: 1 }
+  >,
+): void {
+  Object.values(props.globalFilterTargets).forEach((target) => {
     if (target.kind !== "columnId") {
       return;
     }
-    const column = columnBindings.columns.find(propEq("id", target.columnId));
+    const column = props.columnBindings.columns.find(
+      propEq("id", target.columnId),
+    );
     if (!column) {
       throw new Error(
         "Cannot downgrade DataViz: a global filter has no persisted binding",
@@ -38,6 +33,22 @@ function _downgradeChart(
       );
     }
   });
+}
+
+function _downgradeChart(
+  props: V5_PBlockPropsRegistry["DataViz"],
+): Record<string, unknown> {
+  if (props.columnBindingVersion === 0) {
+    const { columnBindingVersion: _version, ...legacy } = props;
+    return legacy;
+  }
+  _assertGlobalFilterTargetsDowngradeable(props);
+  const {
+    columnBindingVersion: _version,
+    columnBindings,
+    globalFilterTargets: _globalFilterTargets,
+    ...rest
+  } = props;
   const uiVizConfigConversion = AvaVizConfigs.toUiVizConfig({
     config: props.vizConfig,
     columns: columnBindings.columns,
@@ -72,7 +83,7 @@ export const AvaPageDataMigrationV5 = {
   upgradedVersion: 5,
   upgrade: (data: V4_AvaPageData): V5_AvaPageData => {
     return transformAvaPageProps<V5_PBlockPropsRegistry, V5_AvaPageRootProps>({
-      data: data as unknown as V5_AvaPageData,
+      data: data as V5_AvaPageData,
       transforms: {
         root: (props) => {
           return { ...props, schemaVersion: 5 };
@@ -87,19 +98,22 @@ export const AvaPageDataMigrationV5 = {
     }) as V5_AvaPageData;
   },
   downgrade: (data: V5_AvaPageData): V4_AvaPageData => {
-    return transformAvaPageProps<V5_PBlockPropsRegistry, V5_AvaPageRootProps>({
+    return transformAvaPageProps<
+      V5_PBlockPropsRegistry,
+      Record<string, unknown>
+    >({
       data: data,
       transforms: {
         root: (props) => {
           return {
             ...props,
             schemaVersion: 4,
-          } as unknown as V5_AvaPageRootProps;
+          };
         },
         DataViz: (props) => {
           return _downgradeChart(props) as V5_PBlockPropsRegistry["DataViz"];
         },
       },
-    }) as unknown as V4_AvaPageData;
+    }) as V4_AvaPageData;
   },
 } satisfies AvaPageDataMigration<V4_AvaPageData, V5_AvaPageData>;

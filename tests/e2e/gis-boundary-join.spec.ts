@@ -22,12 +22,17 @@ const BOUNDARY_DATASET_NAME = "boundary-polygons.csv";
 const SUMMARY_DATASET_NAME = "boundary-summary.csv";
 const MAP_NAME = "E2E GIS boundary join";
 
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
@@ -87,24 +92,54 @@ test(
         name: SUMMARY_DATASET_NAME,
         exact: true,
       });
-      await _selectOption(page, inspector, "Geometry", "Join to boundaries");
-      await _selectOption(page, inspector, "Data key column", "boundary_key");
-      await _selectOption(
+      await _selectOption({
         page,
-        inspector,
-        "Boundary dataset",
-        BOUNDARY_DATASET_NAME,
-      );
-      await _selectOption(
+        scope: inspector,
+        label: "Geometry",
+        option: "Join to boundaries",
+      });
+      await _selectOption({
         page,
-        inspector,
-        "Boundary geometry column",
-        "geometry",
-      );
-      await _selectOption(page, inspector, "Boundary key column", "code");
-      await _selectOption(page, inspector, "Boundary display name", "name");
-      await _selectOption(page, inspector, "Matching", "Normalized name");
-      await _selectOption(page, inspector, "Aggregation", "Count");
+        scope: inspector,
+        label: "Data key column",
+        option: "boundary_key",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Boundary dataset",
+        option: BOUNDARY_DATASET_NAME,
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Boundary geometry column",
+        option: "geometry",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Boundary key column",
+        option: "code",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Boundary display name",
+        option: "name",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Matching",
+        option: "Normalized name",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Aggregation",
+        option: "Count",
+      });
 
       await expect(
         inspector.getByRole("button", { name: "Review matches" }),

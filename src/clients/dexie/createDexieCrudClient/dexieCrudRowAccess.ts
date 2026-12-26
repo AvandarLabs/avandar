@@ -14,10 +14,13 @@ import type { Collection, IndexableType, IndexSpec, Table } from "dexie";
 /**
  * Reads the IndexedDB primary key value from a row using the table key path.
  */
-function _extractPrimaryKeyFromRow(
-  row: Record<string, unknown>,
-  primKey: IndexSpec,
-): IndexableType | undefined {
+function _extractPrimaryKeyFromRow({
+  row,
+  primKey,
+}: {
+  row: Record<string, unknown>;
+  primKey: IndexSpec;
+}): IndexableType | undefined {
   const { keyPath } = primKey;
   if (keyPath === undefined) {
     return undefined;
@@ -31,7 +34,8 @@ function _extractPrimaryKeyFromRow(
 }
 
 /**
- * Returns whether two rows match on every `onConflict.columnNames` field.
+ * Returns whether two rows match on every specified conflict column.
+ * Use it, for example, to identify a conflicting row during an upsert.
  */
 export function rowsMatchOnConflictColumns(
   a: Record<string, unknown>,
@@ -57,7 +61,9 @@ export function findConflictingRow<T extends Record<string, unknown>>(
 }
 
 /**
- * Returns whether `columnNames` matches the table primary key path exactly.
+ * Returns whether the conflict columns match the table primary key path in
+ * order.
+ * Use it, for example, to select a primary-key upsert path.
  */
 export function isPrimaryKeyConflictColumns(
   columnNames: readonly string[],
@@ -127,10 +133,10 @@ export function getPrimaryKey<
     message: string;
   }>,
 ): DexieKey<M> {
-  const key = _extractPrimaryKeyFromRow(
-    options.row as Record<string, unknown>,
-    options.context.table.schema.primKey,
-  );
+  const key = _extractPrimaryKeyFromRow({
+    row: options.row as Record<string, unknown>,
+    primKey: options.context.table.schema.primKey,
+  });
   if (key === undefined) {
     throw new Error(options.message);
   }

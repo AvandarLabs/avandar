@@ -16,6 +16,14 @@ export function ResidentBudgetBallots({
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "labels.example", fieldPath: ["labels", "example"] },
+          { slotId: "labels.choices", fieldPath: ["labels", "choices"] },
+          { slotId: "labels.box", fieldPath: ["labels", "box"] },
+          { slotId: "labels.tally", fieldPath: ["labels", "tally"] },
+          { slotId: "labels.unit", fieldPath: ["labels", "unit"] },
+          { slotId: "closingNote", fieldPath: ["closingNote"] },
+        ]}
         labels={[
           [input.labels.example, 48, 28, 864, 16, 1],
           [input.labels.choices, 48, 65, 270, 14, 3],

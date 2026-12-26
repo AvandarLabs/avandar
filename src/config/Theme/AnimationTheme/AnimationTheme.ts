@@ -5,25 +5,39 @@
  * exposed as CSS variables via Theme's cssVariablesResolver.
  */
 export const ANIMATION_DURATION_MS = {
+  /** Theme value for instant. */
   instant: 80,
+  /** Theme value for fast. */
   fast: 140,
+  /** Theme value for normal. */
   normal: 200,
+  /** Theme value for moderate. */
   moderate: 270,
+  /** Theme value for slow. */
   slow: 350,
 } as const;
 
+/** Animation duration available to animation theme callers. */
 export const ANIMATION_DURATION = {
+  /** Theme value for instant. */
   instant: `${ANIMATION_DURATION_MS.instant}ms`,
+  /** Theme value for fast. */
   fast: `${ANIMATION_DURATION_MS.fast}ms`,
+  /** Theme value for normal. */
   normal: `${ANIMATION_DURATION_MS.normal}ms`,
+  /** Theme value for moderate. */
   moderate: `${ANIMATION_DURATION_MS.moderate}ms`,
+  /** Theme value for slow. */
   slow: `${ANIMATION_DURATION_MS.slow}ms`,
 } as const;
 
 /** Ease-out curves tuned for snappy, flowing micro-interactions. */
 export const ANIMATION_EASING = {
+  /** Theme value for out. */
   out: "cubic-bezier(0.16, 1, 0.3, 1)",
+  /** Theme value for out soft. */
   outSoft: "cubic-bezier(0.33, 1, 0.68, 1)",
+  /** Theme value for in out. */
   inOut: "cubic-bezier(0.45, 0, 0.55, 1)",
   /** Springy overshoot for ooze-in surfaces. */
   spring: "cubic-bezier(0.2, 0.9, 0.25, 1.35)",
@@ -38,14 +52,17 @@ export const ANIMATION_EASING = {
  * Pair ooze-in with `buildAnimateOriginStyle` for trigger-anchored motion.
  */
 export const ANIMATION_PRESET = {
+  /** Theme value for active. */
   active: {
     className: "ava-animate-active",
   },
+  /** Theme value for ooze in. */
   oozeIn: {
     className: "ava-animate-ooze-in",
     durationMs: 280,
     easing: ANIMATION_EASING.spring,
   },
+  /** Theme value for swipe out. */
   swipeOut: {
     className: "ava-animate-swipe-out",
     durationMs: ANIMATION_DURATION_MS.fast,
@@ -65,6 +82,7 @@ export const ANIMATION_PRESET = {
       filter: "blur(10px)",
     },
   },
+  /** Reduced motion duration ms used by animation preset. */
   reducedMotionDurationMs: 120,
 } as const;
 
@@ -91,16 +109,22 @@ function transition(parts: readonly TransitionPart[]): string {
     .join(", ");
 }
 
+/** Animation transition available to animation theme callers. */
 export const ANIMATION_TRANSITION = {
+  /** Theme value for colors. */
   colors: transition([
     {
       properties: ["color", "background-color", "border-color"],
       duration: "fast",
     },
   ]),
+  /** Theme value for transform. */
   transform: transition([{ properties: "transform", duration: "normal" }]),
+  /** Theme value for opacity. */
   opacity: transition([{ properties: "opacity", duration: "normal" }]),
+  /** Theme value for shadow. */
   shadow: transition([{ properties: "box-shadow", duration: "normal" }]),
+  /** Theme value for interactive. */
   interactive: transition([
     {
       properties: ["color", "background-color", "border-color"],
@@ -113,6 +137,7 @@ export const ANIMATION_TRANSITION = {
 
 /** Spring pop for modal content (matches AppDropzone import card). */
 export const MODAL_CONTENT_TRANSITION = {
+  /** Theme value for transition. */
   transition: {
     in: {
       opacity: 1,
@@ -127,28 +152,35 @@ export const MODAL_CONTENT_TRANSITION = {
     common: { transformOrigin: "center center" },
     transitionProperty: "transform, opacity, filter",
   },
+  /** Theme value for duration. */
   duration: ANIMATION_PRESET.popIn.durationMs,
+  /** Theme value for timing function. */
   timingFunction: ANIMATION_PRESET.popIn.easing,
 } as const;
 
 /** Default Mantine overlay transition presets. */
 export const MANTINE_TRANSITION_PROPS = {
+  /** Theme value for modal. */
   modal: MODAL_CONTENT_TRANSITION,
+  /** Theme value for modal overlay. */
   modalOverlay: {
     transition: "fade" as const,
     duration: ANIMATION_DURATION_MS.fast,
     timingFunction: ANIMATION_EASING.out,
   },
+  /** Theme value for drawer. */
   drawer: {
     transition: "slide-left" as const,
     duration: ANIMATION_DURATION_MS.moderate,
     timingFunction: ANIMATION_EASING.out,
   },
+  /** Theme value for menu. */
   menu: {
     transition: "pop" as const,
     duration: ANIMATION_DURATION_MS.fast,
     timingFunction: ANIMATION_EASING.out,
   },
+  /** Theme value for popover. */
   popover: {
     transition: "pop" as const,
     duration: ANIMATION_DURATION_MS.fast,
@@ -160,6 +192,7 @@ export const MANTINE_TRANSITION_PROPS = {
     duration: ANIMATION_DURATION_MS.fast,
     timingFunction: ANIMATION_EASING.out,
   },
+  /** Theme value for tooltip. */
   tooltip: {
     transition: "fade" as const,
     duration: ANIMATION_DURATION_MS.fast,
@@ -179,23 +212,36 @@ export const MANTINE_TRANSITION_PROPS = {
 
 /** Default `<Notifications />` props (position: slide-up / slide-down). */
 export const DEFAULT_NOTIFICATIONS_PROPS = {
+  /** Theme value for position. */
   position: "bottom-center" as const,
+  /** Theme value for transition duration. */
   transitionDuration: ANIMATION_DURATION_MS.moderate,
 } as const;
 
 /** Default props for Mantine Combobox (Select, MultiSelect, Autocomplete). */
 export const DEFAULT_COMBOBOX_PROPS = {
+  /** Theme value for radius. */
   radius: "sm",
+  /** Theme value for shadow. */
   shadow: "md",
+  /** Theme value for transition props. */
   transitionProps: MANTINE_TRANSITION_PROPS.comboboxDropdown,
 } as const;
 
+/** Animation theme available to animation theme callers. */
 export const AnimationTheme = {
+  /** Theme value for duration ms. */
   durationMs: ANIMATION_DURATION_MS,
+  /** Theme value for duration. */
   duration: ANIMATION_DURATION,
+  /** Theme value for easing. */
   easing: ANIMATION_EASING,
+  /** Theme value for transition. */
   transition: ANIMATION_TRANSITION,
+  /** Theme value for preset. */
   preset: ANIMATION_PRESET,
+  /** Theme value for mantine. */
   mantine: MANTINE_TRANSITION_PROPS,
+  /** Theme value for combobox. */
   combobox: DEFAULT_COMBOBOX_PROPS,
 } as const;

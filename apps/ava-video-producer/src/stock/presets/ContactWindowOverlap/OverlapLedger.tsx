@@ -1,53 +1,54 @@
-import { propEq } from "@avandar/utils";
-import { ramp } from "../../../motion";
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getPresenceWindowIntersection } from "./getPresenceWindowIntersection";
+import { OverlapCount } from "./OverlapCount";
 import { SceneLabel } from "./SceneLabel";
 import type { Input } from "./ContactWindowOverlap.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
-function _getCounts(input: Input) {
-  const unknown = input.records.filter(propEq("start", null)).length;
-  const overlapping = input.records.filter(
-    (record) =>
-      record.start !== null &&
-      record.end !== null &&
-      Math.max(record.start, input.investigationWindow.start) <
-        Math.min(record.end, input.investigationWindow.end),
-  ).length;
-  return [overlapping, input.records.length - unknown - overlapping, unknown];
+const LEDGER_BUCKETS = ["overlap", "none", "unknown"] as const;
+
+function _getBucketCounts(input: Readonly<Input>) {
+  const counts = { overlap: 0, none: 0, unknown: 0 };
+  input.records.forEach((record) => {
+    const { state } = getPresenceWindowIntersection(
+      record,
+      input.investigationWindow,
+    );
+    counts[state] += 1;
+  });
+  return counts;
 }
+
 /**
  * Review candidates, nonintersections and unknown people partition the input.
  */
 export function OverlapLedger({ input, frame }: Readonly<Props>): ReactNode {
-  const counts = _getCounts(input);
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const counts = _getBucketCounts(input);
   return (
-    <g opacity={ramp(frame, 116, 10)}>
-      {[input.copy.overlap, input.copy.none, input.copy.unknown].map(
-        (label, index) => (
-          <g key={index}>
+    <g opacity={motion.ramp(frame, 116, motion.scale(10))}>
+      {LEDGER_BUCKETS.map((bucket, index) => {
+        return (
+          <g key={bucket}>
             <SceneLabel
-              text={label}
+              text={input.copy[bucket]}
+              fieldPath={["copy", bucket]}
               x={32 + index * 305}
               y={520}
               width={280}
               lines={3}
             />
             {input.showOverlapFractions ? (
-              <text
-                data-overlap-count={index}
-                x={32 + index * 305}
-                y={490}
-                fill={STOCK.text}
-                fontSize={20}
-              >
-                {counts[index]}/{input.records.length}
-              </text>
+              <OverlapCount
+                index={index}
+                count={counts[bucket]}
+                total={input.records.length}
+              />
             ) : undefined}
           </g>
-        ),
-      )}
+        );
+      })}
     </g>
   );
 }

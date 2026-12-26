@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { objectKeys } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
@@ -30,10 +31,8 @@ const { eventHandlers, mapConstructorMock, mapLibreMapMock } = vi.hoisted(
 
 vi.mock("maplibre-gl", () => {
   return {
-    default: {
-      Map: mapConstructorMock,
-      NavigationControl: vi.fn(),
-    },
+    Map: mapConstructorMock,
+    NavigationControl: vi.fn(),
   };
 });
 

@@ -1,6 +1,8 @@
 import { hasDefinedProps } from "@avandar/utils";
-import { Route as AuthRoute } from "@/routes/_auth/route";
+import { getRouteApi } from "@tanstack/react-router";
 import type { User } from "$/models/User/User";
+
+const AUTH_ROUTE = getRouteApi("/_auth");
 
 /**
  * Get the current authenticated user.
@@ -12,7 +14,7 @@ import type { User } from "$/models/User/User";
  * @returns The current user or undefined if not authenticated.
  */
 export function useCurrentUser(): User.T | undefined {
-  const { user } = AuthRoute.useRouteContext();
+  const { user } = AUTH_ROUTE.useRouteContext();
   if (user && hasDefinedProps(user, "email")) {
     return user as User.T;
   }

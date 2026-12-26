@@ -4,6 +4,7 @@
  * re-run `pnpm i18n:extract`.
  */
 
+/** Supported locales available to i18n callers. */
 export const SUPPORTED_LOCALES = [
   "en",
   "es",
@@ -15,8 +16,10 @@ export const SUPPORTED_LOCALES = [
   "zh-Hant",
 ] as const;
 
+/** Public type for supported locale. */
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
+/** Default locale available to i18n callers. */
 export const DEFAULT_LOCALE: SupportedLocale = "en";
 
 type LocaleMeta = {
@@ -28,6 +31,7 @@ type LocaleMeta = {
   direction: "ltr" | "rtl";
 };
 
+/** Shared locale meta configuration. */
 export const LOCALE_META: Record<SupportedLocale, LocaleMeta> = {
   en: { label: "English", englishName: "English", direction: "ltr" },
   es: { label: "Español", englishName: "Spanish", direction: "ltr" },
@@ -48,14 +52,16 @@ export const LOCALE_META: Record<SupportedLocale, LocaleMeta> = {
 };
 
 /**
- * Type guard for narrowing an arbitrary string to a `SupportedLocale`.
+ * Checks whether a string is a supported locale and narrows its type.
+ * Use it, for example, when validating a stored language preference.
  */
 export function isSupportedLocale(value: string): value is SupportedLocale {
   return (SUPPORTED_LOCALES as readonly string[]).includes(value);
 }
 
 /**
- * Returns the writing direction (`"ltr"` or `"rtl"`) for the given locale.
+ * Returns the writing direction for a supported locale.
+ * Use it, for example, when setting the document's text direction.
  */
 export function getLocaleDirection(locale: SupportedLocale): "ltr" | "rtl" {
   return LOCALE_META[locale].direction;

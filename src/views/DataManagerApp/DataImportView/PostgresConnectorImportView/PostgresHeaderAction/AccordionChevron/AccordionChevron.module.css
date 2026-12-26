@@ -1,0 +1,14 @@
+.accordionChevron {
+  transition: transform var(--ava-animation-duration-fast)
+    var(--ava-animation-easing-out);
+}
+
+.accordionChevronOpen {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accordionChevron {
+    transition: none;
+  }
+}

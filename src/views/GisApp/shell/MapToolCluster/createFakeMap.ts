@@ -1,6 +1,4 @@
-/**
- * Shared map-tool fake for MapToolCluster and annotation gesture tests.
- */
+/** Shared map-tool fake for MapToolCluster and annotation gesture tests. */
 import { vi } from "vitest";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
@@ -16,13 +14,21 @@ type PointerOptions = {
   altKey?: boolean;
 };
 
-function _emitDomPointer(
-  target: EventTarget,
-  type: string,
-  lng: number,
-  lat: number,
-  options: PointerOptions = {},
-): void {
+type EmitDomPointerOptions = {
+  target: EventTarget;
+  type: string;
+  lng: number;
+  lat: number;
+  options?: PointerOptions;
+};
+
+function _emitDomPointer({
+  target,
+  type,
+  lng,
+  lat,
+  options = {},
+}: EmitDomPointerOptions): void {
   target.dispatchEvent(
     new MouseEvent(type, {
       bubbles: true,
@@ -38,16 +44,7 @@ function _emitDomPointer(
   );
 }
 
-export function createFakeMap(): {
-  map: MapLibreMap;
-  dragPan: {
-    disable: ReturnType<typeof vi.fn>;
-    enable: ReturnType<typeof vi.fn>;
-  };
-  emitClick: (lng: number, lat: number) => void;
-  emitDblClick: (lng: number, lat: number) => void;
-  emitPointerDown: (lng: number, lat: number, options?: PointerOptions) => void;
-} {
+function _createFakeCanvas(): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.getBoundingClientRect = () => {
     return {
@@ -65,9 +62,26 @@ export function createFakeMap(): {
     };
   };
   document.body.append(canvas);
-  const handlers: Record<string, MapPointerHandler | undefined> = {};
-  const dragPan = { disable: vi.fn(), enable: vi.fn() };
-  const map = {
+  return canvas;
+}
+
+function _createFakeMapInstance({
+  canvas,
+  dragPan,
+  handlers,
+}: {
+  canvas: HTMLCanvasElement;
+  dragPan: {
+    disable: ReturnType<typeof vi.fn>;
+    enable: ReturnType<typeof vi.fn>;
+  };
+  handlers: Record<string, MapPointerHandler | undefined>;
+}): MapLibreMap {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     The stub implements a subset of MapLibre's Map with simplified handler
+     signatures, and MapLibre's overloaded on() and handler classes cannot be
+     proven compatible with it. */
+  return {
     on: (eventName: string, handler: MapPointerHandler) => {
       handlers[eventName] = handler;
     },
@@ -79,19 +93,45 @@ export function createFakeMap(): {
       return canvas;
     },
     unproject: (point: [number, number] | { x: number; y: number }) => {
-      if (Array.isArray(point)) {
-        return { lng: point[0], lat: point[1] };
-      }
-      return { lng: point.x, lat: point.y };
+      return Array.isArray(point)
+        ? { lng: point[0], lat: point[1] }
+        : { lng: point.x, lat: point.y };
     },
     project: (lngLat: { lng: number; lat: number } | [number, number]) => {
-      if (Array.isArray(lngLat)) {
-        return { x: lngLat[0], y: lngLat[1] };
-      }
-      return { x: lngLat.lng, y: lngLat.lat };
+      return Array.isArray(lngLat)
+        ? { x: lngLat[0], y: lngLat[1] }
+        : { x: lngLat.lng, y: lngLat.lat };
     },
+  } as unknown as MapLibreMap;
+}
+
+/** A fake MapLibre map plus the helpers that drive its pointer events. */
+export type CreateFakeMapResult = {
+  map: MapLibreMap;
+  dragPan: {
+    disable: ReturnType<typeof vi.fn>;
+    enable: ReturnType<typeof vi.fn>;
   };
-  const emit = (eventName: string, lng: number, lat: number): void => {
+  emitClick: (lng: number, lat: number) => void;
+  emitDblClick: (lng: number, lat: number) => void;
+  emitPointerDown: (lng: number, lat: number, options?: PointerOptions) => void;
+};
+
+/** Builds an in-memory MapLibre map stub that dispatches pointer events. */
+export function createFakeMap(): CreateFakeMapResult {
+  const canvas = _createFakeCanvas();
+  const handlers: Record<string, MapPointerHandler | undefined> = {};
+  const dragPan = { disable: vi.fn(), enable: vi.fn() };
+  const map = _createFakeMapInstance({ canvas, dragPan, handlers });
+  const emit = ({
+    eventName,
+    lng,
+    lat,
+  }: {
+    eventName: string;
+    lng: number;
+    lat: number;
+  }): void => {
     handlers[eventName]?.({
       lngLat: { lng, lat },
       point: { x: lng, y: lat },
@@ -99,20 +139,27 @@ export function createFakeMap(): {
     });
   };
   return {
-    map: map as unknown as MapLibreMap,
+    map,
     dragPan,
     emitClick: (lng, lat) => {
-      emit("click", lng, lat);
+      emit({ eventName: "click", lng, lat });
     },
     emitDblClick: (lng, lat) => {
-      emit("dblclick", lng, lat);
+      emit({ eventName: "dblclick", lng, lat });
     },
     emitPointerDown: (lng, lat, options = {}) => {
-      _emitDomPointer(canvas, "pointerdown", lng, lat, options);
+      _emitDomPointer({
+        target: canvas,
+        type: "pointerdown",
+        lng,
+        lat,
+        options,
+      });
     },
   };
 }
 
+/** Emit window pointer available to map tool cluster callers. */
 export function emitWindowPointer(
   type: "pointermove" | "pointerup" | "pointercancel",
   lng = 0,
@@ -142,5 +189,5 @@ export function emitTargetPointer(
   clientY: number,
   options: PointerOptions = {},
 ): void {
-  _emitDomPointer(target, type, clientX, clientY, options);
+  _emitDomPointer({ target, type, lng: clientX, lat: clientY, options });
 }

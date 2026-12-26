@@ -11,6 +11,15 @@ import type {
 } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { UnknownDataFrame } from "@avandar/utils";
 
+type UseLineChartStylePropsParams = {
+  data: Readonly<UnknownDataFrame>;
+  series: readonly XYSeries[];
+  chartStyle: Readonly<ChartStyle> | undefined;
+  xAxisKey: string;
+  tickFormatter: ((value: unknown) => string) | undefined;
+  baseXAxisProps: ApplyChartStyleOptions["baseXAxisProps"];
+};
+
 /** Returns the resolved axis style props for a line chart. */
 export function useLineChartStyleProps({
   data,
@@ -19,14 +28,7 @@ export function useLineChartStyleProps({
   xAxisKey,
   tickFormatter,
   baseXAxisProps,
-}: Readonly<{
-  data: Readonly<UnknownDataFrame>;
-  series: readonly XYSeries[];
-  chartStyle: Readonly<ChartStyle> | undefined;
-  xAxisKey: string;
-  tickFormatter: ((value: unknown) => string) | undefined;
-  baseXAxisProps: ApplyChartStyleOptions["baseXAxisProps"];
-}>): ChartStyleProps {
+}: Readonly<UseLineChartStylePropsParams>): ChartStyleProps {
   const yExtent = useAxisValueExtent({
     data,
     axisStyle: chartStyle?.yAxis,

@@ -34,7 +34,28 @@ env:
   NODE_VERSION: 24.15.0
 
 jobs:
+  # Skip package release checks when every pushed commit says `[skip deploy]`
+  # or only touches safe documentation and agent-skill files.
+  check-skip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      should-skip: ${{ steps.skip.outputs.should-skip }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: skip
+        uses: ./.github/actions/check-skip
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
   release:
+    needs: check-skip
+    if: needs.check-skip.outputs.should-skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -73,7 +94,10 @@ jobs:
         with:
           deno-version: v2.x
       - run: pnpm type-check
-      - run: pnpm --filter "./packages/**" test
+      # The lint packages run alone so their oxlint and tsc processes do not
+      # share the runner with the other packages' tests (see pr-develop.yaml).
+      - run: pnpm --filter "./packages/**" --filter "!./packages/lint/**" test
+      - run: pnpm --filter "./packages/lint/**" test
       - name: Verify publishable packages
         run: pnpm verify:packages
 

@@ -18,14 +18,18 @@
  * Today's split (every entry is a judgment call, review in the PR):
  *   - ACTIVE: dataset definitions and their per-format detail rows,
  *     catalog listings and their drives, dashboards, concepts + their
- *     statuses, attributes, and attribute mappings, individuals, user
- *     profile, plus `workspaces` and `workspace_memberships` so the
- *     workspace picker renders offline.
+ *     statuses, attributes, and attribute mappings, data dictionaries and
+ *     their contents, the dictionary bindings of dataset columns, the
+ *     location settings and found locations of datasets, crosswalks and
+ *     their contents, individuals, user profile, plus
+ *     `workspaces` and `workspace_memberships` so the workspace picker
+ *     renders offline.
  *   - EXCLUDED: collaborative invitation state, permissions tables,
  *     billing, sensitive OAuth tokens, admin-only signups, legacy role
  *     tables, the web-only `dexie_dbs` tracker, web GIS `maps`, and case
  *     activity (`comments`, `comment_reactions`, `comment_mentions`,
- *     `comment_gadget_refs`, `comment_revisions`, `activity_events`).
+ *     `comment_gadget_refs`, `comment_revisions`, `activity_events`), and
+ *     address lookup usage.
  */
 
 /**
@@ -48,6 +52,18 @@ const ACTIVE_TABLES = [
   "dashboards",
   "concepts",
   "concept_statuses",
+  "data_dictionaries",
+  "data_dictionaries__code_lists",
+  "data_dictionaries__entries",
+  "data_dictionaries__entry_codings",
+  "dataset_columns__dictionary_bindings",
+  "datasets__geocoding_bindings",
+  "datasets__geocoded_addresses",
+  "crosswalks",
+  "crosswalks__layouts",
+  "crosswalks__columns",
+  "crosswalks__datasets",
+  "crosswalks__mappings",
   "concept_attributes",
   "attribute_mappings__dataset_column",
   "attribute_mappings__manual_entry",
@@ -199,12 +215,18 @@ export const EXCLUDED_TABLES = [
   // debugging. Nothing the desktop renders.
   "pipeline_executions",
   "pipeline_execution_scopes",
-  // Plugin installs are not mirrored to desktop SQLite yet.
+  // Plugin installs, their data slot bindings, and the content they imported
+  // are not mirrored to desktop SQLite yet.
   "plugin_installations",
+  "plugin_data_slot_bindings",
+  "plugin_content_imports",
   // The open data catalog's unfiltered facet counts, recounted on the server
   // after each pipeline run. Derived from `data_catalog_listings`, which the
   // desktop already mirrors and can count itself.
   "data_catalog_facet_counts",
+  // Address lookups spent per workspace per UTC day. The server writes it
+  // and checks the monthly allowance against it, which needs a network.
+  "workspaces__geocoding_usage",
 ] as const;
 
 /**
@@ -213,9 +235,7 @@ export const EXCLUDED_TABLES = [
  */
 export type SyncableTable = (typeof SYNCABLE_TABLES)[number];
 
-/**
- * Narrowed literal union of every table deliberately excluded from sync.
- */
+/** Narrowed literal union of every table deliberately excluded from sync. */
 export type ExcludedTable = (typeof EXCLUDED_TABLES)[number];
 
 /**

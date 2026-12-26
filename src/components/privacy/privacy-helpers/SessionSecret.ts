@@ -66,36 +66,40 @@ function _getSessionSecret(workspaceId: Workspace.Id): Promise<CachedSecret> {
  * `ackTokenRoundtrip.test.ts`). Call `clearAll()` on logout / workspace switch.
  */
 export const SessionSecret = {
+  /** Returns session secret. */
   getSessionSecret: (workspaceId: Workspace.Id): Promise<CachedSecret> => {
     return _getSessionSecret(workspaceId);
   },
 
+  /** Clears all. */
   clearAll: (): void => {
     CACHE.clear();
   },
 
   // Re-exposes the shared `hashTextPayload` (from `sessionSecretUtils`) so
   // this module stays the single client entry point for the `payloadHash`.
+  /** Hashes text before binding its payload to an acknowledgement. */
   hashTextPayload,
 
   // Issue a signed ack token. Header is base64url-encoded JSON; signature
   // is hex-encoded HMAC-SHA256 over the encoded header. The two are joined
   // by a `.`.
-  issueAckToken: async (args: {
+  /** Signs a five-minute acknowledgement for a user, workspace and payload. */
+  issueAckToken: async (options: {
     workspaceId: Workspace.Id;
     userId: string;
     payloadHash: string;
   }): Promise<string> => {
-    const { key } = await _getSessionSecret(args.workspaceId);
+    const { key } = await _getSessionSecret(options.workspaceId);
 
     const now = Date.now();
     const header = {
       nonce: crypto.randomUUID(),
-      workspaceId: args.workspaceId,
-      userId: args.userId,
+      workspaceId: options.workspaceId,
+      userId: options.userId,
       issuedAt: now,
       expiresAt: now + 5 * 60 * 1000,
-      payloadHash: args.payloadHash,
+      payloadHash: options.payloadHash,
     };
     const headerJson = JSON.stringify(header);
     const headerB64 = base64UrlEncode(TEXT_ENCODER.encode(headerJson));

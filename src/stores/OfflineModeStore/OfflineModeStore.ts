@@ -44,6 +44,8 @@ function _setOn(isOn: boolean): void {
 export const OfflineModeStore = {
   /** Subscribes to changes in the choice. */
   subscribe: _subscribe,
+  /** Checks whether on applies. */
   isOn: _isOn,
+  /** Sets on. */
   setOn: _setOn,
 };

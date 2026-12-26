@@ -17,14 +17,9 @@ const conceptRoute = getRouteApi(
   "/_auth/$workspaceSlug/individual-manager/$conceptId",
 );
 
-export const Route = createFileRoute(
-  "/_auth/$workspaceSlug/individual-manager/$conceptId/",
-)({
-  component: IndividualManagerWithNoIndividualSelected,
-});
-
 /**
- * Default view when a case type is open but no record is selected.
+ * Renders the empty selection view for Route when a case type is open.
+ * Returns null while its records are loading.
  */
 function IndividualManagerWithNoIndividualSelected(): ReactNode {
   const navigate = useNavigate();
@@ -68,3 +63,13 @@ function IndividualManagerWithNoIndividualSelected(): ReactNode {
     </DetailPaneMessage>
   );
 }
+
+/**
+ * Registers the `_auth/$workspaceSlug/individual-manager/$conceptId` route and
+ * its page component.
+ */
+export const Route = createFileRoute(
+  "/_auth/$workspaceSlug/individual-manager/$conceptId/",
+)({
+  component: IndividualManagerWithNoIndividualSelected,
+});

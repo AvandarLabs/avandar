@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * The recorder is what lets the emitter tell "a new run finished" from "React
  * re-rendered". React Query retries once by default, so two invocations can

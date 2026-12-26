@@ -10,13 +10,13 @@ import {
 } from "@avandar/utils";
 import { z } from "zod";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
-import { ConceptId } from "$/models/ontology/Concept/Concept.types.ts";
-import {
+import { ConceptAttributeModule } from "$/models/ontology/ConceptAttribute/ConceptAttributeModule/ConceptAttributeModule.ts";
+import type { Concept } from "$/models/ontology/Concept/Concept.ts";
+import type {
   ConceptAttributeId,
   ConceptAttributeModel,
 } from "$/models/ontology/ConceptAttribute/ConceptAttribute.types.ts";
-import { ConceptAttributeModule } from "$/models/ontology/ConceptAttribute/ConceptAttributeModule/ConceptAttributeModule.ts";
-import { Workspace } from "$/models/Workspace/Workspace.ts";
+import type { Workspace } from "$/models/Workspace/Workspace.ts";
 import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
 
@@ -37,6 +37,7 @@ const DBReadSchema = z.object({
   updated_at: z.string(),
 });
 
+/** Validates concept attribute data at the model boundary. */
 export const ConceptAttributeParsers =
   makeParserRegistry<ConceptAttributeModel>().build({
     modelName: "ConceptAttribute",
@@ -48,7 +49,7 @@ export const ConceptAttributeParsers =
         return Model.make("ConceptAttribute", {
           ...obj,
           id: obj.id as ConceptAttributeId,
-          conceptId: obj.conceptId as ConceptId,
+          conceptId: obj.conceptId as Concept.Id,
           workspaceId: obj.workspaceId as Workspace.Id,
         });
       },
@@ -72,7 +73,7 @@ export const ConceptAttributeParsers =
  * consistent with your defined model and DB types.
  */
 type CrudTypes = ConceptAttributeModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   // Check that the DBReadSchema is consistent with the DBRead type.

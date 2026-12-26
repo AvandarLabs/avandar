@@ -8,12 +8,14 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "PostgresTableDataset";
+/** Public type for postgres table dataset ID. */
 export type PostgresTableDatasetId = UUID<ModelType>;
 
 /** Whether the picked relation is a table or a view. */
 export type PostgresTableRelationKind =
   Enums<"datasets__postgres_table_relation_kind">;
 
+/** Public type for postgres table dataset read. */
 export type PostgresTableDatasetRead = Model.Base<
   ModelType,
   {
@@ -46,9 +48,7 @@ export type PostgresTableDatasetRead = Model.Base<
   }
 >;
 
-/**
- * CRUD type definitions for the PostgresTableDataset model.
- */
+/** CRUD type definitions for the PostgresTableDataset model. */
 export type PostgresTableDatasetModel = SupabaseCrudModelSpec<
   {
     tableName: "datasets__postgres_table";

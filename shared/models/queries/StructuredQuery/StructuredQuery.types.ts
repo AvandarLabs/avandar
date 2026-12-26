@@ -15,7 +15,9 @@ import type { UUID } from "@avandar/utils";
 type ModelType = "StructuredQuery";
 type CurrentStructuredQueryVersion = 1;
 
+/** Public type for order by direction. */
 export type OrderByDirection = "asc" | "desc";
+/** Public type for structured query ID. */
 export type StructuredQueryId = UUID<ModelType>;
 
 /**
@@ -72,9 +74,7 @@ export type StructuredQueryRead = Model.Versioned<
      */
     having: QueryFilterGroup;
 
-    /**
-     * JOIN clauses, applied in array order. Empty array means "no joins".
-     */
+    /** JOIN clauses, applied in array order. Empty array means "no joins". */
     joins: readonly QueryJoin[];
 
     /** The offset of the query. */

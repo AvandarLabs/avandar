@@ -7,8 +7,10 @@ import type { Enums } from "$/types/database.types.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional, Simplify } from "type-fest";
 
+/** Public type for dataset column mapping ID. */
 export type DatasetColumnMappingId = UUID<"DatasetColumnMapping">;
 
+/** Public type for value picker rule type. */
 export type ValuePickerRuleType =
   Enums<"attribute_mappings__value_picker_rule_type">;
 
@@ -57,9 +59,7 @@ type DatasetColumnMappingInsert = SetOptional<
 
 type DatasetColumnMappingUpdate = Partial<DatasetColumnMappingRead>;
 
-/**
- * CRUD type definitions for the DatasetColumnMapping model.
- */
+/** CRUD type definitions for the DatasetColumnMapping model. */
 export type DatasetColumnMappingModel = SupabaseCrudModelSpec<
   {
     tableName: "attribute_mappings__dataset_column";
@@ -76,6 +76,7 @@ export type DatasetColumnMappingModel = SupabaseCrudModelSpec<
   }
 >;
 
+/** Public type for dataset column mapping. */
 export type DatasetColumnMapping<
   K extends keyof DatasetColumnMappingModel = "Read",
 > = Simplify<DatasetColumnMappingModel[K]>;

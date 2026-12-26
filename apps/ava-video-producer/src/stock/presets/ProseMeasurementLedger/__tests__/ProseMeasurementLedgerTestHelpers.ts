@@ -11,13 +11,15 @@ import {
   invalidInputs,
 } from ".././ProseMeasurementLedger.fixtures";
 import { inputSchema, type Input } from ".././ProseMeasurementLedger.schema";
+import type { RenderedLabelExpectation } from "../../../../../tests/helpers/assertRenderedLabelGraphemes/RenderedLabelExpectation.types";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 
+/** Render available to prose measurement ledger tests. */
 const render = ({
   frame,
   input = DEFAULT_INPUT,
-}: Readonly<{ frame: number; input?: Input }>): string =>
-  renderToStaticMarkup(
+}: Readonly<{ frame: number; input?: Input }>): string => {
+  return renderToStaticMarkup(
     createElement(ProseMeasurementLedger, {
       frame,
       input,
@@ -25,7 +27,9 @@ const render = ({
       id: "packet27",
     }),
   );
+};
 
+/** Marker available to prose measurement ledger tests. */
 function _marker({
   markup,
   key,
@@ -35,14 +39,17 @@ function _marker({
   key: string;
   value: string;
 }): string {
-  const tags = [...markup.matchAll(/<[^>]+>/g)].map((match) => match[0]);
-  const tag = tags.find((candidateTag) =>
-    candidateTag.includes(`data-${key}="${value}"`),
-  );
+  const tags = [...markup.matchAll(/<[^>]+>/g)].map((match) => {
+    return match[0];
+  });
+  const tag = tags.find((candidateTag) => {
+    return candidateTag.includes(`data-${key}="${value}"`);
+  });
   assert.ok(tag, `${key} ${value}`);
   return tag;
 }
 
+/** Excluded text fields available to prose measurement ledger tests. */
 const EXCLUDED_TEXT_FIELDS: string[] = [
   "id",
   "role",
@@ -51,19 +58,30 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
   "text",
 ];
 
+/** Returns visible texts. */
 const getVisibleTexts = ({
   input,
   frame,
-}: Readonly<{ input: Input; frame: number }>): string[] => [
-  input.copy.context,
-  input.copy.source,
-  input.copy.result,
-  input.fragments.map(prop("text")).join(""),
-  ...input.fragments
-    .filter(({ role }) => role !== "connector")
-    .map((f) => f.text.slice(f.contentStart, f.contentEnd).trim()),
-];
+}: Readonly<{ input: Input; frame: number }>): RenderedLabelExpectation[] => {
+  return [
+    input.copy.context,
+    input.copy.source,
+    input.copy.result,
+    {
+      text: input.fragments.map(prop("text")).join(""),
+      representation: { kind: "source-glyph-run" },
+    },
+    ...input.fragments
+      .filter(({ role }) => {
+        return role !== "connector";
+      })
+      .map((f) => {
+        return f.text.slice(f.contentStart, f.contentEnd).trim();
+      }),
+  ];
+};
 
+/** Options available to prose measurement ledger tests. */
 const options = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -75,14 +93,16 @@ const options = {
   getVisibleTexts,
 } satisfies PresetAssertions<Input>;
 
+/** Asserts readable paint. */
 function _assertReadablePaint(markup: string): void {
   const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(markup);
   SvgPaintAssertions.assertPaintClearance({
     texts: paint.filter(propEq("kind", "text")),
-    rectangles: paint.filter(
-      (item) =>
-        item.kind === "rect" && item.fill !== "none" && item.fillOpacity > 0,
-    ),
+    rectangles: paint.filter((item) => {
+      return (
+        item.kind === "rect" && item.fill !== "none" && item.fillOpacity > 0
+      );
+    }),
   });
 }
 

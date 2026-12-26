@@ -1,6 +1,6 @@
-import { ramp } from "../../../motion";
+import { Motion } from "../../../motion";
 import { FitText } from "../../primitives/FitText/FitText";
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -9,6 +9,7 @@ type Props = {
   x: number;
   y: number;
   text: string;
+  batchIndex: number;
 };
 /** The completion caption follows its own released envelope. */
 export function BatchReleaseCaption({
@@ -17,10 +18,24 @@ export function BatchReleaseCaption({
   x,
   y,
   text,
+  batchIndex,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
   return (
-    <g opacity={ramp(frame, completeAt, 8)}>
+    <g
+      opacity={Motion.ramp({
+        frame,
+        at: completeAt,
+        dur: motion.whip,
+        easing: motion.reveal.easing,
+      })}
+    >
       <FitText
+        fit={{
+          slotId: `batches.${batchIndex}.releaseLabel`,
+          fieldPath: ["releaseLabel"],
+        }}
         text={text}
         x={x + 15}
         y={y + 154}
@@ -29,7 +44,7 @@ export function BatchReleaseCaption({
         maxLines={2}
         normalizeWhitespace
         breakLongWords
-        color={STOCK.muted}
+        color={tokens.color.textMuted}
       />
     </g>
   );

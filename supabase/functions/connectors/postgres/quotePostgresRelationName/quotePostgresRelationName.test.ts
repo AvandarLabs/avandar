@@ -1,10 +1,11 @@
 import { identity } from "@avandar/utils";
 import { quotePostgresRelationName } from "@sbfn/connectors/postgres/quotePostgresRelationName/quotePostgresRelationName.ts";
 import { describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { PostgresSql } from "@sbfn/connectors/postgres/PostgresSql.types.ts";
 
 function _makeFakeSql(): PostgresSql {
-  const fakeSql = vi.fn() as unknown as PostgresSql;
+  const fakeSql = createPartialDoubleForTest<PostgresSql>(vi.fn());
   fakeSql.unsafe = vi.fn(identity);
   fakeSql.end = vi.fn(async () => {});
   return fakeSql;

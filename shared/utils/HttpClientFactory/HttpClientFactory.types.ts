@@ -21,10 +21,10 @@ export type HttpMiddlewareRequest = {
   signal: AbortSignal | undefined;
 };
 
-/** Wraps sending a request. Call `next` to continue down the chain. */
+/** Wraps sending a request. Call `sendNext` to continue down the chain. */
 export type HttpMiddleware = (
   request: Readonly<HttpMiddlewareRequest>,
-  next: (request: Readonly<HttpMiddlewareRequest>) => Promise<Response>,
+  sendNext: (request: Readonly<HttpMiddlewareRequest>) => Promise<Response>,
 ) => Promise<Response>;
 
 /** A query parameter value. `undefined` leaves the parameter out. */

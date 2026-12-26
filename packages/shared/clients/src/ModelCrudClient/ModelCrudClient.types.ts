@@ -14,10 +14,12 @@ import type { ServiceClient } from "@clients/ServiceClient/ServiceClient.types.t
  */
 export type ClientReturningOnlyPromises = Record<
   string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Matches every one-argument async function; parameters are contravariant */
   AnyFunctionWithSignature<[any], Promise<any>>
 >;
 
+/** Public type for model crud page. */
 export type ModelCrudPage<ModelRead> = {
   /** The rows in the page */
   rows: ModelRead[];
@@ -41,6 +43,7 @@ export type ModelCrudPage<ModelRead> = {
   prevPage: number | undefined;
 };
 
+/** Inputs accepted by upsert. */
 export type UpsertOptions = {
   /** Whether to upsert the model if it already exists */
   upsert?: boolean;
@@ -72,6 +75,7 @@ export type ModelPrimaryKeyType =
   | number
   | ReadonlyArray<string | number>;
 
+/** Public type for crud model spec. */
 export type CrudModelSpec = {
   /** The name of the model */
   modelName: string;
@@ -92,25 +96,17 @@ export type CrudModelSpec = {
   /** The type expected when doing a DB `update` operation */
   DBUpdate: UnknownObject;
 
-  /**
-   * The frontend model type returned from a DB `get` (Read)
-   * operation
-   */
+  /** The frontend model type returned from a DB `get` (Read) operation */
   Read: UnknownObject;
 
-  /**
-   * The frontend model type expected when inserting (creating) a
-   * new model
-   */
+  /** The frontend model type expected when inserting (creating) a new model */
   Insert: UnknownObject;
 
-  /**
-   * The frontend model type expected when updating an existing
-   * model
-   */
+  /** The frontend model type expected when updating an existing model */
   Update: UnknownObject;
 };
 
+/** Public type for model crud functions. */
 export type ModelCrudFunctions<M extends CrudModelSpec> = {
   // `Get` queries
   getById: (params: {
@@ -338,6 +334,7 @@ export type BaseModelCrudClient<M extends CrudModelSpec> = {
   }): Promise<void>;
 } & ServiceClient<`${M["modelName"]}Client`>;
 
+/** Public type for model crud client. */
 export type ModelCrudClient<
   M extends CrudModelSpec,
   ExtendedQueriesClient extends ClientReturningOnlyPromises = EmptyObject,

@@ -1,4 +1,4 @@
-import { OpenDataAcquisitionFailed } from "$/connectors/open-data/openDataErrors.ts";
+import { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors.ts";
 import type {
   CkanPackage,
   CkanResource,
@@ -40,6 +40,52 @@ function _getHost(url: string): string {
   }
 }
 
+function _assertReadableFormatAndSize(params: {
+  resource: Readonly<CkanResource>;
+  ckanResourceId: string;
+  expectedFormat: string;
+  maxBytes: number;
+}): void {
+  const { resource, ckanResourceId, expectedFormat, maxBytes } = params;
+  const format = resource.format.toLowerCase();
+  if (!READABLE_FORMATS.includes(format)) {
+    throw new OpenDataAcquisitionFailedError({
+      code: "resource-format-unsupported",
+      ckanResourceId,
+      format: resource.format,
+    });
+  }
+
+  if (format !== expectedFormat.toLowerCase()) {
+    throw new OpenDataAcquisitionFailedError({
+      code: "resource-format-changed",
+      ckanResourceId,
+      format: resource.format,
+      expectedFormat,
+    });
+  }
+
+  // An absent size is not a refusal: an older upload can report none, and the
+  // caller's ceiling still applies to the read itself.
+  if (resource.size !== undefined && resource.size > maxBytes) {
+    throw new OpenDataAcquisitionFailedError({
+      code: "resource-too-large",
+      ckanResourceId,
+      sizeInBytes: resource.size,
+      maxBytes,
+    });
+  }
+}
+
+/** Inputs for `getCkanResourceFromPackage`. */
+type GetCkanResourceFromPackageParams = {
+  ckanPackage: Readonly<CkanPackage>;
+  ckanResourceId: string;
+  baseUrl: string;
+  expectedFormat: string;
+  maxBytes: number;
+};
+
 /**
  * Finds the one resource a catalog entry names, and refuses it when it cannot
  * be read.
@@ -63,27 +109,23 @@ function _getHost(url: string): string {
  *   reason to parse the bytes as something else.
  * @param params.maxBytes The largest resource this caller will read. Inclusive.
  */
-export function getCkanResourceFromPackage(params: {
-  ckanPackage: Readonly<CkanPackage>;
-  ckanResourceId: string;
-  baseUrl: string;
-  expectedFormat: string;
-  maxBytes: number;
-}): CkanResource {
+export function getCkanResourceFromPackage(
+  params: GetCkanResourceFromPackageParams,
+): CkanResource {
   const { ckanResourceId, expectedFormat, maxBytes } = params;
 
   const resource = params.ckanPackage.resources.find((candidate) => {
     return candidate.id === ckanResourceId;
   });
   if (!resource) {
-    throw new OpenDataAcquisitionFailed({
+    throw new OpenDataAcquisitionFailedError({
       code: "resource-not-found",
       ckanResourceId,
     });
   }
 
   if (resource.url_type !== HOSTED_FILE_URL_TYPE) {
-    throw new OpenDataAcquisitionFailed({
+    throw new OpenDataAcquisitionFailedError({
       code: "resource-is-remote-api",
       ckanResourceId,
       urlType: resource.url_type,
@@ -93,7 +135,7 @@ export function getCkanResourceFromPackage(params: {
   const expectedHost = _getHost(params.baseUrl);
   const resourceHost = _getHost(resource.url);
   if (resourceHost !== expectedHost) {
-    throw new OpenDataAcquisitionFailed({
+    throw new OpenDataAcquisitionFailedError({
       code: "resource-host-mismatch",
       ckanResourceId,
       resourceHost,
@@ -101,34 +143,11 @@ export function getCkanResourceFromPackage(params: {
     });
   }
 
-  const format = resource.format.toLowerCase();
-  if (!READABLE_FORMATS.includes(format)) {
-    throw new OpenDataAcquisitionFailed({
-      code: "resource-format-unsupported",
-      ckanResourceId,
-      format: resource.format,
-    });
-  }
-
-  if (format !== expectedFormat.toLowerCase()) {
-    throw new OpenDataAcquisitionFailed({
-      code: "resource-format-changed",
-      ckanResourceId,
-      format: resource.format,
-      expectedFormat,
-    });
-  }
-
-  // An absent size is not a refusal: an older upload can report none, and the
-  // caller's ceiling still applies to the read itself.
-  if (resource.size !== undefined && resource.size > maxBytes) {
-    throw new OpenDataAcquisitionFailed({
-      code: "resource-too-large",
-      ckanResourceId,
-      sizeInBytes: resource.size,
-      maxBytes,
-    });
-  }
-
+  _assertReadableFormatAndSize({
+    resource,
+    ckanResourceId,
+    expectedFormat,
+    maxBytes,
+  });
   return resource;
 }

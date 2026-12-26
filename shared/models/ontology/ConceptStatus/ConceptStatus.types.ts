@@ -6,6 +6,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "ConceptStatus";
+/** Public type for concept status ID. */
 export type ConceptStatusId = UUID<ModelType>;
 
 /**
@@ -51,9 +52,7 @@ type ConceptStatusInsert = SetOptional<
 
 type ConceptStatusUpdate = Partial<ConceptStatusInsert>;
 
-/**
- * CRUD type definitions for the ConceptStatus model.
- */
+/** CRUD type definitions for the ConceptStatus model. */
 export type ConceptStatusModel = SupabaseCrudModelSpec<
   {
     tableName: "concept_statuses";

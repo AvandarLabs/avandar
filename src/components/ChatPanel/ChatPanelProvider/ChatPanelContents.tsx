@@ -1,6 +1,8 @@
-import { ReactNode, useEffect } from "react";
+import { useEffect } from "react";
 import { ChatPanelStateManager } from "../ChatPanelStateManager/ChatPanelStateManager";
+import type { ReactNode } from "react";
 
+/** Key used to identify chat panel local storage. */
 export const CHAT_PANEL_LOCAL_STORAGE_KEY = "ava.chat.aside.isOpen" as const;
 
 type Props = {

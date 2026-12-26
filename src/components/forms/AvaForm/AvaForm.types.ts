@@ -7,12 +7,16 @@ import type { ExclusifyUnion, UnknownRecord } from "type-fest";
 /** For now, forms can only have string values */
 export type ValidBaseValueType = string | null;
 
+/** Public type for any form values. */
 export type AnyFormValues = Record<string, ValidBaseValueType>;
 
+/** Public type for semantic text type. */
 export type SemanticTextType = "email" | "text";
 
+/** Public type for any validation fn. */
 export type AnyValidationFn = FieldValidationFn<string, ValidBaseValueType>;
 
+/** Public type for field validation fn. */
 export type FieldValidationFn<
   FieldKey extends string,
   FieldValue extends ValidBaseValueType,
@@ -34,13 +38,16 @@ export type ValuesOfFieldRecord<FieldSchemaRecord extends UnknownRecord> = {
     : never;
 };
 
+/** Public type for generic form schema record. */
 export type GenericFormSchemaRecord<
   FormValues extends AnyFormValues = AnyFormValues,
 > = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Holds any field schema; `unknown` makes `ValuesOfFieldRecord` `never` */
   [K in Extract<keyof FormValues, string>]: any;
 };
 
+/** Public type for base form field schema. */
 export type BaseFormFieldSchema<
   FieldKey extends string,
   FieldValue extends ValidBaseValueType,
@@ -78,6 +85,7 @@ export type BaseFormFieldSchema<
   validateFn?: FieldValidationFn<FieldKey, FieldValue>;
 };
 
+/** Public type for text field schema. */
 export type TextFieldSchema<
   FieldKey extends string,
   FormValues extends AnyFormValues & Record<FieldKey, string>,
@@ -118,20 +126,43 @@ export type TextFieldSchema<
   };
 
   /**
-   * The number of milliseconds to debounce the field. This is useful to prevent
-   * excessive re-renders when the user is typing.
+   * How long to wait after the field's last change before calling `onChange`,
+   * in milliseconds. Set it when `onChange` is expensive, such as a request.
+   * The form itself holds each keystroke immediately.
    */
   debounceMs?: number;
 
   /**
-   * The function to call when the field value changes.
+   * Called when the field's value changes, whether the user typed it or it
+   * was synced from another field.
    */
   onChange?: (value: string) => void;
+
+  /**
+   * Content rendered at the input's trailing edge, such as a status icon.
+   * Unlike most schema props, this is read on every render, so it can change
+   * after the form mounts.
+   */
+  rightSection?: ReactNode;
+
+  /**
+   * An error to show under the input. This is read on every render. When
+   * defined, it takes precedence over any error from `validateFn`.
+   */
+  error?: ReactNode;
+
+  /**
+   * Wraps the input element, which lets a field render content directly
+   * under the input and above its error. This is read on every render.
+   */
+  inputContainer?: (children: ReactNode) => ReactNode;
 };
 
+/** Public type for value of select data. */
 export type ValueOfSelectData<Data extends SelectData<string>> =
   Data extends SelectData<infer T extends string> ? T : never;
 
+/** Public type for select field schema. */
 export type SelectFieldSchema<
   FieldKey extends string,
   Data extends SelectData<string>,
@@ -145,9 +176,7 @@ export type SelectFieldSchema<
   /** The data for the select field. */
   data: Data;
 
-  /**
-   * The function to call when the field value changes.
-   */
+  /** The function to call when the field value changes. */
   onChange?: (
     value: ValueOfSelectData<Data> | null,
     option: SelectOption<ValueOfSelectData<Data>>,
@@ -167,6 +196,49 @@ export type FormFieldSchema<
   | SelectFieldSchema<FieldKey, SelectData<string>>
 >;
 
+/**
+ * The form operations that `AvaForm` hands to its inputs, in place of the
+ * whole `FormType`. An input can only name the fields in `FieldKey`, and can
+ * only write a `FieldValue`.
+ *
+ * `FieldValue` is `never` until a field's schema type says what the field
+ * holds, so a component can pass the form on, bind an input, or watch a field,
+ * but cannot write to it. Only `AvaTextFieldSync` writes, through a form that
+ * takes strings.
+ */
+export type AvaFieldsForm<
+  FieldKey extends string,
+  FieldValue extends ValidBaseValueType = never,
+> = {
+  /** The props that bind an input element to a field. */
+  getInputProps: (
+    fieldKey: FieldKey,
+  ) => ReturnType<FormType<AnyFormValues>["getInputProps"]>;
+
+  /** Whether the user has interacted with a field. */
+  isTouched: (fieldKey: FieldKey) => boolean;
+
+  /**
+   * Writes a field's value. `forceUpdate: false` re-renders only the inputs
+   * and components subscribed to the field.
+   */
+  setFieldValue: (
+    fieldKey: FieldKey,
+    value: FieldValue,
+    options?: { forceUpdate: boolean },
+  ) => void;
+
+  /** Runs a callback each time a field's value changes. This is a hook. */
+  useFieldWatch: (
+    fieldKey: FieldKey,
+    onFieldChange: (payload: {
+      value: ValidBaseValueType;
+      previousValue: ValidBaseValueType;
+    }) => void,
+  ) => void;
+};
+
+/** Public type for ava form ref. */
 export type AvaFormRef<FormValues extends AnyFormValues> = {
   getForm: () => FormType<FormValues>;
   getFormValues: () => FormValues;

@@ -2,26 +2,11 @@ import type { AppType } from "$/models/Permissions/Permissions.types.ts";
 import type { Tables } from "$/types/database.types.ts";
 import type { APITypeDef } from "@sbfn/_shared/MiniServer/api.types.ts";
 
+/** Public type for workspaces API. */
 export type WorkspacesAPI = APITypeDef<
   "workspaces",
-  ["/validate-slug", "/:workspaceId/invite", "/:workspaceId/delete"],
+  ["/:workspaceId/invite", "/:workspaceId/delete"],
   {
-    "/validate-slug": {
-      POST: {
-        body: {
-          slug: string;
-        };
-        returnType:
-          | {
-              isValid: true;
-            }
-          | {
-              isValid: false;
-              reason: string;
-            };
-      };
-    };
-
     /**
      * Send a workspace invite to an email address.
      *

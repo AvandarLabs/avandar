@@ -1,10 +1,4 @@
-import { match } from "ts-pattern";
-import { BubbleChartForm } from "@/components/VisualizationContainer/VizSettingsForm/BubbleChartForm/BubbleChartForm";
-import { FunnelChartForm } from "@/components/VisualizationContainer/VizSettingsForm/FunnelChartForm/FunnelChartForm";
-import { PieChartForm } from "@/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm";
-import { PluginVizSettingsForm } from "@/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsForm";
-import { ScatterChartForm } from "@/components/VisualizationContainer/VizSettingsForm/ScatterChartForm/ScatterChartForm";
-import { SeriesAwareVizForm } from "@/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareVizForm";
+import { ChartVizSettingsForm } from "@/components/VisualizationContainer/VizSettingsForm/VizSettingsFormBody/ChartVizSettingsForm";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig.types";
 import type { SettingsColumnsLayout } from "@/components/SettingsColumns/SettingsColumns";
@@ -44,110 +38,18 @@ export function VizSettingsFormBody({
   vizConfig,
   onVizConfigChange,
   layout = "stacked",
-}: Props): JSX.Element | null {
-  return match(vizConfig)
-    .with({ vizType: "table" }, () => {
-      return null;
-    })
-    .with({ vizType: "bar" }, (config) => {
-      return (
-        <SeriesAwareVizForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={onVizConfigChange}
-        />
-      );
-    })
-    .with({ vizType: "line" }, (config) => {
-      return (
-        <SeriesAwareVizForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={onVizConfigChange}
-        />
-      );
-    })
-    .with({ vizType: "area" }, (config) => {
-      return (
-        <SeriesAwareVizForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={onVizConfigChange}
-        />
-      );
-    })
-    .with({ vizType: "radar" }, (config) => {
-      return (
-        <SeriesAwareVizForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={onVizConfigChange}
-        />
-      );
-    })
-    .with({ vizType: "scatter" }, (config) => {
-      return (
-        <ScatterChartForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={(newConfig) => {
-            onVizConfigChange({ ...config, ...newConfig });
-          }}
-        />
-      );
-    })
-    .with({ vizType: "pie" }, (config) => {
-      return (
-        <PieChartForm
-          fields={columns}
-          config={config}
-          data={data}
-          layout={layout}
-          onConfigChange={(newConfig) => {
-            onVizConfigChange({ ...config, ...newConfig });
-          }}
-        />
-      );
-    })
-    .with({ vizType: "funnel" }, (config) => {
-      return (
-        <FunnelChartForm
-          fields={columns}
-          config={config}
-          data={data}
-          layout={layout}
-          onConfigChange={(newConfig) => {
-            onVizConfigChange({ ...config, ...newConfig });
-          }}
-        />
-      );
-    })
-    .with({ vizType: "bubble" }, (config) => {
-      return (
-        <BubbleChartForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={(newConfig) => {
-            onVizConfigChange({ ...config, ...newConfig });
-          }}
-        />
-      );
-    })
-    .with({ vizType: "plugin" }, (config) => {
-      return (
-        <PluginVizSettingsForm
-          fields={columns}
-          config={config}
-          layout={layout}
-          onConfigChange={onVizConfigChange}
-        />
-      );
-    })
-    .exhaustive();
+}: Readonly<Props>): JSX.Element | null {
+  if (vizConfig.vizType === "table") {
+    return null;
+  }
+
+  return (
+    <ChartVizSettingsForm
+      columns={columns}
+      data={data}
+      vizConfig={vizConfig}
+      layout={layout}
+      onVizConfigChange={onVizConfigChange}
+    />
+  );
 }

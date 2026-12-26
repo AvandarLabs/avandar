@@ -1,8 +1,25 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; folioX: number };
+function _createTransferCaptionFits(
+  folioCaption: "copies" | "portable" | "received" | "pending",
+): TextFitHint[] {
+  return [
+    { slotId: "tools.source", fieldPath: ["tools", "source"] },
+    { slotId: "tools.destination", fieldPath: ["tools", "destination"] },
+    { slotId: "labels.originals", fieldPath: ["labels", "originals"] },
+    {
+      slotId: `labels.${folioCaption}`,
+      fieldPath: ["labels", folioCaption],
+    },
+    { slotId: "labels.example", fieldPath: ["labels", "example"] },
+    { slotId: "ownerLabel", fieldPath: ["ownerLabel"] },
+  ];
+}
+
 /**
  * State captions identify their actual source, moving folio and destination.
  */
@@ -11,20 +28,23 @@ export function TransferCaptions({
   frame,
   folioX,
 }: Readonly<Props>): ReactNode {
-  const outcome =
-    frame >= 130
-      ? input.transferState === "accepted"
-        ? input.labels.received
-        : input.labels.pending
-      : input.labels.portable;
+  const folioCaption =
+    frame < 93
+      ? "copies"
+      : frame < 130
+        ? "portable"
+        : input.transferState === "accepted"
+          ? "received"
+          : "pending";
   return (
     <LabelSlots
+      fits={_createTransferCaptionFits(folioCaption)}
       labels={[
         [input.tools.source, 48, 40, 280, 20, 3],
         [input.tools.destination, 640, 40, 280, 20, 3],
         [input.labels.originals, 48, 124, 270, 16, 4],
         [
-          frame < 93 ? input.labels.copies : outcome,
+          input.labels[folioCaption],
           frame < 93
             ? folioX
             : frame >= 130 && input.transferState === "accepted"

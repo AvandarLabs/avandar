@@ -95,7 +95,7 @@ function _spanOf(cluster: Cluster): LineSpan {
   return { x0: cluster.x0, x1: cluster.x1, y: cluster.meanY };
 }
 
-function _shouldMerge(a: Cluster, b: Cluster): boolean {
+function _shouldMerge({ a, b }: { a: Cluster; b: Cluster }): boolean {
   const dy = Math.abs(a.meanY - b.meanY);
 
   if (dy < SAME_LINE_TOLERANCE) {
@@ -111,7 +111,7 @@ function _shouldMerge(a: Cluster, b: Cluster): boolean {
   return false;
 }
 
-function _merge(a: Cluster, b: Cluster): Cluster {
+function _merge({ a, b }: { a: Cluster; b: Cluster }): Cluster {
   const items = [...a.items, ...b.items];
   return {
     items,
@@ -130,14 +130,16 @@ function _merge(a: Cluster, b: Cluster): Cluster {
 function _findMergeablePair(
   clusters: readonly Cluster[],
 ): readonly [number, number] | undefined {
-  for (let i = 0; i < clusters.length; i += 1) {
-    for (let j = i + 1; j < clusters.length; j += 1) {
-      if (_shouldMerge(clusters[i]!, clusters[j]!)) {
-        return [i, j];
-      }
-    }
-  }
-  return undefined;
+  let rightIndex = -1;
+  const leftIndex = clusters.findIndex((left, leftPosition) => {
+    rightIndex = clusters.findIndex((right, rightPosition) => {
+      return (
+        rightPosition > leftPosition && _shouldMerge({ a: left, b: right })
+      );
+    });
+    return rightIndex !== -1;
+  });
+  return leftIndex === -1 ? undefined : [leftIndex, rightIndex];
 }
 
 function _buildLabel(cluster: Cluster): AssembledLabel {
@@ -185,11 +187,11 @@ export function assembleLabels(
   let pair = _findMergeablePair(clusters);
   while (pair) {
     const [i, j] = pair;
-    const next = [...clusters];
+    const mergedClusters = [...clusters];
     // Remove the higher index first so the lower index stays valid.
-    next.splice(j, 1);
-    next.splice(i, 1, _merge(clusters[i]!, clusters[j]!));
-    clusters = next;
+    mergedClusters.splice(j, 1);
+    mergedClusters.splice(i, 1, _merge({ a: clusters[i]!, b: clusters[j]! }));
+    clusters = mergedClusters;
     pair = _findMergeablePair(clusters);
   }
 

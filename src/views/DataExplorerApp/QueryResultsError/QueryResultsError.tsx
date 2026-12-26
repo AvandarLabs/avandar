@@ -1,8 +1,9 @@
 import { Trans } from "@lingui/react/macro";
-import { Alert, Anchor, Code, Group, Stack } from "@mantine/core";
+import { Alert, Code, Stack } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { QueryErrorKind } from "@/lib/sql/QueryErrorKind/QueryErrorKind";
+import { QueryResultsErrorToggles } from "@/views/DataExplorerApp/QueryResultsError/QueryResultsErrorToggles";
 import { useQueryErrorExplanation } from "@/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation";
 import type { ReactNode } from "react";
 
@@ -39,32 +40,13 @@ export function QueryResultsError({ message, sql }: Props): ReactNode {
     >
       <Stack gap="xs">
         <span>{explanation}</span>
-        <Group gap="md">
-          <Anchor
-            component="button"
-            type="button"
-            size="sm"
-            aria-expanded={isDetailsOpen}
-            onClick={toggleDetails}
-          >
-            {isDetailsOpen ? (
-              <Trans>Hide details</Trans>
-            ) : (
-              <Trans>Show details</Trans>
-            )}
-          </Anchor>
-          {sql ? (
-            <Anchor
-              component="button"
-              type="button"
-              size="sm"
-              aria-expanded={isSqlOpen}
-              onClick={toggleSql}
-            >
-              {isSqlOpen ? <Trans>Hide SQL</Trans> : <Trans>Show SQL</Trans>}
-            </Anchor>
-          ) : null}
-        </Group>
+        <QueryResultsErrorToggles
+          isDetailsOpen={isDetailsOpen}
+          onToggleDetails={toggleDetails}
+          hasSql={Boolean(sql)}
+          isSqlOpen={isSqlOpen}
+          onToggleSql={toggleSql}
+        />
         {isDetailsOpen ? (
           <Code block>{QueryErrorKind.toTechnicalDetails(message)}</Code>
         ) : null}

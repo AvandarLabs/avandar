@@ -13,6 +13,8 @@ export { PluginVizProvider } from "@plugin-sdk/PluginVizContext/PluginVizContext
 export type { PluginErrorCode } from "@plugin-sdk/PluginError/PluginError";
 export type {
   AddColumnsResult,
+  AgentToolContext,
+  AiToolHandler,
   AvandarApi,
   CommandHandler,
   DataExplorerToolbarContext,
@@ -26,6 +28,7 @@ export type {
   PluginNotifyOptions,
   PluginOverlayOptions,
   QueryHandle,
+  QuerySlotResult,
   TranslationValues,
 } from "@plugin-sdk/PluginApi.types";
 export type {

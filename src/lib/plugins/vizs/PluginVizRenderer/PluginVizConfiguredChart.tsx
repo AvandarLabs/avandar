@@ -1,8 +1,8 @@
 import { prop } from "@avandar/utils";
 import { Box } from "@mantine/core";
 import { useMemo } from "react";
-import { AvaPluginVizConfigs } from "$/models/vizs/AvaPluginVizConfig/AvaPluginVizConfigs";
-import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs";
+import { AvaPluginVizConfigs } from "$/models/vizs/AvaPluginVizConfig/AvaPluginVizConfigs/AvaPluginVizConfigs";
+import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { PluginVizCodeLoader } from "@/lib/plugins/vizs/PluginVizRenderer/PluginVizCodeLoader";
 import { PluginVizMissingSettings } from "@/lib/plugins/vizs/PluginVizRenderer/PluginVizMissingSettings";
 import { PLUGIN_VIZ_COMPONENT_ROW_LIMIT } from "@/lib/plugins/vizs/PluginVizRenderer/PluginVizRenderer.constants";
@@ -97,11 +97,15 @@ function _getSettingsFromUiConfig(options: {
   const { vizType, uiConfig } = options;
   return Object.fromEntries(
     vizType.settings.map((setting) => {
+      const stored =
+        setting.control.kind === "columnPicker"
+          ? uiConfig.columnSettings
+          : uiConfig.settings;
+      // A setting key may be named like an inherited `Object` member, such as
+      // `toString`, so read only a value stored under the key itself.
       return [
         setting.key,
-        setting.control.kind === "columnPicker"
-          ? uiConfig.columnSettings[setting.key]
-          : uiConfig.settings[setting.key],
+        Object.hasOwn(stored, setting.key) ? stored[setting.key] : undefined,
       ] as const;
     }),
   );

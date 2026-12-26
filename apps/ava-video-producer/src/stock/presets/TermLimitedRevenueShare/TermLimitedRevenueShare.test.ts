@@ -10,6 +10,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { drawStock } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { TermLimitedRevenueShare } from "./TermLimitedRevenueShare";
 import { termLimitedRevenueShareContract } from "./TermLimitedRevenueShare.contract";
 import {
@@ -19,6 +23,35 @@ import {
 } from "./TermLimitedRevenueShare.fixtures";
 import { inputSchema, type Input } from "./TermLimitedRevenueShare.schema";
 import type { PresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
+
+test("distribution amounts and ruler limits identify the controls that supply them", () => {
+  const preset = "term-limited-revenue-share";
+  const request = { preset, schemaVersion: 1, input: DEFAULT_INPUT } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [preset],
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true);
+  const layouts = new Map(
+    Object.values(report.layouts).map(({ slot }) => {
+      return [slot.slotId, slot.fieldPath];
+    }),
+  );
+  assert.deepEqual(layouts.get("periods.0.amounts.1"), [
+    "arrangement",
+    "rateBasisPoints",
+  ]);
+  assert.deepEqual(layouts.get("ruler.start"), []);
+  assert.deepEqual(layouts.get("ruler.end"), ["periods", 0, "receiptsMinor"]);
+  const markup = drawStock(request, source, 150);
+  assert.match(markup, /data-text-slot="periods\.0\.amounts\.1"/);
+  assert.match(markup, /data-text-slot="ruler\.start"/);
+});
 
 function _render({
   frame,
@@ -38,13 +71,15 @@ const options = {
   fixtures,
   render: _render,
   excludedTextFields: ["id", "arrangementLayout"],
-  getVisibleTexts: ({ input }: Readonly<{ input: Input }>) => [
-    ...input.periods.map(prop("label")),
-    input.arrangement.label,
-    input.arrangement.termBoundaryLabel,
-    input.money.unitLabel,
-    ...Object.values(input.copy),
-  ],
+  getVisibleTexts: ({ input }: Readonly<{ input: Input }>) => {
+    return [
+      ...input.periods.map(prop("label")),
+      input.arrangement.label,
+      input.arrangement.termBoundaryLabel,
+      input.money.unitLabel,
+      ...Object.values(input.copy),
+    ];
+  },
 } satisfies Pick<
   PresetAssertions<Input>,
   | "inputSchema"
@@ -64,8 +99,9 @@ registerStockTextLayoutAssertions({
   getVisibleTexts: ({
     input,
     frame,
-  }: Readonly<{ input: Input; frame: number }>) =>
-    frame >= 141 ? options.getVisibleTexts({ input: input }) : [],
+  }: Readonly<{ input: Input; frame: number }>) => {
+    return frame >= 141 ? options.getVisibleTexts({ input: input }) : [];
+  },
 });
 
 test("independent periods reconcile exactly and preserve one scale in both layouts", () => {
@@ -101,15 +137,15 @@ test("independent periods reconcile exactly and preserve one scale in both layou
         markup.matchAll(/data-portion="([^"]+)"[^>]*width="([^"]+)"/g),
       );
       assert.equal(rectangles.length, 6);
-      [0, 3].forEach((offset) =>
-        assert.ok(
+      [0, 3].forEach((offset) => {
+        return assert.ok(
           Math.abs(
-            rectangles
-              .slice(offset, offset + 3)
-              .reduce((sum, match) => sum + Number(match[2]), 0) - 340,
+            rectangles.slice(offset, offset + 3).reduce((sum, match) => {
+              return sum + Number(match[2]);
+            }, 0) - 340,
           ) < 1e-9,
-        ),
-      );
+        );
+      });
     });
   });
 });
@@ -162,9 +198,11 @@ test("maximum labels and extreme arithmetic render in both arrangements", () => 
         arrangementLayout: arrangementLayout as Input["arrangementLayout"],
         showAmounts,
       };
-      [0, 65, 80, 95, 118, 150].forEach((frame) =>
-        assert.doesNotThrow(() => _render({ frame: frame, input: input })),
-      );
+      [0, 65, 80, 95, 118, 150].forEach((frame) => {
+        return assert.doesNotThrow(() => {
+          return _render({ frame: frame, input: input });
+        });
+      });
     });
   });
 });

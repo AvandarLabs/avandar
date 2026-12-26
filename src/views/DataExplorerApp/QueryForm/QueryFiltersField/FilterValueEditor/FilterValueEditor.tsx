@@ -1,5 +1,4 @@
 import { useLingui } from "@lingui/react/macro";
-import { match } from "ts-pattern";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import { QueryFilterOperator } from "$/models/queries/StructuredQuery/QueryFilterOperator/QueryFilterOperator";
 import { QueryFilterValue } from "$/models/queries/StructuredQuery/QueryFilterValue/QueryFilterValue";
@@ -22,65 +21,59 @@ export type Props = {
   onCommit: () => void;
 };
 
+function _isRegexOperator(operator: StructuredQuery.FilterOperator): boolean {
+  return operator === "matches_regex" || operator === "not_matches_regex";
+}
+
+function _getScalarTestId(dataType: AvaDataTypeNs.T | undefined): string {
+  return dataType !== undefined && AvaDataType.isTemporal(dataType)
+    ? "filter-value-date"
+    : "filter-value-scalar";
+}
+
 /**
  * The value control for one filter rule, chosen by the operator's value arity:
  * a chip list for `in`, two labelled bounds for `between`, a single input for
  * everything scalar, and nothing at all for `is null`.
  */
-export function FilterValueEditor({
-  operator,
-  dataType,
-  value,
-  onChange,
-  onCommit,
-}: Props): ReactNode {
+export function FilterValueEditor(props: Props): ReactNode {
   const { t } = useLingui();
-  const spec = QueryFilterOperator.getSpec(operator);
+  const { operator, dataType, value, onChange, onCommit } = props;
+  const arity = QueryFilterOperator.getSpec(operator)?.arity ?? "scalar";
 
-  return match(spec?.arity ?? "scalar")
-    .with("none", () => {
-      return null;
-    })
-    .with("list", () => {
-      return (
-        <FilterListInput
-          value={value}
-          onChange={onChange}
-          onCommit={onCommit}
-        />
-      );
-    })
-    .with("pair", () => {
-      return (
-        <FilterPairInput
-          dataType={dataType}
-          value={value}
-          onChange={onChange}
-          onCommit={onCommit}
-        />
-      );
-    })
-    .with("scalar", () => {
-      const placeholder =
-        operator === "matches_regex" || operator === "not_matches_regex"
-          ? t`Regular expression`
-          : t`Value`;
-      return (
-        <FilterScalarInput
-          testId={
-            dataType !== undefined && AvaDataType.isTemporal(dataType)
-              ? "filter-value-date"
-              : "filter-value-scalar"
-          }
-          value={QueryFilterValue.getScalar(value) ?? ""}
-          placeholder={placeholder}
-          ariaLabel={placeholder}
-          dataType={dataType}
-          className={classes.filterValueControl ?? ""}
-          onValueChange={onChange}
-          onCommit={onCommit}
-        />
-      );
-    })
-    .exhaustive();
+  if (arity === "none") {
+    return null;
+  }
+  if (arity === "list") {
+    return (
+      <FilterListInput value={value} onChange={onChange} onCommit={onCommit} />
+    );
+  }
+  if (arity === "pair") {
+    return (
+      <FilterPairInput
+        dataType={dataType}
+        value={value}
+        onChange={onChange}
+        onCommit={onCommit}
+      />
+    );
+  }
+  const _exhaustiveArity: "scalar" = arity;
+  void _exhaustiveArity;
+  const placeholder = _isRegexOperator(operator)
+    ? t`Regular expression`
+    : t`Value`;
+  return (
+    <FilterScalarInput
+      testId={_getScalarTestId(dataType)}
+      value={QueryFilterValue.getScalar(value) ?? ""}
+      placeholder={placeholder}
+      ariaLabel={placeholder}
+      dataType={dataType}
+      className={classes.filterValueControl ?? ""}
+      onValueChange={onChange}
+      onCommit={onCommit}
+    />
+  );
 }

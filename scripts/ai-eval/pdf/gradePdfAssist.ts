@@ -53,7 +53,7 @@ const SCALES: Record<string, number> = {
   billion: 1e9,
 };
 
-function _isSame(left: number, right: number): boolean {
+function _isSame({ left, right }: { left: number; right: number }): boolean {
   return Math.abs(left - right) <= Math.max(1e-9, Math.abs(right) * 1e-6);
 }
 
@@ -71,7 +71,7 @@ export function listNumbersInText(text: string): number[] {
   // is two numbers.
   const pattern =
     /(?:([-\u2212])\s?)?(\d{1,3}(?:,\d{3})+(?!\d)|\d+)(\.\d+)?(?:\s*\uFFFD\s*(\d+))?(?:\s+(thousand|million|billion))?/giu;
-  for (const match of text.matchAll(pattern)) {
+  [...text.matchAll(pattern)].forEach((match) => {
     const sign = match[1] ? -1 : 1;
     const whole = Number(`${match[2]!.replaceAll(",", "")}${match[3] ?? ""}`);
     const value = match[4] ? Number(`${whole}.${match[4]}`) : whole;
@@ -80,24 +80,36 @@ export function listNumbersInText(text: string): number[] {
     if (scale) {
       numbers.push(value * scale);
     }
-  }
-  for (const word of text.toLowerCase().match(/[a-z]+/g) ?? []) {
+  });
+  (text.toLowerCase().match(/[a-z]+/g) ?? []).forEach((word) => {
     const value = WORD_NUMBERS[word];
     if (value !== undefined) {
       numbers.push(value);
     }
-  }
+  });
   return numbers;
 }
 
-function _matches(figure: ExtractedFigure, expected: ExpectedFigure): boolean {
-  return _isSame(figure.value, expected.value) && figure.unit === expected.unit;
+function _matches({
+  figure,
+  expected,
+}: {
+  figure: ExtractedFigure;
+  expected: ExpectedFigure;
+}): boolean {
+  return (
+    _isSame({ left: figure.value, right: expected.value }) &&
+    figure.unit === expected.unit
+  );
 }
 
-function _isSubjectRight(
-  figure: ExtractedFigure,
-  expected: ExpectedFigure,
-): boolean {
+function _isSubjectRight({
+  figure,
+  expected,
+}: {
+  figure: ExtractedFigure;
+  expected: ExpectedFigure;
+}): boolean {
   return (
     !expected.subject ||
     figure.subject.toLowerCase().includes(expected.subject.toLowerCase())
@@ -116,58 +128,66 @@ function _gradeRequired(input: GradeInput) {
   let requiredFound = 0;
   let unitErrors = 0;
   let subjectMisses = 0;
-  for (const expected of input.testCase.required) {
+  input.testCase.required.forEach((expected) => {
     if (
       allRows.some((row) => {
-        return _matches(row, expected);
+        return _matches({ figure: row, expected });
       })
     ) {
       requiredFound += 1;
     } else if (
       input.modelRows.some((row) => {
-        return _isSame(row.value, expected.value);
+        return _isSame({ left: row.value, right: expected.value });
       })
     ) {
       unitErrors += 1;
     }
     const modelMatch = input.modelRows.find((row) => {
-      return _matches(row, expected);
+      return _matches({ figure: row, expected });
     });
     const ruleMatch = input.ruleRows.some((row) => {
-      return _matches(row, expected);
+      return _matches({ figure: row, expected });
     });
-    if (modelMatch && !ruleMatch && !_isSubjectRight(modelMatch, expected)) {
+    if (
+      modelMatch &&
+      !ruleMatch &&
+      !_isSubjectRight({ figure: modelMatch, expected })
+    ) {
       subjectMisses += 1;
     }
-  }
+  });
   return { requiredFound, unitErrors, subjectMisses };
 }
 
 type RowKind = "useful" | "duplicates" | "fair" | "spurious" | "fabricated";
 
-function _classifyModelRow(
-  row: ExtractedFigure,
-  input: GradeInput,
-  textNumbers: readonly number[],
-): RowKind {
+function _classifyModelRow({
+  row,
+  input,
+  textNumbers,
+}: {
+  row: ExtractedFigure;
+  input: GradeInput;
+  textNumbers: readonly number[];
+}): RowKind {
   const required = input.testCase.required.some((expected) => {
-    return _isSame(row.value, expected.value);
+    return _isSame({ left: row.value, right: expected.value });
   });
   if (required) {
     const ruleHad = input.ruleRows.some((rule) => {
-      return _isSame(rule.value, row.value);
+      return _isSame({ left: rule.value, right: row.value });
     });
     return ruleHad ? "duplicates" : "useful";
   }
   if (
     input.testCase.optional.some((value) => {
-      return _isSame(row.value, value);
+      return _isSame({ left: row.value, right: value });
     })
   ) {
     return "fair";
   }
   return textNumbers.some((value) => {
-    return _isSame(row.value, value);
+    return _isSame({ left: row.value, right: value });
   })
     ? "spurious"
     : "fabricated";
@@ -187,9 +207,9 @@ export function gradePdfAssist(input: GradeInput): PdfAssistGrade {
     spurious: 0,
     fabricated: 0,
   };
-  for (const row of input.modelRows) {
-    counts[_classifyModelRow(row, input, textNumbers)] += 1;
-  }
+  input.modelRows.forEach((row) => {
+    counts[_classifyModelRow({ row, input, textNumbers })] += 1;
+  });
   return {
     ..._gradeRequired(input),
     requiredTotal: input.testCase.required.length,

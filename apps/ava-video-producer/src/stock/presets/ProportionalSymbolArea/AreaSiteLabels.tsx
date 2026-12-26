@@ -1,4 +1,5 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { AreaSiteOrdinal } from "./AreaSiteOrdinal";
 import type { Input } from "./ProportionalSymbolArea.schema";
 import type { ReactNode } from "react";
 
@@ -7,6 +8,7 @@ type Props = {
   index: number;
   input: Input;
   accent: string;
+  radius: number;
 };
 /** A fixed site key binds its circle to the complete source label and value. */
 export function AreaSiteLabels({
@@ -14,6 +16,7 @@ export function AreaSiteLabels({
   index,
   input,
   accent,
+  radius,
 }: Readonly<Props>): ReactNode {
   return (
     <g>
@@ -29,16 +32,18 @@ export function AreaSiteLabels({
             2,
           ],
         ]}
+        fits={[
+          {
+            slotId: `sites.${index}.label`,
+            fieldPath: ["sites", index, "label"],
+          },
+          {
+            slotId: `sites.${index}.value`,
+            fieldPath: ["sites", index, "value"],
+          },
+        ]}
       />
-      <text
-        x={48 + site.x * 4}
-        y={152 + site.y * 4}
-        textAnchor="middle"
-        fill={accent}
-        fontSize={12}
-      >
-        {index + 1}
-      </text>
+      <AreaSiteOrdinal {...{ site, index, accent, radius }} />
     </g>
   );
 }

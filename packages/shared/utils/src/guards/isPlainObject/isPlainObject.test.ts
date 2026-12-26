@@ -57,8 +57,9 @@ describe("isPlainObject", () => {
   });
 
   it("returns false for objects with custom prototypes", () => {
-    class CustomClass {}
-    expect(isPlainObject(new CustomClass())).toBe(false);
+    function CustomConstructor(): void {}
+    const constructed = Object.create(CustomConstructor.prototype) as object;
+    expect(isPlainObject(constructed)).toBe(false);
 
     const customProto = { customProp: "value" };
     const obj = Object.create(customProto);

@@ -1,4 +1,4 @@
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SceneText } from "./SceneText";
 import type { Input } from "./SharedReadingCircles.schema";
 import type { ReactNode } from "react";
@@ -9,11 +9,14 @@ export function ReadingRosterEntry({
   learner,
   index,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <>
       <SceneText
         text={String(index + 1)}
-        color={STOCK.cyan}
+        fieldPath={["learners", index]}
+        slotId={`learners.${index}.rosterNumber`}
+        color={tokens.color.accentAlt}
         slot={[
           36 + (index % 4) * 230,
           125 + Math.floor(index / 4) * 45,
@@ -24,6 +27,7 @@ export function ReadingRosterEntry({
       />
       <SceneText
         text={learner.label}
+        fieldPath={["learners", index, "label"]}
         slot={[
           62 + (index % 4) * 230,
           125 + Math.floor(index / 4) * 45,

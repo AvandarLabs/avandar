@@ -16,29 +16,32 @@ export function WaterDestinations({
   const detained = Math.min(input.detentionCapacityM3, remainder);
   const overflow = remainder - detained;
   const amounts = {
-    infiltration: infiltratedM3,
-    discharge: dischargedM3,
-    detained,
-    overflow,
-  };
+    infiltration: { amount: infiltratedM3, field: "infiltratedM3" },
+    discharge: { amount: dischargedM3, field: "dischargedM3" },
+    detained: { amount: detained, field: "incomingM3" },
+    overflow: { amount: overflow, field: "incomingM3" },
+  } as const;
   const order: WaterDestination[] =
     input.overflowSide === "left"
       ? ["overflow", "infiltration", "detained", "discharge"]
       : ["infiltration", "detained", "discharge", "overflow"];
   return (
     <g>
-      {order.map((key, index) => (
-        <WaterDestinationCaption
-          key={key}
-          destination={key}
-          input={input}
-          index={index}
-          amount={amounts[key]}
-        />
-      ))}
+      {order.map((key, index) => {
+        return (
+          <WaterDestinationCaption
+            key={key}
+            destination={key}
+            input={input}
+            index={index}
+            {...amounts[key]}
+          />
+        );
+      })}
       <WaterEquation input={input} frame={frame} />
       <SceneLabel
         text={input.copy.disclaimer}
+        fit={{ slotId: "copy.disclaimer", fieldPath: ["copy", "disclaimer"] }}
         x={55}
         y={590}
         width={850}

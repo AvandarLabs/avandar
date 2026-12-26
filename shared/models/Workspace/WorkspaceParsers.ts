@@ -18,6 +18,7 @@ import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
 import type { SetOptional } from "type-fest";
 
+/** Public type for workspace model. */
 export type WorkspaceModel = SupabaseCrudModelSpec<
   {
     tableName: "workspaces";
@@ -43,6 +44,7 @@ const DBReadSchema = z.object({
   updated_at: z.iso.datetime({ offset: true }),
 });
 
+/** Validates workspace data at the model boundary. */
 export const WorkspaceParsers = makeParserRegistry<WorkspaceModel>().build({
   modelName: "Workspace",
   DBReadSchema,
@@ -71,11 +73,9 @@ export const WorkspaceParsers = makeParserRegistry<WorkspaceModel>().build({
   ),
 });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = WorkspaceModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   // Check that the DBReadSchema is consistent with the DBRead type.

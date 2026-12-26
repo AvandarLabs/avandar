@@ -58,7 +58,13 @@ function _normalizeTimestamp(value: unknown): string {
   return Number.isNaN(time) ? `raw:${text}` : String(time);
 }
 
-function _normalize(column: keyof ListingRowValues, value: unknown): string {
+function _normalize({
+  column,
+  value,
+}: {
+  column: keyof ListingRowValues;
+  value: unknown;
+}): string {
   if (value === null || value === undefined) {
     return "null";
   }
@@ -69,25 +75,25 @@ function _normalize(column: keyof ListingRowValues, value: unknown): string {
 }
 
 /**
- * Whether writing `next` would change nothing that matters about `stored`.
+ * Whether writing `candidate` would change nothing that matters about `stored`.
  * Every contract column is compared except `pipeline_run_id`,
  * `date_of_last_sync`, `date_column_type_last_verified`, and
  * `additional_source_metadata`, so a change to a pipeline's own mapping is
  * caught even when the source did not change. A stored row with no
- * `additional_source_metadata` is changed when `next` has some, so a listing
- * written before the column existed gets it on the next run.
+ * `additional_source_metadata` is changed when `candidate` has some, so a
+ * listing written before the column existed gets it on the next run.
  *
- * @param args.stored - The row as the listings table holds it.
- * @param args.next - The row this run would write.
+ * @param options.stored - The row as the listings table holds it.
+ * @param options.candidate - The row this run would write.
  * @returns `true` when the write can be skipped.
  */
-export function isListingRowUnchanged(args: {
+export function isListingRowUnchanged(options: {
   stored: StoredListingRow;
-  next: ListingRowValues;
+  candidate: ListingRowValues;
 }): boolean {
   const isMissingAdditionalSourceMetadata =
-    args.stored.additional_source_metadata === null &&
-    args.next.additional_source_metadata !== null;
+    options.stored.additional_source_metadata === null &&
+    options.candidate.additional_source_metadata !== null;
   if (isMissingAdditionalSourceMetadata) {
     return false;
   }
@@ -96,8 +102,8 @@ export function isListingRowUnchanged(args: {
       return true;
     }
     return (
-      _normalize(column, args.stored[column]) ===
-      _normalize(column, args.next[column])
+      _normalize({ column, value: options.stored[column] }) ===
+      _normalize({ column, value: options.candidate[column] })
     );
   });
 }

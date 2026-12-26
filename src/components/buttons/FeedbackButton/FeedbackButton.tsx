@@ -2,8 +2,8 @@ import { hasDefinedProps } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Button, Menu } from "@mantine/core";
 import { IconBug, IconSparkles } from "@tabler/icons-react";
+import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
-import { Route as RootRoute } from "@/routes/__root";
 import {
   FEATUREBASE_BUG_BOARD,
   FEATUREBASE_FEATURE_REQUEST_BOARD,
@@ -11,11 +11,14 @@ import {
 } from "./openFeaturebaseFeedbackWidget";
 import { useFeaturebaseInit } from "./useFeaturebaseInit";
 
+const ROOT_ROUTE = getRouteApi("__root__");
+
 /**
- * Button that opens the Featurebase feedback widget (logged-in users only).
+ * Renders feedback options for a user with an email, or nothing otherwise.
+ * Use it, for example, to let signed-in users report bugs or request features.
  */
 export function FeedbackButton(): JSX.Element | null {
-  const { user } = RootRoute.useRouteContext();
+  const { user } = ROOT_ROUTE.useRouteContext();
   const [menuOpened, setMenuOpened] = useState(false);
   useFeaturebaseInit();
 

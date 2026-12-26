@@ -1,5 +1,5 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { DetailLedger } from "./DetailLedger";
+import { DetailLedger } from "./DetailLedger/DetailLedger";
 import { DetailRecursion } from "./DetailRecursion";
 import { DetailTrace } from "./DetailTrace";
 import { TraceLegend } from "./TraceLegend";
@@ -19,6 +19,11 @@ export function GeometryDetailBudget({
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.before", fieldPath: ["copy", "before"] },
+          { slotId: "copy.after", fieldPath: ["copy", "after"] },
+        ]}
         labels={[
           [input.copy.context, 40, 34, 880, 16, 2],
           [input.copy.before, 40, 78, 400, 14, 3],

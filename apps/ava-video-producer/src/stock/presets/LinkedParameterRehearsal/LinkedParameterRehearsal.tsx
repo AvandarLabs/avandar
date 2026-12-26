@@ -1,25 +1,28 @@
-import { ramp } from "../../../motion";
+import { isDefined } from "@avandar/utils";
+import { Motion } from "../../../motion";
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { normalizeFiniteRange } from "../../numeric/normalizeFiniteRange/normalizeFiniteRange";
-import { FitText } from "../../primitives/FitText/FitText";
-import { STOCK } from "../../stockPalette";
+import { useTextFitCollector } from "../../textFit/useTextFitCollector";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getRehearsalStateFromInputAndFrame } from "./getRehearsalStateFromInputAndFrame";
-import { RehearsalOutput } from "./RehearsalOutput";
-import { RehearsalRuler } from "./RehearsalRuler";
+import { RehearsalContext } from "./RehearsalContext";
+import { RehearsalOutputs } from "./RehearsalOutputs";
+import { SourceRulerAndBaseline } from "./SourceRulerAndBaseline";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./LinkedParameterRehearsal.schema";
 import type { ReactNode } from "react";
 
-type Props = GraphicProps & { input: Input };
-/**
- * Direct dependent pointers rehearse a source change and restore its
- * baseline.
- */
-export function LinkedParameterRehearsal({
-  frame,
+type Props = GraphicProps & {
+  input: Input;
+};
+
+/** Frames the source lane takes to fade in. */
+const INTRO_FRAMES = 20;
+
+function _getPointerPositions({
   input,
-  accent,
-}: Readonly<Props>): ReactNode {
-  const { value, label } = getRehearsalStateFromInputAndFrame({ frame, input });
+  value,
+}: Readonly<{ input: Input; value: number }>) {
   const sourceX =
     380 +
     270 *
@@ -36,49 +39,81 @@ export function LinkedParameterRehearsal({
         min: input.source.min,
         max: input.source.max,
       });
+  return { sourceX, baselineX };
+}
+
+function _getSourceValues({
+  input,
+  motion,
+}: Readonly<{
+  input: Input;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): readonly number[] {
+  return [
+    ...new Set(
+      Array.from({ length: 180 }, (_, frame) => {
+        return getRehearsalStateFromInputAndFrame({
+          frame,
+          input,
+          motion,
+          skipUnsupportedProgress: true,
+        }).value;
+      }).filter(isDefined),
+    ),
+  ];
+}
+
+function useRehearsalDrawing({ frame, input, accent }: Readonly<Props>) {
+  const collector = useTextFitCollector();
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { value, phaseField } = getRehearsalStateFromInputAndFrame({
+    frame,
+    input,
+    motion,
+    // An invalid travel pose has no text paint to measure. Live drawing
+    // still uses the interpolation guard at that frame.
+    skipUnsupportedProgress: Boolean(collector),
+  });
+  if (value === undefined) {
+    return undefined;
+  }
+  const isCurated =
+    /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+       Classic checks only the value on screen, so it lists no extremes. */
+    VIDEO_FONT_REGISTRY[tokens.text.graphic.data.fontId].source === "curated";
+  return {
+    ..._getPointerPositions({ input, value }),
+    sourceValues: isCurated ? _getSourceValues({ input, motion }) : [],
+    input,
+    accent,
+    tokens,
+    phaseField,
+    value,
+    frame,
+    introOpacity: Motion.ramp({
+      frame,
+      at: 12,
+      dur: motion.scale(INTRO_FRAMES),
+      easing: motion.reveal.easing,
+    }),
+  };
+}
+
+/**
+ * Direct dependent pointers rehearse a source change and restore its baseline.
+ */
+export function LinkedParameterRehearsal(props: Readonly<Props>): ReactNode {
+  const drawing = useRehearsalDrawing(props);
+  if (!drawing) {
+    return null;
+  }
+  const { value, sourceX, accent, introOpacity } = drawing;
   return (
     <g>
-      <g opacity={ramp(frame, 12, 20)}>
-        <FitText
-          text={input.contextLabel}
-          x={64}
-          y={48}
-          width={832}
-          fontSize={14}
-          maxLines={2}
-          breakLongWords
-          normalizeWhitespace
-          color={STOCK.muted}
-        />
-        <FitText
-          text={label}
-          x={64}
-          y={102}
-          width={832}
-          fontSize={18}
-          maxLines={2}
-          breakLongWords
-          normalizeWhitespace
-          color={accent}
-        />
-        <RehearsalRuler
-          label={input.source.label}
-          unit={input.source.unit}
-          min={input.source.min}
-          max={input.source.max}
-          value={value}
-          y={170}
-        />
-        {input.showBaselineMarkers ? (
-          <circle
-            cx={baselineX}
-            cy={170}
-            r={10}
-            fill="none"
-            stroke={accent}
-            strokeOpacity={0.5}
-          />
-        ) : undefined}
+      <g opacity={introOpacity}>
+        <RehearsalContext {...drawing} />
+        <SourceRulerAndBaseline {...drawing} />
         <circle
           data-source-pointer="true"
           data-value={value}
@@ -88,20 +123,7 @@ export function LinkedParameterRehearsal({
           fill={accent}
         />
       </g>
-      {input.outputs.map((output, index) => (
-        <RehearsalOutput
-          key={output.id}
-          output={output}
-          source={input.source}
-          value={value}
-          index={index}
-          frame={frame}
-          accent={accent}
-          sourceX={sourceX}
-          showRules={input.showRules}
-          showBaselineMarkers={input.showBaselineMarkers}
-        />
-      ))}
+      <RehearsalOutputs {...drawing} />
     </g>
   );
 }

@@ -1,9 +1,9 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
-import { buildProduct } from "../build-avandar.mjs";
-import { assetReferences, publicAsset } from "../lib/planHelpers";
-import { withWorkspaceAliases } from "../lib/withWorkspaceAliases.mjs";
+import { buildProduct } from "../buildProduct/buildProduct";
+import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
+import { getAssetReferencesFromPlan } from "../lib/planHelpers/planHelpers";
+import { stageSelectedPublicAssets } from "../lib/stageSelectedPublicAssets";
 import { appRoot } from "./ShowcaseFilms/ShowcaseFilms";
 import type { Film } from "../../src/showcase/showcase.types";
 
@@ -13,39 +13,39 @@ import type { Film } from "../../src/showcase/showcase.types";
  * for example Atlas posters and theme parity frames.
  */
 export const SHOWCASE_STILL_BROWSER_OPTIONS = {
+  /** Chrome mode exposed by `SHOWCASE_STILL_BROWSER_OPTIONS`. */
   chromeMode: "headless-shell",
+  /** Chromium options exposed by `SHOWCASE_STILL_BROWSER_OPTIONS`. */
   chromiumOptions: { headless: true, gl: "angle" },
+  /** Log level exposed by `SHOWCASE_STILL_BROWSER_OPTIONS`. */
   logLevel: "error",
 } as const;
 
 /**
- * Bundles the showcase render entry with one public directory that holds
- * every film's assets, so stills of several films render from one serve URL.
- * Use it before a batch of `renderStill` calls, for example to render poster
- * or parity frames. Returns the serve URL.
+ * Bundles the showcase render entry with one isolated public directory that
+ * holds every shipped font file and the media required by `films`. Use it
+ * before a batch of `renderStill` calls, for example poster or parity frames.
  */
-export async function bundleShowcaseFilms(
-  films: readonly Film[],
-  directory: string,
-): Promise<string> {
+export async function bundleShowcaseFilms({
+  films,
+  directory,
+}: Readonly<{
+  films: readonly Film[];
+  directory: string;
+}>): Promise<string> {
   const publicDir = path.join(directory, "public");
-  await fs.mkdir(publicDir, { recursive: true });
-  await fs.cp(
-    path.join(appRoot, "public/fonts"),
-    path.join(publicDir, "fonts"),
-    { recursive: true },
-  );
-  const assets = new Set(
-    films.flatMap((film) => (film.plan ? assetReferences(film.plan) : [])),
-  );
-  for (const asset of assets) {
-    const target = path.join(publicDir, asset);
-    await fs.mkdir(path.dirname(target), { recursive: true });
-    await fs.copyFile(await publicAsset(appRoot, asset), target);
-  }
+  const mediaAssets = films.flatMap((film) => {
+    return film.plan ? getAssetReferencesFromPlan(film.plan) : [];
+  });
+  await stageSelectedPublicAssets({
+    targetDirectory: publicDir,
+    fontRoot: appRoot,
+    mediaRoot: appRoot,
+    mediaAssets,
+  });
   await buildProduct();
   return bundle({
-    webpackOverride: withWorkspaceAliases,
+    webpackOverride: makeWorkspaceWebpackConfigFromConfig,
     entryPoint: path.join(appRoot, "src/showcase/render-entry.tsx"),
     rootDir: appRoot,
     outDir: path.join(directory, "bundle"),

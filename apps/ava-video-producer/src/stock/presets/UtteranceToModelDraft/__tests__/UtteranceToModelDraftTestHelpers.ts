@@ -9,6 +9,7 @@ import { DEFAULT_INPUT, fixtures } from ".././UtteranceToModelDraft.fixtures";
 import { inputSchema, type Input } from ".././UtteranceToModelDraft.schema";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 
+/** Render available to utterance to model draft tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -23,6 +24,7 @@ function _render({
   );
 }
 
+/** Options available to utterance to model draft tests. */
 const options = {
   inputSchema,
   fixtures,
@@ -38,23 +40,25 @@ const options = {
     "label",
     "text",
   ],
-  getVisibleTexts: ({ input }: Readonly<{ input: Input }>) => [
-    input.copy.source,
-    input.copy.draft,
-    input.copy.entity,
-    input.copy.relationship,
-    ...(input.draft.attributes.length ? [input.copy.attribute] : []),
-    input.copy.example,
-    input.review.reviewerLabel,
-    input.review.note,
-    input.review.outcome === "accept"
-      ? input.copy.accepted
-      : input.copy.pending,
-    ...input.sentenceParts.map(prop("text")),
-    ...input.draft.entities.map(prop("label")),
-    ...input.draft.relationships.map(prop("label")),
-    ...input.draft.attributes.map(prop("label")),
-  ],
+  getVisibleTexts: ({ input }: Readonly<{ input: Input }>) => {
+    return [
+      input.copy.source,
+      input.copy.draft,
+      input.copy.entity,
+      input.copy.relationship,
+      ...(input.draft.attributes.length ? [input.copy.attribute] : []),
+      input.copy.example,
+      input.review.reviewerLabel,
+      input.review.note,
+      input.review.outcome === "accept"
+        ? input.copy.accepted
+        : input.copy.pending,
+      ...input.sentenceParts.map(prop("text")),
+      ...input.draft.entities.map(prop("label")),
+      ...input.draft.relationships.map(prop("label")),
+      ...input.draft.attributes.map(prop("label")),
+    ];
+  },
 } satisfies Pick<
   PresetAssertions<Input>,
   | "inputSchema"
@@ -64,6 +68,7 @@ const options = {
   | "getVisibleTexts"
 >;
 
+/** Attributes available to utterance to model draft tests. */
 function _attributes({
   markup,
   marker,
@@ -73,6 +78,8 @@ function _attributes({
 }): string[] {
   return [
     ...markup.matchAll(new RegExp(`<[^>]+data-${marker}="[^>]+>`, "g")),
-  ].map((match) => match[0]);
+  ].map((match) => {
+    return match[0];
+  });
 }
 export { _render, options, _attributes };

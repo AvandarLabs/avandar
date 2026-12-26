@@ -5,6 +5,7 @@ type Props = {
   size: "small" | "medium";
 };
 
+/** Renders logo. */
 export function Logo({ size }: Props): JSX.Element {
   const { t } = useLingui();
   return (

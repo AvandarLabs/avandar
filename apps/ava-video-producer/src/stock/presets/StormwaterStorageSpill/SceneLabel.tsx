@@ -1,7 +1,9 @@
 import { FitText } from "../../primitives/FitText/FitText";
+import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
+  fit: TextFitHint;
   text: string;
   x: number;
   y: number;
@@ -12,6 +14,7 @@ type Props = {
 /** Fixed readable labels keep exact authored copy in aria. */
 export function SceneLabel({
   text,
+  fit,
   x,
   y,
   width = 400,
@@ -21,6 +24,7 @@ export function SceneLabel({
   return (
     <FitText
       text={text}
+      fit={fit}
       x={x}
       y={y}
       width={width}

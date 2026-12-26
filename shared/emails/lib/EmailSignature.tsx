@@ -8,6 +8,7 @@ type Props = {
   appName: string;
 };
 
+/** Renders email signature. */
 export function EmailSignature({
   signOff = "warmly",
   name,

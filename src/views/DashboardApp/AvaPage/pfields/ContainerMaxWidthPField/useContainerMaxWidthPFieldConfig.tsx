@@ -1,10 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
-import { CustomField } from "@puckeditor/core";
 import { useMemo } from "react";
-import {
-  ContainerMaxWidthPField,
-  ContainerMaxWidthValue,
-} from "@/views/DashboardApp/AvaPage/pfields/ContainerMaxWidthPField/ContainerMaxWidthPField";
+import { ContainerMaxWidthPField } from "@/views/DashboardApp/AvaPage/pfields/ContainerMaxWidthPField/ContainerMaxWidthPField";
+import type { ContainerMaxWidthValue } from "@/views/DashboardApp/AvaPage/pfields/ContainerMaxWidthPField/ContainerMaxWidthPField";
+import type { CustomField } from "@puckeditor/core";
 
 /**
  * React hook that returns the Puck `CustomField` config for the container
@@ -13,7 +11,8 @@ import {
  */
 // TODO(jpsyx): this should not be of type `unknown` and should be something
 // more specific
-// eslint-disable-next-line max-len
+/** Provides container max width p field config to calling components. */
+// oxlint-disable-next-line eslint-js/max-len -- Typed hook API
 export function useContainerMaxWidthPFieldConfig(): CustomField<ContainerMaxWidthValue> {
   const { t } = useLingui();
 

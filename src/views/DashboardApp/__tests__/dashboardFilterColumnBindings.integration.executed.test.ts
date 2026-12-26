@@ -58,56 +58,44 @@ describe("chart-owned dashboard filter targets", () => {
       targets: initialB.targets,
       columns: renamedB,
     });
+    const local = makeLocalFilterColumnBindingsFromLocalFilters({
+      filters: [
+        {
+          id: "local-amount",
+          columnId: columnsA[1]!.id,
+          label: "Amount",
+          mode: "select_single",
+          optionsRaw: "",
+          defaultValue: "",
+        },
+      ],
+      valuesById: { "local-amount": "3" },
+      columns: columnsA,
+    });
+    const sqlAFiltered = applyDashboardFiltersToSql({
+      sql: SQL_A,
+      filters: chartAColumnBindings.resolvedFilters,
+    });
+    const sqlBFiltered = applyDashboardFiltersToSql({
+      sql: SQL_B,
+      filters: chartBColumnBindings.resolvedFilters,
+    });
+    const localSqlA = applyDashboardFiltersToSql({
+      sql: sqlAFiltered,
+      filters: local.resolvedFilters,
+    });
     await withDuckDb(async (connection) => {
-      const rowsA = await connection.runAndReadAll(
-        applyDashboardFiltersToSql({
-          sql: SQL_A,
-          filters: chartAColumnBindings.resolvedFilters,
-        }),
-      );
-      const rowsB = await connection.runAndReadAll(
-        applyDashboardFiltersToSql({
-          sql: SQL_B,
-          filters: chartBColumnBindings.resolvedFilters,
-        }),
-      );
+      const rowsA = await connection.runAndReadAll(sqlAFiltered);
+      const rowsB = await connection.runAndReadAll(sqlBFiltered);
       expect(rowsA.getRowObjects()).toEqual([{ region: "North", amount: 7 }]);
       expect(rowsB.getRowObjects()).toEqual([
         { territory: "North", amount: 70 },
       ]);
-      const local = makeLocalFilterColumnBindingsFromLocalFilters({
-        filters: [
-          {
-            id: "local-amount",
-            columnId: columnsA[1]!.id,
-            label: "Amount",
-            mode: "select_single",
-            optionsRaw: "",
-            defaultValue: "",
-          },
-        ],
-        valuesById: { "local-amount": "3" },
-        columns: columnsA,
-      });
-      const localSqlA = applyDashboardFiltersToSql({
-        sql: applyDashboardFiltersToSql({
-          sql: SQL_A,
-          filters: chartAColumnBindings.resolvedFilters,
-        }),
-        filters: local.resolvedFilters,
-      });
       expect(
         (await connection.runAndReadAll(localSqlA)).getRowObjects(),
       ).toEqual([]);
       expect(
-        (
-          await connection.runAndReadAll(
-            applyDashboardFiltersToSql({
-              sql: SQL_B,
-              filters: chartBColumnBindings.resolvedFilters,
-            }),
-          )
-        ).getRowObjects(),
+        (await connection.runAndReadAll(sqlBFiltered)).getRowObjects(),
       ).toEqual([{ territory: "North", amount: 70 }]);
       expect(chartBColumnBindings.targets[GLOBAL.filterId]).toEqual({
         kind: "columnId",

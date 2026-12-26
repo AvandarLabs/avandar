@@ -4,25 +4,42 @@ import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { SharedWorkshopBooking } from "../SharedWorkshopBooking";
 import { defaultInput } from "../SharedWorkshopBooking.fixtures";
 import { type Input } from "../SharedWorkshopBooking.schema";
 
+/**
+ * Rendered markup with each marked sketch-aware shape read as one element.
+ * `SketchedShape` draws its plain shape inside a group that carries the
+ * shape's markers (`data-*`, `aria-label`, `transform`), so the group's
+ * attributes move onto the shape these assertions read.
+ */
+function _joinMarkedShapes(markup: string): string {
+  return markup.replace(
+    /<g((?:\s+(?:data-[\w-]+|aria-label|transform)="[^"]*")+)><(path|line|circle|rect|ellipse)\b([^>]*)><\/\2><\/g>/g,
+    "<$2$1$3></$2>",
+  );
+}
+
+/** Render available to shared workshop booking tests. */
 function _render({
   frame,
   input = defaultInput,
 }: Readonly<{ frame: number; input?: Input }>): string {
-  return renderToStaticMarkup(
-    createElement(SharedWorkshopBooking, {
-      frame,
-      input,
-      accent: "#67e8c2",
-      id: "packet20",
-    }),
+  return _joinMarkedShapes(
+    renderToStaticMarkup(
+      createElement(SharedWorkshopBooking, {
+        frame,
+        input,
+        accent: "#67e8c2",
+        id: "packet20",
+      }),
+    ),
   );
 }
 
+/** Visible available to shared workshop booking tests. */
 function _visible({
   input,
   frame,
@@ -40,6 +57,7 @@ function _visible({
   ];
 }
 
+/** Escape available to shared workshop booking tests. */
 function _escape(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -49,6 +67,7 @@ function _escape(text: string): string {
     .replaceAll(">", "&gt;");
 }
 
+/** Excluded text fields available to shared workshop booking tests. */
 const EXCLUDED_TEXT_FIELDS: string[] = [
   "id",
   "kind",
@@ -56,8 +75,10 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
   "agreedSlotId",
 ];
 
+/** Bounds used when testing shared workshop booking. */
 type Bounds = { left: number; top: number; right: number; bottom: number };
 
+/** Asserts clear. */
 function _assertClear({
   first,
   second,
@@ -76,29 +97,16 @@ function _assertClear({
   );
 }
 
+/** Text bounds available to shared workshop booking tests. */
 function _textBounds(text: string): Bounds[] {
-  const fontSize = SvgAttributes.getNumberFromMarkup({
-    attributes: text,
-    name: "font-size",
-  });
-  let baseline = SvgAttributes.getNumberFromMarkup({
-    attributes: text,
-    name: "y",
-  });
-  return [...text.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g)].map(
-    ([, attributes, words]) => {
-      baseline += SvgAttributes.getNumberFromMarkup({ attributes, name: "dy" });
-      const left = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-      return {
-        left,
-        top: baseline - fontSize,
-        bottom: baseline + fontSize * 0.3,
-        right: left + getConservativeWidthFromText({ text: words, fontSize }),
-      };
+  return SvgTextEnvelopes.getTextLineEnvelopesFromMarkup(text).map(
+    ({ left, top, bottom, right }) => {
+      return { left, top, bottom, right };
     },
   );
 }
 
+/** Rect bounds available to shared workshop booking tests. */
 function _rectBounds(rect: string): Bounds {
   const left = SvgAttributes.getNumberFromMarkup({
     attributes: rect,
@@ -122,6 +130,7 @@ function _rectBounds(rect: string): Bounds {
   };
 }
 
+/** Line bounds available to shared workshop booking tests. */
 function _lineBounds(line: string): Bounds {
   const xCoordinates = [
     SvgAttributes.getNumberFromMarkup({ attributes: line, name: "x1" }),
@@ -147,6 +156,7 @@ type PathBoundsOptions = {
   padding?: number;
 };
 
+/** Path bounds available to shared workshop booking tests. */
 function _pathBounds({
   path,
   x,
@@ -180,6 +190,7 @@ function _pathBounds({
   };
 }
 
+/** Actor bounds available to shared workshop booking tests. */
 function _actorBounds(markup: string): Bounds[] {
   return [
     ...markup.matchAll(
@@ -208,6 +219,7 @@ function _actorBounds(markup: string): Bounds[] {
   });
 }
 
+/** Asserts agreement clearance. */
 function _assertAgreementClearance({
   input,
   frame,
@@ -217,38 +229,25 @@ function _assertAgreementClearance({
 }): void {
   const markup = _render({ frame: frame, input: input });
   const texts = [...markup.matchAll(/<text[^>]*>.*?<\/text>/g)].map(
-    ([text]) => text,
+    ([text]) => {
+      return text;
+    },
   );
-  const caption = texts.find((text) =>
-    text.includes(`aria-label="${_escape(input.labels.agreed)}"`),
-  );
+  const caption = texts.find((text) => {
+    return text.includes(`aria-label="${_escape(input.labels.agreed)}"`);
+  });
   assert.ok(caption, "the complete authored agreement caption is present");
-  const obstacles = [
-    ...[
-      ...markup.matchAll(/<rect data-(?:original-)?request="[^"]*"[^>]*>/g),
-    ].map(([rect]) => _rectBounds(rect)),
-    ...[...markup.matchAll(/<line data-request-hand="[^"]*"[^>]*>/g)].map(
-      ([line]) => _lineBounds(line),
-    ),
-    ..._actorBounds(markup),
-    ...texts.filter((text) => text !== caption).flatMap(_textBounds),
-    ...[
-      ...markup
-        .slice(markup.indexOf("<g data-machine="))
-        .split("</g>")[0]
-        .matchAll(/<path[^>]*>/g),
-    ].map(([path]) => _pathBounds({ path, x: 0, y: 0, padding: 2.5 })),
-  ];
+  const obstacles = _getAgreementObstacles({ markup, texts, caption });
   assert.equal(_actorBounds(markup).length, input.requests.length * 2);
-  _textBounds(caption).forEach((line) =>
-    obstacles.forEach((obstacle) =>
-      _assertClear({
+  _textBounds(caption).forEach((line) => {
+    return obstacles.forEach((obstacle) => {
+      return _assertClear({
         first: line,
         second: obstacle,
         context: `agreement at frame ${frame}`,
-      }),
-    ),
-  );
+      });
+    });
+  });
 }
 export {
   _render,
@@ -264,3 +263,41 @@ export {
   _assertAgreementClearance,
 };
 export type { Bounds, PathBoundsOptions };
+
+/** Returns request, actor, text and machine bounds around the agreement. */
+function _getAgreementObstacles({
+  markup,
+  texts,
+  caption,
+}: Readonly<{
+  markup: string;
+  texts: readonly string[];
+  caption: string;
+}>): Bounds[] {
+  return [
+    ...[
+      ...markup.matchAll(/<rect data-(?:original-)?request="[^"]*"[^>]*>/g),
+    ].map(([rect]) => {
+      return _rectBounds(rect);
+    }),
+    ...[...markup.matchAll(/<line data-request-hand="[^"]*"[^>]*>/g)].map(
+      ([line]) => {
+        return _lineBounds(line);
+      },
+    ),
+    ..._actorBounds(markup),
+    ...texts
+      .filter((text) => {
+        return text !== caption;
+      })
+      .flatMap(_textBounds),
+    ...[
+      ...markup
+        .slice(markup.indexOf("<g data-machine="))
+        .split("</g>")[0]
+        .matchAll(/<path[^>]*>/g),
+    ].map(([path]) => {
+      return _pathBounds({ path, x: 0, y: 0, padding: 2.5 });
+    }),
+  ];
+}

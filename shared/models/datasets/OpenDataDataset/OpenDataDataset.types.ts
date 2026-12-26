@@ -6,8 +6,10 @@ import type { Model } from "@avandar/models";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for open data dataset ID. */
 export type OpenDataDatasetId = UUID<"OpenDataDataset">;
 
+/** Public type for open data dataset read. */
 export type OpenDataDatasetRead = Model.Base<
   "OpenDataDataset",
   {
@@ -29,9 +31,7 @@ export type OpenDataDatasetRead = Model.Base<
   }
 >;
 
-/**
- * CRUD type definitions for the OpenDataDataset model.
- */
+/** CRUD type definitions for the OpenDataDataset model. */
 export type OpenDataDatasetModel = SupabaseCrudModelSpec<
   {
     tableName: "datasets__open_data";

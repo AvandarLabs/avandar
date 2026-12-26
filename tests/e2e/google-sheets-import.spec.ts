@@ -57,16 +57,7 @@ const FIXTURE_TABS = [
 
 type DriveRequestLog = { urls: string[] };
 
-/**
- * Answers Google out of the local fixture and records what was asked for.
- *
- * Three endpoints, because the connector uses three: Drive for the file
- * version, the Sheets API for the tab list, and the per-tab CSV export for the
- * cells. The workbook fixture is converted to CSV here, so the rows the browser
- * parses are the fixture's own rather than a second hand-written copy.
- */
-async function _stubGoogleSheet(page: Page): Promise<DriveRequestLog> {
-  const log: DriveRequestLog = { urls: [] };
+function _buildFixtureCsvByGid(): Map<string, string> {
   const workbook = XLSX.read(readFileSync(TEST_XLSX_PATH), { type: "buffer" });
   const csvByGid = new Map(
     FIXTURE_TABS.map((tab) => {
@@ -84,6 +75,20 @@ async function _stubGoogleSheet(page: Page): Promise<DriveRequestLog> {
     String(FIXTURE_TABS[1]!.sheetId),
     "country,indicator_value\r\nKenya,41\r\nPeru,57\r\nNepal,22",
   );
+  return csvByGid;
+}
+
+/**
+ * Answers Google out of the local fixture and records what was asked for.
+ *
+ * Three endpoints, because the connector uses three: Drive for the file
+ * version, the Sheets API for the tab list, and the per-tab CSV export for the
+ * cells. The workbook fixture is converted to CSV here, so the rows the browser
+ * parses are the fixture's own rather than a second hand-written copy.
+ */
+async function _stubGoogleSheet(page: Page): Promise<DriveRequestLog> {
+  const log: DriveRequestLog = { urls: [] };
+  const csvByGid = _buildFixtureCsvByGid();
 
   await page.route("**/drive/v3/files/**", async (route: Route) => {
     log.urls.push(route.request().url());
@@ -128,10 +133,13 @@ async function _stubGoogleSheet(page: Page): Promise<DriveRequestLog> {
 }
 
 /** Opens the Connectors tab and picks a sheet through the stubbed Picker. */
-async function _pickSheetInConnectorsTab(
-  page: Page,
-  workspaceSlug: string,
-): Promise<void> {
+async function _pickSheetInConnectorsTab({
+  page,
+  workspaceSlug,
+}: {
+  page: Page;
+  workspaceSlug: string;
+}): Promise<void> {
   await page.goto(`/${workspaceSlug}/data-manager/data-import`);
   await page.getByRole("tab", { name: "Connectors" }).click();
 
@@ -155,10 +163,13 @@ async function _pickSheetInConnectorsTab(
  * says nothing. The transcode is what chokes on that cell, and it is covered
  * after the save instead, by the parquet.
  */
-async function _expectImportedPreview(
-  page: Page,
-  expectedDatasetName: string,
-): Promise<void> {
+async function _expectImportedPreview({
+  page,
+  expectedDatasetName,
+}: {
+  page: Page;
+  expectedDatasetName: string;
+}): Promise<void> {
   await expect(page.getByRole("heading", { name: "Data preview" })).toBeVisible(
     { timeout: LONG_WAIT },
   );
@@ -226,7 +237,10 @@ test.describe("Google Sheets connector", () => {
         password: e2eWorkerDb.primaryUser.password,
         workspaceSlug: e2eWorkerDb.workspaceSlug,
       });
-      await _pickSheetInConnectorsTab(page, e2eWorkerDb.workspaceSlug);
+      await _pickSheetInConnectorsTab({
+        page,
+        workspaceSlug: e2eWorkerDb.workspaceSlug,
+      });
 
       await expect(
         page.getByText(`Selected document: ${FIXTURE_SHEET.name}`),
@@ -242,7 +256,10 @@ test.describe("Google Sheets connector", () => {
 
       await importGoogleSheetTab({ page, tabTitle: FIXTURE_TABS[0]!.title });
 
-      await _expectImportedPreview(page, FIXTURE_SHEET.name);
+      await _expectImportedPreview({
+        page,
+        expectedDatasetName: FIXTURE_SHEET.name,
+      });
 
       // The chosen tab's gid reaches the download rather than a default.
       expect(
@@ -341,7 +358,10 @@ test.describe("Google Sheets connector", () => {
           password: e2eWorkerDb.primaryUser.password,
           workspaceSlug: e2eWorkerDb.workspaceSlug,
         });
-        await _pickSheetInConnectorsTab(page, e2eWorkerDb.workspaceSlug);
+        await _pickSheetInConnectorsTab({
+          page,
+          workspaceSlug: e2eWorkerDb.workspaceSlug,
+        });
 
         // The real fixture sheet has two tabs, so the connector asks. Choosing
         // the second one is what proves the gid reached Google: a download that

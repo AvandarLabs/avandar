@@ -1,13 +1,6 @@
 import { assertIsNonNullish, isString } from "@avandar/utils";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-type SeedAvaMapOptions = {
-  admin: SupabaseClient;
-  workspaceId: string;
-  ownerEmail: string;
-  name: string;
-};
-
 async function _getMapOwner(
   options: Readonly<{
     admin: SupabaseClient;
@@ -48,7 +41,12 @@ async function _getMapOwner(
  * React Query cache cannot become stale from a direct database write.
  */
 export async function seedAvaMap(
-  options: Readonly<SeedAvaMapOptions>,
+  options: Readonly<{
+    admin: SupabaseClient;
+    workspaceId: string;
+    ownerEmail: string;
+    name: string;
+  }>,
 ): Promise<string> {
   const { admin, workspaceId, ownerEmail, name } = options;
   const owner = await _getMapOwner({ admin, workspaceId, ownerEmail });

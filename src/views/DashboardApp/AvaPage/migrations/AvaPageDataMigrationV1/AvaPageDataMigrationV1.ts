@@ -1,5 +1,4 @@
 import { transformProps } from "@puckeditor/core";
-import { AvaPageDataMigration } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
 import type {
   V0_AvaPageData,
   V0_AvaPageRootProps,
@@ -8,9 +7,13 @@ import type {
   V1_AvaPageRootProps,
   V1_PBlockPropsRegistry,
 } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrationV1/AvaPageDataMigrationV1.types";
+import type { AvaPageDataMigration } from "@/views/DashboardApp/AvaPage/migrations/AvaPageDataMigrator";
 
 const SCHEMA_VERSION = 1;
 
+/**
+ * Ava page data migration v1 available to ava page data migration v1 callers.
+ */
 export const AvaPageDataMigrationV1 = {
   downgradedVersion: undefined,
   upgradedVersion: SCHEMA_VERSION,

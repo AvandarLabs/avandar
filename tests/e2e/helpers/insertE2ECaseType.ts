@@ -1,15 +1,16 @@
 import { randomUUID } from "node:crypto";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
+import type { TablesInsert } from "$/types/database.types";
 
-/**
- * Inserts a case type with no attributes, owned by the workspace owner, for a
- * spec that needs one to exist before the page loads.
- */
-export async function insertE2ECaseType(options: {
+type DefaultCaseTypeStatusInsert = Omit<
+  TablesInsert<"concept_statuses">,
+  "concept_id" | "workspace_id"
+>;
+
+async function _lookupWorkspaceOwnerId(options: {
   supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
-  name: string;
-}): Promise<{ id: string; name: string }> {
+}): Promise<string> {
   const { data: workspaceRow, error: workspaceError } =
     await options.supabaseAdminClient
       .from("workspaces")
@@ -23,6 +24,44 @@ export async function insertE2ECaseType(options: {
     );
   }
 
+  return workspaceRow.owner_id;
+}
+
+function _buildDefaultCaseTypeStatuses(
+  activeStatusId: string,
+): DefaultCaseTypeStatusInsert[] {
+  return [
+    {
+      id: activeStatusId,
+      name: "Active",
+      description: null,
+      color: "#40c057",
+      position: 0,
+    },
+    {
+      id: randomUUID(),
+      name: "Inactive",
+      description: null,
+      color: "#637c95",
+      position: 1,
+    },
+  ];
+}
+
+/**
+ * Inserts a case type with no attributes, owned by the workspace owner, for a
+ * spec that needs one to exist before the page loads.
+ */
+export async function insertE2ECaseType(options: {
+  supabaseAdminClient: AvaSupabaseDBClient;
+  workspaceId: string;
+  name: string;
+}): Promise<{ id: string; name: string }> {
+  const ownerId = await _lookupWorkspaceOwnerId({
+    supabaseAdminClient: options.supabaseAdminClient,
+    workspaceId: options.workspaceId,
+  });
+
   // A case type and its default status reference each other, so they are
   // created together in one transaction.
   const caseTypeId = randomUUID();
@@ -33,28 +72,13 @@ export async function insertE2ECaseType(options: {
       p_concept: {
         id: caseTypeId,
         workspace_id: options.workspaceId,
-        owner_id: workspaceRow.owner_id,
+        owner_id: ownerId,
         name: options.name,
         description: null,
         allow_manual_creation: false,
         default_status_id: activeStatusId,
       },
-      p_statuses: [
-        {
-          id: activeStatusId,
-          name: "Active",
-          description: null,
-          color: "#40c057",
-          position: 0,
-        },
-        {
-          id: randomUUID(),
-          name: "Inactive",
-          description: null,
-          color: "#637c95",
-          position: 1,
-        },
-      ],
+      p_statuses: _buildDefaultCaseTypeStatuses(activeStatusId),
       p_attributes: [],
       p_dataset_column_mappings: [],
       p_manual_entry_mappings: [],

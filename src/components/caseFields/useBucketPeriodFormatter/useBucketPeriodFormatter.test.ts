@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * A period is labelled for its length in the reader's language, and always
  * as the calendar day it starts on, whatever the reader's time zone.
@@ -8,9 +9,12 @@ import { renderHook, TestProviders } from "@/test-utils";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 
 function _label(
-  bucketGrain: ConceptAttribute.BucketGrain,
-  bucket: string,
+  options: Readonly<{
+    bucketGrain: ConceptAttribute.BucketGrain;
+    bucket: string;
+  }>,
 ): string {
+  const { bucketGrain, bucket } = options;
   const { result } = renderHook(
     () => {
       return useBucketPeriodFormatter(bucketGrain);
@@ -45,7 +49,7 @@ describe("useBucketPeriodFormatter", () => {
   ] as const)(
     "labels a %s that starts on %s as %s",
     (bucketGrain, bucket, label) => {
-      expect(_label(bucketGrain, bucket)).toBe(label);
+      expect(_label({ bucketGrain, bucket })).toBe(label);
     },
   );
 });

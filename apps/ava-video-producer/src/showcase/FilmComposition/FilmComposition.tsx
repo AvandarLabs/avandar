@@ -1,10 +1,18 @@
-import { useMemo } from "react";
-import { createContinuityPlanFromVideoThemeSnapshot } from "../../continuity/createContinuityPlanFromVideoTheme/createContinuityPlanFromVideoTheme";
+import { useMemo, type ReactNode } from "react";
+import { ContinuityThemePlans } from "../../continuity/ContinuityThemePlans/ContinuityThemePlans";
+import { hasProductShotsInStoryboard } from "../../storyboard/hasProductShotsInStoryboard/hasProductShotsInStoryboard";
+import { FontReadinessGate } from "../../textMetrics/loading/FontReadinessGate";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import { createVideoThemeSourceFromSnapshot } from "../../videoTheme/videoThemeSnapshotHelpers/videoThemeSnapshotHelpers";
+import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { assertTextFitReport } from "../textFit/assertTextFitReport";
+import { getFilmTextFitReport } from "../textFit/getFilmTextFitReport";
 import { FilmPicture } from "./FilmPicture";
 import type { Film } from "../showcase.types";
 
+type Props = {
+  film: Film;
+  withAudio?: boolean;
+};
 /**
  * Shared picture for browser playback and serial frame rendering, themed
  * by the film's snapshot with the film id as its override scope. A stock
@@ -13,31 +21,38 @@ import type { Film } from "../showcase.types";
 export function FilmComposition({
   film,
   withAudio = true,
-}: {
-  film: Film;
-  withAudio?: boolean;
-}) {
+}: Readonly<Props>): ReactNode {
   // The picture and its audio cues follow the themed plan, the same plan the
   // film's frame count came from.
-  const themedFilm = useMemo(
-    () =>
-      film.plan
-        ? {
-            ...film,
-            plan: createContinuityPlanFromVideoThemeSnapshot(
-              film.plan,
-              film.theme,
-              [film.id],
-            ),
-          }
-        : film,
-    [film],
-  );
+  const themedFilm = useMemo(() => {
+    return film.plan
+      ? {
+          ...film,
+          plan: ContinuityThemePlans.fromVideoThemeSnapshot({
+            plan: film.plan,
+            snapshot: film.theme,
+            overrideIds: [film.id],
+          }),
+        }
+      : film;
+  }, [film]);
+  useMemo(() => {
+    assertTextFitReport(getFilmTextFitReport({ film }));
+  }, [film]);
   return (
-    <VideoThemeProvider
-      source={createVideoThemeSourceFromSnapshot(film.theme, [film.id])}
+    <FontReadinessGate
+      needsProductFonts={Boolean(
+        film.plan && hasProductShotsInStoryboard(film.plan),
+      )}
     >
-      <FilmPicture film={themedFilm} withAudio={withAudio} />
-    </VideoThemeProvider>
+      <VideoThemeProvider
+        source={VideoThemeSnapshots.toSource({
+          snapshot: film.theme,
+          overrideIds: [film.id],
+        })}
+      >
+        <FilmPicture film={themedFilm} withAudio={withAudio} />
+      </VideoThemeProvider>
+    </FontReadinessGate>
   );
 }

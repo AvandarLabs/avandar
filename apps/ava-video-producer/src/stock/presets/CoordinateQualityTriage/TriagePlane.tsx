@@ -1,41 +1,50 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CoordinateGraticule } from "./CoordinateGraticule";
 import { makeCoordinateTriageFromInputAndFrame } from "./makeCoordinateTriageFromInputAndFrame";
 import { TriageOutcome } from "./TriageOutcome";
+import { TriageTotal } from "./TriageTotal";
 import type { Input } from "./CoordinateQualityTriage.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number };
 /** Numeric graticule, diagnostic trays and reconciled outcome counts. */
 export function TriagePlane({ input, frame }: Readonly<Props>): ReactNode {
-  const { counts } = makeCoordinateTriageFromInputAndFrame({ input, frame });
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { counts, rows } = makeCoordinateTriageFromInputAndFrame({
+    input,
+    frame,
+    motion,
+  });
   return (
     <g>
       <CoordinateGraticule />
       <LabelSlots
+        fits={[
+          { slotId: "labels.plotted", fieldPath: ["labels", "plotted"] },
+          { slotId: "labels.total", fieldPath: ["labels", "total"] },
+        ]}
         labels={[
           [input.labels.plotted, 40, 132, 290, 14, 3],
           [input.labels.total, 480, 553, 350, 12, 3],
         ]}
       />
-      <text
-        data-row-total={input.rows.length}
-        x={880}
-        y={553}
-        fontSize={20}
-        fill={STOCK.text}
-      >
-        <tspan>{input.rows.length}</tspan>
-      </text>
-      {counts.map((outcome, index) => (
-        <TriageOutcome
-          key={outcome.reason}
-          outcome={outcome}
-          index={index}
-          labels={input.labels}
-        />
-      ))}
+      <TriageTotal count={input.rows.length} />
+      {counts.map((outcome, index) => {
+        return (
+          <TriageOutcome
+            key={outcome.reason}
+            outcome={outcome}
+            index={index}
+            labels={input.labels}
+            maximum={
+              rows.filter((row) => {
+                return row.reason === outcome.reason;
+              }).length
+            }
+          />
+        );
+      })}
     </g>
   );
 }

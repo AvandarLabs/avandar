@@ -1,8 +1,9 @@
 import { ActionIcon } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
-import { CopyButton, Group } from "@mantine/core";
-import { IconCheck, IconCopy, IconQrcode } from "@tabler/icons-react";
+import { Group } from "@mantine/core";
+import { IconQrcode } from "@tabler/icons-react";
 import { useState } from "react";
+import { CopyShareUrlButton } from "@/views/DashboardApp/DashboardShareModal/CopyShareUrlButton";
 import { ShareUrlQrModal } from "@/views/DashboardApp/DashboardShareModal/ShareUrlQrModal";
 import type { ReactNode } from "react";
 
@@ -10,30 +11,9 @@ type Props = {
   url: string;
 };
 
-function CopyShareUrlButton({ url }: Readonly<{ url: string }>): ReactNode {
-  const { t } = useLingui();
-  return (
-    <CopyButton value={url}>
-      {({ copied, copy }) => {
-        return (
-          <ActionIcon
-            tooltip={copied ? t`Copied!` : t`Copy link`}
-            variant="light"
-            color={copied ? "teal" : "neutral"}
-            size="lg"
-            onClick={copy}
-            aria-label={t`Copy share link`}
-          >
-            {copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
-          </ActionIcon>
-        );
-      }}
-    </CopyButton>
-  );
-}
-
 /**
- * Copy and QR actions for a published share URL.
+ * Renders copy and QR actions for a published share URL.
+ * Use it, for example, when offering a dashboard's published URL for sharing.
  */
 export function ShareUrlActions({ url }: Readonly<Props>): ReactNode {
   const { t } = useLingui();

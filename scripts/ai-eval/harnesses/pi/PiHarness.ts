@@ -1,141 +1,54 @@
+import { omit } from "@avandar/utils";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { openrouterProvider } from "@earendil-works/pi-ai/providers/openrouter";
-import {
-  buildAgentContextBlocks,
-  buildAgentGadgetModelName,
-} from "$/agent/mentions/buildAgentContextBlocks";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
-import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
-import {
-  detectPii,
-  isPersonalDataText,
-} from "@/components/privacy/privacy-helpers/detectPii/detectPii";
+import { omitEmptyPageBlock } from "$/agent/pageContext/omitEmptyPageBlock/omitEmptyPageBlock";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
-import { createPlaceholderRestoringHost } from "@/lib/agent/dataAgent/pagePrivacy/createPlaceholderRestoringHost";
-import { isPersonalColumnName } from "@/lib/agent/dataAgent/pagePrivacy/isPersonalColumnName";
+import { createPlaceholderRestoringHost } from "@/lib/agent/dataAgent/pagePrivacy/createPlaceholderRestoringHost/createPlaceholderRestoringHost";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
+import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultStore/ExplorerPluginResultStore";
 import { COVID_DATASETS } from "../../covid/covidWorkspace";
-import { runEvalSql } from "../../runtime/runEvalSql";
-import { SimulatedUser } from "../../runtime/SimulatedUser";
-import { EMPTY_EVAL_USAGE } from "../EvalHarness";
+import { addEvalUsage } from "../EvalHarness";
+import { buildPiTurnInputs } from "./buildPiTurnInputs";
+import {
+  getEvalPluginAiTools,
+  publishFitRegressionResult,
+  runEvalPluginAiTool,
+} from "./fitRegressionTooling";
 import { PI_EVAL_CONFIGS } from "./piEvalConfigs";
-import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
+import {
+  createEvalHost,
+  startQuestion,
+  toEvalAnswer,
+  toFailedEvalAnswer,
+  toolNamesSince,
+  usageSince,
+} from "./piEvalHostHelpers";
+import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
-import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
+import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { EvalQuestion } from "../../EvalQuestion";
-import type { EvalDatabase, EvalQueryResult } from "../../runtime/EvalDatabase";
-import type {
-  EvalAnswer,
-  EvalConversation,
-  EvalHarness,
-  EvalUsage,
-} from "../EvalHarness";
-import type { PiEvalModelSpec } from "./piEvalConfigs";
+import type { EvalDatabase } from "../../runtime/EvalDatabase";
+import type { EvalAnswer, EvalConversation, EvalHarness } from "../EvalHarness";
+import type { PiConversationPrivacy } from "./buildPiTurnInputs";
+import type { PiEvalDefaultPage, PiEvalModelSpec } from "./piEvalConfigs";
+import type { QuestionRecorder } from "./piEvalHostHelpers";
 import type {
   DataAgent,
   DataAgentModelPolicy,
-  DataAgentReply,
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
-import type {
-  DataAgentHost,
-  DataAgentUserAnswer,
-} from "@/lib/agent/dataAgent/DataAgentHost";
-import type { SqlLiteralDetectors } from "@/lib/agent/dataAgent/pagePrivacy/findSensitiveSqlLiterals";
+import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
-import type { AssistantMessage } from "@earendil-works/pi-ai";
 
-/** Every COVID dataset column name, lowercased, for the page SQL check. */
-const COVID_COLUMN_NAMES: ReadonlySet<string> = new Set(
-  COVID_DATASETS.flatMap((dataset) => {
-    return dataset.columns.map((column) => {
-      return column.name.toLowerCase();
-    });
-  }),
-);
-
-/** One turn's context blocks, and how a mention token is named. */
-type TurnInputs = {
-  blocks: AgentContextBlocks;
-  nameOf: (ref: Gadget.Ref) => string;
-};
-
-type QuestionRecorder = {
-  question?: EvalQuestion;
-  result?: EvalQueryResult;
-  error?: string;
-  vizType?: string;
-  consentPrompts: number;
-};
-
-function _toUserAnswer(
-  answer: ReturnType<typeof SimulatedUser.answerOptions>,
-): DataAgentUserAnswer {
-  return answer.kind === "custom"
-    ? { kind: "typed", text: answer.text }
-    : { kind: "picked", values: [answer.value].flat() };
-}
-
-/** The data agent's host in the eval: DuckDB in Node and a simulated user. */
-function _createEvalHost(
-  database: EvalDatabase,
-  recorder: QuestionRecorder,
-): DataAgentHost {
-  return {
-    showQuery: async (request) => {
-      const outcome = await runEvalSql(database, request.sql);
-      recorder.vizType = request.chart;
-      if (outcome.kind === "failed") {
-        recorder.result = undefined;
-        recorder.error = outcome.error;
-        return outcome;
-      }
-      recorder.result = outcome.result;
-      recorder.error = undefined;
-      return {
-        kind: outcome.kind,
-        columns: outcome.result.columns,
-        rowCount: outcome.result.rows.length,
-        previewRows: request.previewRowCount
-          ? outcome.result.rows.slice(0, request.previewRowCount)
-          : undefined,
-      };
-    },
-    readColumnValues: async (sql) => {
-      const outcome = await runEvalSql(database, sql);
-      return outcome.kind === "failed"
-        ? { error: outcome.error }
-        : outcome.result.rows.map((row) => {
-            return String(row[0]);
-          });
-    },
-    askUser: async (request) => {
-      const script = recorder.question?.user;
-      return _toUserAnswer(
-        request.kind === "values"
-          ? SimulatedUser.pickValues(
-              request.options,
-              script,
-              recorder.question?.prompt ?? "",
-            )
-          : SimulatedUser.answerOptions(request.options, script),
-      );
-    },
-    approveValuesForModel: async (request) => {
-      const needsPrompt =
-        request.values.length > 0 &&
-        detectPii({ values: [...request.values] }).severity !== "clean";
-      recorder.consentPrompts += needsPrompt ? 1 : 0;
-      return true;
-    },
-  };
-}
-
-function _createPolicy(
-  models: ReturnType<typeof createModels>,
-  specs: Readonly<{ primary: PiEvalModelSpec; escalation?: PiEvalModelSpec }>,
-): DataAgentModelPolicy {
+function _createPolicy({
+  models,
+  specs,
+}: {
+  models: ReturnType<typeof createModels>;
+  specs: Readonly<{ primary: PiEvalModelSpec; escalation?: PiEvalModelSpec }>;
+}): DataAgentModelPolicy {
   const toChoice = (spec: PiEvalModelSpec) => {
     const model = models.getModel("openrouter", spec.id);
     if (!model) {
@@ -149,147 +62,192 @@ function _createPolicy(
   };
 }
 
-/** What a finished answer produced, in the eval's shape. */
-function _toEvalAnswer(
-  reply: DataAgentReply,
-  recorder: QuestionRecorder,
-  startedAt: number,
-): EvalAnswer {
-  const lastQuery = reply.state.lastQuery;
+/**
+ * Runs `ask` with the question's fit rows published as the Data Explorer's
+ * result, when it has any, and clears them once it settles.
+ */
+async function _withFitRegressionResult<T>({
+  question,
+  ask,
+}: {
+  question: EvalQuestion;
+  ask: () => Promise<T>;
+}): Promise<T> {
+  if (!question.fitRegression) {
+    return ask();
+  }
+  publishFitRegressionResult(question.fitRegression);
+  try {
+    return await ask();
+  } finally {
+    ExplorerPluginResultStore.clear();
+  }
+}
+
+/** What one eval conversation keeps between its questions. */
+type PiConversationState = {
+  dataAgent: DataAgent;
+  recorder: QuestionRecorder;
+  vault: SqlPlaceholderVault;
+  privacy: PiConversationPrivacy;
+  defaultPage?: PiEvalDefaultPage;
+  /** The query and columns the default page's Data Explorer shows. */
+  explorer?: AgentPageContext["explorer"];
+  lastPageBlock?: string;
+  lastAttachedBlock?: string;
+  /**
+   * Whether the last ask resolved, as the app records its last ask. Only a
+   * Try again after a kept reply carries the Try again line.
+   */
+  isLastAskKept: boolean;
+};
+
+function _withDefaultPage({
+  question,
+  state,
+}: {
+  question: EvalQuestion;
+  state: Readonly<PiConversationState>;
+}): EvalQuestion {
+  if (question.pageContext || state.defaultPage === undefined) {
+    return question;
+  }
   return {
-    finalSql: lastQuery?.sql,
-    vizType: recorder.vizType,
-    result: recorder.result,
-    error: lastQuery
-      ? recorder.error
-      : "Answered in text without running a query",
-    assistantText: reply.text,
-    clarifications: reply.state.questions.map((record) => {
-      return {
-        kind: record.kind === "values" ? "discovery" : "fixed_options",
-        question: record.question,
-        answer: record.answer,
-        isAutomatic: record.isAutomatic,
-      };
+    ...question,
+    pageContext: {
+      app: state.defaultPage,
+      explorer: state.explorer ?? { resultColumns: [] },
+    },
+  };
+}
+
+function _readExplorerFromAnswer(
+  answer: EvalAnswer,
+): AgentPageContext["explorer"] {
+  if (!answer.finalSql || !answer.result) {
+    return undefined;
+  }
+  return {
+    sql: answer.finalSql,
+    resultColumns: answer.result.columns.map((column) => {
+      return { name: column.name, dataType: column.type.toLowerCase() };
     }),
-    consentPrompts: recorder.consentPrompts,
-    valuesSentToModel: reply.state.valuesSentToModel,
-    usage: {
-      calls: reply.usage.calls,
-      promptTokens: reply.usage.inputTokens,
-      cachedPromptTokens: reply.usage.cachedInputTokens,
-      completionTokens: reply.usage.outputTokens,
-      reasoningTokens: reply.usage.reasoningTokens,
-      cost: reply.usage.cost,
-    },
-    latencyMs: performance.now() - startedAt,
   };
 }
 
-/**
- * The usage of the model calls an answer made before it failed: the
- * assistant messages the agent recorded after `firstIndex`.
- */
-function _usageSince(dataAgent: DataAgent, firstIndex: number): EvalUsage {
-  const replies = dataAgent.agent.state.messages
-    .slice(firstIndex)
-    .filter((message): message is AssistantMessage => {
-      return message.role === "assistant";
-    });
-  return replies.reduce<EvalUsage>((total, message) => {
-    const usage = message.usage;
-    return {
-      calls: total.calls + 1,
-      promptTokens:
-        total.promptTokens + usage.input + usage.cacheRead + usage.cacheWrite,
-      cachedPromptTokens: total.cachedPromptTokens + usage.cacheRead,
-      completionTokens: total.completionTokens + usage.output,
-      reasoningTokens: total.reasoningTokens + (usage.reasoning ?? 0),
-      cost: total.cost + usage.cost.total,
-    };
-  }, EMPTY_EVAL_USAGE);
+function _getPageBlockToSend({
+  state,
+  blocks,
+}: {
+  state: Readonly<PiConversationState>;
+  blocks: AgentContextBlocks;
+}): string | undefined {
+  return state.privacy === "device"
+    ? omitEmptyPageBlock({
+        pageBlock: blocks.pageBlock,
+        previousPageBlock: state.lastPageBlock,
+      })
+    : blocks.pageBlock;
 }
 
-/**
- * A question whose answer failed on a model call (a rate limit or a server
- * error, for example). It grades as a miss, so one failed call does not end
- * the whole run.
- */
-function _toFailedEvalAnswer(
-  error: unknown,
-  usage: EvalUsage,
-  startedAt: number,
+type PiAttempt = {
+  isRetry: boolean;
+  isFirstCardDeferred: boolean;
+};
+
+const ONLY_ATTEMPT: PiAttempt = { isRetry: false, isFirstCardDeferred: false };
+
+function _buildPiFailedAnswer(
+  options: Readonly<{
+    dataAgent: DataAgent;
+    firstIndex: number;
+    startedAt: number;
+    error: unknown;
+  }>,
 ): EvalAnswer {
-  return {
-    error: error instanceof Error ? error.message : String(error),
-    assistantText: "",
-    clarifications: [],
-    consentPrompts: 0,
-    valuesSentToModel: [],
-    usage,
-    latencyMs: performance.now() - startedAt,
-  };
+  const { dataAgent, firstIndex, startedAt, error } = options;
+  return toFailedEvalAnswer({
+    error,
+    usage: usageSince({ dataAgent, firstIndex }),
+    startedAt,
+    toolNames: toolNamesSince({ dataAgent, firstIndex }),
+  });
 }
 
-/**
- * The turn's blocks and mention names as the browser builds them: every
- * piece of SQL is redacted through the conversation's vault in one pass,
- * then names are masked with the same vault. A column is personal when its
- * name looks personal, when the question lists it, or when it is none of
- * the COVID datasets' columns (an alias). A mention the question gives no
- * context for is unavailable. Unlike the browser, it does not redact the SQL
- * of gadgets only earlier messages mention: no eval follow-up mentions a
- * gadget its parent did not also have in scope, so the vault never lacks a
- * value a later name needs.
- */
-function _buildTurnInputs(
-  question: EvalQuestion,
-  vault: SqlPlaceholderVault,
-): TurnInputs {
-  const personalColumns = new Set(question.personalColumns ?? []);
-  const detectors: SqlLiteralDetectors = {
-    isSensitiveColumn: (columnName) => {
-      return (
-        personalColumns.has(columnName) || isPersonalColumnName(columnName)
-      );
-    },
-    isSensitiveValue: isPersonalDataText,
-    knownColumnNames: COVID_COLUMN_NAMES,
-  };
-  const known = new Map(
-    [...(question.attached ?? []), ...(question.mentions ?? [])].map(
-      (context) => {
-        return [ChatMentionToken.buildRefKey(context.ref), context] as const;
-      },
-    ),
-  );
-  const toContext = (ref: Gadget.Ref): AgentGadgetContext => {
-    return (
-      known.get(ChatMentionToken.buildRefKey(ref)) ?? {
-        kind: "unavailable",
-        ref,
-      }
+/** Asks one question in the conversation and records how it went. */
+async function _askPiQuestion({
+  state,
+  question,
+  attempt = ONLY_ATTEMPT,
+}: {
+  state: PiConversationState;
+  question: EvalQuestion;
+  attempt?: Readonly<PiAttempt>;
+}): Promise<EvalAnswer> {
+  const { dataAgent, recorder } = state;
+  const shown = _withDefaultPage({ question, state });
+  Object.assign(recorder, startQuestion(shown));
+  recorder.isNextCardDeferred = attempt.isFirstCardDeferred;
+  const startedAt = performance.now();
+  const firstIndex = dataAgent.agent.state.messages.length;
+  const inputs = buildPiTurnInputs({
+    question: shown,
+    vault: state.vault,
+    privacy: state.privacy,
+  });
+  const pageBlock = _getPageBlockToSend({ state, blocks: inputs.blocks });
+  try {
+    const reply = await dataAgent.ask(
+      buildAgentTurnText({
+        message: ChatMentionToken.toModelText(shown.prompt, inputs.nameOf),
+        pageBlock,
+        previousPageBlock: state.lastPageBlock,
+        attachedBlock: inputs.blocks.attachedBlock,
+        previousAttachedBlock: state.lastAttachedBlock,
+        mentionedBlock: inputs.blocks.mentionedBlock,
+        isRetry: attempt.isRetry && state.privacy === "hosted",
+      }),
     );
-  };
-  const blocks = buildAgentContextBlocks({
-    page: question.pageContext,
-    attached: question.attached ?? [],
-    mentioned: ChatMentionToken.refsFromText(question.prompt).map(toContext),
-    aliases: SqlTableAlias.fromDatasets(COVID_DATASETS),
-    isSensitive: isPersonalDataText,
-    redactSql: (sql) => {
-      return vault.redact(sql, detectors);
+    state.isLastAskKept = true;
+    state.lastPageBlock = pageBlock ?? state.lastPageBlock;
+    state.lastAttachedBlock = inputs.blocks.attachedBlock;
+    const toolNames = toolNamesSince({ dataAgent, firstIndex });
+    const answer = toEvalAnswer({ reply, recorder, startedAt, toolNames });
+    state.explorer = _readExplorerFromAnswer(answer) ?? state.explorer;
+    return answer;
+  } catch (error) {
+    state.isLastAskKept = false;
+    return _buildPiFailedAnswer({ dataAgent, firstIndex, startedAt, error });
+  }
+}
+
+async function _askPiTryAgain({
+  state,
+  question,
+}: {
+  state: PiConversationState;
+  question: EvalQuestion;
+}): Promise<EvalAnswer> {
+  const firstAttempt = await _askPiQuestion({
+    state,
+    question,
+    attempt: {
+      isRetry: false,
+      isFirstCardDeferred: question.tryAgain?.isFirstCardUnanswered === true,
     },
-    maskText: vault.maskText,
+  });
+  const secondAttempt = await _askPiQuestion({
+    state,
+    question,
+    attempt: {
+      isRetry: state.isLastAskKept,
+      isFirstCardDeferred: false,
+    },
   });
   return {
-    blocks,
-    nameOf: (ref) => {
-      return buildAgentGadgetModelName(toContext(ref), {
-        isSensitive: isPersonalDataText,
-        mask: vault.maskText,
-      });
-    },
+    ...secondAttempt,
+    usage: addEvalUsage(firstAttempt.usage, secondAttempt.usage),
+    firstAttempt: omit(firstAttempt, ["result", "firstAttempt"]),
   };
 }
 
@@ -304,61 +262,83 @@ export function createPiConversation(
   options: Readonly<{
     database: EvalDatabase;
     createAgent: (host: DataAgentHost) => DataAgent;
+    /**
+     * `device` builds blocks as the app's offline turn does: real names,
+     * nothing redacted, three charts of SQL. Defaults to `hosted`.
+     */
+    privacy?: PiConversationPrivacy;
+    /**
+     * The page on screen for every question that sets none, so a question
+     * with no page of its own is sent the page block the app always sends.
+     * Unset sends a question that sets no page no page block.
+     */
+    defaultPage?: PiEvalDefaultPage;
   }>,
 ): EvalConversation {
-  const recorder: QuestionRecorder = { consentPrompts: 0 };
+  const recorder: QuestionRecorder = startQuestion(undefined);
   const vault = createSqlPlaceholderVault();
-  let lastPageBlock: string | undefined;
-  let lastAttachedBlock: string | undefined;
-  const dataAgent = options.createAgent(
-    createPlaceholderRestoringHost(
-      _createEvalHost(options.database, recorder),
-      vault,
+  const state: PiConversationState = {
+    recorder,
+    vault,
+    privacy: options.privacy ?? "hosted",
+    defaultPage: options.defaultPage,
+    isLastAskKept: false,
+    dataAgent: options.createAgent(
+      createPlaceholderRestoringHost(
+        createEvalHost({ database: options.database, recorder }),
+        vault,
+      ),
     ),
-  );
+  };
   return {
-    ask: async (question) => {
-      Object.assign(recorder, {
+    ask: (question) => {
+      return _withFitRegressionResult({
         question,
-        result: undefined,
-        error: undefined,
-        vizType: undefined,
-        consentPrompts: 0,
+        ask: () => {
+          return question.tryAgain
+            ? _askPiTryAgain({ state, question })
+            : _askPiQuestion({ state, question });
+        },
       });
-      const startedAt = performance.now();
-      const firstMessageIndex = dataAgent.agent.state.messages.length;
-      const inputs = _buildTurnInputs(question, vault);
-      try {
-        const reply = await dataAgent.ask(
-          buildAgentTurnText({
-            message: ChatMentionToken.toModelText(
-              question.prompt,
-              inputs.nameOf,
-            ),
-            pageBlock: inputs.blocks.pageBlock,
-            previousPageBlock: lastPageBlock,
-            attachedBlock: inputs.blocks.attachedBlock,
-            previousAttachedBlock: lastAttachedBlock,
-            mentionedBlock: inputs.blocks.mentionedBlock,
-          }),
-        );
-        lastPageBlock = inputs.blocks.pageBlock ?? lastPageBlock;
-        lastAttachedBlock = inputs.blocks.attachedBlock;
-        return _toEvalAnswer(reply, recorder, startedAt);
-      } catch (error) {
-        const usage = _usageSince(dataAgent, firstMessageIndex);
-        return _toFailedEvalAnswer(error, usage, startedAt);
-      }
     },
   };
 }
 
-/** Parses `id` or `id@thinking`, for a one-model config. */
 function _parseModelSpec(text: string): PiEvalModelSpec {
   const [id, thinkingLevel] = text.split("@");
   return {
     id: id!,
     thinkingLevel: (thinkingLevel ?? "off") as PiEvalModelSpec["thinkingLevel"],
+  };
+}
+
+type CreatePiHarnessOptions = {
+  openRouterApiKey: string;
+  database: EvalDatabase;
+  configName: string;
+  model: string;
+  datasets?: readonly DataAgentDataset[];
+  defaultPage?: PiEvalDefaultPage;
+};
+
+function _resolveHarnessPolicyAndLabel({
+  models,
+  options,
+}: {
+  models: ReturnType<typeof createModels>;
+  options: Readonly<Pick<CreatePiHarnessOptions, "configName" | "model">>;
+}): { policy: DataAgentModelPolicy; label: string } {
+  const isSingle =
+    options.configName === "single" || options.configName === "default";
+  const specs = isSingle
+    ? { primary: _parseModelSpec(options.model) }
+    : PI_EVAL_CONFIGS[options.configName];
+  if (!specs) {
+    throw new Error(`Unknown Pi eval config "${options.configName}"`);
+  }
+  return {
+    policy: _createPolicy({ models, specs }),
+    label: isSingle ? `pi:${options.model}` : `pi:${options.configName}`,
   };
 }
 
@@ -368,46 +348,33 @@ function _parseModelSpec(text: string): PiEvalModelSpec {
  * by DuckDB and the simulated user.
  */
 export function createPiHarness(
-  options: Readonly<{
-    openRouterApiKey: string;
-    database: EvalDatabase;
-    configName: string;
-    model: string;
-  }>,
+  options: Readonly<CreatePiHarnessOptions>,
 ): EvalHarness {
   const models = createModels();
   models.setProvider(openrouterProvider());
-  const specs =
-    options.configName === "single" || options.configName === "default"
-      ? { primary: _parseModelSpec(options.model) }
-      : PI_EVAL_CONFIGS[options.configName];
-  if (!specs) {
-    throw new Error(`Unknown Pi eval config "${options.configName}"`);
-  }
-  const policy = _createPolicy(models, specs);
+  const { policy, label } = _resolveHarnessPolicyAndLabel({ models, options });
   const streamFn: StreamFn = (model, context, streamOptions) => {
     return models.streamSimple(model, context, {
       ...streamOptions,
       apiKey: options.openRouterApiKey,
     });
   };
-  const label =
-    options.configName === "single" || options.configName === "default"
-      ? `pi:${options.model}`
-      : `pi:${options.configName}`;
   return {
     label,
     startConversation: () => {
       return createPiConversation({
         database: options.database,
+        defaultPage: options.defaultPage,
         createAgent: (host) => {
           return createDataAgent({
-            datasets: COVID_DATASETS,
+            datasets: options.datasets ?? COVID_DATASETS,
             host,
             policy,
             streamFn,
             today: new Date().toISOString().slice(0, 10),
             sessionId: crypto.randomUUID(),
+            getPluginAiTools: getEvalPluginAiTools,
+            runPluginAiTool: runEvalPluginAiTool,
           });
         },
       });

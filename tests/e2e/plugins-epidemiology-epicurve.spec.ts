@@ -5,6 +5,7 @@ import {
   openDataExplorerDrawerTab,
 } from "./helpers/dataExplorerFlow";
 import { parseDashboardIdFromEditorUrl } from "./helpers/parseDashboardIdFromEditorUrl";
+import { installPluginThroughWizard } from "./helpers/pluginFlow";
 import {
   deleteAllDashboardsForOwner,
   deleteDashboardsByIds,
@@ -17,6 +18,7 @@ import {
 import { LONG_WAIT, MEDIUM_WAIT, SHORT_WAIT } from "./helpers/timeouts";
 import { installDuckDbExtensionCache } from "./setup/installDuckDbExtensionCache";
 import { stubFeaturebaseSdk } from "./setup/stubFeaturebaseSdk";
+import { stubTurnstileScript } from "./setup/stubTurnstileScript";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type {
   Browser,
@@ -37,32 +39,9 @@ const ONSET_SQL =
 const EPICURVE_BAR_COUNT = 4;
 const PLUGIN_ID = "avandar.epidemiology";
 
-function _getPluginCard(page: Page): Locator {
-  return page.getByRole("region", { name: "Epidemiology" });
-}
-
 /** The bars a Recharts bar chart draws, on a page or in the editor canvas. */
 function _getBars(scope: Page | FrameLocator): Locator {
   return scope.locator(".recharts-bar-rectangle path");
-}
-
-async function _installPlugin(
-  options: Readonly<{ page: Page; workspaceSlug: string }>,
-): Promise<void> {
-  const { page, workspaceSlug } = options;
-  await page.goto(`/${workspaceSlug}/settings/plugins`);
-  const card = _getPluginCard(page);
-  await expect(card.getByText("Not installed", { exact: true })).toBeVisible({
-    timeout: MEDIUM_WAIT,
-  });
-  await card.getByRole("button", { name: "Install", exact: true }).click();
-  await page
-    .getByRole("dialog", { name: "Install Epidemiology?" })
-    .getByRole("button", { name: "Install", exact: true })
-    .click();
-  await expect(card.getByText("Installed", { exact: true })).toBeVisible({
-    timeout: MEDIUM_WAIT,
-  });
 }
 
 /** Runs the onset query in the Data Explorer and picks the epicurve. */
@@ -142,8 +121,8 @@ async function _publishPublicly(page: Page): Promise<void> {
 
 /**
  * A browser context with no session, as a visitor following a shared link
- * has. It gets the same DuckDB extension cache and Featurebase stub every
- * spec's own context gets.
+ * has. It gets the same DuckDB extension cache and the Featurebase and
+ * Turnstile stubs that every spec's own context gets.
  */
 async function _openVisitorContext(
   options: Readonly<{ browser: Browser; baseURL: string | undefined }>,
@@ -154,6 +133,7 @@ async function _openVisitorContext(
   });
   await installDuckDbExtensionCache(context);
   await stubFeaturebaseSdk(context);
+  await stubTurnstileScript(context);
   return context;
 }
 
@@ -220,7 +200,10 @@ test.describe("Epidemiology plugin epicurve", () => {
         password: primaryUser.password,
         workspaceSlug,
       });
-      await _installPlugin({ page, workspaceSlug });
+      await installPluginThroughWizard(page, {
+        workspaceSlug,
+        pluginName: "Epidemiology",
+      });
       await _pickEpicurve({ page, workspaceSlug });
       await expect(_getBars(page)).toHaveCount(EPICURVE_BAR_COUNT, {
         timeout: MEDIUM_WAIT,

@@ -1,7 +1,7 @@
 # The GHO pipeline's one drive, WHO's Global Health Observatory OData API,
 # and the catalog metadata every GHO listing shares. Read once per run by
 # `run.ts`. See socrata.pipeline.yaml for the mapping kinds, and
-# docs/measles-demo/gho-pipeline-spec.md.
+# docs/archive/gho-pipeline-spec.md.
 #
 # Each indicator is one listing, and each dimension's value list is another.
 # GHO's records carry only a code and a name, which the pipeline maps in

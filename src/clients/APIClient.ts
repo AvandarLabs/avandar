@@ -1,6 +1,5 @@
-import { Simplify } from "type-fest";
 import { createServerApiClient } from "$/ServerApiClient";
-import { ValidUrlQueryParamValue } from "$/utils/urls/buildHttpQueryString/buildHttpQueryString";
+import type { ValidUrlQueryParamValue } from "$/utils/urls/buildHttpQueryString/buildHttpQueryString";
 import type {
   API,
   APIBody,
@@ -9,14 +8,10 @@ import type {
   APIReturnType,
 } from "@/types/http-api.types";
 import type { HTTPMethod } from "@sbfn/_shared/MiniServer/api.types";
+import type { Simplify } from "type-fest";
 
-// Platform-aware server API client. On web this delegates to the registered
-// Supabase client's `functions.invoke`; on desktop it bridges
-// through Bun-main IPC. Module-scope singleton so all APIClient call sites
-// share one instance. Path-param and query-string substitution that used to
-// live in this file (the `_buildRelativeAPIURL` helper) now happens inside
-// the ServerApiClient browser adapter. See
-// `packages/shared/clients/src/ServerApiClient/createBrowserServerApiClient`.
+// Every route except address search shares this client. The browser adapter
+// substitutes path parameters and builds the query string before invocation.
 const serverApi = createServerApiClient();
 
 type HTTPRequestOptions<
@@ -27,6 +22,7 @@ type HTTPRequestOptions<
     method: Method;
     route: Route;
     body?: APIBody<Route, Method>;
+    signal?: AbortSignal;
   } & (APIPathParams<Route, Method> extends Record<string, string | number>
     ? { pathParams: APIPathParams<Route, Method> }
     : { pathParams?: undefined }) &
@@ -45,11 +41,16 @@ async function sendHTTPRequest<
   options: HTTPRequestOptions<Route, Method>,
 ): Promise<APIReturnType<Route, Method>> {
   const { method, body, route } = options;
+  // The desktop marker is set after this module loads, so address search picks
+  // its adapter per request. Do not extend this to the other routes: the
+  // desktop IPC handler encodes their already encoded bodies a second time.
+  const client =
+    route === "geocode/search" ? createServerApiClient() : serverApi;
   // Delegate to the platform-aware ServerApiClient. The browser adapter does
   // the same `supabase.functions.invoke(...)` underneath; the desktop adapter
   // bridges through IPC. Path/query param substitution and the
   // error-shape unwrapping that previously lived here move into the adapter.
-  return await serverApi.invokeFunction<APIReturnType<Route, Method>>({
+  return await client.invokeFunction<APIReturnType<Route, Method>>({
     route: route as string,
     method: method as "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
     pathParams: (options as { pathParams?: Record<string, string | number> })
@@ -57,13 +58,17 @@ async function sendHTTPRequest<
     queryParams: (options as { queryParams?: Record<string, unknown> })
       .queryParams,
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: options.signal,
   });
 }
 
 /**
- * HTTP client for making requests to our Supabase edge functions API.
+ * Sends typed requests to Supabase edge-function API routes and returns their
+ * responses.
+ * Use it, for example, when a feature needs to call an edge-function endpoint.
  */
 export const APIClient = {
+  /** Get exposed by `APIClient`. */
   get: async <Route extends keyof API>(
     options: Omit<HTTPRequestOptions<Route, "GET">, "method">,
   ): Promise<APIReturnType<Route, "GET">> => {
@@ -73,6 +78,7 @@ export const APIClient = {
     } as HTTPRequestOptions<Route, "GET">);
   },
 
+  /** Post exposed by `APIClient`. */
   post: async <Route extends keyof API>(
     options: Omit<HTTPRequestOptions<Route, "POST">, "method">,
   ): Promise<APIReturnType<Route, "POST">> => {
@@ -83,6 +89,7 @@ export const APIClient = {
     } as HTTPRequestOptions<Route, "POST">);
   },
 
+  /** Patch exposed by `APIClient`. */
   patch: async <Route extends keyof API>(
     options: Omit<HTTPRequestOptions<Route, "PATCH">, "method">,
   ): Promise<APIReturnType<Route, "PATCH">> => {
@@ -93,6 +100,7 @@ export const APIClient = {
     } as HTTPRequestOptions<Route, "PATCH">);
   },
 
+  /** Put exposed by `APIClient`. */
   put: async <Route extends keyof API>(
     options: Omit<HTTPRequestOptions<Route, "PUT">, "method">,
   ): Promise<APIReturnType<Route, "PUT">> => {
@@ -103,6 +111,7 @@ export const APIClient = {
     } as HTTPRequestOptions<Route, "PUT">);
   },
 
+  /** Delete exposed by `APIClient`. */
   delete: async <Route extends keyof API>(
     options: Omit<HTTPRequestOptions<Route, "DELETE">, "method">,
   ): Promise<APIReturnType<Route, "DELETE">> => {

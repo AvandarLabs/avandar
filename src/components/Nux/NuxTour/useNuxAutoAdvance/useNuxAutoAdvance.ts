@@ -9,10 +9,13 @@ import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
  * The furthest tooltip shown on this milestone visit. Resets when the
  * open milestone changes. Used so auto-advance cannot fight Back.
  */
-function useHighestStepIndexReached(
-  milestoneKey: NuxProgress.MilestoneKey | undefined,
-  activeStepIndex: number,
-): number {
+function useHighestStepIndexReached({
+  milestoneKey,
+  activeStepIndex,
+}: {
+  milestoneKey: NuxProgress.MilestoneKey | undefined;
+  activeStepIndex: number;
+}): number {
   const [trackedMilestoneKey, setTrackedMilestoneKey] = useState(milestoneKey);
   const [highestStepIndex, setHighestStepIndex] = useState(activeStepIndex);
   if (trackedMilestoneKey !== milestoneKey) {
@@ -37,10 +40,10 @@ export function useNuxAutoAdvance(): void {
   const currentStep = visibleSteps[state.activeStepIndex];
   const gateAnchor = currentStep?.disableNextUntilAnchor;
   const isGateAnchorPresent = useNuxAnchorPresent(gateAnchor);
-  const highestStepIndexReached = useHighestStepIndexReached(
-    state.activeMilestoneKey,
-    state.activeStepIndex,
-  );
+  const highestStepIndexReached = useHighestStepIndexReached({
+    milestoneKey: state.activeMilestoneKey,
+    activeStepIndex: state.activeStepIndex,
+  });
   const nextIndex = getAutoAdvanceStepIndex({
     steps: visibleSteps,
     activeStepIndex: state.activeStepIndex,

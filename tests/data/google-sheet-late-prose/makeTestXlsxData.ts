@@ -2,22 +2,6 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import * as XLSX from "xlsx";
 
-/**
- * Writes `google-sheet-late-prose.xlsx`, the workbook that stands in for a
- * Google Sheet exported from Drive.
- *
- * Kept as code rather than only as the binary it produces, because the binary
- * is a zip of XML: it cannot be read in a diff, and what it asserts is exactly
- * the shape stated below. Regenerate with:
- *
- * ```bash
- * node tests/data/google-sheet-late-prose/makeTestXlsxData.ts
- * ```
- *
- * The spec imports the counts and tab names from here, so the fixture and the
- * assertions about it cannot drift apart.
- */
-
 /** Rows whose `indicator_value` is a plain number. */
 export const NUMERIC_ROW_COUNT = 700;
 
@@ -60,6 +44,20 @@ export const TEST_XLSX_PATH = path.join(
  * Named for what it produces rather than for a "fixture", which in a
  * Playwright tree already means an injected per-test resource like the ones in
  * `tests/e2e/fixtures/`.
+ *
+ * Writes `google-sheet-late-prose.xlsx`, the workbook that stands in for a
+ * Google Sheet exported from Drive.
+ *
+ * Kept as code rather than only as the binary it produces, because the binary
+ * is a zip of XML: it cannot be read in a diff, and what it asserts is exactly
+ * the shape stated below. Regenerate with:
+ *
+ * ```bash
+ * node tests/data/google-sheet-late-prose/makeTestXlsxData.ts
+ * ```
+ *
+ * The spec imports the counts and tab names from here, so the fixture and the
+ * assertions about it cannot drift apart.
  */
 export function makeTestXlsxData(): void {
   const rows: Array<[string, string | number]> = [

@@ -28,6 +28,7 @@ type PublicDatasetDBRead = {
   downloadedAt: string;
 };
 
+/** Public type for local public dataset model. */
 export type LocalPublicDatasetModel = DexieCrudModelSpec<{
   modelName: "LocalPublicDataset";
   /**
@@ -47,6 +48,7 @@ export type LocalPublicDatasetModel = DexieCrudModelSpec<{
   };
 }>;
 
+/** Public type for local public dataset. */
 export type LocalPublicDataset<
   K extends keyof LocalPublicDatasetModel = "Read",
 > = LocalPublicDatasetModel[K];

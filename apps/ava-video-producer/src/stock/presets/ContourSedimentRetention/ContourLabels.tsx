@@ -3,40 +3,62 @@ import type { Input } from "./ContourSedimentRetention.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input };
+
+function _getLabels(input: Input) {
+  return [
+    [
+      ["boundary", "slopeLabel"],
+      input.boundary.slopeLabel,
+      45,
+      32,
+      415,
+      undefined,
+    ],
+    [
+      ["boundary", "periodLabel"],
+      input.boundary.periodLabel,
+      500,
+      32,
+      415,
+      undefined,
+    ],
+    [
+      ["decision", "actorLabel"],
+      input.decision.actorLabel,
+      45,
+      78,
+      415,
+      undefined,
+    ],
+    [
+      ["decision", "actionLabel"],
+      input.decision.actionLabel,
+      500,
+      78,
+      415,
+      undefined,
+    ],
+    [["intervention", "label"], input.intervention.label, 365, 430, 540, 2],
+    [["copy", "boundary"], input.copy.boundary, 710, 240, 200, 3],
+  ] as const;
+}
+
+function _getLabelFit(fieldPath: readonly [string, string]) {
+  return { fieldPath, slotId: fieldPath.join(".") };
+}
+
 /**
  * Slope context and intervention captions remain outside the transport path.
  */
 export function ContourLabels({ input }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <SceneLabel text={input.boundary.slopeLabel} x={45} y={32} width={415} />
-      <SceneLabel
-        text={input.boundary.periodLabel}
-        x={500}
-        y={32}
-        width={415}
-      />
-      <SceneLabel text={input.decision.actorLabel} x={45} y={78} width={415} />
-      <SceneLabel
-        text={input.decision.actionLabel}
-        x={500}
-        y={78}
-        width={415}
-      />
-      <SceneLabel
-        text={input.intervention.label}
-        x={365}
-        y={430}
-        width={540}
-        lines={2}
-      />
-      <SceneLabel
-        text={input.copy.boundary}
-        x={710}
-        y={240}
-        width={200}
-        lines={3}
-      />
+      {_getLabels(input).map(([fieldPath, text, x, y, width, lines]) => {
+        const fit = _getLabelFit(fieldPath);
+        return (
+          <SceneLabel key={fit.slotId} {...{ text, x, y, width, lines, fit }} />
+        );
+      })}
     </g>
   );
 }

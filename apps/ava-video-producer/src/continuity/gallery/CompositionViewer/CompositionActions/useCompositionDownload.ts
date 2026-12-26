@@ -1,15 +1,25 @@
 import { useState } from "react";
-import { downloadFilm } from "../../../../../showcase/download.js";
-import type { ExportTheme } from "../../../../videoThemeEditor/themeDraft/themeDraft";
-import type { CompositionExportOptions } from "../compositionExportOptions";
+import { FilmDownloads } from "../../../../../showcase/FilmDownloads/FilmDownloads";
+import type { ExportTheme } from "../../../../videoThemeEditor/ThemeDrafts/ThemeDrafts";
+import type { CompositionExportOptions } from "../compositionExportOptions/compositionExportOptions";
 
-/** On-demand rendering with the acknowledged options and theme, with progress scoped to the selected film. */
+/** The selected film's export progress and the action that starts it. */
+type CompositionDownload = {
+  busy: boolean;
+  status: string;
+  start: () => Promise<void>;
+};
+
+/**
+ * On-demand rendering with the acknowledged options and theme, with progress
+ * scoped to the selected film.
+ */
 export function useCompositionDownload(options: {
   id: string;
   options: CompositionExportOptions | undefined;
   captions: boolean | undefined;
   theme: ExportTheme | undefined;
-}) {
+}): CompositionDownload {
   const { id, options: appearance, theme } = options;
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState({ id: "", message: "" });
@@ -19,10 +29,12 @@ export function useCompositionDownload(options: {
     }
     setBusy(true);
     try {
-      await downloadFilm({
+      await FilmDownloads.downloadFilm({
         id,
         options: theme ? { ...appearance, theme } : appearance,
-        onStatus: (job) => setProgress({ id, message: job.message }),
+        onStatus: (job) => {
+          return setProgress({ id, message: job.message });
+        },
       });
     } catch {
       setProgress({

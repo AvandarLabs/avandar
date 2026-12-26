@@ -10,7 +10,13 @@ import type { ReactNode } from "react";
 
 type Props = { app: GisAppState; actions: GisAppLayerActions };
 
-function _selectDataLayer(app: GisAppState, layerId: MapLayer.Id): void {
+function _selectDataLayer({
+  app,
+  layerId,
+}: {
+  app: GisAppState;
+  layerId: MapLayer.Id;
+}): void {
   app.setIsAnnotationRowSelected(false);
   app.setSelectedAnnotationFeatureId(undefined);
   app.setSelectedLayerId(layerId);
@@ -28,7 +34,13 @@ function _toggleAnnotationsVisible(app: GisAppState): void {
   });
 }
 
-function _moveAnnotationsByOffset(app: GisAppState, offset: -1 | 1): void {
+function _moveAnnotationsByOffset({
+  app,
+  offset,
+}: {
+  app: GisAppState;
+  offset: -1 | 1;
+}): void {
   app.updateConfig((current) => {
     return AvaMapConfig.withAnnotationsZIndex({
       config: current,
@@ -37,7 +49,13 @@ function _moveAnnotationsByOffset(app: GisAppState, offset: -1 | 1): void {
   });
 }
 
-function _layerList(app: GisAppState, actions: GisAppLayerActions): ReactNode {
+function _layerList({
+  app,
+  actions,
+}: {
+  app: GisAppState;
+  actions: GisAppLayerActions;
+}): ReactNode {
   return (
     <LayerPanel
       variant="workspace"
@@ -54,7 +72,7 @@ function _layerList(app: GisAppState, actions: GisAppLayerActions): ReactNode {
       }}
       {...actions}
       onSelectLayer={(layerId) => {
-        _selectDataLayer(app, layerId);
+        _selectDataLayer({ app, layerId });
         app.openLayerSettings();
       }}
       onSelectAnnotationRow={() => {
@@ -66,13 +84,21 @@ function _layerList(app: GisAppState, actions: GisAppLayerActions): ReactNode {
         _toggleAnnotationsVisible(app);
       }}
       onMoveAnnotationsByOffset={(offset) => {
-        _moveAnnotationsByOffset(app, offset);
+        _moveAnnotationsByOffset({ app, offset });
       }}
+      editor={
+        app.layerPanelPage === "settings" ? (
+          <LayerSettingsPanel app={app} actions={actions} />
+        ) : null
+      }
     />
   );
 }
 
-/** Renders the layer stack with actions that update the editable map config. */
+/**
+ * The layer list, with the open layer's controls underneath it. The list
+ * stays on screen while a layer is being edited.
+ */
 export function GisAppLayerPanel({ app, actions }: Props): ReactNode {
   const selectedViewState = app.selectedLayerId
     ? app.layerViewStates.get(app.selectedLayerId)
@@ -84,8 +110,5 @@ export function GisAppLayerPanel({ app, actions }: Props): ReactNode {
       app.onInspectorViewChange({ type: "matchReport" });
     },
   });
-  if (app.layerPanelPage === "settings") {
-    return <LayerSettingsPanel app={app} actions={actions} />;
-  }
-  return _layerList(app, actions);
+  return _layerList({ app, actions });
 }

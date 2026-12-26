@@ -6,10 +6,11 @@ import type {
 } from "$/models/vizs/AvaVizConfig/AvaVizConfig.types.ts";
 import type { AnyVizSettingDescriptors } from "$/models/vizs/VizSettingDescriptors.types.ts";
 
-export interface IAvaVizConfigModule<
+/** Public type for i ava viz config module. */
+export type IAvaVizConfigModule<
   VType extends BuiltInVizType,
   TVizConfig = AvaVizConfigType<VType>,
-> {
+> = {
   readonly vizType: VType;
 
   /**
@@ -73,4 +74,4 @@ export interface IAvaVizConfigModule<
     vizConfig: TVizConfig,
     newVizType: K,
   ): AvaVizConfigType<K>;
-}
+};

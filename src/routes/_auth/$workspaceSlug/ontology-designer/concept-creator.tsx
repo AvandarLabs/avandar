@@ -4,6 +4,18 @@ import { RouteMiddleware } from "@/utils/RouteMiddleware";
 import { ConceptCreatorView } from "@/views/OntologyDesignerApp/ConceptCreatorView";
 import { ConceptCreatorStore } from "@/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorStore";
 
+function ConceptCreatorRouteComponent(): JSX.Element {
+  return (
+    <ConceptCreatorStore.Provider>
+      <ConceptCreatorView />
+    </ConceptCreatorStore.Provider>
+  );
+}
+
+/**
+ * Registers the `_auth/$workspaceSlug/ontology-designer/concept-creator` route
+ * and its page component.
+ */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/ontology-designer/concept-creator",
 )({
@@ -15,11 +27,3 @@ export const Route = createFileRoute(
   }),
   component: ConceptCreatorRouteComponent,
 });
-
-function ConceptCreatorRouteComponent(): JSX.Element {
-  return (
-    <ConceptCreatorStore.Provider>
-      <ConceptCreatorView />
-    </ConceptCreatorStore.Provider>
-  );
-}

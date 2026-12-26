@@ -5,6 +5,7 @@ import type { Workspace } from "$/models/Workspace/Workspace.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for individual ID. */
 export type IndividualId = UUID<"Individual">;
 
 type IndividualRead = {
@@ -20,9 +21,7 @@ type IndividualRead = {
   workspaceId: Workspace.Id;
 };
 
-/**
- * CRUD type definitions for the Workspace model.
- */
+/** CRUD type definitions for the Individual model. */
 export type IndividualModel = SupabaseCrudModelSpec<
   {
     tableName: "individuals";

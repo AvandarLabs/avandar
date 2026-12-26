@@ -20,10 +20,14 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type { ConceptSpineRestriction } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator";
-import type { NeededColumnsByDatasetId } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type {
+  NeededColumnsByDatasetId,
+  RelationFetchedListener,
+} from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { Module } from "@avandar/modules";
 import type { EmptyObject } from "@avandar/utils";
 
+/** Public type for i workspace qetl client. */
 export type IWorkspaceQetlClient = Module<
   "WorkspaceQuerySession",
   EmptyObject,
@@ -37,6 +41,7 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+          onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<QueryResult.T<RowObject>>;
       (
@@ -47,6 +52,7 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+          onRelationFetched?: RelationFetchedListener;
         }>,
       ): Promise<Blob>;
     };
@@ -177,6 +183,16 @@ function _createGetWorkspaceQetlClient(): (
   };
 }
 
+type RunQueryOptions = {
+  rawSql: string;
+  workspaceId: Workspace.Id;
+  returnType?: "js" | "parquet";
+  signal?: AbortSignal;
+  neededColumnsByDatasetId?: NeededColumnsByDatasetId;
+  conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+  onRelationFetched?: RelationFetchedListener;
+};
+
 /** Runs QETL queries against datasets belonging to the active workspace. */
 export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
   builder: () => {
@@ -190,14 +206,10 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
         signal,
         neededColumnsByDatasetId,
         conceptSpineRestrictions,
-      }: Readonly<{
-        rawSql: string;
-        workspaceId: Workspace.Id;
-        returnType?: "js" | "parquet";
-        signal?: AbortSignal;
-        neededColumnsByDatasetId?: NeededColumnsByDatasetId;
-        conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
-      }>): Promise<QueryResult.T<RowObject> | Blob> => {
+        onRelationFetched,
+      }: Readonly<RunQueryOptions>): Promise<
+        QueryResult.T<RowObject> | Blob
+      > => {
         // The assertion owns the session read and hands back the principal it
         // verified, so a query costs one session read rather than two. That
         // read is a keychain IPC round trip on desktop, and column summaries
@@ -213,6 +225,7 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
             signal,
             neededColumnsByDatasetId,
             conceptSpineRestrictions,
+            onRelationFetched,
           });
         }
 
@@ -222,6 +235,7 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
           signal,
           neededColumnsByDatasetId,
           conceptSpineRestrictions,
+          onRelationFetched,
         });
       },
     };

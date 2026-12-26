@@ -31,6 +31,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates xlsx file dataset data at the model boundary. */
 export const XlsxFileDatasetParsers =
   makeParserRegistry<XlsxFileDatasetModel>().build({
     modelName: "XlsxFileDataset",
@@ -51,11 +52,9 @@ export const XlsxFileDatasetParsers =
     fromModelUpdateToDBUpdate: snakeCaseKeysDeep,
   });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = XlsxFileDatasetModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   Expect<

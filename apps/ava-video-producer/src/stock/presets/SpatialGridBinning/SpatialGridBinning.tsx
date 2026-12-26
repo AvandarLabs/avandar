@@ -1,13 +1,15 @@
 import { Text } from "../../graphics-common/Text";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { GridCells } from "./GridCells";
-import { GridTokens } from "./GridTokens";
+import { BinnedPointIdentity } from "./BinnedPointIdentity";
+import { GridCells } from "./GridCells/GridCells";
+import { GridTokens } from "./GridTokens/GridTokens";
 import { ZeroCountLegend } from "./ZeroCountLegend";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SpatialGridBinning.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
 /** Exact point-to-cell counting with a source identity legend. */
 export function SpatialGridBinning({
   input,
@@ -17,6 +19,13 @@ export function SpatialGridBinning({
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.before", fieldPath: ["copy", "before"] },
+          { slotId: "copy.after", fieldPath: ["copy", "after"] },
+          { slotId: "labels.unit", fieldPath: ["labels", "unit"] },
+          { slotId: "labels.total", fieldPath: ["labels", "total"] },
+        ]}
         labels={[
           [input.copy.context, 40, 34, 880, 16, 2],
           [input.copy.before, 40, 78, 400, 12, 3],
@@ -28,32 +37,19 @@ export function SpatialGridBinning({
       <ZeroCountLegend label={input.labels.zero} />
       <GridCells input={input} frame={frame} accent={accent} />
       <GridTokens input={input} frame={frame} accent={accent} />
-      <Text x={870} y={485} size={20} anchor="end">
+      <Text
+        x={870}
+        y={485}
+        anchor="end"
+        fit={{ slotId: "points.total", fieldPath: ["points"] }}
+      >
         {input.points.length}
       </Text>
-      {input.points.map((point, index) => (
-        <g key={point.id}>
-          <Text
-            x={40 + (index % 4) * 220}
-            y={534 + Math.floor(index / 4) * 28}
-            size={12}
-          >
-            {index + 1}·
-          </Text>
-          <LabelSlots
-            labels={[
-              [
-                point.id,
-                68 + (index % 4) * 220,
-                534 + Math.floor(index / 4) * 28,
-                180,
-                12,
-                1,
-              ],
-            ]}
-          />
-        </g>
-      ))}
+      {input.points.map((point, index) => {
+        return (
+          <BinnedPointIdentity key={point.id} point={point} index={index} />
+        );
+      })}
     </g>
   );
 }

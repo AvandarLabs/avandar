@@ -1,10 +1,37 @@
 import { prop } from "@avandar/utils";
-import { FitText } from "../../primitives/FitText/FitText";
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { OutreachLedgerRows } from "./OutreachLedgerRows";
 import type { Input } from "./OutreachHouseholdRevisits.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; completed: Input["visits"] };
+const LEDGER_FIELDS = [
+  "visits",
+  "visited",
+  "contacted",
+  "noContact",
+  "unvisited",
+  "denominator",
+] as const;
+
+function _getCounts({
+  input,
+  completed,
+}: Readonly<{ input: Readonly<Input>; completed: Readonly<Input["visits"]> }>) {
+  const visited = new Set(completed.map(prop("householdId")));
+  const contacted = new Set(
+    completed.filter(prop("contacted")).map(prop("householdId")),
+  );
+  return {
+    visits: completed.length,
+    visited: visited.size,
+    contacted: contacted.size,
+    noContact: visited.size - contacted.size,
+    unvisited: input.households.length - visited.size,
+    denominator: input.households.length,
+  };
+}
+
 /**
  * Event and household totals remain separate from the exclusive final states.
  */
@@ -12,77 +39,34 @@ export function OutreachLedger({
   input,
   completed,
 }: Readonly<Props>): ReactNode {
-  const visited = new Set(completed.map(prop("householdId")));
-  const contactedHouseholds = new Set(
-    completed.filter(({ contacted }) => contacted).map(prop("householdId")),
-  );
-  const rows = [
-    {
-      label: input.copy.visits,
-      value: completed.length,
-      visible: input.showUniqueLedger,
-      color: STOCK.text,
-    },
-    {
-      label: input.copy.visited,
-      value: visited.size,
-      visible: input.showUniqueLedger,
-      color: STOCK.text,
-    },
-    {
-      label: input.copy.contacted,
-      value: contactedHouseholds.size,
-      visible: true,
-      color: STOCK.mint,
-    },
-    {
-      label: input.copy.noContact,
-      value: visited.size - contactedHouseholds.size,
-      visible: true,
-      color: STOCK.orange,
-    },
-    {
-      label: input.copy.unvisited,
-      value: input.households.length - visited.size,
-      visible: true,
-      color: STOCK.muted,
-    },
-    {
-      label: input.copy.denominator,
-      value: input.households.length,
-      visible: true,
-      color: STOCK.text,
-    },
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const counts = _getCounts({ input, completed });
+  const states = Array.from({ length: input.visits.length + 1 }, (_, count) => {
+    return _getCounts({ input, completed: input.visits.slice(0, count) });
+  });
+  const fills = [
+    tokens.color.text,
+    tokens.color.text,
+    tokens.color.positive,
+    tokens.color.highlight,
+    tokens.color.textMuted,
+    tokens.color.text,
   ];
-  return (
-    <g>
-      {rows.map((row, index) =>
-        row.visible ? (
-          <g key={index}>
-            <FitText
-              text={String(row.value)}
-              x={45 + index * 150}
-              y={448}
-              width={135}
-              fontSize={20}
-              maxLines={1}
-              color={row.color}
-              normalizeWhitespace
-            />
-            <FitText
-              text={row.label}
-              x={45 + index * 150}
-              y={478}
-              width={135}
-              fontSize={12}
-              maxLines={7}
-              color={row.color}
-              breakLongWords
-              normalizeWhitespace
-            />
-          </g>
-        ) : undefined,
-      )}
-    </g>
-  );
+  const rows = LEDGER_FIELDS.map((key, index) => {
+    return {
+      key,
+      label: input.copy[key],
+      value: counts[key],
+      envelopeTexts: [
+        ...new Set(
+          states.map((state) => {
+            return String(state[key]);
+          }),
+        ),
+      ],
+      visible: index >= 2 || input.showUniqueLedger,
+      color: fills[index],
+    };
+  });
+  return <OutreachLedgerRows rows={rows} />;
 }

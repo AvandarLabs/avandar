@@ -62,7 +62,7 @@ enterprise contract or consultants. Four mechanisms hold that position, and
 all four are true today or actively under construction:
 
 - **A real ontology layer.** Concepts, attributes, and OBDA-style mappings
-  (Description Logic: TBox/ABox, see `docs/description-logic-nomenclature.md`)
+  (Description Logic: TBox/ABox, see `docs/nomenclature/description-logic-nomenclature.md`)
   let a team define a shared vocabulary once and derive individuals from many
   messy sources. Avandar models the act of data modeling rather than any one
   domain, so a new domain does not require new engineering.
@@ -99,7 +99,7 @@ marketplace exists today. Do not present it as an existing capability.
   as share principals, per-resource shares, and a `restricted` flag that
   disables the workspace-wide default. Workspace owners and Settings Admins
   are unconditional admins. Canonical reference:
-  `docs/permissions-architecture.md`.
+  `docs/architecture/permissions-architecture.md`.
 - **Data arrives messy and from many places.** CSV and XLSX upload, Google
   Sheets, PDF table extraction, and virtual SQL-derived datasets, with resync
   for replayable sources. Interoperability means connecting to existing
@@ -178,7 +178,7 @@ Terminology (internal vs. user-facing) is not interchangeable:
   domain nouns they brought with them (a County is a County). The words
   "entity", "profile manager", and "concept" must never appear in the UI.
 - The app shell has its own vocabulary (slate, sidebar, gutter, chat aside,
-  docked drawer) defined in `docs/app-shell-nomenclature.md`. Use those words
+  docked drawer) defined in `docs/nomenclature/app-shell-nomenclature.md`. Use those words
   in code and in design discussion.
 
 ## Brand Commitments
@@ -251,4 +251,4 @@ typography, elevation, components, design principles, and anti-references. It
 is the single source of truth for how Avandar looks, and none of it is
 duplicated here. App shell nomenclature (slate, gutter, chat aside, and the
 z-index tiers) is in
-[`docs/app-shell-nomenclature.md`](docs/app-shell-nomenclature.md).
+[`docs/nomenclature/app-shell-nomenclature.md`](docs/nomenclature/app-shell-nomenclature.md).

@@ -1,5 +1,6 @@
+import { makeObjectFromEntries } from "@avandar/utils";
 import { parseStockInput } from "../../../../stock/contracts/parseStockInput/parseStockInput";
-import { getStockValueFromPath } from "../../../../stock/copy/getStockValueFromPath";
+import { getStockValueFromPath } from "../../../../stock/data/getStockValueFromPath";
 import { stockContracts } from "../../../../stock/registry/stockContracts";
 import type {
   StockInputByPreset,
@@ -37,41 +38,39 @@ function _collectRowKeys({
   if (!value || typeof value !== "object") {
     return {};
   }
-  const nested = Object.entries(value).flatMap(([key, item]) =>
-    Object.entries(
+  const nested = Object.entries(value).flatMap(([key, item]) => {
+    return Object.entries(
       _collectRowKeys({
         value: item,
         path: [...path, Array.isArray(value) ? Number(key) : key],
         existing,
       }),
-    ),
-  );
+    );
+  });
   return {
     ...Object.fromEntries(nested),
     ...(Array.isArray(value)
       ? {
-          [JSON.stringify(path)]: value.map(
-            (_, index) =>
-              existing[JSON.stringify(path)]?.[index] ?? _newRowKey(),
-          ),
+          [JSON.stringify(path)]: value.map((_, index) => {
+            return existing[JSON.stringify(path)]?.[index] ?? _newRowKey();
+          }),
         }
       : {}),
   };
 }
-/** Inputs for validate. */
-type ValidateOptions = {
-  preset: StockPresetId;
-  state: ContentDraft;
-  draft: StockJsonValue;
-  rowKeys?: Record<string, string[]>;
-};
 
+/** Inputs for validate. */
 function _validate({
   preset,
   state,
   draft,
   rowKeys = state.rowKeys,
-}: ValidateOptions): ContentDraft {
+}: {
+  preset: StockPresetId;
+  state: ContentDraft;
+  draft: StockJsonValue;
+  rowKeys?: Record<string, string[]>;
+}): ContentDraft {
   const parsed = stockContracts[preset].inputSchema.safeParse(draft);
   return {
     draft,
@@ -80,12 +79,14 @@ function _validate({
     isValid: parsed.success,
     issues: parsed.success
       ? []
-      : parsed.error.issues.map((issue) => ({
-          path: issue.path.map((key) =>
-            typeof key === "number" ? key : String(key),
-          ),
-          code: issue.code,
-        })),
+      : parsed.error.issues.map((issue) => {
+          return {
+            path: issue.path.map((key) => {
+              return typeof key === "number" ? key : String(key);
+            }),
+            code: issue.code,
+          };
+        }),
   };
 }
 function _setValue({
@@ -102,11 +103,11 @@ function _setValue({
   }
   const [key, ...remainder] = path;
   if (Array.isArray(value)) {
-    return value.map((item, index) =>
-      index === key
+    return value.map((item, index) => {
+      return index === key
         ? _setValue({ value: item, path: remainder, replacement })
-        : item,
-    );
+        : item;
+    });
   }
   if (!value || typeof value !== "object") {
     throw new Error("Invalid draft field path");
@@ -119,7 +120,7 @@ function _setValue({
 /** Starts one independent, fully resolved English content document. */
 function _makeContentDraftFromPreset(preset: StockPresetId): ContentDraft {
   const resolvedInput = parseStockInput({ preset: preset });
-  const draft = structuredClone(resolvedInput) as StockJsonValue;
+  const draft: StockJsonValue = structuredClone(resolvedInput);
   return {
     draft,
     resolvedInput,
@@ -134,23 +135,22 @@ function _makeContentDraftFromPreset(preset: StockPresetId): ContentDraft {
  */
 const _resetContentDraft: (preset: StockPresetId) => ContentDraft =
   _makeContentDraftFromPreset;
-/** Inputs for editContentDraft. */
-type EditContentDraftOptions = {
-  preset: StockPresetId;
-  state: ContentDraft;
-  path: InputPath;
-  value: StockJsonValue;
-};
 
 /**
  * Parses every edit without replacing invalid authored values with defaults.
+ * Inputs for editContentDraft.
  */
 function _editContentDraft({
   preset,
   state,
   path,
   value,
-}: Readonly<EditContentDraftOptions>): ContentDraft {
+}: Readonly<{
+  preset: StockPresetId;
+  state: ContentDraft;
+  path: InputPath;
+  value: StockJsonValue;
+}>): ContentDraft {
   return _validate({
     preset,
     state,
@@ -164,38 +164,38 @@ function _getBlankValueFromSchema(
   schema: Readonly<StockJsonSchema>,
 ): StockJsonValue {
   if (schema.type === "object") {
-    return Object.fromEntries(
-      Object.entries(schema.properties ?? {}).map(([key, child]) => [
-        key,
-        typeof child === "object" ? _getBlankValueFromSchema(child) : "",
-      ]),
+    return makeObjectFromEntries(
+      Object.entries(schema.properties ?? {}).map(([key, child]) => {
+        return [
+          key,
+          typeof child === "object" ? _getBlankValueFromSchema(child) : "",
+        ];
+      }),
     );
   }
   if (schema.prefixItems) {
-    return schema.prefixItems.map((child) =>
-      typeof child === "object" ? _getBlankValueFromSchema(child) : "",
-    );
+    return schema.prefixItems.map((child) => {
+      return typeof child === "object" ? _getBlankValueFromSchema(child) : "";
+    });
   }
   if (schema.type === "array") {
     return Array.from(
       {
         length: schema.minItems ?? 0,
       },
-      () =>
-        schema.items &&
-        typeof schema.items === "object" &&
-        !Array.isArray(schema.items)
+      () => {
+        return schema.items &&
+          typeof schema.items === "object" &&
+          !Array.isArray(schema.items)
           ? _getBlankValueFromSchema(schema.items)
-          : "",
+          : "";
+      },
     );
   }
   if (schema.type === "boolean") {
     return false;
   }
-  if (schema.type === "number" || schema.type === "integer") {
-    return "";
-  }
-  return "";
+  return schema.type === "number" || schema.type === "integer" ? "" : "";
 }
 /** Inputs for addDraftItem. */
 type AddDraftItemOptions = {
@@ -219,27 +219,7 @@ function _addDraftItem({
   if (!Array.isArray(items)) {
     throw new Error("Expected draft collection");
   }
-  const item = (() => {
-    const blankItem = _getBlankValueFromSchema(schema);
-    if (
-      blankItem &&
-      !Array.isArray(blankItem) &&
-      typeof blankItem === "object" &&
-      schema.properties?.id
-    ) {
-      const ids = new Set(
-        items.map((value: unknown) =>
-          value && typeof value === "object"
-            ? Reflect.get(value, "id")
-            : undefined,
-        ),
-      );
-      let contentId = `item-${++itemSequence}`;
-      while (ids.has(contentId)) contentId = `item-${++itemSequence}`;
-      return { ...blankItem, id: contentId };
-    }
-    return blankItem;
-  })();
+  const item = _createCollectionItem({ schema, items });
   const rowKeys = {
     ...state.rowKeys,
     [JSON.stringify(path)]: [
@@ -281,15 +261,76 @@ function _removeDraftItem({
   if (!Array.isArray(items)) {
     throw new Error("Expected draft collection");
   }
-  const rowKeys = Object.fromEntries(
+  const rowKeys = _removeCollectionRowKeys({ state, path, index });
+  return _validate({
+    preset,
+    state,
+    draft: _setValue({
+      value: state.draft,
+      path,
+      replacement: items.filter((_, position) => {
+        return position !== index;
+      }),
+    }),
+    rowKeys,
+  });
+}
+
+function _createCollectionItem({
+  schema,
+  items,
+}: Readonly<{
+  schema: AddDraftItemOptions["schema"];
+  items: readonly unknown[];
+}>): StockJsonValue {
+  const blankItem = _getBlankValueFromSchema(schema);
+  if (
+    blankItem &&
+    !Array.isArray(blankItem) &&
+    typeof blankItem === "object" &&
+    schema.properties?.id
+  ) {
+    const ids = new Set(
+      items.map((value: unknown) => {
+        return value && typeof value === "object"
+          ? Reflect.get(value, "id")
+          : undefined;
+      }),
+    );
+    let contentId = `item-${++itemSequence}`;
+    while (ids.has(contentId)) {
+      contentId = `item-${++itemSequence}`;
+    }
+    return { ...blankItem, id: contentId };
+  }
+  return blankItem;
+}
+
+function _removeCollectionRowKeys({
+  state,
+  path,
+  index,
+}: Readonly<
+  Pick<RemoveDraftItemOptions, "state" | "path" | "index">
+>): ContentDraft["rowKeys"] {
+  return Object.fromEntries(
     Object.entries(state.rowKeys).flatMap(([key, keys]) => {
       const keyPath: InputPath = JSON.parse(key);
       if (key === JSON.stringify(path)) {
-        return [[key, keys.filter((_, position) => position !== index)]];
+        return [
+          [
+            key,
+            keys.filter((_, position) => {
+              return position !== index;
+            }),
+          ],
+        ];
       }
       if (
         keyPath.length > path.length &&
-        path.every((segment, position) => segment === keyPath[position])
+        path.every((segment, position) => {
+          return segment === keyPath[position];
+        })
       ) {
         const position = Number(keyPath[path.length]);
         if (position === index) {
@@ -302,17 +343,16 @@ function _removeDraftItem({
       return [[JSON.stringify(keyPath), keys]];
     }),
   );
-  return _validate({
-    preset,
-    state,
-    draft: _setValue({
-      value: state.draft,
-      path,
-      replacement: items.filter((_, position) => position !== index),
-    }),
-    rowKeys,
-  });
 }
+
+type _ContentDraftModuleShape = {
+  fromPreset: typeof _makeContentDraftFromPreset;
+  resetFromPreset: typeof _resetContentDraft;
+  edit: typeof _editContentDraft;
+  getBlankValueFromSchema: typeof _getBlankValueFromSchema;
+  addItem: typeof _addDraftItem;
+  removeItem: typeof _removeDraftItem;
+};
 
 /** Related content draft module operations. */
 export const ContentDraftModule = {
@@ -337,11 +377,4 @@ export const ContentDraftModule = {
    * Removes exactly one row and retains every surviving editor-only identity.
    */
   removeItem: _removeDraftItem,
-} satisfies {
-  fromPreset: typeof _makeContentDraftFromPreset;
-  resetFromPreset: typeof _resetContentDraft;
-  edit: typeof _editContentDraft;
-  getBlankValueFromSchema: typeof _getBlankValueFromSchema;
-  addItem: typeof _addDraftItem;
-  removeItem: typeof _removeDraftItem;
-};
+} satisfies _ContentDraftModuleShape;

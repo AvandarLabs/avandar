@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-namespace,import-x/export */
+/* oxlint-disable typescript/no-namespace, import/export */
 import type {
   AnnotationFeatureId as AnnotationFeatureIdType,
   AnnotationFeature as AnnotationFeatureType,
@@ -29,6 +29,7 @@ export {
   AvaMapConfigModule as AvaMapConfig,
 } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigModule/AvaMapConfigModule.ts";
 
+/** Ava map config available to ava map config callers. */
 export namespace AvaMapConfig {
   /** A persisted map configuration. */
   export type T = AvaMapConfigRead;

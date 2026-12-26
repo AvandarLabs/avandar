@@ -6,8 +6,10 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "XlsxFileDataset";
+/** Public type for xlsx file dataset ID. */
 export type XlsxFileDatasetId = UUID<ModelType>;
 
+/** Public type for xlsx file dataset read. */
 export type XlsxFileDatasetRead = Model.Base<
   ModelType,
   {
@@ -49,9 +51,7 @@ export type XlsxFileDatasetRead = Model.Base<
   }
 >;
 
-/**
- * CRUD type definitions for the XlsxFileDataset model.
- */
+/** CRUD type definitions for the XlsxFileDataset model. */
 export type XlsxFileDatasetModel = SupabaseCrudModelSpec<
   {
     tableName: "datasets__xlsx_file";

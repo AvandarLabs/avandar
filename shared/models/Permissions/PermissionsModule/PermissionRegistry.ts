@@ -4,9 +4,7 @@ import type {
   RoleLevel,
 } from "$/models/Permissions/Permissions.types.ts";
 
-/**
- * Full catalog: each app defines permission keys granted at each role tier.
- */
+/** Full catalog: each app defines permission keys granted at each role tier. */
 type PermissionRegistryType = Readonly<{
   [A in AppType]: {
     readonly [R in RoleLevel]: readonly PermissionKey[];
@@ -17,16 +15,21 @@ type PermissionRegistryType = Readonly<{
  * Frozen permission keys per `(app_type, role_level)` for UI catalog checks.
  */
 export const PermissionRegistry = {
+  /** Data sources exposed by `PermissionRegistry`. */
   data_sources: {
     viewer: [
       "data_sources__can_view_dataset",
       "data_sources__can_list_sources",
+      "data_sources__can_view_dictionaries",
     ] as const,
     editor: [
       "data_sources__can_view_dataset",
       "data_sources__can_list_sources",
       "data_sources__can_edit_dataset",
       "data_sources__can_create_dataset",
+      "data_sources__can_view_dictionaries",
+      "data_sources__can_edit_dictionaries",
+      "data_sources__can_edit_crosswalks",
     ] as const,
     admin: [
       "data_sources__can_view_dataset",
@@ -34,8 +37,12 @@ export const PermissionRegistry = {
       "data_sources__can_edit_dataset",
       "data_sources__can_create_dataset",
       "data_sources__can_manage_sources",
+      "data_sources__can_view_dictionaries",
+      "data_sources__can_edit_dictionaries",
+      "data_sources__can_edit_crosswalks",
     ] as const,
   },
+  /** Data explorer exposed by `PermissionRegistry`. */
   data_explorer: {
     viewer: [
       "data_explorer__can_run_query",
@@ -53,6 +60,7 @@ export const PermissionRegistry = {
       "data_explorer__can_manage_explorer",
     ] as const,
   },
+  /** Dashboards exposed by `PermissionRegistry`. */
   dashboards: {
     viewer: ["dashboards__can_view_dashboard"] as const,
     editor: [
@@ -71,6 +79,7 @@ export const PermissionRegistry = {
       "dashboards__can_publish_publicly",
     ] as const,
   },
+  /** Gis exposed by `PermissionRegistry`. */
   gis: {
     viewer: ["gis__can_view_map"] as const,
     editor: [
@@ -85,6 +94,7 @@ export const PermissionRegistry = {
       "gis__can_manage_maps",
     ] as const,
   },
+  /** Case types exposed by `PermissionRegistry`. */
   case_types: {
     viewer: ["case_types__can_view_case_type"] as const,
     editor: [
@@ -103,6 +113,7 @@ export const PermissionRegistry = {
       "case_types__can_delete_case_type",
     ] as const,
   },
+  /** Case records exposed by `PermissionRegistry`. */
   case_records: {
     viewer: ["case_records__can_view_record"] as const,
     editor: [
@@ -117,6 +128,7 @@ export const PermissionRegistry = {
       "case_records__can_delete_record",
     ] as const,
   },
+  /** Settings exposed by `PermissionRegistry`. */
   settings: {
     viewer: [] as const,
     editor: [] as const,

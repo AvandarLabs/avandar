@@ -6,17 +6,23 @@ import type { StockControl } from "../../contracts/StockContract.types";
 const NAMESPACE = "motionAtlas.pdf-nearest-label-review" as const;
 /** Ratio is a proximity heuristic, never a probability. */
 export const ratioMessage: { id: string; message: string } = {
+  /** ID exposed by `ratioMessage`. */
   id: `${NAMESPACE}.controls.ambiguityThreshold`,
+  /** Message exposed by `ratioMessage`. */
   message: "Distance ratio, not probability",
 };
 /** Uncertainty remains visible when numeric distances are hidden. */
 export const ambiguityMessage: { id: string; message: string } = {
+  /** ID exposed by `ambiguityMessage`. */
   id: `${NAMESPACE}.controls.ambiguityThreshold.help`,
+  /** Message exposed by `ambiguityMessage`. */
   message: "Ambiguous association",
 };
 /** Human review remains explicit rather than accepting a suggestion. */
 export const unresolvedMessage: { id: string; message: string } = {
+  /** ID exposed by `unresolvedMessage`. */
   id: `${NAMESPACE}.controls.reviewedLabelId.help`,
+  /** Message exposed by `unresolvedMessage`. */
   message: "Unresolved review",
 };
 const supported: StockControl[] = makeStockControlsFromSchema({
@@ -28,13 +34,15 @@ const supported: StockControl[] = makeStockControlsFromSchema({
   messageNamespace: NAMESPACE,
 });
 function _positionControls(prefix: string): StockControl[] {
-  return ["x", "y"].map((path) => ({
-    path,
-    kind: "number",
-    min: 5,
-    max: 95,
-    label: { id: `${NAMESPACE}.controls.${prefix}.${path}`, message: path },
-  }));
+  return ["x", "y"].map((path) => {
+    return {
+      path,
+      kind: "number",
+      min: 5,
+      max: 95,
+      label: { id: `${NAMESPACE}.controls.${prefix}.${path}`, message: path },
+    };
+  });
 }
 /**
  * Explicit spatial and nullable reference editors plus shared text controls.

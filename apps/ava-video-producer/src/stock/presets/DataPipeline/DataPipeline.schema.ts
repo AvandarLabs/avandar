@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createLabelSchema } from "../legacy/createLabelSchema";
 
-/** Strict authored content within the fixed DataPipeline layout. */
+/** Content shape and character limits without a font-specific width gate. */
 export const dataPipelineInputSchema: z.ZodObject<
   {
     stages: z.ZodArray<
@@ -17,11 +17,9 @@ export const dataPipelineInputSchema: z.ZodObject<
       z.strictObject({
         label: createLabelSchema({
           maxLength: 12,
-          bounds: { fontSize: 22, width: 152 },
         }),
         detail: createLabelSchema({
           maxLength: 18,
-          bounds: { fontSize: 15, width: 152 },
         }),
       }),
     )
@@ -29,7 +27,6 @@ export const dataPipelineInputSchema: z.ZodObject<
     .max(4),
   heading: createLabelSchema({
     maxLength: 52,
-    bounds: { fontSize: 32, width: 832 },
   }),
   showProgress: z.boolean(),
 });

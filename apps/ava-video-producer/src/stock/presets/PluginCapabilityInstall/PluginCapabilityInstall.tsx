@@ -1,5 +1,5 @@
-import { ramp } from "../../../motion";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CategoryTallies } from "./CategoryTallies";
 import { RetainedRecordStrip } from "./RetainedRecordStrip";
 import { UtilitySocket } from "./UtilitySocket";
@@ -14,9 +14,19 @@ export function PluginCapabilityInstall({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "copy.workspace", fieldPath: ["copy", "workspace"] },
+          { slotId: "copy.records", fieldPath: ["copy", "records"] },
+          {
+            slotId: "utility.fieldLabel",
+            fieldPath: ["utility", "fieldLabel"],
+          },
+          { slotId: "copy.example", fieldPath: ["copy", "example"] },
+        ]}
         labels={[
           [input.copy.workspace, 55, 44, 840, 18, 2],
           [input.copy.records, 55, 92, 390, 12, 3],
@@ -26,8 +36,14 @@ export function PluginCapabilityInstall({
       />
       <RetainedRecordStrip input={input} accent={accent} frame={frame} />
       <UtilitySocket input={input} frame={frame} accent={accent} />
-      <g opacity={ramp(frame, 12, 43)}>
+      <g opacity={motion.ramp(frame, 12, motion.scale(43))}>
         <LabelSlots
+          fits={[
+            {
+              slotId: "installation.decisionLabel",
+              fieldPath: ["installation", "decisionLabel"],
+            },
+          ]}
           labels={[[input.installation.decisionLabel, 500, 369, 395, 12, 3]]}
         />
       </g>

@@ -196,7 +196,7 @@ Formatting conventions, matching the existing checklists:
   rule; bundled rules are harder to locate to a single `+` line and harder
   to dedupe across lanes.
 - Give concrete thresholds, not vague quantifiers (`45 lines or fewer`,
-  `4 or more properties`), so the check is deterministic.
+  `5 or more properties`), so the check is deterministic.
 - Write the rule so it can be evaluated against a single added (`+`) line
   wherever possible. A rule that needs whole-repo reasoning is expensive
   and error-prone; only write one when nothing local suffices.

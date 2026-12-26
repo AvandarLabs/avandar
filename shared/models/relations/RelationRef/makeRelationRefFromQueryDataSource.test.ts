@@ -15,11 +15,11 @@ describe("makeRelationRefFromQueryDataSource", () => {
     const concept = Model.make("Concept", {
       id: CONCEPT_ID,
       name: "Household",
-    }) as unknown as ConceptModel["Read"];
+    }) as ConceptModel["Read"];
     const dataset = Model.make("Dataset", {
       id: DATASET_ID,
       name: "Cases",
-    }) as unknown as DatasetModel["Read"];
+    }) as DatasetModel["Read"];
 
     expect(makeRelationRefFromQueryDataSource(concept)).toEqual({
       kind: "concept",
@@ -38,7 +38,7 @@ describe("makeRelationRefFromQueryDataSource", () => {
       id: DATASET_ID,
       name: "Cases",
       workspaceId: "ws_1",
-    }) as unknown as DatasetModel["Read"];
+    }) as DatasetModel["Read"];
 
     expect(
       Object.keys(makeRelationRefFromQueryDataSource(dataset)).sort(),

@@ -1,9 +1,14 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { type FitTextSize } from "../../primitives/FitText/wrapTextToLines";
+import { ReturningLearnerWorktableFitText } from "./ReturningLearnerWorktableFitText";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
   text: string;
+  fieldPath: ReadonlyArray<string | number>;
+  slotId?: string;
+  canvasOffset?: { x: number; y: number };
+  container?: TextFitContainer;
   slot: readonly [
     x: number,
     y: number,
@@ -20,10 +25,14 @@ export function SceneText({
   slot,
   anchor,
   color,
+  fieldPath,
+  slotId = fieldPath.join("."),
+  canvasOffset = { x: 0, y: 0 },
+  container,
 }: Readonly<Props>): ReactNode {
   const [x, y, width, fontSize, maxLines] = slot;
   return (
-    <FitText
+    <ReturningLearnerWorktableFitText
       text={text}
       x={x}
       y={y}
@@ -32,8 +41,7 @@ export function SceneText({
       maxLines={maxLines}
       anchor={anchor}
       color={color}
-      breakLongWords
-      normalizeWhitespace
+      {...{ slotId, fieldPath, canvasOffset, container }}
     />
   );
 }

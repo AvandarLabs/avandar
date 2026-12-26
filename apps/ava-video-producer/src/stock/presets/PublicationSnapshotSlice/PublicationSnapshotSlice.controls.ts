@@ -16,19 +16,17 @@ function _message({
   return { id: `motionAtlas.publication-snapshot-slice.${key}`, message };
 }
 /** Inputs for text. */
-type TextOptions = {
-  path: string;
-  minLength: number;
-  maxLength: number;
-  prefix?: string;
-};
-
 function _text({
   path,
   minLength,
   maxLength,
   prefix = path,
-}: TextOptions): StockControl {
+}: {
+  path: string;
+  minLength: number;
+  maxLength: number;
+  prefix?: string;
+}): StockControl {
   return {
     path,
     kind: "text",
@@ -66,7 +64,9 @@ export const audienceMessages: {
   internal: StockMessageDescriptor;
   public: StockMessageDescriptor;
 } = {
+  /** Internal exposed by `audienceMessages`. */
   internal: _message({ key: "audience.internal", message: "Internal" }),
+  /** Public exposed by `audienceMessages`. */
   public: _message({ key: "audience.public", message: "Public" }),
 };
 const supported: StockControl[] = makeStockControlsFromSchema({
@@ -97,10 +97,12 @@ const publication: StockControl = {
         key: "controls.publication.audience",
         message: "Audience",
       }),
-      options: Object.entries(audienceMessages).map(([value, label]) => ({
-        value,
-        label,
-      })),
+      options: Object.entries(audienceMessages).map(([value, label]) => {
+        return {
+          value,
+          label,
+        };
+      }),
     },
     _text({
       path: "label",

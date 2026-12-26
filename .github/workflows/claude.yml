@@ -22,7 +22,7 @@ env:
 
 # Both jobs run read-only on a PR from a fork. The GitHub App token Claude
 # holds can write to this repo, so a fork's code must never run in the job
-# (pnpm scripts, eslint configs, and tests all execute it), and Claude must
+# (pnpm scripts, linter configs, and tests all execute it), and Claude must
 # not commit or push it here. Only users with write access can trigger
 # either job, so this applies when a maintainer mentions @claude on an
 # external contributor's PR.
@@ -116,7 +116,7 @@ jobs:
           # The first line must be a flag. See READ_ONLY_ARGS in the claude job.
           claude_args: |
             --allowedTools "Bash(git log:*),Bash(git diff:*),Bash(git show:*),Bash(git blame:*)"
-            ${{ steps.origin.outputs.is_fork == 'false' && '--allowedTools "Bash(pnpm type-check:*),Bash(pnpm lint:*),Bash(pnpm exec tsc:*),Bash(pnpm exec eslint:*)"' || '--append-system-prompt "This PR comes from a fork, so you cannot run project scripts. Read the CI results with gh pr checks instead."' }}
+            ${{ steps.origin.outputs.is_fork == 'false' && '--allowedTools "Bash(pnpm type-check:*),Bash(pnpm lint:*),Bash(pnpm exec tsc:*),Bash(pnpm exec oxlint:*)"' || '--append-system-prompt "This PR comes from a fork, so you cannot run project scripts. Read the CI results with gh pr checks instead."' }}
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
 
@@ -165,8 +165,8 @@ jobs:
       # its e, r, and w commands, so it can replace text but not run commands
       # or touch other files.
       INTERNAL_ARGS: |
-        # Git: rename, undo, and sync with other @claude jobs
-        --allowedTools "Bash(git mv:*),Bash(git restore:*),Bash(git reset:*)"
+        # Git: rename, delete, undo, and sync with other @claude jobs
+        --allowedTools "Bash(git mv:*),Bash(git rm:*),Bash(git restore:*),Bash(git reset:*)"
         --allowedTools "Bash(claude-sync-branch),Bash(git fetch origin),Bash(git rebase --continue),Bash(git rebase --abort),Bash(git merge:*)"
         # Files. Edit(./**) covers Edit and Write inside the checkout and
         # nowhere else. The env scrub turns off the action's acceptEdits mode,
@@ -175,7 +175,12 @@ jobs:
         --allowedTools "Bash(mv:*),Bash(cp:*),Bash(mkdir:*),Bash(sed --sandbox:*),Bash(claude-replace:*)"
         # Checks
         --allowedTools "Bash(pnpm type-check:*),Bash(pnpm lint:*),Bash(pnpm test:*),Bash(pnpm format:*)"
-        --allowedTools "Bash(pnpm exec tsc:*),Bash(pnpm exec vitest:*),Bash(pnpm exec eslint:*)"
+        --allowedTools "Bash(pnpm exec tsc:*),Bash(pnpm exec vitest:*),Bash(pnpm exec oxlint:*)"
+        # Sandbox diagnostics. findmnt lists the mounts Claude Code's sandbox
+        # sets up for each Bash command, such as folders it makes read-only.
+        # It takes no file path, so the checkout-only read limit on grep and
+        # cat does not stop it, and it cannot change anything.
+        --allowedTools "Bash(findmnt:*)"
         # Generators and Lingui catalogs (ava new only, never ava supabase)
         --allowedTools "Bash(pnpm new:component:*),Bash(pnpm new:route:*),Bash(pnpm build:ava-cli:*),Bash(ava new:*)"
         --allowedTools "Bash(pnpm i18n:extract:*),Bash(pnpm i18n:compile:*)"
@@ -201,7 +206,8 @@ jobs:
         For find-and-replace across files, run claude-replace [--fixed]
         <pattern> <replacement> [<pathspec>...], which edits every tracked file
         that matches, then review git diff. For a single file, sed --sandbox -i
-        also works. Plain sed, git grep, and xargs are not allowed.
+        also works. To move or rename files, use git mv. To delete tracked
+        files, use git rm. Plain rm, sed, git grep, and xargs are not allowed.
       FORK_PROMPT: >-
         This PR comes from a fork, so you are read-only: you can review code and
         answer questions, but you cannot edit files, commit, push, or run

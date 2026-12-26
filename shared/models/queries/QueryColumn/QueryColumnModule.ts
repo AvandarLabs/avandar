@@ -31,6 +31,7 @@ function _isList(column: QueryColumn.T): boolean {
     .exhaustive();
 }
 
+/** Shared query column module configuration. */
 export const QueryColumnModule = {
   /**
    * One query column per field of a case type, each reading the column the
@@ -107,6 +108,7 @@ export const QueryColumnModule = {
     };
   },
 
+  /** Makes from dataset column. */
   makeFromDatasetColumn: (column: DatasetColumnRead): QueryColumn.T => {
     return Model.make("QueryColumn", {
       id: uuid<QueryColumn.Id>(),
@@ -158,6 +160,7 @@ export const QueryColumnModule = {
     );
   },
 
+  /** Checks whether numeric applies. */
   isNumeric: (column: QueryColumn.T): boolean => {
     // A list of numbers is not a number: summing or charting it fails.
     return (

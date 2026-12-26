@@ -7,7 +7,7 @@
  * page instead of drifting with the digit widths.
  */
 .columnSummaryBodyCount {
-  color: var(--mantine-color-neutral-6);
+  color: var(--mantine-color-neutral-palette-6);
   font-size: var(--mantine-font-size-xs);
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
@@ -19,6 +19,6 @@
 }
 
 .columnSummaryBodySeparator {
-  color: var(--mantine-color-neutral-4);
+  color: var(--mantine-color-neutral-palette-4);
   padding: 0 0.4em;
 }

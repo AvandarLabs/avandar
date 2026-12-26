@@ -7,6 +7,8 @@ export type EvalRunSummary = {
   passCount: number;
   needlessQuestions: number;
   missedQuestions: number;
+  /** Try again answers whose second attempt repeated the first. */
+  repeatCount: number;
   consentPrompts: number;
   modelCalls: number;
   promptTokens: number;
@@ -19,7 +21,13 @@ export type EvalRunSummary = {
   failedIds: string[];
 };
 
-function _percentile(values: readonly number[], share: number): number {
+function _percentile({
+  values,
+  share,
+}: {
+  values: readonly number[];
+  share: number;
+}): number {
   if (values.length === 0) {
     return 0;
   }
@@ -31,13 +39,114 @@ function _percentile(values: readonly number[], share: number): number {
   ]!;
 }
 
-function _sum(
-  answers: readonly GradedAnswer[],
-  pick: (answer: GradedAnswer) => number,
-): number {
+function _sum({
+  answers,
+  pick,
+}: {
+  answers: readonly GradedAnswer[];
+  pick: (answer: GradedAnswer) => number;
+}): number {
   return answers.reduce((total, answer) => {
     return total + pick(answer);
   }, 0);
+}
+
+function _countMatching({
+  answers,
+  predicate,
+}: {
+  answers: readonly GradedAnswer[];
+  predicate: (answer: GradedAnswer) => boolean;
+}): number {
+  return answers.filter(predicate).length;
+}
+
+type UsageTotals = {
+  modelCalls: number;
+  promptTokens: number;
+  cachedPromptTokens: number;
+  completionTokens: number;
+  totalCost: number;
+};
+
+function _sumUsageTotals(answers: readonly GradedAnswer[]): UsageTotals {
+  return {
+    modelCalls: _sum({
+      answers,
+      pick: (answer) => {
+        return answer.answer.usage.calls;
+      },
+    }),
+    promptTokens: _sum({
+      answers,
+      pick: (answer) => {
+        return answer.answer.usage.promptTokens;
+      },
+    }),
+    cachedPromptTokens: _sum({
+      answers,
+      pick: (answer) => {
+        return answer.answer.usage.cachedPromptTokens;
+      },
+    }),
+    completionTokens: _sum({
+      answers,
+      pick: (answer) => {
+        return answer.answer.usage.completionTokens;
+      },
+    }),
+    totalCost: _sum({
+      answers,
+      pick: (answer) => {
+        return answer.answer.usage.cost;
+      },
+    }),
+  };
+}
+
+/** The outcome tallies `_countOutcomes` returns for a run. */
+type CountOutcomesResult = {
+  passCount: number;
+  needlessQuestions: number;
+  missedQuestions: number;
+  repeatCount: number;
+  consentPrompts: number;
+};
+
+/** Counts a run's graded answers by outcome and adds up its consent prompts. */
+function _countOutcomes(answers: readonly GradedAnswer[]): CountOutcomesResult {
+  return {
+    passCount: _countMatching({
+      answers,
+      predicate: (answer) => {
+        return answer.pass;
+      },
+    }),
+    needlessQuestions: _countMatching({
+      answers,
+      predicate: (answer) => {
+        return answer.isNeedlessQuestion;
+      },
+    }),
+    missedQuestions: _countMatching({
+      answers,
+      predicate: (answer) => {
+        return answer.isMissedQuestion;
+      },
+    }),
+    repeatCount: _countMatching({
+      answers,
+      predicate: (answer) => {
+        return answer.isRepeat === true;
+      },
+    }),
+    consentPrompts: _sum({
+      answers,
+      pick: (answer) => {
+        return answer.answer.consentPrompts;
+      },
+    }),
+  };
 }
 
 /** Adds up a run's graded answers. */
@@ -45,43 +154,18 @@ export function summarizeEvalRun(
   label: string,
   answers: readonly GradedAnswer[],
 ): EvalRunSummary {
-  const totalCost = _sum(answers, (answer) => {
-    return answer.answer.usage.cost;
-  });
+  const usageTotals = _sumUsageTotals(answers);
   const latencies = answers.map((answer) => {
     return answer.answer.latencyMs;
   });
   return {
     label,
     questionCount: answers.length,
-    passCount: answers.filter((answer) => {
-      return answer.pass;
-    }).length,
-    needlessQuestions: answers.filter((answer) => {
-      return answer.isNeedlessQuestion;
-    }).length,
-    missedQuestions: answers.filter((answer) => {
-      return answer.isMissedQuestion;
-    }).length,
-    consentPrompts: _sum(answers, (answer) => {
-      return answer.answer.consentPrompts;
-    }),
-    modelCalls: _sum(answers, (answer) => {
-      return answer.answer.usage.calls;
-    }),
-    promptTokens: _sum(answers, (answer) => {
-      return answer.answer.usage.promptTokens;
-    }),
-    cachedPromptTokens: _sum(answers, (answer) => {
-      return answer.answer.usage.cachedPromptTokens;
-    }),
-    completionTokens: _sum(answers, (answer) => {
-      return answer.answer.usage.completionTokens;
-    }),
-    totalCost,
-    costPerQuestion: totalCost / Math.max(answers.length, 1),
-    latencyMedianMs: _percentile(latencies, 0.5),
-    latencyP90Ms: _percentile(latencies, 0.9),
+    ..._countOutcomes(answers),
+    ...usageTotals,
+    costPerQuestion: usageTotals.totalCost / Math.max(answers.length, 1),
+    latencyMedianMs: _percentile({ values: latencies, share: 0.5 }),
+    latencyP90Ms: _percentile({ values: latencies, share: 0.9 }),
     failedIds: answers
       .filter((answer) => {
         return !answer.pass;

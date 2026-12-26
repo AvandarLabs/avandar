@@ -11,9 +11,7 @@ import type {
 } from "../MapLayerSpatialQuery.types";
 import type { CompileOptions } from "./compileMapLayerSpatialQuery.types";
 
-/**
- * Shared SQL fragment builders used by every spatial-layer compiler.
- */
+/** Shared SQL fragment builders used by every spatial-layer compiler. */
 
 /** Overlay AOI when the layer participates in area filtering. */
 export function getAppliedAoiFromCompileOptions(
@@ -118,8 +116,8 @@ export function makePointAggregateValueSql(
   return `${aggregation.operation}(${quoteSqlIdentifier(measure)})`;
 }
 
-/** Builds a GeoJSON feature whose properties hide values when suppressed. */
-export function makeSuppressedAreaFeatureSql(options: {
+/** Inputs for `makeSuppressedAreaFeatureSql`, as SQL expressions. */
+export type SuppressedAreaFeatureSqlOptions = {
   geometrySql: string;
   featureIdSql: string;
   nameSql: string;
@@ -127,7 +125,12 @@ export function makeSuppressedAreaFeatureSql(options: {
   denominatorSql: string;
   contributorCountSql: string;
   disputedStatusSql?: string;
-}): string {
+};
+
+/** Builds a GeoJSON feature whose properties hide values when suppressed. */
+export function makeSuppressedAreaFeatureSql(
+  options: SuppressedAreaFeatureSqlOptions,
+): string {
   const properties = MapLayerSpatialFeatureProperties;
   const keyPair =
     options.keySql === undefined
@@ -152,19 +155,23 @@ export function makeSuppressedAreaFeatureSql(options: {
       END)`;
 }
 
+type MakeSpatialQueryPlanOptions = {
+  compile: CompileOptions;
+  rawSql: string;
+  family: MapLayerSpatialQueryPlan["family"];
+  sourcePropertyColumnNames: string[];
+  categoryValueName?: string;
+};
+
 /** Completes a compiled plan with the zoom inputs used to generate it. */
 export function makeSpatialQueryPlan(
-  options: Readonly<{
-    compile: CompileOptions;
-    rawSql: string;
-    family: MapLayerSpatialQueryPlan["family"];
-    sourcePropertyColumnNames: string[];
-  }>,
+  options: Readonly<MakeSpatialQueryPlanOptions>,
 ): MapLayerSpatialQueryPlan {
   return {
     rawSql: options.rawSql,
     family: options.family,
     sourcePropertyColumnNames: options.sourcePropertyColumnNames,
+    categoryValueName: options.categoryValueName,
     zoomBand: options.compile.zoomBand,
     simplificationReferenceLatitude:
       options.compile.simplificationReferenceLatitude,

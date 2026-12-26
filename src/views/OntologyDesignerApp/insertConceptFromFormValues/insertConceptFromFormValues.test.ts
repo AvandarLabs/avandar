@@ -71,6 +71,35 @@ const WORKSPACE_ID = uuid<Workspace.Id>();
 const CONCEPT_ID = uuid<Concept.Id>();
 const ATTRIBUTE_ID = uuid<ConceptAttributeId>();
 
+function _makeDefaultAttribute(): ConceptFormSubmitValues["attributes"][number] {
+  return {
+    __type: "ConceptAttribute",
+    id: ATTRIBUTE_ID,
+    conceptId: CONCEPT_ID,
+    name: "Facility name",
+    description: undefined,
+    dataType: "varchar",
+    mappingType: "manual_entry",
+    isIdentifier: false,
+    isLabel: true,
+    allowManualEdit: false,
+    isArray: false,
+    mappings: {
+      manualEntry: {
+        type: "manual_entry",
+        conceptAttributeId: ATTRIBUTE_ID,
+      },
+      datasetColumn: {
+        type: "dataset_column",
+        conceptAttributeId: ATTRIBUTE_ID,
+        valuePickerRuleType: "most_frequent",
+        datasetId: undefined,
+        datasetColumnId: undefined,
+      },
+    },
+  };
+}
+
 function _makeFormValues(): ConceptFormSubmitValues {
   return {
     __type: "Concept",
@@ -87,34 +116,7 @@ function _makeFormValues(): ConceptFormSubmitValues {
     statuses: [
       { id: STATUS_ID, name: " Active ", description: "", color: "#40c057" },
     ],
-    attributes: [
-      {
-        __type: "ConceptAttribute",
-        id: ATTRIBUTE_ID,
-        conceptId: CONCEPT_ID,
-        name: "Facility name",
-        description: undefined,
-        dataType: "varchar",
-        mappingType: "manual_entry",
-        isIdentifier: false,
-        isLabel: true,
-        allowManualEdit: false,
-        isArray: false,
-        mappings: {
-          manualEntry: {
-            type: "manual_entry",
-            conceptAttributeId: ATTRIBUTE_ID,
-          },
-          datasetColumn: {
-            type: "dataset_column",
-            conceptAttributeId: ATTRIBUTE_ID,
-            valuePickerRuleType: "most_frequent",
-            datasetId: undefined,
-            datasetColumnId: undefined,
-          },
-        },
-      },
-    ],
+    attributes: [_makeDefaultAttribute()],
   };
 }
 

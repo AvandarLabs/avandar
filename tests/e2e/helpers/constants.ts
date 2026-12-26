@@ -18,6 +18,7 @@ export const CALIFORNIA_CSV_EXPECTED_ROW_COUNT = 14700;
 export const DATA_IMPORT_MAX_PREVIEW_ROWS =
   GlobalAppConfig.dataManagerApp.maxPreviewRows;
 
+/** California CSV path available to helpers tests. */
 export const CALIFORNIA_CSV_PATH = path.join(
   process.cwd(),
   "tests/data/california-covid-sample/california-covid-sample.csv",
@@ -29,6 +30,7 @@ export const CALIFORNIA_XLSX_PATH = path.join(
   "tests/data/california-covid-sample/california-covid-sample.xlsx",
 );
 
+/** Cholera nyc xlsx path available to helpers tests. */
 export const CHOLERA_NYC_XLSX_PATH = path.join(
   process.cwd(),
   "tests/data/fake_cholera_nyc_linelist_geocoded/fake_cholera_nyc_linelist_geocoded.xlsx",
@@ -53,6 +55,51 @@ export const SMALL_CALIFORNIA_CSV_PATH = path.join(
 export const SMALL_CALIFORNIA_CSV_EXPECTED_ROW_COUNT = 100;
 
 /**
+ * 24 measles cases with coded columns (GENDER 1/2/9, hosp_yn Y/N, ses_cat
+ * 1 to 4), onset dates, and case ids, for learning a dictionary from a
+ * dataset.
+ */
+export const MEASLES_LINE_LIST_CSV_PATH = path.join(
+  process.cwd(),
+  "tests/data/measles-line-list-small/measles-line-list-small.csv",
+);
+
+/** Row count DuckDB reports once it parses the measles line list CSV. */
+export const MEASLES_LINE_LIST_CSV_EXPECTED_ROW_COUNT = 24;
+
+/**
+ * Two Kings measles line lists with one column layout (`CaseNo`, `GENDER`
+ * coded 1/2/9, ISO `onset_dt`, `zip`), for combining datasets with a
+ * crosswalk.
+ */
+export const CROSSWALK_KINGS_MARCH_CSV_PATH = path.join(
+  process.cwd(),
+  "tests/data/crosswalk-line-lists/crosswalk-kings-2026-03.csv",
+);
+
+/** The April Kings line list, in the same layout as March. */
+export const CROSSWALK_KINGS_APRIL_CSV_PATH = path.join(
+  process.cwd(),
+  "tests/data/crosswalk-line-lists/crosswalk-kings-2026-04.csv",
+);
+
+/** Rows DuckDB reports once it parses either Kings line list. */
+export const CROSSWALK_KINGS_CSV_EXPECTED_ROW_COUNT = 3;
+
+/**
+ * A Queens measles line list in another layout: `case_id`, `sex` coded
+ * M/F/U, `rash_onset` as month/day/year text with one unreadable value
+ * (so DuckDB keeps it text), and `zip_code`.
+ */
+export const CROSSWALK_QUEENS_MARCH_CSV_PATH = path.join(
+  process.cwd(),
+  "tests/data/crosswalk-line-lists/crosswalk-queens-2026-03.csv",
+);
+
+/** Rows DuckDB reports once it parses the Queens line list. */
+export const CROSSWALK_QUEENS_CSV_EXPECTED_ROW_COUNT = 12;
+
+/**
  * Seven patient visits with a date and a temperature, for a per-month case
  * type field. See the README beside it.
  */
@@ -66,6 +113,22 @@ export const CASE_BUCKETED_VISITS_CSV_PATH = path.join(
  * {@link CASE_BUCKETED_VISITS_CSV_PATH}.
  */
 export const CASE_BUCKETED_VISITS_CSV_EXPECTED_ROW_COUNT = 7;
+
+/**
+ * Thirty cases, `C001` to `C030`, each with an onset date and a district,
+ * for the epidemiology plugin's cases data slot. The onset dates fall in four
+ * MMWR weeks, starting 2023-12-31 (6 cases), 2024-01-07 (10), 2024-01-14 (9),
+ * and 2024-01-21 (5). The districts are Ilala (14 cases), Kinondoni (10), and
+ * Temeke (6), and every week has a case in each, so the epicurve stacked by
+ * district draws 12 bars.
+ */
+export const CASE_LINE_LIST_CSV_PATH = path.join(
+  process.cwd(),
+  "tests/data/case-line-list/case-line-list.csv",
+);
+
+/** Row count reported after DuckDB parses {@link CASE_LINE_LIST_CSV_PATH}. */
+export const CASE_LINE_LIST_CSV_EXPECTED_ROW_COUNT = 30;
 
 /**
  * Real 10-page tagged PDF (see `public/test-data/pdf/README.md` for its
@@ -93,7 +156,9 @@ export const OCHA_SUDAN_CHOLERA_PDF_PATH = path.join(
 
 /** Page 1 of {@link OCHA_SUDAN_CHOLERA_PDF_PATH}, in PDF points. */
 export const OCHA_SUDAN_CHOLERA_PAGE_SIZE_PT = {
+  /** Width used by the helpers test assertions. */
   width: 595.276,
+  /** Height used by the helpers test assertions. */
   height: 841.89,
 } as const;
 
@@ -141,6 +206,16 @@ export const GIS_CLUSTER_POINTS_CSV_PATH = path.join(
   "cluster-points.csv",
 );
 
+/**
+ * Fourteen points with text columns of varying cardinality (`country` = 1,
+ * `facility_type` = 3, `district_code` = 12, `facility_name` = 14) for
+ * categorical point color classification E2E tests.
+ */
+export const GIS_CATEGORICAL_POINTS_CSV_PATH = path.join(
+  GIS_DATA_DIR,
+  "categorical-points.csv",
+);
+
 /** Two valid rows plus two whose latitude only fits as a longitude. */
 export const GIS_SWAPPED_LAT_LNG_POINTS_CSV_PATH = path.join(
   GIS_DATA_DIR,
@@ -164,6 +239,8 @@ export const GIS_WEB_MERCATOR_POINTS_CSV_PATH = path.join(
 
 /** Parsed row count of {@link GIS_CLUSTER_POINTS_CSV_PATH}. */
 export const GIS_CLUSTER_POINTS_ROW_COUNT = 8;
+/** Parsed row count of {@link GIS_CATEGORICAL_POINTS_CSV_PATH}. */
+export const GIS_CATEGORICAL_POINTS_ROW_COUNT = 14;
 /** Parsed row count of {@link GIS_SWAPPED_LAT_LNG_POINTS_CSV_PATH}. */
 export const GIS_SWAPPED_LAT_LNG_POINTS_ROW_COUNT = 4;
 /** Parsed row count of {@link GIS_GRID_BIN_POINTS_CSV_PATH}. */
@@ -271,6 +348,7 @@ export const SMALL_CHOLERA_NYC_XLSX_PATH = path.join(
   "tests/data/small-fake_cholera_nyc_linelist_geocoded/small-fake_cholera_nyc_linelist_geocoded.xlsx",
 );
 
+/** Expected cholera column names available to helpers tests. */
 export const EXPECTED_CHOLERA_COLUMN_NAMES = [
   "id",
   "latitude",
@@ -288,6 +366,7 @@ export function formatImportPreviewRowCount(fileRowCount: number): string {
   return previewRows.toLocaleString("en-US");
 }
 
+/** Expected CSV column names available to helpers tests. */
 export const EXPECTED_CSV_COLUMN_NAMES = [
   "Province_State",
   "Admin2",

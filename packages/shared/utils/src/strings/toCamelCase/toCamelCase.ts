@@ -1,5 +1,82 @@
 import type { CamelCase } from "@utils/types/utilities.types.ts";
 
+/** Gives `toCamelCase` nonempty alphanumeric segments to convert. */
+function _splitIntoSegments(input: string): string[] {
+  return input.split(/[^a-zA-Z0-9]+/g).filter((segment) => {
+    return segment.length > 0;
+  });
+}
+
+/**
+ * Gives `_processFirstSegment` and `_processLaterSegment` words to case
+ * when converting their segments to camel case.
+ */
+function _splitIntoWords(input: string): string[] {
+  const withSpaces: string = input
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+
+  return withSpaces.split(/\s+/).filter((word) => {
+    return word.length > 0;
+  });
+}
+
+function _processFirstSegment({
+  segment,
+  preserveConsecutiveUppercase,
+}: {
+  segment: string;
+  preserveConsecutiveUppercase: boolean;
+}): string {
+  const words: string[] = _splitIntoWords(segment);
+
+  if (words.length === 0) {
+    return "";
+  }
+
+  return words
+    .map((word, index) => {
+      if (index === 0) {
+        return word.toLowerCase();
+      }
+
+      if (preserveConsecutiveUppercase && _isAllUpperCaseWord(word)) {
+        return word;
+      }
+
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join("");
+}
+
+function _processLaterSegment({
+  segment,
+  preserveConsecutiveUppercase,
+}: {
+  segment: string;
+  preserveConsecutiveUppercase: boolean;
+}): string {
+  const words: string[] = _splitIntoWords(segment);
+
+  if (words.length === 0) {
+    return "";
+  }
+
+  return words
+    .map((word) => {
+      if (preserveConsecutiveUppercase && _isAllUpperCaseWord(word)) {
+        return word;
+      }
+
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join("");
+}
+
+function _isAllUpperCaseWord(word: string): boolean {
+  return /^[A-Z]+$/.test(word);
+}
+
 /**
  * Converts a string to camelCase.
  *
@@ -46,88 +123,16 @@ export function toCamelCase<
     return "" as CamelCase<T, PreserveUppercase>;
   }
 
-  const first: string = _processFirstSegment(
-    firstSegment,
+  const first: string = _processFirstSegment({
+    segment: firstSegment,
     preserveConsecutiveUppercase,
-  );
+  });
 
   const rest: string = otherSegments
     .map((segment) => {
-      return _processLaterSegment(segment, preserveConsecutiveUppercase);
+      return _processLaterSegment({ segment, preserveConsecutiveUppercase });
     })
     .join("");
 
   return `${first}${rest}` as CamelCase<T, PreserveUppercase>;
-}
-
-/**
- * Splits `input` on runs of characters that are not alphanumeric.
- */
-function _splitIntoSegments(input: string): string[] {
-  return input.split(/[^a-zA-Z0-9]+/g).filter((segment) => {
-    return segment.length > 0;
-  });
-}
-
-/**
- * Inserts word boundaries for camelCase / PascalCase style strings.
- */
-function _splitIntoWords(input: string): string[] {
-  const withSpaces: string = input
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
-
-  return withSpaces.split(/\s+/).filter((word) => {
-    return word.length > 0;
-  });
-}
-
-function _processFirstSegment(
-  segment: string,
-  preserveConsecutiveUppercase: boolean,
-): string {
-  const words: string[] = _splitIntoWords(segment);
-
-  if (words.length === 0) {
-    return "";
-  }
-
-  return words
-    .map((word, index) => {
-      if (index === 0) {
-        return word.toLowerCase();
-      }
-
-      if (preserveConsecutiveUppercase && _isAllUpperCaseWord(word)) {
-        return word;
-      }
-
-      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-    })
-    .join("");
-}
-
-function _processLaterSegment(
-  segment: string,
-  preserveConsecutiveUppercase: boolean,
-): string {
-  const words: string[] = _splitIntoWords(segment);
-
-  if (words.length === 0) {
-    return "";
-  }
-
-  return words
-    .map((word) => {
-      if (preserveConsecutiveUppercase && _isAllUpperCaseWord(word)) {
-        return word;
-      }
-
-      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-    })
-    .join("");
-}
-
-function _isAllUpperCaseWord(word: string): boolean {
-  return /^[A-Z]+$/.test(word);
 }

@@ -16,10 +16,11 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "test": "vitest run -c vitest.config.ts"
+    "test": "vitest run -c vitest.config.ts",
+    "test:supabase": "vitest run -c vitest.supabase.config.ts"
   },
   "dependencies": {
-    "@avandar/acclimate": "^0.4.0",
+    "@avandar/acclimate": "^0.6.0",
     "@avandar/clients": "workspace:*",
     "@avandar/models": "workspace:*",
     "@avandar/plugin-manifest": "workspace:*",

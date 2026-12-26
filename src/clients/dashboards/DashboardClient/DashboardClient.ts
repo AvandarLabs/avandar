@@ -18,15 +18,13 @@ import type {
 import type { PublishedVisibility } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import type { DashboardSlugValidationFailure } from "@sbfn/dashboards/DashboardsRoutes/DashboardsRoutes.types";
 
-type ValidateDashboardSlugOptions = {
-  config: DashboardMutationConfig;
-  dashboardId?: Dashboard.Id;
-  slug: string;
-  visibility: PublishedVisibility;
-};
-
 async function _validateDashboardSlug(
-  options: Readonly<ValidateDashboardSlugOptions>,
+  options: Readonly<{
+    config: DashboardMutationConfig;
+    dashboardId?: Dashboard.Id;
+    slug: string;
+    visibility: PublishedVisibility;
+  }>,
 ): Promise<{ isValid: true } | DashboardSlugValidationFailure> {
   const logger = options.config.clientLogger.appendName(
     "validateDashboardSlug",
@@ -108,6 +106,7 @@ const DashboardClientWithRawDelete = createUsableServiceClient(
   },
 );
 
+/** Dashboard client available to dashboard client callers. */
 export const DashboardClient = omit(DashboardClientWithRawDelete, [
   "bulkDelete",
   "delete",

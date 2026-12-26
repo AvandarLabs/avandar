@@ -1,5 +1,7 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PreviewLiteralValue } from "./PreviewLiteralValue";
+import { PREVIEW_PANEL } from "./SplicePreview/SplicePreview.constants";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -15,12 +17,31 @@ export function PreviewValue({
   isOutput,
   accent,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { corner, ...panel } = PREVIEW_PANEL;
+  /**
+   * The fixed preview lanes fade in before the unfolding backdrop reaches
+   * them. They use the settled, stroke-inset panel throughout this reveal.
+   * A label that travels with its box uses the box at its painted pose.
+   */
+  const container = { ...panel, radius: scales.corner(corner), stroke: 0.5 };
   const y = isOutput ? 516 : 441;
-  const color = isOutput ? accent : STOCK.text;
+  const field = isOutput ? "outputLabel" : "inputLabel";
+  const valueStyle = tokens.text.graphic.value;
+  const color = isOutput ? accent : valueStyle.color;
   return (
     <g>
       <FitText
         text={label}
+        fit={{
+          slotId: `preview.${field}`,
+          fieldPath: ["preview", field],
+          container,
+          unsupportedGeometry: tokens.sketch.box.roughness
+            ? "rough-box"
+            : undefined,
+        }}
         x={88}
         y={y}
         width={784}
@@ -28,21 +49,12 @@ export function PreviewValue({
         maxLines={1}
         breakLongWords
         normalizeWhitespace
-        color={isOutput ? accent : STOCK.muted}
+        color={isOutput ? accent : tokens.color.textMuted}
       />
-      <text
-        data-preview-input={isOutput ? undefined : value}
-        data-preview-output={isOutput ? value : undefined}
-        aria-label={value}
-        x={88}
+      <PreviewLiteralValue
+        {...{ value, isOutput, color, container }}
         y={y + 27}
-        fontFamily="Arial, sans-serif"
-        fontSize={14}
-        xmlSpace="preserve"
-        fill={color}
-      >
-        {value}
-      </text>
+      />
     </g>
   );
 }

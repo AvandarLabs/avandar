@@ -1,9 +1,10 @@
 import { Player, type PlayerRef } from "@remotion/player";
 import { FilmComposition } from "./FilmComposition/FilmComposition";
+import { usePlayerPlayListener } from "./usePlayerPlayListener";
 import type { Film } from "./showcase.types";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
-type Props = Readonly<{
+type Props = {
   film: Film;
   player: RefObject<PlayerRef | null>;
   previewFrames: number;
@@ -12,9 +13,13 @@ type Props = Readonly<{
   loop: boolean;
   autoPlay: boolean;
   initialFrame: number;
-}>;
+  onPlay?: () => void;
+};
 
-/** The embedded Remotion player for a live film, with the gallery's transport applied. */
+/**
+ * The embedded Remotion player for a live film, with the gallery's transport
+ * applied and play-listener registration tied to the mounted player instance.
+ */
 export function LiveFilm({
   film,
   player,
@@ -24,7 +29,9 @@ export function LiveFilm({
   loop,
   autoPlay,
   initialFrame,
-}: Props) {
+  onPlay,
+}: Readonly<Props>): ReactNode {
+  usePlayerPlayListener({ player, onPlay });
   return (
     <Player
       ref={player}
@@ -44,11 +51,13 @@ export function LiveFilm({
       style={{ width: "100%" }}
       clickToPlay={false}
       spaceKeyToPlayOrPause
-      errorFallback={() => (
-        <p className="liveError">
-          Preview unavailable. Check the showcase terminal, then reload.
-        </p>
-      )}
+      errorFallback={() => {
+        return (
+          <p className="liveError">
+            Preview unavailable. Check the showcase terminal, then reload.
+          </p>
+        );
+      }}
     />
   );
 }

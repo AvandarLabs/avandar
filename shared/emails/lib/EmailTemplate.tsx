@@ -8,10 +8,10 @@ import {
   Preview,
   Section,
 } from "@react-email/components";
-import { ReactNode } from "react";
 import { APP_NAME } from "$/config/GlobalAppConfig.ts";
 import { buildRelativeImageURL } from "$/emails/lib/buildRelativeImageURL.ts";
 import { LOGO, THEME } from "$/emails/lib/EmailTheme.ts";
+import type { ReactNode } from "react";
 
 type Props = {
   children: ReactNode;
@@ -23,6 +23,7 @@ const LOGO_SCALE = 0.2;
 const logoWidth = LOGO.originalWidth * LOGO_SCALE;
 const logoHeight = LOGO.originalHeight * LOGO_SCALE;
 
+/** Renders email template. */
 export function EmailTemplate({
   children,
   previewText,

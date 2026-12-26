@@ -15,14 +15,6 @@ describe("PostgresConnectorImportView - connecting and importing", () => {
     resetPostgresConnectorImportViewMocks();
   });
 
-  it("opens the connection form when there are no saved databases", () => {
-    renderWithProviders(<PostgresConnectorImportView />);
-
-    expect(screen.getByLabelText(/^host$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^username$/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
-  });
-
   it("creates a dataset by connecting, picking a table, and saving", async () => {
     apiPostMock.mockResolvedValue({
       connectionId: "10000000-0000-4000-8000-000000000001",
@@ -42,8 +34,11 @@ describe("PostgresConnectorImportView - connecting and importing", () => {
     });
 
     renderWithProviders(<PostgresConnectorImportView />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /connect to a database/i }),
+    );
 
-    fireEvent.change(screen.getByLabelText(/^host$/i), {
+    fireEvent.change(await screen.findByLabelText(/^host$/i), {
       target: { value: "db.example.org" },
     });
     fireEvent.change(screen.getByLabelText(/^database$/i), {
@@ -57,7 +52,7 @@ describe("PostgresConnectorImportView - connecting and importing", () => {
     });
 
     await act(async () => {
-      screen.getByRole("button", { name: /^connect$/i }).click();
+      screen.getByRole("button", { name: /^connect$/i, hidden: true }).click();
     });
 
     await waitFor(() => {
@@ -108,13 +103,16 @@ describe("PostgresConnectorImportView - connecting and importing", () => {
     });
 
     renderWithProviders(<PostgresConnectorImportView />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /connect to a database/i }),
+    );
 
-    fireEvent.change(screen.getByLabelText(/^host$/i), {
+    fireEvent.change(await screen.findByLabelText(/^host$/i), {
       target: { value: "db.example.org" },
     });
 
     await act(async () => {
-      screen.getByRole("button", { name: /^connect$/i }).click();
+      screen.getByRole("button", { name: /^connect$/i, hidden: true }).click();
     });
 
     expect(
@@ -165,8 +163,8 @@ describe("PostgresConnectorImportView - connecting and importing", () => {
         },
       },
     ]);
-    apiGetMock.mockImplementation(async (opts: { route: string }) => {
-      if (opts.route.endsWith("/relations")) {
+    apiGetMock.mockImplementation(async (options: { route: string }) => {
+      if (options.route.endsWith("/relations")) {
         return {
           relations: [
             {

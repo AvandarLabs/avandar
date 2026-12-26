@@ -13,10 +13,13 @@ const RATE_COLUMN: DerivedColumn = {
   inputs: { cases: "cases", population: "pop" },
 };
 
-function _makeSqlFromColumns(
-  columns: readonly DerivedColumn[],
-  existingColumnNames: readonly string[] = EXISTING_COLUMN_NAMES,
-): Readonly<{ sql: string; columnNames: readonly string[] }> {
+function _makeSqlFromColumns({
+  columns,
+  existingColumnNames = EXISTING_COLUMN_NAMES,
+}: {
+  columns: readonly DerivedColumn[];
+  existingColumnNames?: readonly string[];
+}): Readonly<{ sql: string; columnNames: readonly string[] }> {
   return makeDerivedColumnsSqlFromColumns({
     baseSql: BASE_SQL,
     existingColumnNames,
@@ -28,12 +31,15 @@ function _makeSqlFromColumns(
  * The `PluginError` code `makeDerivedColumnsSqlFromColumns` throws for
  * `columns`, undefined when it does not throw.
  */
-function _getThrownCode(
-  columns: readonly DerivedColumn[],
-  existingColumnNames: readonly string[] = EXISTING_COLUMN_NAMES,
-): string | undefined {
+function _getThrownCode({
+  columns,
+  existingColumnNames = EXISTING_COLUMN_NAMES,
+}: {
+  columns: readonly DerivedColumn[];
+  existingColumnNames?: readonly string[];
+}): string | undefined {
   try {
-    _makeSqlFromColumns(columns, existingColumnNames);
+    _makeSqlFromColumns({ columns, existingColumnNames });
     return undefined;
   } catch (error) {
     return error instanceof PluginError ? error.code : "not a PluginError";
@@ -63,10 +69,12 @@ function _getThrownCodeFromUnknownColumns(
 
 describe("makeDerivedColumnsSqlFromColumns", () => {
   it("wraps the base SQL and appends each column in order", () => {
-    const { sql } = _makeSqlFromColumns([
-      RATE_COLUMN,
-      { name: "double_cases", expression: "{c} * 2", inputs: { c: "cases" } },
-    ]);
+    const { sql } = _makeSqlFromColumns({
+      columns: [
+        RATE_COLUMN,
+        { name: "double_cases", expression: "{c} * 2", inputs: { c: "cases" } },
+      ],
+    });
 
     expect(sql).toBe(
       [
@@ -85,10 +93,12 @@ describe("makeDerivedColumnsSqlFromColumns", () => {
   });
 
   it("quotes an input column whose name has spaces and a double quote", () => {
-    const { sql } = _makeSqlFromColumns(
-      [{ name: "doubled", expression: "{c} * 2", inputs: { c: 'case "n" 1' } }],
-      ['case "n" 1'],
-    );
+    const { sql } = _makeSqlFromColumns({
+      columns: [
+        { name: "doubled", expression: "{c} * 2", inputs: { c: 'case "n" 1' } },
+      ],
+      existingColumnNames: ['case "n" 1'],
+    });
 
     expect(sql).toContain(`  ("case ""n"" 1" * 2) AS "doubled"`);
   });
@@ -104,35 +114,39 @@ describe("makeDerivedColumnsSqlFromColumns", () => {
   });
 
   it("returns the added names in input order", () => {
-    const { columnNames } = _makeSqlFromColumns([
-      RATE_COLUMN,
-      { name: "double_cases", expression: "{c} * 2", inputs: { c: "cases" } },
-    ]);
+    const { columnNames } = _makeSqlFromColumns({
+      columns: [
+        RATE_COLUMN,
+        { name: "double_cases", expression: "{c} * 2", inputs: { c: "cases" } },
+      ],
+    });
 
     expect(columnNames).toEqual(["rate", "double_cases"]);
   });
 
   it("suffixes _2 to a name an existing column has in another case", () => {
-    const { sql, columnNames } = _makeSqlFromColumns(
-      [RATE_COLUMN],
-      [...EXISTING_COLUMN_NAMES, "Rate"],
-    );
+    const { sql, columnNames } = _makeSqlFromColumns({
+      columns: [RATE_COLUMN],
+      existingColumnNames: [...EXISTING_COLUMN_NAMES, "Rate"],
+    });
 
     expect(columnNames).toEqual(["rate_2"]);
     expect(sql).toContain(`AS "rate_2"`);
   });
 
   it("suffixes _3 when the _2 name is taken too", () => {
-    const { columnNames } = _makeSqlFromColumns(
-      [RATE_COLUMN],
-      [...EXISTING_COLUMN_NAMES, "rate", "rate_2"],
-    );
+    const { columnNames } = _makeSqlFromColumns({
+      columns: [RATE_COLUMN],
+      existingColumnNames: [...EXISTING_COLUMN_NAMES, "rate", "rate_2"],
+    });
 
     expect(columnNames).toEqual(["rate_3"]);
   });
 
   it("suffixes a name that an earlier added column took", () => {
-    const { columnNames } = _makeSqlFromColumns([RATE_COLUMN, RATE_COLUMN]);
+    const { columnNames } = _makeSqlFromColumns({
+      columns: [RATE_COLUMN, RATE_COLUMN],
+    });
 
     expect(columnNames).toEqual(["rate", "rate_2"]);
   });
@@ -143,53 +157,64 @@ describe("makeDerivedColumnsSqlFromColumns", () => {
     ["a hyphen", "rate-x"],
     ["an empty string", ""],
   ])("rejects a name with %s", (_label, name) => {
-    expect(_getThrownCode([{ ...RATE_COLUMN, name }])).toBe(
+    expect(_getThrownCode({ columns: [{ ...RATE_COLUMN, name }] })).toBe(
       "InvalidExpression",
     );
   });
 
   it("rejects a placeholder with no input", () => {
     expect(
-      _getThrownCode([{ ...RATE_COLUMN, inputs: { cases: "cases" } }]),
+      _getThrownCode({
+        columns: [{ ...RATE_COLUMN, inputs: { cases: "cases" } }],
+      }),
     ).toBe("InvalidExpression");
   });
 
   it("rejects an input naming a column the result does not have", () => {
     expect(
-      _getThrownCode([
-        { ...RATE_COLUMN, inputs: { cases: "cases", population: "people" } },
-      ]),
+      _getThrownCode({
+        columns: [
+          { ...RATE_COLUMN, inputs: { cases: "cases", population: "people" } },
+        ],
+      }),
     ).toBe("InvalidExpression");
   });
 
   it("rejects a result that already has a column named __ava_row", () => {
     expect(
-      _getThrownCode([RATE_COLUMN], [...EXISTING_COLUMN_NAMES, "__AVA_ROW"]),
+      _getThrownCode({
+        columns: [RATE_COLUMN],
+        existingColumnNames: [...EXISTING_COLUMN_NAMES, "__AVA_ROW"],
+      }),
     ).toBe("InvalidExpression");
   });
 
   it("quotes an input column named {x} without substituting it again", () => {
-    const { sql } = _makeSqlFromColumns(
-      [{ name: "doubled", expression: "{x} * 2", inputs: { x: "{x}" } }],
-      ["{x}"],
-    );
+    const { sql } = _makeSqlFromColumns({
+      columns: [
+        { name: "doubled", expression: "{x} * 2", inputs: { x: "{x}" } },
+      ],
+      existingColumnNames: ["{x}"],
+    });
 
     expect(sql).toContain(`  ("{x}" * 2) AS "doubled"`);
   });
 
   it("rejects an empty column list", () => {
-    expect(_getThrownCode([])).toBe("InvalidExpression");
+    expect(_getThrownCode({ columns: [] })).toBe("InvalidExpression");
   });
 
   it("rejects an expression that is not a single SQL expression", () => {
     expect(
-      _getThrownCode([
-        {
-          name: "leak",
-          expression: "{c} FROM secrets",
-          inputs: { c: "cases" },
-        },
-      ]),
+      _getThrownCode({
+        columns: [
+          {
+            name: "leak",
+            expression: "{c} FROM secrets",
+            inputs: { c: "cases" },
+          },
+        ],
+      }),
     ).toBe("InvalidExpression");
   });
 

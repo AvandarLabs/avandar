@@ -45,17 +45,30 @@ function _assertTimeRangeOrder(timeRange: TimeRange | undefined): void {
   }
 }
 
+type MakeBufferLayerOptions = {
+  name: string;
+  sourceLayer: MapLayer.T;
+  distanceMeters: number;
+  distanceUnit: MapLayer.BufferDistanceUnit;
+  labelColumn: QueryColumn.Id | undefined;
+  dissolve: boolean;
+  bufferLayerId: MapLayer.Id | undefined;
+};
+
+type WithBufferLayerInsertedOptions = {
+  config: AvaMapConfigRead;
+  sourceLayerId: MapLayer.Id;
+  distanceMeters: number;
+  distanceUnit?: MapLayer.BufferDistanceUnit;
+  labelColumn?: QueryColumn.Id;
+  dissolve: boolean;
+  name: string;
+  bufferLayerId?: MapLayer.Id;
+};
+
 /** A new fill layer bound as a buffer of `sourceLayer`. */
 function _makeBufferLayer(
-  options: Readonly<{
-    name: string;
-    sourceLayer: MapLayer.T;
-    distanceMeters: number;
-    distanceUnit: MapLayer.BufferDistanceUnit;
-    labelColumn: QueryColumn.Id | undefined;
-    dissolve: boolean;
-    bufferLayerId: MapLayer.Id | undefined;
-  }>,
+  options: Readonly<MakeBufferLayerOptions>,
 ): MapLayer.T {
   const area = MapLayer.createArea(options.name);
   return MapLayer.withSensitivity(
@@ -106,9 +119,7 @@ export const overlayConfigUpdaters = {
     return { ...config, timeRange };
   },
 
-  /**
-   * Appends one annotation feature, keeping overlay visibility.
-   */
+  /** Appends one annotation feature, keeping overlay visibility. */
   withAnnotationFeature: (
     options: Readonly<{
       config: AvaMapConfigRead;
@@ -125,9 +136,7 @@ export const overlayConfigUpdaters = {
     };
   },
 
-  /**
-   * Replaces one annotation with `nextFeatures` at the same index.
-   */
+  /** Replaces one annotation with `nextFeatures` at the same index. */
   withAnnotationFeaturesReplaced: (
     options: Readonly<{
       config: AvaMapConfigRead;
@@ -153,9 +162,7 @@ export const overlayConfigUpdaters = {
     };
   },
 
-  /**
-   * Removes an annotation by id. The last removal leaves an empty overlay.
-   */
+  /** Removes an annotation by id. The last removal leaves an empty overlay. */
   withoutAnnotationFeature: (
     options: Readonly<{
       config: AvaMapConfigRead;
@@ -204,16 +211,7 @@ export const overlayConfigUpdaters = {
    * @throws When the source is missing or has no geo binding.
    */
   withBufferLayerInserted: (
-    options: Readonly<{
-      config: AvaMapConfigRead;
-      sourceLayerId: MapLayer.Id;
-      distanceMeters: number;
-      distanceUnit?: MapLayer.BufferDistanceUnit;
-      labelColumn?: QueryColumn.Id;
-      dissolve: boolean;
-      name: string;
-      bufferLayerId?: MapLayer.Id;
-    }>,
+    options: Readonly<WithBufferLayerInsertedOptions>,
   ): AvaMapConfigRead => {
     const { config, sourceLayerId, distanceUnit = "m" } = options;
     const sourceIndex = config.layers.findIndex(propEq("id", sourceLayerId));

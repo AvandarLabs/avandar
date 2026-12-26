@@ -1,10 +1,12 @@
 import { where } from "@avandar/utils";
+import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { ConceptAttributeClient } from "@/clients/ontology/ConceptAttributeClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { ConceptStatusClient } from "@/clients/ontology/ConceptStatusClient";
 import { OfflineChatSchemaCache } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/fetchOfflineChatSchema/OfflineChatSchemaCache";
 import { truncateSchemaForOffline } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/fetchOfflineChatSchema/truncateSchemaForOffline/truncateSchemaForOffline";
+import { loadColumnCodes } from "@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
@@ -21,17 +23,23 @@ const EMPTY_SCHEMA: OfflineChatSchema = {
 };
 
 function _mapDatasets(
-  rows: readonly Dataset.WithColumns[],
+  options: Readonly<{
+    rows: readonly Dataset.WithColumns[];
+    codesByColumnId: ReadonlyMap<string, ColumnCodes.T>;
+  }>,
 ): Pick<OfflineChatSchema, "datasets" | "columns"> {
+  const { rows, codesByColumnId } = options;
   const datasets = rows.map((row) => {
     return { id: row.id, name: row.name };
   });
   const columns = rows.flatMap((row) => {
     return row.columns.map((column) => {
+      const codes = codesByColumnId.get(column.id);
       return {
         dataset_id: row.id,
         name: column.name,
         data_type: column.dataType,
+        ...(codes ? { codes: ColumnCodes.toContext(codes) } : {}),
       };
     });
   });
@@ -91,41 +99,42 @@ async function _fetchConceptDetails(workspaceId: Workspace.Id): Promise<{
  * caches to sessionStorage; when offline uses the cache only.
  */
 export async function fetchOfflineChatSchema(
-  args: Readonly<{
+  options: Readonly<{
     workspace: Workspace.T;
     openDatasetId?: string;
     navigatorOnLine: boolean;
   }>,
 ): Promise<OfflineChatSchema> {
-  const cached = OfflineChatSchemaCache.read(args.workspace.id);
+  const cached = OfflineChatSchemaCache.read(options.workspace.id);
 
-  if (args.navigatorOnLine) {
+  if (options.navigatorOnLine) {
     try {
-      const [datasetRows, concepts] = await Promise.all([
+      const [datasetRows, concepts, codesByColumnId] = await Promise.all([
         DatasetClient.getAllDatasetsWithColumns(
-          where("workspace_id", "eq", args.workspace.id),
+          where("workspace_id", "eq", options.workspace.id),
         ),
-        ConceptClient.getAll(where("workspace_id", "eq", args.workspace.id)),
+        ConceptClient.getAll(where("workspace_id", "eq", options.workspace.id)),
+        loadColumnCodes(options.workspace.id),
       ]);
       const conceptDetails =
         concepts.length === 0
           ? { attributes: [], statuses: [] }
-          : await _fetchConceptDetails(args.workspace.id);
+          : await _fetchConceptDetails(options.workspace.id);
       const schema: OfflineChatSchema = {
-        ..._mapDatasets(datasetRows),
+        ..._mapDatasets({ rows: datasetRows, codesByColumnId }),
         ..._mapConcepts({ concepts, ...conceptDetails }),
       };
-      OfflineChatSchemaCache.write(args.workspace.id, schema);
-      return truncateSchemaForOffline(schema, args.openDatasetId);
+      OfflineChatSchemaCache.write(options.workspace.id, schema);
+      return truncateSchemaForOffline(schema, options.openDatasetId);
     } catch {
       if (cached) {
-        return truncateSchemaForOffline(cached, args.openDatasetId);
+        return truncateSchemaForOffline(cached, options.openDatasetId);
       }
     }
   }
 
   if (cached) {
-    return truncateSchemaForOffline(cached, args.openDatasetId);
+    return truncateSchemaForOffline(cached, options.openDatasetId);
   }
 
   return EMPTY_SCHEMA;

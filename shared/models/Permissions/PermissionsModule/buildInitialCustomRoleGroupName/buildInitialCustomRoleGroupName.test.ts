@@ -1,62 +1,39 @@
 import { describe, expect, it } from "vitest";
 import { Permissions } from "$/models/Permissions/Permissions.ts";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 
 const WORKSPACE_ID = "00000000-0000-4000-8000-000000000001" as WorkspaceId;
 
-/**
- * Minimal chain mock matching `buildInitialCustomRoleGroupName` queries.
- */
-function _createMockRoleGroupsDb(options: {
-  nonBuiltinCount: number | null;
-  isNameTaken: (name: string) => boolean;
-}): AvaSupabaseDBClient {
+function _createCountHeadMock(nonBuiltinCount: number | null) {
   return {
-    from(table: string) {
-      if (table !== "role_groups") {
-        throw new Error(`Unexpected table: ${table}`);
-      }
+    eq() {
       return {
-        select(columns: string, opts?: { count?: string; head?: boolean }) {
-          const isCountHead =
-            columns === "*" && opts?.count === "exact" && opts?.head === true;
-          if (isCountHead) {
-            return {
-              eq() {
-                return {
-                  eq() {
-                    return {
-                      async throwOnError() {
-                        return {
-                          count: options.nonBuiltinCount,
-                          data: null,
-                          error: null,
-                        };
-                      },
-                    };
-                  },
-                };
-              },
-            };
-          }
+        eq() {
           return {
-            eq() {
+            async throwOnError() {
+              return { count: nonBuiltinCount, data: null, error: null };
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
+function _createNameLookupMock(isNameTaken: (name: string) => boolean) {
+  return {
+    eq() {
+      return {
+        eq(_column: string, name: string) {
+          return {
+            maybeSingle() {
               return {
-                eq(_column: string, name: string) {
+                async throwOnError() {
                   return {
-                    maybeSingle() {
-                      return {
-                        async throwOnError() {
-                          return {
-                            data: options.isNameTaken(name)
-                              ? { id: "existing" }
-                              : null,
-                            error: null,
-                          };
-                        },
-                      };
-                    },
+                    data: isNameTaken(name) ? { id: "existing" } : null,
+                    error: null,
                   };
                 },
               };
@@ -65,7 +42,30 @@ function _createMockRoleGroupsDb(options: {
         },
       };
     },
-  } as unknown as AvaSupabaseDBClient;
+  };
+}
+
+/** Minimal chain mock matching `buildInitialCustomRoleGroupName` queries. */
+function _createMockRoleGroupsDb(options: {
+  nonBuiltinCount: number | null;
+  isNameTaken: (name: string) => boolean;
+}): AvaSupabaseDBClient {
+  return createPartialDoubleForTest<AvaSupabaseDBClient>({
+    from(table: string) {
+      if (table !== "role_groups") {
+        throw new Error(`Unexpected table: ${table}`);
+      }
+      return {
+        select(columns: string, opts?: { count?: string; head?: boolean }) {
+          const isCountHead =
+            columns === "*" && opts?.count === "exact" && opts?.head === true;
+          return isCountHead
+            ? _createCountHeadMock(options.nonBuiltinCount)
+            : _createNameLookupMock(options.isNameTaken);
+        },
+      };
+    },
+  });
 }
 
 describe("Permissions.buildInitialCustomRoleGroupName", () => {

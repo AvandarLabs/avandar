@@ -22,15 +22,19 @@ type RemovedColumns = {
   seen: Set<QueryColumn.Id>;
 };
 
-function _prune(
-  group: QueryFilterGroup,
-  columnIds: ReadonlySet<QueryColumn.Id>,
-  removed: RemovedColumns,
-): QueryFilterGroup {
+function _prune({
+  group,
+  columnIds,
+  removed,
+}: {
+  group: QueryFilterGroup;
+  columnIds: ReadonlySet<QueryColumn.Id>;
+  removed: RemovedColumns;
+}): QueryFilterGroup {
   const rules = group.rules
     .map((child): QueryFilter | undefined => {
       if (child.type === "group") {
-        const pruned = _prune(child, columnIds, removed);
+        const pruned = _prune({ group: child, columnIds, removed });
         return pruned.rules.length === 0 ? undefined : pruned;
       }
       if (columnIds.has(child.columnId)) {
@@ -61,7 +65,11 @@ export function pruneFilterColumns(
 ): PruneFilterColumnsResult {
   const { filters, availableColumnIds } = options;
   const removed: RemovedColumns = { order: [], seen: new Set() };
-  const pruned = _prune(filters, new Set(availableColumnIds), removed);
+  const pruned = _prune({
+    group: filters,
+    columnIds: new Set(availableColumnIds),
+    removed,
+  });
   return {
     filters: removed.order.length === 0 ? filters : pruned,
     removedColumnIds: removed.order,

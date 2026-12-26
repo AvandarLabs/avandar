@@ -22,13 +22,7 @@ export function areArrayContentsEqual<A>(
 
   const firstArrayAsSet = new Set(hashFn ? firstArray.map(hashFn) : firstArray);
 
-  // intentionally using a `for` loop so we can exit early if necessary
-  for (const x of secondArray) {
-    const hashedVal = hashFn ? hashFn(x) : x;
-    if (!firstArrayAsSet.has(hashedVal)) {
-      return false;
-    }
-  }
-
-  return true;
+  return secondArray.every((item) => {
+    return firstArrayAsSet.has(hashFn ? hashFn(item) : item);
+  });
 }

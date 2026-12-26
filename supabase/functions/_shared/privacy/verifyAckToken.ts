@@ -15,6 +15,7 @@ export type AckHeader = {
   payloadHash: string;
 };
 
+/** Result returned by verify ack token. */
 export type VerifyAckTokenResult =
   | { valid: true; header: AckHeader }
   | {
@@ -59,7 +60,7 @@ function _hexDecode(input: string): Uint8Array {
   return output;
 }
 
-function _timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
+function _timingSafeEqual({ a, b }: { a: Uint8Array; b: Uint8Array }): boolean {
   if (a.length !== b.length) {
     return false;
   }
@@ -70,45 +71,44 @@ function _timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   return difference === 0;
 }
 
-/**
- * Verifies an ack token against the authenticated workspace, user, and
- * approved payload hash. Returns a discriminated union for failure handling.
- */
-export async function verifyAckToken(args: {
-  token: string;
-  expectedWorkspaceId: string;
-  expectedUserId: string;
-  expectedPayloadHash: string;
-}): Promise<VerifyAckTokenResult> {
-  const dot = args.token.lastIndexOf(".");
-  if (dot <= 0 || dot >= args.token.length - 1) {
-    return { valid: false, reason: "malformed" };
+function _parseAckTokenParts(
+  token: string,
+): { headerB64: string; header: AckHeader; signature: Uint8Array } | undefined {
+  const dot = token.lastIndexOf(".");
+  if (dot <= 0 || dot >= token.length - 1) {
+    return undefined;
   }
-  const headerB64 = args.token.slice(0, dot);
-  const signatureHex = args.token.slice(dot + 1);
+  const headerB64 = token.slice(0, dot);
+  const signatureHex = token.slice(dot + 1);
 
   let header: AckHeader;
+  let signature: Uint8Array;
   try {
     const headerBytes = base64UrlDecode(headerB64);
     header = JSON.parse(new TextDecoder().decode(headerBytes)) as AckHeader;
+    signature = _hexDecode(signatureHex);
   } catch {
-    return { valid: false, reason: "malformed" };
+    return undefined;
   }
 
-  if (
-    typeof header.nonce !== "string" ||
-    typeof header.workspaceId !== "string" ||
-    typeof header.userId !== "string" ||
-    typeof header.issuedAt !== "number" ||
-    typeof header.expiresAt !== "number" ||
-    typeof header.payloadHash !== "string"
-  ) {
-    return { valid: false, reason: "malformed" };
-  }
+  const isValidHeader =
+    typeof header.nonce === "string" &&
+    typeof header.workspaceId === "string" &&
+    typeof header.userId === "string" &&
+    typeof header.issuedAt === "number" &&
+    typeof header.expiresAt === "number" &&
+    typeof header.payloadHash === "string";
+  return isValidHeader ? { headerB64, header, signature } : undefined;
+}
 
+async function _computeExpectedSignature(options: {
+  headerB64: string;
+  workspaceId: string;
+  userId: string;
+}): Promise<Uint8Array> {
   const secret = await deriveSessionSecret({
-    workspaceId: args.expectedWorkspaceId,
-    userId: args.expectedUserId,
+    workspaceId: options.workspaceId,
+    userId: options.userId,
   });
   const key = await crypto.subtle.importKey(
     "raw",
@@ -117,32 +117,50 @@ export async function verifyAckToken(args: {
     false,
     ["sign"],
   );
-  const expectedSignature = new Uint8Array(
-    await crypto.subtle.sign("HMAC", key, TEXT_ENCODER.encode(headerB64)),
+  return new Uint8Array(
+    await crypto.subtle.sign(
+      "HMAC",
+      key,
+      TEXT_ENCODER.encode(options.headerB64),
+    ),
   );
+}
 
-  let signature: Uint8Array;
-  try {
-    signature = _hexDecode(signatureHex);
-  } catch {
+/**
+ * Verifies an ack token against the authenticated workspace, user, and
+ * approved payload hash. Returns a discriminated union for failure handling.
+ */
+export async function verifyAckToken(options: {
+  token: string;
+  expectedWorkspaceId: string;
+  expectedUserId: string;
+  expectedPayloadHash: string;
+}): Promise<VerifyAckTokenResult> {
+  const parsed = _parseAckTokenParts(options.token);
+  if (!parsed) {
     return { valid: false, reason: "malformed" };
   }
-
-  if (!_timingSafeEqual(signature, expectedSignature)) {
+  const expectedSignature = await _computeExpectedSignature({
+    headerB64: parsed.headerB64,
+    workspaceId: options.expectedWorkspaceId,
+    userId: options.expectedUserId,
+  });
+  if (!_timingSafeEqual({ a: parsed.signature, b: expectedSignature })) {
     return { valid: false, reason: "bad_signature" };
   }
 
+  const { header } = parsed;
   const now = Date.now();
   if (now > header.expiresAt) {
     return { valid: false, reason: "expired" };
   }
-  if (header.workspaceId !== args.expectedWorkspaceId) {
+  if (header.workspaceId !== options.expectedWorkspaceId) {
     return { valid: false, reason: "wrong_workspace" };
   }
-  if (header.userId !== args.expectedUserId) {
+  if (header.userId !== options.expectedUserId) {
     return { valid: false, reason: "wrong_user" };
   }
-  if (header.payloadHash !== args.expectedPayloadHash) {
+  if (header.payloadHash !== options.expectedPayloadHash) {
     return { valid: false, reason: "payload_hash_mismatch" };
   }
 
@@ -151,6 +169,5 @@ export async function verifyAckToken(args: {
     return { valid: false, reason: "nonce_replay" };
   }
   SEEN_NONCES.set(header.nonce, now);
-
   return { valid: true, header };
 }

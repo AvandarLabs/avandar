@@ -13,17 +13,22 @@ export function ExpectationOverlayCheck({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <LabelSlots labels={[[input.exampleLabel, 45, 50, 870, 16, 2]]} />
-      {input.tests.map((item, index) => (
-        <ExpectationStation
-          key={item.id}
-          item={item}
-          index={index}
-          frame={frame}
-          input={input}
-          accent={accent}
-        />
-      ))}
+      <LabelSlots
+        labels={[[input.exampleLabel, 45, 50, 870, 16, 2]]}
+        fits={[{ slotId: "exampleLabel", fieldPath: ["exampleLabel"] }]}
+      />
+      {input.tests.map((item, index) => {
+        return (
+          <ExpectationStation
+            key={item.id}
+            item={item}
+            index={index}
+            frame={frame}
+            input={input}
+            accent={accent}
+          />
+        );
+      })}
     </g>
   );
 }

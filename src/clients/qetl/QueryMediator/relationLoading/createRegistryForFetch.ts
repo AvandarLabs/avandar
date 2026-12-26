@@ -1,11 +1,14 @@
 import { makeIdLookupRecord, makeObject, prop } from "@avandar/utils";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
+import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { readRelationCsv } from "@/clients/qetl/QueryMediator/relationLoading/readRelationCsv/readRelationCsv";
 import { createDefaultRegistry } from "@/clients/qetl/wrappers/createDefaultRegistry";
+import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import type { RelationCsvReader } from "$/models/relations/SourceWrapper/SourceWrapper.types";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   QetlRunQuery,
+  RelationFetchedListener,
   RelationSource,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { RelationRegistry } from "@/clients/qetl/RelationRegistry/RelationRegistry";
@@ -57,44 +60,71 @@ function _leaseBoundTranscoders(datasetDuckDbLease: DatasetDuckDbLease) {
  * nowhere else in the fetch path.
  */
 /** Throws `message` when `value` is missing, instead of returning it. */
-function _getOrThrow<T>(value: T | undefined, message: string): T {
+function _getOrThrow<T>({
+  value,
+  message,
+}: {
+  value: T | undefined;
+  message: string;
+}): T {
   if (value === undefined) {
     throw new Error(message);
   }
   return value;
 }
 
+/**
+ * When the rows a nested query read go stale: the earliest stale-at time of
+ * the datasets its SQL names, as the queryable tier recorded them while the
+ * query loaded them. SQL the analyzer cannot read names none.
+ */
+function _getDependencyStaleAt(rawSql: string): number | undefined {
+  try {
+    return QueryableRelationColumns.getEarliestStaleAt(
+      DuckDbSqlAnalyzer.getReadDatasetIdsFromSql(rawSql),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+/** Creates registry for fetch. */
 export function createRegistryForFetch(
   options: Readonly<{
     relationSources: readonly RelationSource[];
     datasetDuckDbLease: DatasetDuckDbLease;
     runQuery: QetlRunQuery;
+    onRelationFetched?: RelationFetchedListener;
   }>,
 ): RelationRegistry {
   const lookups = _lookupsForFetch(options.relationSources);
   return createDefaultRegistry({
     ..._leaseBoundTranscoders(options.datasetDuckDbLease),
     getRawSql: async (ref) => {
-      return _getOrThrow(
-        lookups.rawSqlByDatasetId[ref.id],
-        `Virtual dataset '${ref.id}' is not among the relations to fetch`,
-      );
+      return _getOrThrow({
+        value: lookups.rawSqlByDatasetId[ref.id],
+        message: `Virtual dataset '${ref.id}' is not among the relations to fetch`,
+      });
     },
     getDataset: async (id) => {
-      return _getOrThrow(
-        lookups.datasetsById[id],
-        `Dataset '${id}' is not among the relations to fetch`,
-      );
+      return _getOrThrow({
+        value: lookups.datasetsById[id],
+        message: `Dataset '${id}' is not among the relations to fetch`,
+      });
     },
-    runParquetQuery: ({ rawSql }) => {
+    runParquetQuery: async ({ rawSql }) => {
       // The caller's spine restrictions apply only to the outer statement's
       // concepts and must not reach this nested query: its bytes are cached in
       // the relation cache under a key that ignores them.
-      return options.runQuery({
+      const parquetBlob = await options.runQuery({
         rawSql,
         returnType: "parquet",
         datasetDuckDbLease: options.datasetDuckDbLease,
+        // The nested query's datasets are part of the outer query's work,
+        // so they report through the same callback.
+        onRelationFetched: options.onRelationFetched,
       });
+      return { parquetBlob, staleAt: _getDependencyStaleAt(rawSql) };
     },
   });
 }

@@ -48,26 +48,32 @@ function _foldText(text: string): FoldedText {
   const originalStarts: number[] = [];
   const originalEnds: number[] = [];
   let originalIndex = 0;
-  for (const character of text) {
+  Array.from(text).forEach((character) => {
     const originalEnd = originalIndex + character.length;
-    for (const foldedCharacter of _foldCharacter(character)) {
+    Array.from(_foldCharacter(character)).forEach((foldedCharacter) => {
       foldedCharacters.push(foldedCharacter);
       originalStarts.push(originalIndex);
       originalEnds.push(originalEnd);
-    }
+    });
     originalIndex = originalEnd;
-  }
+  });
   return { folded: foldedCharacters.join(""), originalStarts, originalEnds };
 }
 
-function _isWordStart(folded: string, index: number): boolean {
+function _isWordStart({
+  folded,
+  index,
+}: Readonly<{ folded: string; index: number }>): boolean {
   return index === 0 || !WORD_CHARACTER_REGEX.test(folded[index - 1] ?? "");
 }
 
-function _overlapsAny(
-  range: TextRange,
-  claimedRanges: readonly TextRange[],
-): boolean {
+function _overlapsAny({
+  range,
+  claimedRanges,
+}: Readonly<{
+  range: TextRange;
+  claimedRanges: readonly TextRange[];
+}>): boolean {
   return claimedRanges.some((claimedRange) => {
     return range.start < claimedRange.end && claimedRange.start < range.end;
   });
@@ -77,17 +83,21 @@ function _overlapsAny(
  * The best unclaimed occurrence of `token` in `folded`: the first one that
  * starts a word, else the first one at all.
  */
-function _findTokenRange(
-  folded: string,
-  token: string,
-  claimedRanges: readonly TextRange[],
-): TextRange | undefined {
+function _findTokenRange({
+  folded,
+  token,
+  claimedRanges,
+}: Readonly<{
+  folded: string;
+  token: string;
+  claimedRanges: readonly TextRange[];
+}>): TextRange | undefined {
   let firstFreeRange: TextRange | undefined;
   let index = folded.indexOf(token);
   while (index !== -1) {
     const range = { start: index, end: index + token.length };
-    if (!_overlapsAny(range, claimedRanges)) {
-      if (_isWordStart(folded, index)) {
+    if (!_overlapsAny({ range, claimedRanges })) {
+      if (_isWordStart({ folded, index })) {
         return range;
       }
       firstFreeRange ??= range;
@@ -141,16 +151,20 @@ export function findTokenSearchMatch(
   const { folded, originalStarts, originalEnds } = _foldText(text);
   const claimedRanges: TextRange[] = [];
   let score = 0;
-  for (const token of tokens) {
-    const range = _findTokenRange(folded, token, claimedRanges);
+  const areAllTokensMatched = tokens.every((token) => {
+    const range = _findTokenRange({ folded, token, claimedRanges });
     if (!range) {
-      return undefined;
+      return false;
     }
     claimedRanges.push(range);
-    score += _isWordStart(folded, range.start) ? 2 : 1;
+    score += _isWordStart({ folded, index: range.start }) ? 2 : 1;
     if (range.start === 0) {
       score += 1;
     }
+    return true;
+  });
+  if (!areAllTokensMatched) {
+    return undefined;
   }
   return {
     matchedRanges: _mergeTouchingRanges(
@@ -172,13 +186,13 @@ export function splitTextByMatchedRanges(
 ): TextSegment[] {
   const segments: TextSegment[] = [];
   let index = 0;
-  for (const range of matchedRanges) {
+  matchedRanges.forEach((range) => {
     if (range.start > index) {
       segments.push({ text: text.slice(index, range.start), isMatch: false });
     }
     segments.push({ text: text.slice(range.start, range.end), isMatch: true });
     index = range.end;
-  }
+  });
   if (index < text.length) {
     segments.push({ text: text.slice(index), isMatch: false });
   }

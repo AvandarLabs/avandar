@@ -1,5 +1,5 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LunchLegend } from "./LunchLegend";
 import { LunchTally } from "./LunchTally";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
@@ -12,13 +12,15 @@ export function LunchLabels({
   accent,
   frame,
 }: Readonly<Props>): ReactNode {
-  const complete = input.trays.filter(
-    (tray) => tray.componentIds.length === input.plannedComponents.length,
-  ).length;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const complete = input.trays.filter((tray) => {
+    return tray.componentIds.length === input.plannedComponents.length;
+  }).length;
   return (
     <g>
       <FitText
         text={input.labels.plan}
+        fit={{ slotId: "labels.plan", fieldPath: ["labels", "plan"] }}
         x={48}
         y={34}
         width={864}
@@ -31,12 +33,13 @@ export function LunchLabels({
       <LunchTally input={input} frame={frame} complete={complete} />
       <FitText
         text={input.caption}
+        fit={{ slotId: "caption", fieldPath: ["caption"] }}
         x={48}
         y={589}
         width={864}
         fontSize={12}
         maxLines={1}
-        color={STOCK.muted}
+        color={tokens.color.textMuted}
         breakLongWords
         normalizeWhitespace
       />

@@ -6,9 +6,7 @@ export type {
   DuckDbSpatialAvailability, // oxfmt-ignore
 } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
 
-/**
- * The CSV Reject Scans Table returns the following information:
- */
+/** The CSV Reject Scans Table returns the following information: */
 export type DuckDbScan = {
   /** The internal ID used in DuckDB to represent that scanner */
   scan_id: bigint;
@@ -41,9 +39,7 @@ export type DuckDbScan = {
   user_arguments: string;
 };
 
-/**
- * The CSV Reject Errors Table returns the following information:
- */
+/** The CSV Reject Errors Table returns the following information: */
 export type DuckDbRejectedRow = {
   /**
    * The internal ID used in DuckDB to represent that scanner, used to join
@@ -73,14 +69,13 @@ export type DuckDbRejectedRow = {
   error_message: string;
 };
 
+/** Public type for load CSV errors. */
 export type LoadCsvErrors = {
   rejectedScans: DuckDbScan[];
   rejectedRows: DuckDbRejectedRow[];
 };
 
-/**
- * Schema for a column as returned by DuckDB's DESCRIBE statement.
- */
+/** Schema for a column as returned by DuckDB's DESCRIBE statement. */
 export type DuckDbColumnSchema = {
   /** The name of the column */
   column_name: string;
@@ -99,6 +94,7 @@ export type DuckDbColumnSchema = {
   null: "YES" | "NO";
 };
 
+/** Result returned by duck db load parquet. */
 export type DuckDbLoadParquetResult = {
   /** Unique identifier for this load operation */
   id: UUID;
@@ -141,6 +137,7 @@ export type DuckDbLoadXlsxResult = {
   parquetData: Blob;
 };
 
+/** Result returned by duck db load CSV. */
 export type DuckDbLoadCsvResult = {
   type: "csv";
   /** Unique identifier for this load operation */
@@ -174,6 +171,7 @@ export type DuckDbLoadCsvResult = {
   parquetData: Blob;
 };
 
+/** Result returned by duck db CSV sniff. */
 export type DuckDbCsvSniffResult = {
   /** Example: `,` */
   Delimiter: string;
@@ -216,6 +214,7 @@ export type DuckDbCsvSniffResult = {
   table_name: string;
 };
 
+/** Public type for duck db structured query. */
 export type DuckDbStructuredQuery = {
   tableName: string;
   selectColumnNames?: readonly string[] | "*";

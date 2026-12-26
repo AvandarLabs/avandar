@@ -53,5 +53,5 @@ export function createModule<
   });
   // The recipe is untyped (see `buildModuleFromRecipe`), so the typed module
   // the signature promises is asserted here, once.
-  return builtModule as unknown as Module<Name, State, Members>;
+  return builtModule as Module<Name, State, Members>;
 }

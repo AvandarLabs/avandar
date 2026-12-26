@@ -19,7 +19,8 @@ export function ConceptStatusesFieldset({
   conceptForm,
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const { statuses, defaultStatusId } = conceptForm.getValues();
+  const statuses = conceptForm.useWatchValue("statuses");
+  const defaultStatusId = conceptForm.useWatchValue("defaultStatusId");
   const statusesError = conceptForm.errors.statuses;
 
   return (
@@ -43,7 +44,6 @@ export function ConceptStatusesFieldset({
                 nextValue.defaultStatusId,
               );
             }
-            conceptForm.clearFieldError("statuses");
           }}
         />
         {statusesError ? (

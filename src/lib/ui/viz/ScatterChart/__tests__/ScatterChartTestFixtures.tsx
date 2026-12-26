@@ -90,12 +90,20 @@ function _renderScatter(
  * back.
  */
 export const ScatterChartTestFixtures = {
+  /** Expect used by the scatter chart test assertions. */
   expect,
+  /** It used by the scatter chart test assertions. */
   it,
+  /** Recharts x axis mock used by the scatter chart test assertions. */
   rechartsXAxisMock,
+  /** Recharts y axis mock used by the scatter chart test assertions. */
   rechartsYAxisMock,
+  /** Recharts scatter mock used by the scatter chart test assertions. */
   rechartsScatterMock,
+  /** Recharts legend mock used by the scatter chart test assertions. */
   rechartsLegendMock,
+  /** Last props used by the scatter chart test assertions. */
   lastProps,
+  /** Renders scatter. */
   _renderScatter,
 };

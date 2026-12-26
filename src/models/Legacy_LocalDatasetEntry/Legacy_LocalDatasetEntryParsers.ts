@@ -12,6 +12,7 @@ const DBReadSchema = z.object({
   localTableName: z.string(),
 });
 
+/** Validates legacy local dataset entry data at the model boundary. */
 export const Legacy_LocalDatasetEntryParsers =
   makeParserRegistry<LegacyLocalDatasetEntryModel>().build({
     modelName: "LocalDatasetEntry",
@@ -21,11 +22,9 @@ export const Legacy_LocalDatasetEntryParsers =
     fromModelUpdateToDBUpdate: identity,
   });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = LegacyLocalDatasetEntryModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   // Check that the DBReadSchema is consistent with the DBRead type.

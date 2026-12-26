@@ -7,7 +7,13 @@ function _isBlank(value: unknown): boolean {
   return value === null || value === undefined || value === "";
 }
 
-function _compareValues(first: unknown, second: unknown): number {
+function _compareValues({
+  first,
+  second,
+}: {
+  first: unknown;
+  second: unknown;
+}): number {
   if (typeof first === "number" && typeof second === "number") {
     return first - second;
   }
@@ -35,6 +41,6 @@ export function sortMapLayerFeatureListRows(
     if (_isBlank(first) || _isBlank(second)) {
       return Number(_isBlank(first)) - Number(_isBlank(second));
     }
-    return directionSign * _compareValues(first, second);
+    return directionSign * _compareValues({ first, second });
   });
 }

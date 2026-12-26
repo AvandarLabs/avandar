@@ -1,5 +1,5 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CapabilityGlyph } from "./CapabilityGlyph";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 type Props = {
   cell: Input["capabilities"][number]["cells"][number];
   rowId: string;
+  fieldPath: ReadonlyArray<string | number>;
   label: string;
   x: number;
   y: number;
@@ -19,12 +20,14 @@ type Props = {
 export function CapabilityCell({
   cell,
   rowId,
+  fieldPath,
   label,
   x,
   y,
   width,
   showNotes,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   const note = {
     text: cell.note,
     x: x + 48,
@@ -44,9 +47,14 @@ export function CapabilityCell({
         <g aria-label={cell.note}>
           <FitText
             {...note}
+            fit={{
+              slotId: `capabilities.${rowId}.cells.${cell.optionId}.note`,
+              fieldPath,
+              bounds: { x: x + 0.5, y: y + 0.5, width: width - 1, height: 65 },
+            }}
             breakLongWords
             normalizeWhitespace
-            color={STOCK.muted}
+            color={tokens.color.textMuted}
           />
         </g>
       ) : null}

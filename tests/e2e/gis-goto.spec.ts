@@ -21,12 +21,17 @@ const MAP_NAME = "E2E GIS go to";
 const SEEDED_PCODE = "WD-10";
 
 /** Selects one Mantine option by its visible label. */
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
@@ -43,7 +48,13 @@ async function _readMapCenter(
   });
 }
 
-async function _submitGoTo(page: Page, query: string): Promise<void> {
+async function _submitGoTo({
+  page,
+  query,
+}: {
+  page: Page;
+  query: string;
+}): Promise<void> {
   const field = page.getByRole("textbox", {
     name: "Go to a coordinate or P-code",
   });
@@ -111,23 +122,53 @@ test(
       await page
         .getByRole("option", { name: "Join to boundaries", exact: true })
         .click();
-      await _selectOption(page, inspector, "Data key column", "pcode");
-      await _selectOption(page, inspector, "Boundary dataset", DATASET_NAME);
-      await _selectOption(
+      await _selectOption({
         page,
-        inspector,
-        "Boundary geometry column",
-        "geometry",
-      );
-      await _selectOption(page, inspector, "Boundary key column", "pcode");
-      await _selectOption(page, inspector, "Boundary display name", "pcode");
-      await _selectOption(page, inspector, "Matching", "Exact");
-      await _selectOption(page, inspector, "Aggregation", "Count");
+        scope: inspector,
+        label: "Data key column",
+        option: "pcode",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Boundary dataset",
+        option: DATASET_NAME,
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Boundary geometry column",
+        option: "geometry",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Boundary key column",
+        option: "pcode",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Boundary display name",
+        option: "pcode",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Matching",
+        option: "Exact",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Aggregation",
+        option: "Count",
+      });
       await expect(
         inspector.getByRole("button", { name: "Review matches" }),
       ).toBeVisible({ timeout: LONG_WAIT });
 
-      await _submitGoTo(page, "-120, 0");
+      await _submitGoTo({ page, query: "-120, 0" });
       await expect
         .poll(
           async () => {
@@ -142,7 +183,7 @@ test(
         )
         .toBe(true);
 
-      await _submitGoTo(page, "10, 10");
+      await _submitGoTo({ page, query: "10, 10" });
       await expect
         .poll(
           async () => {
@@ -157,7 +198,7 @@ test(
         )
         .toBe(true);
 
-      await _submitGoTo(page, "-120, 0");
+      await _submitGoTo({ page, query: "-120, 0" });
       await expect
         .poll(
           async () => {
@@ -171,7 +212,7 @@ test(
           { timeout: LONG_WAIT },
         )
         .toBe(true);
-      await _submitGoTo(page, SEEDED_PCODE);
+      await _submitGoTo({ page, query: SEEDED_PCODE });
       await expect
         .poll(
           async () => {

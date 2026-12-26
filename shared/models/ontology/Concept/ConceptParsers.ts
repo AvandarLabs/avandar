@@ -31,6 +31,7 @@ const DBReadSchema = z.object({
   default_status_id: z.string().uuid(),
 });
 
+/** Validates concept data at the model boundary. */
 export const ConceptParsers = makeParserRegistry<ConceptModel>().build({
   modelName: "Concept",
   DBReadSchema,
@@ -61,11 +62,9 @@ export const ConceptParsers = makeParserRegistry<ConceptModel>().build({
   ),
 });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = ConceptModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   // Check that the DBReadSchema is consistent with the DBRead type.

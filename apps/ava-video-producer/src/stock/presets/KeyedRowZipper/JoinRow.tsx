@@ -1,10 +1,11 @@
 import { propEq } from "@avandar/utils";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { StockRect } from "../../primitives/StockRect/StockRect";
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getJoinRowLayoutFromInputAndFrame } from "./getJoinRowLayoutFromInputAndFrame";
+import { getJoinRowVisibility } from "./getJoinRowVisibility";
 import { JoinKeyCell } from "./JoinKeyCell";
-import { JoinMissingPartner } from "./JoinMissingPartner";
+import { JoinRowLiteralValue } from "./JoinRowLiteralValue/JoinRowLiteralValue";
+import { JoinRowMissingPartner } from "./JoinRowMissingPartner/JoinRowMissingPartner";
+import { JoinRowSurface } from "./JoinRowSurface/JoinRowSurface";
 import type { Input } from "./KeyedRowZipper.schema";
 import type { ReactNode } from "react";
 
@@ -16,59 +17,97 @@ type Props = {
   row: Input["leftRows"][number];
   index: number;
 };
-/**
- * One source row retains its original data while joining or entering context.
- */
-export function JoinRow({
+function _createRowContainer({
+  x,
+  y,
+  height,
+  radius,
+}: Readonly<{ x: number; y: number; height: number; radius: number }>) {
+  return { left: x, top: y, width: 416, height, radius, stroke: 0.5 };
+}
+
+function useJoinRowPresentation({
   input,
   frame,
-  accent,
   side,
   row,
   index,
-}: Readonly<Props>): ReactNode {
-  const { x, y, height, isContext, progress } =
-    getJoinRowLayoutFromInputAndFrame({
-      input,
-      frame,
-      side,
-      row,
-      index,
-    });
+}: Readonly<Props>) {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const pose = getJoinRowLayoutFromInputAndFrame({
+    input,
+    frame,
+    side,
+    row,
+    index,
+    motion,
+  });
+  const source =
+    side === "left" ? ("leftRows" as const) : ("rightRows" as const);
+  const container = _createRowContainer({
+    x: pose.x,
+    y: pose.y,
+    height: pose.height,
+    radius: scales.corner(tokens.corner.chip),
+  });
   const hasPartner = input.rightRows.some(propEq("key", row.key));
-  if (isContext && !input.showUnmatchedTray && progress === 1) {
+  const visibility = getJoinRowVisibility({
+    input,
+    side,
+    isContext: pose.isContext,
+    progress: pose.progress,
+    hasPartner,
+  });
+  return {
+    ...pose,
+    source,
+    container,
+    visibility,
+    scales,
+    tokens,
+  };
+}
+
+/**
+ * One source row retains its original data while joining or entering context.
+ */
+export function JoinRow(props: Readonly<Props>): ReactNode {
+  const { input, accent, side, row, index } = props;
+  const {
+    x,
+    y,
+    height,
+    isContext,
+    progress,
+    source,
+    container,
+    visibility,
+    scales,
+    tokens,
+  } = useJoinRowPresentation(props);
+  if (visibility.isHidden) {
     return undefined;
   }
   return (
-    <g opacity={isContext && !input.showUnmatchedTray ? 1 - progress : 1}>
-      <StockRect
-        data-side={side}
-        data-result-key={side === "left" && !isContext ? row.key : undefined}
-        data-context-key={isContext ? row.key : undefined}
-        x={x}
-        y={y}
-        width={416}
-        height={height}
-        rx={4}
-        fill={STOCK.surface}
-        stroke={isContext ? STOCK.line : accent}
+    <g opacity={visibility.opacity}>
+      <JoinRowSurface
+        {...{ side, isContext, row, x, y, height, scales, tokens }}
+        accent={accent}
       />
-      {input.showKeys || progress < 1 ? (
-        <JoinKeyCell value={row.key} x={x} y={y} side={side} accent={accent} />
-      ) : undefined}
-      <LiteralDataText
-        value={row.value}
-        x={x + 12}
-        y={y + (isContext ? 33 : 43)}
-      />
-      {side === "left" && !isContext && !hasPartner && progress > 0 ? (
-        <JoinMissingPartner
-          rowKey={row.key}
-          y={y}
-          label={input.labels.missing}
-          progress={progress}
+      {visibility.showKey ? (
+        <JoinKeyCell
+          value={row.key}
+          {...{ x, y, side, accent, source, index }}
         />
       ) : undefined}
+      <JoinRowLiteralValue
+        {...{ row, x, y, isContext, source, index, container }}
+      />
+      <JoinRowMissingPartner
+        {...{ visibility, row, y, input, progress, index }}
+      />
     </g>
   );
 }

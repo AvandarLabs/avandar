@@ -1,7 +1,7 @@
 import { corsHeaders } from "@sbfn/_shared/cors.ts";
 import { statusFromOpenDataFailure } from "@sbfn/open-data/statusFromOpenDataFailure/statusFromOpenDataFailure.ts";
 import { failureToInvalidDatasetReason } from "$/connectors/open-data/failureToInvalidDatasetReason/failureToInvalidDatasetReason.ts";
-import type { OpenDataAcquisitionFailed } from "$/connectors/open-data/openDataErrors.ts";
+import type { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors.ts";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing.ts";
 
 /** Marks a listing's dataset as one that cannot be loaded. */
@@ -16,21 +16,24 @@ export type MarkListingInvalid = (args: {
  * the reason, so the app can show it without refetching. A failure of the
  * catalog's own API leaves the listing as it was.
  *
- * @param args.catalogListingId - The listing whose sample failed.
- * @param args.error - Why it failed.
- * @param args.markInvalid - Records the listing as invalid.
+ * @param options.catalogListingId - The listing whose sample failed.
+ * @param options.error - Why it failed.
+ * @param options.markInvalid - Records the listing as invalid.
  * @returns `{ error: { code, invalidDatasetReason? } }` with the failure's
  *   status.
  */
-export async function respondWithSampleFailure(args: {
+export async function respondWithSampleFailure(options: {
   catalogListingId: string;
-  error: OpenDataAcquisitionFailed;
+  error: OpenDataAcquisitionFailedError;
   markInvalid: MarkListingInvalid;
 }): Promise<Response> {
-  const { failure } = args.error;
+  const { failure } = options.error;
   const reason = failureToInvalidDatasetReason(failure);
   if (reason !== undefined) {
-    await args.markInvalid({ catalogListingId: args.catalogListingId, reason });
+    await options.markInvalid({
+      catalogListingId: options.catalogListingId,
+      reason,
+    });
   }
   const body = {
     error: {

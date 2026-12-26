@@ -1,7 +1,7 @@
 import { Acclimate } from "@avandar/acclimate";
 import knex from "knex";
-import { QueryResult } from "pg";
-import { UnknownRecord } from "type-fest";
+import type { QueryResult } from "pg";
+import type { UnknownRecord } from "type-fest";
 
 function _getEnvSupabasePostgresURL(): string {
   if (!process.env.SUPABASE_POSTGRES_URL) {
@@ -12,7 +12,7 @@ function _getEnvSupabasePostgresURL(): string {
   return process.env.SUPABASE_POSTGRES_URL ?? "";
 }
 
-function _getSupabaseDBConnection({ isLocal = false }: { isLocal: boolean }) {
+function _getSupabaseDBConnection(isLocal: boolean) {
   return knex({
     client: "pg",
     wrapIdentifier: (value: string) => {
@@ -26,16 +26,19 @@ function _getSupabaseDBConnection({ isLocal = false }: { isLocal: boolean }) {
   });
 }
 
-async function _runPGQuery(
-  db: knex.Knex,
-  query: string,
-): Promise<UnknownRecord[]> {
+async function _runPGQuery({
+  db,
+  query,
+}: Readonly<{
+  db: knex.Knex;
+  query: string;
+}>): Promise<UnknownRecord[]> {
   const results = await db.raw<QueryResult<UnknownRecord>>(query);
   return results.rows;
 }
 
 Acclimate.run(
-  Acclimate.createCLI("supabase-script-runner")
+  Acclimate.createCli("supabase-script-runner")
     .description("Run a Supabase script")
     .addOption({
       name: "--dbLocationType",
@@ -81,15 +84,13 @@ Acclimate.run(
       }
 
       // connect to supabase database
-      const db = _getSupabaseDBConnection({
-        isLocal: dbLocationType === "local",
-      });
+      const db = _getSupabaseDBConnection(dbLocationType === "local");
 
       // run the user's query
       Acclimate.log("Running raw query...");
       Acclimate.log("\t|white|$sql$", { sql });
 
-      const rows = await _runPGQuery(db, sql);
+      const rows = await _runPGQuery({ db, query: sql });
       Acclimate.log("Number of rows returned: $rowCount$", {
         rowCount: rows.length,
       });

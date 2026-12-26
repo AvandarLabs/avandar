@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PluginInstallationClient } from "@/clients/plugins/PluginInstallationClient/PluginInstallationClient";
 import { cleanup, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { usePluginInstallationActions } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/usePluginInstallationActions/usePluginInstallationActions";
+import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
 import type { PluginManifest } from "@avandar/plugin-manifest/runtime";
 import type { ReactNode } from "react";
 
@@ -15,13 +16,11 @@ const INSTALLED_BY = "00000000-0000-4000-8000-000000000009";
 const fakeDatabase = vi.hoisted(() => {
   return {
     rows: [] as Array<Record<string, unknown>>,
-    insertedPayloads: [] as Array<Record<string, unknown>>,
-    nextRowNumber: 1,
   };
 });
 
 type QueryState = {
-  operation: "select" | "insert" | "update" | "delete";
+  operation: "select" | "update" | "delete";
   payload: DatabaseRow;
   filters: Array<[string, unknown]>;
 };
@@ -34,27 +33,7 @@ function _getMatchingRows(state: QueryState): DatabaseRow[] {
   });
 }
 
-function _insertRow(payload: DatabaseRow): DatabaseRow {
-  const rowNumber = fakeDatabase.nextRowNumber;
-  fakeDatabase.nextRowNumber += 1;
-  fakeDatabase.insertedPayloads.push(payload);
-  // The database supplies these columns when the insert leaves them out.
-  const row = {
-    id: `00000000-0000-4000-8000-0000000001${String(rowNumber).padStart(2, "0")}`,
-    created_at: "2026-01-01T00:00:00.000Z",
-    updated_at: "2026-01-01T00:00:00.000Z",
-    installed_by: INSTALLED_BY,
-    is_enabled: true,
-    ...payload,
-  };
-  fakeDatabase.rows.push(row);
-  return row;
-}
-
 function _runQuery(state: QueryState): unknown {
-  if (state.operation === "insert") {
-    return _insertRow(state.payload);
-  }
   const matchingRows = _getMatchingRows(state);
   if (state.operation === "update") {
     matchingRows.forEach((row) => {
@@ -71,63 +50,76 @@ function _runQuery(state: QueryState): unknown {
   return matchingRows;
 }
 
+const mocks = vi.hoisted(() => {
+  return { openUninstallPluginModal: vi.fn() };
+});
+
+vi.mock(
+  "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/openUninstallPluginModal",
+  () => {
+    return { openUninstallPluginModal: mocks.openUninstallPluginModal };
+  },
+);
+type FakeQuery = {
+  select: () => FakeQuery;
+  update: (payload: DatabaseRow) => FakeQuery;
+  delete: () => FakeQuery;
+  eq: (column: string, value: unknown) => FakeQuery;
+  range: () => FakeQuery;
+  overrideTypes: () => FakeQuery;
+  single: () => FakeQuery;
+  throwOnError: () => Promise<{ data: ReturnType<typeof _runQuery> }>;
+};
+
+function _createFakeQuery(): FakeQuery {
+  const state: QueryState = {
+    operation: "select",
+    payload: {},
+    filters: [],
+  };
+  const query = {
+    select: () => {
+      return query;
+    },
+    update: (payload: DatabaseRow) => {
+      state.operation = "update";
+      state.payload = payload;
+      return query;
+    },
+    delete: () => {
+      state.operation = "delete";
+      return query;
+    },
+    eq: (column: string, value: unknown) => {
+      state.filters.push([column, value]);
+      return query;
+    },
+    range: () => {
+      return query;
+    },
+    overrideTypes: () => {
+      return query;
+    },
+    single: () => {
+      return query;
+    },
+    throwOnError: () => {
+      return Promise.resolve({ data: _runQuery(state) });
+    },
+  };
+  return query;
+}
+
 vi.mock("$/db/supabase/AvaSupabase", () => {
   return {
     AvaSupabase: {
       db: () => {
         return {
           from: () => {
-            const state: QueryState = {
-              operation: "select",
-              payload: {},
-              filters: [],
-            };
-            const query = {
-              select: () => {
-                return query;
-              },
-              insert: (payload: DatabaseRow) => {
-                state.operation = "insert";
-                state.payload = payload;
-                return query;
-              },
-              update: (payload: DatabaseRow) => {
-                state.operation = "update";
-                state.payload = payload;
-                return query;
-              },
-              delete: () => {
-                state.operation = "delete";
-                return query;
-              },
-              eq: (column: string, value: unknown) => {
-                state.filters.push([column, value]);
-                return query;
-              },
-              range: () => {
-                return query;
-              },
-              overrideTypes: () => {
-                return query;
-              },
-              single: () => {
-                return query;
-              },
-              throwOnError: () => {
-                return Promise.resolve({ data: _runQuery(state) });
-              },
-            };
-            return query;
+            return _createFakeQuery();
           },
         };
       },
-    },
-  };
-});
-vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
-  return {
-    useCurrentWorkspace: () => {
-      return { id: WORKSPACE_ID, slug: "slug" };
     },
   };
 });
@@ -136,7 +128,13 @@ const MANIFEST = {
   id: "avandar.epidemiology",
   version: "1.2.0",
   permissions: ["data:context"],
-} as unknown as PluginManifest;
+} as PluginManifest;
+
+const MANIFEST_MODULE = {
+  manifest: MANIFEST,
+  strings: {},
+  icons: {},
+} as PluginManifestModule;
 
 let queryClient: QueryClient;
 
@@ -167,8 +165,9 @@ function Harness(): ReactNode {
   const installation = installations[0];
   const actions = usePluginInstallationActions({
     pluginName: "Epidemiology",
-    manifest: MANIFEST,
+    manifestModule: MANIFEST_MODULE,
     installation,
+    headingId: "card-heading",
   });
   return (
     <div>
@@ -178,9 +177,6 @@ function Harness(): ReactNode {
           ? `${installation.pluginId} enabled=${installation.isEnabled} version=${installation.installedVersion} granted=${installation.grantedPermissions.join(",")}`
           : "no installation"}
       </p>
-      <button type="button" onClick={actions.install}>
-        install
-      </button>
       <button
         type="button"
         onClick={() => {
@@ -195,18 +191,24 @@ function Harness(): ReactNode {
       <button type="button" onClick={actions.uninstall}>
         uninstall
       </button>
+      <button
+        type="button"
+        onClick={(event) => {
+          actions.uninstallWithImportedDatasets(event.currentTarget);
+        }}
+      >
+        uninstall with datasets
+      </button>
     </div>
   );
 }
 
-function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {
-  return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
-}
-
 async function _renderAfterFirstLoad(): Promise<void> {
-  render(<Harness />, { wrapper: QueryWrapper });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <Harness />
+    </QueryClientProvider>,
+  );
   await waitFor(() => {
     expect(screen.queryByText(/loading/)).toBeNull();
   });
@@ -219,34 +221,7 @@ describe("usePluginInstallationActions", () => {
       defaultOptions: { queries: { retry: false } },
     });
     fakeDatabase.rows = [];
-    fakeDatabase.insertedPayloads = [];
-    fakeDatabase.nextRowNumber = 1;
-  });
-
-  it("shows a new install to the host's installs query right away", async () => {
-    await _renderAfterFirstLoad();
-
-    fireEvent.click(screen.getByText("install"));
-
-    expect(
-      await screen.findByText(
-        "avandar.epidemiology enabled=true version=1.2.0 granted=data:context",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("leaves installed_by out of the insert so the database supplies it", async () => {
-    await _renderAfterFirstLoad();
-
-    fireEvent.click(screen.getByText("install"));
-    await screen.findByText(/avandar\.epidemiology/);
-
-    expect(fakeDatabase.insertedPayloads).toHaveLength(1);
-    expect(fakeDatabase.insertedPayloads[0]).not.toHaveProperty("installed_by");
-    expect(fakeDatabase.insertedPayloads[0]).toMatchObject({
-      workspace_id: WORKSPACE_ID,
-      plugin_id: "avandar.epidemiology",
-    });
+    mocks.openUninstallPluginModal.mockClear();
   });
 
   it("shows a disabled install to the host's installs query right away", async () => {
@@ -276,5 +251,21 @@ describe("usePluginInstallationActions", () => {
     fireEvent.click(screen.getByText("uninstall"));
 
     expect(await screen.findByText("no installation")).toBeInTheDocument();
+  });
+
+  it("opens the uninstall modal with the install's ids, the button that opened it and the card heading, and deletes nothing", async () => {
+    _seedInstallation({});
+    await _renderAfterFirstLoad();
+
+    fireEvent.click(screen.getByText("uninstall with datasets"));
+
+    expect(mocks.openUninstallPluginModal).toHaveBeenCalledWith({
+      pluginName: "Epidemiology",
+      pluginId: MANIFEST.id,
+      installationId: "00000000-0000-4000-8000-000000000101",
+      opener: screen.getByText("uninstall with datasets"),
+      headingId: "card-heading",
+    });
+    expect(fakeDatabase.rows).toHaveLength(1);
   });
 });

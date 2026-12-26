@@ -8,10 +8,31 @@ import {
 } from "@/clients/datasets/ImportJobsManager";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import type { ImportJob } from "@/clients/datasets/ImportJobsManager";
 
 type Props = {
   datasetId: DatasetId;
 };
+
+function useRunningJobTooltipLabel(
+  activeJob: ImportJob | undefined,
+): string | undefined {
+  const { t } = useLingui();
+  if (activeJob?.status !== "running") {
+    return undefined;
+  }
+  const eta = estimateRemainingTimeFromJob(activeJob);
+  if (eta === undefined) {
+    return t`Processing dataset…`;
+  }
+  const remainingLabel =
+    eta.kind === "lessThanMinute"
+      ? t`less than a minute`
+      : eta.kind === "aboutMinute"
+        ? t`about a minute`
+        : t`about ${eta.minutes} minutes`;
+  return t`Processing, ${remainingLabel} remaining`;
+}
 
 /**
  * Inline badge surfaced next to a dataset's name while its background
@@ -31,24 +52,12 @@ export function DatasetParseStatusIndicator({
 }: Props): JSX.Element | null {
   const { t } = useLingui();
   const activeJob = useImportJob(datasetId);
+  const runningTooltipLabel = useRunningJobTooltipLabel(activeJob);
   const [localDataset] = LocalDatasetClient.useGetById({ id: datasetId });
 
-  // Live in-flight background parquet transcoding.
-  if (activeJob?.status === "running") {
-    const eta = estimateRemainingTimeFromJob(activeJob);
-    const remainingLabel =
-      eta === undefined
-        ? undefined
-        : eta.kind === "lessThanMinute"
-          ? t`less than a minute`
-          : eta.kind === "aboutMinute"
-            ? t`about a minute`
-            : t`about ${eta.minutes} minutes`;
-    const tooltipLabel = remainingLabel
-      ? t`Processing, ${remainingLabel} remaining`
-      : t`Processing dataset…`;
+  if (runningTooltipLabel !== undefined) {
     return (
-      <Tooltip label={tooltipLabel}>
+      <Tooltip label={runningTooltipLabel}>
         <Loader size="xs" />
       </Tooltip>
     );
@@ -58,20 +67,12 @@ export function DatasetParseStatusIndicator({
     return null;
   }
 
-  if (
-    localDataset.parseStatus === "parsing" ||
-    localDataset.parseStatus === undefined
-  ) {
-    // Stalled / waiting on resume. Hover shows the file size as a weak
-    // signal that there's progress queued.
-    if (localDataset.parseStatus === "parsing") {
-      return (
-        <Tooltip label={t`Resuming dataset processing…`}>
-          <Loader size="xs" />
-        </Tooltip>
-      );
-    }
-    return null;
+  if (localDataset.parseStatus === "parsing") {
+    return (
+      <Tooltip label={t`Resuming dataset processing…`}>
+        <Loader size="xs" />
+      </Tooltip>
+    );
   }
 
   if (localDataset.parseStatus === "failed") {

@@ -10,13 +10,15 @@ import type { EtlOrganizationLabels } from "@etl/EtlEngine/EtlEngine.types";
  * never shows a label for a level it does not fill. Pipelines call this for
  * each drive when building the labels they record in the drives table.
  *
- * @param args.config - The pipeline config.
- * @param args.drive - One of its drives.
+ * @param options.config - The pipeline config.
+ * @param options.drive - One of its drives.
  * @returns The labels, possibly empty.
  */
-export function getOrganizationLabelsFromDrive(args: {
+export function getOrganizationLabelsFromDrive(options: {
   config: PipelineConfig;
   drive: PipelineDriveConfig;
 }): EtlOrganizationLabels {
-  return args.drive.organizationLabels ?? args.config.organizationLabels ?? {};
+  return (
+    options.drive.organizationLabels ?? options.config.organizationLabels ?? {}
+  );
 }

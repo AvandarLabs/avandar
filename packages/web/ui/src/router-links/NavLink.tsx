@@ -1,36 +1,33 @@
 import { noop } from "@avandar/utils";
 import {
   DEFAULT_THEME,
-  MantineColor,
   NavLink as MantineNavLink,
-  NavLinkProps as MantineNavLinkProps,
   useMantineTheme,
 } from "@mantine/core";
 import { useHover, useMergedRef } from "@mantine/hooks";
 import { createLink } from "@tanstack/react-router";
-import {
-  AnchorHTMLAttributes,
-  forwardRef,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  MantineColor,
+  MantineTheme,
+  NavLinkProps as MantineNavLinkProps,
+} from "@mantine/core";
 import type { LinkComponent, LinkComponentProps } from "@tanstack/react-router";
+import type { AnchorHTMLAttributes } from "react";
 
 const DEFAULT_PRIMARY_SHADE =
   typeof DEFAULT_THEME.primaryShade === "object"
     ? DEFAULT_THEME.primaryShade.light
     : DEFAULT_THEME.primaryShade;
 
-interface NewMantineNavLinkProps extends Omit<
+type NewMantineNavLinkProps = Omit<
   MantineNavLinkProps &
     Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "onChange" | "style">,
   "href"
-> {
+> & {
   /** Color of inactive nav links when hovered */
   inactiveHoverColor?: MantineColor;
-}
+};
 
 const MantineNavLinkComponent = forwardRef<
   HTMLAnchorElement,
@@ -41,10 +38,34 @@ const MantineNavLinkComponent = forwardRef<
 
 const MantineRouterNavLink = createLink(MantineNavLinkComponent);
 
-/**
- * This is a Mantine NavLink that works with our router.
- */
-// eslint-disable-next-line react/function-component-definition
+function _getInactiveHoverColorHex({
+  inactiveHoverColor,
+  theme,
+}: {
+  inactiveHoverColor: MantineColor | undefined;
+  theme: MantineTheme;
+}): string | undefined {
+  if (!inactiveHoverColor) {
+    return undefined;
+  }
+  const [color, shade] = inactiveHoverColor.split(".");
+  if (color && theme.colors[color]) {
+    const themeColors = theme.colors[color];
+    if (shade) {
+      return themeColors[Number(shade)];
+    }
+
+    const primaryShade =
+      typeof theme.primaryShade === "object"
+        ? theme.primaryShade.light
+        : theme.primaryShade;
+    return themeColors[primaryShade ?? DEFAULT_PRIMARY_SHADE];
+  }
+  return inactiveHoverColor;
+}
+
+/** This is a Mantine NavLink that works with our router. */
+// oxlint-disable-next-line react-js/function-component-definition -- typed API
 export const NavLink: LinkComponent<typeof MantineRouterNavLink> = (props) => {
   const [isClicked, setIsClicked] = useState(false);
   const { hovered, ref: hoverRef } = useHover();
@@ -77,23 +98,7 @@ export const NavLink: LinkComponent<typeof MantineRouterNavLink> = (props) => {
   // inactive link, so we have to do it ourselves using `useHover`,
   // `data-status` and overriding the `style` object.
   const inactiveHoverColorHex = useMemo(() => {
-    if (!inactiveHoverColor) {
-      return undefined;
-    }
-    const [color, shade] = inactiveHoverColor.split(".");
-    if (color && theme.colors[color]) {
-      const themeColors = theme.colors[color];
-      if (shade) {
-        return themeColors[Number(shade)];
-      }
-
-      const primaryShade =
-        typeof theme.primaryShade === "object"
-          ? theme.primaryShade.light
-          : theme.primaryShade;
-      return themeColors[primaryShade ?? DEFAULT_PRIMARY_SHADE];
-    }
-    return inactiveHoverColor;
+    return _getInactiveHoverColorHex({ inactiveHoverColor, theme });
   }, [inactiveHoverColor, theme]);
 
   return (
@@ -115,4 +120,5 @@ export const NavLink: LinkComponent<typeof MantineRouterNavLink> = (props) => {
   );
 };
 
+/** Inputs accepted by nav link. */
 export type NavLinkProps = LinkComponentProps<typeof MantineRouterNavLink>;

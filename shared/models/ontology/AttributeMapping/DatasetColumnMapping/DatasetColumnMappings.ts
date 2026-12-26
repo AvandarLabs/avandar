@@ -1,7 +1,9 @@
 import { registry } from "@avandar/utils";
 import type { ValuePickerRuleType } from "$/models/ontology/AttributeMapping/DatasetColumnMapping/DatasetColumnMapping.types.ts";
 
+/** Shared dataset column mappings configuration. */
 export const DatasetColumnMappings = {
+  /** Value picker types exposed by `DatasetColumnMappings`. */
   ValuePickerTypes: registry<ValuePickerRuleType>().keys(
     "most_frequent",
     "first",
@@ -12,6 +14,7 @@ export const DatasetColumnMappings = {
     "min",
   ),
 
+  /** Value picker metadata exposed by `DatasetColumnMappings`. */
   ValuePickerMetadata: {
     most_frequent: {
       type: "most_frequent",

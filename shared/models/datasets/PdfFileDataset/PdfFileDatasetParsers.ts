@@ -85,6 +85,7 @@ const pdfTableFingerprintSchema = z.object({
   hash: z.string(),
 });
 
+/** Validates PDF file dataset data at the model boundary. */
 export const PdfFileDatasetParsers =
   makeParserRegistry<PdfFileDatasetModel>().build({
     modelName: "PdfFileDataset",
@@ -113,22 +114,22 @@ export const PdfFileDatasetParsers =
     // detector/import pipeline), so there's no boundary-validation gap the
     // way there is on the read side.
     fromModelInsertToDBInsert: (data) => {
+      /* oxlint-disable-next-line avandar/no-double-assertion --
+         The domain PdfRegion[] and PdfTableFingerprint fields are stronger
+         than the DB Json columns, so TypeScript cannot prove the insert shape
+         relates to DBInsert */
       return snakeCaseKeysDeep(
         data,
       ) as unknown as PdfFileDatasetModel["DBInsert"];
     },
     fromModelUpdateToDBUpdate: (data) => {
-      return snakeCaseKeysDeep(
-        data,
-      ) as unknown as PdfFileDatasetModel["DBUpdate"];
+      return snakeCaseKeysDeep(data) as PdfFileDatasetModel["DBUpdate"];
     },
   });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = PdfFileDatasetModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   Expect<

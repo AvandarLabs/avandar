@@ -31,6 +31,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates individual data at the model boundary. */
 export const IndividualParsers = makeParserRegistry<IndividualModel>().build({
   modelName: "Individual",
   DBReadSchema,
@@ -64,11 +65,9 @@ export const IndividualParsers = makeParserRegistry<IndividualModel>().build({
   ),
 });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = IndividualModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   // Check that the DBReadSchema is consistent with the DBRead type.

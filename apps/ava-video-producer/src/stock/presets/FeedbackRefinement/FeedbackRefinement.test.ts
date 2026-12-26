@@ -6,6 +6,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockGraphic } from "../../StockGraphic/StockGraphic";
 import { FeedbackRefinement } from "./FeedbackRefinement";
 import { feedbackRefinementContract as contract } from "./FeedbackRefinement.contract";
 import {
@@ -15,11 +20,23 @@ import {
 } from "./FeedbackRefinement.fixtures";
 import { inputSchema, type Input } from "./FeedbackRefinement.schema";
 
+function _assertReturnedNoteStartsClipped(
+  clips: (frame: number) => Array<RegExpMatchArray[][number][number]>,
+): void {
+  assert.equal(
+    SvgAttributes.getNumberFromMarkup({
+      attributes: clips(62)[1],
+      name: "width",
+    }),
+    0,
+  );
+}
+
 const render = ({
   frame,
   input = DEFAULT_INPUT,
-}: Readonly<{ frame: number; input?: Input }>): string =>
-  renderToStaticMarkup(
+}: Readonly<{ frame: number; input?: Input }>): string => {
+  return renderToStaticMarkup(
     createElement(
       "svg",
       {},
@@ -31,6 +48,7 @@ const render = ({
       }),
     ),
   );
+};
 function _draft({ frame, input }: { frame: number; input: Input }) {
   const markup = render({ frame: frame, input: input });
   const rect = markup.match(/<rect[^>]*data-draft="[^"]*"[^>]*>/)?.[0];
@@ -87,10 +105,11 @@ test("single review revises the returned draft before its closing journey", () =
       _draft({ frame: 94, input: DEFAULT_INPUT }).x,
   );
 });
-test("invalid revision chains and exact nested keys are rejected", () =>
-  invalidInputs.forEach((input) =>
-    assert.equal(inputSchema.safeParse(input).success, false),
-  ));
+test("invalid revision chains and exact nested keys are rejected", () => {
+  return invalidInputs.forEach((input) => {
+    return assert.equal(inputSchema.safeParse(input).success, false);
+  });
+});
 
 registerStockPresetAssertions({
   inputSchema,
@@ -145,17 +164,14 @@ test("the returned note stays tethered before physically detaching into the revi
     SvgAttributes.getNumberFromMarkup({ attributes: note(120), name: "y" }),
     500,
   );
-  const clips = (frame: number) =>
-    [
+  const clips = (frame: number) => {
+    return [
       ...render({ frame: frame }).matchAll(/<clipPath[^>]*>\s*(<rect[^>]*>)/g),
-    ].map((match) => match[1]);
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: clips(62)[1],
-      name: "width",
-    }),
-    0,
-  );
+    ].map((match) => {
+      return match[1];
+    });
+  };
+  _assertReturnedNoteStartsClipped(clips);
   assert.ok(
     SvgAttributes.getNumberFromMarkup({
       attributes: clips(82)[1],
@@ -185,4 +201,66 @@ test("maximum revision copy keeps complete authored text while the wipe traverse
       assert.doesNotMatch(markup, />[\u0300-\u036f\u200d]/u);
     });
   });
+});
+
+const request = {
+  preset: "feedback-refinement",
+  schemaVersion: 1,
+  input: DEFAULT_INPUT,
+} as const;
+const overrideIds = [request.preset];
+
+function _getEntranceOvershootCase(themeId: "classic" | "figtree-studio") {
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              motion: {
+                easingProfile: "authored",
+                entrance: { easing: [0.25, 1.85, 0.75, 1.85] },
+              },
+            },
+          },
+        },
+      },
+    ],
+  });
+  const source = VideoThemeSnapshots.toSource({ snapshot: theme, overrideIds });
+  const report = getStockRequestTextFitReport({
+    request,
+    theme,
+    item: request.preset,
+    overrideIds,
+  });
+  const draw = () => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(StockGraphic, { ...request, frame: 102 }),
+      }),
+    );
+  };
+  return { report, draw };
+}
+
+test("Studio rejects an authored overshoot between sampled feedback frames", () => {
+  const { report, draw } = _getEntranceOvershootCase("figtree-studio");
+  assert.equal(report.ok, false);
+  const issue = report.issues.find(({ slotId }) => {
+    return slotId === "rounds.0.feedback";
+  });
+  assert.deepEqual(issue?.fieldPath, ["input", "rounds", 0, "feedback"]);
+  assert.equal(issue?.reason, "unsupported-geometry");
+  assert.throws(draw, /rounds\.0\.feedback: unsupported-geometry/);
+});
+
+test("Classic admits feedback and draws its authored overshooting pose", () => {
+  const { report, draw } = _getEntranceOvershootCase("classic");
+  assert.equal(report.ok, true);
+  assert.match(draw(), /<text aria-label="[^"]+" x="[^"]+" y="603\.875"/u);
 });

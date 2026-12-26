@@ -14,9 +14,11 @@ import type {
   DatasetColumnSource,
   NeededColumnsByDatasetId,
   QetlRunnerOptions,
+  RelationFetchedListener,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { BuilderModule, Module, StateOfModule } from "@avandar/modules";
 
+/** Public type for i query mediator. */
 export type IQueryMediator = Module<
   "QueryMediator",
   {
@@ -65,6 +67,7 @@ export type IQueryMediator = Module<
         signal?: AbortSignal;
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+        onRelationFetched?: RelationFetchedListener;
       }): Promise<QueryResult.T<RowObject>>;
       (params: {
         rawSql: string;
@@ -72,6 +75,7 @@ export type IQueryMediator = Module<
         signal?: AbortSignal;
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+        onRelationFetched?: RelationFetchedListener;
       }): Promise<Blob>;
     };
   }

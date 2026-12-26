@@ -4,6 +4,12 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "useDefineForClassFields": true,
     "lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"],
+    "types": [
+      "gapi",
+      "geojson",
+      "react-syntax-highlighter",
+      "wicg-file-system-access"
+    ],
     "plugins": [{ "name": "typescript-plugin-css-modules" }],
     "typeRoots": [
       "./node_modules/@types",
@@ -12,7 +18,6 @@
       "shared/types",
       "shared/lib/types"
     ],
-    "baseUrl": "./",
     "incremental": true,
     "jsx": "react-jsx"
   },

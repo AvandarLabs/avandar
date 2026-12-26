@@ -17,6 +17,10 @@ export function ShelterAccounting({
     <g>
       <ShelterRoleLegend input={input} />
       <LabelSlots
+        fits={[
+          { slotId: "copy.gross", fieldPath: ["copy", "gross"] },
+          { slotId: "grossArea", fieldPath: ["areaPerTile"] },
+        ]}
         labels={[
           [input.copy.gross, 60, 80, 330, 12, 3],
           [String(gross), 410, 80, 70, 14, 1],

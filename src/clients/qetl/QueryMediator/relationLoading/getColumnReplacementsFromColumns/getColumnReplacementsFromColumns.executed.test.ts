@@ -26,10 +26,13 @@ const POSTGRES_CSV =
  * One column as `savePostgresTableDataset` stores it: loaded as text, so its
  * detected type is `VARCHAR`, and typed as its schema declared it.
  */
-function _makeStoredColumn(
-  originalName: string,
-  dataType: AvaDataType.T,
-): DatasetColumn.T {
+function _makeStoredColumn({
+  originalName,
+  dataType,
+}: {
+  originalName: string;
+  dataType: AvaDataType.T;
+}): DatasetColumn.T {
   return Model.make("DatasetColumn", {
     id: uuid<DatasetColumn.Id>(),
     datasetId: "33333333-3333-4333-8333-333333333333" as Dataset.Id,
@@ -47,12 +50,12 @@ function _makeStoredColumn(
 }
 
 const STORED_COLUMNS = [
-  _makeStoredColumn("id", "bigint"),
-  _makeStoredColumn("zip_code", "varchar"),
-  _makeStoredColumn("signed_up_at", "timestamp"),
-  _makeStoredColumn("birthday", "date"),
-  _makeStoredColumn("score", "double"),
-  _makeStoredColumn("is_active", "boolean"),
+  _makeStoredColumn({ originalName: "id", dataType: "bigint" }),
+  _makeStoredColumn({ originalName: "zip_code", dataType: "varchar" }),
+  _makeStoredColumn({ originalName: "signed_up_at", dataType: "timestamp" }),
+  _makeStoredColumn({ originalName: "birthday", dataType: "date" }),
+  _makeStoredColumn({ originalName: "score", dataType: "double" }),
+  _makeStoredColumn({ originalName: "is_active", dataType: "boolean" }),
 ];
 
 /**

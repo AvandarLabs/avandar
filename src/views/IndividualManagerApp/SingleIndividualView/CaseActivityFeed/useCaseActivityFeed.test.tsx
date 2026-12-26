@@ -18,7 +18,13 @@ import type { ReactNode } from "react";
 
 const INDIVIDUAL_ID = "i1" as Individual.Id;
 
-function _entry(id: string, occurredAt: string): ActivityFeedEntry {
+function _entry({
+  id,
+  occurredAt,
+}: {
+  id: string;
+  occurredAt: string;
+}): ActivityFeedEntry {
   return {
     actorUserId: undefined,
     comment: undefined,
@@ -36,7 +42,13 @@ function _entry(id: string, occurredAt: string): ActivityFeedEntry {
   };
 }
 
-function _page(entries: ActivityFeedEntry[], hasMore = true): ActivityFeedPage {
+function _page({
+  entries,
+  hasMore = true,
+}: {
+  entries: ActivityFeedEntry[];
+  hasMore?: boolean;
+}): ActivityFeedPage {
   return { entries, hasMore };
 }
 
@@ -83,8 +95,17 @@ describe("useCaseActivityFeed", () => {
     vi.spyOn(ActivityEventClient, "getCaseActivityPage").mockImplementation(
       async ({ before }) => {
         return before === undefined
-          ? _page([_entry("e3", "2026-10-27T13:00:00")])
-          : _page([_entry("e2", "2026-10-26T13:00:00")], false);
+          ? _page({
+              entries: [
+                _entry({ id: "e3", occurredAt: "2026-10-27T13:00:00" }),
+              ],
+            })
+          : _page({
+              entries: [
+                _entry({ id: "e2", occurredAt: "2026-10-26T13:00:00" }),
+              ],
+              hasMore: false,
+            });
       },
     );
     const { result } = _renderFeed();
@@ -110,7 +131,9 @@ describe("useCaseActivityFeed", () => {
         if (before !== undefined) {
           throw new Error("offline");
         }
-        return _page([_entry("e3", "2026-10-27T13:00:00")]);
+        return _page({
+          entries: [_entry({ id: "e3", occurredAt: "2026-10-27T13:00:00" })],
+        });
       },
     );
     const { result } = _renderFeed();
@@ -132,8 +155,16 @@ describe("useCaseActivityFeed", () => {
       .spyOn(ActivityEventClient, "getCaseActivityPage")
       .mockImplementation(async ({ before }) => {
         return before === undefined
-          ? _page([_entry("e3", "2026-10-27T13:00:00")])
-          : _page([_entry("e2", "2026-10-26T13:00:00")]);
+          ? _page({
+              entries: [
+                _entry({ id: "e3", occurredAt: "2026-10-27T13:00:00" }),
+              ],
+            })
+          : _page({
+              entries: [
+                _entry({ id: "e2", occurredAt: "2026-10-26T13:00:00" }),
+              ],
+            });
       });
     const { result } = _renderFeed("comment-e2");
     await waitFor(() => {
@@ -151,7 +182,9 @@ describe("useCaseActivityFeed", () => {
         if (before !== undefined) {
           throw new Error("offline");
         }
-        return _page([_entry("e3", "2026-10-27T13:00:00")]);
+        return _page({
+          entries: [_entry({ id: "e3", occurredAt: "2026-10-27T13:00:00" })],
+        });
       });
     const { result } = _renderFeed("comment-missing");
     await waitFor(() => {
@@ -170,7 +203,14 @@ describe("useCaseActivityFeed", () => {
       .mockImplementation(async () => {
         callCount += 1;
         const day = String(30 - callCount).padStart(2, "0");
-        return _page([_entry(`e${callCount}`, `2026-10-${day}T13:00:00`)]);
+        return _page({
+          entries: [
+            _entry({
+              id: `e${callCount}`,
+              occurredAt: `2026-10-${day}T13:00:00`,
+            }),
+          ],
+        });
       });
     const { result } = _renderFeed("comment-missing");
     await waitFor(() => {
@@ -194,7 +234,14 @@ describe("useCaseActivityFeed", () => {
       queryClient.setQueryData(
         [...buildCaseActivityFeedQueryKey(INDIVIDUAL_ID), ["comment_created"]],
         {
-          pages: [_page([_entry("restored", "2026-10-01T13:00:00")], false)],
+          pages: [
+            _page({
+              entries: [
+                _entry({ id: "restored", occurredAt: "2026-10-01T13:00:00" }),
+              ],
+              hasMore: false,
+            }),
+          ],
           pageParams: [undefined],
         },
       );
@@ -223,7 +270,12 @@ describe("useCaseActivityFeed", () => {
       const pageSpy = vi
         .spyOn(ActivityEventClient, "getCaseActivityPage")
         .mockResolvedValue(
-          _page([_entry("fetched", "2026-10-02T13:00:00")], false),
+          _page({
+            entries: [
+              _entry({ id: "fetched", occurredAt: "2026-10-02T13:00:00" }),
+            ],
+            hasMore: false,
+          }),
         );
       const { result } = _renderFeedOnRestoredCache();
       await waitFor(() => {
@@ -234,7 +286,7 @@ describe("useCaseActivityFeed", () => {
 
     it("keeps the feed out of the persisted cache", async () => {
       vi.spyOn(ActivityEventClient, "getCaseActivityPage").mockResolvedValue(
-        _page([], false),
+        _page({ entries: [], hasMore: false }),
       );
       const { queryClient } = _renderFeedOnRestoredCache();
       await waitFor(() => {

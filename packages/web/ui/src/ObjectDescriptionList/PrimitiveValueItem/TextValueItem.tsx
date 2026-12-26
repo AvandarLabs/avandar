@@ -1,7 +1,7 @@
 import { isNullish } from "@avandar/utils";
-import { Text, TextInput } from "@mantine/core";
-import { Select } from "../../inputs/Select/Select";
+import { Text } from "@mantine/core";
 import { isStringOrNumber } from "../guards";
+import { EditableTextValueItem } from "./EditableTextValueItem";
 import { NullOrUndefinedValueItem } from "./NullOrUndefinedValueItem";
 import type { SelectData } from "../../inputs/Select/Select";
 import type { ReactNode } from "react";
@@ -32,6 +32,7 @@ type Props = {
   choices?: SelectData<string>;
 };
 
+/** Renders text value item. */
 export function TextValueItem({
   editMode,
   value,
@@ -42,23 +43,11 @@ export function TextValueItem({
   renderEmptyString,
 }: Props): JSX.Element {
   if (editMode) {
-    if (choices) {
-      return (
-        <Select
-          defaultValue={value ?? ""}
-          data={choices}
-          onChange={(newValue) => {
-            return onChange(newValue ?? "");
-          }}
-        />
-      );
-    }
     return (
-      <TextInput
-        defaultValue={value ?? ""}
-        onChange={(event) => {
-          return onChange(event.currentTarget.value);
-        }}
+      <EditableTextValueItem
+        value={value}
+        choices={choices}
+        onChange={onChange}
       />
     );
   }
@@ -80,9 +69,8 @@ export function TextValueItem({
           {renderEmptyString}
         </Text>
       );
-    } else {
-      return <>{renderEmptyString}</>;
     }
+    return <>{renderEmptyString}</>;
   }
 
   return <Text span>{value}</Text>;

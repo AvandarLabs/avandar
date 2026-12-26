@@ -1,0 +1,7 @@
+.previewDetailsDialogDetails {
+  composes: dialog-details from global;
+}
+
+.previewDetailsDetailSection {
+  composes: detail-section from global;
+}

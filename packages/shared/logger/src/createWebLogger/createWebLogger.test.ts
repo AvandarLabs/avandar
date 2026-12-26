@@ -134,6 +134,19 @@ describe("createWebLogger", () => {
       const firstArg = spy.mock.calls[0]![0] as string;
       expect(firstArg).toContain("myCustomCaller");
     });
+
+    it("resolves the direct caller function name from the call stack", () => {
+      const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const logger = createWebLogger({ enabled: true });
+
+      const callerUnderReview = (): void => {
+        logger.warn("test");
+      };
+      callerUnderReview();
+
+      const firstArg = spy.mock.calls[0]![0] as string;
+      expect(firstArg).toContain("callerUnderReview");
+    });
   });
 
   describe("log", () => {
@@ -144,6 +157,19 @@ describe("createWebLogger", () => {
       logger.log("should not log");
 
       expect(spy).not.toHaveBeenCalled();
+    });
+
+    it("resolves the direct caller function name from the call stack", () => {
+      const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+      const logger = createWebLogger({ enabled: true });
+
+      const logCallerUnderReview = (): void => {
+        logger.log("test");
+      };
+      logCallerUnderReview();
+
+      const firstArg = spy.mock.calls[0]![0] as string;
+      expect(firstArg).toContain("logCallerUnderReview");
     });
   });
 

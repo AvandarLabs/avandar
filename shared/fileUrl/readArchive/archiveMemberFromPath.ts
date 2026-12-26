@@ -17,28 +17,6 @@ export type ArchiveRead =
 
 const DATA_EXTENSIONS = [".csv", ".xlsx", ".xls", ".pdf"] as const;
 
-/**
- * Classifies one archive entry. AppleDouble files and directory entries are
- * omitted, because they are not files a person would choose to import.
- */
-export function archiveMemberFromPath(
-  path: string,
-  bytes: Uint8Array,
-): ArchiveMember | undefined {
-  const normalized = path.replaceAll("\\", "/");
-  if (normalized.length === 0 || normalized.endsWith("/")) {
-    return undefined;
-  }
-  if (_isAppleDouble(normalized)) {
-    return undefined;
-  }
-  return {
-    path: normalized,
-    role: _role(normalized),
-    bytes: new Uint8Array(bytes),
-  };
-}
-
 function _isAppleDouble(path: string): boolean {
   if (path.startsWith("__MACOSX/")) {
     return true;
@@ -65,4 +43,26 @@ function _role(path: string): ArchiveMember["role"] {
     return "archive";
   }
   return "other";
+}
+
+/**
+ * Classifies one archive entry. AppleDouble files and directory entries are
+ * omitted, because they are not files a person would choose to import.
+ */
+export function archiveMemberFromPath(
+  path: string,
+  bytes: Uint8Array,
+): ArchiveMember | undefined {
+  const normalized = path.replaceAll("\\", "/");
+  if (normalized.length === 0 || normalized.endsWith("/")) {
+    return undefined;
+  }
+  if (_isAppleDouble(normalized)) {
+    return undefined;
+  }
+  return {
+    path: normalized,
+    role: _role(normalized),
+    bytes: new Uint8Array(bytes),
+  };
 }

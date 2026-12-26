@@ -26,13 +26,18 @@ type Options = {
   classLabels: ReadonlyArray<string | undefined>;
 };
 
-function _makeQuantileCuts(
-  sortedValues: readonly number[],
-  classCount: number,
-): number[] {
+function _makeQuantileCuts({
+  sortedValues,
+  classCount,
+}: {
+  sortedValues: readonly number[];
+  classCount: number;
+}): number[] {
   const cuts = Array.from({ length: classCount - 1 }, (_, offset) => {
     const classIndex = offset + 1;
     let cutIndex = Math.ceil((classIndex * sortedValues.length) / classCount);
+    /* oxlint-disable-next-line avandar/require-imperative-reason --
+       Advances past equal values from a computed start */
     while (
       cutIndex < sortedValues.length &&
       sortedValues[cutIndex] === sortedValues[cutIndex - 1]
@@ -44,10 +49,13 @@ function _makeQuantileCuts(
   return [...new Set(cuts)];
 }
 
-function _makeEqualIntervalCuts(
-  sortedValues: readonly number[],
-  classCount: number,
-): number[] {
+function _makeEqualIntervalCuts({
+  sortedValues,
+  classCount,
+}: {
+  sortedValues: readonly number[];
+  classCount: number;
+}): number[] {
   const minimum = sortedValues[0]!;
   const maximum = sortedValues.at(-1)!;
   const width = (maximum - minimum) / classCount;
@@ -56,10 +64,13 @@ function _makeEqualIntervalCuts(
   });
 }
 
-function _makeStandardDeviationCuts(
-  sortedValues: readonly number[],
-  classCount: number,
-): readonly number[] {
+function _makeStandardDeviationCuts({
+  sortedValues,
+  classCount,
+}: {
+  sortedValues: readonly number[];
+  classCount: number;
+}): readonly number[] {
   const mean =
     sortedValues.reduce((sum, value) => {
       return sum + value;
@@ -79,26 +90,33 @@ function _makeStandardDeviationCuts(
   });
 }
 
-function _makeCuts(
-  values: readonly number[],
-  classification: MapLayer.Classification,
-  classCount: number,
-): { cuts: readonly number[]; didSample: boolean } {
+function _makeCuts({
+  values,
+  classification,
+  classCount,
+}: {
+  values: readonly number[];
+  classification: MapLayer.Classification;
+  classCount: number;
+}): { cuts: readonly number[]; didSample: boolean } {
   if (classification.method === "manual") {
     return { cuts: classification.breaks, didSample: false };
   }
   if (classification.method === "quantile") {
-    return { cuts: _makeQuantileCuts(values, classCount), didSample: false };
+    return {
+      cuts: _makeQuantileCuts({ sortedValues: values, classCount }),
+      didSample: false,
+    };
   }
   if (classification.method === "equalInterval") {
     return {
-      cuts: _makeEqualIntervalCuts(values, classCount),
+      cuts: _makeEqualIntervalCuts({ sortedValues: values, classCount }),
       didSample: false,
     };
   }
   if (classification.method === "standardDeviation") {
     return {
-      cuts: _makeStandardDeviationCuts(values, classCount),
+      cuts: _makeStandardDeviationCuts({ sortedValues: values, classCount }),
       didSample: false,
     };
   }
@@ -127,7 +145,13 @@ export function legendBreakToLabel(value: MapLayer.LegendBreak): string {
   return `${value.lower} to ${value.upper}`;
 }
 
-function _findClassIndex(value: number, cuts: readonly number[]): number {
+function _findClassIndex({
+  value,
+  cuts,
+}: {
+  value: number;
+  cuts: readonly number[];
+}): number {
   const cutIndex = cuts.findIndex((cut) => {
     return value < cut;
   });
@@ -146,7 +170,7 @@ function _countClasses(
     return 0;
   });
   options.finiteValues.forEach(({ featureId, value }) => {
-    const classIndex = _findClassIndex(value, options.cuts);
+    const classIndex = _findClassIndex({ value, cuts: options.cuts });
     classIndexByFeatureId.set(featureId, classIndex);
     counts[classIndex] = (counts[classIndex] ?? 0) + 1;
   });
@@ -185,11 +209,10 @@ function _getRecommendation(
   return distinctValueCount === 1 ? "singleColor" : "classified";
 }
 
-/** Classifies finite feature values into deterministic legend intervals. */
-export function classifyLayerValues(
-  sourceValues: readonly LayerValue[],
-  options: Options,
-): LayerClassification {
+function _extractSortedFiniteValues(sourceValues: readonly LayerValue[]): {
+  finiteValues: Array<{ featureId: string; value: number }>;
+  sortedNumbers: number[];
+} {
   const finiteValues = sourceValues.filter(
     (item): item is { featureId: string; value: number } => {
       return typeof item.value === "number" && Number.isFinite(item.value);
@@ -202,6 +225,39 @@ export function classifyLayerValues(
     .toSorted((left, right) => {
       return left - right;
     });
+  return { finiteValues, sortedNumbers };
+}
+
+function _buildClassificationEntries(
+  options: Readonly<{
+    breaks: readonly MapLayer.LegendBreak[];
+    counts: readonly number[];
+    noDataCount: number;
+    classificationOptions: Options;
+  }>,
+): MapLayer.LegendEntry[] {
+  const { breaks, counts, noDataCount, classificationOptions } = options;
+  const valueEntries = _buildValueEntries({
+    breaks,
+    counts,
+    ramp: classificationOptions.ramp,
+    classLabels: classificationOptions.classLabels,
+  });
+  return noDataCount > 0
+    ? [
+        ...valueEntries,
+        { type: "noData", ...classificationOptions.noData, count: noDataCount },
+      ]
+    : valueEntries;
+}
+
+/** Classifies finite feature values into deterministic legend intervals. */
+export function classifyLayerValues(
+  sourceValues: readonly LayerValue[],
+  options: Options,
+): LayerClassification {
+  const { finiteValues, sortedNumbers } =
+    _extractSortedFiniteValues(sourceValues);
   const distinctValueCount = new Set(sortedNumbers).size;
   const classCount = Math.min(
     MapLayer.getGraduatedClassCount(options.classification),
@@ -210,29 +266,25 @@ export function classifyLayerValues(
   const { cuts, didSample } =
     classCount === 0
       ? { cuts: [], didSample: false }
-      : _makeCuts(sortedNumbers, options.classification, classCount);
+      : _makeCuts({
+          values: sortedNumbers,
+          classification: options.classification,
+          classCount,
+        });
   const breaks = classCount === 0 ? [] : _buildBreaks(cuts);
   const { classIndexByFeatureId, counts } = _countClasses({
     finiteValues,
     cuts,
     classCount: breaks.length,
   });
-  const noDataCount = sourceValues.length - finiteValues.length;
-  const noDataEntries: MapLayer.LegendEntry[] =
-    noDataCount > 0
-      ? [{ type: "noData", ...options.noData, count: noDataCount }]
-      : [];
   return {
     breaks,
-    entries: [
-      ..._buildValueEntries({
-        breaks,
-        counts,
-        ramp: options.ramp,
-        classLabels: options.classLabels,
-      }),
-      ...noDataEntries,
-    ],
+    entries: _buildClassificationEntries({
+      breaks,
+      counts,
+      noDataCount: sourceValues.length - finiteValues.length,
+      classificationOptions: options,
+    }),
     classIndexByFeatureId,
     sourceValueCount: sourceValues.length,
     classifiedValueCount: finiteValues.length,

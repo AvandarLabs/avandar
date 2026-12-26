@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { assembleLabels } from "./assembleLabels";
 import type { TextItem } from "../pdfSniff.types";
 
-function label(text: string, x: number, y: number, width?: number): TextItem {
+function label({
+  text,
+  x,
+  y,
+  width,
+}: {
+  text: string;
+  x: number;
+  y: number;
+  width?: number;
+}): TextItem {
   return {
     text,
     x,
@@ -19,8 +29,8 @@ describe("assembleLabels", () => {
     // Regression: an earlier implementation compared centre distances, which
     // never merges long words, and split RED SEA into RED and SEA.
     const merged = assembleLabels([
-      label("RED", 100, 500, 20),
-      label("SEA", 123, 500, 20),
+      label({ text: "RED", x: 100, y: 500, width: 20 }),
+      label({ text: "SEA", x: 123, y: 500, width: 20 }),
     ]);
 
     expect(merged).toHaveLength(1);
@@ -29,8 +39,8 @@ describe("assembleLabels", () => {
 
   it("merges a name wrapped onto a second line", () => {
     const merged = assembleLabels([
-      label("NORTH", 100, 500, 30),
-      label("DARFUR", 98, 492, 34),
+      label({ text: "NORTH", x: 100, y: 500, width: 30 }),
+      label({ text: "DARFUR", x: 98, y: 492, width: 34 }),
     ]);
 
     expect(merged).toHaveLength(1);
@@ -42,8 +52,8 @@ describe("assembleLabels", () => {
     // An earlier implementation merged them into one label, which then
     // attracted both of their values.
     const merged = assembleLabels([
-      label("KHARTOUM", 480, 500, 45),
-      label("KASSALA", 540, 495, 40),
+      label({ text: "KHARTOUM", x: 480, y: 500, width: 45 }),
+      label({ text: "KASSALA", x: 540, y: 495, width: 40 }),
     ]);
 
     expect(merged).toHaveLength(2);
@@ -59,8 +69,8 @@ describe("assembleLabels", () => {
   it("does not stack two labels that are merely near each other", () => {
     // Same y-gap as a wrapped name, but the x centres are far apart.
     const merged = assembleLabels([
-      label("SENNAR", 100, 500, 35),
-      label("GEDAREF", 200, 492, 40),
+      label({ text: "SENNAR", x: 100, y: 500, width: 35 }),
+      label({ text: "GEDAREF", x: 200, y: 492, width: 40 }),
     ]);
 
     expect(merged).toHaveLength(2);
@@ -68,8 +78,8 @@ describe("assembleLabels", () => {
 
   it("reports the merged centroid, not the first item's position", () => {
     const [merged] = assembleLabels([
-      label("RED", 100, 500, 20),
-      label("SEA", 123, 500, 20),
+      label({ text: "RED", x: 100, y: 500, width: 20 }),
+      label({ text: "SEA", x: 123, y: 500, width: 20 }),
     ]);
 
     // Centre of the union box: x from 100 to 143.
@@ -79,9 +89,9 @@ describe("assembleLabels", () => {
 
   it("merges three fragments into one label", () => {
     const merged = assembleLabels([
-      label("WEST", 100, 500, 25),
-      label("NORTH", 128, 500, 30),
-      label("KORDOFAN", 100, 492, 50),
+      label({ text: "WEST", x: 100, y: 500, width: 25 }),
+      label({ text: "NORTH", x: 128, y: 500, width: 30 }),
+      label({ text: "KORDOFAN", x: 100, y: 492, width: 50 }),
     ]);
 
     expect(merged).toHaveLength(1);

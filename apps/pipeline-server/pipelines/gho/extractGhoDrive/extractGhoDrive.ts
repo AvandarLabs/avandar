@@ -64,11 +64,15 @@ type _ExtractArgs = Readonly<{
 }>;
 
 /** Each record that fits `schema`, with the raw record. Others are warned. */
-function _readRecords<TRecord>(
-  body: unknown,
-  schema: z.ZodType<TRecord>,
-  label: string,
-): Array<{ record: TRecord; sourceRecord: unknown }> {
+function _readRecords<TRecord>({
+  body,
+  schema,
+  label,
+}: {
+  body: unknown;
+  schema: z.ZodType<TRecord>;
+  label: string;
+}): Array<{ record: TRecord; sourceRecord: unknown }> {
   return RecordListSchema.parse(body).value.flatMap((sourceRecord) => {
     const parsed = schema.safeParse(sourceRecord);
     if (!parsed.success) {
@@ -135,13 +139,16 @@ async function _probeDimension(
 }
 
 /** A probe that failed skips its one item, so one bad answer costs one row. */
-async function _probeOrSkip<TItem>(
-  item: TItem,
+async function _probeOrSkip<TItem>({
+  item,
+  args,
+}: {
+  item: TItem;
   args: Readonly<{
     code: string;
     probe: (item: TItem) => Promise<GhoConnection>;
-  }>,
-): Promise<GhoConnection[]> {
+  }>;
+}): Promise<GhoConnection[]> {
   try {
     return [await args.probe(item)];
   } catch (error) {
@@ -158,19 +165,26 @@ async function _probeOrSkip<TItem>(
  * together, so a batch never sends more than GHO is asked to take.
  */
 async function* _probeInBatches<TItem>(
-  args: Readonly<{
+  options: Readonly<{
     items: readonly TItem[];
     batchSize: number;
     getCode: (item: TItem) => string;
     probe: (item: TItem) => Promise<GhoConnection>;
   }>,
 ): AsyncGenerator<readonly GhoConnection[]> {
-  for (let start = 0; start < args.items.length; start += args.batchSize) {
-    const batch = args.items.slice(start, start + args.batchSize);
+  for (
+    let start = 0;
+    start < options.items.length;
+    start += options.batchSize
+  ) {
+    const batch = options.items.slice(start, start + options.batchSize);
     const probed = await promiseMap(batch, (item) => {
-      return _probeOrSkip(item, {
-        code: args.getCode(item),
-        probe: args.probe,
+      return _probeOrSkip({
+        item,
+        args: {
+          code: options.getCode(item),
+          probe: options.probe,
+        },
       });
     });
     yield probed.flat();
@@ -180,11 +194,11 @@ async function* _probeInBatches<TItem>(
 async function* _extractIndicators(
   args: _ExtractArgs & Readonly<{ batchSize: number }>,
 ): AsyncGenerator<readonly GhoConnection[]> {
-  const items = _readRecords(
-    await args.http.get(`${args.drive.baseUrl}/Indicator`),
-    IndicatorRecordSchema,
-    "GET /Indicator",
-  );
+  const items = _readRecords({
+    body: await args.http.get(`${args.drive.baseUrl}/Indicator`),
+    schema: IndicatorRecordSchema,
+    label: "GET /Indicator",
+  });
   yield* _probeInBatches({
     items,
     batchSize: args.batchSize,
@@ -200,11 +214,11 @@ async function* _extractIndicators(
 async function* _extractDimensions(
   args: _ExtractArgs & Readonly<{ batchSize: number }>,
 ): AsyncGenerator<readonly GhoConnection[]> {
-  const items = _readRecords(
-    await args.http.get(`${args.drive.baseUrl}/Dimension`),
-    DimensionRecordSchema,
-    "GET /Dimension",
-  );
+  const items = _readRecords({
+    body: await args.http.get(`${args.drive.baseUrl}/Dimension`),
+    schema: DimensionRecordSchema,
+    label: "GET /Dimension",
+  });
   yield* _probeInBatches({
     items,
     batchSize: args.batchSize,

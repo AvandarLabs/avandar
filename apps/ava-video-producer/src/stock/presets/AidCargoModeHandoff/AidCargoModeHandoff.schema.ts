@@ -30,15 +30,19 @@ export const inputSchema = z
     scenarioCaption: z.string().min(1).max(48),
   })
   .superRefine((input, context) => {
-    const issue = (path: string, message: string) =>
-      context.addIssue({ code: "custom", path: [path], message });
+    const issue = ({ path, message }: { path: string; message: string }) => {
+      return context.addIssue({ code: "custom", path: [path], message });
+    };
 
     [input.carriers, input.parcels].forEach((items) => {
       if (
         new Set(items.map(prop<{ id: string }, "id", string>("id"))).size !==
         items.length
       ) {
-        issue("carriers", "Carrier and parcel IDs must each be unique.");
+        issue({
+          path: "carriers",
+          message: "Carrier and parcel IDs must each be unique.",
+        });
       }
     });
     input.carriers.forEach((carrier, index) => {
@@ -46,17 +50,21 @@ export const inputSchema = z
         (index > 0 && carrier.mode === "boat") ||
         carrier.mode === input.carriers[index - 1]?.mode
       ) {
-        issue(
-          "carriers",
-          "A boat may only appear first and adjacent modes must differ.",
-        );
+        issue({
+          path: "carriers",
+          message:
+            "A boat may only appear first and adjacent modes must differ.",
+        });
       }
     });
     if (
       input.transferMethod === "hoist-and-cart" &&
       input.carriers[0]?.mode !== "boat"
     ) {
-      issue("transferMethod", "Hoist-and-cart requires boat first.");
+      issue({
+        path: "transferMethod",
+        message: "Hoist-and-cart requires boat first.",
+      });
     }
   }) satisfies z.ZodType;
 /** Input inferred from runtime validation. */

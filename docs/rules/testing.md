@@ -338,3 +338,48 @@ Every hit whose directory also holds a test for the same module is a
 violation. A fixtures file shared by tests of several modules belongs in a
 `__tests__/` directory at their lowest common directory instead (see
 integration tests above).
+
+## Keep unit tests pure so they stay in the fast pool
+
+`pnpm test` routes every frontend test file into one of four Vitest projects:
+`node-shared`, `dom-shared`, `node-isolated`, and `dom-isolated`. The shared
+projects run with `--no-isolate`, which reuses one worker and one module graph
+across files. That is what makes the suite fast. A file lands in an isolated
+project only when
+[`vitestTestClassifier.ts`](../../scripts/vitest-test-classifier/vitestTestClassifier.ts)
+finds a pattern that needs a fresh module graph, and each such file pays the
+full per-file worker cost. Nothing fails when a file is needlessly isolated,
+so the only guard is writing tests that do not need it.
+
+- **Inject instead of mocking.** Pass collaborators in as arguments or factory
+  options rather than `vi.mock`, `vi.doMock`, or `vi.stubGlobal`. A module mock
+  puts the file, and every test that imports its fixtures, in an isolated
+  project. Use a module mock only when the code under test imports its
+  dependency directly and cannot be changed to accept it.
+- **Pass configuration in.** Take an env value as a parameter instead of
+  reading `process.env` inside the code under test. `vi.stubEnv` and direct
+  `process.env` access isolate the file.
+- **Do not mutate globals.** Assigning to `window`, `document`, `navigator`, or
+  `globalThis`, or calling `Object.defineProperty` on them, leaks state into
+  the other files that share a worker. If a test truly needs this, let the
+  classifier isolate it. Never hide the mutation behind a helper the
+  classifier cannot see.
+- **Keep module state out of shared tests.** A file that is not isolated shares
+  module singletons (stores, caches, registries) with every other file in its
+  worker. Reset or recreate that state inside the test. If you cannot, mark the
+  file with `// @vitest-isolate` so it runs in an isolated project.
+- **Update the classifier with the pattern.** If you introduce a new way for a
+  test to need isolation (a new storage library, a new global), add it to
+  `DIRECT_ISOLATION_PATTERN` in `vitestTestClassifier.ts` and cover it in
+  `vitestTestClassifier.test.ts`. An undetected pattern runs in the shared pool
+  and surfaces later as a flaky failure in an unrelated file.
+
+### DOM tests
+
+A `.tsx` test runs in the DOM environment. A `.ts` test runs in node. A `.ts`
+test that reads a browser-only global (`window`, `document`, `localStorage`,
+`HTMLElement`, and similar) needs `// @vitest-environment happy-dom` as
+its first line. The `avandar/test-dom-environment-directive` lint rule
+(avlint-ts-059) reports a missing directive and `oxlint --fix` inserts it, so
+do not add it by hand and do not write a review comment about it. Prefer a node
+test whenever the code under test does not touch the DOM.

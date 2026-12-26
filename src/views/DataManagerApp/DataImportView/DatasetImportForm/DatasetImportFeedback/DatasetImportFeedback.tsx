@@ -11,6 +11,7 @@ import type { useImportedColumns } from "@/views/DataManagerApp/DataImportView/D
 import type { UnknownObject } from "@avandar/utils";
 import type { ReactNode } from "react";
 
+/** Inputs accepted by dataset import feedback. */
 export type DatasetImportFeedbackProps = {
   columns: ReturnType<typeof useImportedColumns>;
   copy: DatasetImportCopy;

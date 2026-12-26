@@ -1,4 +1,4 @@
-import { z } from "zod";
+import type { z } from "zod";
 
 /** Index references must stay within the bounded authored node collection. */
 export function validateGraph({
@@ -25,9 +25,9 @@ export function validateGraph({
     if (
       node >= input.nodes.length ||
       (index > 0 &&
-        !input.edges.some(
-          ([from, to]) => from === route[index - 1] && to === node,
-        ))
+        !input.edges.some(([from, to]) => {
+          return from === route[index - 1] && to === node;
+        }))
     ) {
       context.addIssue({
         code: "custom",

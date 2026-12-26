@@ -4,8 +4,10 @@ import type { SupabaseCrudModelSpec } from "$/models/SupabaseCrudModelSpec.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
+/** Public type for data catalog relation column ID. */
 export type DataCatalogRelationColumnId = UUID<"DataCatalogRelationColumn">;
 
+/** Public type for data catalog relation column read. */
 export type DataCatalogRelationColumnRead = {
   /** Primary key. */
   id: DataCatalogRelationColumnId;
@@ -33,9 +35,7 @@ export type DataCatalogRelationColumnRead = {
   castDataType: DuckDbDataType;
 };
 
-/**
- * CRUD type definitions for the DataCatalogRelationColumn model.
- */
+/** CRUD type definitions for the DataCatalogRelationColumn model. */
 export type DataCatalogRelationColumnModel = SupabaseCrudModelSpec<
   {
     tableName: "data_catalog_listings__relation_columns";

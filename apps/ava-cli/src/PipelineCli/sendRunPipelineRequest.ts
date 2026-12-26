@@ -146,29 +146,28 @@ function _getFetchErrorCode(error: unknown): string | undefined {
     : undefined;
 }
 
+type _PostRunRequestArgs = {
+  url: string;
+  baseURL: string;
+  serverSecret: string;
+  body: Record<string, unknown> | undefined;
+  dispatcher: Agent;
+  invocationHeader: string | undefined;
+  supabase: Readonly<{ apiUrl: string; secretKey: string }>;
+};
+
 /**
  * Posts the run request. A refused connection throws a message that says
  * how to start the server or run locally instead.
  */
 async function _postRunRequest(
-  args: Readonly<{
-    url: string;
-    baseURL: string;
-    serverSecret: string;
-    body: Record<string, unknown> | undefined;
-    dispatcher: Agent;
-    invocationHeader: string | undefined;
-    supabase: Readonly<{ apiUrl: string; secretKey: string }>;
-  }>,
+  args: Readonly<_PostRunRequestArgs>,
 ): Promise<Response> {
   const { body } = args;
   try {
-    return await fetch(args.url, {
+    const requestOptions: RequestInit & { dispatcher: Agent } = {
       method: "POST",
-      // The global `fetch` types come from the older `undici-types` that
-      // `@types/node` pins, so they do not match this `undici` Agent's types.
-      // At runtime Node's bundled undici accepts it.
-      dispatcher: args.dispatcher as unknown as RequestInit["dispatcher"],
+      dispatcher: args.dispatcher,
       headers: {
         authorization: `Bearer ${args.serverSecret}`,
         [_SUPABASE_URL_HEADER]: args.supabase.apiUrl,
@@ -181,7 +180,8 @@ async function _postRunRequest(
           : { [_INVOCATION_HEADER]: args.invocationHeader }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
+    };
+    return await fetch(args.url, requestOptions);
   } catch (error: unknown) {
     if (_getFetchErrorCode(error) === "ECONNREFUSED") {
       throw new Error(

@@ -1,0 +1,24 @@
+.tokenRowFitIssue {
+  align-items: flex-start;
+  color: var(--mantine-color-red-9);
+  display: flex;
+  font-size: var(--atlas-font-size-13);
+  gap: var(--atlas-space-8);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.tokenRowFitIssueIcon {
+  color: var(--mantine-color-red-6);
+  flex: 0 0 auto;
+  margin-block-start: var(--atlas-space-2);
+}
+
+.tokenRowFitIssueBody {
+  display: grid;
+  gap: var(--atlas-space-4);
+}
+
+.tokenRowFitIssueText {
+  margin: 0;
+}

@@ -121,10 +121,13 @@ async function _readRecords(
 }
 
 /** One column of `_readRecords`' result, keyed by record. */
-function _getColumn(
-  records: Readonly<Record<string, Record<string, unknown>>>,
-  columnName: string,
-): Record<string, unknown> {
+function _getColumn({
+  records,
+  columnName,
+}: {
+  records: Readonly<Record<string, Record<string, unknown>>>;
+  columnName: string;
+}): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(records).map(([externalId, values]) => {
       return [externalId, values[columnName]];
@@ -136,7 +139,7 @@ describe("buildAttributeValueSql", () => {
   it("returns the first non-NULL value in file order under first", async () => {
     const records = await _readRecords({ region: {} });
 
-    expect(_getColumn(records, "region")).toEqual({
+    expect(_getColumn({ records, columnName: "region" })).toEqual({
       p1: "North",
       p2: "East",
       p3: null,
@@ -164,7 +167,7 @@ describe("buildAttributeValueSql", () => {
   it("keeps every non-NULL value in file order as a list, and an empty list when there is none", async () => {
     const records = await _readRecords({ regions: { valueShape: "list" } });
 
-    expect(_getColumn(records, "regions")).toEqual({
+    expect(_getColumn({ records, columnName: "regions" })).toEqual({
       p1: ["North", "South"],
       p2: ["East"],
       p3: [],
@@ -190,7 +193,10 @@ describe("buildAttributeValueSql", () => {
       regions: { valueShape: "list", valuePickerRuleType: "max" },
     });
 
-    expect(_getColumn(records, "regions").p1).toEqual(["North", "South"]);
+    expect(_getColumn({ records, columnName: "regions" }).p1).toEqual([
+      "North",
+      "South",
+    ]);
   });
 
   it("ignores NULL in sum, avg, count, max, and min", async () => {

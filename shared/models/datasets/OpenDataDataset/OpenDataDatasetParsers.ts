@@ -21,6 +21,7 @@ const DBReadSchema = z.object({
   updated_at: z.iso.datetime({ offset: true }),
 });
 
+/** Opens data dataset parsers. */
 export const OpenDataDatasetParsers =
   makeParserRegistry<OpenDataDatasetModel>().build({
     modelName: "OpenDataDataset",
@@ -38,11 +39,9 @@ export const OpenDataDatasetParsers =
     fromModelUpdateToDBUpdate: snakeCaseKeysDeep,
   });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = OpenDataDatasetModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   Expect<

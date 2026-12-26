@@ -35,6 +35,7 @@ const DBReadSchema = z.object({
   timestamp_format: z.string().nullable(),
 });
 
+/** Validates CSV file dataset data at the model boundary. */
 export const CsvFileDatasetParsers =
   makeParserRegistry<CsvFileDatasetModel>().build({
     modelName: "CsvFileDataset",
@@ -55,11 +56,9 @@ export const CsvFileDatasetParsers =
     fromModelUpdateToDBUpdate: snakeCaseKeysDeep,
   });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = CsvFileDatasetModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   // Check that the DBReadSchema is consistent with the DBRead type.

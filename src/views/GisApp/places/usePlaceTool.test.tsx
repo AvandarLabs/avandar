@@ -2,6 +2,7 @@ import { Model } from "@avandar/models";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { renderHook } from "@/test-utils";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
@@ -85,12 +86,12 @@ function _createApp(): GisAppState {
     dataSource: PLACES_DATASET,
     name: PLACES_DATASET.name,
   });
-  return {
+  return createPartialDoubleForTest<GisAppState>({
     avaMap: { workspaceId: WORKSPACE_ID },
     mapConfig: { layers: [layer] },
     mapToolMode: { type: "pan" },
     placeToolState: { draft: undefined },
-  } as unknown as GisAppState;
+  });
 }
 
 describe("usePlaceTool", () => {

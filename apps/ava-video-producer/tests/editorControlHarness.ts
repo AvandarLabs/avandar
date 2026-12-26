@@ -4,6 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { isPlainObject } from "@avandar/utils";
 import { build } from "esbuild";
+import { yamlPlugin } from "../scripts/yaml/yamlPlugin";
 import type {
   StockMessageDescriptor,
   StockControl,
@@ -39,15 +40,16 @@ const dom: { window: Window; close?: () => void } = new JSDOM(
   "Node",
   "Event",
   "MouseEvent",
-].forEach((key) =>
-  Object.defineProperty(globalThis, key, {
+].forEach((key) => {
+  return Object.defineProperty(globalThis, key, {
     configurable: true,
     value: key === "window" ? dom.window : Reflect.get(dom.window, key),
-  }),
-);
+  });
+});
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
+/** Render available to tests tests. */
 const { render, fireEvent, cleanup } = await import("@testing-library/react");
 
 const directory: string = path.resolve("out/editor-control-tests");
@@ -72,6 +74,8 @@ await build({
   jsx: "automatic",
   logLevel: "silent",
   plugins: [
+    // Stock presets import their authored metadata from YAML.
+    yamlPlugin,
     {
       name: "editor-css-stub",
       setup(builder) {
@@ -79,33 +83,43 @@ await build({
           {
             filter: /\.css$/,
           },
-          () => ({
-            contents: "export default {}",
-            loader: "js",
-          }),
+          () => {
+            return {
+              contents: "export default {}",
+              loader: "js",
+            };
+          },
         );
       },
     },
   ],
 });
 
+/** Harness available to tests tests. */
 const { Harness } = await import(
   pathToFileURL(path.join(directory, "harness.mjs")).href
 );
 
-const label = (message: string): StockMessageDescriptor => ({
-  id: `test.${message}`,
-  message,
-});
+/** Label available to tests tests. */
+const label = (message: string): StockMessageDescriptor => {
+  return {
+    id: `test.${message}`,
+    message,
+  };
+};
 
-const text = (name: string, inputPath = name): StockControl => ({
-  kind: "text",
-  path: inputPath,
-  label: label(name),
-  minLength: 0,
-  maxLength: 20,
-});
+/** Text available to tests tests. */
+const text = (name: string, inputPath = name): StockControl => {
+  return {
+    kind: "text",
+    path: inputPath,
+    label: label(name),
+    minLength: 0,
+    maxLength: 20,
+  };
+};
 
+/** Read available to tests tests. */
 function read(view: ReturnType<typeof render>): Record<string, unknown> {
   const parsed: unknown = JSON.parse(
     view.getByTestId("authored-input").textContent ?? "null",

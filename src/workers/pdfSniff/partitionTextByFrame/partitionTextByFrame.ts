@@ -49,7 +49,13 @@ function _centerX(item: TextItem): number {
   return item.x + item.width / 2;
 }
 
-function _isInside(item: TextItem, frame: PlotFrame): boolean {
+function _isInside({
+  item,
+  frame,
+}: {
+  item: TextItem;
+  frame: PlotFrame;
+}): boolean {
   const centerX = _centerX(item);
   return (
     centerX >= frame.left &&
@@ -59,7 +65,13 @@ function _isInside(item: TextItem, frame: PlotFrame): boolean {
   );
 }
 
-function _bucketOf(item: TextItem, frame: PlotFrame): Bucket {
+function _bucketOf({
+  item,
+  frame,
+}: {
+  item: TextItem;
+  frame: PlotFrame;
+}): Bucket {
   if (item.y > frame.top) {
     return "title";
   }
@@ -69,7 +81,7 @@ function _bucketOf(item: TextItem, frame: PlotFrame): Bucket {
   if (_isNumeric(item.text) && item.y < frame.bottom) {
     return "xTicks";
   }
-  if (_isInside(item, frame)) {
+  if (_isInside({ item, frame })) {
     return "dataLabels";
   }
   return "other";
@@ -96,7 +108,9 @@ function _promoteGroupLabels(partition: TextPartition): TextPartition {
 }
 
 /**
- * Assigns each visible text item a role relative to `frame`.
+ * Groups visible region text by its role relative to a plot frame.
+ * Use the partition, for example, to distinguish chart data labels from axis
+ * text.
  */
 export function partitionTextByFrame(
   region: RegionGeometry,
@@ -108,7 +122,7 @@ export function partitionTextByFrame(
       return item.text.trim().length > 0;
     })
     .forEach((item) => {
-      partition[_bucketOf(item, frame)].push(item);
+      partition[_bucketOf({ item, frame })].push(item);
     });
   return _promoteGroupLabels(partition);
 }

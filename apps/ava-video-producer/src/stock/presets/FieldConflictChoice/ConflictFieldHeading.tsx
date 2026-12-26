@@ -8,25 +8,21 @@ type Props = {
   input: Input;
   y: number;
   progress: number;
+  fieldIndex: number;
 };
 /**
  * Field names and explicit review status identify each independent decision.
  */
-export function ConflictFieldHeading({
-  field,
-  input,
-  y,
-  progress,
-}: Readonly<Props>): ReactNode {
-  const position = getConflictChoicePositionFromField({
-    field,
-    input,
-    y,
-    progress,
-  });
+export function ConflictFieldHeading(props: Readonly<Props>): ReactNode {
+  const { field, input, y, progress, fieldIndex } = props;
+  const position = getConflictChoicePositionFromField(props);
   return (
     <g>
       <FitText
+        fit={{
+          slotId: `fields.${fieldIndex}.label`,
+          fieldPath: ["fields", fieldIndex, "label"],
+        }}
         text={field.label}
         x={44}
         y={y + 10}
@@ -39,6 +35,10 @@ export function ConflictFieldHeading({
       {progress > 0 ? (
         <g opacity={progress}>
           <FitText
+            fit={{
+              slotId: `fields.${fieldIndex}.status`,
+              fieldPath: ["labels", position ? "selected" : "unresolved"],
+            }}
             text={position ? input.labels.selected : input.labels.unresolved}
             x={position ? position.x + 12 : 272}
             y={position ? position.top + 81 : y + 111}

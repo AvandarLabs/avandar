@@ -36,10 +36,13 @@ export function formatDuration(durationMs: number): string {
  * Milliseconds between two ISO 8601 timestamps, or `undefined` unless both
  * are set and the second is not before the first.
  */
-function _getDurationMs(
-  startedAt: string | undefined,
-  finishedAt: string | undefined,
-): number | undefined {
+function _getDurationMs({
+  startedAt,
+  finishedAt,
+}: Readonly<{
+  startedAt: string | undefined;
+  finishedAt: string | undefined;
+}>): number | undefined {
   if (startedAt === undefined || finishedAt === undefined) {
     return undefined;
   }
@@ -52,7 +55,10 @@ function _getDurationMs(
  * and scopes, when the report says.
  */
 function _printRunDuration(report: PipelineRunReport): void {
-  const durationMs = _getDurationMs(report.startedAt, report.finishedAt);
+  const durationMs = _getDurationMs({
+    startedAt: report.startedAt,
+    finishedAt: report.finishedAt,
+  });
   if (durationMs === undefined) {
     return;
   }
@@ -75,7 +81,10 @@ function _formatCrawl(crawl: _CrawlReport): string {
     `fetched ${String(crawl.connectionsFetched)}, ` +
     `written ${String(crawl.relationsWritten)}, ` +
     `unchanged ${String(crawl.relationsUnchanged)}`;
-  const durationMs = _getDurationMs(crawl.startedAt, crawl.finishedAt);
+  const durationMs = _getDurationMs({
+    startedAt: crawl.startedAt,
+    finishedAt: crawl.finishedAt,
+  });
   const tookNote =
     durationMs === undefined ? "" : `, took ${formatDuration(durationMs)}`;
   const newest = crawl.newestTimestamp ?? "none";

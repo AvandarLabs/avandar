@@ -10,10 +10,13 @@ const ZONE_DESIGNATOR_REGEX = /(?:Z|[+-]\d{2}:?\d{2})$/i;
  * has a time but no zone, and JavaScript parses it in the browser's zone, so
  * it renders there too. Every other value renders in `timezone`.
  */
-function _getZoneForValue(
-  value: unknown,
-  timezone: FormattableTimezone,
-): FormattableTimezone {
+function _getZoneForValue({
+  value,
+  timezone,
+}: {
+  value: unknown;
+  timezone: FormattableTimezone;
+}): FormattableTimezone {
   return typeof value === "string" &&
     DATE_TIME_TEXT_REGEX.test(value) &&
     !ZONE_DESIGNATOR_REGEX.test(value.trim())
@@ -34,6 +37,6 @@ export function formatQueryResultDate(
   const { format, timezone = QUERY_RESULT_TIMEZONE } = options;
   return formatDate(value, {
     format,
-    zone: _getZoneForValue(value, timezone),
+    zone: _getZoneForValue({ value, timezone }),
   });
 }

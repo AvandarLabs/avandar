@@ -75,6 +75,22 @@ type RowFields = {
  */
 type WrittenRow = Readonly<RowFields & { updatedRowId: string | undefined }>;
 
+function _toWriteResult(row: RowFields) {
+  return {
+    select: () => {
+      return {
+        single: () => {
+          return {
+            throwOnError: async () => {
+              return { data: row };
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
 /**
  * Creates an admin client over a `subscriptions` table holding
  * `existingRows` that records the fields of every row it inserts or updates.
@@ -86,21 +102,6 @@ function _createFakeAdminClient(
   }>,
 ): unknown {
   const { existingRows, writtenRows } = options;
-  const toWriteResult = (row: RowFields) => {
-    return {
-      select: () => {
-        return {
-          single: () => {
-            return {
-              throwOnError: async () => {
-                return { data: row };
-              },
-            };
-          },
-        };
-      },
-    };
-  };
   const table = {
     select: () => {
       return {
@@ -120,13 +121,13 @@ function _createFakeAdminClient(
     },
     insert: (row: RowFields) => {
       writtenRows.push({ ...row, updatedRowId: undefined });
-      return toWriteResult(row);
+      return _toWriteResult(row);
     },
     update: (row: RowFields) => {
       return {
         eq: (_column: "id", rowId: string) => {
           writtenRows.push({ ...row, updatedRowId: rowId });
-          return toWriteResult(row);
+          return _toWriteResult(row);
         },
       };
     },

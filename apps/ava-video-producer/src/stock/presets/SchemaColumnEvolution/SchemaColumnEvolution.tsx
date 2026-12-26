@@ -1,42 +1,55 @@
-import { EASE, mix, ramp } from "../../../motion";
+import { Motion } from "../../../motion";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EvolutionCaptions } from "./EvolutionCaptions";
-import { EvolutionHeader } from "./EvolutionHeader";
-import { EvolutionRow } from "./EvolutionRow";
+import { EVOLUTION_TABLE } from "./EvolutionTableGeometry.constants";
+import { EvolvingColumns } from "./EvolvingColumns";
 import { LaterEvolutionRow } from "./LaterEvolutionRow";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SchemaColumnEvolution.schema";
 import type { ReactNode } from "react";
+
 /** Frame-driven complete authored schema extension. */
-export type Props = GraphicProps & { input: Input };
+export type Props = GraphicProps & {
+  input: Input;
+};
+
+/** The frame the added header starts to open from the seam. */
+const HEADER_OPEN_CUE = 12;
+/** Frames the added header takes to open, before the theme's tempo. */
+const HEADER_OPEN_FRAMES = 36;
+
 /** A new field leaves earlier collection gaps explicit. */
 export function SchemaColumnEvolution({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const expansion = ramp(frame, 12, 36, EASE.inOut);
-  const x = mix(expansion, 190, 80);
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const openFrames = motion.scale(HEADER_OPEN_FRAMES);
+  const headerOpenAt = HEADER_OPEN_CUE + openFrames;
+  const expansion = motion.ramp(
+    frame,
+    HEADER_OPEN_CUE,
+    openFrames,
+    motion.travel.easing,
+  );
+  const x = Motion.mix({
+    t: expansion,
+    from: EVOLUTION_TABLE.initialX,
+    to: EVOLUTION_TABLE.settledX,
+  });
   return (
     <g>
       <EvolutionCaptions {...{ input, frame }} />
-      <EvolutionHeader
+      <EvolvingColumns
+        frame={frame}
         input={input}
-        x={x}
-        expansion={expansion}
         accent={accent}
+        motion={motion}
+        expansion={expansion}
+        addedLabelOpacity={motion.reveal(frame, headerOpenAt)}
+        x={x}
       />
-      {input.earlierRecords.map((record, index) => (
-        <EvolutionRow
-          key={record.id}
-          record={record}
-          x={x}
-          y={220 + index * 65}
-          accent={accent}
-          expansion={expansion}
-          missingLabel={input.fields.missingLabel}
-          missingOpacity={ramp(frame, 49 + index * 6, 31)}
-        />
-      ))}
       <LaterEvolutionRow {...{ input, frame, x, accent, expansion }} />
     </g>
   );

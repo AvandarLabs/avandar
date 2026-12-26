@@ -19,10 +19,13 @@ const START_TIMEOUT_MS = 10_000;
  */
 const SAMPLE_START_TIMEOUT_MS = 60_000;
 
-function _read(
-  getEnv: (name: string) => string | undefined,
-  name: string,
-): string | undefined {
+function _read({
+  getEnv,
+  name,
+}: {
+  getEnv: (name: string) => string | undefined;
+  name: string;
+}): string | undefined {
   const value = getEnv(name)?.trim();
   return value === undefined || value === "" ? undefined : value;
 }
@@ -40,12 +43,12 @@ function _read(
 export function readPipelineServerTarget(
   getEnv: (name: string) => string | undefined,
 ): PipelineServerTarget | undefined {
-  const serverUrl = _read(getEnv, "AVA_PIPELINE_SERVER_URL");
-  const serverSecret = _read(getEnv, "AVA_PIPELINE_SERVER_SECRET");
+  const serverUrl = _read({ getEnv, name: "AVA_PIPELINE_SERVER_URL" });
+  const serverSecret = _read({ getEnv, name: "AVA_PIPELINE_SERVER_SECRET" });
   const supabaseUrl =
-    _read(getEnv, "AVA_PIPELINE_SERVER_SUPABASE_URL") ??
-    _read(getEnv, "SUPABASE_URL");
-  const serviceRoleKey = _read(getEnv, "SB_SECRET_KEY");
+    _read({ getEnv, name: "AVA_PIPELINE_SERVER_SUPABASE_URL" }) ??
+    _read({ getEnv, name: "SUPABASE_URL" });
+  const serviceRoleKey = _read({ getEnv, name: "SB_SECRET_KEY" });
   if (
     serverUrl === undefined ||
     serverSecret === undefined ||
@@ -56,6 +59,15 @@ export function readPipelineServerTarget(
   }
   return { serverUrl, serverSecret, supabaseUrl, serviceRoleKey };
 }
+
+/** The inputs for asking the pipeline server to run a claimed build. */
+type StartParquetCopyBuildArgs = {
+  target: PipelineServerTarget;
+  catalogListingId: string;
+  buildId: string;
+  completeSampleCsv?: string;
+  fetchImpl?: typeof fetch;
+};
 
 /**
  * Asks the pipeline server to run a claimed build of a listing's Parquet
@@ -71,13 +83,7 @@ export function readPipelineServerTarget(
  * @throws When the server cannot be reached or does not accept the build.
  */
 export async function startParquetCopyBuild(
-  args: Readonly<{
-    target: PipelineServerTarget;
-    catalogListingId: string;
-    buildId: string;
-    completeSampleCsv?: string;
-    fetchImpl?: typeof fetch;
-  }>,
+  args: Readonly<StartParquetCopyBuildArgs>,
 ): Promise<void> {
   const { target } = args;
   const fetchImpl = args.fetchImpl ?? fetch;

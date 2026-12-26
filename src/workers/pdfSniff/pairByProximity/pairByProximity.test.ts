@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { pairByProximity } from "./pairByProximity";
 import type { AssembledLabel, TextItem } from "../pdfSniff.types";
 
-function label(text: string, cx: number, cy: number): AssembledLabel {
+function label({
+  text,
+  cx,
+  cy,
+}: {
+  text: string;
+  cx: number;
+  cy: number;
+}): AssembledLabel {
   return {
     text,
     cx,
@@ -12,7 +20,15 @@ function label(text: string, cx: number, cy: number): AssembledLabel {
   };
 }
 
-function value(text: string, x: number, y: number): TextItem {
+function value({
+  text,
+  x,
+  y,
+}: {
+  text: string;
+  x: number;
+  y: number;
+}): TextItem {
   return {
     text,
     x,
@@ -27,8 +43,11 @@ function value(text: string, x: number, y: number): TextItem {
 describe("pairByProximity", () => {
   it("pairs each value with its nearest label", () => {
     const result = pairByProximity({
-      values: [value("408", 490, 305)],
-      labels: [label("KHARTOUM", 497, 302), label("KASSALA", 600, 400)],
+      values: [value({ text: "408", x: 490, y: 305 })],
+      labels: [
+        label({ text: "KHARTOUM", cx: 497, cy: 302 }),
+        label({ text: "KASSALA", cx: 600, cy: 400 }),
+      ],
     });
 
     expect(result.pairs).toHaveLength(1);
@@ -38,8 +57,11 @@ describe("pairByProximity", () => {
 
   it("reports an ambiguity ratio for every pair", () => {
     const result = pairByProximity({
-      values: [value("83", 480, 285)],
-      labels: [label("RIVER NILE", 483, 283), label("RED SEA", 510, 254)],
+      values: [value({ text: "83", x: 480, y: 285 })],
+      labels: [
+        label({ text: "RIVER NILE", cx: 483, cy: 283 }),
+        label({ text: "RED SEA", cx: 510, cy: 254 }),
+      ],
     });
 
     // Best over runner-up. Near 1 means the two candidates are equally close.
@@ -54,8 +76,11 @@ describe("pairByProximity", () => {
     // The value sits between the two labels, 28 points from the winner and
     // 29.8 from the runner-up, which reproduces that 0.94.
     const result = pairByProximity({
-      values: [value("83", 484, 285)],
-      labels: [label("RIVER NILE", 462, 289), label("RED SEA", 519, 282)],
+      values: [value({ text: "83", x: 484, y: 285 })],
+      labels: [
+        label({ text: "RIVER NILE", cx: 462, cy: 289 }),
+        label({ text: "RED SEA", cx: 519, cy: 282 }),
+      ],
     });
 
     expect(result.pairs[0]!.isAmbiguous).toBe(true);
@@ -63,8 +88,11 @@ describe("pairByProximity", () => {
 
   it("does not flag a pair with a clear winner", () => {
     const result = pairByProximity({
-      values: [value("29", 428, 262)],
-      labels: [label("NORTHERN", 427, 261), label("RED SEA", 700, 700)],
+      values: [value({ text: "29", x: 428, y: 262 })],
+      labels: [
+        label({ text: "NORTHERN", cx: 427, cy: 261 }),
+        label({ text: "RED SEA", cx: 700, cy: 700 }),
+      ],
     });
 
     expect(result.pairs[0]!.isAmbiguous).toBe(false);
@@ -74,8 +102,11 @@ describe("pairByProximity", () => {
     // A state with no figure printed on it is information, not noise: the
     // reviewer needs to know we saw the label and found nothing for it.
     const result = pairByProximity({
-      values: [value("408", 490, 305)],
-      labels: [label("KHARTOUM", 497, 302), label("ABYEI", 100, 100)],
+      values: [value({ text: "408", x: 490, y: 305 })],
+      labels: [
+        label({ text: "KHARTOUM", cx: 497, cy: 302 }),
+        label({ text: "ABYEI", cx: 100, cy: 100 }),
+      ],
     });
 
     expect(result.unmatchedLabels).toEqual(["ABYEI"]);
@@ -83,7 +114,7 @@ describe("pairByProximity", () => {
 
   it("reports values that matched no label", () => {
     const result = pairByProximity({
-      values: [value("408", 490, 305)],
+      values: [value({ text: "408", x: 490, y: 305 })],
       labels: [],
     });
 
@@ -96,8 +127,11 @@ describe("pairByProximity", () => {
     // the closer one and flagging the other is honest; silently overwriting
     // is not.
     const result = pairByProximity({
-      values: [value("408", 490, 305), value("409", 492, 307)],
-      labels: [label("KHARTOUM", 497, 302)],
+      values: [
+        value({ text: "408", x: 490, y: 305 }),
+        value({ text: "409", x: 492, y: 307 }),
+      ],
+      labels: [label({ text: "KHARTOUM", cx: 497, cy: 302 })],
     });
 
     expect(result.pairs).toHaveLength(1);
@@ -106,8 +140,11 @@ describe("pairByProximity", () => {
 
   it("respects a custom ambiguity threshold", () => {
     const strict = pairByProximity({
-      values: [value("83", 480, 285)],
-      labels: [label("A", 483, 283), label("B", 500, 300)],
+      values: [value({ text: "83", x: 480, y: 285 })],
+      labels: [
+        label({ text: "A", cx: 483, cy: 283 }),
+        label({ text: "B", cx: 500, cy: 300 }),
+      ],
       ambiguityThreshold: 0.1,
     });
 

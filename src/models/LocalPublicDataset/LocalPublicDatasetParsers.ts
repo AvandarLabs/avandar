@@ -23,6 +23,7 @@ const DBReadSchema = z.object({
   downloadedAt: z.string(),
 });
 
+/** Validates local public dataset data at the model boundary. */
 export const LocalPublicDatasetParsers =
   makeParserRegistry<LocalPublicDatasetModel>().build({
     modelName: "LocalPublicDataset",
@@ -32,11 +33,9 @@ export const LocalPublicDatasetParsers =
     fromModelUpdateToDBUpdate: identity,
   });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = LocalPublicDatasetModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   // Check that the DBReadSchema is consistent with the DBRead type.

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-namespace */
+/* oxlint-disable typescript/no-namespace */
 import { z } from "zod";
 import type { Enums } from "$/types/database.types.ts";
 
@@ -58,9 +58,11 @@ export function isGadgetRef(value: unknown): value is GadgetRef {
 
 /**
  * Anything a comment can reference: a dashboard, a dashboard tile, a
- * dataset, a map, a case type, or a case. See `docs/measles-demo/gadgets.md`.
+ * dataset, a map, a case type, or a case. See `docs/architecture/gadgets.md`.
  */
 export namespace Gadget {
+  /** Public type for type. */
   export type Type = GadgetType;
+  /** Public type for ref. */
   export type Ref = GadgetRef;
 }

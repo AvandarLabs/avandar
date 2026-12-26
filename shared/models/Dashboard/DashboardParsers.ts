@@ -52,6 +52,7 @@ const DBReadSchema = z.object({
   workspace_id: z.uuid(),
 });
 
+/** Validates dashboard data at the model boundary. */
 export const DashboardParsers = makeParserRegistry<DashboardModel>().build({
   modelName: "Dashboard",
   DBReadSchema,
@@ -100,11 +101,9 @@ export const DashboardParsers = makeParserRegistry<DashboardModel>().build({
   ),
 });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = DashboardModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   // Check that the DBReadSchema is consistent with the DBRead type.

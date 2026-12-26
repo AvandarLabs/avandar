@@ -6,6 +6,7 @@ import type {
 } from "@utils/filters/filters.ts";
 import type { UnknownObject } from "@utils/types/common.types.ts";
 
+/** Checks whether filters by column object applies. */
 export function isFiltersByColumnObject<T extends UnknownObject>(
   filters: FiltersByColumn<T> | FiltersByOperator<T>,
 ): filters is FiltersByColumn<T> {

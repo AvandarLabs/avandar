@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-namespace,import-x/export */
+/* oxlint-disable typescript/no-namespace, import/export */
 import type {
   OpenDataAccess,
   OpenDataAccessKind,
@@ -23,9 +23,12 @@ import type {
 export { DataCatalogListingParsers } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListingParsers.ts";
 export { DataCatalogListingModule as DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListingModule.ts";
 
+/** Data catalog listing available to data catalog listing callers. */
 export namespace DataCatalogListing {
+  /** Public type for t. */
   export type T<K extends keyof DataCatalogListingModel = "Read"> =
     DataCatalogListingModel[K];
+  /** Public type for ID. */
   export type Id = DataCatalogListingId;
 
   /** The access shape `toAccess` produces, with its undefined checks done. */

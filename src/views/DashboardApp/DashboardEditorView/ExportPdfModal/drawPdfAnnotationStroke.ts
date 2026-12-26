@@ -3,10 +3,13 @@ import type rough from "roughjs";
 
 type RoughCanvas = ReturnType<(typeof rough)["canvas"]>;
 
-function _drawText(
-  context: CanvasRenderingContext2D,
-  stroke: Extract<PdfAnnotationStroke, { kind: "text" }>,
-): void {
+function _drawText({
+  context,
+  stroke,
+}: {
+  context: CanvasRenderingContext2D;
+  stroke: Extract<PdfAnnotationStroke, { kind: "text" }>;
+}): void {
   context.save();
   context.fillStyle = stroke.color;
   context.font = `${stroke.fontSize}px ui-sans-serif, system-ui, -apple-system, sans-serif`;
@@ -15,10 +18,13 @@ function _drawText(
   context.restore();
 }
 
-function _drawArrow(
-  roughCanvas: RoughCanvas,
-  stroke: Extract<PdfAnnotationStroke, { kind: "arrow" }>,
-): void {
+function _drawArrow({
+  roughCanvas,
+  stroke,
+}: {
+  roughCanvas: RoughCanvas;
+  stroke: Extract<PdfAnnotationStroke, { kind: "arrow" }>;
+}): void {
   const options = {
     stroke: stroke.color,
     strokeWidth: stroke.strokeWidth,
@@ -53,11 +59,11 @@ export function drawPdfAnnotationStroke(
   stroke: PdfAnnotationStroke,
 ): void {
   if (stroke.kind === "text") {
-    _drawText(context, stroke);
+    _drawText({ context, stroke });
     return;
   }
   if (stroke.kind === "arrow") {
-    _drawArrow(roughCanvas, stroke);
+    _drawArrow({ roughCanvas, stroke });
     return;
   }
   if (stroke.points.length < 2) {

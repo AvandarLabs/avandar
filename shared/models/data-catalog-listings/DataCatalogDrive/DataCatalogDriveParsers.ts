@@ -26,6 +26,7 @@ const DBReadSchema = z.object({
   organization4_label: z.string().nullable(),
 });
 
+/** Validates data catalog drive data at the model boundary. */
 export const DataCatalogDriveParsers =
   makeParserRegistry<DataCatalogDriveModel>().build({
     modelName: "DataCatalogDrive",
@@ -41,11 +42,9 @@ export const DataCatalogDriveParsers =
     fromModelUpdateToDBUpdate: snakeCaseKeysDeep,
   });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = DataCatalogDriveModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   Expect<

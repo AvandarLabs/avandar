@@ -1,5 +1,5 @@
-import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
+import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ExpressionSpecification } from "maplibre-gl";
 
 /** Makes color paint from flat or preclassified feature properties. */
@@ -16,14 +16,22 @@ export function makeColorExpressionFromColor(
           return categoryColor;
         });
   const noDataColor = color.noData.color;
+  const classPairs = classColors.flatMap((classColor, index) => {
+    return [index, classColor];
+  });
+  const matchPairs =
+    color.type === "categorical"
+      ? [...classPairs, classColors.length, color.other.color]
+      : classPairs;
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     MapLibre cannot type a dynamically spread match tuple as an expression,
+     so TypeScript cannot prove the spread list is a valid
+     ExpressionSpecification. */
   const classMatch = [
     "match",
     ["get", MapLayerSpatialFeatureProperties.classIndex],
-    ...classColors.flatMap((classColor, index) => {
-      return [index, classColor];
-    }),
-    color.type === "categorical" ? color.other.color : noDataColor,
-    // MapLibre cannot type a dynamically spread match tuple as an expression.
+    ...matchPairs,
+    noDataColor,
   ] as unknown as ExpressionSpecification;
   return [
     "case",

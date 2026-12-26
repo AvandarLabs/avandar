@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { AquiferAllocationBalance } from ".././AquiferAllocationBalance";
 import { aquiferAllocationBalanceContract as contract } from ".././AquiferAllocationBalance.contract";
 import {
@@ -15,6 +15,15 @@ import { inputSchema } from ".././AquiferAllocationBalance.schema";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import type { Input } from ".././AquiferAllocationBalance.schema";
 
+type FlowRouteBounds = {
+  bounds: Bounds;
+  startX: string;
+  startY: string;
+  endX: string;
+  endY: string | undefined;
+};
+
+/** Render available to aquifer allocation balance tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -33,16 +42,22 @@ function _render({
   );
 }
 
+/** Returns visible texts. */
 function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
   return [
     ...Object.values(input.boundary),
     ...Object.values(input.decision),
     ...Object.entries(input.copy)
-      .filter(([key]) => key !== "unallocated" || input.showUnallocatedRequest)
-      .map(([, value]) => value),
+      .filter(([key]) => {
+        return key !== "unallocated" || input.showUnallocatedRequest;
+      })
+      .map(([, value]) => {
+        return value;
+      }),
   ];
 }
 
+/** Assertions available to aquifer allocation balance tests. */
 const assertions = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -65,8 +80,10 @@ const assertions = {
   getVisibleTexts: _getVisibleTexts,
 } satisfies PresetAssertions<Input>;
 
+/** Bounds used when testing aquifer allocation balance. */
 type Bounds = { left: number; right: number; top: number; bottom: number };
 
+/** Asserts separate. */
 function _assertSeparate({
   first,
   second,
@@ -83,6 +100,7 @@ function _assertSeparate({
   );
 }
 
+/** Returns circle bounds. */
 function _getCircleBounds(circle: string): Bounds {
   const radius =
     SvgAttributes.getNumberFromMarkup({ attributes: circle, name: "r" }) +
@@ -104,39 +122,18 @@ function _getCircleBounds(circle: string): Bounds {
   };
 }
 
+/** Returns text bounds. */
 function _getTextBounds(markup: string): Bounds[] {
-  return Array.from(markup.matchAll(/<text([^>]*)>(.*?)<\/text>/g)).flatMap(
-    ([, attributes, contents]) => {
-      const fontSize = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "font-size",
+  return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).flatMap(
+    (envelope) => {
+      return envelope.lines.map(({ left, right, top, bottom }) => {
+        return { left, right, top, bottom };
       });
-      let baseline = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "y",
-      });
-      return Array.from(contents.matchAll(/<tspan([^>]*)>(.*?)<\/tspan>/g)).map(
-        ([, span, text]) => {
-          baseline += SvgAttributes.getNumberFromMarkup({
-            attributes: span,
-            name: "dy",
-          });
-          const width = getConservativeWidthFromText({ text, fontSize });
-          const left =
-            SvgAttributes.getNumberFromMarkup({ attributes: span, name: "x" }) -
-            (attributes.includes('text-anchor="middle"') ? width / 2 : 0);
-          return {
-            left,
-            right: left + width,
-            top: baseline - fontSize,
-            bottom: baseline + fontSize * 0.3,
-          };
-        },
-      );
     },
   );
 }
 
+/** Returns ownership group. */
 function _getOwnershipGroup({
   markup,
   marker,
@@ -161,6 +158,7 @@ type AssertOwnerOptions = {
   quantity: number;
 };
 
+/** Asserts owner. */
 function _assertOwner({
   markup,
   owner,
@@ -172,7 +170,9 @@ function _assertOwner({
   const budget = _getOwnershipGroup({ markup, marker: "budget-term", owner });
   const labels = Array.from(
     budget.matchAll(/<text aria-label="([^"]*)"/g),
-    ([, text]) => text,
+    ([, text]) => {
+      return text;
+    },
   );
   assert.deepEqual(labels, [String(number), label, String(quantity)]);
   assert.match(local, new RegExp(`<tspan[^>]*>${number}</tspan>`));
@@ -186,12 +186,13 @@ function _assertOwner({
       texts = _getTextBounds(group);
     assert.ok(texts[0].left > badge.left && texts[0].right < badge.right);
     assert.ok(texts[0].top > badge.top && texts[0].bottom < badge.bottom);
-    texts
-      .slice(1)
-      .forEach((bounds) => _assertSeparate({ first: badge, second: bounds }));
+    texts.slice(1).forEach((bounds) => {
+      return _assertSeparate({ first: badge, second: bounds });
+    });
   });
 }
 
+/** Asserts route ownership. */
 function _assertRouteOwnership({
   markup,
   owner,
@@ -203,22 +204,7 @@ function _assertRouteOwnership({
     new RegExp(`<path[^>]*data-flow="${owner}"[^>]*>`),
   );
   assert.ok(route, owner);
-  const coordinates = route[0].match(
-    /d="M ([\d.]+) ([\d.]+)(?: V ([\d.]+))? H ([\d.]+)"/,
-  );
-  assert.ok(coordinates, "Expected an orthogonal boundary flow");
-  const [, startX, startY, endY, endX] = coordinates;
-  const width =
-    SvgAttributes.getNumberFromMarkup({
-      attributes: route[0],
-      name: "stroke-width",
-    }) / 2;
-  const bounds = {
-    left: Number(startX) - width,
-    right: Number(endX) + width,
-    top: Math.min(Number(startY), Number(endY ?? startY)) - width,
-    bottom: Math.max(Number(startY), Number(endY ?? startY)) + width,
-  };
+  const { bounds, startX, startY, endX, endY } = _getFlowRouteBounds(route);
   const local = _getOwnershipGroup({ markup, marker: "flow-ownership", owner });
   const circle = SvgAttributes.fromMarker({
     markup: local,
@@ -236,9 +222,9 @@ function _assertRouteOwnership({
     ) <= 20,
   );
   _assertSeparate({ first: _getCircleBounds(circle), second: bounds });
-  _getTextBounds(markup).forEach((text) =>
-    _assertSeparate({ first: text, second: bounds }),
-  );
+  _getTextBounds(markup).forEach((text) => {
+    return _assertSeparate({ first: text, second: bounds });
+  });
   const guide = markup.match(
     new RegExp(`<path[^>]*data-flow-guide="${owner}"[^>]*>`),
   );
@@ -250,67 +236,40 @@ function _assertRouteOwnership({
   assert.doesNotMatch(guide[0], /opacity="0"/);
 }
 
+/** Asserts ownership clearance. */
 function _assertOwnershipClearance(markup: string): void {
   const texts = _getTextBounds(markup);
-  texts.forEach((text, index) =>
-    texts
-      .slice(index + 1)
-      .forEach((other) => _assertSeparate({ first: text, second: other })),
-  );
+  texts.forEach((text, index) => {
+    return texts.slice(index + 1).forEach((other) => {
+      return _assertSeparate({ first: text, second: other });
+    });
+  });
   const badges = Array.from(
     markup.matchAll(/<circle[^>]*data-ownership-key[^>]*>/g),
-    ([circle]) => _getCircleBounds(circle),
-  );
-  const rectangles = Array.from(
-    markup.matchAll(/<rect[^>]*>/g),
-    ([rectangle]) => {
-      const stroke = rectangle.includes('stroke="') ? 0.5 : 0;
-      const left = SvgAttributes.getNumberFromMarkup({
-          attributes: rectangle,
-          name: "x",
-        }),
-        top = SvgAttributes.getNumberFromMarkup({
-          attributes: rectangle,
-          name: "y",
-        });
-      return {
-        left: left - stroke,
-        top: top - stroke,
-        right:
-          left +
-          SvgAttributes.getNumberFromMarkup({
-            attributes: rectangle,
-            name: "width",
-          }) +
-          stroke,
-        bottom:
-          top +
-          SvgAttributes.getNumberFromMarkup({
-            attributes: rectangle,
-            name: "height",
-          }) +
-          stroke,
-      };
+    ([circle]) => {
+      return _getCircleBounds(circle);
     },
   );
+  const rectangles = _getAquiferRectangleBounds(markup);
   badges.forEach((badge, index) => {
-    badges
-      .slice(index + 1)
-      .forEach((other) => _assertSeparate({ first: badge, second: other }));
-    rectangles.forEach((rectangle) =>
-      _assertSeparate({ first: badge, second: rectangle }),
-    );
+    badges.slice(index + 1).forEach((other) => {
+      return _assertSeparate({ first: badge, second: other });
+    });
+    rectangles.forEach((rectangle) => {
+      return _assertSeparate({ first: badge, second: rectangle });
+    });
     texts
-      .filter(
-        (text) =>
-          !(
-            text.left > badge.left &&
-            text.right < badge.right &&
-            text.top > badge.top &&
-            text.bottom < badge.bottom
-          ),
-      )
-      .forEach((text) => _assertSeparate({ first: badge, second: text }));
+      .filter((text) => {
+        return !(
+          text.left > badge.left &&
+          text.right < badge.right &&
+          text.top > badge.top &&
+          text.bottom < badge.bottom
+        );
+      })
+      .forEach((text) => {
+        return _assertSeparate({ first: badge, second: text });
+      });
   });
 }
 export {
@@ -326,3 +285,57 @@ export {
   _assertOwnershipClearance,
 };
 export type { Bounds };
+
+/** Reads the orthogonal flow endpoints and their stroke-inclusive bounds. */
+function _getFlowRouteBounds(route: RegExpMatchArray): FlowRouteBounds {
+  const coordinates = route[0].match(
+    /d="M ([\d.]+) ([\d.]+)(?: V ([\d.]+))? H ([\d.]+)"/,
+  );
+  assert.ok(coordinates, "Expected an orthogonal boundary flow");
+  const [, startX, startY, endY, endX] = coordinates;
+  const width =
+    SvgAttributes.getNumberFromMarkup({
+      attributes: route[0],
+      name: "stroke-width",
+    }) / 2;
+  const bounds = {
+    left: Number(startX) - width,
+    right: Number(endX) + width,
+    top: Math.min(Number(startY), Number(endY ?? startY)) - width,
+    bottom: Math.max(Number(startY), Number(endY ?? startY)) + width,
+  };
+  return { bounds, startX, startY, endX, endY };
+}
+
+/** Reads every emitted rectangle envelope used by ownership assertions. */
+function _getAquiferRectangleBounds(markup: string): Bounds[] {
+  return Array.from(markup.matchAll(/<rect[^>]*>/g), ([rectangle]) => {
+    const stroke = rectangle.includes('stroke="') ? 0.5 : 0;
+    const left = SvgAttributes.getNumberFromMarkup({
+        attributes: rectangle,
+        name: "x",
+      }),
+      top = SvgAttributes.getNumberFromMarkup({
+        attributes: rectangle,
+        name: "y",
+      });
+    return {
+      left: left - stroke,
+      top: top - stroke,
+      right:
+        left +
+        SvgAttributes.getNumberFromMarkup({
+          attributes: rectangle,
+          name: "width",
+        }) +
+        stroke,
+      bottom:
+        top +
+        SvgAttributes.getNumberFromMarkup({
+          attributes: rectangle,
+          name: "height",
+        }) +
+        stroke,
+    };
+  });
+}

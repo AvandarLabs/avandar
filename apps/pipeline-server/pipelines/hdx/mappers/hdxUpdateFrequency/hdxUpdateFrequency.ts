@@ -26,7 +26,7 @@ export const reads = ["data_update_frequency"];
  * code is kept as written, so a new code still shows up rather than
  * vanishing.
  */
-export default function hdxUpdateFrequency(record: unknown): unknown {
+export function hdxUpdateFrequency(record: unknown): unknown {
   const code = (record as { data_update_frequency?: unknown } | null)
     ?.data_update_frequency;
   if (typeof code !== "string") {

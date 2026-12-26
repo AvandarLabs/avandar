@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-namespace,import-x/export */
+/* oxlint-disable typescript/no-namespace */
 import { ModelModule } from "@models/Model/ModelModule/ModelModule.ts";
 import type {
   ModelBase,
@@ -8,17 +8,17 @@ import type {
 } from "@models/Model/Model.types.ts";
 import type { EmptyObject } from "type-fest";
 
+/** Defines named models and their runtime data contracts. */
 export const Model = ModelModule;
 
 export namespace Model {
+  /** Public type for base. */
   export type Base<
     MType extends string = string,
     MProps extends Record<string, unknown> = EmptyObject,
   > = ModelBase<MType, MProps>;
 
-  /**
-   * A model that has a version field.
-   */
+  /** A model that has a version field. */
   export type Versioned<
     MType extends string = string,
     Version extends number = number,

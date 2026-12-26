@@ -4,6 +4,7 @@ import css from "@/views/GisApp/panels/FeatureListDrawer/FeatureListDrawer.modul
 import { formatFeatureListCell } from "@/views/GisApp/panels/FeatureListDrawer/formatFeatureListCell/formatFeatureListCell";
 import { getFeatureListRowLabel } from "@/views/GisApp/panels/FeatureListDrawer/getFeatureListRowLabel/getFeatureListRowLabel";
 import type { MapLayerFeatureList } from "@/clients/maps/MapLayerFeatureList/MapLayerFeatureList.types";
+import type { I18n } from "@lingui/core";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -14,18 +15,16 @@ type Props = {
   onRowClick: (row: MapLayerFeatureList["rows"][number]) => void;
 };
 
-/**
- * One row of `FeatureListTable`. Pressing the row, or its "Show" button for
- * keyboard users, shows the feature on the map.
- */
-export function FeatureListTableRow({
+function _formatFeatureRowCells({
   row,
   list,
-  position,
-  onRowClick,
-}: Props): ReactNode {
-  const { i18n, t } = useLingui();
-  const cells = list.columns.map((column) => {
+  i18n,
+}: Readonly<{
+  row: MapLayerFeatureList["rows"][number];
+  list: MapLayerFeatureList;
+  i18n: I18n;
+}>): Array<{ key: string; text: string }> {
+  return list.columns.map((column) => {
     return {
       key: column.key,
       text: formatFeatureListCell({
@@ -36,6 +35,16 @@ export function FeatureListTableRow({
       }),
     };
   });
+}
+
+/**
+ * One row of `FeatureListTable`. Pressing the row, or its "Show" button for
+ * keyboard users, shows the feature on the map.
+ */
+export function FeatureListTableRow(props: Readonly<Props>): ReactNode {
+  const { row, list, position, onRowClick } = props;
+  const { i18n, t } = useLingui();
+  const cells = _formatFeatureRowCells({ row, list, i18n });
   const rowLabel = getFeatureListRowLabel({ columns: list.columns, row });
   const onActivate = (): void => {
     onRowClick(row);

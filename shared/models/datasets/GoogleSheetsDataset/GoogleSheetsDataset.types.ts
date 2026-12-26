@@ -6,8 +6,10 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "GoogleSheetsDataset";
+/** Public type for google sheets dataset ID. */
 export type GoogleSheetsDatasetId = UUID<ModelType>;
 
+/** Public type for google sheets dataset read. */
 export type GoogleSheetsDatasetRead = Model.Base<
   ModelType,
   {
@@ -47,9 +49,7 @@ export type GoogleSheetsDatasetRead = Model.Base<
   }
 >;
 
-/**
- * CRUD type definitions for the GoogleSheetsDataset model.
- */
+/** CRUD type definitions for the GoogleSheetsDataset model. */
 export type GoogleSheetsDatasetModel = SupabaseCrudModelSpec<
   {
     tableName: "datasets__google_sheets";

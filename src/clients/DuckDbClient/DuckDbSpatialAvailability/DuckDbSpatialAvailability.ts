@@ -10,6 +10,7 @@ export type DuckDbSpatialAvailabilityStore = {
 
 /** Creates an isolated DuckDB Spatial capability store. */
 // oxfmt-ignore
+/** Creates duck db spatial availability store. */
 export function createDuckDbSpatialAvailabilityStore():
   DuckDbSpatialAvailabilityStore {
   let availability: DuckDbSpatialAvailability = "loading";

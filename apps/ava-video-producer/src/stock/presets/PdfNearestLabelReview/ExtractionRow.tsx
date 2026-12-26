@@ -1,7 +1,5 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { getAssociationFromInput } from "./getAssociationFromInput";
-import { unresolvedMessage } from "./PdfNearestLabelReview.controls";
+import { StockRect } from "../../primitives/StockRect";
+import { ExtractionRowLabels } from "./ExtractionRowLabels";
 import type { Input } from "./PdfNearestLabelReview.schema";
 import type { ReactNode } from "react";
 
@@ -12,11 +10,18 @@ export function ExtractionRow({
   x,
   accent,
 }: Readonly<Props>): ReactNode {
-  const association = getAssociationFromInput(input);
+  const container = {
+    left: x,
+    top: 440,
+    width: 360,
+    height: 105,
+    radius: 0,
+    stroke: 0.5,
+  };
   return (
     <g>
       {" "}
-      <rect
+      <StockRect
         data-extracted-row="true"
         data-original-x={input.figure.x}
         data-original-y={input.figure.y}
@@ -27,24 +32,7 @@ export function ExtractionRow({
         fill="none"
         stroke={accent}
       />
-      <LabelSlots
-        labels={[
-          [
-            association.chosenLabel?.text ?? unresolvedMessage.message,
-            x + 12,
-            464,
-            336,
-            16,
-            2,
-          ],
-        ]}
-      />
-      <LiteralDataText value={input.figure.text} x={x + 12} y={507} />
-      <LiteralDataText
-        value={`≈ ${input.figure.x.toPrecision(4)}, ${input.figure.y.toPrecision(4)}`}
-        x={x + 12}
-        y={532}
-      />
+      <ExtractionRowLabels {...{ input, x, container }} />
     </g>
   );
 }

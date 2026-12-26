@@ -58,7 +58,15 @@ const OVERSIZED_BYTES = 300 * MB;
  * path reads the content: the sniffers are mocked and `_putParsingDataset`
  * only reads `name` and `size`.
  */
-function _fakeFile(name: string, sizeBytes: number, type: string): File {
+function _fakeFile({
+  name,
+  sizeBytes,
+  type,
+}: {
+  name: string;
+  sizeBytes: number;
+  type: string;
+}): File {
   return { name, size: sizeBytes, type } as File;
 }
 
@@ -83,7 +91,11 @@ describe("source-bytes retention at import time", () => {
       datasetId,
       workspaceId,
       userId,
-      file: _fakeFile("big.pdf", OVERSIZED_BYTES, "application/pdf"),
+      file: _fakeFile({
+        name: "big.pdf",
+        sizeBytes: OVERSIZED_BYTES,
+        type: "application/pdf",
+      }),
       parseOptions: {},
     });
 
@@ -102,7 +114,11 @@ describe("source-bytes retention at import time", () => {
       datasetId,
       workspaceId,
       userId,
-      file: _fakeFile("big.pdf", OVERSIZED_BYTES, "application/pdf"),
+      file: _fakeFile({
+        name: "big.pdf",
+        sizeBytes: OVERSIZED_BYTES,
+        type: "application/pdf",
+      }),
       parseOptions: {},
     });
 
@@ -121,7 +137,11 @@ describe("source-bytes retention at import time", () => {
       datasetId,
       workspaceId,
       userId,
-      file: _fakeFile("big.csv", OVERSIZED_BYTES, "text/csv"),
+      file: _fakeFile({
+        name: "big.csv",
+        sizeBytes: OVERSIZED_BYTES,
+        type: "text/csv",
+      }),
       parseOptions: {},
     });
 
@@ -136,7 +156,11 @@ describe("source-bytes retention at import time", () => {
       datasetId,
       workspaceId,
       userId,
-      file: _fakeFile("small.pdf", 2 * MB, "application/pdf"),
+      file: _fakeFile({
+        name: "small.pdf",
+        sizeBytes: 2 * MB,
+        type: "application/pdf",
+      }),
       parseOptions: {},
     });
 

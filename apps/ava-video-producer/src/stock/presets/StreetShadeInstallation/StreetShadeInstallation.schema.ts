@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { z } from "zod";
 import type { StockSemanticRule } from "../../contracts/StockContract.types";
 /** Strict complete authored input with cross-field validation. */
@@ -47,33 +47,40 @@ export const inputSchema = z
     }),
   })
   .superRefine((input, context) => {
-    const issue = (path: string, message: string) =>
-      context.addIssue({ code: "custom", path: [path], message });
+    const issue = ({ path, message }: { path: string; message: string }) => {
+      return context.addIssue({ code: "custom", path: [path], message });
+    };
     Array.from(["zones", "installations"] as const).forEach((field) => {
       if (
         new Set(input[field].map(prop<{ id: string }, "id", string>("id")))
           .size !== input[field].length
       ) {
-        issue(field, "IDs must be unique, including an empty ID.");
+        issue({
+          path: field,
+          message: "IDs must be unique, including an empty ID.",
+        });
       }
     });
     input.installations.forEach((installation) => {
-      if (!input.zones.some(({ id }) => id === installation.zoneId)) {
-        issue(
-          "installations",
-          "Each installation must reference an existing zone.",
-        );
+      if (!input.zones.some(propEq("id", installation.zoneId))) {
+        issue({
+          path: "installations",
+          message: "Each installation must reference an existing zone.",
+        });
       }
     });
     input.zones.forEach((zone) => {
       const added = input.installations
-        .filter(({ zoneId }) => zoneId === zone.id)
-        .reduce((sum, item) => sum + item.addedShadeM2, 0);
+        .filter(propEq("zoneId", zone.id))
+        .reduce((sum, item) => {
+          return sum + item.addedShadeM2;
+        }, 0);
       if (zone.existingShadeM2 + added > zone.areaM2) {
-        issue(
-          "zones",
-          "Existing and nonoverlapping added shade cannot exceed zone area.",
-        );
+        issue({
+          path: "zones",
+          message:
+            "Existing and nonoverlapping added shade cannot exceed zone area.",
+        });
       }
     });
   }) satisfies z.ZodType;

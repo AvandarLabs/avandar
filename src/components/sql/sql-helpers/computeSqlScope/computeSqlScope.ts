@@ -12,6 +12,7 @@ import type {
   SqlDisplaySegment,
 } from "@/components/sql/sql-helpers/sqlDisplay.types";
 
+/** Public type for SQL scope. */
 export type SqlScope = {
   /** Datasets referenced anywhere in the SQL (catalog-resolved). */
   datasetIds: ReadonlySet<DatasetId>;
@@ -35,7 +36,7 @@ export type SqlScope = {
  *
  * Scope is currently coarse: any dataset reference in the SQL (FROM, JOIN,
  * subquery, CTE, anywhere) counts as in-scope. Out-of-scope columns are
- * detected by name only — column-alias resolution like `t.foo` vs `u.foo`
+ * detected by name only: column-alias resolution like `t.foo` vs `u.foo`
  * is intentionally not attempted yet (the catalog does not carry per-alias
  * bindings).
  */

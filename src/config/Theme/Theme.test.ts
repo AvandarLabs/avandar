@@ -1,4 +1,11 @@
-import { defaultVariantColorsResolver, getDefaultZIndex } from "@mantine/core";
+import {
+  DEFAULT_THEME,
+  defaultVariantColorsResolver,
+  getDefaultZIndex,
+  mergeMantineTheme,
+  V9_DEFAULT_COLORS,
+  v9CssVariablesResolver,
+} from "@mantine/core";
 import { describe, expect, it } from "vitest";
 import {
   ANIMATION_PRESET,
@@ -13,6 +20,7 @@ import {
   NUX_CHECKLIST_Z_INDEX,
   NUX_TOUR_Z_INDEX,
   POPOVER_Z_INDEX,
+  PRODUCT_DRAWER_ROOT_CLASSNAME,
   PRODUCT_MODAL_ROOT_CLASSNAME,
   Theme,
 } from "@/config/Theme";
@@ -72,6 +80,14 @@ describe("Theme modal stacking", () => {
     );
   });
 
+  it("marks every Drawer root so the checklist can step aside for it", () => {
+    const drawer = Theme.components?.Drawer;
+    if (drawer === undefined) {
+      throw new Error("Expected Theme.components.Drawer");
+    }
+    expect(drawer.classNames).toEqual({ root: PRODUCT_DRAWER_ROOT_CLASSNAME });
+  });
+
   it("exposes the slate and chrome tiers on theme.other.zIndex", () => {
     expect(Theme.other.zIndex.appSlate).toBe(APP_SLATE_Z_INDEX);
     expect(Theme.other.zIndex.appChrome).toBe(APP_CHROME_Z_INDEX);
@@ -79,7 +95,9 @@ describe("Theme modal stacking", () => {
   });
 
   it("publishes the slate tier as a CSS variable for AppSlate", () => {
-    const resolved = cssVariablesResolver(Theme);
+    const resolved = cssVariablesResolver(
+      mergeMantineTheme(DEFAULT_THEME, Theme),
+    );
     expect(resolved.variables["--mantine-z-index-app-slate"]).toBe(
       String(APP_SLATE_Z_INDEX),
     );
@@ -114,7 +132,9 @@ describe("Theme design tokens", () => {
   });
 
   it("exposes overlay pop-in motion as CSS variables", () => {
-    const resolved = cssVariablesResolver(Theme);
+    const resolved = cssVariablesResolver(
+      mergeMantineTheme(DEFAULT_THEME, Theme),
+    );
     expect(resolved.variables["--ava-animation-duration-pop-in"]).toBe(
       `${ANIMATION_PRESET.popIn.durationMs}ms`,
     );
@@ -171,5 +191,38 @@ describe("Theme design tokens", () => {
     expect(
       Theme.components?.Menu?.defaultProps?.transitionProps?.transition,
     ).toBe("pop");
+  });
+});
+
+describe("Theme Mantine v9 appearance", () => {
+  it("keeps the Mantine v9 built-in palettes and contrast defaults", () => {
+    expect(Theme.colors.gray).toEqual(V9_DEFAULT_COLORS.gray);
+    expect(Theme.colors.red).toEqual(V9_DEFAULT_COLORS.red);
+    expect(Theme.autoContrast).toBe(false);
+  });
+
+  it("keeps the app palettes over the v9 built-ins", () => {
+    expect(Theme.colors.neutral).toEqual(NEUTRAL_SHADES);
+  });
+
+  it("resolves Mantine's semantic variables with the v9 resolver", () => {
+    const theme = mergeMantineTheme(DEFAULT_THEME, Theme);
+    const resolved = cssVariablesResolver(theme);
+    const v9Resolved = v9CssVariablesResolver(theme);
+    expect(resolved.light["--mantine-color-surface-input"]).toBe(
+      v9Resolved.light["--mantine-color-surface-input"],
+    );
+    expect(resolved.dark["--mantine-color-surface-page"]).toBe(
+      v9Resolved.dark["--mantine-color-surface-page"],
+    );
+  });
+
+  it("keeps app overrides on top of the v9 resolver", () => {
+    const theme = mergeMantineTheme(DEFAULT_THEME, Theme);
+    const resolved = cssVariablesResolver(theme);
+    expect(resolved.light["--mantine-color-text"]).toBe(NEUTRAL_SHADES[9]);
+    expect(resolved.variables["--mantine-z-index-modal"]).toBe(
+      String(MODAL_ROOT_Z_INDEX),
+    );
   });
 });

@@ -1,6 +1,6 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { useGraphicMotion } from "../../theme/useGraphicTheme/useGraphicTheme";
-import { CachedRelation } from "./CachedRelation";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CachedRelation } from "./CachedRelation/CachedRelation";
 import { CacheRequests } from "./CacheRequests";
 import { getCacheSceneFromFrame } from "./getCacheSceneFromFrame";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -8,7 +8,6 @@ import type { Input } from "./QueryColumnCacheGrowth.schema";
 import type { ReactNode } from "react";
 /** Inputs for QueryColumnCacheGrowth. */
 type Props = GraphicProps & { input: Input };
-
 /**
  * Column containment grows one retained relation without changing row grain.
  */
@@ -17,8 +16,9 @@ export function QueryColumnCacheGrowth({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const motion = useGraphicMotion();
+  const motion = GraphicThemeHooks.useGraphicMotion();
   const scene = getCacheSceneFromFrame({ frame, input, motion });
+  const phaseField = frame >= 140 ? "after" : "before";
   return (
     <g>
       <CacheRequests
@@ -34,16 +34,13 @@ export function QueryColumnCacheGrowth({
         accent={accent}
       />
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: `copy.${phaseField}`, fieldPath: ["copy", phaseField] },
+        ]}
         labels={[
           [input.copy.context, 60, 580, 840, 14, 1],
-          [
-            frame >= 140 ? input.copy.after : input.copy.before,
-            250,
-            30,
-            650,
-            14,
-            2,
-          ],
+          [input.copy[phaseField], 250, 30, 650, 14, 2],
         ]}
       />
     </g>

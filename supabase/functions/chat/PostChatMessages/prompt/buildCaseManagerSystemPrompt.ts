@@ -17,10 +17,13 @@ type SchemaConcept = {
   description?: string | null;
 };
 
-function _formatColumns(
-  datasetId: string,
-  columns: readonly SchemaColumn[],
-): string {
+function _formatColumns({
+  datasetId,
+  columns,
+}: {
+  datasetId: string;
+  columns: readonly SchemaColumn[];
+}): string {
   const matching = columns.filter((column) => {
     return column.dataset_id === datasetId;
   });
@@ -35,10 +38,13 @@ function _formatColumns(
     .join("\n");
 }
 
-function _formatDatasets(
-  datasets: readonly SchemaDataset[],
-  columns: readonly SchemaColumn[],
-): string {
+function _formatDatasets({
+  datasets,
+  columns,
+}: {
+  datasets: readonly SchemaDataset[];
+  columns: readonly SchemaColumn[];
+}): string {
   if (datasets.length === 0) {
     return "(no datasets)";
   }
@@ -48,7 +54,7 @@ function _formatDatasets(
         dataset.description && dataset.description.trim().length > 0
           ? `\n  description: ${dataset.description.trim()}`
           : "";
-      return `- ${dataset.name} id=${dataset.id}${description}\n${_formatColumns(dataset.id, columns)}`;
+      return `- ${dataset.name} id=${dataset.id}${description}\n${_formatColumns({ datasetId: dataset.id, columns })}`;
     })
     .join("\n");
 }
@@ -124,5 +130,5 @@ Existing case types:
 ${_formatConcepts(options.concepts)}
 
 Datasets (names, descriptions, columns only):
-${_formatDatasets(options.datasets, options.columns)}`;
+${_formatDatasets({ datasets: options.datasets, columns: options.columns })}`;
 }

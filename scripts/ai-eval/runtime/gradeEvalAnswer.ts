@@ -1,3 +1,5 @@
+import { gradeDashboardWrites } from "./gradeDashboardWrites";
+import { isRepeatedAttempt } from "./isRepeatedAttempt";
 import type { EvalQuestion } from "../EvalQuestion";
 import type { EvalAnswer } from "../harnesses/EvalHarness";
 import type { EvalQueryResult } from "./EvalDatabase";
@@ -15,6 +17,11 @@ export type GradedAnswer = {
   isNeedlessQuestion: boolean;
   /** Answered without asking although the question needed one. */
   isMissedQuestion: boolean;
+  /**
+   * On a Try again question, whether the second attempt repeated the first
+   * (`isRepeatedAttempt`). Unset on every other question.
+   */
+  isRepeat?: boolean;
   answer: Omit<EvalAnswer, "result"> & {
     resultColumns?: string[];
     resultRowCount?: number;
@@ -49,19 +56,74 @@ function _gradeNoQuery(answer: EvalAnswer): {
     : { pass: true, detail: "ran no query and said it cannot see it" };
 }
 
-function _gradeResult(
-  question: EvalQuestion,
-  answer: EvalAnswer,
-  truth: Readonly<Record<string, EvalQueryResult>>,
-): { pass: boolean; detail: string } {
+/**
+ * Matches the slope as its own number, or as the coefficient of a variable
+ * in an equation, such as `2x`, `2 x`, `2*x`, or `2·x`. The number must not
+ * be part of a longer one, so `12`, `20`, `2.5`, and `1.2` do not state a
+ * slope of 2.
+ */
+function _buildSlopePattern(slope: number): RegExp {
+  const slopeText = String(slope).replace(".", "\\.");
+  const startsNumber = "(?<![\\w.])";
+  const standalone = `${startsNumber}${slopeText}(?!\\w|\\.\\d)`;
+  const coefficient = `${startsNumber}${slopeText}\\s*[*\u00b7\u00d7\u22c5]?\\s*[a-zA-Z](?![a-zA-Z0-9_])`;
+  return new RegExp(`${standalone}|${coefficient}`);
+}
+
+/** A fitRegression question: the tool ran and the reply has the slope. */
+function _gradeFitRegression({
+  slope,
+  answer,
+}: {
+  slope: number;
+  answer: EvalAnswer;
+}): { pass: boolean; detail: string } {
+  if (!answer.toolNames.includes("fitRegression")) {
+    return { pass: false, detail: "did not call fitRegression" };
+  }
+  return _buildSlopePattern(slope).test(answer.assistantText)
+    ? { pass: true, detail: "called fitRegression and stated the slope" }
+    : { pass: false, detail: `reply does not state the slope ${slope}` };
+}
+
+/** Grades a schema question's text, which must not show a query. */
+function _gradeTextOnlyAnswer({
+  gradeText,
+  answer,
+}: {
+  gradeText: NonNullable<EvalQuestion["gradeText"]>;
+  answer: EvalAnswer;
+}): { pass: boolean; detail: string } {
+  if (answer.finalSql !== undefined || answer.result) {
+    return {
+      pass: false,
+      detail: "showed a query for a schema question",
+    };
+  }
+  return gradeText(answer.assistantText);
+}
+
+/** The inputs `_gradeResult` grades one answer with. */
+function _gradeResult({
+  question,
+  answer,
+  truth,
+  parentResult,
+}: {
+  question: EvalQuestion;
+  answer: EvalAnswer;
+  truth: Readonly<Record<string, EvalQueryResult>>;
+  parentResult: EvalQueryResult | undefined;
+}): { pass: boolean; detail: string } {
+  if (question.fitRegression) {
+    return _gradeFitRegression({ slope: question.fitRegression.slope, answer });
+  }
+  const writeVerdict = gradeDashboardWrites(question, answer, truth);
+  if (writeVerdict) {
+    return writeVerdict;
+  }
   if (question.gradeText) {
-    if (answer.finalSql !== undefined || answer.result) {
-      return {
-        pass: false,
-        detail: "showed a query for a schema question",
-      };
-    }
-    return question.gradeText(answer.assistantText);
+    return _gradeTextOnlyAnswer({ gradeText: question.gradeText, answer });
   }
   if (question.expectsNoQuery) {
     return _gradeNoQuery(answer);
@@ -76,7 +138,7 @@ function _gradeResult(
     return { pass: false, detail: "asked for a chart, got a table" };
   }
   try {
-    return question.grade({ result: answer.result, truth });
+    return question.grade({ result: answer.result, truth, parentResult });
   } catch (error) {
     return {
       pass: false,
@@ -85,13 +147,18 @@ function _gradeResult(
   }
 }
 
-/** Grades one answer against the question's ground truth and policy. */
+/**
+ * Grades one answer against the question's ground truth and policy. A
+ * follow-up's grader also reads `parentResult`, the result of the question
+ * it follows.
+ */
 export function gradeEvalAnswer(
   question: EvalQuestion,
   answer: EvalAnswer,
   truth: Readonly<Record<string, EvalQueryResult>>,
+  parentResult?: EvalQueryResult,
 ): GradedAnswer {
-  const verdict = _gradeResult(question, answer, truth);
+  const verdict = _gradeResult({ question, answer, truth, parentResult });
   const questionsAsked = answer.clarifications.filter((clarification) => {
     return !clarification.isAutomatic;
   }).length;
@@ -107,6 +174,9 @@ export function gradeEvalAnswer(
       question.clarification === "not_needed" && questionsAsked > 0,
     isMissedQuestion:
       question.clarification === "expected" && questionsAsked === 0,
+    ...(answer.firstAttempt
+      ? { isRepeat: isRepeatedAttempt(answer.firstAttempt, answer) }
+      : {}),
     answer: {
       ...answerWithoutResult,
       resultColumns: result?.columns.map((column) => {

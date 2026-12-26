@@ -1,14 +1,16 @@
 import { makeBucketRecord, objectKeys, prop } from "@avandar/utils";
 import { match } from "ts-pattern";
-import {
+import { DatasetColumnMappingClient } from "@/clients/ontology/DatasetColumnMappingClient";
+import { ManualEntryMappingClient } from "@/clients/ontology/ManualEntryMappingClient";
+import type {
   AttributeMapping,
   AttributeMappingRegistry,
   AttributeMappingType,
 } from "$/models/ontology/AttributeMapping/AttributeMapping.types";
-import { DatasetColumnMappingClient } from "@/clients/ontology/DatasetColumnMappingClient";
-import { ManualEntryMappingClient } from "@/clients/ontology/ManualEntryMappingClient";
 
+/** Shared attribute mapping client configuration. */
 export const AttributeMappingClient = {
+  /** Bulk insert exposed by `AttributeMappingClient`. */
   bulkInsert: async (params: {
     data: Array<AttributeMapping<"Insert">>;
   }): Promise<void> => {

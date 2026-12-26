@@ -1,7 +1,10 @@
-import { STOCK } from "../../stockPalette";
+import { SketchedShape } from "../../primitives/SketchedShape";
+import { StockRect } from "../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { DeviceCopy } from "./DeviceCopy";
 import { InternalWriting } from "./InternalWriting";
-import { ModelCartridge } from "./ModelCartridge";
+import { ModelCartridge } from "./ModelCartridge/ModelCartridge";
+import { usePocketDeviceContainer } from "./usePocketEnclosures";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PocketInference.schema";
 import type { ReactNode } from "react";
@@ -16,32 +19,36 @@ export function PocketInference({
   input,
   accent,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const phone = input.deviceShape === "phone";
-  const laptop = input.deviceShape === "laptop";
+  const device = usePocketDeviceContainer(input.deviceShape);
   return (
     <g>
-      <rect
+      <StockRect
         data-device-boundary={input.deviceShape}
-        x={phone ? 174 : 142}
-        y={90}
-        width={phone ? 612 : 676}
-        height={414}
-        rx={phone ? 38 : 18}
-        fill={STOCK.surface}
-        stroke={STOCK.line}
-        strokeWidth={2}
+        x={device.left}
+        y={device.top}
+        width={device.width}
+        height={device.height}
+        rx={device.radius}
+        fill={tokens.color.surface}
+        stroke={tokens.color.line}
+        strokeWidth={device.stroke * 2}
       />
-      {laptop ? (
-        <path
-          d="M142 504 h676 l30 8 h-736 z"
-          fill={STOCK.elevated}
-          stroke={STOCK.line}
+      {input.deviceShape === "laptop" ? (
+        <SketchedShape
+          shape={{ kind: "path", d: "M142 504 h676 l30 8 h-736 z" }}
+          profile={tokens.sketch.shape}
+          fill={tokens.color.elevated}
+          stroke={tokens.color.line}
         />
       ) : (
-        <path
-          d={phone ? "M438 100 h84" : "M466 100 h28"}
-          stroke={STOCK.muted}
-          strokeWidth={3}
+        <SketchedShape
+          shape={{ kind: "path", d: phone ? "M438 100 h84" : "M466 100 h28" }}
+          profile={tokens.sketch.shape}
+          stroke={tokens.color.inactive}
+          strokeWidth={scales.stroke(tokens.stroke.emphasis)}
         />
       )}
       <g data-processing-content="inside-device">

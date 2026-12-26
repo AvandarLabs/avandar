@@ -11,6 +11,7 @@ import type {
 import type { SqlFailedMappingReason } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/SqlFailedMappingReason.types.ts";
 import type { DatasetWithColumns } from "$/models/queries/StructuredQuery/sqlToStructuredQuery/sqlToStructuredQuery.types.ts";
 
+/** Public type for from resolution. */
 export type FromResolution = {
   base?: DatasetWithColumns;
   baseAlias?: string;
@@ -18,19 +19,30 @@ export type FromResolution = {
   joins: QueryJoin[];
 };
 
+type ParsedFromItem = {
+  joinKeyword: string | undefined;
+  tableName: string | undefined;
+  alias: string | undefined;
+  subqueryExpr: unknown;
+  onNode: unknown;
+};
+
 /**
  * Finds the dataset a FROM-list table name refers to, by dataset ID or
  * case-insensitive dataset name, or `undefined` when none matches.
  */
-function _getDatasetFromTableName(
-  tableName: string,
-  datasets: readonly DatasetWithColumns[],
-): DatasetWithColumns | undefined {
-  return datasets.find((d) => {
+function _getDatasetFromTableName({
+  tableName,
+  datasets,
+}: {
+  tableName: string;
+  datasets: readonly DatasetWithColumns[];
+}): DatasetWithColumns | undefined {
+  return datasets.find((datasetEntry) => {
     return (
-      d.dataset.id === tableName ||
-      d.dataset.name === tableName ||
-      d.dataset.name.toLowerCase() === tableName.toLowerCase()
+      datasetEntry.dataset.id === tableName ||
+      datasetEntry.dataset.name === tableName ||
+      datasetEntry.dataset.name.toLowerCase() === tableName.toLowerCase()
     );
   });
 }
@@ -52,35 +64,15 @@ function _joinKindFromKeyword(keyword: string): QueryJoinKind {
   return "inner";
 }
 
-function _parseJoinOn(
-  onNode: unknown,
-  unmappedReasons: SqlFailedMappingReason[],
-):
+function _parseJoinEquality({
+  obj,
+  unmappedReasons,
+}: {
+  obj: Record<string, unknown>;
+  unmappedReasons: SqlFailedMappingReason[];
+}):
   | { predicates: QueryJoinOnEquality[]; combinator: QueryFilterCombinator }
   | undefined {
-  if (onNode === null || typeof onNode !== "object") {
-    return undefined;
-  }
-  const obj = onNode as Record<string, unknown>;
-  if (obj.type !== "binary_expr") {
-    return undefined;
-  }
-  const operator = String(obj.operator ?? "").toUpperCase();
-  if (operator === "AND" || operator === "OR") {
-    const left = _parseJoinOn(obj.left, unmappedReasons);
-    const right = _parseJoinOn(obj.right, unmappedReasons);
-    if (!left || !right) {
-      return undefined;
-    }
-    return {
-      predicates: [...left.predicates, ...right.predicates],
-      combinator: operator,
-    };
-  }
-  if (operator !== "=") {
-    unmappedReasons.push({ code: "joinNonEqualityOperator", operator });
-    return undefined;
-  }
   const leftCol = columnRefName(obj.left);
   const rightCol = columnRefName(obj.right);
   const leftTable = (obj.left as { table?: string | null } | null)?.table;
@@ -103,6 +95,41 @@ function _parseJoinOn(
   };
 }
 
+function _parseJoinOn({
+  onNode,
+  unmappedReasons,
+}: {
+  onNode: unknown;
+  unmappedReasons: SqlFailedMappingReason[];
+}):
+  | { predicates: QueryJoinOnEquality[]; combinator: QueryFilterCombinator }
+  | undefined {
+  if (onNode === null || typeof onNode !== "object") {
+    return undefined;
+  }
+  const obj = onNode as Record<string, unknown>;
+  if (obj.type !== "binary_expr") {
+    return undefined;
+  }
+  const operator = String(obj.operator ?? "").toUpperCase();
+  if (operator === "AND" || operator === "OR") {
+    const left = _parseJoinOn({ onNode: obj.left, unmappedReasons });
+    const right = _parseJoinOn({ onNode: obj.right, unmappedReasons });
+    if (!left || !right) {
+      return undefined;
+    }
+    return {
+      predicates: [...left.predicates, ...right.predicates],
+      combinator: operator,
+    };
+  }
+  if (operator !== "=") {
+    unmappedReasons.push({ code: "joinNonEqualityOperator", operator });
+    return undefined;
+  }
+  return _parseJoinEquality({ obj, unmappedReasons });
+}
+
 function _stringifyNodeSqlParserSelect(node: unknown): string {
   // We embed the original SQL as-is when available. If not, fall back to
   // node-sql-parser's `sqlify`. This is best-effort; if it fails we return
@@ -113,6 +140,126 @@ function _stringifyNodeSqlParserSelect(node: unknown): string {
   } catch {
     return "";
   }
+}
+
+function _readFromItem(rawItem: unknown): ParsedFromItem {
+  const item = rawItem as Record<string, unknown>;
+  const joinKeyword =
+    typeof item.join === "string" && item.join.length > 0
+      ? item.join
+      : undefined;
+  const tableName = typeof item.table === "string" ? item.table : undefined;
+  const alias = typeof item.as === "string" ? item.as : undefined;
+  const subqueryExpr =
+    item.expr &&
+    typeof item.expr === "object" &&
+    "ast" in (item.expr as Record<string, unknown>)
+      ? (item.expr as { ast: unknown }).ast
+      : undefined;
+  return { joinKeyword, tableName, alias, subqueryExpr, onNode: item.on };
+}
+
+function _resolveBaseFromItem({
+  item,
+  datasets,
+  unmappedReasons,
+}: {
+  item: ParsedFromItem;
+  datasets: readonly DatasetWithColumns[];
+  unmappedReasons: SqlFailedMappingReason[];
+}): {
+  base?: DatasetWithColumns;
+  baseAlias?: string;
+  nestedSubquery?: NestedSubquerySource;
+} {
+  if (item.subqueryExpr) {
+    const sql = _stringifyNodeSqlParserSelect(item.subqueryExpr);
+    const nestedSubquery: NestedSubquerySource = {
+      type: "subquery",
+      id: uuid(),
+      sql,
+      alias: item.alias ?? "subq",
+    };
+    if (!sql) {
+      nestedSubquery.parseFailed = true;
+      unmappedReasons.push({ code: "fromNestedSubqueryUnserializable" });
+    }
+    return { nestedSubquery };
+  }
+  if (item.tableName) {
+    const base = _getDatasetFromTableName({
+      tableName: item.tableName,
+      datasets,
+    });
+    if (!base) {
+      unmappedReasons.push({
+        code: "fromUnknownDataset",
+        tableName: item.tableName,
+      });
+    }
+    return { base, baseAlias: item.alias };
+  }
+  unmappedReasons.push({ code: "fromNotPlainTable" });
+  return {};
+}
+
+function _buildJoinTarget({
+  item,
+  index,
+  unmappedReasons,
+}: {
+  item: ParsedFromItem;
+  index: number;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryJoin["target"] | undefined {
+  if (item.subqueryExpr) {
+    const sql = _stringifyNodeSqlParserSelect(item.subqueryExpr);
+    if (!sql) {
+      unmappedReasons.push({ code: "joinSubqueryUnserializable", index });
+    }
+    return {
+      type: "subquery",
+      subqueryId: sql || `/* unmapped subquery ${index} */`,
+      alias: item.alias ?? `j${index}`,
+    };
+  }
+  if (!item.tableName) {
+    unmappedReasons.push({ code: "joinNotPlainTable", index });
+    return undefined;
+  }
+  return {
+    type: "table",
+    tableName: item.tableName,
+    ...(item.alias ? { alias: item.alias } : {}),
+  };
+}
+
+function _parseJoinFromItem({
+  item,
+  index,
+  unmappedReasons,
+}: {
+  item: ParsedFromItem;
+  index: number;
+  unmappedReasons: SqlFailedMappingReason[];
+}): QueryJoin | undefined {
+  if (!item.joinKeyword) {
+    unmappedReasons.push({ code: "fromCommaJoin" });
+    return undefined;
+  }
+  const onParsed = _parseJoinOn({ onNode: item.onNode, unmappedReasons });
+  const kind = _joinKindFromKeyword(item.joinKeyword);
+  const target = _buildJoinTarget({ item, index, unmappedReasons });
+  if (!target) {
+    return undefined;
+  }
+  return {
+    id: uuid(),
+    kind,
+    target,
+    on: onParsed ? onParsed.predicates : [],
+    combinator: onParsed?.combinator ?? "AND",
+  };
 }
 
 /**
@@ -133,94 +280,24 @@ export function parseFromClause(
     return undefined;
   }
 
-  let base: DatasetWithColumns | undefined;
-  let baseAlias: string | undefined;
-  let nestedSubquery: NestedSubquerySource | undefined;
-  const joins: QueryJoin[] = [];
-
-  fromList.forEach((rawItem, idx) => {
-    const item = rawItem as Record<string, unknown>;
-    const joinKeyword =
-      typeof item.join === "string" && item.join.length > 0
-        ? (item.join as string)
-        : undefined;
-    const tableName = typeof item.table === "string" ? item.table : undefined;
-    const alias = typeof item.as === "string" ? item.as : undefined;
-    const subqueryExpr =
-      item.expr &&
-      typeof item.expr === "object" &&
-      "ast" in (item.expr as Record<string, unknown>)
-        ? (item.expr as { ast: unknown }).ast
-        : undefined;
-
-    if (idx === 0) {
-      // Base table
-      if (subqueryExpr) {
-        const sql = _stringifyNodeSqlParserSelect(subqueryExpr);
-        nestedSubquery = {
-          type: "subquery",
-          id: uuid(),
-          sql,
-          alias: alias ?? "subq",
-        };
-        if (!sql) {
-          nestedSubquery.parseFailed = true;
-          unmappedReasons.push({ code: "fromNestedSubqueryUnserializable" });
-        }
-      } else if (tableName) {
-        base = _getDatasetFromTableName(tableName, datasets);
-        baseAlias = alias;
-        if (!base) {
-          unmappedReasons.push({ code: "fromUnknownDataset", tableName });
-        }
-      } else {
-        unmappedReasons.push({ code: "fromNotPlainTable" });
-      }
-      return;
-    }
-
-    // Subsequent entries: either a JOIN or a comma-separated cross product
-    if (!joinKeyword) {
-      unmappedReasons.push({ code: "fromCommaJoin" });
-      return;
-    }
-
-    const onParsed = _parseJoinOn(item.on, unmappedReasons);
-    const kind = _joinKindFromKeyword(joinKeyword);
-    if (subqueryExpr) {
-      const sql = _stringifyNodeSqlParserSelect(subqueryExpr);
-      const subAlias = alias ?? `j${idx}`;
-      joins.push({
-        id: uuid(),
-        kind,
-        target: {
-          type: "subquery",
-          subqueryId: sql || `/* unmapped subquery ${idx} */`,
-          alias: subAlias,
-        },
-        on: onParsed ? onParsed.predicates : [],
-        combinator: onParsed?.combinator ?? "AND",
-      });
-      if (!sql) {
-        unmappedReasons.push({
-          code: "joinSubqueryUnserializable",
-          index: idx,
-        });
-      }
-      return;
-    }
-    if (!tableName) {
-      unmappedReasons.push({ code: "joinNotPlainTable", index: idx });
-      return;
-    }
-    joins.push({
-      id: uuid(),
-      kind,
-      target: { type: "table", tableName, ...(alias ? { alias } : {}) },
-      on: onParsed ? onParsed.predicates : [],
-      combinator: onParsed?.combinator ?? "AND",
-    });
+  const parsedItems = fromList.map(_readFromItem);
+  const { base, baseAlias, nestedSubquery } = _resolveBaseFromItem({
+    item: parsedItems[0]!,
+    datasets,
+    unmappedReasons,
   });
+  const joins = parsedItems
+    .slice(1)
+    .map((item, offset) => {
+      return _parseJoinFromItem({
+        item,
+        index: offset + 1,
+        unmappedReasons,
+      });
+    })
+    .filter((join): join is QueryJoin => {
+      return join !== undefined;
+    });
 
   if (!base && !nestedSubquery) {
     return undefined;

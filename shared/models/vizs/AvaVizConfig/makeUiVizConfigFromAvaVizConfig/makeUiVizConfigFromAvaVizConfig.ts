@@ -184,6 +184,55 @@ function _mapPluginConfig(
   };
 }
 
+function _mapRadarConfig(
+  options: Readonly<{
+    config: Extract<AvaVizConfig.T, { vizType: "radar" }>;
+    getSlotQueryResultColumnName: GetSlotQueryResultColumnName;
+  }>,
+): Extract<UiVizConfig, { vizType: "radar" }> {
+  const { config, getSlotQueryResultColumnName } = options;
+  return {
+    ...config,
+    nameKey: getSlotQueryResultColumnName({
+      key: config.nameKey,
+      target: "nameKey",
+    }),
+    series: _mapSeries({ series: config.series, getSlotQueryResultColumnName }),
+  };
+}
+
+function _mapScatterConfig(
+  options: Readonly<{
+    config: Extract<AvaVizConfig.T, { vizType: "scatter" }>;
+    getSlotQueryResultColumnName: GetSlotQueryResultColumnName;
+  }>,
+): Extract<UiVizConfig, { vizType: "scatter" }> {
+  const { config, getSlotQueryResultColumnName } = options;
+  return {
+    ...config,
+    series: _mapScatterSeries({
+      series: config.series,
+      getSlotQueryResultColumnName,
+    }),
+  };
+}
+
+function _mapBubbleConfig(
+  options: Readonly<{
+    config: Extract<AvaVizConfig.T, { vizType: "bubble" }>;
+    getSlotQueryResultColumnName: GetSlotQueryResultColumnName;
+  }>,
+): Extract<UiVizConfig, { vizType: "bubble" }> {
+  const { config, getSlotQueryResultColumnName } = options;
+  return {
+    ...config,
+    series: _mapBubbleSeries({
+      series: config.series,
+      getSlotQueryResultColumnName,
+    }),
+  };
+}
+
 function _mapConfig(
   options: Readonly<{
     config: Readonly<AvaVizConfig.T>;
@@ -202,35 +251,13 @@ function _mapConfig(
       },
     )
     .with({ vizType: "radar" }, (chart) => {
-      return {
-        ...chart,
-        nameKey: getSlotQueryResultColumnName({
-          key: chart.nameKey,
-          target: "nameKey",
-        }),
-        series: _mapSeries({
-          series: chart.series,
-          getSlotQueryResultColumnName,
-        }),
-      };
+      return _mapRadarConfig({ config: chart, getSlotQueryResultColumnName });
     })
     .with({ vizType: "scatter" }, (chart) => {
-      return {
-        ...chart,
-        series: _mapScatterSeries({
-          series: chart.series,
-          getSlotQueryResultColumnName,
-        }),
-      };
+      return _mapScatterConfig({ config: chart, getSlotQueryResultColumnName });
     })
     .with({ vizType: "bubble" }, (chart) => {
-      return {
-        ...chart,
-        series: _mapBubbleSeries({
-          series: chart.series,
-          getSlotQueryResultColumnName,
-        }),
-      };
+      return _mapBubbleConfig({ config: chart, getSlotQueryResultColumnName });
     })
     .with({ vizType: "pie" }, { vizType: "funnel" }, (chart) => {
       return _mapCategoryConfig({

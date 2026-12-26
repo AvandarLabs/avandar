@@ -20,7 +20,7 @@ const REPORT_LINE = JSON.stringify({
  * A child process that writes the given output, each stderr chunk as its
  * own write, and then closes with the given exit status.
  */
-function _fakeChild(args: {
+function _fakeChild(options: {
   status: number;
   stdout: string;
   stderrChunks?: readonly string[];
@@ -30,13 +30,13 @@ function _fakeChild(args: {
   const stderr = new PassThrough();
   Object.assign(child, { stdout, stderr });
   setImmediate(() => {
-    stdout.end(args.stdout);
-    (args.stderrChunks ?? []).forEach((chunk) => {
+    stdout.end(options.stdout);
+    (options.stderrChunks ?? []).forEach((chunk) => {
       stderr.write(chunk);
     });
     stderr.end();
     setImmediate(() => {
-      child.emit("close", args.status);
+      child.emit("close", options.status);
     });
   });
   return child;

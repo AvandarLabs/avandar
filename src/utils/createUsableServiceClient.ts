@@ -1,16 +1,20 @@
-import { ModelCrudClient } from "@avandar/clients";
 import {
   DEFAULT_MUTATION_FN_NAMES,
   DEFAULT_QUERY_FN_NAMES,
+  withQueryHooks,
+} from "@avandar/query-hooks";
+import type { ModelCrudClient } from "@avandar/clients";
+import type {
   DefaultMutationFnName,
   DefaultQueryFnName,
   FnNameReturningPromise,
   WithQueryHooks,
-  withQueryHooks,
 } from "@avandar/query-hooks";
 
+/** Creates usable service client. */
 export function createUsableServiceClient<
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Accepts a CRUD client of any model spec */
   Client extends ModelCrudClient<any>,
   UseQueryFnName extends FnNameReturningPromise<Client>,
   UseMutationFnName extends FnNameReturningPromise<Client>,

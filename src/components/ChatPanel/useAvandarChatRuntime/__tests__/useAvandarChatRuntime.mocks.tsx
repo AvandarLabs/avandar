@@ -20,6 +20,7 @@
  */
 import { vi } from "vitest";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
+import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { useLocalRuntime } from "@assistant-ui/react";
 
@@ -29,20 +30,23 @@ type ExplorerDispatch = ReturnType<typeof DataExplorerStateManager.useDispatch>;
 type ChatPanelState = ReturnType<typeof ChatPanelStateManager.useState>;
 type ChatPanelDispatch = ReturnType<typeof ChatPanelStateManager.useDispatch>;
 
+type HoistedHarness = {
+  runtime?: ChatRuntime;
+  startNewChat?: () => void;
+  explorerState?: ExplorerState;
+  explorerDispatch?: ExplorerDispatch;
+  queryStatus?: "pending" | "success" | "error";
+  chatPanelState?: ChatPanelState;
+  chatPanelDispatch?: ChatPanelDispatch;
+  sessions?: ChatSessionActions;
+};
+
 // Live handles the mocked shell and the explorer stand-in publish for the
 // test body, plus the network fakes each test programs.
 const { hoistedHarness, hoistedApiPostMock, hoistedRunQueryMock } = vi.hoisted(
   () => {
     return {
-      hoistedHarness: {} as {
-        runtime?: ChatRuntime;
-        startNewChat?: () => void;
-        explorerState?: ExplorerState;
-        explorerDispatch?: ExplorerDispatch;
-        queryStatus?: "pending" | "success" | "error";
-        chatPanelState?: ChatPanelState;
-        chatPanelDispatch?: ChatPanelDispatch;
-      },
+      hoistedHarness: {} as HoistedHarness,
       hoistedApiPostMock: vi.fn(),
       hoistedRunQueryMock: vi.fn(),
     };
@@ -95,7 +99,7 @@ vi.mock("@/clients/APIClient", () => {
 });
 
 vi.mock(
-  "@/clients/queries/runStructuredQuery/runStructuredQueryWithMetadata",
+  "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata",
   () => {
     return { runStructuredQueryWithMetadata: hoistedRunQueryMock };
   },
@@ -217,6 +221,10 @@ vi.mock("@/components/AppShell/AppShell", async () => {
     await import("@/components/ChatPanel/useChatViewTranscript/ChatViewTranscriptSync");
   const { ChatPanelStateManager } =
     await import("@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager");
+  const { useChatSessions } =
+    await import("@/components/ChatPanel/ChatSessionProvider/useChatSessions");
+  const { NewCaseTypeButton } =
+    await import("@/views/OntologyDesignerApp/NewCaseTypeButton");
 
   function ChatPanelStandIn(): React.ReactNode {
     const { runtime, startNewChat } = useAvandarChatRuntime();
@@ -224,9 +232,11 @@ vi.mock("@/components/AppShell/AppShell", async () => {
     hoistedHarness.startNewChat = startNewChat;
     hoistedHarness.chatPanelState = ChatPanelStateManager.useState();
     hoistedHarness.chatPanelDispatch = ChatPanelStateManager.useDispatch();
+    hoistedHarness.sessions = useChatSessions();
     return (
       <AssistantRuntimeProvider runtime={runtime}>
         <ChatViewTranscriptSync />
+        <NewCaseTypeButton />
       </AssistantRuntimeProvider>
     );
   }

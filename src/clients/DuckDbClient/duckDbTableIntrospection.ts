@@ -1,9 +1,9 @@
-import * as arrow from "apache-arrow";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
+import type * as arrow from "apache-arrow";
 
 /** Reads the names of every base table or view in the `main` schema. */
 export async function getDuckDbRelationNames(
@@ -25,6 +25,15 @@ export async function getDuckDbRelationNames(
   return relationNames;
 }
 
+/** Inputs for `dropDuckDbTableViewAndFile`. */
+type DropDuckDbTableViewAndFileOptions = {
+  client: DuckDbClientOperations;
+  datasetDuckDbLease: DatasetDuckDbLease;
+  hasTable: (tableName: string) => Promise<boolean>;
+  hasView: (viewName: string) => Promise<boolean>;
+  tableOrViewName: string;
+};
+
 /**
  * Drops a table or view and its backing file, and clears any snapshot
  * ownership recorded for it.
@@ -33,13 +42,7 @@ export async function getDuckDbRelationNames(
  * does not exist this does nothing rather than throwing.
  */
 export async function dropDuckDbTableViewAndFile(
-  options: Readonly<{
-    client: DuckDbClientOperations;
-    datasetDuckDbLease: DatasetDuckDbLease;
-    hasTable: (tableName: string) => Promise<boolean>;
-    hasView: (viewName: string) => Promise<boolean>;
-    tableOrViewName: string;
-  }>,
+  options: Readonly<DropDuckDbTableViewAndFileOptions>,
 ): Promise<void> {
   const { client, datasetDuckDbLease, tableOrViewName } = options;
   DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(tableOrViewName);

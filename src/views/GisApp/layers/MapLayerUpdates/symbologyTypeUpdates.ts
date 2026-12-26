@@ -215,6 +215,8 @@ function withSymbologyType(
 
 /** Symbology-type and symbol-size updates for a map layer. */
 export const symbologyTypeUpdates = {
+  /** With symbol size column exposed by `symbologyTypeUpdates`. */
   withSymbolSizeColumn,
+  /** With symbology type exposed by `symbologyTypeUpdates`. */
   withSymbologyType,
 };

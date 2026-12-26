@@ -1,14 +1,15 @@
-import { formRootRule, useForm as mantineUseForm } from "@mantine/form";
-import { useKeysAndPropsCallback } from "@ui/hooks/useForm/useKeysAndPropsCallback";
+import { useForm as mantineUseForm } from "@mantine/form";
 import type { ObjectPaths, UnknownObject } from "@avandar/utils";
 import type {
   FormErrors,
   UseFormInput as MantineUseFormInput,
+  formRootRule,
 } from "@mantine/form";
 import type { FormType } from "@ui/hooks/useForm/useForm.types";
 import type { Merge } from "type-fest";
 
 // Improved type safety for `path` argument in a Rule function
+/** Public type for rule fn. */
 export type RuleFn<
   Value,
   FullFormValues,
@@ -17,6 +18,7 @@ export type RuleFn<
 
 // Improved type safety for form rules to better handle nullable values and
 // discriminated unions
+/** Public type for form rule. */
 export type FormRule<
   Value,
   FullFormValues,
@@ -54,6 +56,7 @@ export type FormRule<
 
 // Improved type safety for a FormRules record in how it handles potentially
 // nullable types
+/** Public type for form rules record. */
 export type FormRulesRecord<
   FormValues,
   FullFormValues,
@@ -86,16 +89,22 @@ export type UseFormInput<
 >;
 
 /**
- * `useForm` extends the functionality of the mantine useForm hook by adding
- * a tuple of `form` and a `formSetters` object with improved type safety.
+ * Mantine's `useForm`, with paths and values typed by the form's values. Use
+ * it for any form in place of Mantine's own hook, whose path arguments accept
+ * any string.
+ *
+ * The form is uncontrolled: typing re-renders the input being typed in, not
+ * the component that calls this hook. A component that shows a form value
+ * subscribes to it with `form.useWatchValue`.
  *
  * ```ts
- * const [form, formSetters] = useForm<Values>(formOptions);
- * formSetters.insertListItem("fields", newField);
+ * const form = useForm({ initialValues: { name: "", tags: [] as string[] } });
+ * form.getInputProps("name");
+ * form.insertListItem("tags", "new");
  * ```
  *
- * @param formOptions - The options for the form.
- * @returns A tuple of [form, formSetters]
+ * @param formOptions Mantine's form options, with a stricter `validate`.
+ * @returns The form.
  */
 export function useForm<
   FormValues extends UnknownObject,
@@ -108,11 +117,8 @@ export function useForm<
     formOptions as MantineUseFormInput<FormValues, TransformValues>,
   );
 
-  const keysAndProps = useKeysAndPropsCallback(form);
-
   return {
     ...form,
-    keysAndProps,
     useFieldWatch: form.watch,
   } as FormType<FormValues, TransformValues, FormPath>;
 }

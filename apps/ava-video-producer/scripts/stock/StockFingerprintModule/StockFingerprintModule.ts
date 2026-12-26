@@ -1,21 +1,30 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { isDefined } from "@avandar/utils";
 
-const SOURCE_DIRECTORIES: string[] = [
+const SOURCE_DIRECTORIES = [
   "../../packages/shared/utils/src",
   "src/stock",
   "src/showcase",
   "src/videoTheme",
+  "src/textMetrics",
   "themes",
   "scripts/stock",
+  "scripts/showcase",
+  "scripts/checkFrames",
+  "scripts/buildProduct",
+  "scripts/runProducerCommand",
+  "scripts/videoTheme",
+  // Shared render, media and gate helpers can be extracted within this root.
+  "scripts/lib",
+  "scripts/motion",
   "scripts/yaml",
   "public/fonts",
   "public/stock",
-];
-const SOURCE_FILES: string[] = [
+] as const;
+const SOURCE_FILES = [
   "../../packages/shared/utils/package.json",
-  "scripts/lib/withWorkspaceAliases.mjs",
   "tsconfig.json",
   "src/stock-entry.tsx",
   "src/motion.ts",
@@ -24,11 +33,10 @@ const SOURCE_FILES: string[] = [
   "package.json",
   "../../pnpm-lock.yaml",
   "scripts/render.sh",
-  "scripts/render-sequence.mjs",
-  "scripts/check-frames.mjs",
-  "scripts/motion.ts",
-  "scripts/showcase/render.ts",
-];
+  "scripts/renderSequence.ts",
+  "scripts/requireLicense.ts",
+  "scripts/checkFrames.ts",
+] as const;
 /** Frame samples and fixed canvas geometry used for stock fingerprinting. */
 type StockSampleParameters = {
   samples: number[];
@@ -109,9 +117,9 @@ function _canonicalizeObject(
     if (Object.keys(value).length !== value.length) {
       throw new Error("Unsupported stock value: sparse or extended array");
     }
-    return Array.from(value, (child) =>
-      _canonicalize({ value: child, ancestors }),
-    );
+    return Array.from(value, (child) => {
+      return _canonicalize({ value: child, ancestors });
+    });
   }
   return Object.fromEntries(
     Object.keys(value)
@@ -162,16 +170,17 @@ async function _sourceFiles(
       ? [relative]
       : [];
   }
-  const children = (await fs.readdir(filename)).filter(
-    (name) =>
+  const children = (await fs.readdir(filename)).filter((name) => {
+    return (
       !name.startsWith(".") &&
-      !["out", "node_modules", "__tests__"].includes(name),
-  );
+      !["out", "node_modules", "__tests__"].includes(name)
+    );
+  });
   return (
     await Promise.all(
-      children.map((name) =>
-        _sourceFiles({ root, relative: `${relative}/${name}` }),
-      ),
+      children.map((name) => {
+        return _sourceFiles({ root, relative: `${relative}/${name}` });
+      }),
     )
   ).flat();
 }
@@ -181,54 +190,55 @@ async function _sourceFiles(
  */
 async function _getStockSourceHashFromRoot(root: string): Promise<string> {
   root = await fs.realpath(root);
-  const discovered = await Promise.all(
-    SOURCE_DIRECTORIES.map((directory) =>
-      _sourceFiles({ root, relative: directory }),
+  const [discovered, optional] = await Promise.all([
+    Promise.all(
+      SOURCE_DIRECTORIES.map((directory) => {
+        return _sourceFiles({ root, relative: directory });
+      }),
     ),
-  );
-  const optional = await Promise.all(
-    SOURCE_FILES.map(async (file) => {
-      try {
-        await fs.lstat(path.join(root, file));
-        return file;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-          throw error;
+    Promise.all(
+      SOURCE_FILES.map(async (file) => {
+        try {
+          await fs.lstat(path.join(root, file));
+          return file;
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+            throw error;
+          }
+          return undefined;
         }
-        return undefined;
+      }),
+    ),
+  ]);
+  const files = [...discovered.flat(), ...optional.filter(isDefined)].sort();
+  const entries = await Promise.all(
+    files.map(async (file) => {
+      const filename = path.join(root, file);
+      const resolved = await fs.realpath(filename);
+      if (resolved !== path.resolve(filename)) {
+        throw new Error("Stock source file cannot be a symlink");
       }
+      return { file, bytes: await fs.readFile(filename) };
     }),
   );
-  const files = [
-    ...discovered.flat(),
-    ...optional.filter((file): file is string => file !== undefined),
-  ].sort();
   const hash = createHash("sha256");
-  await files.reduce(async (previous, file) => {
-    await previous;
-    const filename = path.join(root, file);
-    const resolved = await fs.realpath(filename);
-    if (resolved !== path.resolve(filename)) {
-      throw new Error("Stock source file cannot be a symlink");
-    }
-    const bytes = await fs.readFile(filename);
+  entries.forEach(({ file, bytes }) => {
     hash.update(JSON.stringify([file, bytes.length])).update(bytes);
-  }, Promise.resolve());
+  });
   return hash.digest("hex");
 }
-/** Inputs for createStockFingerprint. */
-type CreateStockFingerprintOptions = {
-  root: string;
-  request: unknown;
-  parameters?: unknown;
-  expectedSourceHash?: string;
-};
 
 /**
  * Hash canonical resolved content with ordered frame samples and source bytes.
+ * Inputs for createStockFingerprint.
  */
 async function _makeStockFingerprintFromRequest(
-  options: Readonly<CreateStockFingerprintOptions>,
+  options: Readonly<{
+    root: string;
+    request: unknown;
+    parameters?: unknown;
+    expectedSourceHash?: string;
+  }>,
 ): Promise<StockFingerprint> {
   const { root, request, parameters = _STOCK_SAMPLE_PARAMETERS } = options;
   const sourceHash = await _getStockSourceHashFromRoot(root);
@@ -309,6 +319,16 @@ async function _requireStockPreview(
   return directory;
 }
 
+type _StockFingerprintModuleShape = {
+  SAMPLE_PARAMETERS: StockSampleParameters;
+  getCanonicalValueFromValue: typeof _getCanonicalStockValueFromValue;
+  getSourceHashFromRoot: typeof _getStockSourceHashFromRoot;
+  fromRequest: typeof _makeStockFingerprintFromRequest;
+  verifySources: typeof _verifyStockSources;
+  getPreviewDirectoryFromOptions: typeof _getStockPreviewDirectoryFromOptions;
+  requirePreview: typeof _requireStockPreview;
+};
+
 /** Related stock fingerprint module operations. */
 export const StockFingerprintModule = {
   /**
@@ -336,12 +356,4 @@ export const StockFingerprintModule = {
   getPreviewDirectoryFromOptions: _getStockPreviewDirectoryFromOptions,
   /** Locate complete evidence only for the exact selected configuration. */
   requirePreview: _requireStockPreview,
-} satisfies {
-  SAMPLE_PARAMETERS: StockSampleParameters;
-  getCanonicalValueFromValue: typeof _getCanonicalStockValueFromValue;
-  getSourceHashFromRoot: typeof _getStockSourceHashFromRoot;
-  fromRequest: typeof _makeStockFingerprintFromRequest;
-  verifySources: typeof _verifyStockSources;
-  getPreviewDirectoryFromOptions: typeof _getStockPreviewDirectoryFromOptions;
-  requirePreview: typeof _requireStockPreview;
-};
+} satisfies _StockFingerprintModuleShape;

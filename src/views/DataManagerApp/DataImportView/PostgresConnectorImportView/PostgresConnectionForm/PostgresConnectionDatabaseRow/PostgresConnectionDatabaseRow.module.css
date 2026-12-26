@@ -1,0 +1,11 @@
+.postgresConnectionDatabaseRow {
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+  grid-template-columns: minmax(0, 1fr) 9.5rem;
+}
+
+@container connector-panel (width < 30rem) {
+  .postgresConnectionDatabaseRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

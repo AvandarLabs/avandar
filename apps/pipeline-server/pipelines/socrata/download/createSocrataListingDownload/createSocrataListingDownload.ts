@@ -84,29 +84,29 @@ function _toSoqlText(value: string): string {
   return `'${value.replace(/'/g, "''")}'`;
 }
 
-function _buildPageUrl(args: {
+function _buildPageUrl(options: {
   resourceUrl: string;
   columns: readonly ListingDownloadColumn[];
   pageRows: number;
   afterCursor: string | undefined;
 }): string {
-  const columnNames = args.columns.map((column) => {
+  const columnNames = options.columns.map((column) => {
     return column.name;
   });
   const query = [
     ["$select", [ROW_ID_COLUMN, ...columnNames].join(",")],
     ["$order", ROW_ID_COLUMN],
-    ["$limit", String(args.pageRows)],
-    ...(args.afterCursor === undefined
+    ["$limit", String(options.pageRows)],
+    ...(options.afterCursor === undefined
       ? []
-      : [["$where", `${ROW_ID_COLUMN} > ${_toSoqlText(args.afterCursor)}`]]),
+      : [["$where", `${ROW_ID_COLUMN} > ${_toSoqlText(options.afterCursor)}`]]),
   ];
   const queryText = query
     .map(([name, value]) => {
       return `${encodeURIComponent(name!)}=${encodeURIComponent(value!)}`;
     })
     .join("&");
-  return `${args.resourceUrl}?${queryText}`;
+  return `${options.resourceUrl}?${queryText}`;
 }
 
 /**
@@ -117,18 +117,18 @@ function _buildPageUrl(args: {
  * reaches. Each column's type comes from the dataset's schema, which
  * Socrata enforces on every row.
  *
- * @param args.http - Reads each dataset's metadata from its own portal.
+ * @param options.http - Reads each dataset's metadata from its own portal.
  * @returns The download script.
  */
 export function createSocrataListingDownload(
-  args: Readonly<{ http: OpenDataHttp }>,
+  options: Readonly<{ http: OpenDataHttp }>,
 ): ListingDownloadScript {
   const readView = async (
     listing: DownloadableListing,
   ): Promise<SocrataView> => {
     const root = _trimTrailingSlash(listing.apiBaseUrl);
     return SocrataViewSchema.parse(
-      await args.http.get(
+      await options.http.get(
         `${root}/api/views/${listing.externalDatasetId}.json`,
       ),
     );

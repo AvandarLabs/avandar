@@ -2,7 +2,8 @@ import { TextInput } from "@mantine/core";
 import css from "./EditorToolbar.module.css";
 import { ScopeSwitch } from "./ScopeSwitch/ScopeSwitch";
 import { UsageFilter } from "./UsageFilter/UsageFilter";
-import type { ThemeEditScope } from "../../themeDraft/themeDraft";
+import type { ThemeEditScope } from "../../ThemeDrafts/ThemeDrafts";
+import type { ReactNode } from "react";
 
 /** Which tier tab is open. */
 export type EditorTier = "component" | "semantic" | "atomic";
@@ -21,6 +22,11 @@ export type EditorItem = Readonly<{
   scopeLabel: string;
   /** The item as a sentence subject, such as "This composition". */
   name: string;
+  /**
+   * Whether the previewed item renders only graphic roles or full video stage
+   * and graphic roles.
+   */
+  surface?: "graphic" | "composition";
 }>;
 
 type Props = Readonly<{
@@ -42,7 +48,7 @@ export function EditorToolbar({
   overrideCount,
   hasUsage,
   onScopeChange,
-}: Props) {
+}: Props): ReactNode {
   return (
     <div className={css.editorToolbar}>
       {item ? (
@@ -59,9 +65,12 @@ export function EditorToolbar({
         aria-label="Search settings"
         placeholder="Search by name, path, or description"
         value={filters.query}
-        onChange={(event) =>
-          onFiltersChange({ ...filters, query: event.currentTarget.value })
-        }
+        onChange={(event) => {
+          return onFiltersChange({
+            ...filters,
+            query: event.currentTarget.value,
+          });
+        }}
       />
       {hasUsage ? (
         <UsageFilter filters={filters} onFiltersChange={onFiltersChange} />

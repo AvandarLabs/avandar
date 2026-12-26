@@ -1,9 +1,14 @@
 import { makeDateColumnOptions } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
+import type { ValuePickerRule } from "$/models/ontology/ValuePickerRule/ValuePickerRule";
 import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
-import type { ConceptFormValues } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
+import type {
+  AttributeFormValues,
+  ConceptFormValues,
+} from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import type { FormType } from "@avandar/ui/hooks";
+import type { UseFieldReturnType } from "@mantine/form";
 
 /** A field's stored shape: the columns the value shape switch writes. */
 export type FormShapeFields = {
@@ -13,19 +18,20 @@ export type FormShapeFields = {
 };
 
 /**
- * Reads a dataset field's stored shape from the case type form. Read by
- * `ValueShapeFields` to decide which controls to show.
+ * A dataset field's stored shape, kept up to date with the case type form.
+ * Used by `ValueShapeFields` to decide which controls to show.
  */
-export function readFormShapeFields(
+export function useFormShapeFields(
   options: Readonly<{
     conceptForm: FormType<ConceptFormValues>;
     attributeIdx: number;
   }>,
 ): FormShapeFields {
-  const attribute =
-    options.conceptForm.getValues().datasetColumnAttributes[
-      options.attributeIdx
-    ];
+  // The field can leave the form before the component showing it unmounts.
+  const attribute: AttributeFormValues | undefined =
+    options.conceptForm.useWatchValue(
+      `datasetColumnAttributes.${options.attributeIdx}`,
+    );
   return {
     isArray: attribute?.isArray ?? false,
     bucketGrain: attribute?.bucketGrain,
@@ -59,23 +65,38 @@ export function writeFormShapeFields(
 
 /**
  * The date and timestamp columns of a dataset field's dataset, as options
- * for its date column picker. Read by `ValueShapeFields` to start a period
- * on the first one, and by `PerPeriodFields` for the picker.
+ * for its date column picker. Used by `ValueShapeFields`, which starts a
+ * period on the first one and passes them to `PerPeriodFields`.
  */
-export function readFormDateColumnOptions(
+export function useFormDateColumnOptions(
   options: Readonly<{
     conceptForm: FormType<ConceptFormValues>;
     attributeIdx: number;
   }>,
 ): DateColumnOption[] {
-  const values = options.conceptForm.getValues();
-  const datasetId =
-    values.datasetColumnAttributes[options.attributeIdx]?.mappings.datasetColumn
-      .datasetId;
-  const sourceDataset = values.sourceDatasets.find((source) => {
+  const datasetId = options.conceptForm.useWatchValue(
+    `datasetColumnAttributes.${options.attributeIdx}.mappings.datasetColumn.datasetId`,
+  );
+  const sourceDatasets = options.conceptForm.useWatchValue("sourceDatasets");
+  const sourceDataset = sourceDatasets.find((source) => {
     return source.dataset.id === datasetId;
   });
   return makeDateColumnOptions(sourceDataset?.dataset.columns ?? []);
+}
+
+/**
+ * The form field that holds which value a dataset field keeps. Passed to
+ * `ValueRuleField` by `ValueShapeFields` and `PerPeriodFields`.
+ */
+export function getFormRuleField(
+  options: Readonly<{
+    conceptForm: FormType<ConceptFormValues>;
+    attributeIdx: number;
+  }>,
+): UseFieldReturnType<ValuePickerRule.T> {
+  return options.conceptForm.getField(
+    `datasetColumnAttributes.${options.attributeIdx}.mappings.datasetColumn.valuePickerRuleType`,
+  );
 }
 
 /**

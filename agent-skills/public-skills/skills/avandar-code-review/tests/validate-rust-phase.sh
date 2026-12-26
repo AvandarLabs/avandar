@@ -4,11 +4,11 @@ set -eu
 skill_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 repo_root=$(git -C "$skill_dir" rev-parse --show-toplevel)
 skill_file="$skill_dir/SKILL.md"
+execution_file="$skill_dir/docs/code-reviews/review-execution.md"
 checklist_file="$skill_dir/docs/code-reviews/rust-checklist.md"
 scenario_file="$skill_dir/tests/rust-phase-scenarios.md"
 oracle_file="$skill_dir/tests/rust-phase-oracle.md"
 rust_rules_file="$repo_root/docs/rules/rust.md"
-plan_file="$repo_root/docs/superpowers/plans/2026-08-11-rust-rules-review-phase.md"
 
 required_starting_unsafe_pattern='\bunsafe\b|extern\s+"[A-Za-z]+"|unsafe_code\s*=\s*"(allow|warn)"'
 cargo_unsafe_policy_pattern='unsafe_code\s*=\s*"(allow|warn|deny)"|unsafe_code\s*=\s*\{[^}]*level\s*=\s*"(allow|warn|deny)"[^}]*\}'
@@ -85,12 +85,12 @@ test -f "$oracle_file" || {
 
 require_text "$skill_file" "### Phase: Rust"
 require_text "$skill_file" "rust-checklist.md"
-require_match "$skill_file" '^\| `rust`[[:space:]]+\| rust-checklist[[:space:]]+\| diff has `\.rs`, `Cargo\.toml`, or `build\.rs`[[:space:]]+\|$'
+require_match "$execution_file" '^\| `rust`[[:space:]]+\| rust-checklist[[:space:]]+\| diff has `\.rs`, `Cargo\.toml`, or `build\.rs`[[:space:]]+\|$'
 require_text "$skill_file" '**Gate:** the diff adds or modifies at least one `.rs`, `Cargo.toml`, or'
 require_text "$skill_file" '`build.rs` file. Do not fire for `Cargo.lock` alone.'
-require_match "$skill_file" '^\| `comments`[[:space:]]+\| comments-checklist[[:space:]]+\|'
-require_match "$skill_file" '^\| `module`[[:space:]]+\| module-checklist[[:space:]]+\|'
-reject_text "$skill_file" '`comments-and-module`'
+require_match "$execution_file" '^\| `comments`[[:space:]]+\| comments-checklist[[:space:]]+\|'
+require_match "$execution_file" '^\| `module`[[:space:]]+\| module-checklist[[:space:]]+\|'
+reject_text "$execution_file" '`comments-and-module`'
 require_text "$checklist_file" "# Rust Checklist"
 
 require_scenario_trigger "RUST-UNSAFE" 'unsafe { *pointer }'
@@ -159,19 +159,5 @@ require_text "$checklist_file" \
   'Use `pub use` when the original path was externally public.'
 require_text "$checklist_file" \
   'Use `pub(crate) use` only when the original path was already crate-visible.'
-
-require_text "$plan_file" "$cargo_unsafe_policy_pattern"
-require_text "$plan_file" "$attribute_unsafe_policy_pattern"
-require_text "$plan_file" "$cfg_attribute_unsafe_policy_pattern"
-require_text "$plan_file" "$quoted_abi_pattern"
-require_text "$plan_file" "$implicit_abi_pattern"
-require_text "$plan_file" \
-  'Use `pub use` when the original path was externally public.'
-require_text "$plan_file" \
-  'Use `pub(crate) use` only when the original path was already crate-visible.'
-reject_text "$plan_file" '`RUST-BORROW` and `RUST-SLICE`'
-reject_text "$plan_file" '`RUST-DOCS` and `RUST-SECRETS`'
-reject_text "$plan_file" \
-  'Preserve existing public paths with `pub use` or `pub(crate) use`.'
 
 echo "Rust review phase wiring is valid"

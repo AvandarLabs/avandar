@@ -1,5 +1,5 @@
 import { ActionIcon as MantineActionIcon } from "@mantine/core";
-import clsx from "clsx";
+import { clsx } from "clsx";
 import { Tooltip } from "../Tooltip/Tooltip";
 import css from "./ActionIcon.module.css";
 import type { ActionIconProps, TooltipProps } from "@mantine/core";
@@ -12,7 +12,8 @@ type Props = {
   React.HTMLAttributes<HTMLElement>;
 
 /**
- * Action icon button with optional tooltip wrapper.
+ * Renders an icon action with an optional tooltip, for example in a compact
+ * toolbar.
  */
 export function ActionIcon({
   tooltip,

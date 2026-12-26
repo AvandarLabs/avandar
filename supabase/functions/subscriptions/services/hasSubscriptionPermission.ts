@@ -21,64 +21,22 @@ type SubscriptionPermissionOptions = {
     }
 );
 
-/**
- * Returns whether the user may perform the given subscription-scoped action.
- */
-export async function hasSubscriptionPermission(
+async function _loadTargetSubscription(
   options: SubscriptionPermissionOptions,
-): Promise<boolean> {
-  const { permissionType, supabaseAdminClient, userId } = options;
-
-  const dbSubscription =
-    options.subscriptionId !== undefined
-      ? await _loadSubscriptionByIdOrPolarId({
-          supabaseAdminClient,
-          subscriptionId: options.subscriptionId,
-        })
-      : (
-          await supabaseAdminClient
-            .from("subscriptions")
-            .select("*")
-            .eq("workspace_id", options.workspaceId)
-            .maybeSingle()
-            .throwOnError()
-        ).data;
-
-  if (dbSubscription === null) {
-    return false;
+): Promise<Tables<"subscriptions"> | null> {
+  if (options.subscriptionId !== undefined) {
+    return _loadSubscriptionByIdOrPolarId({
+      supabaseAdminClient: options.supabaseAdminClient,
+      subscriptionId: options.subscriptionId,
+    });
   }
-
-  const isMember = await _isWorkspaceMember({
-    supabaseAdminClient,
-    workspaceId: dbSubscription.workspace_id as Workspace.Id,
-    userId,
-  });
-
-  if (
-    !Subscription.canQuerySubscriptionPermission({
-      subscriptionFound: true,
-      isWorkspaceMember: isMember,
-    })
-  ) {
-    return false;
-  }
-
-  const subscription = Subscription.fromDbRowToRead(dbSubscription);
-
-  return matchLiteral(permissionType, {
-    can_add_datasets: () => {
-      return _canAddDatasets({ supabaseAdminClient, subscription });
-    },
-    can_invite_users: () => {
-      return _canInviteUsers({ supabaseAdminClient, subscription });
-    },
-    can_publish_shareable_dashboard: () => {
-      return _canPublishShareableDashboard({
-        supabaseAdminClient,
-        subscription,
-      });
-    },
-  });
+  const { data } = await options.supabaseAdminClient
+    .from("subscriptions")
+    .select("*")
+    .eq("workspace_id", options.workspaceId)
+    .maybeSingle()
+    .throwOnError();
+  return data;
 }
 
 /** Whether the workspace is still under its plan's dataset allowance. */
@@ -251,4 +209,49 @@ async function _isWorkspaceMember(options: {
     .throwOnError();
 
   return membership !== null;
+}
+
+/**
+ * Returns whether the user may perform the given subscription-scoped action.
+ */
+export async function hasSubscriptionPermission(
+  options: SubscriptionPermissionOptions,
+): Promise<boolean> {
+  const { permissionType, supabaseAdminClient, userId } = options;
+  const dbSubscription = await _loadTargetSubscription(options);
+  if (dbSubscription === null) {
+    return false;
+  }
+
+  const isMember = await _isWorkspaceMember({
+    supabaseAdminClient,
+    workspaceId: dbSubscription.workspace_id as Workspace.Id,
+    userId,
+  });
+
+  if (
+    !Subscription.canQuerySubscriptionPermission({
+      subscriptionFound: true,
+      isWorkspaceMember: isMember,
+    })
+  ) {
+    return false;
+  }
+
+  const subscription = Subscription.fromDbRowToRead(dbSubscription);
+
+  return matchLiteral(permissionType, {
+    can_add_datasets: () => {
+      return _canAddDatasets({ supabaseAdminClient, subscription });
+    },
+    can_invite_users: () => {
+      return _canInviteUsers({ supabaseAdminClient, subscription });
+    },
+    can_publish_shareable_dashboard: () => {
+      return _canPublishShareableDashboard({
+        supabaseAdminClient,
+        subscription,
+      });
+    },
+  });
 }

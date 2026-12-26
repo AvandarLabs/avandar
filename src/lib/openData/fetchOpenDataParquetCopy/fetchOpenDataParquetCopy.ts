@@ -119,10 +119,13 @@ export async function downloadOpenDataParquetPart(
  * Asks for the copy until it is no longer building, waiting longer between
  * each request, up to `maxWaitMs` in all.
  */
-async function _requestUntilBuilt(
-  catalogListingId: DataCatalogListing.Id,
-  deps: OpenDataParquetCopyFetcherDependencies,
-): Promise<Exclude<OpenDataParquetCopyAnswer, { status: "building" }>> {
+async function _requestUntilBuilt({
+  catalogListingId,
+  deps,
+}: {
+  catalogListingId: DataCatalogListing.Id;
+  deps: OpenDataParquetCopyFetcherDependencies;
+}): Promise<Exclude<OpenDataParquetCopyAnswer, { status: "building" }>> {
   const startedAtMs = deps.now();
   let delayMs = FIRST_POLL_DELAY_MS;
   for (;;) {
@@ -157,7 +160,7 @@ export function createOpenDataParquetCopyFetcher(
   catalogListingId: DataCatalogListing.Id,
 ) => Promise<FetchedOpenDataParquetCopy> {
   return async (catalogListingId) => {
-    const answer = await _requestUntilBuilt(catalogListingId, deps);
+    const answer = await _requestUntilBuilt({ catalogListingId, deps });
     if (answer.status === "unavailable") {
       throw new OpenDataParquetCopyError({
         catalogListingId,

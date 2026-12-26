@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { extractGridTable } from "./extractGridTable";
 import type { RegionGeometry, TextItem } from "../../pdfSniff.types";
 
-function item(text: string, x: number, y: number): TextItem {
+function item({
+  text,
+  x,
+  y,
+}: {
+  text: string;
+  x: number;
+  y: number;
+}): TextItem {
   return {
     text,
     x,
@@ -15,15 +23,15 @@ function item(text: string, x: number, y: number): TextItem {
 }
 
 const TABLE: readonly TextItem[] = [
-  item("District", 100, 600),
-  item("Cases", 250, 600),
-  item("Deaths", 400, 600),
-  item("Gao", 100, 580),
-  item("1,204", 250, 580),
-  item("31", 400, 580),
-  item("Mopti", 100, 560),
-  item("987", 250, 560),
-  item("22", 400, 560),
+  item({ text: "District", x: 100, y: 600 }),
+  item({ text: "Cases", x: 250, y: 600 }),
+  item({ text: "Deaths", x: 400, y: 600 }),
+  item({ text: "Gao", x: 100, y: 580 }),
+  item({ text: "1,204", x: 250, y: 580 }),
+  item({ text: "31", x: 400, y: 580 }),
+  item({ text: "Mopti", x: 100, y: 560 }),
+  item({ text: "987", x: 250, y: 560 }),
+  item({ text: "22", x: 400, y: 560 }),
 ];
 
 function region(textItems = TABLE): RegionGeometry {
@@ -87,7 +95,7 @@ describe("extractGridTable", () => {
 
   it("returns an empty table for a region with no aligned text", () => {
     const result = extractGridTable(
-      region([item("just one thing", 100, 600)]),
+      region([item({ text: "just one thing", x: 100, y: 600 })]),
       {
         regionId: "r1",
       },

@@ -9,10 +9,13 @@ export type DatasetColumnNames = {
   originalName: string;
 };
 
-function _getOriginalNameFromNeededName(
-  neededName: string,
-  datasetColumns: readonly DatasetColumnNames[],
-): string {
+function _getOriginalNameFromNeededName({
+  neededName,
+  datasetColumns,
+}: {
+  neededName: string;
+  datasetColumns: readonly DatasetColumnNames[];
+}): string {
   const datasetColumn = datasetColumns.find((column) => {
     return column.name === neededName || column.originalName === neededName;
   });
@@ -36,7 +39,10 @@ export function getParquetColumnNamesFromNeeded(
   }
   const parquetNames = normalizeColumns(
     options.needed.map((neededName) => {
-      return _getOriginalNameFromNeededName(neededName, options.datasetColumns);
+      return _getOriginalNameFromNeededName({
+        neededName,
+        datasetColumns: options.datasetColumns,
+      });
     }),
   );
   if (parquetNames === "all") {

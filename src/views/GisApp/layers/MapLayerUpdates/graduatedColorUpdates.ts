@@ -125,9 +125,14 @@ function withHighlightBelow(
 
 /** Per-class colors and labels, ramp presets, and the highlight shortcut. */
 export const graduatedColorUpdates = {
+  /** With class color exposed by `graduatedColorUpdates`. */
   withClassColor,
+  /** With class label exposed by `graduatedColorUpdates`. */
   withClassLabel,
+  /** With ramp preset exposed by `graduatedColorUpdates`. */
   withRampPreset,
+  /** With reversed ramp exposed by `graduatedColorUpdates`. */
   withReversedRamp,
+  /** With highlight below exposed by `graduatedColorUpdates`. */
   withHighlightBelow,
 };

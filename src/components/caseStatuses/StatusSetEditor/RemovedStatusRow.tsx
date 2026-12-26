@@ -16,24 +16,32 @@ type Props = {
   onReplacementChange: (replacementId: ConceptStatus.Id | undefined) => void;
 };
 
+function _buildReplacementOptions({
+  remainingStatuses,
+  untitledLabel,
+}: Readonly<{
+  remainingStatuses: readonly ConceptStatus.Draft[];
+  untitledLabel: string;
+}>): Array<{ value: ConceptStatus.Id; label: string }> {
+  return remainingStatuses.map((remaining) => {
+    return {
+      value: remaining.id,
+      label: remaining.name.trim() || untitledLabel,
+    };
+  });
+}
+
 /**
  * A removed status that records still hold: its badge, and where those
  * records move when the set is saved.
  */
-export function RemovedStatusRow({
-  status,
-  recordCount,
-  remainingStatuses,
-  replacementId,
-  error,
-  onReplacementChange,
-}: Readonly<Props>): ReactNode {
+export function RemovedStatusRow(props: Readonly<Props>): ReactNode {
+  const { status, recordCount, remainingStatuses, replacementId, error } =
+    props;
   const { t } = useLingui();
-  const options = remainingStatuses.map((remaining) => {
-    return {
-      value: remaining.id,
-      label: remaining.name.trim() || t`Untitled status`,
-    };
+  const options = _buildReplacementOptions({
+    remainingStatuses,
+    untitledLabel: t`Untitled status`,
   });
 
   return (
@@ -61,7 +69,7 @@ export function RemovedStatusRow({
         value={replacementId ?? null}
         error={error}
         onChange={(nextReplacementId) => {
-          onReplacementChange(nextReplacementId ?? undefined);
+          props.onReplacementChange(nextReplacementId ?? undefined);
         }}
       />
     </li>

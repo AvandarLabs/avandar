@@ -101,23 +101,29 @@ when the gate matches.
 - **Gate:** the diff modifies a `.ts` file under `supabase/functions/`,
   `shared/`, or `packages/shared/`. Skip if none of those directories
   are touched.
-- **Rule:** in this repo, those three directories are the
-  Deno-reachable code paths. Imports inside them must include explicit
-  file extensions (`./foo.ts`, not `./foo`). This is the repo-specific
-  expansion of the general "Deno-reachable code needs file extensions"
-  rule in the skill's TypeScript checklist.
+- **Path facts:** those three directories are Deno-reachable. Supply these
+  facts to the public avlint-ts-016 fallback when its exact coverage outcome requires
+  detection. Package entry points and import-map aliases retain their existing
+  resolver checks; extension repair is not proven by the native detector.
 
-  **Find candidates** (relative imports that omit a file extension):
+### Phase: Vitest isolation classifier
 
-  ```bash
-  grep -rEn 'from "(\.|\.\.)/[^"]+"' \
-    supabase/functions/ shared/ packages/shared/ \
-    --include="*.ts" \
-    | grep -Ev '\.(ts|tsx|js|jsx|json|css)"$'
-  ```
-
-  Misses imports under path aliases (`@something/foo`) that resolve into
-  Deno-reachable code. Spot-check alias imports in the diff by eye.
+- **Gate:** the diff adds or changes a `*.test.ts(x)` file outside `apps/`,
+  `packages/`, and `tests/e2e/`, or changes
+  `scripts/vitest-test-classifier/`. Skip otherwise.
+- **Rule 1:** a test that introduces a new reason to need a fresh module graph
+  (a new storage library, a new global it mutates, a mock helper in a shared
+  fixture) must add that pattern to `DIRECT_ISOLATION_PATTERN` or
+  `IMPORTED_MOCK_PATTERN` in
+  `scripts/vitest-test-classifier/vitestTestClassifier.ts`, with a case in
+  `vitestTestClassifier.test.ts`. Otherwise the file runs in a shared
+  `--no-isolate` pool and leaks state into unrelated files.
+- **Rule 2:** a test file that is not isolated must not depend on module-level
+  singleton state set by another file. Flag a shared-pool test that reads a
+  store, cache, or registry it did not create or reset, unless the file has
+  `// @vitest-isolate`.
+- **Not a finding:** a missing `// @vitest-environment happy-dom` line. The
+  `avandar/test-dom-environment-directive` lint rule reports and autofixes it.
 
 ### Phase: model directory layout
 

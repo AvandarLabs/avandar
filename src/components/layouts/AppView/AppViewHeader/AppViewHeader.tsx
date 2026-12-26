@@ -1,10 +1,18 @@
 import { isNonNullish } from "@avandar/utils";
-import { Group, Text } from "@mantine/core";
-import { Fragment } from "react";
+import { Text } from "@mantine/core";
 import css from "@/components/layouts/AppView/AppViewHeader/AppViewHeader.module.css";
+import { AppViewHeaderFacts } from "@/components/layouts/AppView/AppViewHeader/AppViewHeaderFacts";
+import { AppViewHeaderTitleRow } from "@/components/layouts/AppView/AppViewHeader/AppViewHeaderTitleRow";
 import type { ReactNode } from "react";
 
 type Props = {
+  /**
+   * Where the view sits, as a link back to the record it acts on. Shown
+   * small above the title, for a task view that belongs to a record (such
+   * as applying dictionaries to a dataset).
+   */
+  breadcrumb?: ReactNode;
+
   /**
    * The name of the thing on screen. Takes a node rather than a string so a
    * record's title can be an inline-editable field.
@@ -45,6 +53,7 @@ type Props = {
  * a screenful.
  */
 export function AppViewHeader({
+  breadcrumb,
   title,
   titleAccessory,
   facts,
@@ -57,59 +66,17 @@ export function AppViewHeader({
 
   return (
     <header className={css.appViewHeader}>
-      <Group
-        gap="sm"
-        wrap="nowrap"
-        align="center"
-        className={css.appViewHeaderTitleRow}
-      >
-        {typeof title === "string" ? (
-          <h3 className={css.appViewHeaderTitle}>{title}</h3>
-        ) : (
-          /*
-           * An inline-editable title renders a paragraph in display mode and
-           * an input in edit mode, neither of which may sit inside a heading
-           * element. The ARIA role gives assistive tech the same structure
-           * without the invalid nesting.
-           */
-          <div role="heading" aria-level={3} className={css.appViewHeaderTitle}>
-            {title}
-          </div>
-        )}
-        {titleAccessory ? (
-          <div className={css.appViewHeaderTitleAccessory}>
-            {titleAccessory}
-          </div>
-        ) : null}
-        {actions ? (
-          <Group gap="xs" wrap="nowrap" className={css.appViewHeaderActions}>
-            {actions}
-          </Group>
-        ) : null}
-      </Group>
+      {breadcrumb ? (
+        <div className={css.appViewHeaderBreadcrumb}>{breadcrumb}</div>
+      ) : null}
+      <AppViewHeaderTitleRow
+        title={title}
+        titleAccessory={titleAccessory}
+        actions={actions}
+      />
 
       {visibleFacts && visibleFacts.length > 0 ? (
-        <Text
-          component="p"
-          size="sm"
-          c="dimmed"
-          className={css.appViewHeaderFacts}
-        >
-          {visibleFacts.map((fact, index) => {
-            return (
-              // The facts are a fixed, ordered list built by the view, so
-              // the index is a stable identity for them.
-              <Fragment key={index}>
-                {index > 0 ? (
-                  <span aria-hidden className={css.appViewHeaderFactSeparator}>
-                    ·
-                  </span>
-                ) : null}
-                {fact}
-              </Fragment>
-            );
-          })}
-        </Text>
+        <AppViewHeaderFacts facts={visibleFacts} />
       ) : null}
 
       {description ? (

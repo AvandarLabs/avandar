@@ -3,7 +3,7 @@ import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { MobileClinicRelocation } from ".././MobileClinicRelocation";
 import { mobileClinicRelocationContract } from ".././MobileClinicRelocation.contract";
 import {
@@ -14,24 +14,41 @@ import {
 import { inputSchema, type Input } from ".././MobileClinicRelocation.schema";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 
+/**
+ * Rendered markup with each marked sketch-aware shape read as one element.
+ * `SketchedShape` draws its plain shape inside a group that carries the
+ * shape's markers (`data-*`, `aria-label`, `transform`), so the group's
+ * attributes move onto the shape these assertions read.
+ */
+function _joinMarkedShapes(markup: string): string {
+  return markup.replace(
+    /<g((?:\s+(?:data-[\w-]+|aria-label|transform)="[^"]*")+)><(path|line|circle|rect|ellipse)\b([^>]*)><\/\2><\/g>/g,
+    "<$2$1$3></$2>",
+  );
+}
+
+/** Render available to mobile clinic relocation tests. */
 function _render({
   frame,
   input,
 }: Readonly<{ frame: number; input: Input }>): string {
-  return renderToStaticMarkup(
-    createElement(
-      "svg",
-      {},
-      createElement(MobileClinicRelocation, {
-        frame,
-        input,
-        accent: "#9fefca",
-        id: "test",
-      }),
+  return _joinMarkedShapes(
+    renderToStaticMarkup(
+      createElement(
+        "svg",
+        {},
+        createElement(MobileClinicRelocation, {
+          frame,
+          input,
+          accent: "#9fefca",
+          id: "test",
+        }),
+      ),
     ),
   );
 }
 
+/** Attributes available to mobile clinic relocation tests. */
 function _attributes({
   markup,
   attribute,
@@ -41,19 +58,26 @@ function _attributes({
   attribute: string;
   value: string;
 }): string {
-  const element = markup
-    .match(/<[^>]+>/g)
-    ?.find((tag) => tag.includes(`${attribute}="${value}"`));
+  const element = markup.match(/<[^>]+>/g)?.find((tag) => {
+    return tag.includes(`${attribute}="${value}"`);
+  });
   assert.ok(element, `${attribute}=${value}`);
   return element;
 }
 
+/** Returns visible texts. */
 function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
   return [
     input.sceneLabel,
-    ...input.sites.map(({ label }) => label),
-    ...input.slots.map(({ label }) => label),
-    ...input.people.map(({ label }) => label),
+    ...input.sites.map(({ label }) => {
+      return label;
+    }),
+    ...input.slots.map(({ label }) => {
+      return label;
+    }),
+    ...input.people.map(({ label }) => {
+      return label;
+    }),
     input.copy.map,
     input.copy.clinic,
     input.copy.people,
@@ -63,6 +87,7 @@ function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
   ];
 }
 
+/** Assertions available to mobile clinic relocation tests. */
 const ASSERTIONS = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -75,44 +100,33 @@ const ASSERTIONS = {
   textFrames: [24, 72, 150],
 } satisfies PresetAssertions<Input>;
 
+/** The left, right, top, and bottom edges of a painted region. */
+type ClearanceBox = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
+/** Returns label line boxes. */
 function _getLabelLineBoxes({
   markup,
   label,
-}: Readonly<{ markup: string; label: string }>) {
-  const element = markup
-    .match(/<text\b[^>]*>[\s\S]*?<\/text>/g)
-    ?.find((text) => text.includes(`aria-label="${label}"`));
-  assert.ok(element, "Complete authored label remains present.");
-  const fontSize = SvgAttributes.getNumberFromMarkup({
-    attributes: element,
-    name: "font-size",
+}: Readonly<{ markup: string; label: string }>): ClearanceBox[] {
+  const envelope = SvgTextEnvelopes.getTextElementEnvelopesFromFragment(
+    markup,
+  ).find((entry) => {
+    return entry.ariaLabel === label;
   });
-  let baseline = SvgAttributes.getNumberFromMarkup({
-    attributes: element,
-    name: "y",
+  assert.ok(envelope, "Complete authored label remains present.");
+  assert.equal(envelope.text.replace(/\s/g, ""), label.replace(/\s/g, ""));
+  return envelope.lines.map(({ left, right, top, bottom }) => {
+    return { left, right, top, bottom };
   });
-  const lines = Array.from(element.matchAll(/<tspan([^>]*)>([^<]*)<\/tspan>/g));
-  assert.equal(
-    lines
-      .map(([, , text]) => text)
-      .join("")
-      .replace(/\s/g, ""),
-    label.replace(/\s/g, ""),
-  );
-  const boxes = lines.map(([, attributes, text]) => {
-    baseline += SvgAttributes.getNumberFromMarkup({ attributes, name: "dy" });
-    const x = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-    return {
-      left: x,
-      right: x + getConservativeWidthFromText({ text, fontSize }),
-      top: baseline - fontSize,
-      bottom: baseline + fontSize * 0.3,
-    };
-  });
-  return boxes;
 }
 
-function _getOpenVehicleEnvelope(markup: string) {
+/** Returns open vehicle envelope. */
+function _getOpenVehicleEnvelope(markup: string): ClearanceBox {
   const vehicle = _attributes({
     markup,
     attribute: "data-clinic",
@@ -132,6 +146,7 @@ function _getOpenVehicleEnvelope(markup: string) {
   return { left: x - 53, right: x + 43, top: y - 45, bottom: y + 28 };
 }
 
+/** Asserts clearance. */
 function _assertClearance({
   box,
   other,
@@ -140,7 +155,7 @@ function _assertClearance({
   box: ReturnType<typeof _getOpenVehicleEnvelope>;
   other: ReturnType<typeof _getOpenVehicleEnvelope>;
   label: string;
-}) {
+}): void {
   assert.ok(
     box.right + 6 <= other.left ||
       other.right + 6 <= box.left ||
@@ -150,37 +165,50 @@ function _assertClearance({
   );
 }
 
+/** Asserts site label clearance. */
 function _assertSiteLabelClearance({
   input,
   markup,
 }: {
   input: Input;
   markup: string;
-}) {
+}): void {
   const envelope = _getOpenVehicleEnvelope(markup);
   const neighboringCopy = [
     input.sceneLabel,
     input.copy.map,
     input.copy.clinic,
-    ...input.slots.map(({ label }) => label),
-    ...input.people.map(({ label }) => label),
+    ...input.slots.map(({ label }) => {
+      return label;
+    }),
+    ...input.people.map(({ label }) => {
+      return label;
+    }),
   ];
   input.sites.forEach(({ label }) => {
     const neighbors = [
       ...neighboringCopy,
-      ...input.sites.filter((site) => site.label !== label).map(prop("label")),
-    ].flatMap((text) => _getLabelLineBoxes({ markup: markup, label: text }));
+      ...input.sites
+        .filter((site) => {
+          return site.label !== label;
+        })
+        .map(prop("label")),
+    ].flatMap((text) => {
+      return _getLabelLineBoxes({ markup: markup, label: text });
+    });
     _getLabelLineBoxes({ markup: markup, label: label }).forEach((box) => {
-      neighbors.forEach((other) =>
-        _assertClearance({ box, other, label: "Neighboring text" }),
-      );
+      neighbors.forEach((other) => {
+        return _assertClearance({ box, other, label: "Neighboring text" });
+      });
       _assertClearance({ box, other: envelope, label: "Open clinic vehicle" });
     });
   });
 }
 
+/** Point used when testing mobile clinic relocation. */
 type Point = { x: number; y: number };
 
+/** Sample segment available to mobile clinic relocation tests. */
 function _sampleSegment({
   start,
   end,
@@ -214,6 +242,7 @@ function _sampleSegment({
   });
 }
 
+/** Returns booking samples. */
 function _getBookingSamples(path: string): Point[] {
   const geometry = path.match(/ d="([^"]+)"/)?.[1];
   assert.ok(geometry);
@@ -247,6 +276,7 @@ function _getBookingSamples(path: string): Point[] {
   return samples;
 }
 
+/** Asserts booking clears labels. */
 function _assertBookingClearsLabels({
   path,
   boxes,
@@ -255,7 +285,7 @@ function _assertBookingClearsLabels({
   path: string;
   boxes: ReturnType<typeof _getLabelLineBoxes>;
   clearance?: number;
-}) {
+}): Point[] {
   const dash = path.match(/stroke-dasharray="([\d.]+) ([\d.]+)"/);
   assert.ok(dash, "Booking remains a painted dashed connection.");
   assert.equal(

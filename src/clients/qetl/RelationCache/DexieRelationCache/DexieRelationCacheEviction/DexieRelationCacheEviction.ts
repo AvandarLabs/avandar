@@ -61,11 +61,15 @@ async function _evict(
  * found rather than looping. Pure so the eviction order is easy to test
  * without touching Dexie.
  */
-function _selectEvictionVictims(
-  entries: readonly RelationCacheEntry[],
-  budgetBytes: number,
-  excludeIdentityKeys: ReadonlySet<string>,
-): readonly string[] {
+function _selectEvictionVictims({
+  entries,
+  budgetBytes,
+  excludeIdentityKeys,
+}: {
+  entries: readonly RelationCacheEntry[];
+  budgetBytes: number;
+  excludeIdentityKeys: ReadonlySet<string>;
+}): readonly string[] {
   const sortedByAge = [...entries].sort((a, b) => {
     return a.lastQueriedAt - b.lastQueriedAt;
   });
@@ -110,11 +114,11 @@ async function _evictToBudget(
     async () => {
       const entries =
         await AvaDexie.DB.RelationCacheEntry.orderBy("lastQueriedAt").toArray();
-      const victimKeys = _selectEvictionVictims(
+      const victimKeys = _selectEvictionVictims({
         entries,
         budgetBytes,
         excludeIdentityKeys,
-      );
+      });
       await _bulkDeleteEntriesAndPayloads(victimKeys);
     },
   );

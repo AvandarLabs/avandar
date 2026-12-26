@@ -2,6 +2,7 @@ import { SubscriptionModule } from "$/models/Subscription/SubscriptionModule/Sub
 import type { SubscriptionRead } from "$/models/Subscription/Subscription.types";
 import type { SubscriptionPlan } from "@/views/WorkspaceSettingsPage/WorkspaceBillingView/SubscriptionPlan.types";
 
+/** Public type for billing action. */
 export type BillingAction =
   | { type: "create_native_free" }
   | { type: "polar_checkout" }
@@ -9,7 +10,10 @@ export type BillingAction =
   | { type: "billing_error" };
 
 /**
- * Resolves which billing action the plan card should take for a selection.
+ * Selects a billing action for a plan and the current subscription.
+ * For example, use it when a plan card handles a plan selection.
+ * Returns an action for native free creation, checkout, plan change, or an
+ * error.
  */
 export function getBillingActionFromSelectedPlan(options: {
   currentSubscription: SubscriptionRead | undefined;

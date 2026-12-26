@@ -22,8 +22,8 @@ vi.mock("@mantine/core", async () => {
       onChangeEnd,
     }: {
       value: [number, number];
-      onChange: (next: [number, number]) => void;
-      onChangeEnd: (next: [number, number]) => void;
+      onChange: (nextRange: [number, number]) => void;
+      onChangeEnd: (nextRange: [number, number]) => void;
     }) => {
       return (
         <div>

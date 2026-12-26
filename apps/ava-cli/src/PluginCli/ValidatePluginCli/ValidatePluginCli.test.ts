@@ -12,15 +12,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 let repoRoot: string;
 
 function _getLoggedLines(): string[] {
-  const logCalls = (
-    Acclimate.log as unknown as { mock: { calls: unknown[][] } }
-  ).mock.calls;
+  const logCalls = vi.mocked(Acclimate.log).mock.calls;
   return logCalls.map((call) => {
     return String(call[0]);
   });
 }
 
-function _writeRepoFile(path: string, contents: string): void {
+function _writeRepoFile({
+  path,
+  contents,
+}: Readonly<{ path: string; contents: string }>): void {
   const filePath = join(repoRoot, path);
   mkdirSync(dirname(filePath), { recursive: true });
   writeFileSync(filePath, contents);
@@ -32,19 +33,58 @@ function _writeValidPlugin(name: string): void {
   Object.entries(
     makePluginScaffoldFilesFromName({ name, publisher: "avandar" }),
   ).forEach(([path, contents]) => {
-    _writeRepoFile(`plugins/${name}/${path}`, contents);
+    _writeRepoFile({ path: `plugins/${name}/${path}`, contents });
+  });
+}
+
+// A plugin folder with no entry that only bundles one content file, so it
+// has no code for tsc or oxlint to check.
+function _writeContentOnlyPlugin(name: string): void {
+  _writeRepoFile({
+    path: `plugins/${name}/ava.yaml`,
+    contents: [
+      `id: avandar.${name}`,
+      'name: "%plugin.name%"',
+      'description: "%plugin.description%"',
+      'version: "0.1.0"',
+      "license: MIT",
+      "engines:",
+      '  avandar: "^1"',
+      "icon: puzzle",
+      "contributes:",
+      "  content:",
+      "    - id: provinces",
+      "      kind: dataset",
+      '      title: "%content.provinces.title%"',
+      '      description: "%content.provinces.description%"',
+      "      file: content/provinces.csv",
+      "",
+    ].join("\n"),
+  });
+  _writeRepoFile({
+    path: `plugins/${name}/locales/en.json`,
+    contents: JSON.stringify({
+      "plugin.name": "Boundaries",
+      "plugin.description": "Province boundaries.",
+      "content.provinces.title": "Provinces",
+      "content.provinces.description": "Province boundaries.",
+    }),
+  });
+  _writeRepoFile({
+    path: `plugins/${name}/content/provinces.csv`,
+    contents: "code,name\n",
   });
 }
 
 function _writeBundledList(names: string[]): void {
-  _writeRepoFile(
-    "plugins/bundled.yaml",
-    `plugins:\n${names
+  _writeRepoFile({
+    path: "plugins/bundled.yaml",
+    contents: `plugins:\n${names
       .map((name) => {
         return `  - ${name}\n`;
       })
       .join("")}`,
-  );
+  });
 }
 
 function _makePassingRunCommand() {
@@ -54,10 +94,10 @@ function _makePassingRunCommand() {
 beforeEach(() => {
   repoRoot = mkdtempSync(join(tmpdir(), "ava-plugin-validate-"));
   ["IconPuzzle", "IconHandStop"].forEach((iconName) => {
-    _writeRepoFile(
-      `node_modules/@tabler/icons-react/dist/esm/icons/${iconName}.mjs`,
-      "",
-    );
+    _writeRepoFile({
+      path: `node_modules/@tabler/icons-react/dist/esm/icons/${iconName}.mjs`,
+      contents: "",
+    });
   });
   vi.spyOn(Acclimate, "log").mockImplementation(() => {});
 });
@@ -69,7 +109,7 @@ afterEach(() => {
 });
 
 describe("validatePluginCommand", () => {
-  it("runs tsc and eslint on the named plugin and reports it valid", () => {
+  it("runs tsc and oxlint on the named plugin and reports it valid", () => {
     _writeValidPlugin("case-tools");
     const runCommand = _makePassingRunCommand();
     validatePluginCommand({ name: "case-tools", repoRoot, runCommand });
@@ -80,7 +120,12 @@ describe("validatePluginCommand", () => {
     );
     expect(runCommand).toHaveBeenCalledWith(
       "pnpm",
-      ["exec", "eslint", "plugins/case-tools"],
+      [
+        "exec",
+        "oxlint",
+        "--report-unused-disable-directives-severity=error",
+        "plugins/case-tools",
+      ],
       repoRoot,
     );
     expect(_getLoggedLines().join("\n")).toContain(
@@ -94,14 +139,14 @@ describe("validatePluginCommand", () => {
     _writeBundledList(["case-tools", "lab-tools"]);
     const runCommand = _makePassingRunCommand();
     validatePluginCommand({ repoRoot, runCommand });
-    const eslintTargets = runCommand.mock.calls
+    const oxlintTargets = runCommand.mock.calls
       .filter(([, args]) => {
-        return args[1] === "eslint";
+        return args[1] === "oxlint";
       })
       .map(([, args]) => {
-        return args[2];
+        return args.at(-1);
       });
-    expect(eslintTargets).toEqual(["plugins/case-tools", "plugins/lab-tools"]);
+    expect(oxlintTargets).toEqual(["plugins/case-tools", "plugins/lab-tools"]);
   });
 
   it("warns and passes when no plugin is bundled", () => {
@@ -130,6 +175,27 @@ describe("validatePluginCommand", () => {
     expect(output).toContain("error TS2322");
   });
 
+  it("throws and prints the tool output when oxlint fails", () => {
+    _writeValidPlugin("case-tools");
+    const runCommand = vi.fn().mockImplementation((_command, args) => {
+      return args[1] === "oxlint"
+        ? { isOk: false, output: "plugin-restrictions(no-restricted-imports)" }
+        : { isOk: true, output: "" };
+    });
+    expect(() => {
+      return validatePluginCommand({
+        name: "case-tools",
+        repoRoot,
+        runCommand,
+      });
+    }).toThrow(/1 plugin failed validation/);
+    const output = _getLoggedLines().join("\n");
+    expect(output).toContain("plugins/case-tools failed validation");
+    expect(output).toContain(
+      "oxlint:\nplugin-restrictions(no-restricted-imports)",
+    );
+  });
+
   it("counts every failing plugin when several fail", () => {
     _writeValidPlugin("case-tools");
     _writeValidPlugin("lab-tools");
@@ -140,14 +206,26 @@ describe("validatePluginCommand", () => {
     }).toThrow(/2 plugins failed validation/);
   });
 
-  it("lists the manifest problems and skips tsc and eslint when the manifest is invalid", () => {
+  it("lists the manifest problems and skips tsc and oxlint when the manifest is invalid", () => {
     _writeBundledList(["case-tools"]);
     const runCommand = _makePassingRunCommand();
     expect(() => {
       return validatePluginCommand({ repoRoot, runCommand });
     }).toThrow(/1 plugin failed validation/);
     expect(runCommand).not.toHaveBeenCalled();
-    expect(_getLoggedLines().join("\n")).toContain("ava.yaml not found");
+    const output = _getLoggedLines().join("\n");
+    expect(output).toContain("ava.yaml not found");
+    expect(output).toContain("Skipped tsc and oxlint");
+  });
+
+  it("skips tsc and oxlint for a plugin with no code and reports it valid", () => {
+    _writeContentOnlyPlugin("boundaries");
+    const runCommand = _makePassingRunCommand();
+    validatePluginCommand({ name: "boundaries", repoRoot, runCommand });
+    expect(runCommand).not.toHaveBeenCalled();
+    const output = _getLoggedLines().join("\n");
+    expect(output).toContain("No plugin code, skipping tsc and oxlint.");
+    expect(output).toContain("plugins/boundaries is valid.");
   });
 
   it("refuses a name that is not kebab-case before running anything", () => {
@@ -182,14 +260,14 @@ describe("runValidatePluginCli", () => {
     vi.spyOn(Acclimate, "requestInput").mockResolvedValueOnce("lab-tools");
     const runCommand = _makePassingRunCommand();
     await runValidatePluginCli({ isInteractive: true, repoRoot, runCommand });
-    const eslintTargets = runCommand.mock.calls
+    const oxlintTargets = runCommand.mock.calls
       .filter(([, args]) => {
-        return args[1] === "eslint";
+        return args[1] === "oxlint";
       })
       .map(([, args]) => {
-        return args[2];
+        return args.at(-1);
       });
-    expect(eslintTargets).toEqual(["plugins/lab-tools"]);
+    expect(oxlintTargets).toEqual(["plugins/lab-tools"]);
   });
 
   it("validates every bundled plugin when the prompt is left empty", async () => {

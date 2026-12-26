@@ -3,7 +3,8 @@ import css from "./ThemeExportNotice.module.css";
 import type {
   ThemeExportState,
   ThemeRefusalReason,
-} from "../../themeExportStateHelpers/themeExportStateHelpers";
+} from "../../ThemeExportState/ThemeExportState";
+import type { ReactNode } from "react";
 
 type Props = Readonly<{
   id: string;
@@ -25,13 +26,17 @@ const REFUSAL_COPY: Record<ThemeRefusalReason, string> = {
     "The preview rejected some design tokens. Check the Design tokens tab for issues.",
   "draft-issues":
     "Some design tokens have issues. Fix them in the Design tokens tab to download.",
+  "text-fit-failed":
+    "Text overflows or uses unsupported characters in this draft. Fix the fit diagnostic in the Design tokens tab to download.",
+  "font-load-failed":
+    "Required local fonts failed to load in the preview. Retry or check the showcase terminal.",
 };
 
 /**
  * Why Download MP4 is unavailable when the live player refused the theme or
  * never answered, with a retry for the latter. Renders nothing otherwise.
  */
-export function ThemeExportNotice({ id, state, onRetry }: Props) {
+export function ThemeExportNotice({ id, state, onRetry }: Props): ReactNode {
   if (state.kind !== "refused" && state.kind !== "timed-out") {
     return null;
   }

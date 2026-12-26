@@ -5,15 +5,13 @@ import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import type { Page } from "@playwright/test";
 
-type AssertPrivateDashboardIsHiddenOptions = {
-  page: Page;
-  workspaceSlug: string;
-  dashboardId: string;
-  dashboardName: string;
-};
-
 async function _assertPrivateDashboardIsHidden(
-  options: Readonly<AssertPrivateDashboardIsHiddenOptions>,
+  options: Readonly<{
+    page: Page;
+    workspaceSlug: string;
+    dashboardId: string;
+    dashboardName: string;
+  }>,
 ): Promise<void> {
   await options.page.goto(`/${options.workspaceSlug}/dashboards`);
   await expect(options.page.getByText(options.dashboardName)).toHaveCount(0);

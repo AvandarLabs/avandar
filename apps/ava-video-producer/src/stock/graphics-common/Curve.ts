@@ -1,4 +1,4 @@
-import { mix } from "../../motion";
+import { Motion } from "../../motion";
 import type { Point } from "./graphicCommon.types";
 
 /**
@@ -16,6 +16,14 @@ export function Curve({
   to: Point;
   bend?: number;
   tension?: number;
-}) {
-  return `M${from.x},${from.y} C${mix(tension, from.x, to.x)},${from.y + bend} ${mix(1 - tension, from.x, to.x)},${to.y + bend} ${to.x},${to.y}`;
+}): string {
+  return `M${from.x},${from.y} C${Motion.mix({
+    t: tension,
+    from: from.x,
+    to: to.x,
+  })},${from.y + bend} ${Motion.mix({
+    t: 1 - tension,
+    from: from.x,
+    to: to.x,
+  })},${to.y + bend} ${to.x},${to.y}`;
 }

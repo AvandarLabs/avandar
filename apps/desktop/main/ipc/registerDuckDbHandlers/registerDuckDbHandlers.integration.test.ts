@@ -32,11 +32,15 @@ function createFakeTransport(): FakeTransport {
   };
 }
 
-async function callHandler<TReq>(
-  transport: FakeTransport,
-  contractName: string,
-  request: TReq,
-): Promise<ReplyEnvelope> {
+async function callHandler<TReq>({
+  transport,
+  contractName,
+  request,
+}: {
+  transport: FakeTransport;
+  contractName: string;
+  request: TReq;
+}): Promise<ReplyEnvelope> {
   const listeners = transport.channels.get(contractName) ?? [];
   expect(listeners.length).toBe(1);
   const envelope: RequestEnvelope = {
@@ -45,11 +49,9 @@ async function callHandler<TReq>(
   };
   const repliesBefore = transport.replies.length;
   listeners[0]!(envelope);
-  /*
-   * Handlers reply via a Promise microtask; flush once with a 0ms timer.
-   * Handlers that touch DuckDB do real I/O, so wait until the reply
-   * envelope shows up rather than asserting on a fixed delay.
-   */
+  // Handlers reply via a Promise microtask; flush once with a 0ms timer.
+  // Handlers that touch DuckDB do real I/O, so wait until the reply
+  // envelope shows up rather than asserting on a fixed delay.
   while (transport.replies.length === repliesBefore) {
     await new Promise((resolve) => {
       return setTimeout(resolve, 5);
@@ -78,11 +80,11 @@ describe("registerDuckDbHandlers", () => {
       const transport = createFakeTransport();
       registerDuckDbHandlers(createIpcServer(transport), svc);
 
-      const reply = await callHandler(
+      const reply = await callHandler({
         transport,
-        DuckDbContracts.runRawQuery.name,
-        { sql: "select 1 as one, 'a' as letter", params: [] },
-      );
+        contractName: DuckDbContracts.runRawQuery.name,
+        request: { sql: "select 1 as one, 'a' as letter", params: [] },
+      });
 
       expect(reply.ok).toBe(true);
       if (reply.ok) {
@@ -104,11 +106,11 @@ describe("registerDuckDbHandlers", () => {
       const transport = createFakeTransport();
       registerDuckDbHandlers(createIpcServer(transport), svc);
 
-      const reply = await callHandler(
+      const reply = await callHandler({
         transport,
-        DuckDbContracts.runRawQuery.name,
-        { sql: "this is not sql", params: [] },
-      );
+        contractName: DuckDbContracts.runRawQuery.name,
+        request: { sql: "this is not sql", params: [] },
+      });
 
       expect(reply.ok).toBe(false);
       if (!reply.ok) {
@@ -140,11 +142,15 @@ describe("registerDuckDbHandlers", () => {
       const transport = createFakeTransport();
       registerDuckDbHandlers(createIpcServer(transport), svc);
 
-      const reply = await callHandler(
+      const reply = await callHandler({
         transport,
-        DuckDbContracts.loadFromSourcePath.name,
-        { sourcePath: csvPath, datasetId: "ds-1", format: "csv" as const },
-      );
+        contractName: DuckDbContracts.loadFromSourcePath.name,
+        request: {
+          sourcePath: csvPath,
+          datasetId: "ds-1",
+          format: "csv" as const,
+        },
+      });
 
       if (!reply.ok) {
         throw new Error(reply.error);
@@ -179,17 +185,21 @@ describe("registerDuckDbHandlers", () => {
       const transport = createFakeTransport();
       registerDuckDbHandlers(createIpcServer(transport), svc);
 
-      await callHandler(transport, DuckDbContracts.loadFromSourcePath.name, {
-        sourcePath: csvPath,
-        datasetId: "ds-load",
-        format: "csv" as const,
+      await callHandler({
+        transport,
+        contractName: DuckDbContracts.loadFromSourcePath.name,
+        request: {
+          sourcePath: csvPath,
+          datasetId: "ds-load",
+          format: "csv" as const,
+        },
       });
 
-      const reply = await callHandler(
+      const reply = await callHandler({
         transport,
-        DuckDbContracts.loadParquetFromDatasetBlobStore.name,
-        { datasetId: "ds-load" },
-      );
+        contractName: DuckDbContracts.loadParquetFromDatasetBlobStore.name,
+        request: { datasetId: "ds-load" },
+      });
 
       expect(reply.ok).toBe(true);
       if (!reply.ok) {

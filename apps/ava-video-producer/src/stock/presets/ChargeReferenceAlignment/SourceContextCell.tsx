@@ -1,5 +1,6 @@
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { STOCK } from "../../stockPalette";
+import { StockRect } from "../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SourceContextValue } from "./SourceContextValue";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -19,20 +20,25 @@ export function SourceContextCell({
   stroke,
   isReference = false,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const box = { x, y: y - 7, width: 330, height: 31 };
+  const radius = scales.corner(tokens.corner.chip);
   return (
     <g>
-      <rect
+      <StockRect
         data-invoice-window={isReference ? undefined : field}
         data-reference-window={isReference ? field : undefined}
-        x={x}
-        y={y - 7}
-        width={330}
-        height={31}
-        rx={4}
-        fill={STOCK.surface}
+        {...box}
+        rx={radius}
+        fill={tokens.color.surface}
         stroke={stroke}
       />
-      <LiteralDataText value={value} x={x + 10} y={y + 13} />
+      <SourceContextValue
+        {...{ box, radius, value, field }}
+        y={y + 13}
+        source={isReference ? "reference" : "invoice"}
+      />
     </g>
   );
 }

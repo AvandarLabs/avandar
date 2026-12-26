@@ -81,7 +81,7 @@ function useFeatureListRows(
   return useQuery({
     enabled: inputs.isEnabled && metadata !== undefined,
     // `keyParts` names exactly the inputs that change the result.
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
+    // oxlint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: ["mapLayerFeatureList", ...inputs.keyParts, i18n.locale],
     queryFn: async ({ signal }) => {
       if (!layerId || !metadata) {
@@ -111,7 +111,7 @@ function useFeatureCount(
   return useQuery({
     enabled: inputs.isEnabled && metadata !== undefined,
     // `keyParts` names exactly the inputs that change the result.
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
+    // oxlint-disable-next-line @tanstack/query/exhaustive-deps
     queryKey: ["mapLayerFeatureCount", ...inputs.keyParts],
     queryFn: async ({ signal }) => {
       if (!layerId || !metadata) {
@@ -129,6 +129,12 @@ function useFeatureCount(
   });
 }
 
+type FeatureListQueryOptions = Readonly<{
+  config: AvaMapConfig.T;
+  layer: MapLayer.T | undefined;
+  workspaceId: Workspace.Id;
+}>;
+
 /**
  * Loads what the feature list drawer may show for `layer`: every row for an
  * exact layer, or only a count for a jittered one. Read by
@@ -136,11 +142,7 @@ function useFeatureCount(
  * spatial filter reads, or the map's area or time window changes.
  */
 export function useFeatureListQuery(
-  options: Readonly<{
-    config: AvaMapConfig.T;
-    layer: MapLayer.T | undefined;
-    workspaceId: Workspace.Id;
-  }>,
+  options: FeatureListQueryOptions,
 ): FeatureListQueryState {
   const { workspaceId } = options;
   const config = useQueryConfig(options.config);

@@ -1,8 +1,8 @@
-import { ramp } from "../../../motion";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SupportParticipants } from "./SupportParticipants";
-import { SupportWords } from "./SupportWords";
-import { SupportWorktable } from "./SupportWorktable";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SupportParticipants } from "./SupportParticipants/SupportParticipants";
+import { SupportWords } from "./SupportWords/SupportWords";
+import { SupportWorktable } from "./SupportWorktable/SupportWorktable";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SupportRequestResponse.schema";
 import type { ReactNode } from "react";
@@ -17,13 +17,19 @@ export function SupportRequestResponse({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g>
       <SupportWords input={input} frame={frame} />
       <SupportWorktable input={input} frame={frame} accent={accent} />
       <SupportParticipants input={input} frame={frame} accent={accent} />
-      <g opacity={ramp(frame, 12, 12)}>
+      <g opacity={motion.reveal(frame, 12)}>
         <LabelSlots
+          fits={[
+            { slotId: "people.requester", fieldPath: ["people", "requester"] },
+            { slotId: "labels.ownedBy", fieldPath: ["labels", "ownedBy"] },
+            { slotId: "labels.open", fieldPath: ["labels", "open"] },
+          ]}
           labels={[
             [input.people.requester, 60, 448, 220, 20, 3],
             [input.labels.ownedBy, 310, 448, 260, 14, 3],
@@ -31,12 +37,20 @@ export function SupportRequestResponse({
           ]}
         />
       </g>
-      <g opacity={ramp(frame, 131, 8)}>
+      <g opacity={motion.ramp(frame, 131, motion.whip)}>
         {input.response.state === "joins" ? (
-          <LabelSlots labels={[[input.labels.shared, 650, 448, 250, 14, 3]]} />
+          <LabelSlots
+            fits={[
+              { slotId: "labels.shared", fieldPath: ["labels", "shared"] },
+            ]}
+            labels={[[input.labels.shared, 650, 448, 250, 14, 3]]}
+          />
         ) : undefined}
       </g>
-      <LabelSlots labels={[[input.labels.example, 60, 570, 840, 14, 2]]} />
+      <LabelSlots
+        fits={[{ slotId: "labels.example", fieldPath: ["labels", "example"] }]}
+        labels={[[input.labels.example, 60, 570, 840, 14, 2]]}
+      />
     </g>
   );
 }

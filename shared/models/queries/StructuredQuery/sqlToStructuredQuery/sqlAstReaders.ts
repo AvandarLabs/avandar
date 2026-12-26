@@ -3,7 +3,9 @@ import type { QueryAggregationTypeT } from "$/models/queries/QueryAggregationTyp
 import type { QueryFilterOperator } from "$/models/queries/StructuredQuery/QueryFilter.types.ts";
 
 /**
- * Maps the AST's aggregation function name onto our QueryAggregationType.
+ * Maps a SQL aggregation name to a query aggregation type, or undefined if
+ * unsupported.
+ * Use it, for example, when translating a parsed SQL projection.
  */
 export function matchAggregation(
   name: string,
@@ -27,6 +29,7 @@ export function matchAggregation(
   return undefined;
 }
 
+/** Identifier to string available to SQL to structured query callers. */
 export function identifierToString(value: unknown): string | undefined {
   if (typeof value === "string") {
     return value;
@@ -49,7 +52,9 @@ export function identifierToString(value: unknown): string | undefined {
 }
 
 /**
- * Extract a column name from an AST column-ref node.
+ * Extracts a column name from a column-reference AST node, or returns
+ * undefined.
+ * Use it, for example, when translating a parsed SQL filter.
  */
 export function columnRefName(node: unknown): string | undefined {
   if (node === null || typeof node !== "object") {
@@ -93,6 +98,7 @@ export function toFilterOperator(
   return _FILTER_OPERATOR_BY_SQL[operator.toUpperCase()];
 }
 
+/** Literal value available to SQL to structured query callers. */
 export function literalValue(
   node: unknown,
 ): string | number | boolean | null | undefined {
@@ -131,6 +137,7 @@ export function literalValue(
   return undefined;
 }
 
+/** Extracts value list. */
 export function extractValueList(
   node: unknown,
 ): ReadonlyArray<string | number> | undefined {

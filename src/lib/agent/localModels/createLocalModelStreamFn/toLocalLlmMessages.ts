@@ -19,17 +19,17 @@ import type {
 /** The tools available at the end of the transcript, in the order added. */
 export function getActiveTools(context: TranscriptContext): Tool[] {
   const toolsByName = new Map<string, Tool>();
-  for (const message of context.messages) {
+  context.messages.forEach((message) => {
     if (message.role !== "system") {
-      continue;
+      return;
     }
-    for (const tool of message.toolsAdded ?? []) {
+    (message.toolsAdded ?? []).forEach((tool) => {
       toolsByName.set(tool.name, tool);
-    }
-    for (const removed of message.toolsRemoved ?? []) {
+    });
+    (message.toolsRemoved ?? []).forEach((removed) => {
       toolsByName.delete(removed.name);
-    }
-  }
+    });
+  });
   return [...toolsByName.values()];
 }
 
@@ -40,10 +40,13 @@ export function getActiveTools(context: TranscriptContext): Tool[] {
  */
 export type LocalRawOutputs = ReadonlyMap<string, string>;
 
-function _formatAssistant(
-  message: AssistantMessage,
-  rawOutputs: LocalRawOutputs,
-): string {
+function _formatAssistant({
+  message,
+  rawOutputs,
+}: {
+  message: AssistantMessage;
+  rawOutputs: LocalRawOutputs;
+}): string {
   const toolCall = message.content.find((block) => {
     return block.type === "toolCall";
   });
@@ -67,24 +70,42 @@ function _formatAssistant(
   return formatLocalAction({ kind: "reply", text });
 }
 
-function _toLocalMessage(
-  message: Message,
-  isLeadingSystem: boolean,
-  rawOutputs: LocalRawOutputs,
-): LocalLlmMessage | undefined {
+/**
+ * A system message after the leading one. Chat templates for small models
+ * accept one system message, so an update with text reaches the model as a
+ * user message. A tool-only update has no text: the model already learns
+ * the current tools from the instructions and the action schema, so an empty
+ * user message would only be noise in its conversation.
+ */
+function _toLocalSystemUpdate({
+  message,
+  isLeadingSystem,
+}: {
+  message: SystemMessage;
+  isLeadingSystem: boolean;
+}): LocalLlmMessage | undefined {
+  const content = isLeadingSystem ? "" : renderSystemMessageUpdate(message);
+  return content === "" ? undefined : { role: "user", content };
+}
+
+function _toLocalMessage({
+  message,
+  isLeadingSystem,
+  rawOutputs,
+}: {
+  message: Message;
+  isLeadingSystem: boolean;
+  rawOutputs: LocalRawOutputs;
+}): LocalLlmMessage | undefined {
   switch (message.role) {
     case "system":
-      // Chat templates for small models accept one system message, so a
-      // later system update reaches the model as a user message.
-      return isLeadingSystem
-        ? undefined
-        : { role: "user", content: renderSystemMessageUpdate(message) };
+      return _toLocalSystemUpdate({ message, isLeadingSystem });
     case "user":
       return { role: "user", content: contentText(message.content) };
     case "assistant":
       return {
         role: "assistant",
-        content: _formatAssistant(message, rawOutputs),
+        content: _formatAssistant({ message, rawOutputs }),
       };
     case "toolResult":
       return {
@@ -111,7 +132,11 @@ export function toLocalLlmMessages(
       : "";
   const instructions = buildLocalActionInstructions(getActiveTools(context));
   const conversation = context.messages.flatMap((message, index) => {
-    const localMessage = _toLocalMessage(message, index === 0, rawOutputs);
+    const localMessage = _toLocalMessage({
+      message,
+      isLeadingSystem: index === 0,
+      rawOutputs,
+    });
     return localMessage ? [localMessage] : [];
   });
   return [

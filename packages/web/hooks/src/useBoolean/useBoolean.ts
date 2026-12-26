@@ -31,8 +31,8 @@ export function useBoolean(
   }, []);
 
   const toggle = useCallback(() => {
-    setBool((prev) => {
-      return !prev;
+    setBool((prevValue) => {
+      return !prevValue;
     });
   }, []);
 

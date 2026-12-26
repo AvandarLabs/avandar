@@ -6,6 +6,7 @@ import { DashboardSlotAssembly } from "../DashboardSlotAssembly";
 import { DEFAULT_INPUT } from "../DashboardSlotAssembly.fixtures";
 import { type Input } from "../DashboardSlotAssembly.schema";
 
+/** Render available to dashboard slot assembly tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -27,22 +28,27 @@ function _render({
   );
 }
 
+/** Returns visible texts from input. */
 function _getVisibleTextsFromInput({
   input,
 }: Readonly<{ input: Input }>): string[] {
   return [
     input.boardTitle,
     ...(input.scopeLabel ? [input.scopeLabel] : []),
-    ...input.widgets.flatMap((widget) => [widget.title, ...widget.lines]),
+    ...input.widgets.flatMap((widget) => {
+      return [widget.title, ...widget.lines];
+    }),
   ];
 }
 
+/** Returns panels from markup. */
 function _getPanelsFromMarkup(markup: string): string[] {
-  return (markup.match(/<[^>]+>/g) ?? []).filter((element) =>
-    element.includes("data-widget="),
-  );
+  return (markup.match(/<[^>]+>/g) ?? []).filter((element) => {
+    return element.includes("data-widget=");
+  });
 }
 
+/** Returns panel from markup. */
 function _getPanelFromMarkup({
   markup,
   id,
@@ -50,9 +56,9 @@ function _getPanelFromMarkup({
   markup: string;
   id: string;
 }): string {
-  const element = _getPanelsFromMarkup(markup).find((item) =>
-    item.includes(`data-widget="${id}"`),
-  );
+  const element = _getPanelsFromMarkup(markup).find((item) => {
+    return item.includes(`data-widget="${id}"`);
+  });
   assert.ok(element, id);
   return element;
 }
@@ -65,6 +71,7 @@ type GetRectFromPanelResult = {
   height: number;
 };
 
+/** Returns rect from panel. */
 function _getRectFromPanel({
   markup,
   id,
@@ -87,6 +94,7 @@ function _getRectFromPanel({
   };
 }
 
+/** Returns panel markup from ID. */
 function _getPanelMarkupFromId({
   markup,
   id,

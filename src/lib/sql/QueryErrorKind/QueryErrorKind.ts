@@ -80,6 +80,8 @@ function _toTechnicalDetails(message: string): string {
  * technical message available on request.
  */
 export const QueryErrorKind = {
+  /** From message exposed by `QueryErrorKind`. */
   fromMessage: _fromMessage,
+  /** Converts the input to technical details. */
   toTechnicalDetails: _toTechnicalDetails,
 };

@@ -4,11 +4,10 @@ import type { Workspace } from "$/models/Workspace/Workspace.ts";
 import type { UUID } from "@avandar/utils";
 import type { SetOptional, Simplify } from "type-fest";
 
+/** Public type for manual entry mapping ID. */
 export type ManualEntryMappingId = UUID<"ManualEntryMapping">;
 
-/**
- * CRUD type definition for the manual entry attribute mapping
- */
+/** CRUD type definition for the manual entry attribute mapping */
 type ManualEntryMappingRead = {
   /** Unique identifier for this mapping */
   id: ManualEntryMappingId;
@@ -36,6 +35,7 @@ type ManualEntryMappingInsert = SetOptional<
 
 type ManualEntryMappingUpdate = Partial<ManualEntryMappingRead>;
 
+/** Public type for manual entry mapping model. */
 export type ManualEntryMappingModel = SupabaseCrudModelSpec<
   {
     tableName: "attribute_mappings__manual_entry";
@@ -52,9 +52,7 @@ export type ManualEntryMappingModel = SupabaseCrudModelSpec<
   }
 >;
 
-/**
- * Helper type for a specific variant of the ManualEntryMapping model
- */
+/** Helper type for a specific variant of the ManualEntryMapping model */
 export type ManualEntryMapping<
   K extends keyof ManualEntryMappingModel = "Read",
 > = Simplify<ManualEntryMappingModel[K]>;

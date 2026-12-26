@@ -1,11 +1,6 @@
-import { z } from "zod";
 import {
   DEFAULT_EXPORT_LAYOUT, // oxfmt-ignore
 } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigModule/exportLayoutUpdaters/exportLayoutUpdaters.ts";
-import {
-  AvaMapConfigV1LayerSchema,
-  AvaMapConfigV1Schema,
-} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV1Schema.ts";
 import {
   AvaMapConfigV2LayerSchema,
   AvaMapConfigV2Schema,
@@ -22,9 +17,14 @@ import {
 } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV6Schema.ts";
 import { AvaMapConfigV7Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV7Schema.ts";
 import { AvaMapConfigV8Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV8Schema.ts";
+import { AvaMapConfigV9Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV9Schema.ts";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer.ts";
-// eslint-disable-next-line no-restricted-imports
-import type { AvaMapConfigRead } from "../AvaMapConfig.types.ts";
+import type { AvaMapConfigRead } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.types.ts";
+import type {
+  AvaMapConfigV1LayerSchema,
+  AvaMapConfigV1Schema,
+} from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV1Schema.ts";
+import type { z } from "zod";
 
 type ConfigV1 = z.infer<typeof AvaMapConfigV1Schema>;
 type ConfigV1Layer = z.infer<typeof AvaMapConfigV1LayerSchema>;
@@ -37,6 +37,7 @@ type ConfigV5Layer = ConfigV5["layers"][number];
 type ConfigV6 = z.infer<typeof AvaMapConfigV6Schema>;
 type ConfigV6Layer = z.infer<typeof AvaMapConfigV6LayerSchema>;
 type ConfigV7 = z.infer<typeof AvaMapConfigV7Schema>;
+type ConfigV8 = z.infer<typeof AvaMapConfigV8Schema>;
 
 /**
  * Export furniture a version 4 map gains on its way to version 5: today's
@@ -218,12 +219,20 @@ function _migrateVersion6(config: ConfigV6): ConfigV7 {
   });
 }
 
-/** Migrates a valid version 7 config into the current persisted shape. */
-function _migrateVersion7(config: ConfigV7): AvaMapConfigRead {
+/** Migrates a valid version 7 config into the version 8 representation. */
+function _migrateVersion7(config: ConfigV7): ConfigV8 {
   return AvaMapConfigV8Schema.parse({
     ...config,
     version: 8,
     exportLayout: { ...config.exportLayout, featureList: undefined },
+  });
+}
+
+/** Migrates a valid version 8 config into the current persisted shape. */
+function _migrateVersion8(config: ConfigV8): AvaMapConfigRead {
+  return AvaMapConfigV9Schema.parse({
+    ...config,
+    version: 9,
     // The cast bridges `PopupConfig.action`, a required `| undefined` field
     // on `MapLayer.T` that `PopupSchema` still infers as an optional key.
   }) as AvaMapConfigRead;
@@ -262,5 +271,10 @@ export const migrateAvaMapConfig = {
   },
 
   /** Migrates a valid version 7 config into the current representation. */
-  fromV7: _migrateVersion7,
+  fromV7: (config: ConfigV7): AvaMapConfigRead => {
+    return migrateAvaMapConfig.fromV8(_migrateVersion7(config));
+  },
+
+  /** Migrates a valid version 8 config into the current representation. */
+  fromV8: _migrateVersion8,
 };

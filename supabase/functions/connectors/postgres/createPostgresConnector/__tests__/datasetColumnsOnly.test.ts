@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { ConnectorError } from "@sbfn/connectors/Connector.ts";
 import {
   makeFakeQueryPlan,

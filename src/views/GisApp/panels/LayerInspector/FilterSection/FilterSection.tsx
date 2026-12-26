@@ -18,31 +18,40 @@ type Props = {
   showApplyAoiFilterSwitch?: boolean;
 };
 
-/** Renders the source filter tree and its top-level rule count. */
-export function FilterSection({
-  layer,
-  layers = EMPTY_LAYERS,
+function _applyLayerFilters({
   onLayerChange,
-  focusRequest,
-  showApplyAoiFilterSwitch = true,
-}: Props): ReactNode {
+  filters,
+}: Readonly<{
+  onLayerChange: LayerChangeHandler;
+  filters: MapLayer.T["source"]["filters"];
+}>): void {
+  onLayerChange((current) => {
+    return MapLayerUpdates.withFilters({ layer: current, filters });
+  });
+}
+
+/** Renders the source filter tree and its top-level rule count. */
+export function FilterSection(props: Readonly<Props>): ReactNode {
+  const {
+    layer,
+    layers = EMPTY_LAYERS,
+    onLayerChange,
+    focusRequest,
+    showApplyAoiFilterSwitch = true,
+  } = props;
   const { t } = useLingui();
   const filterCount = layer.source.filters.rules.length;
   const showSwitch =
     showApplyAoiFilterSwitch && layer.geoBinding?.type !== "bufferOfLayer";
+  const note =
+    filterCount === 0
+      ? undefined
+      : filterCount === 1
+        ? t`1 filter`
+        : t`${filterCount} filters`;
 
   return (
-    <InspectorSection
-      title={t`Filter`}
-      focusRequest={focusRequest}
-      note={
-        filterCount === 0
-          ? undefined
-          : filterCount === 1
-            ? t`1 filter`
-            : t`${filterCount} filters`
-      }
-    >
+    <InspectorSection title={t`Filter`} focusRequest={focusRequest} note={note}>
       {showSwitch ? (
         <>
           <ApplyAoiFilterSwitch layer={layer} onLayerChange={onLayerChange} />
@@ -57,12 +66,7 @@ export function FilterSection({
         columns={layer.source.sourceColumns ?? []}
         value={layer.source.filters}
         onChange={(filters) => {
-          onLayerChange((current) => {
-            return MapLayerUpdates.withFilters({
-              layer: current,
-              filters: filters,
-            });
-          });
+          _applyLayerFilters({ onLayerChange, filters });
         }}
       />
     </InspectorSection>

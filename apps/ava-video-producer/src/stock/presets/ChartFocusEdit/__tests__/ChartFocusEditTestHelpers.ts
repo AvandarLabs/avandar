@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 import { ChartFocusEdit } from "../ChartFocusEdit";
 import { DEFAULT_INPUT } from "../ChartFocusEdit.fixtures";
 import { type Input } from "../ChartFocusEdit.schema";
 
+/** Render available to chart focus edit tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -25,6 +26,7 @@ function _render({
   );
 }
 
+/** Text box used when testing chart focus edit. */
 type TextBox = {
   x: number;
   y: number;
@@ -33,36 +35,21 @@ type TextBox = {
   bottom: number;
 };
 
+/** Context box available to chart focus edit tests. */
 function _contextBox(markup: string): TextBox {
-  const text = markup.match(/<text[^>]*>/)?.[0];
-  assert.ok(text);
-  const x = SvgAttributes.getNumberFromMarkup({ attributes: text, name: "x" }),
-    y = SvgAttributes.getNumberFromMarkup({ attributes: text, name: "y" }),
-    fontSize = SvgAttributes.getNumberFromMarkup({
-      attributes: text,
-      name: "font-size",
-    });
-  const lines = [...markup.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map(
-    (match) => match[1],
-  );
-  const leading = [...markup.matchAll(/<tspan[^>]* dy="([^"]*)"/g)].reduce(
-    (sum, match) => sum + Number(match[1]),
-    0,
-  );
-  const width = Math.max(
-    ...lines.map((line) =>
-      getConservativeWidthFromText({ text: line, fontSize }),
-    ),
-  );
+  const envelope =
+    SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup)[0];
+  assert.ok(envelope);
   return {
-    x,
-    y,
-    width,
-    top: y - fontSize,
-    bottom: y + leading + fontSize * 0.3,
+    x: envelope.x,
+    y: envelope.y,
+    width: envelope.width,
+    top: envelope.top,
+    bottom: envelope.bottom,
   };
 }
 
+/** Asserts direct labels clear. */
 function _assertDirectLabelsClear({
   markup,
   box,
@@ -88,6 +75,7 @@ function _assertDirectLabelsClear({
   });
 }
 
+/** Asserts bars clear. */
 function _assertBarsClear({
   bars,
   box,
@@ -118,6 +106,7 @@ function _assertBarsClear({
   });
 }
 
+/** Asserts context placement. */
 function _assertContextPlacement({
   input,
   frame,
@@ -144,7 +133,9 @@ function _assertContextPlacement({
   }
   const box = _contextBox(contexts[0][3]);
   const bars = [...markup.matchAll(/<rect data-chart-bar="([^"]*)"[^>]*>/g)];
-  const selected = bars.find((bar) => bar[1] === input.focusId)![0],
+  const selected = bars.find((bar) => {
+      return bar[1] === input.focusId;
+    })![0],
     barX = SvgAttributes.getNumberFromMarkup({
       attributes: selected,
       name: "x",

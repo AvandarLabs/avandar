@@ -1,6 +1,8 @@
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { STOCK } from "../../stockPalette";
+import { SketchedShape } from "../../primitives/SketchedShape";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LegendScale } from "./LegendScale";
+import { PopulationLegendCopy } from "./PopulationLegendCopy";
 import type { Input } from "./PopulationNormalizedMap.schema";
 import type { ReactNode } from "react";
 
@@ -11,38 +13,27 @@ export function PopulationLegend({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   const isNormalized = frame >= 72;
-  const maximum = isNormalized
-    ? input.colorDomains.normalizedMaximum
-    : input.colorDomains.countMaximum;
+  const maximumField = isNormalized ? "normalizedMaximum" : "countMaximum";
+  const maximum = input.colorDomains[maximumField];
   return (
     <g
       data-legend-measure={isNormalized ? "normalized" : "count"}
       data-legend-maximum={maximum}
     >
       <LegendScale accent={accent} />
-      <line x1={40} x2={620} y1={515} y2={515} stroke={STOCK.muted} />
-      <LabelSlots
-        labels={[
-          [input.copy.context, 40, 36, 880, 18, 2],
-          [
-            isNormalized ? input.copy.normalizedLegend : input.copy.countLegend,
-            40,
-            82,
-            880,
-            14,
-            1,
-          ],
-          [`0 – ${maximum}`, 300, 112, 620, 12, 1],
-          [input.copy.records, 40, 500, 580, 12, 1],
-          [input.copy.population, 40, 539, 580, 12, 1],
-          [input.copy.per, 660, 510, 290, 12, 3],
-          [input.periodLabel, 40, 578, 600, 12, 1],
-          [String(input.rateBase), 660, 578, 250, 14, 1],
-        ]}
+      <SketchedShape
+        shape={{ kind: "line", x1: 40, y1: 515, x2: 620, y2: 515 }}
+        profile={tokens.sketch.shape}
+        stroke={tokens.color.inactive}
       />
+      <PopulationLegendCopy {...{ input, isNormalized }} />
       {isNormalized ? (
-        <LabelSlots labels={[[String(input.rateBase), 40, 140, 200, 12, 1]]} />
+        <LabelSlots
+          fits={[{ slotId: "map.rateBase", fieldPath: ["rateBase"] }]}
+          labels={[[String(input.rateBase), 40, 140, 200, 12, 1]]}
+        />
       ) : undefined}
     </g>
   );

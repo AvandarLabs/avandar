@@ -40,7 +40,7 @@ describe("RelationRef", () => {
     });
     const asConcept = RelationRef.toTableName({
       kind: "concept",
-      id: DATASET_ID as unknown as Concept.Id,
+      id: String(DATASET_ID) as Concept.Id,
     });
 
     expect(asDataset).not.toBe(asConcept);

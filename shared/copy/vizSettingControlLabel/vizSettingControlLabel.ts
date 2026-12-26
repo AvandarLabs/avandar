@@ -1,17 +1,6 @@
 import { t } from "@lingui/core/macro";
 
-/**
- * Display labels for the viz setting controls, keyed by the untranslated label
- * the descriptor registries carry.
- *
- * The registries hold static English strings because a descriptor literal is
- * evaluated once at module load, which would freeze a translation for the
- * session. Those strings are therefore the stable message ids, and this map is
- * resolved at render time so labels follow the active locale.
- * `vizSettingControlLabel.test.ts` fails if a registry gains a label with no
- * entry here.
- */
-function _labelMessages(): Record<string, string> {
+function _seriesAndChartLabelMessages(): Record<string, string> {
   return {
     "100% stacked": t`100% stacked`,
     "Area layout": t`Area layout`,
@@ -24,8 +13,6 @@ function _labelMessages(): Record<string, string> {
     "Fill opacity": t`Fill opacity`,
     "Gridline color": t`Gridline color`,
     Grouped: t`Grouped`,
-    "Hide X axis": t`Hide X axis`,
-    "Hide Y axis": t`Hide Y axis`,
     "Horizontal gridlines": t`Horizontal gridlines`,
     Left: t`Left`,
     "Legend position": t`Legend position`,
@@ -46,6 +33,13 @@ function _labelMessages(): Record<string, string> {
     "Stroke width": t`Stroke width`,
     Top: t`Top`,
     "Vertical gridlines": t`Vertical gridlines`,
+  };
+}
+
+function _axisLabelMessages(): Record<string, string> {
+  return {
+    "Hide X axis": t`Hide X axis`,
+    "Hide Y axis": t`Hide Y axis`,
     "X axis label": t`X axis label`,
     "X axis label color": t`X axis label color`,
     "X axis label rotation": t`X axis label rotation`,
@@ -59,6 +53,24 @@ function _labelMessages(): Record<string, string> {
     "Y axis minimum": t`Y axis minimum`,
     "Y axis tick color": t`Y axis tick color`,
     "Y axis tick interval": t`Y axis tick interval`,
+  };
+}
+
+/**
+ * Display labels for the viz setting controls, keyed by the untranslated label
+ * the descriptor registries carry.
+ *
+ * The registries hold static English strings because a descriptor literal is
+ * evaluated once at module load, which would freeze a translation for the
+ * session. Those strings are therefore the stable message ids, and this map is
+ * resolved at render time so labels follow the active locale.
+ * `vizSettingControlLabel.test.ts` fails if a registry gains a label with no
+ * entry here.
+ */
+function _labelMessages(): Record<string, string> {
+  return {
+    ..._seriesAndChartLabelMessages(),
+    ..._axisLabelMessages(),
   };
 }
 

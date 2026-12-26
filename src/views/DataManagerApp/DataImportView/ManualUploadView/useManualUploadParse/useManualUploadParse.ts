@@ -5,10 +5,10 @@ import { uuid } from "$/lib/uuid";
 import { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { notifyError } from "@/utils/notifications/notify";
-import { ManualUploadDataSourceMetadata } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.types";
 import { useLoadManualUploadFile } from "@/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
+import type { ManualUploadDataSourceMetadata } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.types";
 import type { FileParseOptions } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/useSaveDataset/useSaveDataset";
 import type { ParseManualFileOptions } from "@/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile";
 
@@ -34,17 +34,7 @@ type ReparseManualUploadParams = {
   setIsReparsePending: (isPending: boolean) => void;
 };
 
-type SubmitManualUploadFileParams = {
-  file: File | undefined;
-  requestFileParse: (params: Readonly<FileParseRequest>) => Promise<void>;
-  noFileTitle: string;
-  noFileMessage: string;
-};
-
-/**
- * Parse, reparse, and preview state for the manual spreadsheet upload
- * view.
- */
+/** Parse, reparse, and preview state for the manual spreadsheet upload view. */
 export type ManualUploadParse = {
   uploadedFile: File | undefined;
   previewRows: UnknownRow[] | undefined;
@@ -140,7 +130,12 @@ async function _reparseManualUpload(
 }
 
 function _submitManualUploadFile(
-  options: Readonly<SubmitManualUploadFileParams>,
+  options: Readonly<{
+    file: File | undefined;
+    requestFileParse: (params: Readonly<FileParseRequest>) => Promise<void>;
+    noFileTitle: string;
+    noFileMessage: string;
+  }>,
 ): void {
   const { file, requestFileParse, noFileTitle, noFileMessage } = options;
   if (file) {
@@ -153,10 +148,13 @@ function _submitManualUploadFile(
   });
 }
 
-function useAutoParseInitialFile(
-  initialFile: File | undefined,
-  requestFileParse: (params: Readonly<FileParseRequest>) => Promise<void>,
-): void {
+function useAutoParseInitialFile({
+  initialFile,
+  requestFileParse,
+}: {
+  initialFile: File | undefined;
+  requestFileParse: (params: Readonly<FileParseRequest>) => Promise<void>;
+}): void {
   const hasAutoParsedInitialFileRef = useRef(false);
   useEffect(
     function autoParseInitialFile() {
@@ -171,7 +169,7 @@ function useAutoParseInitialFile(
     },
     // We intentionally exclude `requestFileParse` from deps - it changes
     // on every render but the ref guards single execution.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
     [initialFile],
   );
 }
@@ -187,7 +185,6 @@ export function useManualUploadParse(
   const [uploadedFile, setUploadedFile] = useState<File | undefined>();
   const [isReparsePending, setIsReparsePending] = useState(false);
   const manualFileLoad = useLoadManualUploadFile();
-
   const requestFileParse = (
     params: Readonly<FileParseRequest>,
   ): Promise<void> => {
@@ -198,14 +195,11 @@ export function useManualUploadParse(
     });
   };
 
-  useAutoParseInitialFile(initialFile, requestFileParse);
+  useAutoParseInitialFile({ initialFile, requestFileParse });
 
   return {
+    ...manualFileLoad,
     uploadedFile,
-    previewRows: manualFileLoad.previewRows,
-    dataSourceMetadata: manualFileLoad.dataSourceMetadata,
-    setDataSourceMetadata: manualFileLoad.setDataSourceMetadata,
-    isLoadingFile: manualFileLoad.isLoadingFile,
     isReparsePending,
     onFileSubmit: (file) => {
       _submitManualUploadFile({

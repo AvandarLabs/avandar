@@ -1,48 +1,48 @@
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getGridLiteralCellLines } from "./getGridLiteralCellLines";
+import { GridLiteralLine } from "./GridLiteralLine";
+import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 
-type Props = { value: string; x: number; y: number };
-const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
-  granularity: "grapheme",
-});
-function _width(value: string): number {
-  const bases = value
-    .replace(
-      /[\p{Nonspacing_Mark}\p{Enclosing_Mark}\p{Default_Ignorable_Code_Point}\p{Emoji_Modifier}]/gu,
-      "",
-    )
-    .replace(/\s/gu, "␣");
-  return Math.max(
-    14,
-    getConservativeWidthFromText({ text: bases, fontSize: 12 }),
-  );
-}
-/** Exact literal data wraps at whole graphemes inside an 84px cell interior. */
-export function GridLiteralCell({ value, x, y }: Readonly<Props>): ReactNode {
-  const lines = [{ value: "", width: 0 }];
-  Array.from(GRAPHEMES.segment(value), ({ segment }) => segment).forEach(
-    (segment) => {
-      const width = _width(segment);
-      const line = lines[lines.length - 1];
-      if (line.width + width > 84) {
-        lines.push({ value: segment, width });
-      } else {
-        line.value += segment;
-        line.width += width;
-      }
-    },
-  );
+type Props = {
+  value: string;
+  x: number;
+  y: number;
+  cell?: {
+    slotPrefix: string;
+    fieldPath: ReadonlyArray<string | number>;
+    bounds: StockTextRectangle;
+  };
+};
+/** Exact literal data wraps at whole graphemes inside its authored cell. */
+export function GridLiteralCell({
+  value,
+  x,
+  y,
+  cell,
+}: Readonly<Props>): ReactNode {
+  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const lines = getGridLiteralCellLines({ value, role });
   return (
     <g data-raw-grid-value={value} aria-label={value}>
-      {lines.map((line, index) => (
-        <LiteralDataText
-          key={index}
-          value={line.value}
-          x={x}
-          y={y + index * 16}
-        />
-      ))}
+      {lines.map((line, index) => {
+        return (
+          // prettier-ignore
+          // Grapheme wrapping creates fixed text-line slots within
+          // one cell. Duplicate literal lines must remain valid.
+          // react-doctor-disable-next-line no-array-index-as-key
+          <GridLiteralLine key={index}
+            value={line}
+            fit={cell && {
+              slotId: `${cell.slotPrefix}.lines.${index}`,
+              fieldPath: cell.fieldPath,
+              bounds: cell.bounds,
+            }}
+            x={x}
+            y={y + index * 16}
+          />
+        );
+      })}
     </g>
   );
 }

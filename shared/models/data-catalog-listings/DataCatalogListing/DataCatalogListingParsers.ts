@@ -117,9 +117,13 @@ const FreshnessProbeSchema = z.object({
  * parsed as they are rather than through the row's case conversion.
  */
 export const DataCatalogListingJsonSchemas = {
+  /** Companion kind exposed by `DataCatalogListingJsonSchemas`. */
   companionKind: CompanionKindSchema,
+  /** Companion join on exposed by `DataCatalogListingJsonSchemas`. */
   companionJoinOn: CompanionJoinOnSchema,
+  /** Companion listings exposed by `DataCatalogListingJsonSchemas`. */
   companionListings: CompanionListingsSchema,
+  /** Freshness probe exposed by `DataCatalogListingJsonSchemas`. */
   freshnessProbe: FreshnessProbeSchema,
 };
 
@@ -182,6 +186,7 @@ function _toDBWrite<
   };
 }
 
+/** Validates data catalog listing data at the model boundary. */
 export const DataCatalogListingParsers =
   makeParserRegistry<DataCatalogListingModel>().build({
     modelName: "DataCatalogListing",
@@ -191,11 +196,9 @@ export const DataCatalogListingParsers =
     fromModelUpdateToDBUpdate: _toDBWrite,
   });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = DataCatalogListingModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   Expect<

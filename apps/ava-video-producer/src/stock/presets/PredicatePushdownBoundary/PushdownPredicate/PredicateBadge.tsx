@@ -1,18 +1,43 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../../primitives/StockRect/StockRect";
-import {
-  useGraphicProps,
-  useGraphicTokens,
-} from "../../../theme/useGraphicTheme/useGraphicTheme";
+import { StockRect } from "../../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../PredicatePushdownBoundary.schema";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{ x: number; input: Input; accent: string }>;
+type Props = Readonly<{
+  x: number;
+  input: Input;
+  accent: string;
+}>;
+function _getBadgeFits(container: TextFitContainer) {
+  return [
+    { slotId: "metric.label", fieldPath: ["metric", "label"], container },
+    {
+      slotId: "predicate.comparison",
+      fieldPath: ["predicate", "threshold"],
+      container,
+    },
+    { slotId: "metric.unit", fieldPath: ["metric", "unit"], container },
+  ];
+}
 
 /** The predicate's outlined badge: its metric, comparison, and unit. */
 export function PredicateBadge({ x, input, accent }: Props): ReactNode {
-  const style = useGraphicProps("PredicatePushdownBoundary", {});
-  const { color } = useGraphicTokens();
+  const style = GraphicThemeHooks.useGraphicProps({
+    name: "PredicatePushdownBoundary",
+    props: {},
+  });
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { color } = GraphicThemeHooks.useGraphicTokens();
+  const container = {
+    left: x - 8,
+    top: 92,
+    width: 364,
+    height: 82,
+    radius: scales.corner(style.predicateRadius),
+    stroke: scales.stroke(style.predicateStrokeWidth) / 2,
+  };
   return (
     <>
       <StockRect
@@ -20,12 +45,13 @@ export function PredicateBadge({ x, input, accent }: Props): ReactNode {
         y={92}
         width={364}
         height={82}
-        rx={style.predicateRadius}
+        rx={scales.corner(style.predicateRadius)}
         fill={color.elevated}
         stroke={accent}
-        strokeWidth={style.predicateStrokeWidth}
+        strokeWidth={scales.stroke(style.predicateStrokeWidth)}
       />
       <LabelSlots
+        fits={_getBadgeFits(container)}
         labels={[
           [input.metric.label, x, 109, 346, 12, 2],
           [

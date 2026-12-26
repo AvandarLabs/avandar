@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-namespace */
+/* oxlint-disable typescript/no-namespace */
 import type {
   XlsxFileDatasetId,
   XlsxFileDatasetModel,
@@ -6,8 +6,11 @@ import type {
 
 export { XlsxFileDatasetParsers } from "$/models/datasets/XlsxFileDataset/XlsxFileDatasetParsers.ts";
 
+/** Xlsx file dataset available to xlsx file dataset callers. */
 export namespace XlsxFileDataset {
+  /** Public type for t. */
   export type T<K extends keyof XlsxFileDatasetModel = "Read"> =
     XlsxFileDatasetModel[K];
+  /** Public type for ID. */
   export type Id = XlsxFileDatasetId;
 }

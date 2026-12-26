@@ -81,7 +81,7 @@ export const CommentParsers = makeParserRegistry<CommentModel>().build({
       authorUserId: modelRow.authorUserId as User.Id | undefined,
       // Not validated here: a document with a node this build does not know
       // must still load, so `RichTextView` can fall back to its plain text.
-      body: body === null ? undefined : (body as unknown as RichTextDocument.T),
+      body: body === null ? undefined : (body as RichTextDocument.T),
       id: modelRow.id as CommentId,
       individualId: modelRow.individualId as Individual.Id,
       workspaceId: modelRow.workspaceId as Workspace.Id,
@@ -105,7 +105,7 @@ export const CommentParsers = makeParserRegistry<CommentModel>().build({
 
 /** Do not remove these tests! */
 type CrudTypes = CommentModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   Expect<

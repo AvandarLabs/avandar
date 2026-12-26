@@ -1,53 +1,26 @@
-import { Composition, registerRoot } from "remotion";
+import { registerRoot } from "remotion";
 import "./theme.css";
-import importPlan from "../storyboards/import.json";
-import { AvandarScene } from "./avandar/AvandarScene";
-import { createContinuityPlanFromVideoThemeSnapshot } from "./continuity/createContinuityPlanFromVideoTheme/createContinuityPlanFromVideoTheme";
-import {
-  storyboardSchema,
-  durationInFrames,
-  type Storyboard,
-} from "./storyboard/schema/schema";
-import { ThemedStoryFilm } from "./storyboard/ThemedStoryFilm";
-import type { VideoThemeSnapshot } from "./videoTheme/videoThemeSnapshotHelpers/videoThemeSnapshotHelpers";
+// Evaluated before the root's storyboard modules so the product stylesheet
+// keeps its place in the cascade, directly after the theme.
+import "./avandar/AvandarScene/AvandarScene";
+import { Root } from "./avandar/Root";
+import { FontHostProvider } from "./textMetrics/loading/FontHostProvider";
+import { makeRemotionFontHostConfig } from "./textMetrics/loading/makeRemotionFontHostConfig";
+import type { ReactNode } from "react";
 
-const defaults = storyboardSchema.parse(importPlan);
-function ProductFilm({
-  plan,
-  theme,
-}: {
-  plan: Storyboard;
-  theme?: VideoThemeSnapshot;
-}) {
+// Dedicated product renders preserve classic's legacy caption host behavior
+// while loading curated generic fonts and awaiting product CSS separately.
+const PRODUCT_FONT_HOST = makeRemotionFontHostConfig({
+  loadBundledLegacyFonts: false,
+  waitForProductFonts: true,
+});
+
+function _ProductRenderRoot(): ReactNode {
   return (
-    <ThemedStoryFilm plan={plan} theme={theme} productScene={AvandarScene} />
+    <FontHostProvider config={PRODUCT_FONT_HOST}>
+      <Root />
+    </FontHostProvider>
   );
 }
-function Root() {
-  return (
-    <Composition
-      id="story-film"
-      component={ProductFilm}
-      defaultProps={{ plan: defaults }}
-      calculateMetadata={({ props }) => {
-        const plan = storyboardSchema.parse(props.plan);
-        return {
-          props: { plan, theme: props.theme },
-          durationInFrames: durationInFrames(
-            createContinuityPlanFromVideoThemeSnapshot(plan, props.theme, [
-              plan.id,
-            ]),
-          ),
-          fps: plan.fps,
-          width: plan.width,
-          height: plan.height,
-        };
-      }}
-      durationInFrames={durationInFrames(defaults)}
-      fps={30}
-      width={1600}
-      height={1000}
-    />
-  );
-}
-registerRoot(Root);
+
+registerRoot(_ProductRenderRoot);

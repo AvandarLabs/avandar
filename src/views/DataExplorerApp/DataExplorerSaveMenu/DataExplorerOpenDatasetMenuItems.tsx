@@ -2,15 +2,21 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Menu } from "@mantine/core";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { useNotifyDatasetDeleteError } from "@/hooks/datasets/useNotifyDatasetDeleteError/useNotifyDatasetDeleteError";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { DataExplorerDeleteDatasetMenuItem } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { ReactNode } from "react";
 
-/** Save-over and delete items for the dataset currently open in Explorer. */
-export function DataExplorerOpenDatasetMenuItems(): ReactNode {
+type OpenDatasetMenuActions = {
+  saveOverDataset: ReturnType<typeof VirtualDatasetClient.useUpdate>[0];
+  isSavingOver: boolean;
+  deleteDataset: ReturnType<typeof DatasetClient.useFullDelete>[0];
+  isDeletingDataset: boolean;
+};
+
+function useOpenDatasetMenuActions(): OpenDatasetMenuActions {
   const { t } = useLingui();
-  const state = DataExplorerStateManager.useState();
   const dispatch = DataExplorerStateManager.useDispatch();
   const [saveOverDataset, isSavingOver] = VirtualDatasetClient.useUpdate({
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
@@ -21,6 +27,11 @@ export function DataExplorerOpenDatasetMenuItems(): ReactNode {
       notifyError(t`Failed to save dataset: ${error.message}`);
     },
   });
+  const notifyDeleteError = useNotifyDatasetDeleteError({
+    onOtherError: (error) => {
+      notifyError(t`Failed to delete dataset: ${error.message}`);
+    },
+  });
   const [deleteDataset, isDeletingDataset] = DatasetClient.useFullDelete({
     queryToInvalidate: DatasetClient.QueryKeys.getAll(),
     onSuccess: () => {
@@ -29,30 +40,36 @@ export function DataExplorerOpenDatasetMenuItems(): ReactNode {
       dispatch.setRawSql(undefined);
       notifySuccess(t`Dataset deleted.`);
     },
-    onError: (error) => {
-      notifyError(t`Failed to delete dataset: ${error.message}`);
-    },
+    onError: notifyDeleteError,
   });
+  return { saveOverDataset, isSavingOver, deleteDataset, isDeletingDataset };
+}
+
+/** Save-over and delete items for the dataset currently open in Explorer. */
+export function DataExplorerOpenDatasetMenuItems(): ReactNode {
+  const state = DataExplorerStateManager.useState();
+  const { saveOverDataset, isSavingOver, deleteDataset, isDeletingDataset } =
+    useOpenDatasetMenuActions();
   if (!state.openDataset) {
     return null;
   }
+  const { openDataset, rawSql } = state;
   return (
     <>
-      {state.openDataset.virtualDatasetId ? (
+      {openDataset.virtualDatasetId ? (
         <Menu.Item
-          disabled={!state.rawSql || isSavingOver}
+          disabled={!rawSql || isSavingOver}
           onClick={() => {
-            const virtualDatasetId = state.openDataset?.virtualDatasetId;
-            if (!state.rawSql || !virtualDatasetId) {
+            if (!rawSql || !openDataset.virtualDatasetId) {
               return;
             }
             saveOverDataset({
-              id: virtualDatasetId,
-              data: { rawSql: state.rawSql },
+              id: openDataset.virtualDatasetId,
+              data: { rawSql },
             });
           }}
         >
-          <Trans>Save: {state.openDataset.name}</Trans>
+          <Trans>Save: {openDataset.name}</Trans>
         </Menu.Item>
       ) : null}
       <DataExplorerDeleteDatasetMenuItem
@@ -60,7 +77,7 @@ export function DataExplorerOpenDatasetMenuItems(): ReactNode {
         onDelete={(datasetId) => {
           deleteDataset({ id: datasetId });
         }}
-        openDatasetName={state.openDataset.name}
+        openDatasetName={openDataset.name}
       />
       <Menu.Divider />
     </>

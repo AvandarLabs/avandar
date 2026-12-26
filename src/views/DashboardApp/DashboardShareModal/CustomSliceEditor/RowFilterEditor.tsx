@@ -1,8 +1,7 @@
-import { propEq } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Group, Stack, Text } from "@mantine/core";
 import { AddRowFilterMenu } from "@/views/DashboardApp/DashboardShareModal/AddRowFilterMenu";
-import { PublishSliceRowFilter } from "@/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilter";
+import { RowFilterList } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/RowFilterList";
 import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
 import type { FilterableColumn } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.types";
 import type { ReactNode } from "react";
@@ -14,11 +13,8 @@ type Props = {
 };
 
 /** Adds, edits and removes the row filters applied to a published slice. */
-export function RowFilterEditor({
-  filterableColumns,
-  rowFilters,
-  setRowFilters,
-}: Readonly<Props>): ReactNode {
+export function RowFilterEditor(props: Readonly<Props>): ReactNode {
+  const { filterableColumns, rowFilters, setRowFilters } = props;
   return (
     <Stack gap={6}>
       <Group justify="space-between" align="end">
@@ -28,7 +24,7 @@ export function RowFilterEditor({
         <AddRowFilterMenu
           columns={filterableColumns}
           onAdd={(rowFilter) => {
-            return setRowFilters([...rowFilters, rowFilter]);
+            setRowFilters([...rowFilters, rowFilter]);
           }}
         />
       </Group>
@@ -40,34 +36,11 @@ export function RowFilterEditor({
           </Trans>
         </Text>
       ) : (
-        <Stack gap="xs">
-          {rowFilters.map((rowFilter, rowFilterIndex) => {
-            return (
-              <PublishSliceRowFilter
-                key={
-                  rowFilter.id ?? `${rowFilter.columnName}-${rowFilter.kind}`
-                }
-                rowFilter={rowFilter}
-                columnType={
-                  filterableColumns.find(propEq("name", rowFilter.columnName))
-                    ?.type ?? "varchar"
-                }
-                onChange={(updatedRowFilter) => {
-                  const nextRowFilters = rowFilters.slice();
-                  nextRowFilters[rowFilterIndex] = updatedRowFilter;
-                  setRowFilters(nextRowFilters);
-                }}
-                onRemove={() => {
-                  setRowFilters(
-                    rowFilters.filter((_, index) => {
-                      return index !== rowFilterIndex;
-                    }),
-                  );
-                }}
-              />
-            );
-          })}
-        </Stack>
+        <RowFilterList
+          filterableColumns={filterableColumns}
+          rowFilters={rowFilters}
+          setRowFilters={setRowFilters}
+        />
       )}
     </Stack>
   );

@@ -1,17 +1,25 @@
+import { loadColumnCodes } from "@sbfn/chat/utils/loadColumnCodes/loadColumnCodes.ts";
+import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 
+/** Public type for dataset. */
 export type Dataset = { id: string; name: string; description?: string | null };
+/** Public type for dataset column. */
 export type DatasetColumn = {
   id?: string;
   dataset_id: string;
   name: string;
   data_type: string;
+  /** The column's code list, when a dictionary is attached to it. */
+  codes?: ColumnCodes.Context;
 };
+/** Public type for concept. */
 export type Concept = {
   id: string;
   name: string;
   description?: string | null;
 };
+/** Public type for concept attribute. */
 export type ConceptAttribute = {
   id: string;
   concept_id: string;
@@ -20,6 +28,7 @@ export type ConceptAttribute = {
   bucket_grain: string | null;
   data_type: string;
 };
+/** Public type for concept status. */
 export type ConceptStatus = {
   concept_id: string;
   name: string;
@@ -52,19 +61,30 @@ async function _fetchDatasets(options: {
     return { datasets: [], columns: [] };
   }
 
-  const { data: columns } = await options.supabaseClient
-    .from("dataset_columns")
-    .select("id, dataset_id, name, data_type")
-    .eq("workspace_id", options.workspaceId)
-    .in(
-      "dataset_id",
-      datasets.map((dataset: Dataset) => {
-        return dataset.id;
-      }),
-    )
-    .throwOnError();
+  const [{ data: columns }, codesByColumnId] = await Promise.all([
+    options.supabaseClient
+      .from("dataset_columns")
+      .select("id, dataset_id, name, data_type")
+      .eq("workspace_id", options.workspaceId)
+      .in(
+        "dataset_id",
+        datasets.map((dataset: Dataset) => {
+          return dataset.id;
+        }),
+      )
+      .throwOnError(),
+    loadColumnCodes(options),
+  ]);
 
-  return { datasets: datasets ?? [], columns: columns ?? [] };
+  return {
+    datasets: datasets ?? [],
+    columns: (columns ?? []).map((column: DatasetColumn) => {
+      const codes = column.id ? codesByColumnId.get(column.id) : undefined;
+      return codes
+        ? { ...column, codes: ColumnCodes.toContext(codes) }
+        : column;
+    }),
+  };
 }
 
 async function _fetchConcepts(options: {

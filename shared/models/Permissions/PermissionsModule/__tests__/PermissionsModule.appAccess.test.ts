@@ -22,10 +22,13 @@ const WORKSPACE_ROUTE_APPS = Permissions.RestrictableApps.filter(
   },
 );
 
-function rolesMatrixWithAppRole(
-  app: AppType,
-  role: "viewer" | "editor" | "admin" | undefined,
-): UserAppRolesMatrix {
+function rolesMatrixWithAppRole({
+  app,
+  role,
+}: {
+  app: AppType;
+  role: "viewer" | "editor" | "admin" | undefined;
+}): UserAppRolesMatrix {
   return {
     data_sources: app === "data_sources" ? role : undefined,
     data_explorer: app === "data_explorer" ? role : undefined,
@@ -43,9 +46,9 @@ function rolesMatrixWithoutApp(app: AppType): UserAppRolesMatrix {
 
 describe("gis app permissions", () => {
   it("evaluates viewer, editor, and admin access through the public API", () => {
-    const viewerRoles = rolesMatrixWithAppRole("gis", "viewer");
-    const editorRoles = rolesMatrixWithAppRole("gis", "editor");
-    const adminRoles = rolesMatrixWithAppRole("gis", "admin");
+    const viewerRoles = rolesMatrixWithAppRole({ app: "gis", role: "viewer" });
+    const editorRoles = rolesMatrixWithAppRole({ app: "gis", role: "editor" });
+    const adminRoles = rolesMatrixWithAppRole({ app: "gis", role: "admin" });
 
     expect(
       Permissions.rolesMatrixHasPermission({
@@ -82,7 +85,10 @@ describe("gis app permissions", () => {
 
 describe("case app permissions", () => {
   it("grants case type creation and editing at case_types editor", () => {
-    const editorRoles = rolesMatrixWithAppRole("case_types", "editor");
+    const editorRoles = rolesMatrixWithAppRole({
+      app: "case_types",
+      role: "editor",
+    });
 
     expect(
       Permissions.rolesMatrixHasPermission({
@@ -101,13 +107,13 @@ describe("case app permissions", () => {
   it("withholds case type deletion until case_types admin", () => {
     expect(
       Permissions.rolesMatrixHasPermission({
-        roles: rolesMatrixWithAppRole("case_types", "editor"),
+        roles: rolesMatrixWithAppRole({ app: "case_types", role: "editor" }),
         permissionKey: "case_types__can_delete_case_type",
       }),
     ).toBe(false);
     expect(
       Permissions.rolesMatrixHasPermission({
-        roles: rolesMatrixWithAppRole("case_types", "admin"),
+        roles: rolesMatrixWithAppRole({ app: "case_types", role: "admin" }),
         permissionKey: "case_types__can_delete_case_type",
       }),
     ).toBe(true);
@@ -116,13 +122,13 @@ describe("case app permissions", () => {
   it("grants record syncing to an editor of either case app", () => {
     expect(
       Permissions.rolesMatrixHasPermission({
-        roles: rolesMatrixWithAppRole("case_types", "editor"),
+        roles: rolesMatrixWithAppRole({ app: "case_types", role: "editor" }),
         permissionKey: "case_types__can_sync_records",
       }),
     ).toBe(true);
     expect(
       Permissions.rolesMatrixHasPermission({
-        roles: rolesMatrixWithAppRole("case_records", "editor"),
+        roles: rolesMatrixWithAppRole({ app: "case_records", role: "editor" }),
         permissionKey: "case_records__can_sync_records",
       }),
     ).toBe(true);
@@ -131,7 +137,7 @@ describe("case app permissions", () => {
   it("withholds record syncing from a case_records viewer", () => {
     expect(
       Permissions.rolesMatrixHasPermission({
-        roles: rolesMatrixWithAppRole("case_records", "viewer"),
+        roles: rolesMatrixWithAppRole({ app: "case_records", role: "viewer" }),
         permissionKey: "case_records__can_sync_records",
       }),
     ).toBe(false);
@@ -140,13 +146,13 @@ describe("case app permissions", () => {
   it("withholds record deletion until case_records admin", () => {
     expect(
       Permissions.rolesMatrixHasPermission({
-        roles: rolesMatrixWithAppRole("case_records", "editor"),
+        roles: rolesMatrixWithAppRole({ app: "case_records", role: "editor" }),
         permissionKey: "case_records__can_delete_record",
       }),
     ).toBe(false);
     expect(
       Permissions.rolesMatrixHasPermission({
-        roles: rolesMatrixWithAppRole("case_records", "admin"),
+        roles: rolesMatrixWithAppRole({ app: "case_records", role: "admin" }),
         permissionKey: "case_records__can_delete_record",
       }),
     ).toBe(true);
@@ -155,7 +161,7 @@ describe("case app permissions", () => {
   it("keeps Records closed to a case_types admin with no case_records role", () => {
     expect(
       Permissions.rolesMatrixHasPermission({
-        roles: rolesMatrixWithAppRole("case_types", "admin"),
+        roles: rolesMatrixWithAppRole({ app: "case_types", role: "admin" }),
         permissionKey: "case_records__can_view_record",
       }),
     ).toBe(false);
@@ -221,7 +227,7 @@ describe("Permissions.workspace app route catalog permissions", () => {
     it(`grants ${app} route permission for viewer`, () => {
       expect(
         Permissions.rolesMatrixHasPermission({
-          roles: rolesMatrixWithAppRole(app, "viewer"),
+          roles: rolesMatrixWithAppRole({ app, role: "viewer" }),
           permissionKey: routePermission,
         }),
       ).toBe(true);
@@ -230,7 +236,7 @@ describe("Permissions.workspace app route catalog permissions", () => {
     it(`grants ${app} route permission for editor`, () => {
       expect(
         Permissions.rolesMatrixHasPermission({
-          roles: rolesMatrixWithAppRole(app, "editor"),
+          roles: rolesMatrixWithAppRole({ app, role: "editor" }),
           permissionKey: routePermission,
         }),
       ).toBe(true);
@@ -239,7 +245,7 @@ describe("Permissions.workspace app route catalog permissions", () => {
     it(`grants ${app} route permission for admin`, () => {
       expect(
         Permissions.rolesMatrixHasPermission({
-          roles: rolesMatrixWithAppRole(app, "admin"),
+          roles: rolesMatrixWithAppRole({ app, role: "admin" }),
           permissionKey: routePermission,
         }),
       ).toBe(true);
@@ -274,7 +280,7 @@ describe("Permissions.workspace app route catalog permissions", () => {
   });
 
   it("denies editor-only keys when member is viewer for that app", () => {
-    const roles = rolesMatrixWithAppRole("dashboards", "viewer");
+    const roles = rolesMatrixWithAppRole({ app: "dashboards", role: "viewer" });
     expect(
       Permissions.rolesMatrixHasPermission({
         roles,

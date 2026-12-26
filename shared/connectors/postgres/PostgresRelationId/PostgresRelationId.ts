@@ -72,6 +72,8 @@ function _splitRelationId(
 
 /** Encodes and decodes a Postgres relation's wire-format id. */
 export const PostgresRelationId = {
+  /** Makes relation ID. */
   makeRelationId: _makeRelationId,
+  /** Splits relation ID. */
   splitRelationId: _splitRelationId,
 };

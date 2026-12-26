@@ -1,8 +1,9 @@
-import { Container, ContainerProps, Flex, Paper } from "@mantine/core";
-import { CSSProperties, ReactNode } from "react";
+import { Container, Flex, Paper } from "@mantine/core";
 import css from "@/components/layouts/AppSlate/AppSlate.module.css";
 import { AppToolbar } from "@/components/layouts/AppSlate/AppToolbar/AppToolbar";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
+import type { ContainerProps } from "@mantine/core";
+import type { CSSProperties, ReactNode } from "react";
 
 /**
  * Enough vertical space for the macOS traffic-light buttons to sit clear of
@@ -58,7 +59,7 @@ export function AppSlate({
       direction="column"
       className={css.frame}
       // On desktop, drop the Flex's top padding so the drag spacer below
-      // sits flush against the bottom of the AppShell header — otherwise the
+      // sits flush against the bottom of the AppShell header: otherwise the
       // 8px gap between them is a dead zone in the title-bar drag region.
       pt={isDesktopPlatform ? 0 : undefined}
       // Main sits below the mobile header on a phone, so the slate gives

@@ -85,10 +85,13 @@ function _buildRequestBody(
   };
 }
 
-function _buildAssistantText(
-  parsed: ParsedAttempt,
-  app: ChatPageContext.T["app"],
-): string {
+function _buildAssistantText({
+  parsed,
+  app,
+}: {
+  parsed: ParsedAttempt;
+  app: ChatPageContext.T["app"];
+}): string {
   const { text, generatedSql, clarification, dashboardBlock } = parsed;
   if (text) {
     return text;
@@ -120,13 +123,16 @@ function _buildAssistantText(
     : "I could not generate a query for that. Try rephrasing.";
 }
 
-function _toChatResponse(
-  parsed: ParsedAttempt,
-  app: ChatPageContext.T["app"],
-): ChatResponse.T {
+function _toChatResponse({
+  parsed,
+  app,
+}: {
+  parsed: ParsedAttempt;
+  app: ChatPageContext.T["app"];
+}): ChatResponse.T {
   const { generatedSql, clarification, dashboardBlock } = parsed;
   return Model.make("ChatResponse", {
-    assistantText: _buildAssistantText(parsed, app),
+    assistantText: _buildAssistantText({ parsed, app }),
     ...(generatedSql ? { generatedSql: generatedSql } : {}),
     ...(clarification ? { clarification } : {}),
     ...(dashboardBlock ? { dashboardBlock } : {}),
@@ -139,6 +145,15 @@ function _toChatResponse(
   });
 }
 
+/** What one chat turn produced, before the route shapes it for the client. */
+type RunChatTurnResult = {
+  result: ChatResponse.T;
+  parsed: ParsedAttempt;
+  attemptCount: number;
+  usage: OpenRouterUsage;
+  lastUserPrompt: string;
+};
+
 /**
  * Runs one chat turn against a loaded workspace schema: builds the prompt and
  * tools for the page, calls OpenRouter (escalating on empty answers), and
@@ -148,13 +163,7 @@ function _toChatResponse(
  */
 export async function runChatTurn(
   options: Readonly<RunChatTurnOptions>,
-): Promise<{
-  result: ChatResponse.T;
-  parsed: ParsedAttempt;
-  attemptCount: number;
-  usage: OpenRouterUsage;
-  lastUserPrompt: string;
-}> {
+): Promise<RunChatTurnResult> {
   const lastUserPrompt = getLastUserPromptFromMessages(options.messages);
   const priorClarifications = countClarificationsInHistory(options.messages);
   const requestBody = _buildRequestBody({
@@ -175,7 +184,7 @@ export async function runChatTurn(
     skipSqlExtraction: options.context.app === "case-manager",
   });
   return {
-    result: _toChatResponse(parsed, options.context.app),
+    result: _toChatResponse({ parsed, app: options.context.app }),
     parsed,
     attemptCount,
     usage,

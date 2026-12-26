@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { fireEvent, render, screen } from "@/test-utils";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { fireEvent, render, screen, within } from "@/test-utils";
 import { GisAppLayerPanel } from "@/views/GisApp/GisAppLayerPanel";
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
@@ -44,10 +45,13 @@ function _actions(): GisAppLayerActions {
   };
 }
 
-function _app(
-  layer: MapLayer.T,
-  page: "list" | "settings",
-): GisAppState & {
+function _app({
+  layer,
+  page,
+}: {
+  layer: MapLayer.T;
+  page: "list" | "settings";
+}): GisAppState & {
   openLayerSettings: ReturnType<typeof vi.fn>;
   closeLayerSettings: ReturnType<typeof vi.fn>;
 } {
@@ -57,7 +61,12 @@ function _app(
     config: AvaMapConfig.makeEmpty(),
     layer,
   });
-  return {
+  return createPartialDoubleForTest<
+    GisAppState & {
+      openLayerSettings: ReturnType<typeof vi.fn>;
+      closeLayerSettings: ReturnType<typeof vi.fn>;
+    }
+  >({
     rows: config.layers,
     layerViewStates: new Map([[layer.id, VIEW_STATE]]),
     selectedLayerId: layer.id,
@@ -75,25 +84,25 @@ function _app(
     setSelectedLayerId: vi.fn(),
     updateConfig: vi.fn(),
     onInspectorViewChange: vi.fn(),
-  } as unknown as GisAppState & {
-    openLayerSettings: ReturnType<typeof vi.fn>;
-    closeLayerSettings: ReturnType<typeof vi.fn>;
-  };
+  });
 }
 
-function _renderPanel(
-  app: GisAppState,
-  actions: GisAppLayerActions = _actions(),
-): RenderResult {
+function _renderPanel({
+  app,
+  actions = _actions(),
+}: {
+  app: GisAppState;
+  actions?: GisAppLayerActions;
+}): RenderResult {
   return render(<GisAppLayerPanel app={app} actions={actions} />);
 }
 
 describe("GisAppLayerPanel", () => {
   it("opens a layer's settings from its name and leaves hiding on the list", () => {
     const layer = MapLayer.makeEmpty("Schools");
-    const app = _app(layer, "list");
+    const app = _app({ layer, page: "list" });
     const actions = _actions();
-    _renderPanel(app, actions);
+    _renderPanel({ app, actions });
 
     fireEvent.click(screen.getByRole("button", { name: "Schools 1 point" }));
     fireEvent.click(
@@ -106,16 +115,22 @@ describe("GisAppLayerPanel", () => {
     expect(app.openLayerSettings).toHaveBeenCalledOnce();
   });
 
-  it("shows the layer name and returns to the list without clearing the selection", () => {
+  it("keeps the layer list visible while that layer's controls are open", () => {
     const layer = MapLayer.makeEmpty("Schools");
-    const app = _app(layer, "settings");
-    _renderPanel(app);
+    const app = _app({ layer, page: "settings" });
+    _renderPanel({ app });
 
+    expect(screen.getByRole("heading", { name: "Layers" })).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Schools" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Layer settings body")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add layer" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Add layer" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Schools/ }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Hide the layer Schools" }),
     ).toBeInTheDocument();
@@ -131,11 +146,23 @@ describe("GisAppLayerPanel", () => {
     expect(app.setSelectedLayerId).not.toHaveBeenCalled();
   });
 
+  it("exposes the open layer's controls as a region named after the layer", () => {
+    const layer = MapLayer.makeEmpty("Schools");
+    const app = _app({ layer, page: "settings" });
+    _renderPanel({ app });
+
+    const settingsRegion = screen.getByRole("region", { name: "Schools" });
+
+    expect(
+      within(settingsRegion).getByText("Layer settings body"),
+    ).toBeInTheDocument();
+  });
+
   it("returns to the layer's sections before the list", () => {
     const layer = MapLayer.makeEmpty("Schools");
-    const app = _app(layer, "settings");
+    const app = _app({ layer, page: "settings" });
     app.inspectorView = { type: "matchReport" };
-    _renderPanel(app);
+    _renderPanel({ app });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Back to layer settings" }),

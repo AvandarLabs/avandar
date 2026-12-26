@@ -175,13 +175,13 @@ describe("MapListView", () => {
       };
       options.onSuccess?.();
     });
-    insertMock.mockImplementation((args: { data: AvaMap.T }) => {
+    insertMock.mockImplementation((params: { data: AvaMap.T }) => {
       const options = useInsertOptionsMock.mock.lastCall?.[0] as {
         onSuccess?: (avaMap: AvaMap.T) => void;
       };
       options.onSuccess?.(
         _makeMap({
-          ...args.data,
+          ...params.data,
           id: "00000000-0000-4000-8000-000000000002" as AvaMap.Id,
         }),
       );

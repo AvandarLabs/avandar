@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
-import { Key } from "react";
+import { DATA_MANAGER_LINKS } from "./dataManagerLinks";
 import type { LinkProps } from "@avandar/ui";
+import type { Key } from "react";
 
 /**
  * Configuration for a navigable link in the app.
@@ -25,14 +26,21 @@ export type AppLink<
   isAvailableOffline: boolean;
 };
 
-type AppLinksRecord = Record<
+/**
+ * Named map of static `AppLink` descriptors and parameterized link builders,
+ * used to type-check `AppLinks` and split registries like `dataManagerLinks`.
+ */
+export type AppLinksRecord = Record<
   string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Link builders take differing params; parameters are contravariant */
   AppLink | ((params: any) => AppLink)
 >;
 
+/** App links available to app links callers. */
 export const AppLinks = {
   // Root-level links
+  /** Home exposed by `AppLinks`. */
   home: {
     key: "home",
     to: "/",
@@ -41,6 +49,7 @@ export const AppLinks = {
     },
     isAvailableOffline: false,
   },
+  /** Signin exposed by `AppLinks`. */
   signin: {
     key: "signin",
     to: "/signin",
@@ -49,6 +58,7 @@ export const AppLinks = {
     },
     isAvailableOffline: false,
   },
+  /** Invalid workspace exposed by `AppLinks`. */
   invalidWorkspace: {
     key: "invalid-workspace",
     to: "/invalid-workspace",
@@ -57,6 +67,7 @@ export const AppLinks = {
     },
     isAvailableOffline: false,
   },
+  /** Updates password. */
   updatePassword: {
     key: "update-password",
     to: "/update-password",
@@ -67,6 +78,7 @@ export const AppLinks = {
   },
 
   // Workspace root link
+  /** Workspace home exposed by `AppLinks`. */
   workspaceHome: (workspaceSlug: string) => {
     return {
       key: "workspace-home",
@@ -80,6 +92,7 @@ export const AppLinks = {
   },
 
   // Profile links
+  /** Profile exposed by `AppLinks`. */
   profile: (workspaceSlug: string) => {
     return {
       key: "profile",
@@ -93,54 +106,10 @@ export const AppLinks = {
   },
 
   // Data Manager links
-  dataManagerHome: (workspaceSlug: string) => {
-    return {
-      key: "data-manager",
-      to: "/$workspaceSlug/data-manager",
-      params: { workspaceSlug },
-      label: (): string => {
-        return t`Data Sources`;
-      },
-      isAvailableOffline: true,
-    };
-  },
-  dataManagerDatasetView: ({
-    workspaceSlug,
-    datasetId,
-    datasetName,
-  }: {
-    workspaceSlug: string;
-    datasetId: string;
-    datasetName: string;
-  }) => {
-    return {
-      key: "data-manager-dataset-view",
-      to: "/$workspaceSlug/data-manager/$datasetId",
-      params: {
-        workspaceSlug,
-        datasetId,
-      },
-      label: () => {
-        return datasetName;
-      },
-      isAvailableOffline: true,
-    };
-  },
-  dataImport: (workspaceSlug: string) => {
-    return {
-      key: "dataImport",
-      to: "/$workspaceSlug/data-manager/data-import",
-      params: {
-        workspaceSlug: workspaceSlug,
-      },
-      label: (): string => {
-        return t`Import data`;
-      },
-      isAvailableOffline: true,
-    };
-  },
+  ...DATA_MANAGER_LINKS,
 
   // Data Explorer links
+  /** Data explorer exposed by `AppLinks`. */
   dataExplorer: (workspaceSlug: string) => {
     return {
       key: "data-explorer",
@@ -154,6 +123,7 @@ export const AppLinks = {
   },
 
   // Dashboards links
+  /** Dashboards exposed by `AppLinks`. */
   dashboards: (workspaceSlug: string) => {
     return {
       key: "dashboards",
@@ -167,6 +137,7 @@ export const AppLinks = {
   },
 
   // Map links
+  /** Map exposed by `AppLinks`. */
   map: (workspaceSlug: string) => {
     return {
       key: "map",
@@ -198,6 +169,7 @@ export const AppLinks = {
   },
 
   // Ontology Designer links
+  /** Ontology designer home exposed by `AppLinks`. */
   ontologyDesignerHome: (workspaceSlug: string) => {
     return {
       key: "ontology-designer",
@@ -209,6 +181,7 @@ export const AppLinks = {
       isAvailableOffline: false,
     };
   },
+  /** Ontology designer concept view exposed by `AppLinks`. */
   ontologyDesignerConceptView: ({
     workspaceSlug,
     conceptId,
@@ -231,6 +204,7 @@ export const AppLinks = {
       isAvailableOffline: false,
     };
   },
+  /** Ontology designer creator view exposed by `AppLinks`. */
   ontologyDesignerCreatorView: (workspaceSlug: string) => {
     return {
       key: "concept-creator",
@@ -244,6 +218,7 @@ export const AppLinks = {
   },
 
   // Individual Manager links
+  /** Assigned to me exposed by `AppLinks`. */
   assignedToMe: (workspaceSlug: string) => {
     return {
       key: "assigned-to-me",
@@ -255,6 +230,7 @@ export const AppLinks = {
       isAvailableOffline: false,
     };
   },
+  /** Individual manager home exposed by `AppLinks`. */
   individualManagerHome: ({
     workspaceSlug,
     conceptId,
@@ -277,6 +253,7 @@ export const AppLinks = {
       isAvailableOffline: false,
     };
   },
+  /** Individual manager individual view exposed by `AppLinks`. */
   individualManagerIndividualView: ({
     workspaceSlug,
     conceptId,
@@ -304,6 +281,7 @@ export const AppLinks = {
   },
 
   // Settings link
+  /** Workspace settings exposed by `AppLinks`. */
   workspaceSettings: (workspaceSlug: string) => {
     return {
       key: "workspace-settings",
@@ -317,4 +295,5 @@ export const AppLinks = {
   },
 } as const satisfies AppLinksRecord;
 
+/** Public type for app link key. */
 export type AppLinkKey = keyof typeof AppLinks;

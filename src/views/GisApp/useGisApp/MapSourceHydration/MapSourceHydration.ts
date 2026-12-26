@@ -9,13 +9,6 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 
-type GetQueryOptions = {
-  query: StructuredQuery.Partial;
-  previous: StructuredQuery.Partial | undefined;
-  previousInput: StructuredQuery.Partial | undefined;
-  columns: readonly QueryColumn.T[];
-};
-
 type MapSourceHydrationOptions = {
   config: AvaMapConfig.T;
   previousConfig?: AvaMapConfig.T;
@@ -29,44 +22,18 @@ type HydrationResult = {
   issues: ReturnType<typeof normalizeQueryFilters>["issues"];
 };
 
-function _getLayerFromMetadata({
-  layer,
-  options,
-}: {
-  layer: AvaMapConfig.T["layers"][number];
-  options: Readonly<MapSourceHydrationOptions>;
-}): {
+type LayerHydrationResult = {
   layer: AvaMapConfig.T["layers"][number];
   issues: HydrationResult["issues"];
-} {
-  const source = layer.source.dataSource;
-  if (!source) {
-    return { layer, issues: [] };
-  }
-  const metadata = _getColumns({ source: source, options: options });
-  const previous = options.previousConfig?.layers.find(
-    propEq("id", layer.id),
-  )?.source;
-  const previousInput = options.previousInput?.layers.find(
-    propEq("id", layer.id),
-  )?.source;
-  if (metadata === undefined) {
-    return {
-      layer: _getPendingLayer({
-        layer: layer,
-        previous: previous,
-        previousInput: previousInput,
-      }),
-      issues: [],
-    };
-  }
+};
 
-  const query = _getQuery({
-    query: layer.source,
-    previous,
-    previousInput,
-    columns: metadata,
-  });
+function _normalizeHydratedLayer({
+  layer,
+  query,
+}: {
+  layer: AvaMapConfig.T["layers"][number];
+  query: StructuredQuery.Partial;
+}): LayerHydrationResult {
   const filters = normalizeQueryFilters({
     filter: query.filters,
     columns: query.sourceColumns ?? [],
@@ -84,6 +51,39 @@ function _getLayerFromMetadata({
     },
     issues: [...filters.issues, ...having.issues],
   };
+}
+
+function _getLayerFromMetadata({
+  layer,
+  options,
+}: {
+  layer: AvaMapConfig.T["layers"][number];
+  options: Readonly<MapSourceHydrationOptions>;
+}): LayerHydrationResult {
+  const source = layer.source.dataSource;
+  if (!source) {
+    return { layer, issues: [] };
+  }
+  const metadata = _getColumns({ source: source, options: options });
+  const previous = options.previousConfig?.layers.find(
+    propEq("id", layer.id),
+  )?.source;
+  const previousInput = options.previousInput?.layers.find(
+    propEq("id", layer.id),
+  )?.source;
+  if (metadata === undefined) {
+    return {
+      layer: _getPendingLayer({ layer, previous, previousInput }),
+      issues: [],
+    };
+  }
+  const query = _getQuery({
+    query: layer.source,
+    previous,
+    previousInput,
+    columns: metadata,
+  });
+  return _normalizeHydratedLayer({ layer, query });
 }
 
 function _getHavingColumns(query: StructuredQuery.Partial): QueryColumn.T[] {
@@ -127,7 +127,12 @@ function _getColumns({
     : _makeConceptColumns({ conceptId: source.id, options });
 }
 
-function _getQuery(options: GetQueryOptions): StructuredQuery.Partial {
+function _getQuery(options: {
+  query: StructuredQuery.Partial;
+  previous: StructuredQuery.Partial | undefined;
+  previousInput: StructuredQuery.Partial | undefined;
+  columns: readonly QueryColumn.T[];
+}): StructuredQuery.Partial {
   const { query, previous, previousInput, columns } = options;
   const sourceKey = Model.getTypedId(query.dataSource!);
   const previousSourceKey = previous?.dataSource
@@ -199,6 +204,7 @@ function _getPendingLayer({
  * `useHydratedMapSources`.
  */
 export const MapSourceHydration = {
+  /** From metadata exposed by `MapSourceHydration`. */
   fromMetadata: (
     options: Readonly<MapSourceHydrationOptions>,
   ): HydrationResult => {

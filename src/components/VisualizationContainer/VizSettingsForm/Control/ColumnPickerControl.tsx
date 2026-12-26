@@ -18,7 +18,7 @@ type Props = {
   /** Currently selected column ID, if any. */
   value: string | undefined;
   /** Called with the selected column ID (or `undefined` when cleared). */
-  onChange: (next: unknown) => void;
+  onChange: (nextValue: unknown) => void;
 };
 
 /**
@@ -60,8 +60,8 @@ export function ColumnPickerControl({
       placeholder={
         options.length === 0 ? t`No columns available` : t`Select a column`
       }
-      onChange={(next) => {
-        onChange(next ?? undefined);
+      onChange={(nextValue) => {
+        onChange(nextValue ?? undefined);
       }}
     />
   );

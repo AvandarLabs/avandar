@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,6 +31,34 @@ const {
 
 vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
   return { LocalDatasetClient: { dropLocalDataset: dropLocalDatasetMock } };
+});
+
+vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
+  return {
+    VirtualDatasetClient: {
+      withCache: () => {
+        return {
+          withEnsureQueryData: () => {
+            return {
+              getAll: async () => {
+                return [];
+              },
+            };
+          },
+        };
+      },
+    },
+  };
+});
+
+vi.mock("@/clients/crosswalks/CrosswalkDatasetClient", () => {
+  return {
+    CrosswalkDatasetClient: {
+      getAll: async () => {
+        return [];
+      },
+    },
+  };
 });
 
 vi.mock(

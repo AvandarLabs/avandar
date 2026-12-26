@@ -20,6 +20,10 @@ export function RevisionHistory({
   return (
     <g>
       <FitText
+        fit={{
+          slotId: "statusLabels.history",
+          fieldPath: ["statusLabels", "history"],
+        }}
         text={input.statusLabels.history}
         x={40}
         y={370}
@@ -30,17 +34,19 @@ export function RevisionHistory({
         breakLongWords
       />
       <RevisionDrawer hasDrawer={input.showStorageDrawer} />
-      {input.revisions.map((revision, index) => (
-        <SavedRevision
-          key={revision.id}
-          revision={revision}
-          index={index}
-          selected={index === selectedIndex}
-          frame={frame}
-          accent={accent}
-          showLabel={input.showVersionLabels}
-        />
-      ))}
+      {input.revisions.map((revision, index) => {
+        return (
+          <SavedRevision
+            key={revision.id}
+            revision={revision}
+            index={index}
+            selected={index === selectedIndex}
+            frame={frame}
+            accent={accent}
+            showLabel={input.showVersionLabels}
+          />
+        );
+      })}
     </g>
   );
 }

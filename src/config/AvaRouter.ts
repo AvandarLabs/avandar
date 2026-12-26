@@ -1,10 +1,11 @@
-import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary/AppErrorBoundary";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { routeTree } from "@/routeTree.gen";
 import type { User } from "$/models/User/User";
+import type { QueryClient } from "@tanstack/react-query";
 
+/** Ava router available to config callers. */
 export const AvaRouter = createRouter({
   routeTree,
   context: {
@@ -19,6 +20,7 @@ export const AvaRouter = createRouter({
   defaultErrorComponent: AppErrorBoundary,
 });
 
+/** Public type for ava router root context. */
 export type AvaRouterRootContext = {
   user: User.T | undefined;
   queryClient: QueryClient;

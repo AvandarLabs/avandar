@@ -1,4 +1,6 @@
-import { STOCK } from "../../stockPalette";
+import { SketchedShape } from "../../primitives/SketchedShape";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SiteOrdinal } from "./SiteOrdinal";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -17,31 +19,22 @@ export function SiteKey({
   accent,
   selected,
 }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const radius = 9;
   return (
     <g>
-      <line
-        x1={638}
-        x2={638}
-        y1={railY + 8}
-        y2={railY}
-        stroke={selected ? accent : STOCK.muted}
+      <SketchedShape
+        shape={{ kind: "line", x1: 638, y1: railY + 8, x2: 638, y2: railY }}
+        profile={tokens.sketch.shape}
+        stroke={selected ? accent : tokens.color.inactive}
       />
-      <circle
-        cx={638}
-        cy={railY}
-        r={9}
-        fill={STOCK.surface}
-        stroke={selected ? accent : STOCK.muted}
+      <SketchedShape
+        shape={{ kind: "circle", cx: 638, cy: railY, r: radius }}
+        profile={tokens.sketch.shape}
+        fill={tokens.color.surface}
+        stroke={selected ? accent : tokens.color.inactive}
       />
-      <text
-        x={638}
-        y={railY + 4}
-        fill={STOCK.text}
-        fontSize={12}
-        textAnchor="middle"
-      >
-        {index + 1}
-      </text>
+      <SiteOrdinal {...{ index, railY, radius }} />
     </g>
   );
 }

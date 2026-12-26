@@ -13,8 +13,10 @@ export type LegendBreak = {
 
 /** One ordered row displayed by a map legend. */
 export const LEGEND_ENTRY_TYPES = ["value", "noData", "suppressed"] as const;
+/** Public type for legend entry type. */
 export type LegendEntryType = (typeof LEGEND_ENTRY_TYPES)[number];
 
+/** Public type for legend entry. */
 export type LegendEntry = {
   type: LegendEntryType;
   color: string;

@@ -5,6 +5,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
+import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  createGraphicTextPatch,
+  drawStock,
+} from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { ExceptionDetour } from "./ExceptionDetour";
 import { exceptionDetourContract as contract } from "./ExceptionDetour.contract";
 import {
@@ -13,7 +21,94 @@ import {
   invalidInputs,
 } from "./ExceptionDetour.fixtures";
 import { inputSchema } from "./ExceptionDetour.schema";
+import type { SvgPaintEnvelope } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
 import type { Input } from "./ExceptionDetour.schema";
+
+function _assertHiddenStandardReference(): void {
+  assert.doesNotMatch(
+    _render({
+      frame: 150,
+      input: { ...DEFAULT_INPUT, showStandardReference: false },
+    }),
+    /data-standard-reference=/,
+  );
+}
+
+function _assertHeldCaseVerticalPosition(
+  held: ReturnType<typeof _render>,
+): void {
+  assert.equal(
+    SvgAttributes.getNumberFromMarkup({
+      attributes: _markedShape({
+        markup: held,
+        marker: "moving-case",
+      }),
+      name: "cy",
+    }),
+    420,
+  );
+}
+
+function _assertHeldCaseHorizontalPosition(
+  held: ReturnType<typeof _render>,
+): void {
+  assert.equal(
+    SvgAttributes.getNumberFromMarkup({
+      attributes: _markedShape({
+        markup: held,
+        marker: "moving-case",
+      }),
+      name: "cx",
+    }),
+    670,
+  );
+}
+
+function _assertEarlyCaseVerticalPosition(
+  early: ReturnType<typeof _render>,
+): void {
+  assert.equal(
+    SvgAttributes.getNumberFromMarkup({
+      attributes: _markedShape({
+        markup: early,
+        marker: "moving-case",
+      }),
+      name: "cy",
+    }),
+    300,
+  );
+}
+
+function _assertEarlyCaseHorizontalPosition(
+  early: ReturnType<typeof _render>,
+): void {
+  assert.equal(
+    SvgAttributes.getNumberFromMarkup({
+      attributes: _markedShape({
+        markup: early,
+        marker: "moving-case",
+      }),
+      name: "cx",
+    }),
+    420,
+  );
+}
+
+/**
+ * The shape a marker names: the marked element itself, or the sketch-aware
+ * shape inside a marked group.
+ */
+function _markedShape({
+  markup,
+  marker,
+}: Readonly<{ markup: string; marker: string }>): string {
+  const wrapped = markup.match(
+    new RegExp(
+      `<g [^>]*data-${marker}="[^"]*"[^>]*><(?:line|path|circle|rect|ellipse)\\b[^>]*>`,
+    ),
+  );
+  return wrapped ? wrapped[0] : SvgAttributes.fromMarker({ markup, marker });
+}
 
 function _render({
   frame,
@@ -49,58 +144,22 @@ test("the exceptional case leaves an intact standard route and mirrors without s
     frame: 150,
     input: { ...DEFAULT_INPUT, detourSide: "above" },
   });
-  const standard = SvgAttributes.fromMarker({
+  const standard = _markedShape({
     markup: held,
     marker: "standard-route",
   });
   assert.match(standard, /d="M100 300 H880"/);
   assert.equal(
-    SvgAttributes.fromMarker({ markup: above, marker: "standard-route" }),
+    _markedShape({ markup: above, marker: "standard-route" }),
     standard,
   );
+  _assertEarlyCaseHorizontalPosition(early);
+  _assertEarlyCaseVerticalPosition(early);
+  _assertHeldCaseHorizontalPosition(held);
+  _assertHeldCaseVerticalPosition(held);
   assert.equal(
     SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: early,
-        marker: "moving-case",
-      }),
-      name: "cx",
-    }),
-    420,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: early,
-        marker: "moving-case",
-      }),
-      name: "cy",
-    }),
-    300,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: held,
-        marker: "moving-case",
-      }),
-      name: "cx",
-    }),
-    670,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: held,
-        marker: "moving-case",
-      }),
-      name: "cy",
-    }),
-    420,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
+      attributes: _markedShape({
         markup: above,
         marker: "moving-case",
       }),
@@ -114,14 +173,8 @@ test("the exceptional case leaves an intact standard route and mirrors without s
     assert.ok(markup.includes(DEFAULT_INPUT.exception.outcome));
   });
   assert.match(held, /data-standard-reference=/);
-  assert.doesNotMatch(
-    _render({
-      frame: 150,
-      input: { ...DEFAULT_INPUT, showStandardReference: false },
-    }),
-    /data-standard-reference=/,
-  );
-  assert.match(held, /data-resolved-bracket="true"[^>]*opacity="1"/);
+  _assertHiddenStandardReference();
+  assert.match(held, /data-resolved-bracket="true"><path[^>]*opacity="1"/);
   assert.notEqual(early, held);
 });
 
@@ -155,39 +208,118 @@ test("the standard outcome stays on the side opposite either detour", () => {
   });
 });
 
+function _assertNoRouteErasure({
+  paint,
+  routeY,
+}: Readonly<{ paint: readonly SvgPaintEnvelope[]; routeY: number }>): void {
+  const overlapsRoute = paint.some((item) => {
+    return (
+      item.kind === "rect" &&
+      item.left < 670 &&
+      item.right > 420 &&
+      item.top < Math.max(300, routeY) &&
+      item.bottom > Math.min(300, routeY)
+    );
+  });
+  assert.equal(
+    overlapsRoute,
+    false,
+    "Labels do not erase the continuous route",
+  );
+}
+
 test("the complete exception-route label clears the uninterrupted detour curve on either side", async () => {
-  const { ExceptionCondition } = await import("./ExceptionCondition");
-  const { SvgPaintAssertions } =
-    await import("../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions");
+  const { ExceptionRoute } = await import("./ExceptionRoute/ExceptionRoute");
   [
     contract.defaultInput,
     contract.fixtures.find(propEq("id", "dense"))!.input,
   ].forEach((source) => {
     (["above", "below"] as const).forEach((detourSide) => {
       const input = { ...source, detourSide };
-      const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
-        renderToStaticMarkup(
-          createElement(ExceptionCondition, {
-            input,
-            targetY: detourSide === "above" ? 180 : 420,
-          }),
-        ),
+      const markup = renderToStaticMarkup(
+        createElement(ExceptionRoute, {
+          frame: 150,
+          input,
+          accent: "#aabbcc",
+          id: "test",
+        }),
       );
-      const labelLines = paint.filter(
-        (item) => item.kind === "text" && item.left > 350,
-      );
+      const route = _markedShape({ markup, marker: "exception-route" });
+      const curve = route.match(/d="M420 300 C560 300 540 (\d+) 670 \1"/u);
+      assert.ok(curve);
+      assert.match(route, /fill="none"/u);
+      assert.match(route, /stroke-dashoffset="0"/u);
+      const routeY = Number(curve[1]);
+      assert.ok(detourSide === "above" ? routeY < 300 : routeY > 300);
+      const paint =
+        SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(markup);
+      const labelLines = paint.filter((item) => {
+        return (
+          item.kind === "text" && item.ariaLabel === input.pathLabels.exception
+        );
+      });
       assert.ok(labelLines.length > 0);
-      labelLines.forEach((line) =>
-        assert.ok(
-          detourSide === "above" ? line.bottom < 178 : line.top > 422,
+      labelLines.forEach((line) => {
+        return assert.ok(
+          detourSide === "above"
+            ? line.bottom < routeY - 2
+            : line.top > routeY + 2,
           "The complete route label clears the curve's full vertical extent",
-        ),
-      );
-      assert.equal(
-        paint.filter(propEq("kind", "rect")).length,
-        0,
-        "Labels do not erase the continuous route",
-      );
+        );
+      });
+      _assertNoRouteErasure({ paint, routeY });
     });
   });
+});
+
+test("Exception Detour keeps Classic dense outcome wrapping under a line-height override", () => {
+  const input = fixtures.find(propEq("id", "dense"))!.input;
+  const request = { preset: "exception-detour" as const, input };
+  const patch = createGraphicTextPatch({ data: { lineHeight: 3 } });
+  const classic = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+    patches: [patch],
+  });
+  assert.equal(
+    getStockRequestTextFitReport({ request, theme: classic }).ok,
+    true,
+  );
+  assert.match(
+    drawStock(
+      request,
+      VideoThemeSnapshots.toSource({ snapshot: classic, overrideIds: [] }),
+      150,
+    ),
+    /data-exception-outcome=/u,
+  );
+});
+
+test("Exception Detour rejects a curated outcome that crosses its card", () => {
+  const request = {
+    preset: "exception-detour" as const,
+    input: {
+      ...DEFAULT_INPUT,
+      exception: { ...DEFAULT_INPUT.exception, outcome: "W".repeat(24) },
+    },
+  };
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [createGraphicTextPatch({ data: { lineHeight: 5 } })],
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.deepEqual(
+    report.issues.find(({ slotId, reason }) => {
+      return slotId === "exception.outcome" && reason === "height-overflow";
+    })?.fieldPath,
+    ["input", "exception", "outcome"],
+  );
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [],
+  });
+  assert.throws(() => {
+    return drawStock(request, source, 150);
+  }, /exception\.outcome: height-overflow/u);
 });

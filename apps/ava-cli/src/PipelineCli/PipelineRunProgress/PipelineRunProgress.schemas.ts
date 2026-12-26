@@ -39,4 +39,5 @@ export const PipelineRunProgressSchema = z.object({
   throttle: WriteThrottleSchema.optional(),
 });
 
+/** Public type for pipeline run progress. */
 export type PipelineRunProgress = z.infer<typeof PipelineRunProgressSchema>;

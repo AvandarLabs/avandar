@@ -1,0 +1,117 @@
+{
+  "slugifyCases": [
+    { "input": "Feat/Share Modal", "maxLen": 40, "fallback": "branch", "expected": "feat-share-modal" },
+    { "input": "--hi--", "maxLen": 40, "fallback": "branch", "expected": "hi" },
+    { "input": "///", "maxLen": 40, "fallback": "branch", "expected": "branch" },
+    { "input": "///", "maxLen": 37, "fallback": "diff", "expected": "diff" },
+    {
+      "input": "feat/very-long-branch-name-that-exceeds-forty-characters-at-a-dash",
+      "maxLen": 40,
+      "fallback": "branch",
+      "expected": "feat-very-long-branch-name-that-exceeds"
+    }
+  ],
+  "originUrlCases": [
+    { "url": "git@github.com:AvandarLabs/avandar.git", "expected": ["avandarlabs", "avandar"] },
+    { "url": "git@github.com:AvandarLabs/avandar", "expected": ["avandarlabs", "avandar"] },
+    { "url": "ssh://git@github.com:2222/AvandarLabs/sample-tool.nvim.git", "expected": ["avandarlabs", "sample-tool.nvim"] },
+    { "url": "https://github.com/AvandarLabs/avandar.git/", "expected": ["avandarlabs", "avandar"] },
+    { "url": "https://user@github.com/Octo.Org/.github.GIT", "expected": ["octo.org", ".github"] },
+    { "url": "git://github.com/octo/widgets.git", "expected": ["octo", "widgets"] },
+    { "url": "https://gitlab.com/group/sub/repo.git", "expected": null },
+    { "url": "/local/path/to/repo", "expected": null },
+    { "url": "https://github.com/../escape.git", "expected": null }
+  ],
+  "reviewPathCases": [
+    {
+      "name": "absolute xdg with github ssh origin and branch scope",
+      "xdgStateHome": "/x/state",
+      "home": "/home/u",
+      "originUrl": "git@github.com:AvandarLabs/avandar.git",
+      "commonGitDir": "/work/avandar/.git",
+      "branch": "feat/share",
+      "comparison": "develop",
+      "expectedRepoKey": "avandarlabs/avandar",
+      "expectedBranchKey": "feat-share-8f6ffba1",
+      "expectedScopeKey": "at-develop-a942e91a",
+      "expectedScopeSlug": "at-develop",
+      "expectedPdfName": "feat-share--at-develop-walkthrough.pdf",
+      "expectedReviewDir": "/x/state/ava-review/avandarlabs/avandar/feat-share-8f6ffba1/at-develop-a942e91a"
+    },
+    {
+      "name": "relative xdg falls back to home",
+      "xdgStateHome": "relative/path",
+      "home": "/home/u",
+      "originUrl": "https://github.com/AvandarLabs/avandar.git",
+      "commonGitDir": "/work/avandar/.git",
+      "branch": "feat/Auth",
+      "comparison": ".",
+      "expectedRepoKey": "avandarlabs/avandar",
+      "expectedBranchKey": "feat-auth-5abf8020",
+      "expectedScopeKey": "dot",
+      "expectedScopeSlug": "dot",
+      "expectedPdfName": "feat-auth--dot-walkthrough.pdf",
+      "expectedReviewDir": "/home/u/.local/state/ava-review/avandarlabs/avandar/feat-auth-5abf8020/dot"
+    },
+    {
+      "name": "lowercase branch collides in slug but separates by hash",
+      "xdgStateHome": null,
+      "home": "/home/u",
+      "originUrl": "https://github.com/AvandarLabs/avandar.git",
+      "commonGitDir": "/work/avandar/.git",
+      "branch": "feat/auth",
+      "comparison": "working",
+      "expectedRepoKey": "avandarlabs/avandar",
+      "expectedBranchKey": "feat-auth-da91a100",
+      "expectedScopeKey": "working",
+      "expectedScopeSlug": "working",
+      "expectedPdfName": "feat-auth--working-walkthrough.pdf",
+      "expectedReviewDir": "/home/u/.local/state/ava-review/avandarlabs/avandar/feat-auth-da91a100/working"
+    },
+    {
+      "name": "scope hash separates punctuation collisions",
+      "xdgStateHome": "/x/state",
+      "home": "/home/u",
+      "originUrl": "git@github.com:octo/widgets.git",
+      "commonGitDir": "/work/widgets/.git",
+      "branch": "a/b",
+      "comparison": "release/1.0",
+      "expectedRepoKey": "octo/widgets",
+      "expectedBranchKey": "a-b-3a8e75c1",
+      "expectedScopeKey": "at-release-1-0-16846068",
+      "expectedScopeSlug": "at-release-1-0",
+      "expectedPdfName": "a-b--at-release-1-0-walkthrough.pdf",
+      "expectedReviewDir": "/x/state/ava-review/octo/widgets/a-b-3a8e75c1/at-release-1-0-16846068"
+    },
+    {
+      "name": "dashed branch and dashed scope have distinct hashes",
+      "xdgStateHome": "/x/state",
+      "home": "/home/u",
+      "originUrl": "git@github.com:octo/widgets.git",
+      "commonGitDir": "/work/widgets/.git",
+      "branch": "a-b",
+      "comparison": "release-1-0",
+      "expectedRepoKey": "octo/widgets",
+      "expectedBranchKey": "a-b-2a89df63",
+      "expectedScopeKey": "at-release-1-0-5fc1aadd",
+      "expectedScopeSlug": "at-release-1-0",
+      "expectedPdfName": "a-b--at-release-1-0-walkthrough.pdf",
+      "expectedReviewDir": "/x/state/ava-review/octo/widgets/a-b-2a89df63/at-release-1-0-5fc1aadd"
+    },
+    {
+      "name": "local repository without remote uses _local common-dir hash",
+      "xdgStateHome": "/x/state",
+      "home": "/home/u",
+      "originUrl": null,
+      "commonGitDir": "/tmp/my repo/.git",
+      "branch": "detached-194f6de1e0a2",
+      "comparison": "staged",
+      "expectedRepoKey": "_local/my-repo-ccd524dd",
+      "expectedBranchKey": "detached-194f6de1e0a2-ee6fdcec",
+      "expectedScopeKey": "staged",
+      "expectedScopeSlug": "staged",
+      "expectedPdfName": "detached-194f6de1e0a2--staged-walkthrough.pdf",
+      "expectedReviewDir": "/x/state/ava-review/_local/my-repo-ccd524dd/detached-194f6de1e0a2-ee6fdcec/staged"
+    }
+  ]
+}

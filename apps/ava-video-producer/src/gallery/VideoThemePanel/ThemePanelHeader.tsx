@@ -1,34 +1,35 @@
 import { ChangedOnDiskBanner } from "../../videoThemeEditor/ThemeBar/ChangedOnDiskBanner/ChangedOnDiskBanner";
 import { ThemeBar } from "../../videoThemeEditor/ThemeBar/ThemeBar";
-import type { useGalleryVideoTheme } from "../GalleryVideoTheme/GalleryVideoTheme";
-import type { RefObject } from "react";
+import type { useGalleryVideoTheme } from "../GalleryVideoTheme/useGalleryVideoTheme";
+import type { ReactNode, RefObject } from "react";
 
-type Props = Readonly<{
+type HeaderProps = Readonly<{
   gallery: ReturnType<typeof useGalleryVideoTheme>;
   barRef: RefObject<HTMLDivElement | null>;
   onReloadTheme: () => void;
 }>;
 
-/** The theme bar, and the changed-on-disk banner when the theme file changed under the draft. */
-export function ThemePanelHeader({ gallery, barRef, onReloadTheme }: Props) {
+/** The theme bar and changed-on-disk banner pinned above the editor toolbar. */
+export function ThemePanelHeader({
+  gallery,
+  barRef,
+  onReloadTheme,
+}: HeaderProps): ReactNode {
   return (
     <>
       <ThemeBar
-        themes={gallery.themes}
-        themeId={gallery.themeId}
-        isBuiltIn={gallery.isBuiltIn}
-        isDirty={gallery.isDirty}
-        hasIssues={gallery.hasIssues}
-        isChangedOnDisk={gallery.isChangedOnDisk}
-        status={gallery.status}
-        copyStatus={gallery.copyStatus}
+        {...gallery}
+        barRef={barRef}
         onSelectTheme={gallery.selectTheme}
-        onSave={() => void gallery.save()}
+        onSave={() => {
+          return void gallery.save();
+        }}
         onSaveAsNew={gallery.saveAsNew}
         onDiscard={gallery.discard}
         onReloadTheme={onReloadTheme}
-        barRef={barRef}
-        onCopyJson={() => void gallery.copyThemeJson()}
+        onCopyJson={() => {
+          return void gallery.copyThemeJson();
+        }}
       />
       {gallery.isChangedOnDisk ? (
         <ChangedOnDiskBanner

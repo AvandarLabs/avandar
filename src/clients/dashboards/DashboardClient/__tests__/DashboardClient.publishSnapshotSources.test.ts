@@ -45,6 +45,7 @@ const EXPECTED_ORIGIN_BY_SOURCE_TYPE: Record<
 const DATASET_ID = DATASET_IDS[0];
 
 const {
+  bindingGetAllMock,
   datasetColumnGetAllMock,
   datasetGetAllMock,
   downloadDatasetMock,
@@ -53,6 +54,7 @@ const {
   uploadDatasetMock,
 } = vi.hoisted(() => {
   return {
+    bindingGetAllMock: vi.fn(),
     datasetColumnGetAllMock: vi.fn(),
     datasetGetAllMock: vi.fn(),
     downloadDatasetMock: vi.fn(),
@@ -110,6 +112,10 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return { DatasetColumnClient: { getAll: datasetColumnGetAllMock } };
 });
 
+vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", () => {
+  return { DictionaryBindingClient: { getAll: bindingGetAllMock } };
+});
+
 vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: vi.fn() };
 });
@@ -152,10 +158,13 @@ function _makeColumn(name: string): DatasetColumn.T {
   });
 }
 
-async function _publishWholeDataset(
-  sourceType: DatasetSource.SourceType,
-  datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id> = new Set(),
-): Promise<void> {
+async function _publishWholeDataset({
+  sourceType,
+  datasetIdsWithColumnReplacements = new Set(),
+}: {
+  sourceType: DatasetSource.SourceType;
+  datasetIdsWithColumnReplacements?: ReadonlySet<Dataset.Id>;
+}): Promise<void> {
   await uploadPreparedSnapshots({
     bucket: "published",
     dashboard: DASHBOARD,
@@ -184,6 +193,7 @@ function _getUploadedOrigin(): SnapshotRowsOrigin | undefined {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  bindingGetAllMock.mockResolvedValue([]);
   runQueryMock.mockResolvedValue(BLOB_BY_ORIGIN["workspace-query"]);
   downloadDatasetMock.mockResolvedValue(
     BLOB_BY_ORIGIN["stored-dataset-parquet"],
@@ -199,7 +209,7 @@ describe("publishing a whole-dataset (all_columns) slice", () => {
   it.each(objectEntries(EXPECTED_ORIGIN_BY_SOURCE_TYPE))(
     "publishes a %s dataset's rows from the %s",
     async (sourceType, expectedOrigin) => {
-      await _publishWholeDataset(sourceType);
+      await _publishWholeDataset({ sourceType });
 
       expect(_getUploadedOrigin()).toBe(expectedOrigin);
     },
@@ -208,7 +218,7 @@ describe("publishing a whole-dataset (all_columns) slice", () => {
   it.each(["google_sheets", "postgres_table"] as const)(
     "reads a live %s dataset through the workspace query, never from Storage",
     async (sourceType) => {
-      await _publishWholeDataset(sourceType);
+      await _publishWholeDataset({ sourceType });
 
       expect(runQueryMock).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -228,7 +238,10 @@ describe("publishing a whole-dataset slice of a renamed or retyped dataset", () 
       // The stored Parquet keeps the original headers and types, while every
       // query names the renamed, retyped columns. Copying the file would
       // publish a table those queries cannot read.
-      await _publishWholeDataset(sourceType, new Set([DATASET_ID]));
+      await _publishWholeDataset({
+        sourceType,
+        datasetIdsWithColumnReplacements: new Set([DATASET_ID]),
+      });
 
       expect(_getUploadedOrigin()).toBe("workspace-query");
     },
@@ -281,5 +294,22 @@ describe("preparePublishSnapshot", () => {
     const datasetIds = await _prepareWithColumn(_makeColumn("population"));
 
     expect([...datasetIds]).toEqual([]);
+  });
+
+  it("marks a dataset with a converted column even when its stored type is unchanged", async () => {
+    // Text codes decoded to text labels keep `varchar`, so only the binding
+    // says the stored Parquet holds values the dashboard never shows.
+    bindingGetAllMock.mockResolvedValue([{ datasetId: DATASET_ID }]);
+
+    const datasetIds = await _prepareWithColumn(_makeColumn("population"));
+
+    expect([...datasetIds]).toEqual([DATASET_ID]);
+    expect(bindingGetAllMock).toHaveBeenCalledWith({
+      where: {
+        dataset_id: { in: [DATASET_ID] },
+        mode: { eq: "convert" },
+        workspace_id: { eq: WORKSPACE_ID },
+      },
+    });
   });
 });

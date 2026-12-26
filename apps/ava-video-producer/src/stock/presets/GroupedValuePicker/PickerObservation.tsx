@@ -1,78 +1,64 @@
-import { ramp } from "../../../motion";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { StockRect } from "../../primitives/StockRect/StockRect";
-import { STOCK } from "../../stockPalette";
+import { Motion } from "../../../motion";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PickerObservationFlowArrow } from "./PickerObservationFlowArrow";
+import { PickerObservationIdentityLines } from "./PickerObservationIdentityLines";
+import { PickerObservationTile } from "./PickerObservationTile";
+import { PickerObservationValue } from "./PickerObservationValue";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; index: number; frame: number; accent: string };
-const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
-  granularity: "grapheme",
-});
+type Props = {
+  input: Input;
+  index: number;
+  frame: number;
+  accent: string;
+};
+/** Frames each source tile takes to fade in. */
+const TILE_FRAMES = 30;
+
+function _createTileContainer({
+  x,
+  stroke,
+}: Readonly<{ x: number; stroke: number }>): TextFitContainer {
+  return { left: x, top: 160, width: 144, height: 132, radius: 0, stroke };
+}
 /**
  * Ordered source tile with literal identity, nullable value and selection edge.
  */
-export function PickerObservation({
-  input,
-  index,
-  frame,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function PickerObservation(props: Readonly<Props>): ReactNode {
+  const { input, index, frame, accent } = props;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const motion = GraphicThemeHooks.useGraphicMotion();
   const observation = input.observations[index],
     x = 48 + index * 144;
   const selected = input.rule === "first" && index === 0 && frame >= 56;
+  const stroke =
+    scales.stroke(selected ? tokens.stroke.emphasis : tokens.stroke.hairline) /
+    2;
+  const container = _createTileContainer({ x, stroke });
   return (
     <g
       data-picker-observation={observation.id}
-      opacity={ramp(frame, 13 + index * 2, 30)}
+      opacity={Motion.ramp({
+        frame,
+        at: 13 + index * motion.stagger.list,
+        dur: motion.scale(TILE_FRAMES),
+        easing: motion.reveal.easing,
+      })}
     >
-      <StockRect
-        data-observation-tile={observation.id}
-        x={x}
-        y={160}
-        width={144}
-        height={132}
-        fill={STOCK.surface}
-        stroke={selected ? accent : STOCK.line}
-        strokeWidth={selected ? 3 : 1}
+      <PickerObservationTile
+        {...{ observation, x, selected, accent, tokens, scales }}
       />
-      {Array.from(GRAPHEMES.segment(observation.id), ({ segment }) => segment)
-        .reduce<string[]>((lines, segment, graphemeIndex) => {
-          const lineIndex = Math.floor(graphemeIndex / 6);
-          lines[lineIndex] = `${lines[lineIndex] ?? ""}${segment}`;
-          return lines;
-        }, [])
-        .map((line, lineIndex) => (
-          <LiteralDataText
-            key={lineIndex}
-            value={line}
-            x={x + 8}
-            y={180 + lineIndex * 16}
-          />
-        ))}
-      {observation.value === null ? (
-        <LabelSlots labels={[["∅", x + 120, 180, 16, 12, 1]]} />
-      ) : null}
-      <LabelSlots
-        labels={[
-          [
-            observation.value === null
-              ? input.labels.missing
-              : String(observation.value),
-            x + 8,
-            224,
-            128,
-            12,
-            5,
-          ],
-        ]}
+      <PickerObservationIdentityLines
+        {...{ observation, x, index, container }}
       />
-      <path
-        d={`M${x + 12} 315 H${x + 132} m-7 -5 l7 5 l-7 5`}
-        fill="none"
-        stroke={STOCK.line}
+      <PickerObservationValue
+        {...{ observation, x, index, container }}
+        missingLabel={input.labels.missing}
       />
+      <PickerObservationFlowArrow {...{ x, tokens }} />
     </g>
   );
 }

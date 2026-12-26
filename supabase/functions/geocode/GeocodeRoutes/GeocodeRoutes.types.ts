@@ -1,7 +1,7 @@
 import type { APITypeDef } from "@sbfn/_shared/MiniServer/api.types.ts";
 import type {
-  GeocodeBiasBox,
   GeocodeCandidate,
+  GeocodeSearchInput,
 } from "@sbfn/geocode/GeocoderProvider.types.ts";
 
 /** HTTP contract for the address search used by the map's place tool. */
@@ -11,11 +11,12 @@ export type GeocodeAPI = APITypeDef<
   {
     /**
      * Up to five address matches for `text`, preferring ones inside
-     * `biasBox`. A POST so the address never appears in a URL.
+     * `biasBox`, with labels in `lang` when available. A POST so the
+     * address never appears in an Avandar URL.
      */
     "/search": {
       POST: {
-        body: { text: string; biasBox?: GeocodeBiasBox };
+        body: GeocodeSearchInput;
         returnType: { candidates: GeocodeCandidate[] };
       };
     };

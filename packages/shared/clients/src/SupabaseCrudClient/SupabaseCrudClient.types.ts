@@ -29,13 +29,11 @@ type DefaultDBPrimaryKey<
   dbTablePrimaryKey: keyof RegisteredSupabaseTableRow<TableName>;
 };
 
-/**
- * A wrapper type to create the Supabase CRUD types for a model.
- */
+/** A wrapper type to create the Supabase CRUD types for a model. */
 export type SupabaseCrudModelSpec<
   ModelTypes extends DefaultModelTypes,
   DBPrimaryKey extends DefaultDBPrimaryKey<ModelTypes["tableName"]>,
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  // oxlint-disable-next-line typescript/no-empty-object-type
   ExtraTypes extends object = {},
 > = {
   /** The name of the model */
@@ -68,10 +66,13 @@ export type SupabaseCrudModelSpec<
   Update: ModelTypes["modelTypes"]["Update"];
 } & ExtraTypes;
 
+/** Public type for any supabase crud model spec. */
 export type AnySupabaseCrudModelSpec =
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  /* oxlint-disable-next-line typescript/no-explicit-any --
+     Matches a spec for any model's types and primary key */
   SupabaseCrudModelSpec<any, any>;
 
+/** Public type for supabase crud client. */
 export type SupabaseCrudClient<
   M extends AnySupabaseCrudModelSpec,
   ExtendedQueriesClient extends ClientReturningOnlyPromises,

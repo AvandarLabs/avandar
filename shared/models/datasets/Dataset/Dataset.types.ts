@@ -9,6 +9,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "Dataset";
+/** Public type for dataset ID. */
 export type DatasetId = UUID<ModelType>;
 
 type DatasetRead = Model.Base<
@@ -49,9 +50,7 @@ type DatasetRead = Model.Base<
   }
 >;
 
-/**
- * CRUD type definitions for the Dataset model.
- */
+/** CRUD type definitions for the Dataset model. */
 export type DatasetModel = SupabaseCrudModelSpec<
   {
     tableName: "datasets";
@@ -77,6 +76,7 @@ export type DatasetModel = SupabaseCrudModelSpec<
   }
 >;
 
+/** Public type for dataset with columns. */
 export type DatasetWithColumns = DatasetModel["Read"] & {
   columns: readonly DatasetColumnRead[];
 };

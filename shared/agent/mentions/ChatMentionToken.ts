@@ -50,7 +50,7 @@ function _buildToken(ref: Gadget.Ref): string {
 function _parse(text: string): ChatMentionSegment[] {
   const segments: ChatMentionSegment[] = [];
   let textStart = 0;
-  for (const match of text.matchAll(TOKEN_PATTERN)) {
+  [...text.matchAll(TOKEN_PATTERN)].forEach((match) => {
     const ref = _refFromMatch(match);
     const index = match.index ?? 0;
     if (ref) {
@@ -60,7 +60,7 @@ function _parse(text: string): ChatMentionSegment[] {
       segments.push({ kind: "mention", ref });
       textStart = index + match[0].length;
     }
-  }
+  });
   if (textStart < text.length) {
     segments.push({ kind: "text", text: text.slice(textStart) });
   }
@@ -73,11 +73,11 @@ function _buildRefKey(ref: Gadget.Ref): string {
 
 function _refsFromText(text: string): Gadget.Ref[] {
   const refsByKey = new Map<string, Gadget.Ref>();
-  for (const segment of _parse(text)) {
+  _parse(text).forEach((segment) => {
     if (segment.kind === "mention") {
       refsByKey.set(_buildRefKey(segment.ref), segment.ref);
     }
-  }
+  });
   return [...refsByKey.values()];
 }
 
@@ -96,10 +96,13 @@ function _isTokenizable(ref: Gadget.Ref): boolean {
   );
 }
 
-function _replaceTokens(
-  text: string,
-  render: (ref: Gadget.Ref) => string,
-): string {
+function _replaceTokens({
+  text,
+  render,
+}: {
+  text: string;
+  render: (ref: Gadget.Ref) => string;
+}): string {
   return _parse(text)
     .map((segment) => {
       return segment.kind === "text" ? segment.text : render(segment.ref);
@@ -132,8 +135,11 @@ export const ChatMentionToken = {
 
   /** The text as a model reads it: each token as `@"<name>"`, escaped. */
   toModelText: (text: string, nameOf: (ref: Gadget.Ref) => string): string => {
-    return _replaceTokens(text, (ref) => {
-      return `@${quoteBlockText(nameOf(ref))}`;
+    return _replaceTokens({
+      text,
+      render: (ref) => {
+        return `@${quoteBlockText(nameOf(ref))}`;
+      },
     });
   },
 
@@ -142,8 +148,11 @@ export const ChatMentionToken = {
     text: string,
     nameOf: (ref: Gadget.Ref) => string,
   ): string => {
-    return _replaceTokens(text, (ref) => {
-      return `@${nameOf(ref)}`;
+    return _replaceTokens({
+      text,
+      render: (ref) => {
+        return `@${nameOf(ref)}`;
+      },
     });
   },
 };

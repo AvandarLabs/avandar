@@ -1,8 +1,8 @@
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { STOCK } from "../../stockPalette";
+import { DrillSubgroupCompartment } from "./DrillSubgroupCompartment";
 import type { ReactNode } from "react";
 
 type Props = { groups: string[]; progress: number };
+
 /** Exact second-dimension values label the temporary subgroup compartments. */
 export function DrillSubgroupCompartments({
   groups,
@@ -11,19 +11,16 @@ export function DrillSubgroupCompartments({
   return (
     <g>
       {progress < 1
-        ? groups.map((group, index) => (
-            <g key={group} opacity={1 - progress}>
-              <rect
-                x={44 + index * 292}
-                y={294}
-                width={284}
-                height={266}
-                fill="none"
-                stroke={STOCK.line}
+        ? groups.map((group, index) => {
+            return (
+              <DrillSubgroupCompartment
+                key={group}
+                group={group}
+                index={index}
+                opacity={1 - progress}
               />
-              <LiteralDataText value={group} x={56 + index * 292} y={310} />
-            </g>
-          ))
+            );
+          })
         : undefined}
     </g>
   );

@@ -18,6 +18,7 @@ import type {
 } from "@sbfn/chat/PostChatMessages/openRouter/sendOpenRouterRequest.ts";
 import type { DatasetColumn } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 
+/** Public type for parsed attempt. */
 export type ParsedAttempt = {
   text: string;
   generatedSql?: ChatResponse.GeneratedSql;
@@ -27,8 +28,133 @@ export type ParsedAttempt = {
   proposedCaseType?: ChatProposedCaseType;
 };
 
-/** Parses one OpenRouter message into the chat response alternatives. */
-export function parseOpenRouterResponse(options: {
+function _findToolCallArgs({
+  calls,
+  name,
+}: {
+  calls: readonly OpenRouterToolCall[];
+  name: string;
+}): string | undefined {
+  const match = calls.find((call) => {
+    return call?.function?.name === name;
+  });
+  return match?.function ? (match.function.arguments ?? "") : undefined;
+}
+
+function _parseGenerateSqlCall({
+  calls,
+  lastUserPrompt,
+}: {
+  calls: readonly OpenRouterToolCall[];
+  lastUserPrompt: string;
+}): { generatedSql?: ChatResponse.GeneratedSql; sqlSummary: string } {
+  const argsJson = _findToolCallArgs({ calls, name: "generateSql" });
+  if (argsJson === undefined) {
+    return { sqlSummary: "" };
+  }
+  try {
+    const args = JSON.parse(argsJson || "{}");
+    if (typeof args.sql === "string" && args.sql.trim()) {
+      return {
+        generatedSql: {
+          sql: cleanLlmGeneratedSql(args.sql),
+          prompt: lastUserPrompt,
+        },
+        sqlSummary: typeof args.summary === "string" ? args.summary.trim() : "",
+      };
+    }
+  } catch {
+    // Malformed tool args are ignored.
+  }
+  return { sqlSummary: "" };
+}
+
+type ParseFallbackSqlAndBlockOptions = {
+  calls: readonly OpenRouterToolCall[];
+  attemptText: string;
+  text: string;
+  lastUserPrompt: string;
+  skipSqlExtraction?: boolean;
+};
+
+function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
+  text: string;
+  generatedSql?: ChatResponse.GeneratedSql;
+  dashboardBlock?: ChatGeneratedDashboardBlock;
+} {
+  if (!options.skipSqlExtraction && options.attemptText.length > 0) {
+    const extracted = extractSqlFromAssistantText(options.attemptText);
+    if (extracted) {
+      return {
+        text: extracted.textWithoutSql,
+        generatedSql: {
+          sql: cleanLlmGeneratedSql(extracted.sql),
+          prompt: options.lastUserPrompt,
+        },
+      };
+    }
+  }
+  const blockArgs = _findToolCallArgs({
+    calls: options.calls,
+    name: "addDashboardBlock",
+  });
+  const dashboardBlock =
+    blockArgs !== undefined ? parseDashboardBlock(blockArgs) : undefined;
+  return { text: options.text, dashboardBlock };
+}
+
+type ParsePrimaryToolCallsResult = {
+  createdCaseTypes?: ChatCreatedCaseType[];
+  proposedCaseType?: ChatProposedCaseType;
+  generatedSql?: ChatResponse.GeneratedSql;
+  sqlSummary: string;
+  clarification?: ChatClarifyRequest;
+};
+
+function _parsePrimaryToolCalls(options: {
+  calls: readonly OpenRouterToolCall[];
+  lastUserPrompt: string;
+  priorClarifications: number;
+  columns: readonly DatasetColumn[];
+}): ParsePrimaryToolCallsResult {
+  const { calls } = options;
+  const createCasesArgs = _findToolCallArgs({
+    calls,
+    name: "createCaseTypes",
+  });
+  const createdCaseTypes =
+    createCasesArgs !== undefined
+      ? parseCreateCaseTypes(createCasesArgs)
+      : undefined;
+  const proposeArgs = !createdCaseTypes
+    ? _findToolCallArgs({ calls, name: "proposeCaseType" })
+    : undefined;
+  const proposedCaseType =
+    proposeArgs !== undefined
+      ? parseProposeCaseType(proposeArgs, { columns: options.columns })
+      : undefined;
+  const { generatedSql, sqlSummary } = _parseGenerateSqlCall({
+    calls,
+    lastUserPrompt: options.lastUserPrompt,
+  });
+  const clarifyArgs =
+    !generatedSql && !createdCaseTypes && !proposedCaseType
+      ? _findToolCallArgs({ calls, name: "clarify" })
+      : undefined;
+  const clarification =
+    clarifyArgs !== undefined
+      ? parseClarify(clarifyArgs, options.priorClarifications)
+      : undefined;
+  return {
+    createdCaseTypes,
+    proposedCaseType,
+    generatedSql,
+    sqlSummary,
+    clarification,
+  };
+}
+
+type ParseOpenRouterResponseOptions = {
   message: OpenRouterMessage | undefined;
   attemptText: string;
   lastUserPrompt: string;
@@ -38,118 +164,17 @@ export function parseOpenRouterResponse(options: {
   /** Catalog columns, so proposed value rules are held to their types. */
   columns: readonly DatasetColumn[];
   skipSqlExtraction?: boolean;
+};
+
+function _applySqlTableAliasesToParsedAttempt({
+  parsed,
+  datasets,
+  concepts,
+}: {
+  parsed: ParsedAttempt;
+  datasets: ReadonlyArray<{ id: string; name: string }>;
+  concepts: ReadonlyArray<{ id: string; name: string }>;
 }): ParsedAttempt {
-  const calls: OpenRouterToolCall[] = options.message?.tool_calls ?? [];
-  let generatedSql: ChatResponse.GeneratedSql | undefined;
-  let clarification: ChatClarifyRequest | undefined;
-  let dashboardBlock: ChatGeneratedDashboardBlock | undefined;
-  let createdCaseTypes: ChatCreatedCaseType[] | undefined;
-  let proposedCaseType: ChatProposedCaseType | undefined;
-
-  const createCasesCall = calls.find((call) => {
-    return call?.function?.name === "createCaseTypes";
-  });
-  if (createCasesCall?.function) {
-    createdCaseTypes = parseCreateCaseTypes(createCasesCall.function.arguments);
-  }
-
-  if (!createdCaseTypes) {
-    const proposeCall = calls.find((call) => {
-      return call?.function?.name === "proposeCaseType";
-    });
-    if (proposeCall?.function) {
-      proposedCaseType = parseProposeCaseType(proposeCall.function.arguments, {
-        columns: options.columns,
-      });
-    }
-  }
-
-  const sqlCall = calls.find((call) => {
-    return call?.function?.name === "generateSql";
-  });
-  let sqlSummary = "";
-  if (sqlCall?.function) {
-    try {
-      const args = JSON.parse(sqlCall.function.arguments ?? "{}");
-      if (typeof args.sql === "string" && args.sql.trim()) {
-        generatedSql = {
-          sql: cleanLlmGeneratedSql(args.sql),
-          prompt: options.lastUserPrompt,
-        };
-        sqlSummary =
-          typeof args.summary === "string" ? args.summary.trim() : "";
-      }
-    } catch {
-      // Malformed tool args are ignored.
-    }
-  }
-
-  if (!generatedSql && !createdCaseTypes && !proposedCaseType) {
-    const clarifyCall = calls.find((call) => {
-      return call?.function?.name === "clarify";
-    });
-    if (clarifyCall?.function) {
-      clarification = parseClarify(
-        clarifyCall.function.arguments,
-        options.priorClarifications,
-      );
-    }
-  }
-
-  // A model that wrote no prose alongside the tool call still explains the
-  // result through generateSql's summary.
-  let text = options.attemptText || sqlSummary;
-  if (
-    !generatedSql &&
-    !clarification &&
-    !createdCaseTypes &&
-    !proposedCaseType &&
-    !options.skipSqlExtraction &&
-    options.attemptText.length > 0
-  ) {
-    const extracted = extractSqlFromAssistantText(options.attemptText);
-    if (extracted) {
-      generatedSql = {
-        sql: cleanLlmGeneratedSql(extracted.sql),
-        prompt: options.lastUserPrompt,
-      };
-      text = extracted.textWithoutSql;
-    }
-  }
-
-  if (
-    !generatedSql &&
-    !clarification &&
-    !createdCaseTypes &&
-    !proposedCaseType
-  ) {
-    const blockCall = calls.find((call) => {
-      return call?.function?.name === "addDashboardBlock";
-    });
-    if (blockCall?.function) {
-      dashboardBlock = parseDashboardBlock(blockCall.function.arguments);
-    }
-  }
-
-  return applySqlTableAliasesToParsedAttempt(
-    {
-      text,
-      generatedSql,
-      clarification,
-      dashboardBlock,
-      createdCaseTypes,
-      proposedCaseType,
-    },
-    options.datasets ?? [],
-    options.concepts ?? [],
-  );
-}
-
-function applySqlTableAliasesToParsedAttempt(
-  parsed: ParsedAttempt,
-  datasets: ReadonlyArray<{ id: string; name: string }>,
-  concepts: ReadonlyArray<{ id: string; name: string }>,
-): ParsedAttempt {
   if (datasets.length === 0 && concepts.length === 0) {
     return parsed;
   }
@@ -160,10 +185,10 @@ function applySqlTableAliasesToParsedAttempt(
         sql: SqlTableAlias.applyToSql(parsed.generatedSql.sql, aliases),
       }
     : undefined;
-  const clarification = applySqlTableAliasesToClarification(
-    parsed.clarification,
+  const clarification = _applySqlTableAliasesToClarification({
+    clarification: parsed.clarification,
     aliases,
-  );
+  });
   const dashboardBlock =
     parsed.dashboardBlock?.kind === "DataViz"
       ? {
@@ -174,10 +199,13 @@ function applySqlTableAliasesToParsedAttempt(
   return { ...parsed, generatedSql, clarification, dashboardBlock };
 }
 
-function applySqlTableAliasesToClarification(
-  clarification: ChatClarifyRequest | undefined,
-  aliases: readonly SqlTableAlias.T[],
-): ChatClarifyRequest | undefined {
+function _applySqlTableAliasesToClarification({
+  clarification,
+  aliases,
+}: {
+  clarification: ChatClarifyRequest | undefined;
+  aliases: readonly SqlTableAlias.T[];
+}): ChatClarifyRequest | undefined {
   if (clarification?.responseShape.kind !== "discovery") {
     return clarification;
   }
@@ -191,4 +219,49 @@ function applySqlTableAliasesToClarification(
       ),
     },
   };
+}
+
+/** Parses one OpenRouter message into the chat response alternatives. */
+export function parseOpenRouterResponse(
+  options: ParseOpenRouterResponseOptions,
+): ParsedAttempt {
+  const calls: OpenRouterToolCall[] = options.message?.tool_calls ?? [];
+  const primary = _parsePrimaryToolCalls({
+    calls,
+    lastUserPrompt: options.lastUserPrompt,
+    priorClarifications: options.priorClarifications,
+    columns: options.columns,
+  });
+
+  // A model that wrote no prose alongside the tool call still explains the
+  // result through generateSql's summary.
+  const baseText = options.attemptText || primary.sqlSummary;
+  const hasPrimaryResult = Boolean(
+    primary.generatedSql ||
+    primary.clarification ||
+    primary.createdCaseTypes ||
+    primary.proposedCaseType,
+  );
+  const fallback = hasPrimaryResult
+    ? { text: baseText }
+    : _parseFallbackSqlAndBlock({
+        calls,
+        attemptText: options.attemptText,
+        text: baseText,
+        lastUserPrompt: options.lastUserPrompt,
+        skipSqlExtraction: options.skipSqlExtraction,
+      });
+
+  return _applySqlTableAliasesToParsedAttempt({
+    parsed: {
+      text: fallback.text,
+      generatedSql: primary.generatedSql ?? fallback.generatedSql,
+      clarification: primary.clarification,
+      dashboardBlock: fallback.dashboardBlock,
+      createdCaseTypes: primary.createdCaseTypes,
+      proposedCaseType: primary.proposedCaseType,
+    },
+    datasets: options.datasets ?? [],
+    concepts: options.concepts ?? [],
+  });
 }

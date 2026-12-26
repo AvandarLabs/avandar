@@ -22,10 +22,13 @@ type FeaturebaseCompany = {
  * @param workspaces Membership workspaces, sent as Featurebase `companies`
  * when non-empty.
  */
-async function _generateFeaturebaseJWT(
-  user: User,
-  workspaces: readonly FeaturebaseCompany[],
-): Promise<string> {
+async function _generateFeaturebaseJWT({
+  user,
+  workspaces,
+}: {
+  user: User;
+  workspaces: readonly FeaturebaseCompany[];
+}): Promise<string> {
   const jwtSecret = Deno.env.get("FEATUREBASE_JWT_SECRET");
   if (!jwtSecret) {
     throw new Error("FEATUREBASE_JWT_SECRET is not configured.");
@@ -52,7 +55,8 @@ async function _generateFeaturebaseJWT(
 }
 
 /**
- * This is the route handler for all support endpoints.
+ * Defines support endpoints served by `MiniServer`, including the endpoint
+ * that returns a signed Featurebase identity JWT for the authenticated user.
  */
 export const SupportRoutes = defineRoutes<SupportAPI>("support", {
   "/featurebase-jwt": {
@@ -80,7 +84,10 @@ export const SupportRoutes = defineRoutes<SupportAPI>("support", {
         };
       });
 
-      const featurebaseJWT = await _generateFeaturebaseJWT(user, workspaces);
+      const featurebaseJWT = await _generateFeaturebaseJWT({
+        user,
+        workspaces,
+      });
       return { featurebaseJWT };
     }),
   },

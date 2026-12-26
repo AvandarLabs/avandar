@@ -1,15 +1,24 @@
+import {
+  CLARIFICATION_NONE_OF_ABOVE_BODY,
+  containsClarificationAnswerLine,
+  parseClarificationAnswerBody,
+  parseCustomAnswerText,
+} from "$/utils/chat/clarificationAnswerFormat";
 import { detectPii } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 
-/** Matches user messages that answer an inline clarification card. */
-export const CLARIFICATION_ANSWER_MARKER_RE = /^\[Clarification answer:/m;
-
+/**
+ * Max clarifications per question available to generated SQL assumptions
+ * callers.
+ */
 export const MAX_CLARIFICATIONS_PER_QUESTION = 3;
 
+/** Public type for thread message. */
 export type ThreadMessage = {
   role: string;
   content: string;
 };
 
+/** Public type for generated SQL assumption review. */
 export type GeneratedSqlAssumptionReview = {
   assumptionCapReached: boolean;
   needsApproval: boolean;
@@ -25,10 +34,27 @@ export function countClarificationAnswersInThread(
   messages: readonly ThreadMessage[],
 ): number {
   return messages.filter((msg) => {
-    return (
-      msg.role === "user" && CLARIFICATION_ANSWER_MARKER_RE.test(msg.content)
-    );
+    return msg.role === "user" && containsClarificationAnswerLine(msg.content);
   }).length;
+}
+
+/** Every turn number a clarification card can carry, in order. */
+const CLARIFICATION_TURN_NUMBERS = [1, 2, 3] as const;
+
+/**
+ * The turn number of a card shown now: one more than the thread's card
+ * answers, at most `MAX_CLARIFICATIONS_PER_QUESTION`, as the edge function
+ * counts it.
+ */
+export function buildClarificationTurnNumber(
+  messages: readonly ThreadMessage[],
+): 1 | 2 | 3 {
+  const answerCount = countClarificationAnswersInThread(messages);
+  return (
+    CLARIFICATION_TURN_NUMBERS[
+      Math.min(answerCount, MAX_CLARIFICATIONS_PER_QUESTION - 1)
+    ] ?? MAX_CLARIFICATIONS_PER_QUESTION
+  );
 }
 
 /**
@@ -39,36 +65,30 @@ export function collectApprovedClarificationValues(
   messages: readonly ThreadMessage[],
 ): Set<string> {
   const approved = new Set<string>();
-  for (const message of messages) {
+  messages.forEach((message) => {
     if (message.role !== "user") {
-      continue;
+      return;
     }
-    // An automatically matched answer carries a note on a second line.
-    const match = message.content.match(
-      /^\[Clarification answer: (.+?)\](?:\n[^\n]*)?$/s,
-    );
-    if (!match) {
-      continue;
-    }
-    const body = match[1]!.trim();
+    const body = parseClarificationAnswerBody(message.content);
     if (
-      body === "(none of the listed options)" ||
+      body === undefined ||
+      body === CLARIFICATION_NONE_OF_ABOVE_BODY ||
       body === "(user let AI decide)"
     ) {
-      continue;
+      return;
     }
-    const customMatch = body.match(/^\(custom answer: (.+)\)$/s);
-    if (customMatch) {
-      approved.add(normalizeAssumptionValue(customMatch[1]!));
-      continue;
+    const customText = parseCustomAnswerText(body);
+    if (customText !== undefined) {
+      approved.add(normalizeAssumptionValue(customText));
+      return;
     }
-    for (const part of body.split(",")) {
+    body.split(",").forEach((part) => {
       const trimmed = part.trim();
       if (trimmed.length > 0) {
         approved.add(normalizeAssumptionValue(trimmed));
       }
-    }
-  }
+    });
+  });
   return approved;
 }
 
@@ -84,6 +104,8 @@ export function normalizeAssumptionValue(value: string): string {
 export function extractSingleQuotedSqlLiterals(sql: string): string[] {
   const literals: string[] = [];
   let index = 0;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Character scan that collects each quoted SQL literal */
   while (index < sql.length) {
     if (sql[index] !== "'") {
       index += 1;
@@ -91,6 +113,8 @@ export function extractSingleQuotedSqlLiterals(sql: string): string[] {
     }
     index += 1;
     let value = "";
+    /* oxlint-disable-next-line avandar/require-imperative-reason --
+       Character scan that consumes one quoted literal */
     while (index < sql.length) {
       if (sql[index] === "'") {
         if (sql[index + 1] === "'") {
@@ -116,21 +140,23 @@ export function extractSingleQuotedSqlLiterals(sql: string): string[] {
  * user did not explicitly provide still needs consent. PII in literals always
  * needs consent regardless of cap.
  */
-export function reviewGeneratedSqlAssumptions(args: {
+export function reviewGeneratedSqlAssumptions(options: {
   sql: string;
   messages: readonly ThreadMessage[];
 }): GeneratedSqlAssumptionReview {
-  const clarificationCount = countClarificationAnswersInThread(args.messages);
+  const clarificationCount = countClarificationAnswersInThread(
+    options.messages,
+  );
   const assumptionCapReached =
     clarificationCount >= MAX_CLARIFICATIONS_PER_QUESTION;
-  const approved = collectApprovedClarificationValues(args.messages);
+  const approved = collectApprovedClarificationValues(options.messages);
   const seen = new Set<string>();
   const unapprovedValues: string[] = [];
 
-  for (const literal of extractSingleQuotedSqlLiterals(args.sql)) {
+  extractSingleQuotedSqlLiterals(options.sql).forEach((literal) => {
     const key = normalizeAssumptionValue(literal);
     if (seen.has(key)) {
-      continue;
+      return;
     }
     seen.add(key);
 
@@ -141,7 +167,7 @@ export function reviewGeneratedSqlAssumptions(args: {
     if (isSensitive || isUnapprovedAssumption) {
       unapprovedValues.push(literal);
     }
-  }
+  });
 
   return {
     assumptionCapReached,
@@ -151,7 +177,8 @@ export function reviewGeneratedSqlAssumptions(args: {
 }
 
 /**
- * Stable text hashed into consent acks for assumed SQL filter values.
+ * Builds stable text for hashing into consent acknowledgements.
+ * Use it, for example, when requesting consent for assumed SQL filter values.
  */
 export function buildGeneratedSqlAssumptionAckText(
   values: readonly string[],

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { useReducedMotion } from "@mantine/hooks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@/test-utils";

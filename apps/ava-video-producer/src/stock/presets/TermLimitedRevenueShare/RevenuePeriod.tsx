@@ -1,6 +1,6 @@
-import { EASE, ramp } from "../../../motion";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { STOCK } from "../../stockPalette";
+import { StockRect } from "../../primitives/StockRect";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PeriodLabel } from "./PeriodLabel";
 import { RevenuePortions } from "./RevenuePortions";
 import type { Input } from "./TermLimitedRevenueShare.schema";
 import type { ReactNode } from "react";
@@ -12,25 +12,35 @@ type Props = {
   input: Input;
   accent: string;
 };
-/** Equal-width receipt strips partition exact integer minor-unit flows. */
-export function RevenuePeriod({
+/** The period's operating outflow, distribution, and retained receipts. */
+function _getPeriodAmounts({
   period,
-  index,
-  frame,
   input,
-  accent,
-}: Readonly<Props>): ReactNode {
+}: Readonly<{ period: Props["period"]; input: Input }>) {
   const distribution = period.distributionActive
     ? (period.receiptsMinor * input.arrangement.rateBasisPoints) / 10000
     : 0;
   const retained =
     period.receiptsMinor - period.operatingOutflowMinor - distribution;
-  const amounts = [period.operatingOutflowMinor, distribution, retained];
-  const reveal = ramp(
+  return {
+    distribution,
+    retained,
+    amounts: [period.operatingOutflowMinor, distribution, retained],
+  };
+}
+
+/** Equal-width receipt strips partition exact integer minor-unit flows. */
+export function RevenuePeriod(props: Readonly<Props>): ReactNode {
+  const { period, index, frame, input, accent } = props;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const periodAmounts = _getPeriodAmounts({ period, input });
+  const { distribution, retained, amounts } = periodAmounts;
+  const reveal = motion.ramp(
     frame,
     index === 0 ? 12 : 96,
-    index === 0 ? 53 : 44,
-    EASE.inOut,
+    motion.scale(index === 0 ? 53 : 44),
+    motion.travel.easing,
   );
   const x = input.arrangementLayout === "stacked" ? 80 : 80 + index * 460;
   const y = input.arrangementLayout === "stacked" ? 155 + index * 145 : 195;
@@ -42,10 +52,18 @@ export function RevenuePeriod({
       data-reveal={reveal}
       transform={`translate(${x} ${y})`}
     >
-      <LabelSlots labels={[[period.label, 0, 0, 340, 14, 3]]} />
-      <rect y={45} width={340} height={40} fill="none" stroke={STOCK.line} />
+      <PeriodLabel text={period.label} offset={{ x, y }} index={index} />
+      <StockRect
+        y={45}
+        width={340}
+        height={40}
+        fill="none"
+        stroke={tokens.color.line}
+      />
       <RevenuePortions
         amounts={amounts}
+        index={index}
+        canvasOffset={{ x, y }}
         receipts={period.receiptsMinor}
         reveal={reveal}
         input={input}

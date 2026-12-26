@@ -23,12 +23,12 @@ export function coerceDatesIn<T extends UnknownObject, K extends keyof T>(
 } {
   const newObj = { ...obj };
   keys.forEach((key) => {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // oxlint-disable-next-line typescript/ban-ts-comment
     // @ts-expect-error
     newObj[key] =
       obj[key] === undefined
         ? undefined
-        : new Date(obj[key] as unknown as string | number);
+        : new Date(obj[key] as string | number);
   });
   return newObj as ReplaceTypes<T, { [Key in K]: Date }>;
 }

@@ -80,7 +80,10 @@ const DATASET: Dataset.T = Model.make("Dataset", {
   workspaceId: WORKSPACE_ID,
 });
 
-function _makeQueryColumn(name: string, columnIdx: number): QueryColumn.T {
+function _makeQueryColumn({
+  name,
+  columnIdx,
+}: Readonly<{ name: string; columnIdx: number }>): QueryColumn.T {
   return QueryColumn.makeFromDatasetColumn(
     Model.make("DatasetColumn", {
       id: uuid<DatasetColumn.Id>(),
@@ -101,8 +104,8 @@ function _makeQueryColumn(name: string, columnIdx: number): QueryColumn.T {
 
 function _renderSelect(): void {
   mockState.sourceColumns = [
-    _makeQueryColumn("place_id", 0),
-    _makeQueryColumn("name", 1),
+    _makeQueryColumn({ name: "place_id", columnIdx: 0 }),
+    _makeQueryColumn({ name: "name", columnIdx: 1 }),
   ];
   const emptyLayer = MapLayer.makeEmpty("Exposure sites");
   const layer: MapLayer.T = {

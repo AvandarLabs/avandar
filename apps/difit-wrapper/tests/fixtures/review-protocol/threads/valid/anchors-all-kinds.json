@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "threads": [
+    {
+      "id": "thr-line",
+      "anchor": {
+        "kind": "line",
+        "file": "src/a.rs",
+        "side": "LEFT",
+        "start": 5,
+        "end": 5,
+        "commit": null,
+        "snapshot": null
+      },
+      "state": "open",
+      "outdated": false,
+      "category": "explainer",
+      "severity": null,
+      "messages": [
+        {
+          "id": "msg-line",
+          "author": "codex",
+          "authorRole": "agent",
+          "body": "Legacy fallback removed here.",
+          "createdAt": "2026-12-06T12:00:00Z",
+          "updatedAt": "2026-12-06T12:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "thr-file",
+      "anchor": {
+        "kind": "file",
+        "file": "README.md",
+        "side": "RIGHT",
+        "start": null,
+        "end": null
+      },
+      "state": "resolved",
+      "outdated": false,
+      "category": "comment",
+      "messages": [
+        {
+          "id": "msg-file",
+          "author": "jpsyx",
+          "authorRole": "human",
+          "body": "Update the install section too.",
+          "createdAt": "2026-12-06T12:01:00Z",
+          "updatedAt": "2026-12-06T12:01:00Z"
+        }
+      ]
+    },
+    {
+      "id": "thr-diff",
+      "anchor": {
+        "kind": "diff",
+        "file": null,
+        "side": "RIGHT",
+        "start": null,
+        "end": null
+      },
+      "state": "open",
+      "outdated": true,
+      "category": "finding",
+      "severity": "nit",
+      "messages": [
+        {
+          "id": "msg-diff",
+          "author": "gemini",
+          "authorRole": "agent",
+          "body": "Split schema and migration commits.",
+          "createdAt": "2026-12-06T12:02:00+00:00",
+          "updatedAt": "2026-12-06T12:02:00+00:00"
+        }
+      ]
+    }
+  ]
+}

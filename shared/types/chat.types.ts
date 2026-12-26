@@ -11,6 +11,7 @@
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
 import type { Expect, IsEqual } from "@avandar/utils";
 
+/** Public type for chat dashboard viz type. */
 export type ChatDashboardVizType =
   | "table"
   | "bar"
@@ -19,14 +20,19 @@ export type ChatDashboardVizType =
   | "scatter"
   | "pie";
 
+/** Public type for chat dashboard block align. */
 export type ChatDashboardBlockAlign = "left" | "center" | "right";
 
+/** Public type for chat dashboard heading level. */
 export type ChatDashboardHeadingLevel = 1 | 2 | 3 | 4;
 
+/** Public type for chat dashboard callout tone. */
 export type ChatDashboardCalloutTone = "info" | "warning" | "neutral";
 
+/** Public type for chat dashboard list type. */
 export type ChatDashboardListType = "ordered" | "unordered";
 
+/** Public type for chat dashboard table delimiter. */
 export type ChatDashboardTableDelimiter = "comma" | "tab" | "pipe";
 
 /**
@@ -90,7 +96,17 @@ export type ChatGeneratedDashboardBlock =
  */
 export type ChatClarifyResponseShape =
   | { kind: "free_text"; placeholder?: string }
-  | { kind: "fixed_options"; options: string[]; multi: boolean }
+  | {
+      kind: "fixed_options";
+      options: string[];
+      /**
+       * What the screen shows for each option, in the same order. The
+       * option itself is what an answer posts. Absent when every option
+       * shows as it is.
+       */
+      optionLabels?: string[];
+      multi: boolean;
+    }
   /**
    * Discovery clarifications. The LLM emits a DuckDB SELECT
    * (typically a `SELECT DISTINCT col FROM ...`) whose result populates a
@@ -143,7 +159,7 @@ export type ChatCaseValueShape = "single" | "list" | "bucketed_list";
 export type ChatCaseBucketGrain = "day" | "week" | "month" | "quarter" | "year";
 
 /** Do not remove these tests! */
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ChatCaseBucketGrainTests = [
   Expect<IsEqual<ChatCaseBucketGrain, ConceptAttribute.BucketGrain>>,
@@ -298,6 +314,7 @@ export type ChatProposedCaseType = {
   defaultStatusName?: string;
 };
 
+/** Public type for chat clarify request. */
 export type ChatClarifyRequest = {
   /** ≤ 25 words, neutrally phrased. */
   question: string;

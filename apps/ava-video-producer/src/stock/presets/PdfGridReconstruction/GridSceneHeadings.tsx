@@ -10,6 +10,12 @@ export function GridSceneHeadings({ input }: Readonly<Props>): ReactNode {
     <g>
       {" "}
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "evidenceLabel", fieldPath: ["evidenceLabel"] },
+          { slotId: "copy.source", fieldPath: ["copy", "source"] },
+          { slotId: "copy.result", fieldPath: ["copy", "result"] },
+        ]}
         labels={[
           [input.copy.context, 52, 42, 856, 18, 2],
           [input.evidenceLabel, 52, 82, 856, 14, 2],
@@ -19,6 +25,7 @@ export function GridSceneHeadings({ input }: Readonly<Props>): ReactNode {
       />
       {input.signal === "whitespace" ? (
         <LabelSlots
+          fits={[{ slotId: "inferred-layout", fieldPath: ["signal"] }]}
           labels={[[inferredLayoutMessage.message, 52, 122, 856, 12, 1]]}
         />
       ) : undefined}

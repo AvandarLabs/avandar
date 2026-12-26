@@ -9,6 +9,7 @@ export function BasinCaption({ input }: Readonly<Props>): ReactNode {
     <g>
       <SceneLabel
         text={input.copy.capacity}
+        fit={{ slotId: "copy.capacity", fieldPath: ["copy", "capacity"] }}
         x={55}
         y={130}
         width={190}
@@ -16,6 +17,10 @@ export function BasinCaption({ input }: Readonly<Props>): ReactNode {
       />
       <SceneLabel
         text={`${input.detentionCapacityM3} ${input.copy.unit}`}
+        fit={{
+          slotId: "detentionCapacityM3",
+          fieldPath: ["detentionCapacityM3"],
+        }}
         x={55}
         y={205}
         width={190}

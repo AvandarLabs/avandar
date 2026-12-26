@@ -18,7 +18,10 @@ const STATUS_STYLES: Record<
   fail: { icon: "🔴", color: "|red|", label: "FAIL" },
 };
 
-function _printHeader(baseBranch: string, currentBranch: string): void {
+function _printHeader({
+  baseBranch,
+  currentBranch,
+}: Readonly<{ baseBranch: string; currentBranch: string }>): void {
   Acclimate.log("");
   Acclimate.log("|cyan|🔍 Validating Supabase migrations");
   Acclimate.log("|gray|─────────────────────────────────────────────");
@@ -28,7 +31,10 @@ function _printHeader(baseBranch: string, currentBranch: string): void {
 }
 
 /** One check: what is being looked at, then how it came out. */
-function _printCheck(index: number, result: MigrationCheckResult): void {
+function _printCheck({
+  index,
+  result,
+}: Readonly<{ index: number; result: MigrationCheckResult }>): void {
   const style = STATUS_STYLES[result.status];
 
   Acclimate.log("|cyan|[$index$] Checking: |white|$title$", {
@@ -85,11 +91,14 @@ function _printSummary(results: MigrationCheckResult[]): void {
 
 /** Prints every check, and reports whether any of them failed. */
 function _printAllChecks(snapshot: Readonly<MigrationsSnapshot>): boolean {
-  _printHeader(snapshot.baseBranch, snapshot.currentBranch ?? "detached HEAD");
+  _printHeader({
+    baseBranch: snapshot.baseBranch,
+    currentBranch: snapshot.currentBranch ?? "detached HEAD",
+  });
 
   const results = runMigrationChecks(snapshot);
   results.forEach((result, idx) => {
-    _printCheck(idx + 1, result);
+    _printCheck({ index: idx + 1, result });
   });
   _printSummary(results);
 
@@ -124,7 +133,7 @@ function _runValidation(): number {
 }
 
 /** Validates this branch's Supabase migrations against the base branch. */
-export const SupabaseMigrationsValidateCli = Acclimate.createCLI("validate")
+export const SupabaseMigrationsValidateCli = Acclimate.createCli("validate")
   .description(
     "Check this branch's migrations for ordering conflicts and other common mistakes",
   )

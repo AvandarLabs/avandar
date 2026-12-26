@@ -1,9 +1,10 @@
 import { render } from "@react-email/render";
-import { ReactNode } from "react";
-import { CreateEmailResponseSuccess } from "resend";
 import { ResendClient } from "$/EmailClient/ResendClient.ts";
 import { getDevOverrideEmail } from "$/env/getDevOverrideEmail.ts";
+import type { ReactNode } from "react";
+import type { CreateEmailResponseSuccess } from "resend";
 
+/** Inputs accepted by send transactional email. */
 export type SendTransactionalEmailOptions = {
   to: string | string[];
   from: {
@@ -30,6 +31,7 @@ export type SendTransactionalEmailOptions = {
   disableDevEmailOverride?: boolean;
 };
 
+/** Sends transactional email. */
 export async function sendTransactionalEmail({
   to,
   from,

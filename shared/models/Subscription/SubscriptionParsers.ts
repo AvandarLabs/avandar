@@ -25,6 +25,7 @@ import type { Expect } from "@avandar/utils";
 import type { ZodSchemaEqualsTypes } from "@utils/zod/index.ts";
 import type { SetOptional } from "type-fest";
 
+/** Public type for subscription model. */
 export type SubscriptionModel = SupabaseCrudModelSpec<
   {
     tableName: "subscriptions";
@@ -78,6 +79,7 @@ const DBReadSchema = z.object({
   max_shareable_dashboards_allowed: z.number().nullable(),
 });
 
+/** Validates subscription data at the model boundary. */
 export const SubscriptionParsers =
   makeParserRegistry<SubscriptionModel>().build({
     modelName: "Subscription",
@@ -149,11 +151,9 @@ export const SubscriptionParsers =
     ),
   });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = SubscriptionModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   // Check that the DBReadSchema is consistent with the DBRead type.

@@ -15,18 +15,15 @@ import { describe, expect, it } from "vitest";
 const TEXT_ENCODER = new TextEncoder();
 
 function _toHex(bytes: Uint8Array): string {
-  let out = "";
-  for (const b of bytes) {
-    out += b.toString(16).padStart(2, "0");
-  }
-  return out;
+  return Array.from(bytes, (byte) => {
+    return byte.toString(16).padStart(2, "0");
+  }).join("");
 }
 
 function _base64UrlEncode(bytes: Uint8Array): string {
-  let binary = "";
-  for (const b of bytes) {
-    binary += String.fromCharCode(b);
-  }
+  const binary = Array.from(bytes, (byte) => {
+    return String.fromCharCode(byte);
+  }).join("");
   return btoa(binary)
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
@@ -37,26 +34,26 @@ function _base64UrlDecode(input: string): Uint8Array {
   const pad = input.length % 4 === 0 ? 0 : 4 - (input.length % 4);
   const b64 = input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat(pad);
   const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) {
-    bytes[i] = bin.charCodeAt(i);
-  }
-  return bytes;
+  return Uint8Array.from(bin, (character) => {
+    return character.charCodeAt(0);
+  });
 }
 
 function _hexDecode(input: string): Uint8Array {
-  const out = new Uint8Array(input.length / 2);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = parseInt(input.slice(i * 2, i * 2 + 2), 16);
-  }
-  return out;
+  return Uint8Array.from({ length: input.length / 2 }, (_, idx) => {
+    return parseInt(input.slice(idx * 2, idx * 2 + 2), 16);
+  });
 }
 
-async function _deriveKey(
-  workspaceId: string,
-  userId: string,
-  serverSecret: string,
-): Promise<CryptoKey> {
+async function _deriveKey({
+  workspaceId,
+  userId,
+  serverSecret,
+}: {
+  workspaceId: string;
+  userId: string;
+  serverSecret: string;
+}): Promise<CryptoKey> {
   const masterKey = await crypto.subtle.importKey(
     "raw",
     TEXT_ENCODER.encode(serverSecret),
@@ -88,18 +85,20 @@ async function _hashText(text: string): Promise<string> {
   return _toHex(new Uint8Array(digest));
 }
 
-async function clientIssue(args: {
+type ClientIssueArgs = {
   workspaceId: string;
   userId: string;
   payloadHash: string;
   serverSecret: string;
   expiresInMs?: number;
-}): Promise<string> {
-  const key = await _deriveKey(
-    args.workspaceId,
-    args.userId,
-    args.serverSecret,
-  );
+};
+
+async function clientIssue(args: ClientIssueArgs): Promise<string> {
+  const key = await _deriveKey({
+    workspaceId: args.workspaceId,
+    userId: args.userId,
+    serverSecret: args.serverSecret,
+  });
   const now = Date.now();
   const header = {
     nonce: crypto.randomUUID(),
@@ -132,53 +131,30 @@ type ServerResult =
         | "payload_hash_mismatch";
     };
 
-async function serverVerify(args: {
+type AckHeader = {
+  nonce: string;
+  workspaceId: string;
+  userId: string;
+  issuedAt: number;
+  expiresAt: number;
+  payloadHash: string;
+};
+
+type ServerVerifyArgs = {
   token: string;
   expectedWorkspaceId: string;
   expectedUserId: string;
   expectedPayloadHash: string;
   serverSecret: string;
-}): Promise<ServerResult> {
-  const dot = args.token.lastIndexOf(".");
-  if (dot <= 0) {
-    return { valid: false, reason: "malformed" };
-  }
-  const headerB64 = args.token.slice(0, dot);
-  const sigHex = args.token.slice(dot + 1);
+};
 
-  let header: {
-    nonce: string;
-    workspaceId: string;
-    userId: string;
-    issuedAt: number;
-    expiresAt: number;
-    payloadHash: string;
-  };
-  try {
-    header = JSON.parse(new TextDecoder().decode(_base64UrlDecode(headerB64)));
-  } catch {
-    return { valid: false, reason: "malformed" };
-  }
-
-  const key = await _deriveKey(
-    args.expectedWorkspaceId,
-    args.expectedUserId,
-    args.serverSecret,
-  );
-  const expectedSig = new Uint8Array(
-    await crypto.subtle.sign("HMAC", key, TEXT_ENCODER.encode(headerB64)),
-  );
-  const sigBytes = _hexDecode(sigHex);
-  if (sigBytes.length !== expectedSig.length) {
-    return { valid: false, reason: "bad_signature" };
-  }
-  let diff = 0;
-  for (let i = 0; i < expectedSig.length; i++) {
-    diff |= sigBytes[i]! ^ expectedSig[i]!;
-  }
-  if (diff !== 0) {
-    return { valid: false, reason: "bad_signature" };
-  }
+function _validateHeaderClaims({
+  header,
+  args,
+}: {
+  header: AckHeader;
+  args: ServerVerifyArgs;
+}): ServerResult {
   if (Date.now() > header.expiresAt) {
     return { valid: false, reason: "expired" };
   }
@@ -194,6 +170,42 @@ async function serverVerify(args: {
   return { valid: true };
 }
 
+async function _serverVerify(args: ServerVerifyArgs): Promise<ServerResult> {
+  const dot = args.token.lastIndexOf(".");
+  if (dot <= 0) {
+    return { valid: false, reason: "malformed" };
+  }
+  const headerB64 = args.token.slice(0, dot);
+  const sigHex = args.token.slice(dot + 1);
+
+  let header: AckHeader;
+  try {
+    header = JSON.parse(new TextDecoder().decode(_base64UrlDecode(headerB64)));
+  } catch {
+    return { valid: false, reason: "malformed" };
+  }
+
+  const key = await _deriveKey({
+    workspaceId: args.expectedWorkspaceId,
+    userId: args.expectedUserId,
+    serverSecret: args.serverSecret,
+  });
+  const expectedSig = new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, TEXT_ENCODER.encode(headerB64)),
+  );
+  const sigBytes = _hexDecode(sigHex);
+  if (sigBytes.length !== expectedSig.length) {
+    return { valid: false, reason: "bad_signature" };
+  }
+  const diff = expectedSig.reduce((acc, byte, idx) => {
+    return acc | (sigBytes[idx]! ^ byte);
+  }, 0);
+  if (diff !== 0) {
+    return { valid: false, reason: "bad_signature" };
+  }
+  return _validateHeaderClaims({ header, args });
+}
+
 const SECRET = "test-server-secret-do-not-use-in-prod";
 const WS = "11111111-1111-4111-8111-111111111111";
 const USER = "22222222-2222-4222-8222-222222222222";
@@ -207,7 +219,7 @@ describe("ack-token HMAC round trip", () => {
       payloadHash,
       serverSecret: SECRET,
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -225,7 +237,7 @@ describe("ack-token HMAC round trip", () => {
       payloadHash,
       serverSecret: "different-secret",
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -246,7 +258,7 @@ describe("ack-token HMAC round trip", () => {
       payloadHash,
       serverSecret: SECRET,
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -266,7 +278,7 @@ describe("ack-token HMAC round trip", () => {
       serverSecret: SECRET,
     });
     const differentHash = await _hashText("different text");
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -288,7 +300,7 @@ describe("ack-token HMAC round trip", () => {
       serverSecret: SECRET,
       expiresInMs: -1,
     });
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token,
       expectedWorkspaceId: WS,
       expectedUserId: USER,
@@ -302,7 +314,7 @@ describe("ack-token HMAC round trip", () => {
   });
 
   it("rejects a malformed token", async () => {
-    const result = await serverVerify({
+    const result = await _serverVerify({
       token: "not-a-real-token",
       expectedWorkspaceId: WS,
       expectedUserId: USER,

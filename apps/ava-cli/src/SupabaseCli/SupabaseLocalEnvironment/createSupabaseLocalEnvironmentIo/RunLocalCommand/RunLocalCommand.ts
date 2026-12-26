@@ -223,6 +223,7 @@ export const RunLocalCommand = {
    */
   isPortAvailable: _isPortAvailable,
 
+  /** Run exposed by `RunLocalCommand`. */
   run: _runCommand,
 
   /**

@@ -78,10 +78,13 @@ type FeatureCollectionConversion = {
   drops: GeometryDropReport[];
 };
 
-function _classifyCoordinate(
-  latitude: number,
-  longitude: number,
-): DropReason | undefined {
+function _classifyCoordinate({
+  latitude,
+  longitude,
+}: {
+  latitude: number;
+  longitude: number;
+}): DropReason | undefined {
   if (latitude === 0 && longitude === 0) {
     return "nullIsland";
   }
@@ -206,7 +209,7 @@ function _readCoordinate(
   if (latitude === undefined || longitude === undefined) {
     return { dropReason: "nonNumericCoordinate" };
   }
-  const invalidReason = _classifyCoordinate(latitude, longitude);
+  const invalidReason = _classifyCoordinate({ latitude, longitude });
   return invalidReason === undefined
     ? { coordinate: { longitude, latitude } }
     : { dropReason: invalidReason };

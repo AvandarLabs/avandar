@@ -1,4 +1,4 @@
-import clsx from "clsx";
+import { clsx } from "clsx";
 import css from "@/components/layouts/AppView/AppViewRail/AppViewRail.module.css";
 import { AppViewRailFact } from "@/components/layouts/AppView/AppViewRail/AppViewRailFact/AppViewRailFact";
 import { AppViewRailGroup } from "@/components/layouts/AppView/AppViewRail/AppViewRailGroup/AppViewRailGroup";
@@ -10,7 +10,8 @@ type Props = {
 };
 
 /**
- * The stack of property groups that fills an `AppViewBody` rail.
+ * Wraps property groups in an app view rail.
+ * Use it, for example, to show dataset properties beside view content.
  */
 export function AppViewRail({
   children,

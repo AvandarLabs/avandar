@@ -21,7 +21,7 @@ function _env(values: Record<string, string>) {
 
 describe("startParquetCopyBuild", () => {
   it("asks the pipeline server to build the listing's copy", async () => {
-    const fetchImpl = vi.fn(async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => {
       return new Response(JSON.stringify({ ok: true, isQueued: true }), {
         status: 202,
       });
@@ -34,7 +34,7 @@ describe("startParquetCopyBuild", () => {
       fetchImpl,
     });
 
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [
+    const [url, init] = fetchImpl.mock.calls[0] as [
       string,
       RequestInit & { headers: Record<string, string> },
     ];
@@ -51,7 +51,7 @@ describe("startParquetCopyBuild", () => {
   });
 
   it("hands the pipeline server a complete sample to copy instead of the source", async () => {
-    const fetchImpl = vi.fn(async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => {
       return new Response(JSON.stringify({ ok: true, isQueued: true }), {
         status: 202,
       });
@@ -65,10 +65,7 @@ describe("startParquetCopyBuild", () => {
       fetchImpl,
     });
 
-    const [, init] = fetchImpl.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
+    const [, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({
       buildId: BUILD_ID,
       completeSampleCsv: "borocode\n1\n",
@@ -76,7 +73,7 @@ describe("startParquetCopyBuild", () => {
   });
 
   it("throws when the pipeline server refuses, without repeating the key", async () => {
-    const fetchImpl = vi.fn(async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => {
       return new Response("nope", { status: 401 });
     });
 

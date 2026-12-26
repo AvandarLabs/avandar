@@ -258,13 +258,21 @@ export const LegendSchema = V1LegendSchema.extend({
 
 /** Fields shared by every version 2 layer variant. */
 export const LayerCommonShape = {
+  /** Type exposed by `LayerCommonShape`. */
   __type: z.literal("MapLayer"),
+  /** Version exposed by `LayerCommonShape`. */
   version: z.literal(1),
+  /** ID exposed by `LayerCommonShape`. */
   id: uuidType<"MapLayer">(),
+  /** Name exposed by `LayerCommonShape`. */
   name: z.string(),
+  /** Is visible exposed by `LayerCommonShape`. */
   isVisible: z.boolean(),
+  /** Source exposed by `LayerCommonShape`. */
   source: StructuredQuerySchema,
+  /** Popup exposed by `LayerCommonShape`. */
   popup: PopupSchema,
+  /** Legend exposed by `LayerCommonShape`. */
   legend: LegendSchema,
 } as const;
 

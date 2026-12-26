@@ -27,12 +27,17 @@ const EXPECTED_COORDINATES = [
 ];
 
 /** Selects one Mantine option by its visible label. */
-async function _selectOption(
-  page: Page,
-  scope: Locator,
-  label: string,
-  option: string,
-): Promise<void> {
+async function _selectOption({
+  page,
+  scope,
+  label,
+  option,
+}: {
+  page: Page;
+  scope: Locator;
+  label: string;
+  option: string;
+}): Promise<void> {
   await scope.getByRole("combobox", { name: label }).click();
   await page.getByRole("option", { name: option, exact: true }).click();
 }
@@ -107,10 +112,30 @@ test(
         name: DATASET_NAME,
         exact: true,
       });
-      await _selectOption(page, inspector, "Geometry", "Geometry column");
-      await _selectOption(page, inspector, "Geometry column", "mercator_wkt");
-      await _selectOption(page, inspector, "Expected geometry", "Point");
-      await _selectOption(page, inspector, "Source CRS", "3857 - Web Mercator");
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Geometry",
+        option: "Geometry column",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Geometry column",
+        option: "mercator_wkt",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Expected geometry",
+        option: "Point",
+      });
+      await _selectOption({
+        page,
+        scope: inspector,
+        label: "Source CRS",
+        option: "3857 - Web Mercator",
+      });
 
       await expect(inspector.getByText("3 of 3 rows mapped")).toBeVisible({
         timeout: LONG_WAIT,

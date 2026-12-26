@@ -17,7 +17,10 @@
 
 import type { UnknownObject } from "@avandar/utils";
 
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+/** Augmentation point for client type registrations. */
+/* oxlint-disable-next-line typescript/no-empty-object-type,
+   avandar/object-type-style --
+   Empty interface consumers augment by declaration merging */
 export interface Register {}
 
 /**
@@ -28,7 +31,8 @@ export type RegisteredSupabaseDatabase = Register extends {
   supabaseDatabase: infer DB extends UnknownObject;
 }
   ? DB
-  : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  : /* oxlint-disable-next-line typescript/no-explicit-any --
+       Without a registered database, table types stay unchecked */
     any;
 
 /**
@@ -42,9 +46,7 @@ export type RegisteredSupabaseDatabaseTableNames =
     ? keyof T
     : string;
 
-/**
- * Resolves a table's `Row` type from the registered database.
- */
+/** Resolves a table's `Row` type from the registered database. */
 export type RegisteredSupabaseTableRow<
   TableName extends RegisteredSupabaseDatabaseTableNames,
 > = RegisteredSupabaseDatabase extends {
@@ -55,10 +57,7 @@ export type RegisteredSupabaseTableRow<
   ? R
   : never;
 
-/**
- * Resolves a table's `Insert` type from the registered
- * database.
- */
+/** Resolves a table's `Insert` type from the registered database. */
 export type RegisteredSupabaseTableInsert<
   TableName extends RegisteredSupabaseDatabaseTableNames,
 > = RegisteredSupabaseDatabase extends {
@@ -69,10 +68,7 @@ export type RegisteredSupabaseTableInsert<
   ? I
   : never;
 
-/**
- * Resolves a table's `Update` type from the registered
- * database.
- */
+/** Resolves a table's `Update` type from the registered database. */
 export type RegisteredSupabaseTableUpdate<
   TableName extends RegisteredSupabaseDatabaseTableNames,
 > = RegisteredSupabaseDatabase extends {

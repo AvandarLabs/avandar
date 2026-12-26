@@ -9,9 +9,11 @@ export function RevisionHeadings({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const status = frame < 126 ? "current" : "restored";
   return (
     <g>
       <FitText
+        fit={{ slotId: "artifactLabel", fieldPath: ["artifactLabel"] }}
         text={input.artifactLabel}
         x={40}
         y={60}
@@ -22,9 +24,11 @@ export function RevisionHeadings({
         breakLongWords
       />
       <FitText
-        text={
-          frame < 126 ? input.statusLabels.current : input.statusLabels.restored
-        }
+        fit={{
+          slotId: `statusLabels.${status}`,
+          fieldPath: ["statusLabels", status],
+        }}
+        text={input.statusLabels[status]}
         x={270}
         y={108}
         width={420}

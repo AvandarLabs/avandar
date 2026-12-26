@@ -1,9 +1,13 @@
-import { useMemo } from "react";
-import { createContinuityPlanFromVideoThemeSnapshot } from "../continuity/createContinuityPlanFromVideoTheme/createContinuityPlanFromVideoTheme";
+import { useMemo, type ReactNode } from "react";
+import { ContinuityThemePlans } from "../continuity/ContinuityThemePlans/ContinuityThemePlans";
+import { assertTextFitReport } from "../showcase/textFit/assertTextFitReport";
+import { getStoryboardTextFitReport } from "../showcase/textFit/getStoryboardTextFitReport";
+import { FontReadinessGate } from "../textMetrics/loading/FontReadinessGate";
 import { VideoThemeProvider } from "../videoTheme/VideoThemeProvider/VideoThemeProvider";
-import { createVideoThemeSourceFromSnapshot } from "../videoTheme/videoThemeSnapshotHelpers/videoThemeSnapshotHelpers";
+import { VideoThemeSnapshots } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { hasProductShotsInStoryboard } from "./hasProductShotsInStoryboard/hasProductShotsInStoryboard";
 import { StoryFilm } from "./StoryFilm/StoryFilm";
-import type { VideoThemeSnapshot } from "../videoTheme/videoThemeSnapshotHelpers/videoThemeSnapshotHelpers";
+import type { VideoThemeSnapshot } from "../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import type { Storyboard } from "./schema/schema";
 import type { ProductSceneRenderer } from "./StoryFilm/ShotView";
 
@@ -12,22 +16,45 @@ type Props = Readonly<{
   theme?: VideoThemeSnapshot;
   productScene?: ProductSceneRenderer;
 }>;
-
 /**
  * A storyboard film drawn inside its theme, scoped by the plan id so the
  * theme's override for that composition applies. The root of every
  * `story-film` composition the `video` CLI renders.
  */
-export function ThemedStoryFilm({ plan, theme, productScene }: Props) {
-  const themedPlan = useMemo(
-    () => createContinuityPlanFromVideoThemeSnapshot(plan, theme, [plan.id]),
-    [plan, theme],
-  );
+export function ThemedStoryFilm({
+  plan,
+  theme,
+  productScene,
+}: Props): ReactNode {
+  const themedPlan = useMemo(() => {
+    const nextPlan = ContinuityThemePlans.fromVideoThemeSnapshot({
+      plan,
+      snapshot: theme,
+      overrideIds: [plan.id],
+    });
+    assertTextFitReport(
+      getStoryboardTextFitReport({
+        plan,
+        theme,
+        showCaptions: plan.captions,
+      }),
+    );
+    return nextPlan;
+  }, [plan, theme]);
   return (
-    <VideoThemeProvider
-      source={createVideoThemeSourceFromSnapshot(theme, [plan.id])}
+    <FontReadinessGate
+      needsProductFonts={
+        Boolean(productScene) || hasProductShotsInStoryboard(plan)
+      }
     >
-      <StoryFilm plan={themedPlan} productScene={productScene} />
-    </VideoThemeProvider>
+      <VideoThemeProvider
+        source={VideoThemeSnapshots.toSource({
+          snapshot: theme,
+          overrideIds: [plan.id],
+        })}
+      >
+        <StoryFilm plan={themedPlan} productScene={productScene} />
+      </VideoThemeProvider>
+    </FontReadinessGate>
   );
 }

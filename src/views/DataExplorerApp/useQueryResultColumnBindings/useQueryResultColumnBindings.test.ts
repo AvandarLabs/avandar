@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -48,10 +49,13 @@ const WRAPPED_SQL = [
   "ORDER BY __ava_row",
 ].join("\n");
 
-function _optionsFromSql(
-  sql: string,
-  columnNames: readonly string[],
-): UseQueryResultColumnBindingsOptions {
+function _optionsFromSql({
+  sql,
+  columnNames,
+}: {
+  sql: string;
+  columnNames: readonly string[];
+}): UseQueryResultColumnBindingsOptions {
   const columns = columnNames.map((name) => {
     return { name, dataType: "bigint" as const };
   });
@@ -136,7 +140,10 @@ describe("useQueryResultColumnBindings", () => {
   });
   it("keeps pass-through column IDs when seeded with bindings re-keyed to wrapped SQL", () => {
     const { result, rerender } = renderHook(useQueryResultColumnBindings, {
-      initialProps: _optionsFromSql(BASE_SQL, ["borough", "cases"]),
+      initialProps: _optionsFromSql({
+        sql: BASE_SQL,
+        columnNames: ["borough", "cases"],
+      }),
     });
     const baseRegistry = result.current?.registry;
     const [boroughId, casesId] = (result.current?.columns ?? []).map(
@@ -146,7 +153,10 @@ describe("useQueryResultColumnBindings", () => {
     );
 
     rerender({
-      ..._optionsFromSql(WRAPPED_SQL, ["borough", "cases", "double_cases"]),
+      ..._optionsFromSql({
+        sql: WRAPPED_SQL,
+        columnNames: ["borough", "cases", "double_cases"],
+      }),
       initialRegistry: baseRegistry && { ...baseRegistry, sqlKey: WRAPPED_SQL },
     });
 
@@ -158,7 +168,10 @@ describe("useQueryResultColumnBindings", () => {
 
   it("gives a column the wrapped SQL adds an ID of its own", () => {
     const { result, rerender } = renderHook(useQueryResultColumnBindings, {
-      initialProps: _optionsFromSql(BASE_SQL, ["borough", "cases"]),
+      initialProps: _optionsFromSql({
+        sql: BASE_SQL,
+        columnNames: ["borough", "cases"],
+      }),
     });
     const baseRegistry = result.current?.registry;
     const baseIds = (result.current?.columns ?? []).map((column) => {
@@ -166,7 +179,10 @@ describe("useQueryResultColumnBindings", () => {
     });
 
     rerender({
-      ..._optionsFromSql(WRAPPED_SQL, ["borough", "cases", "double_cases"]),
+      ..._optionsFromSql({
+        sql: WRAPPED_SQL,
+        columnNames: ["borough", "cases", "double_cases"],
+      }),
       initialRegistry: baseRegistry && { ...baseRegistry, sqlKey: WRAPPED_SQL },
     });
 
@@ -177,13 +193,19 @@ describe("useQueryResultColumnBindings", () => {
 
   it("gives wrapped SQL fresh IDs when the seed is keyed to other SQL", () => {
     const { result, rerender } = renderHook(useQueryResultColumnBindings, {
-      initialProps: _optionsFromSql(BASE_SQL, ["borough", "cases"]),
+      initialProps: _optionsFromSql({
+        sql: BASE_SQL,
+        columnNames: ["borough", "cases"],
+      }),
     });
     const baseRegistry = result.current?.registry;
     const boroughId = result.current?.columns[0]?.id;
 
     rerender({
-      ..._optionsFromSql(WRAPPED_SQL, ["borough", "cases", "double_cases"]),
+      ..._optionsFromSql({
+        sql: WRAPPED_SQL,
+        columnNames: ["borough", "cases", "double_cases"],
+      }),
       initialRegistry: baseRegistry,
     });
 

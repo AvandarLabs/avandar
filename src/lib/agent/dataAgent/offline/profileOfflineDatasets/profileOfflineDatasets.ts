@@ -1,5 +1,6 @@
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
+import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 
 /** A text column holding this many values or fewer is listed in full. */
@@ -18,6 +19,8 @@ export type OfflineColumnProfile = {
   values?: string[];
   /** First and last value, for date columns. */
   range?: { min: string; max: string };
+  /** The code list of a column a dictionary is attached to. */
+  codes?: ColumnCodes.Context;
 };
 
 /** What an offline model is told about one dataset. */
@@ -37,45 +40,65 @@ function _isDateColumn(column: Readonly<{ dataType: string }>): boolean {
 }
 
 /**
+ * True for a column holding codes its code list explains. Its list is shown
+ * instead of its stored values.
+ */
+export function hasListedCodes(
+  column: Readonly<{ codes?: ColumnCodes.Context }>,
+): boolean {
+  return column.codes?.direction === "decode" && column.codes.pairs.length > 0;
+}
+
+/**
  * One query for a dataset's row count, text columns' distinct counts, and
  * date columns' ranges, joined into one `|`-separated text value so it fits
  * the host's one-column reader.
  */
 function _buildSummarySql(dataset: Readonly<DataAgentDataset>): string {
-  const parts = ["count(*)"];
-  for (const column of dataset.columns) {
+  const columnParts = dataset.columns.flatMap((column) => {
     const name = quoteSqlIdentifier(column.name);
     if (isTextColumn(column)) {
-      parts.push(`approx_count_distinct(${name})`);
-    } else if (_isDateColumn(column)) {
-      parts.push(`min(${name})::DATE`, `max(${name})::DATE`);
+      return [`approx_count_distinct(${name})`];
     }
-  }
+    if (_isDateColumn(column)) {
+      return [`min(${name})::DATE`, `max(${name})::DATE`];
+    }
+    return [];
+  });
+  const parts = ["count(*)", ...columnParts];
   const fields = parts.map((part) => {
     return `coalesce(CAST(${part} AS VARCHAR), '')`;
   });
   return `SELECT concat_ws('|', ${fields.join(", ")}) FROM ${quoteSqlIdentifier(dataset.id)}`;
 }
 
-function _buildValuesSql(
-  dataset: Readonly<DataAgentDataset>,
-  columnName: string,
-  limit: number,
-): string {
+function _buildValuesSql({
+  dataset,
+  columnName,
+  limit,
+}: {
+  dataset: Readonly<DataAgentDataset>;
+  columnName: string;
+  limit: number;
+}): string {
   const name = quoteSqlIdentifier(columnName);
   return `SELECT ${name} FROM ${quoteSqlIdentifier(dataset.id)} WHERE ${name} IS NOT NULL GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT ${limit}`;
 }
 
-function _parseSummary(
-  dataset: Readonly<DataAgentDataset>,
-  summary: string,
-): OfflineDatasetProfile {
+function _parseSummary({
+  dataset,
+  summary,
+}: {
+  dataset: Readonly<DataAgentDataset>;
+  summary: string;
+}): OfflineDatasetProfile {
   const fields = summary.split("|");
   let index = 1;
   const columns = dataset.columns.map((column): OfflineColumnProfile => {
     const profile: OfflineColumnProfile = {
       name: column.name,
       dataType: column.dataType,
+      ...(column.codes ? { codes: column.codes } : {}),
     };
     if (isTextColumn(column)) {
       profile.distinctCount = Number(fields[index++] ?? 0);
@@ -90,26 +113,34 @@ function _parseSummary(
   return { datasetId: dataset.id, rowCount: Number(fields[0] ?? 0), columns };
 }
 
-async function _profileDataset(
-  host: DataAgentHost,
-  dataset: Readonly<DataAgentDataset>,
-): Promise<OfflineDatasetProfile> {
+async function _profileDataset({
+  host,
+  dataset,
+}: {
+  host: DataAgentHost;
+  dataset: Readonly<DataAgentDataset>;
+}): Promise<OfflineDatasetProfile> {
   const summary = await host.readColumnValues(_buildSummarySql(dataset));
-  const profile = _parseSummary(
+  const profile = _parseSummary({
     dataset,
-    Array.isArray(summary) ? (summary[0] ?? "") : "",
-  );
+    summary: Array.isArray(summary) ? (summary[0] ?? "") : "",
+  });
   for (const column of profile.columns) {
     // Example values of a many-valued column are left out: small models
     // copy them into filters. The question's own values are looked up.
     if (
       column.distinctCount === undefined ||
-      column.distinctCount > MAX_FULLY_LISTED_VALUES
+      column.distinctCount > MAX_FULLY_LISTED_VALUES ||
+      hasListedCodes(column)
     ) {
       continue;
     }
     const values = await host.readColumnValues(
-      _buildValuesSql(dataset, column.name, MAX_FULLY_LISTED_VALUES),
+      _buildValuesSql({
+        dataset,
+        columnName: column.name,
+        limit: MAX_FULLY_LISTED_VALUES,
+      }),
     );
     column.values = Array.isArray(values) ? values : [];
   }
@@ -128,7 +159,7 @@ export async function profileOfflineDatasets(
 ): Promise<OfflineDatasetProfile[]> {
   const profiles: OfflineDatasetProfile[] = [];
   for (const dataset of datasets) {
-    profiles.push(await _profileDataset(host, dataset));
+    profiles.push(await _profileDataset({ host, dataset }));
   }
   return profiles;
 }

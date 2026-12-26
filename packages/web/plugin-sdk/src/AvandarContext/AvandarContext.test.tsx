@@ -16,7 +16,7 @@ const API = {
       return `t:${key}`;
     },
   },
-} as unknown as AvandarApi;
+} as AvandarApi;
 
 function _translateForChart(key: string): string {
   return `chart:${key}`;

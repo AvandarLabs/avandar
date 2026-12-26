@@ -18,10 +18,11 @@ import {
 import { type JobRectangle } from "../findJobRoute";
 import type { PresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 
+/** Render available to compute capacity consolidation tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
-}: Readonly<{ frame: number; input?: typeof DEFAULT_INPUT }>) {
+}: Readonly<{ frame: number; input?: typeof DEFAULT_INPUT }>): string {
   return renderToStaticMarkup(
     createElement(
       "svg",
@@ -36,10 +37,11 @@ function _render({
   );
 }
 
+/** Returns visible texts. */
 function _getVisibleTexts({
   input,
   frame,
-}: Readonly<{ input: Input; frame: number }>) {
+}: Readonly<{ input: Input; frame: number }>): string[] {
   const occupied = new Set(input.jobs.map(prop("finalHostId"))).size;
   return [
     input.windowLabel,
@@ -48,7 +50,9 @@ function _getVisibleTexts({
     input.decision.actionLabel,
     ...input.hosts.map(prop("label")),
     ...input.jobs.map(prop("label")),
-    `${input.copy.work}: ${input.jobs.reduce((sum, job) => sum + job.cpuHours, 0)} ${input.copy.unit}`,
+    `${input.copy.work}: ${input.jobs.reduce((sum, job) => {
+      return sum + job.cpuHours;
+    }, 0)} ${input.copy.unit}`,
     `${input.copy.occupied}: ${occupied} · ${input.copy[input.emptyHostState]}: ${input.hosts.length - occupied}`,
     input.copy.disclaimer,
     ...(frame >= 108 && occupied < input.hosts.length
@@ -57,6 +61,7 @@ function _getVisibleTexts({
   ];
 }
 
+/** Options available to compute capacity consolidation tests. */
 const options = {
   inputSchema,
   defaultInput: DEFAULT_INPUT,
@@ -80,6 +85,7 @@ const options = {
   textFrames: [24, 72, 150],
 } satisfies PresetAssertions<Input>;
 
+/** Returns jobs. */
 function _getJobs({
   frame,
   input,
@@ -91,21 +97,24 @@ function _getJobs({
     ..._render({ frame: frame, input: input }).matchAll(
       /<rect[^>]*data-job="\d+"[^>]*>/g,
     ),
-  ].map(([attributes]) => ({
-    x: SvgAttributes.getNumberFromMarkup({ attributes, name: "x" }),
-    y: SvgAttributes.getNumberFromMarkup({ attributes, name: "y" }),
-    width: SvgAttributes.getNumberFromMarkup({ attributes, name: "width" }),
-    height: SvgAttributes.getNumberFromMarkup({ attributes, name: "height" }),
-  }));
+  ].map(([attributes]) => {
+    return {
+      x: SvgAttributes.getNumberFromMarkup({ attributes, name: "x" }),
+      y: SvgAttributes.getNumberFromMarkup({ attributes, name: "y" }),
+      width: SvgAttributes.getNumberFromMarkup({ attributes, name: "width" }),
+      height: SvgAttributes.getNumberFromMarkup({ attributes, name: "height" }),
+    };
+  });
 }
 
+/** Asserts clear. */
 function _assertClear({
   rectangle,
   obstacle,
 }: {
   rectangle: JobRectangle;
   obstacle: JobRectangle;
-}) {
+}): void {
   const overlapX =
     Math.min(rectangle.x + rectangle.width, obstacle.x + obstacle.width) -
     Math.max(rectangle.x, obstacle.x);
@@ -118,6 +127,7 @@ function _assertClear({
   );
 }
 
+/** Returns boundary frame. */
 function _getBoundaryFrame(progress: number): number {
   let lower = 48,
     upper = 108;

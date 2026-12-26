@@ -1,17 +1,19 @@
-import { token } from "../defineTokensHelpers";
-import { createLengthToken } from "./componentTokenHelpers";
-
+import { TokenDefinitions } from "../TokenDefinitions";
+import { ComponentTokenDefinitions } from "./ComponentTokenDefinitions";
 /** Tokens of the morph and aperture transitions. */
 export const TRANSITION_TOKENS = {
+  /** Theme value for morph. */
   Morph: {
-    startRadius: createLengthToken(
-      "Morph start radius",
-      "Corner radius a morph transition starts from before it opens to the full frame.",
-      "stage",
-    ),
+    startRadius: ComponentTokenDefinitions.makeLengthToken({
+      label: "Morph start radius",
+      description:
+        "Corner radius a morph transition starts from before it opens to the full frame.",
+      surface: "stage",
+    }),
   },
+  /** Theme value for aperture. */
   Aperture: {
-    overscan: token({
+    overscan: TokenDefinitions.token({
       kind: "number",
       surface: "stage",
       unit: "×",

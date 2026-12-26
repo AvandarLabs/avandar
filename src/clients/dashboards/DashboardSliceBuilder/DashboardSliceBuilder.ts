@@ -2,9 +2,9 @@ import { isDefined, isPlainObject, isString, traverse } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { Parser } from "node-sql-parser";
 import { match } from "ts-pattern";
-import { Dataset } from "$/models/datasets/Dataset/Dataset";
-import { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
 
 const UUID_REGEX = new RegExp(
   [
@@ -51,23 +51,13 @@ type BuildSliceSqlOptions = {
   treatAsAllColumns: boolean;
 };
 
-type RowFilterToSqlOptions = {
-  filter: PublishSliceConfig.RowFilter;
-  availableColumnNames: ReadonlySet<string>;
-};
-
-type WriteDashboardPublishConfigOptions = {
-  dashboardConfig: Dashboard.T["config"];
-  publishConfig: PublishSliceConfig.Dashboard;
-};
-
 function _extractDataVizSqlQueries(dashboardConfig: unknown): string[] {
   const sqlQueries: string[] = [];
   traverse(dashboardConfig, (node) => {
     if (!isPlainObject(node)) {
       return;
     }
-    const dataViz = node as unknown as DataVizLike;
+    const dataViz = node as DataVizLike;
     if (dataViz.type !== "DataViz" || !isPlainObject(dataViz.props)) {
       return;
     }
@@ -85,7 +75,7 @@ function _extractFilterColumns(dashboardConfig: unknown): string[] {
     if (!isPlainObject(node)) {
       return;
     }
-    const filterBlock = node as unknown as DataVizLike;
+    const filterBlock = node as DataVizLike;
     if (filterBlock.type !== "Filter" || !isPlainObject(filterBlock.props)) {
       return;
     }
@@ -106,12 +96,12 @@ function _extractDatasetIdsFromSql(sql: string): Dataset.Id[] {
   return Array.from(new Set(datasetIds));
 }
 
-function _parseReferencedColumnNames(
-  parser: Parser,
-  sqlQuery: string,
-): string[] | undefined {
+function _parseReferencedColumnNames(options: {
+  parser: Parser;
+  sqlQuery: string;
+}): string[] | undefined {
   try {
-    const rawColumnNames = parser.columnList(sqlQuery, {
+    const rawColumnNames = options.parser.columnList(options.sqlQuery, {
       database: "PostgresQL",
     });
     const columnNames = rawColumnNames.map((entry) => {
@@ -148,7 +138,7 @@ function _extractReferencedColumns(
         return allDatasetIds.has(datasetId);
       },
     );
-    const columnNames = _parseReferencedColumnNames(parser, sqlQuery);
+    const columnNames = _parseReferencedColumnNames({ parser, sqlQuery });
 
     if (!columnNames) {
       datasetIds.forEach((datasetId) => {
@@ -235,7 +225,10 @@ function _buildSliceSql(options: Readonly<BuildSliceSqlOptions>): string {
 }
 
 function _rowFilterToSql(
-  options: Readonly<RowFilterToSqlOptions>,
+  options: Readonly<{
+    filter: PublishSliceConfig.RowFilter;
+    availableColumnNames: ReadonlySet<string>;
+  }>,
 ): string | undefined {
   if (!options.availableColumnNames.has(options.filter.columnName)) {
     return undefined;
@@ -293,7 +286,10 @@ function _readDashboardPublishConfig(
 }
 
 function _writeDashboardPublishConfig(
-  options: Readonly<WriteDashboardPublishConfigOptions>,
+  options: Readonly<{
+    dashboardConfig: Dashboard.T["config"];
+    publishConfig: PublishSliceConfig.Dashboard;
+  }>,
 ): Dashboard.T["config"] {
   const dashboardConfig = isPlainObject(options.dashboardConfig)
     ? (options.dashboardConfig as Record<string, Dashboard.T["config"]>)
@@ -305,7 +301,10 @@ function _writeDashboardPublishConfig(
 }
 
 /**
- * Builds publication SQL and persists slice configuration for dashboards.
+ * Builds dataset slice SQL and reads or updates dashboard publication
+ * configuration.
+ * Use it, for example, when preparing dataset slices for a dashboard
+ * publication.
  */
 export const DashboardSliceBuilder = {
   /** Returns referenced columns for visualizations and filters. */

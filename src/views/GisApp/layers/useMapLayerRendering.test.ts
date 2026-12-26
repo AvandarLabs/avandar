@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
@@ -238,16 +239,24 @@ describe("useMapLayerRendering", () => {
       type: "FeatureCollection",
       features: [],
     };
-    useMapLayersDataMock.mockReturnValue(
-      new Map([
-        [
-          layer.id,
-          {
-            data: { type: "spatial", featureCollection },
-          } as unknown as MapLayerQueryState,
-        ],
-      ]),
-    );
+    const queryState: MapLayerQueryState = {
+      data: {
+        type: "spatial",
+        featureCollection,
+        diagnostics: {
+          sourceCount: 0,
+          parsedCount: 0,
+          invalidCount: 0,
+          observedFamilies: [],
+          hasMixedFamilies: false,
+        },
+      },
+      isLoading: false,
+      isRefreshing: false,
+      error: undefined,
+      refetch: () => {},
+    };
+    useMapLayersDataMock.mockReturnValue(new Map([[layer.id, queryState]]));
 
     const { result } = _renderRendering({
       ...AvaMapConfig.makeEmpty(),

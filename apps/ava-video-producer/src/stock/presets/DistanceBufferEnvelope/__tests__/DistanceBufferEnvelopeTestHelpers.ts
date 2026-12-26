@@ -7,6 +7,7 @@ import { DistanceBufferEnvelope } from "../DistanceBufferEnvelope";
 import { DEFAULT_INPUT } from "../DistanceBufferEnvelope.fixtures";
 import { type Input } from "../DistanceBufferEnvelope.schema";
 
+/** Render available to distance buffer envelope tests. */
 function _render({
   frame,
   input = DEFAULT_INPUT,
@@ -25,6 +26,7 @@ function _render({
   );
 }
 
+/** Values available to distance buffer envelope tests. */
 function _values({
   markup,
   attribute,
@@ -35,6 +37,7 @@ function _values({
   return getSvgAttributeMatchesFromMarkup({ markup, attribute }).values;
 }
 
+/** Tags available to distance buffer envelope tests. */
 function _tags({
   markup,
   attribute,
@@ -45,6 +48,7 @@ function _tags({
   return getSvgAttributeMatchesFromMarkup({ markup, attribute }).tags;
 }
 
+/** Returns visible texts. */
 function _getVisibleTexts({
   input,
   frame,
@@ -57,6 +61,7 @@ function _getVisibleTexts({
   ];
 }
 
+/** Exclusions available to distance buffer envelope tests. */
 const EXCLUSIONS: string[] = [
   "id",
   "fromId",
@@ -66,6 +71,7 @@ const EXCLUSIONS: string[] = [
   "values",
 ];
 
+/** Returns visible row keys. */
 function _getVisibleRowKeys({
   markup,
   lane,
@@ -74,16 +80,19 @@ function _getVisibleRowKeys({
   lane: "source" | "included";
 }): string[] {
   return SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(markup)
-    .filter(
-      (item) =>
+    .filter((item) => {
+      return (
         item.kind === "text" &&
         item.top >= 260 &&
         item.bottom < 560 &&
         item.left >= (lane === "source" ? 438 : 690) &&
         item.right <= (lane === "source" ? 452 : 710) &&
-        /^\d+$/.test(item.text ?? ""),
-    )
-    .map((item) => item.text!);
+        /^\d+$/.test(item.text ?? "")
+      );
+    })
+    .map((item) => {
+      return item.text!;
+    });
 }
 export {
   _render,

@@ -19,13 +19,14 @@ import {
   readPluginDirectory,
 } from "@avandar/plugin-manifest/node";
 import type { PluginCommandHelp } from "@ava-cli/PluginCli/makePluginCommandHelpText";
+import type { PluginDirectory } from "@avandar/plugin-manifest/node";
 
 type CommandResult = Readonly<{ isOk: boolean; output: string }>;
 
 /**
  * Runs an external command in `cwd` and reports whether it succeeded along
  * with everything it printed. `validatePluginCommand` takes one so a test can
- * stand in for `tsc` and `eslint`.
+ * stand in for `tsc` and `oxlint`.
  */
 type RunCommand = (
   command: string,
@@ -33,7 +34,7 @@ type RunCommand = (
   cwd: string,
 ) => CommandResult;
 
-// `tsc` and `eslint` can print far more than the 1 MB spawnSync default on a
+// `tsc` and `oxlint` can print far more than the 1 MB spawnSync default on a
 // plugin with many errors, and an overflow would read as a failed check with
 // no explanation.
 const MAX_COMMAND_OUTPUT_BYTES = 64 * 1024 * 1024;
@@ -48,7 +49,7 @@ const VALIDATE_PLUGIN_HELP: PluginCommandHelp = {
   command: "ava plugin validate",
   purpose:
     "Validate a plugin's manifest, locales, icons, approved dependencies, " +
-    "types (tsc), and import lint (eslint). Validates every bundled plugin " +
+    "types (tsc), and import lint (oxlint). Validates every bundled plugin " +
     "when no name is given.",
   usage: "ava plugin validate [name] [--help]",
   positionalArgs: [{ label: "[name]", description: NAME_DESCRIPTION }],
@@ -76,19 +77,22 @@ const _runCommandWithSpawn: RunCommand = (command, args, cwd) => {
   };
 };
 
-function _getManifestProblems(options: {
+function _readPluginOrProblems(options: {
   folderName: string;
   repoRoot: string;
-}): string[] {
+}): Readonly<{ plugin: PluginDirectory | undefined; problems: string[] }> {
   const { folderName, repoRoot } = options;
   try {
-    readPluginDirectory({
+    const plugin = readPluginDirectory({
       directory: join(repoRoot, "plugins", folderName),
       repoRoot,
     });
-    return [];
+    return { plugin, problems: [] };
   } catch (error: unknown) {
-    return [error instanceof Error ? error.message : String(error)];
+    return {
+      plugin: undefined,
+      problems: [error instanceof Error ? error.message : String(error)],
+    };
   }
 }
 
@@ -104,15 +108,22 @@ function _getToolProblems(options: {
     ["exec", "tsc", "-p", `plugins/${folderName}/tsconfig.json`, "--noEmit"],
     repoRoot,
   );
-  printInfo("  Running eslint...");
+  printInfo("  Running oxlint...");
+  // Same flags as the root `lint` script, so a plugin that passes here also
+  // passes `pnpm lint`, including the `plugin-restrictions` import rules.
   const lint = runCommand(
     "pnpm",
-    ["exec", "eslint", `plugins/${folderName}`],
+    [
+      "exec",
+      "oxlint",
+      "--report-unused-disable-directives-severity=error",
+      `plugins/${folderName}`,
+    ],
     repoRoot,
   );
   return [
     ...(typeCheck.isOk ? [] : [`tsc:\n${typeCheck.output}`]),
-    ...(lint.isOk ? [] : [`eslint:\n${lint.output}`]),
+    ...(lint.isOk ? [] : [`oxlint:\n${lint.output}`]),
   ];
 }
 
@@ -123,20 +134,27 @@ function _validateOnePlugin(options: {
 }): string[] {
   const { folderName, repoRoot } = options;
   printInfo(`🔎 Validating plugins/${folderName}...`);
-  printInfo("  Checking ava.yaml, locales, icons, and dependencies...");
-  const manifestProblems = _getManifestProblems({ folderName, repoRoot });
-  if (manifestProblems.length > 0) {
-    printWarn("  ⚠️ Skipped tsc and eslint: fix the manifest problems first.");
-    return manifestProblems;
+  printInfo(
+    "  Checking ava.yaml, locales, icons, content, and dependencies...",
+  );
+  const { plugin, problems } = _readPluginOrProblems({ folderName, repoRoot });
+  if (plugin === undefined) {
+    printWarn("  ⚠️ Skipped tsc and oxlint: fix the manifest problems first.");
+    return problems;
+  }
+  if (plugin.entryPath === undefined) {
+    printInfo("  No plugin code, skipping tsc and oxlint.");
+    return [];
   }
   return _getToolProblems(options);
 }
 
 /**
  * Validates one plugin, or every bundled plugin when no name is given:
- * manifest schema, locale keys, icons, approved dependencies, `tsc`, and the
- * import lint. Prints the result for each plugin, then throws when any
- * failed, so a script such as CI sees a nonzero exit.
+ * manifest schema, locale keys, icons, content files, approved dependencies,
+ * and, for a plugin with code, `tsc` and the import lint. Prints the result
+ * for each plugin, then throws when any failed, so a script such as CI sees
+ * a nonzero exit.
  */
 export function validatePluginCommand(options: {
   name?: string;
@@ -190,19 +208,23 @@ async function _askForPluginName(): Promise<string | undefined> {
   return trimmed === "" ? undefined : trimmed;
 }
 
+type RunValidatePluginCliOptions = {
+  name?: string;
+  help?: boolean;
+  isInteractive?: boolean;
+  repoRoot?: string;
+  runCommand?: RunCommand;
+};
+
 /**
  * Runs `ava plugin validate` end to end: shows help, asks which plugin in a
  * terminal when no name is given, validates, and turns a failure into an
  * error message and a nonzero exit code. The CLI action calls it, and tests
  * call it with a fake terminal, repository root, and command runner.
  */
-export function runValidatePluginCli(options: {
-  name?: string;
-  help?: boolean;
-  isInteractive?: boolean;
-  repoRoot?: string;
-  runCommand?: RunCommand;
-}): Promise<void> {
+export function runValidatePluginCli(
+  options: RunValidatePluginCliOptions,
+): Promise<void> {
   const { name, help, isInteractive, repoRoot, runCommand } = options;
   return runPluginCommandAction({
     commandName: VALIDATE_PLUGIN_HELP.command,
@@ -220,7 +242,7 @@ export function runValidatePluginCli(options: {
 }
 
 /** CLI for validating bundled plugins. */
-export const ValidatePluginCli = Acclimate.createCLI("validate")
+export const ValidatePluginCli = Acclimate.createCli("validate")
   .description(
     `${VALIDATE_PLUGIN_HELP.purpose} Example: ava plugin validate epidemiology.`,
   )
@@ -237,6 +259,6 @@ export const ValidatePluginCli = Acclimate.createCLI("validate")
     required: false,
     description: HELP_DESCRIPTION,
   })
-  .action((args: Readonly<{ name?: string; help?: boolean }>) => {
-    return runValidatePluginCli(args);
+  .action((options: Readonly<{ name?: string; help?: boolean }>) => {
+    return runValidatePluginCli(options);
   });

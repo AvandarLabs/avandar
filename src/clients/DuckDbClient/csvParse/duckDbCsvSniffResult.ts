@@ -1,4 +1,3 @@
-import { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import { buildReadCsvPromptFromResolved } from "@/clients/DuckDbClient/csvParse/csvReadCsvArgs";
 import {
   columnsFromSniffRow,
@@ -8,6 +7,7 @@ import {
   normalizeDuckDbCsvOptionToken,
   optionalTrimmedCsvFormat,
 } from "@/clients/DuckDbClient/csvParse/duckDbCsvTokens";
+import type { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import type {
   CsvParseResolvedOptions,
   DuckDbSniffCsvRow,
@@ -37,6 +37,7 @@ function _parseRejectScanColumns(
   });
 }
 
+/** Builds duck db CSV sniff result from sniff row. */
 export function buildDuckDbCsvSniffResultFromSniffRow(options: {
   tableName: string;
   sniffRow: DuckDbSniffCsvRow;
@@ -68,6 +69,7 @@ export function buildDuckDbCsvSniffResultFromSniffRow(options: {
   };
 }
 
+/** Builds duck db CSV sniff result from reject scan. */
 export function buildDuckDbCsvSniffResultFromRejectScan(options: {
   tableName: string;
   scan: DuckDbScan;
@@ -99,6 +101,7 @@ export function buildDuckDbCsvSniffResultFromRejectScan(options: {
   });
 }
 
+/** Builds duck db CSV sniff result from resolved. */
 export function buildDuckDbCsvSniffResultFromResolved(options: {
   tableName: string;
   parseOptions: CsvParseResolvedOptions;

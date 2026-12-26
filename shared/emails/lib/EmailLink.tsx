@@ -1,8 +1,9 @@
 import { Link } from "@react-email/components";
-import { CSSProperties, ReactNode } from "react";
 import { buildAppPageURL } from "$/utils/urls/buildAppPageURL.ts";
 import type { AvaRoutePaths } from "$/config/AvaRoutePaths.types.ts";
+import type { CSSProperties, ReactNode } from "react";
 
+/** Inputs accepted by props. */
 type Props = {
   children: ReactNode;
   style?: CSSProperties;
@@ -24,6 +25,7 @@ type Props = {
 
 export type { Props as EmailLinkProps };
 
+/** Renders email link. */
 export function EmailLink({
   children,
   href,

@@ -195,16 +195,7 @@ area_values AS (
 )`;
 }
 
-/** Builds boundary parsing, duplicate detection, matching, and aggregation. */
-function _buildBoundaryJoinCtes(options: {
-  parts: BoundaryJoinSqlParts;
-  sourceSql: string;
-}): string {
-  const { parts, sourceSql } = options;
-  const sourceMatch = _buildMatchKey({
-    expression: parts.sourceKey,
-    matching: parts.matching,
-  });
+function _buildBoundaryRowsCtes(parts: BoundaryJoinSqlParts): string {
   const boundaryMatch = _buildMatchKey({
     expression: "boundary_key",
     matching: parts.matching,
@@ -212,13 +203,7 @@ function _buildBoundaryJoinCtes(options: {
   const familyExpression = makeFamilyExpressionFromGeometrySql(
     parts.geometryColumn,
   );
-  return `source_rows AS (${sourceSql}),
-keyed_source_rows AS (
-  SELECT source_rows.*, ${parts.sourceKey} AS source_key,
-    ${sourceMatch} AS match_key
-  FROM source_rows WHERE ${parts.sourceKey} IS NOT NULL
-),
-boundary_rows AS (
+  return `boundary_rows AS (
   SELECT row_number() OVER () AS boundary_feature_id,
     ${parts.boundaryKey} AS boundary_key, ${parts.displayName} AS boundary_name,
     ${parts.geometryParser} AS ${parts.geometryColumn}${parts.boundaryDenominator}${parts.disputedStatus}
@@ -239,7 +224,26 @@ unambiguous_boundaries AS (
   SELECT typed_boundaries.* FROM typed_boundaries
   JOIN boundary_key_counts USING (match_key)
   WHERE boundary_key_count = 1 AND ${parts.familyColumn} = 'polygon'
+)`;
+}
+
+/** Builds boundary parsing, duplicate detection, matching, and aggregation. */
+function _buildBoundaryJoinCtes(options: {
+  parts: BoundaryJoinSqlParts;
+  sourceSql: string;
+}): string {
+  const { parts, sourceSql } = options;
+  const sourceMatch = _buildMatchKey({
+    expression: parts.sourceKey,
+    matching: parts.matching,
+  });
+  return `source_rows AS (${sourceSql}),
+keyed_source_rows AS (
+  SELECT source_rows.*, ${parts.sourceKey} AS source_key,
+    ${sourceMatch} AS match_key
+  FROM source_rows WHERE ${parts.sourceKey} IS NOT NULL
 ),
+${_buildBoundaryRowsCtes(parts)},
 ${_buildMatchedAreaCtes(parts)}`;
 }
 

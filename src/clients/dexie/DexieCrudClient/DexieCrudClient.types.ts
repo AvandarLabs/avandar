@@ -100,7 +100,7 @@ export type DexieCrudModelSpec<
     primaryKey: DexieModelPrimaryKey<ModelTypes>;
     primaryKeyType: DexieModelPrimaryKeyType<ModelTypes>;
   } = DefaultModelTypes,
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  // oxlint-disable-next-line typescript/no-empty-object-type
   ExtraTypes extends object = {},
 > = Merge<
   CrudModelSpec,
@@ -108,9 +108,7 @@ export type DexieCrudModelSpec<
     /** The model name. Also used as the Dexie table name. */
     modelName: ModelTypes["modelName"];
 
-    /**
-     * The type of the primary key field in a frontend model
-     */
+    /** The type of the primary key field in a frontend model */
     modelPrimaryKeyType: ModelTypes["primaryKeyType"];
 
     /**

@@ -35,10 +35,13 @@ function _throwIfError(error: { message: string } | null): void {
  * Deletes every object under a folder, a page at a time. Each pass lists
  * from the start, since the last pass deleted what it listed.
  */
-async function _removeFolder(
-  bucket: ReturnType<SupabaseClient["storage"]["from"]>,
-  folderPath: string,
-): Promise<void> {
+async function _removeFolder({
+  bucket,
+  folderPath,
+}: {
+  bucket: ReturnType<SupabaseClient["storage"]["from"]>;
+  folderPath: string;
+}): Promise<void> {
   for (;;) {
     const { data, error } = await bucket.list(folderPath, {
       limit: STORAGE_PAGE_SIZE,
@@ -56,10 +59,13 @@ async function _removeFolder(
   }
 }
 
-async function _readColumnNames(
-  client: SupabaseClient,
-  catalogListingId: string,
-): Promise<string[]> {
+async function _readColumnNames({
+  client,
+  catalogListingId,
+}: {
+  client: SupabaseClient;
+  catalogListingId: string;
+}): Promise<string[]> {
   const { data, error } = await client
     .from("data_catalog_listings__relation_columns")
     .select("column_name")
@@ -70,7 +76,13 @@ async function _readColumnNames(
   });
 }
 
-async function _readListing(client: SupabaseClient, catalogListingId: string) {
+async function _readListing({
+  client,
+  catalogListingId,
+}: {
+  client: SupabaseClient;
+  catalogListingId: string;
+}) {
   const { data, error } = await client
     .from("data_catalog_listings")
     .select(
@@ -90,7 +102,7 @@ async function _readListing(client: SupabaseClient, catalogListingId: string) {
   }
   return {
     id: data.id,
-    columnNames: await _readColumnNames(client, catalogListingId),
+    columnNames: await _readColumnNames({ client, catalogListingId }),
     pipelineName: data.pipeline_name ?? undefined,
     currentBuildId: data.parquet_cache_build_id ?? undefined,
     apiBaseUrl: data.api_base_url,
@@ -107,33 +119,66 @@ async function _readListing(client: SupabaseClient, catalogListingId: string) {
   };
 }
 
+async function _writeCopyRecord(
+  options: Readonly<{
+    client: SupabaseClient;
+    args: Parameters<ParquetCopyStore["writeCopy"]>[0];
+  }>,
+): ReturnType<ParquetCopyStore["writeCopy"]> {
+  const { client, args } = options;
+  const { catalogListingId, buildId, copy } = args;
+  const { data, error } = await client.rpc(
+    "rpc_data_catalog_listings__write_parquet_cache",
+    {
+      p_catalog_listing_id: catalogListingId,
+      p_build_id: buildId,
+      p_folder_path: copy.folderPath,
+      p_part_count: copy.partCount,
+      p_source_version: copy.sourceVersion,
+      p_row_count: copy.rowCount,
+      p_byte_size: copy.byteSize,
+    },
+  );
+  _throwIfError(error);
+  const [result] = data ?? [];
+  return {
+    isApplied: result?.is_applied ?? false,
+    previousFolderPath: result?.previous_folder_path ?? undefined,
+  };
+}
+
+async function _writeVerifiedColumnTypes(
+  options: Readonly<{
+    client: SupabaseClient;
+    args: Parameters<ParquetCopyStore["writeVerifiedColumns"]>[0];
+  }>,
+): Promise<void> {
+  const { client, args } = options;
+  const { error } = await client.rpc(
+    "rpc_data_catalog_listings__write_verified_column_types",
+    {
+      p_catalog_listing_id: args.catalogListingId,
+      p_columns: args.columns.map((column) => {
+        return {
+          column_name: column.name,
+          cast_data_type: column.dataType,
+        };
+      }),
+    },
+  );
+  _throwIfError(error);
+}
+
 /** The store's database half: the listing read and the four RPCs. */
 function _createDatabaseStore(
   client: SupabaseClient,
 ): Omit<ParquetCopyStore, "uploadPart" | "removeFolder"> {
   return {
     readListing: async (catalogListingId) => {
-      return await _readListing(client, catalogListingId);
+      return await _readListing({ client, catalogListingId });
     },
-    writeCopy: async ({ catalogListingId, buildId, copy }) => {
-      const { data, error } = await client.rpc(
-        "rpc_data_catalog_listings__write_parquet_cache",
-        {
-          p_catalog_listing_id: catalogListingId,
-          p_build_id: buildId,
-          p_folder_path: copy.folderPath,
-          p_part_count: copy.partCount,
-          p_source_version: copy.sourceVersion,
-          p_row_count: copy.rowCount,
-          p_byte_size: copy.byteSize,
-        },
-      );
-      _throwIfError(error);
-      const [result] = data ?? [];
-      return {
-        isApplied: result?.is_applied ?? false,
-        previousFolderPath: result?.previous_folder_path ?? undefined,
-      };
+    writeCopy: async (args) => {
+      return await _writeCopyRecord({ client, args });
     },
     failCopy: async ({ catalogListingId, buildId, code }) => {
       const { data, error } = await client.rpc(
@@ -154,20 +199,8 @@ function _createDatabaseStore(
       );
       _throwIfError(error);
     },
-    writeVerifiedColumns: async ({ catalogListingId, columns }) => {
-      const { error } = await client.rpc(
-        "rpc_data_catalog_listings__write_verified_column_types",
-        {
-          p_catalog_listing_id: catalogListingId,
-          p_columns: columns.map((column) => {
-            return {
-              column_name: column.name,
-              cast_data_type: column.dataType,
-            };
-          }),
-        },
-      );
-      _throwIfError(error);
+    writeVerifiedColumns: async (args) => {
+      await _writeVerifiedColumnTypes({ client, args });
     },
   };
 }
@@ -205,7 +238,7 @@ export function createSupabaseParquetCopyStore(
       _throwIfError(error);
     },
     removeFolder: async (folderPath) => {
-      await _removeFolder(bucket, folderPath);
+      await _removeFolder({ bucket, folderPath });
     },
   };
 }

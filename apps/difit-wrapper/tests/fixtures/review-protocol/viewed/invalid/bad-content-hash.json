@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "files": {
+    "src/a.ts": {
+      "state": "VIEWED",
+      "contentHash": "md5:1234",
+      "updatedAt": "2026-12-06T12:00:00Z",
+      "source": "local"
+    }
+  }
+}

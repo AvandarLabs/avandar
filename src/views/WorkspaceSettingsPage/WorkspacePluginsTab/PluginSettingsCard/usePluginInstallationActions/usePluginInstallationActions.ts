@@ -1,9 +1,8 @@
-import { Model } from "@avandar/models";
-import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { openPluginInstallWizard } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/openPluginInstallWizard";
+import { openUninstallPluginModal } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/openUninstallPluginModal";
 import { usePluginInstallationMutations } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/usePluginInstallationActions/usePluginInstallationMutations";
 import type { PluginInstallation } from "$/models/PluginInstallation/PluginInstallation";
-import type { Workspace } from "$/models/Workspace/Workspace";
-import type { PluginManifest } from "@avandar/plugin-manifest/runtime";
+import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
 
 /**
  * What a settings card can do to one plugin in the current workspace. Each
@@ -13,55 +12,72 @@ import type { PluginManifest } from "@avandar/plugin-manifest/runtime";
 export type PluginInstallationActions = Readonly<{
   /** True while any action is saving, so the card can disable its buttons. */
   isPending: boolean;
-  install: () => void;
+
+  /**
+   * Opens the install wizard, which installs the plugin when it finishes.
+   * Pass the button that opened it, since a click does not focus a button in
+   * every browser, so focus can go back to it afterwards.
+   */
+  install: (opener: HTMLElement) => void;
   setIsEnabled: (isEnabled: boolean) => void;
   approvePermissions: () => void;
   uninstall: () => void;
+
+  /**
+   * Opens the uninstall dialog that lets an admin delete the datasets the
+   * plugin imported. The card uses it instead of `uninstall` when the plugin
+   * imported datasets into this workspace. Pass the button that opened it,
+   * since a click does not focus a button in every browser, so focus can go
+   * back to it afterwards.
+   */
+  uninstallWithImportedDatasets: (opener: HTMLElement) => void;
 }>;
 
 /** Everything the actions of one plugin read, gathered by the hook. */
 type ActionContext = Readonly<{
-  workspaceId: Workspace.Id;
-  manifest: PluginManifest | undefined;
+  pluginName: string;
+  manifestModule: PluginManifestModule | undefined;
   installation: PluginInstallation.T | undefined;
+
+  /** The id of the card's heading, where focus goes if the opener is gone. */
+  headingId: string;
   mutations: ReturnType<typeof usePluginInstallationMutations>;
 }>;
-
-/**
- * The install row for a manifest, granting every permission it asks for.
- * `installedBy` is left out on purpose: the database fills it from the
- * signed-in user, and its insert policy rejects any other value.
- */
-function _makeInstallationFromManifest(options: {
-  workspaceId: Workspace.Id;
-  manifest: PluginManifest;
-}): PluginInstallation.T<"Insert"> {
-  const { workspaceId, manifest } = options;
-  return Model.make("PluginInstallation", {
-    workspaceId,
-    pluginId: manifest.id,
-    installedVersion: manifest.version,
-    grantedPermissions: [...manifest.permissions],
-  });
-}
 
 /** Builds the actions that add a plugin to the workspace or remove it. */
 function _makeInstallActionsFromContext(
   context: ActionContext,
-): Pick<PluginInstallationActions, "install" | "uninstall"> {
-  const { workspaceId, manifest, installation, mutations } = context;
+): Pick<
+  PluginInstallationActions,
+  "install" | "uninstall" | "uninstallWithImportedDatasets"
+> {
+  const { pluginName, manifestModule, installation, mutations } = context;
+  const { headingId } = context;
   return {
-    install: () => {
-      if (manifest === undefined) {
-        return;
+    install: (opener) => {
+      if (manifestModule !== undefined) {
+        openPluginInstallWizard({
+          pluginName,
+          manifestModule,
+          opener,
+          headingId,
+        });
       }
-      mutations.insertInstallation({
-        data: _makeInstallationFromManifest({ workspaceId, manifest }),
-      });
     },
     uninstall: () => {
       if (installation !== undefined) {
         mutations.deleteInstallation({ id: installation.id });
+      }
+    },
+    uninstallWithImportedDatasets: (opener) => {
+      if (installation !== undefined) {
+        openUninstallPluginModal({
+          pluginName,
+          pluginId: installation.pluginId,
+          installationId: installation.id,
+          opener,
+          headingId,
+        });
       }
     },
   };
@@ -71,7 +87,8 @@ function _makeInstallActionsFromContext(
 function _makeUpdateActionsFromContext(
   context: ActionContext,
 ): Pick<PluginInstallationActions, "setIsEnabled" | "approvePermissions"> {
-  const { manifest, installation, mutations } = context;
+  const { installation, mutations } = context;
+  const manifest = context.manifestModule?.manifest;
   return {
     setIsEnabled: (isEnabled) => {
       if (installation !== undefined) {
@@ -113,16 +130,10 @@ function _makeActionsFromContext(
  */
 export function usePluginInstallationActions(options: {
   pluginName: string;
-  manifest: PluginManifest | undefined;
+  manifestModule: PluginManifestModule | undefined;
   installation: PluginInstallation.T | undefined;
+  headingId: string;
 }): PluginInstallationActions {
-  const { pluginName, manifest, installation } = options;
-  const workspace = useCurrentWorkspace();
-  const mutations = usePluginInstallationMutations(pluginName);
-  return _makeActionsFromContext({
-    workspaceId: workspace.id,
-    manifest,
-    installation,
-    mutations,
-  });
+  const mutations = usePluginInstallationMutations(options.pluginName);
+  return _makeActionsFromContext({ ...options, mutations });
 }

@@ -93,16 +93,12 @@ export type GenerateReleaseNotesOptions = Readonly<{
   fetchImpl?: typeof fetch;
 }>;
 
-/**
- * Turns a release's filtered commits into rendered release-note markdown via
- * one OpenAI Chat Completions call.
- */
-export async function generateReleaseNotes(
-  options: Readonly<GenerateReleaseNotesOptions>,
-): Promise<string> {
-  const { releaseVersion, commits, apiKey, model } = options;
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-
+function _buildChatCompletionsBody(
+  options: Readonly<
+    Pick<GenerateReleaseNotesOptions, "releaseVersion" | "commits" | "model">
+  >,
+): string {
+  const { releaseVersion, commits, model } = options;
   const userPayload = {
     releaseVersion,
     commits: commits.map((commit) => {
@@ -115,6 +111,23 @@ export async function generateReleaseNotes(
     }),
   };
 
+  return JSON.stringify({
+    model,
+    reasoning_effort: RELEASE_CHANGELOG_REASONING_EFFORT,
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: _buildSystemPrompt(releaseVersion) },
+      { role: "user", content: JSON.stringify(userPayload) },
+    ],
+  });
+}
+
+async function _fetchReleaseNotesJsonContent(
+  options: Readonly<GenerateReleaseNotesOptions>,
+): Promise<string> {
+  const { releaseVersion, commits, apiKey, model } = options;
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+
   const response = await fetchImpl(OPENAI_CHAT_COMPLETIONS_URL, {
     method: "POST",
     headers: {
@@ -122,15 +135,7 @@ export async function generateReleaseNotes(
       "Content-Type": "application/json",
     },
     signal: AbortSignal.timeout(RELEASE_CHANGELOG_FETCH_TIMEOUT_MS),
-    body: JSON.stringify({
-      model,
-      reasoning_effort: RELEASE_CHANGELOG_REASONING_EFFORT,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: _buildSystemPrompt(releaseVersion) },
-        { role: "user", content: JSON.stringify(userPayload) },
-      ],
-    }),
+    body: _buildChatCompletionsBody({ releaseVersion, commits, model }),
   });
 
   if (!response.ok) {
@@ -146,7 +151,18 @@ export async function generateReleaseNotes(
   if (!content) {
     throw new Error("OpenAI response missing choices[0].message.content");
   }
+  return content;
+}
+
+/**
+ * Turns a release's filtered commits into rendered release-note markdown via
+ * one OpenAI Chat Completions call.
+ */
+export async function generateReleaseNotes(
+  options: Readonly<GenerateReleaseNotesOptions>,
+): Promise<string> {
+  const content = await _fetchReleaseNotesJsonContent(options);
   const bullets = _parseBullets(content);
-  _assertCompleteReferences({ bullets, commits });
+  _assertCompleteReferences({ bullets, commits: options.commits });
   return renderReleaseNotes({ bullets, credits: options.credits });
 }

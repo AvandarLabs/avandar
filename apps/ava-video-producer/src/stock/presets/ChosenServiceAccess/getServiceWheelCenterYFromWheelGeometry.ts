@@ -1,20 +1,21 @@
 import { getServiceFloorYFromX } from "./getServiceFloorYFromX";
 import type { Input } from "./ChosenServiceAccess.schema";
-/** Inputs for getServiceWheelCenterYFromWheelGeometry. */
-type GetServiceWheelCenterYOptions = {
-  x: number;
-  radius: number;
-  doorX: number;
-  accessChange: Input["accessChange"];
-};
 
-/** A wheel clears the complete piecewise floor, including both ramp corners. */
+/**
+ * A wheel clears the complete piecewise floor, including both ramp corners.
+ * Inputs for getServiceWheelCenterYFromWheelGeometry.
+ */
 export function getServiceWheelCenterYFromWheelGeometry({
   x,
   radius,
   doorX,
   accessChange,
-}: Readonly<GetServiceWheelCenterYOptions>): number {
+}: Readonly<{
+  x: number;
+  radius: number;
+  doorX: number;
+  accessChange: Input["accessChange"];
+}>): number {
   const boundaries = [
     [-Infinity, doorX - 170, 0],
     [doorX - 170, doorX - 100, -84 / 70],

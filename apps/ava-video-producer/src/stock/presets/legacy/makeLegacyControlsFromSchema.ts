@@ -41,14 +41,32 @@ function _createControl({
       controls: _createTupleControls({ id, path, items: schema.prefixItems }),
     };
   }
-  if (schema.type === "array") {
-    return _createCollectionControl({ id, copy, schema });
-  }
+  return schema.type === "array"
+    ? _createCollectionControl({ id, copy, schema })
+    : {
+        ...copy,
+        kind: "text",
+        minLength: schema.minLength ?? 0,
+        maxLength: schema.maxLength ?? 20,
+      };
+}
+
+function _createControlCopy({
+  id,
+  path,
+}: {
+  id: string;
+  path: string;
+}): ControlCopy {
   return {
-    ...copy,
-    kind: "text",
-    minLength: schema.minLength ?? 0,
-    maxLength: schema.maxLength ?? 20,
+    path,
+    label: {
+      id: `motionAtlas.${id}.controls.${path || "item"}`,
+      message:
+        path.replace(/([A-Z])/g, " $1").replace(/^./, (letter) => {
+          return letter.toUpperCase();
+        }) || "Value",
+    },
   };
 }
 
@@ -121,24 +139,5 @@ function _createCollectionControl({
               schema: itemSchema,
             }),
           ],
-  };
-}
-
-function _createControlCopy({
-  id,
-  path,
-}: {
-  id: string;
-  path: string;
-}): ControlCopy {
-  return {
-    path,
-    label: {
-      id: `motionAtlas.${id}.controls.${path || "item"}`,
-      message:
-        path
-          .replace(/([A-Z])/g, " $1")
-          .replace(/^./, (letter) => letter.toUpperCase()) || "Value",
-    },
   };
 }

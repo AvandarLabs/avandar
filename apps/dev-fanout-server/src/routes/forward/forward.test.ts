@@ -12,22 +12,6 @@ vi.mock("node:fs/promises", () => {
   };
 });
 
-type MockReadFile = typeof readFile & {
-  mockResolvedValue: (value: string) => void;
-};
-
-type MockWriteFile = typeof writeFile & {
-  mockResolvedValue: (value: void) => void;
-};
-
-type MockRename = typeof rename & {
-  mockResolvedValue: (value: void) => void;
-};
-
-type MockMkdir = typeof mkdir & {
-  mockResolvedValue: (value: void) => void;
-};
-
 type FetchCall = readonly [
   input: string,
   init?:
@@ -78,25 +62,27 @@ const TARGET_B: NgrokDevUrlTarget = {
   lastAccessedDate: null,
 };
 
-function _mockNgrokTargetsJSON(options: {
-  targets: readonly NgrokDevUrlTarget[];
-}): void {
-  const mockedReadFile = readFile as unknown as MockReadFile;
-  mockedReadFile.mockResolvedValue(
+function _getWrittenTargets(): NgrokDevUrlTarget[] {
+  const [, writtenContents] = vi.mocked(writeFile).mock.calls[0]!;
+  const parsed: unknown = JSON.parse(String(writtenContents));
+  return (parsed as { targets: NgrokDevUrlTarget[] }).targets;
+}
+
+function _mockNgrokTargetsJSON(targets: readonly NgrokDevUrlTarget[]): void {
+  vi.mocked(readFile).mockResolvedValue(
     JSON.stringify({
-      targets: options.targets,
+      targets,
     }),
   );
 }
 
-function _mockFetchSequence(options: {
-  impls: Array<(input: string, init?: FetchCall[1]) => Promise<Response>>;
-}): FetchMock {
+function _mockFetchSequence(
+  impls: Array<(input: string, init?: FetchCall[1]) => Promise<Response>>,
+): FetchMock {
   let callIndex: number = 0;
 
   const fetchMock = vi.fn(async (input: string, init?: FetchCall[1]) => {
-    const impl =
-      options.impls.at(callIndex) ?? options.impls.at(options.impls.length - 1);
+    const impl = impls.at(callIndex) ?? impls.at(impls.length - 1);
     callIndex += 1;
 
     if (!impl) {
@@ -104,7 +90,7 @@ function _mockFetchSequence(options: {
     }
 
     return await impl(input, init);
-  }) as unknown as FetchMock;
+  });
 
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -116,13 +102,9 @@ describe("registerForwardingRoutes", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
 
-    const mockedWriteFile = writeFile as unknown as MockWriteFile;
-    const mockedRename = rename as unknown as MockRename;
-    const mockedMkdir = mkdir as unknown as MockMkdir;
-
-    mockedWriteFile.mockResolvedValue(undefined);
-    mockedRename.mockResolvedValue(undefined);
-    mockedMkdir.mockResolvedValue(undefined);
+    vi.mocked(writeFile).mockResolvedValue(undefined);
+    vi.mocked(rename).mockResolvedValue(undefined);
+    vi.mocked(mkdir).mockResolvedValue(undefined);
   });
 
   afterEach(async () => {
@@ -140,20 +122,16 @@ describe("registerForwardingRoutes", () => {
   }
 
   it("fans out /forward/* to each dev target, preserving path + search", async () => {
-    _mockNgrokTargetsJSON({
-      targets: [TARGET_A, TARGET_B],
-    });
+    _mockNgrokTargetsJSON([TARGET_A, TARGET_B]);
 
-    const fetchMock = _mockFetchSequence({
-      impls: [
-        async () => {
-          return new Response(null, { status: 200 });
-        },
-        async () => {
-          return new Response(null, { status: 201 });
-        },
-      ],
-    });
+    const fetchMock = _mockFetchSequence([
+      async () => {
+        return new Response(null, { status: 200 });
+      },
+      async () => {
+        return new Response(null, { status: 201 });
+      },
+    ]);
 
     server = await _createServer();
 
@@ -164,8 +142,8 @@ describe("registerForwardingRoutes", () => {
         "x-custom": "abc",
         host: "should-not-forward.example",
         connection: "close",
-        "x-multi": ["a", "b"] as unknown as string,
-      } as unknown as Record<string, string>,
+        "x-multi": ["a", "b"],
+      },
       payload: Buffer.from("hello-world"),
     });
 
@@ -195,7 +173,7 @@ describe("registerForwardingRoutes", () => {
     const [firstURL, firstInit] = fetchMock.mock.calls[0]!;
     expect(firstURL).toBe("https://a.example/webhook/foo?x=1&y=2");
     expect(firstInit?.method).toBe("POST");
-    expect(firstInit?.body).toBeInstanceOf(Buffer);
+    expect(firstInit?.body).toBeInstanceOf(Uint8Array);
 
     const firstHeaders = firstInit?.headers ?? {};
     expect(firstHeaders["x-avandar-fanout"]).toBe("1");
@@ -208,13 +186,7 @@ describe("registerForwardingRoutes", () => {
     expect(writeFile).toHaveBeenCalledTimes(1);
     expect(rename).toHaveBeenCalledTimes(1);
 
-    const [, writtenContents] = (
-      writeFile as unknown as {
-        mock: { calls: Array<readonly unknown[]> };
-      }
-    ).mock.calls[0]!;
-    const parsed: unknown = JSON.parse(String(writtenContents));
-    const targets = (parsed as { targets: NgrokDevUrlTarget[] }).targets;
+    const targets = _getWrittenTargets();
 
     expect(targets[0]).toMatchObject({ url: TARGET_A.url });
     expect(targets[1]).toMatchObject({ url: TARGET_B.url });
@@ -223,20 +195,16 @@ describe("registerForwardingRoutes", () => {
   });
 
   it("does not forward a body for GET requests", async () => {
-    _mockNgrokTargetsJSON({
-      targets: [TARGET_A, TARGET_B],
-    });
+    _mockNgrokTargetsJSON([TARGET_A, TARGET_B]);
 
-    const fetchMock = _mockFetchSequence({
-      impls: [
-        async () => {
-          return new Response(null, { status: 204 });
-        },
-        async () => {
-          return new Response(null, { status: 204 });
-        },
-      ],
-    });
+    const fetchMock = _mockFetchSequence([
+      async () => {
+        return new Response(null, { status: 204 });
+      },
+      async () => {
+        return new Response(null, { status: 204 });
+      },
+    ]);
 
     server = await _createServer();
 
@@ -257,17 +225,13 @@ describe("registerForwardingRoutes", () => {
   });
 
   it("forwards JSON bodies as raw buffers", async () => {
-    _mockNgrokTargetsJSON({
-      targets: [TARGET_A],
-    });
+    _mockNgrokTargetsJSON([TARGET_A]);
 
-    const fetchMock = _mockFetchSequence({
-      impls: [
-        async () => {
-          return new Response(null, { status: 204 });
-        },
-      ],
-    });
+    const fetchMock = _mockFetchSequence([
+      async () => {
+        return new Response(null, { status: 204 });
+      },
+    ]);
 
     server = await _createServer();
 
@@ -292,25 +256,26 @@ describe("registerForwardingRoutes", () => {
     const [, forwardedInit] = fetchMock.mock.calls[0]!;
     expect(forwardedInit?.method).toBe("POST");
     const forwardedBody: unknown = forwardedInit?.body;
-    expect(forwardedBody).toBeInstanceOf(Buffer);
-    expect((forwardedBody as Buffer).toString("utf8")).toBe(jsonBody);
+    expect(forwardedBody).toBeInstanceOf(Uint8Array);
+    expect(new TextDecoder().decode(forwardedBody as Uint8Array)).toBe(
+      jsonBody,
+    );
   });
 
   it("captures fetch errors per-target and returns them in results", async () => {
-    _mockNgrokTargetsJSON({
-      targets: [TARGET_A, { ...TARGET_B, url: "https://b.example" }],
-    });
+    _mockNgrokTargetsJSON([
+      TARGET_A,
+      { ...TARGET_B, url: "https://b.example" },
+    ]);
 
-    const fetchMock = _mockFetchSequence({
-      impls: [
-        async () => {
-          throw new Error("boom");
-        },
-        async () => {
-          return new Response(null, { status: 202 });
-        },
-      ],
-    });
+    const fetchMock = _mockFetchSequence([
+      async () => {
+        throw new Error("boom");
+      },
+      async () => {
+        return new Response(null, { status: 202 });
+      },
+    ]);
 
     server = await _createServer();
 
@@ -343,13 +308,7 @@ describe("registerForwardingRoutes", () => {
 
     expect(fetchMock.mock.calls.length).toBe(2);
 
-    const [, writtenContents] = (
-      writeFile as unknown as {
-        mock: { calls: Array<readonly unknown[]> };
-      }
-    ).mock.calls[0]!;
-    const parsed: unknown = JSON.parse(String(writtenContents));
-    const targets = (parsed as { targets: NgrokDevUrlTarget[] }).targets;
+    const targets = _getWrittenTargets();
 
     expect(targets[0]).toMatchObject(TARGET_A);
     expect(targets[1]).toMatchObject({ url: "https://b.example" });
@@ -358,20 +317,19 @@ describe("registerForwardingRoutes", () => {
   });
 
   it("does not update lastAccessedDate for 502 responses", async () => {
-    _mockNgrokTargetsJSON({
-      targets: [TARGET_A, { ...TARGET_B, url: "https://b.example" }],
-    });
+    _mockNgrokTargetsJSON([
+      TARGET_A,
+      { ...TARGET_B, url: "https://b.example" },
+    ]);
 
-    _mockFetchSequence({
-      impls: [
-        async () => {
-          return new Response(null, { status: 502 });
-        },
-        async () => {
-          return new Response(null, { status: 500 });
-        },
-      ],
-    });
+    _mockFetchSequence([
+      async () => {
+        return new Response(null, { status: 502 });
+      },
+      async () => {
+        return new Response(null, { status: 500 });
+      },
+    ]);
 
     server = await _createServer();
 
@@ -383,13 +341,7 @@ describe("registerForwardingRoutes", () => {
 
     expect(res.statusCode).toBe(200);
 
-    const [, writtenContents] = (
-      writeFile as unknown as {
-        mock: { calls: Array<readonly unknown[]> };
-      }
-    ).mock.calls[0]!;
-    const parsed: unknown = JSON.parse(String(writtenContents));
-    const targets = (parsed as { targets: NgrokDevUrlTarget[] }).targets;
+    const targets = _getWrittenTargets();
 
     expect(targets[0]).toMatchObject(TARGET_A);
     expect(targets[1]).toMatchObject({ url: "https://b.example" });

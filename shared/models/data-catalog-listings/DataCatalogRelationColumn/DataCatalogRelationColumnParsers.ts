@@ -27,6 +27,7 @@ const DBReadSchema = z.object({
   cast_data_type: z.enum(DuckDbDataTypes),
 });
 
+/** Validates data catalog relation column data at the model boundary. */
 export const DataCatalogRelationColumnParsers =
   makeParserRegistry<DataCatalogRelationColumnModel>().build({
     modelName: "DataCatalogRelationColumn",
@@ -58,11 +59,9 @@ export const DataCatalogRelationColumnParsers =
     fromModelUpdateToDBUpdate: snakeCaseKeysDeep,
   });
 
-/**
- * Do not remove these tests!
- */
+/** Do not remove these tests! */
 type CrudTypes = DataCatalogRelationColumnModel;
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type tests - this variable is intentionally not used
 type ZodConsistencyTests = [
   Expect<

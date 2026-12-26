@@ -1,31 +1,34 @@
-import { STOCK } from "../../stockPalette";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { RevenueAmount } from "./RevenueAmount";
 import type { Input } from "./TermLimitedRevenueShare.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   amounts: number[];
+  index: number;
+  canvasOffset: { x: number; y: number };
   receipts: number;
   reveal: number;
   input: Input;
   accent: string;
 };
 /** Three conserved portions share their exact ruler and optional amounts. */
-export function RevenuePortions({
-  amounts,
-  receipts,
-  reveal,
-  input,
-  accent,
-}: Readonly<Props>): ReactNode {
+export function RevenuePortions(props: Readonly<Props>): ReactNode {
+  const { amounts, index, canvasOffset, receipts, reveal, input, accent } =
+    props;
+  const tokens = GraphicThemeHooks.useGraphicTokens();
   return (
     <g>
       {amounts.map((amount, portion) => {
         const offset =
-          (amounts.slice(0, portion).reduce((sum, value) => sum + value, 0) *
+          (amounts.slice(0, portion).reduce((sum, value) => {
+            return sum + value;
+          }, 0) *
             340) /
           receipts;
-        const color = [STOCK.cyan, STOCK.orange, accent][portion];
+        const color = [tokens.color.accentAlt, tokens.color.highlight, accent][
+          portion
+        ];
         return (
           <g key={portion}>
             <rect
@@ -39,6 +42,8 @@ export function RevenuePortions({
             {input.showAmounts ? (
               <RevenueAmount
                 input={input}
+                index={index}
+                canvasOffset={canvasOffset}
                 portion={portion}
                 amount={amount}
                 reveal={reveal}

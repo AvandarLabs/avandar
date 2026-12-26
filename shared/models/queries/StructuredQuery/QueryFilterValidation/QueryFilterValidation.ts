@@ -58,10 +58,13 @@ function _isDateText(value: string | number | boolean): boolean {
   return !Number.isNaN(new Date(String(value)).getTime());
 }
 
-function _validateLiteral(
-  value: string | number | boolean,
-  dataType: AvaDataTypeNs.T | undefined,
-): QueryFilterValidationReason | undefined {
+function _validateLiteral({
+  value,
+  dataType,
+}: {
+  value: string | number | boolean;
+  dataType: AvaDataTypeNs.T | undefined;
+}): QueryFilterValidationReason | undefined {
   return dataType === undefined
     ? undefined
     : AvaDataType.isNumeric(dataType) && !_isNumericText(value)
@@ -69,6 +72,75 @@ function _validateLiteral(
       : AvaDataType.isTemporal(dataType) && !_isDateText(value)
         ? { code: "valueNotADate", value: String(value) }
         : undefined;
+}
+
+function _validateRegexRule(
+  rule: QueryFilterRule,
+): QueryFilterValidationReason | undefined {
+  const pattern = String(QueryFilterValue.getScalar(rule.value));
+  try {
+    new RegExp(pattern);
+  } catch {
+    return { code: "regexDoesNotCompile", value: pattern };
+  }
+  return undefined;
+}
+
+function _validatePairValue(
+  rule: QueryFilterRule,
+): QueryFilterValidationReason | undefined {
+  const pair = QueryFilterValue.getPair(rule.value);
+  if (!pair) {
+    return undefined;
+  }
+  const [lower, upper] = pair;
+  const literalReason =
+    _validateLiteral({ value: lower, dataType: rule.columnDataType }) ??
+    _validateLiteral({ value: upper, dataType: rule.columnDataType });
+  if (literalReason) {
+    return literalReason;
+  }
+  const comparable =
+    rule.columnDataType !== undefined &&
+    AvaDataType.isNumeric(rule.columnDataType)
+      ? [Number(lower), Number(upper)]
+      : [String(lower), String(upper)];
+  return comparable[0]! > comparable[1]!
+    ? ({ code: "betweenBoundsReversed" } as const)
+    : undefined;
+}
+
+function _validateRuleValue({
+  rule,
+  arity,
+}: {
+  rule: QueryFilterRule;
+  arity: NonNullable<ReturnType<typeof QueryFilterOperator.getSpec>>["arity"];
+}): QueryFilterValidationReason | undefined {
+  return match(arity)
+    .with("none", () => {
+      return undefined;
+    })
+    .with("scalar", () => {
+      const value = QueryFilterValue.getScalar(rule.value);
+      return value === undefined
+        ? undefined
+        : _validateLiteral({ value, dataType: rule.columnDataType });
+    })
+    .with("list", () => {
+      return QueryFilterValue.getList({ value: rule.value }).reduce<
+        QueryFilterValidationReason | undefined
+      >((reason, item) => {
+        return (
+          reason ??
+          _validateLiteral({ value: item, dataType: rule.columnDataType })
+        );
+      }, undefined);
+    })
+    .with("pair", () => {
+      return _validatePairValue(rule);
+    })
+    .exhaustive();
 }
 
 function _validateRule(
@@ -95,53 +167,9 @@ function _validateRule(
     rule.operator === "matches_regex" ||
     rule.operator === "not_matches_regex"
   ) {
-    const pattern = String(QueryFilterValue.getScalar(rule.value));
-    try {
-      new RegExp(pattern);
-    } catch {
-      return { code: "regexDoesNotCompile", value: pattern };
-    }
-    return undefined;
+    return _validateRegexRule(rule);
   }
-  return match(spec.arity)
-    .with("none", () => {
-      return undefined;
-    })
-    .with("scalar", () => {
-      const value = QueryFilterValue.getScalar(rule.value);
-      return value === undefined
-        ? undefined
-        : _validateLiteral(value, rule.columnDataType);
-    })
-    .with("list", () => {
-      return QueryFilterValue.getList({ value: rule.value }).reduce<
-        QueryFilterValidationReason | undefined
-      >((reason, item) => {
-        return reason ?? _validateLiteral(item, rule.columnDataType);
-      }, undefined);
-    })
-    .with("pair", () => {
-      const pair = QueryFilterValue.getPair(rule.value);
-      if (!pair) {
-        return undefined;
-      }
-      const [lower, upper] = pair;
-      const literalReason =
-        _validateLiteral(lower, rule.columnDataType) ??
-        _validateLiteral(upper, rule.columnDataType);
-      if (literalReason) {
-        return literalReason;
-      }
-      const comparable =
-        rule.columnDataType !== undefined &&
-        AvaDataType.isNumeric(rule.columnDataType)
-          ? [Number(lower), Number(upper)]
-          : [String(lower), String(upper)];
-      return comparable[0]! > comparable[1]!
-        ? ({ code: "betweenBoundsReversed" } as const)
-        : undefined;
-    })
-    .exhaustive();
+  return _validateRuleValue({ rule, arity: spec.arity });
 }
 
 /**

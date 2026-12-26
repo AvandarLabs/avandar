@@ -1,6 +1,5 @@
-import { countTo, ramp, STAGGER } from "../../../motion";
-import { Text } from "../../graphics-common/Text";
 import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { SampleTotals } from "./SampleTotals";
 import type { Input } from "./StratifiedSpatialSample.schema";
 import type { ReactNode } from "react";
 
@@ -12,6 +11,13 @@ export function SampleCopy({ input, frame }: Readonly<Props>): ReactNode {
   return (
     <g>
       <LabelSlots
+        fits={[
+          { slotId: "copy.context", fieldPath: ["copy", "context"] },
+          { slotId: "copy.selected", fieldPath: ["copy", "selected"] },
+          { slotId: "copy.eligible", fieldPath: ["copy", "eligible"] },
+          { slotId: "copy.unsampled", fieldPath: ["copy", "unsampled"] },
+          { slotId: "copy.unit", fieldPath: ["copy", "unit"] },
+        ]}
         labels={[
           [input.copy.context, 40, 36, 880, 18, 2],
           [input.copy.selected, 40, 490, 290, 12, 3],
@@ -20,15 +26,10 @@ export function SampleCopy({ input, frame }: Readonly<Props>): ReactNode {
           [input.copy.unit, 40, 578, 880, 12, 1],
         ]}
       />
-      {[selectedCount, eligibleCount, eligibleCount - selectedCount].map(
-        (quantity, index) => (
-          <g key={index} opacity={ramp(frame, 108 + index * STAGGER)}>
-            <Text x={40 + index * 310} y={552} size={24}>
-              {countTo(frame, 108 + index * STAGGER, quantity, 28)}
-            </Text>
-          </g>
-        ),
-      )}
+      <SampleTotals
+        frame={frame}
+        counts={[selectedCount, eligibleCount, eligibleCount - selectedCount]}
+      />
     </g>
   );
 }

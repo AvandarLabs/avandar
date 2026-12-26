@@ -92,8 +92,7 @@ async function _interruptPrompt(): Promise<unknown> {
 }
 
 function _getCombinedLogs(): string {
-  const logCalls = (Acclimate.log as unknown as { mock: { calls: unknown[] } })
-    .mock.calls;
+  const logCalls = vi.mocked(Acclimate.log).mock.calls;
   return logCalls.flat().join("\n");
 }
 
@@ -120,7 +119,10 @@ describe("runRecordedCliCommand", () => {
       },
     });
 
-    const executionId = (calls[0]?.body.p_execution as { id: string }).id;
+    const firstExecution = calls[0]?.body.p_execution as
+      | { id: string }
+      | undefined;
+    const executionId = firstExecution?.id;
     expect(
       calls.map((call) => {
         return [call.functionName, call.body.p_execution_id ?? executionId];

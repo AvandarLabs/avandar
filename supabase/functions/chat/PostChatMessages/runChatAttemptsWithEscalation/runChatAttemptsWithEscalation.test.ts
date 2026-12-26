@@ -40,11 +40,15 @@ const EMPTY = {
 
 const USABLE = { ...EMPTY, text: "here you go" };
 
-function _run(
-  requestBody: Record<string, unknown>,
-  datasets?: ReadonlyArray<{ id: string; name: string }>,
-  concepts?: ReadonlyArray<{ id: string; name: string }>,
-) {
+function _run({
+  requestBody,
+  datasets,
+  concepts,
+}: {
+  requestBody: Record<string, unknown>;
+  datasets?: ReadonlyArray<{ id: string; name: string }>;
+  concepts?: ReadonlyArray<{ id: string; name: string }>;
+}) {
   return runChatAttemptsWithEscalation({
     requestBody,
     apiKey: "key",
@@ -76,7 +80,9 @@ describe("runChatAttemptsWithEscalation", () => {
   it("stops after one call when the first attempt is usable", async () => {
     parseOpenRouterResponseMock.mockReturnValue(USABLE);
 
-    const { parsed, attemptCount } = await _run({ model: "m" });
+    const { parsed, attemptCount } = await _run({
+      requestBody: { model: "m" },
+    });
 
     expect(parsed).toBe(USABLE);
     expect(attemptCount).toBe(1);
@@ -88,7 +94,9 @@ describe("runChatAttemptsWithEscalation", () => {
       .mockReturnValueOnce(EMPTY)
       .mockReturnValueOnce(USABLE);
 
-    const { attemptCount } = await _run({ model: "m", temperature: 0.3 });
+    const { attemptCount } = await _run({
+      requestBody: { model: "m", temperature: 0.3 },
+    });
 
     expect(attemptCount).toBe(2);
     // A literal repeat at 0.3 would just redraw the same emptiness, so the
@@ -101,7 +109,9 @@ describe("runChatAttemptsWithEscalation", () => {
   it("forces a tool choice on the third attempt when tools are registered", async () => {
     parseOpenRouterResponseMock.mockReturnValue(EMPTY);
 
-    const { attemptCount } = await _run({ model: "m", tools: [{ name: "t" }] });
+    const { attemptCount } = await _run({
+      requestBody: { model: "m", tools: [{ name: "t" }] },
+    });
 
     expect(attemptCount).toBe(3);
     expect(
@@ -113,7 +123,7 @@ describe("runChatAttemptsWithEscalation", () => {
     parseOpenRouterResponseMock.mockReturnValue(EMPTY);
 
     // The generic surface sends no tools, so there is nothing to force.
-    const { attemptCount } = await _run({ model: "m" });
+    const { attemptCount } = await _run({ requestBody: { model: "m" } });
 
     expect(attemptCount).toBe(2);
   });
@@ -121,7 +131,9 @@ describe("runChatAttemptsWithEscalation", () => {
   it("skips the forced-tool attempt when tools is an empty list", async () => {
     parseOpenRouterResponseMock.mockReturnValue(EMPTY);
 
-    const { attemptCount } = await _run({ model: "m", tools: [] });
+    const { attemptCount } = await _run({
+      requestBody: { model: "m", tools: [] },
+    });
 
     expect(attemptCount).toBe(2);
   });
@@ -129,7 +141,9 @@ describe("runChatAttemptsWithEscalation", () => {
   it("adds up the tokens and cost of every attempt", async () => {
     parseOpenRouterResponseMock.mockReturnValue(EMPTY);
 
-    const { usage } = await _run({ model: "m", tools: [{ name: "t" }] });
+    const { usage } = await _run({
+      requestBody: { model: "m", tools: [{ name: "t" }] },
+    });
 
     expect(usage).toMatchObject({ calls: 3, promptTokens: 300 });
     expect(usage.cost).toBeCloseTo(0.03);
@@ -139,7 +153,7 @@ describe("runChatAttemptsWithEscalation", () => {
     const failure = new Error("OpenRouter API error: 500");
     sendOpenRouterRequestMock.mockRejectedValue(failure);
 
-    await expect(_run({ model: "m" })).rejects.toBe(failure);
+    await expect(_run({ requestBody: { model: "m" } })).rejects.toBe(failure);
   });
 
   it("forwards datasets so generated aliases can be rewritten to ids", async () => {
@@ -148,7 +162,7 @@ describe("runChatAttemptsWithEscalation", () => {
       { id: "0f2c9f3e-aaaa-4bbb-8ccc-ddddeeeeffff", name: "Cholera cases" },
     ];
 
-    await _run({ model: "m" }, datasets);
+    await _run({ requestBody: { model: "m" }, datasets });
 
     expect(parseOpenRouterResponseMock.mock.calls[0]?.[0].datasets).toBe(
       datasets,
@@ -161,7 +175,7 @@ describe("runChatAttemptsWithEscalation", () => {
       { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", name: "Case" },
     ];
 
-    await _run({ model: "m" }, undefined, concepts);
+    await _run({ requestBody: { model: "m" }, concepts });
 
     expect(parseOpenRouterResponseMock.mock.calls[0]?.[0].concepts).toBe(
       concepts,

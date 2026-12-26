@@ -1,5 +1,5 @@
-import { STOCK } from "../../stockPalette";
-import { CohortLane } from "./CohortLane";
+import { BaselineCount } from "./BaselineCount";
+import { CohortLane } from "./CohortLane/CohortLane";
 import { CohortLegend } from "./CohortLegend";
 import { SceneLabel } from "./SceneLabel";
 import { VisitHeader } from "./VisitHeader";
@@ -8,6 +8,12 @@ import type { Input } from "./DoseCohortReturnPaths.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+const SCENE_LABEL = { slotId: "sceneLabel", fieldPath: ["sceneLabel"] };
+const BASELINE_LABEL = {
+  slotId: "copy.baseline",
+  fieldPath: ["copy", "baseline"],
+};
+
 /** Visit arches pass over a fixed set of identity lanes. */
 export function DoseCohortReturnPaths({
   frame,
@@ -16,31 +22,37 @@ export function DoseCohortReturnPaths({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <SceneLabel text={input.sceneLabel} x={32} y={30} width={700} />
-      <SceneLabel text={input.copy.baseline} x={32} y={60} width={360} />
-      <text x={415} y={60} fill={STOCK.text} fontSize={18}>
-        {input.participants.length}
-      </text>
-      {input.visits.map((visit, index) => (
-        <VisitHeader
-          key={visit.id}
-          input={input}
-          visit={visit}
-          index={index}
-          frame={frame}
-          accent={accent}
-        />
-      ))}
-      {input.participants.map((participant, index) => (
-        <CohortLane
-          key={participant.id}
-          input={input}
-          participant={participant}
-          index={index}
-          frame={frame}
-          accent={accent}
-        />
-      ))}
+      <SceneLabel
+        fit={SCENE_LABEL}
+        text={input.sceneLabel}
+        x={32}
+        y={30}
+        width={700}
+      />
+      <SceneLabel
+        fit={BASELINE_LABEL}
+        text={input.copy.baseline}
+        x={32}
+        y={60}
+        width={360}
+      />
+      <BaselineCount count={input.participants.length} />
+      {input.visits.map((visit, index) => {
+        return (
+          <VisitHeader
+            key={visit.id}
+            {...{ input, visit, index, frame, accent }}
+          />
+        );
+      })}
+      {input.participants.map((participant, index) => {
+        return (
+          <CohortLane
+            key={participant.id}
+            {...{ input, participant, index, frame, accent }}
+          />
+        );
+      })}
       <CohortLegend input={input} />
     </g>
   );

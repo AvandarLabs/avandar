@@ -6,12 +6,6 @@ import {
 } from "@/views/GisApp/tools/mapToolCursor/mapToolCursorImages";
 import type { MapToolMode } from "@/views/GisApp/tools/MapToolMode.types";
 
-type Options = {
-  mapToolMode: MapToolMode;
-  isAltPanHeld: boolean;
-  isPointerDown: boolean;
-};
-
 function _grabCursor(isPointerDown: boolean): "grab" | "grabbing" {
   return isPointerDown ? "grabbing" : "grab";
 }
@@ -45,7 +39,11 @@ function _armedToolCursor(mapToolMode: MapToolMode): string {
 }
 
 /** CSS cursor for the map canvas given the armed tool and Alt-pan. */
-export function mapToolCursor(options: Options): string {
+export function mapToolCursor(options: {
+  mapToolMode: MapToolMode;
+  isAltPanHeld: boolean;
+  isPointerDown: boolean;
+}): string {
   if (options.isAltPanHeld || options.mapToolMode.type === "pan") {
     return _grabCursor(options.isPointerDown);
   }

@@ -48,18 +48,24 @@ function _normalizeFeatureList(
 }
 
 /** True when two header lines are equal. */
-function _isSameHeaderLine(
-  first: ExportLayout["title"],
-  second: ExportLayout["title"],
-): boolean {
+function _isSameHeaderLine({
+  first,
+  second,
+}: {
+  first: ExportLayout["title"];
+  second: ExportLayout["title"];
+}): boolean {
   return first.isVisible === second.isVisible && first.text === second.text;
 }
 
 /** True when two feature lists, or two unset lists, are equal. */
-function _isSameFeatureList(
-  first: ExportLayout["featureList"],
-  second: ExportLayout["featureList"],
-): boolean {
+function _isSameFeatureList({
+  first,
+  second,
+}: {
+  first: ExportLayout["featureList"];
+  second: ExportLayout["featureList"];
+}): boolean {
   if (first === undefined || second === undefined) {
     return first === second;
   }
@@ -93,21 +99,30 @@ type _ScalarKey = (typeof _SCALAR_KEYS)[number];
  * sites, nor `_isSameFeatureList` account for, so a forgotten field can never
  * silently make `_isSameLayout` treat a real edit as a no-op.
  */
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// oxlint-disable-next-line typescript/ban-ts-comment
 // @ts-ignore Type test - this variable is intentionally not used
 type _ExhaustiveExportLayoutKeys = Expect<
   IsEqual<keyof ExportLayout, _ScalarKey | "title" | "subtitle" | "featureList">
 >;
 
 /** True when two layouts are field-for-field equal. */
-function _isSameLayout(first: ExportLayout, second: ExportLayout): boolean {
+function _isSameLayout({
+  first,
+  second,
+}: {
+  first: ExportLayout;
+  second: ExportLayout;
+}): boolean {
   return (
     _SCALAR_KEYS.every((key) => {
       return first[key] === second[key];
     }) &&
-    _isSameHeaderLine(first.title, second.title) &&
-    _isSameHeaderLine(first.subtitle, second.subtitle) &&
-    _isSameFeatureList(first.featureList, second.featureList)
+    _isSameHeaderLine({ first: first.title, second: second.title }) &&
+    _isSameHeaderLine({ first: first.subtitle, second: second.subtitle }) &&
+    _isSameFeatureList({
+      first: first.featureList,
+      second: second.featureList,
+    })
   );
 }
 
@@ -135,7 +150,10 @@ export const exportLayoutUpdaters = {
       disclaimer: _normalizeDisclaimer(exportLayout.disclaimer),
       featureList: _normalizeFeatureList(exportLayout.featureList),
     };
-    return _isSameLayout(config.exportLayout, normalizedExportLayout)
+    return _isSameLayout({
+      first: config.exportLayout,
+      second: normalizedExportLayout,
+    })
       ? config
       : { ...config, exportLayout: normalizedExportLayout };
   },

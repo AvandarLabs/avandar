@@ -6,6 +6,7 @@ import type { UUID } from "@avandar/utils";
 import type { SetOptional } from "type-fest";
 
 type ModelType = "PdfFileDataset";
+/** Public type for PDF file dataset ID. */
 export type PdfFileDatasetId = UUID<ModelType>;
 
 /** How a PDF table's structure was determined. */
@@ -112,6 +113,7 @@ export type PdfTableFingerprint = {
   hash: string;
 };
 
+/** Public type for PDF file dataset read. */
 export type PdfFileDatasetRead = Model.Base<
   ModelType,
   {
@@ -167,9 +169,7 @@ export type PdfFileDatasetRead = Model.Base<
   }
 >;
 
-/**
- * CRUD type definitions for the PdfFileDataset model.
- */
+/** CRUD type definitions for the PdfFileDataset model. */
 export type PdfFileDatasetModel = SupabaseCrudModelSpec<
   {
     tableName: "datasets__pdf_file";

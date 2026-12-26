@@ -1,22 +1,18 @@
 import { makeArrayWithLength } from "@avandar/utils";
 import { toCanvas } from "html-to-image";
-import jsPDF from "jspdf";
+import { jsPDF } from "jspdf";
 
 const PDF_WIDTH_PT = 612;
 const PDF_HEIGHT_PT = 792;
 const PAGE_MARGIN_PT = 28;
 
+/** Inputs accepted by capture. */
 export type CaptureOptions = {
   element: HTMLElement;
   /** Canvas composited over the captured dashboard before pagination. */
   annotationCanvas?: HTMLCanvasElement;
   filename: string;
   title: string;
-};
-
-type CompositeOptions = {
-  baseCanvas: HTMLCanvasElement;
-  overlayCanvas: HTMLCanvasElement;
 };
 
 type AddPageSliceOptions = {
@@ -71,7 +67,12 @@ async function _snapshotElement(
   });
 }
 
-function _composite(options: Readonly<CompositeOptions>): HTMLCanvasElement {
+function _composite(
+  options: Readonly<{
+    baseCanvas: HTMLCanvasElement;
+    overlayCanvas: HTMLCanvasElement;
+  }>,
+): HTMLCanvasElement {
   const outputCanvas = document.createElement("canvas");
   outputCanvas.width = options.baseCanvas.width;
   outputCanvas.height = options.baseCanvas.height;

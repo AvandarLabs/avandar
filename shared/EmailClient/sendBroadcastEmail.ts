@@ -1,8 +1,9 @@
 import { render } from "@react-email/render";
-import { SendBroadcastResponseSuccess } from "resend";
 import { ResendClient } from "$/EmailClient/ResendClient.ts";
 import type { ReactNode } from "react";
+import type { SendBroadcastResponseSuccess } from "resend";
 
+/** Inputs accepted by send broadcast email. */
 export type SendBroadcastEmailOptions = {
   subject: string;
   audienceId: string;
@@ -21,6 +22,7 @@ export type SendBroadcastEmailOptions = {
   broadcastNamePrefix?: string;
 };
 
+/** Sends broadcast email. */
 export async function sendBroadcastEmail({
   audienceId,
   topicId,

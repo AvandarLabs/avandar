@@ -109,10 +109,13 @@ async function _loadMapQueryInputs(avaMap: AvaMap.T): Promise<MapQueryInputs> {
 }
 
 /** True when a visible layer's query uses DuckDB Spatial functions. */
-function _layerNeedsSpatial(
-  layer: MapLayer.T,
-  config: Readonly<AvaMapConfig.T>,
-): boolean {
+function _layerNeedsSpatial({
+  layer,
+  config,
+}: {
+  layer: MapLayer.T;
+  config: Readonly<AvaMapConfig.T>;
+}): boolean {
   if (!layer.isVisible) {
     return false;
   }
@@ -130,7 +133,7 @@ async function _assertSpatialAvailable(
   config: Readonly<AvaMapConfig.T>,
 ): Promise<void> {
   const needsSpatial = config.layers.some((layer) => {
-    return _layerNeedsSpatial(layer, config);
+    return _layerNeedsSpatial({ layer, config });
   });
   if (needsSpatial && !(await DuckDbClient.ensureSpatial())) {
     throw new Error(
@@ -187,8 +190,9 @@ function _createQueryContext(
  * publish never goes out with a map silently left behind.
  *
  * @throws MapSnapshotPublishError when a saved filter no longer matches the
- * map's data, so the snapshot would show rows the author filtered out, or
- * when the publisher cannot edit the map and so cannot read its salt.
+ * map's data, so the snapshot would show rows the author filtered out, when
+ * the publisher cannot edit the map and so cannot read its salt, or when
+ * publishing a layer's color would disclose private values.
  */
 export async function createMapSnapshotFromMapId(
   options: Readonly<{ mapId: AvaMap.Id; workspaceId: Workspace.Id }>,

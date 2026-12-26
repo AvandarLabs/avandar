@@ -24,6 +24,60 @@ export type NuxJoyrideStepData = {
 };
 
 /**
+ * Joyride target that ignores 0×0 matches so the tooltip cannot park at the
+ * viewport origin.
+ */
+function _laidOutTarget(anchor: NuxAnchor): () => HTMLElement | null {
+  return () => {
+    return NuxAnchors.queryLaidOut(anchor);
+  };
+}
+
+/**
+ * Joyride options declared on the tutorial step, with NUX-owned fields
+ * stripped so they are not copied onto the Joyride `Step`.
+ */
+function _passthroughJoyrideProps(step: NuxStep): Partial<Step> {
+  const {
+    anchor: _anchor,
+    spotlightAnchor: _spotlightAnchor,
+    title: _title,
+    body: _body,
+    bodyLinkHref: _bodyLinkHref,
+    disableNextUntilAnchor: _disableNextUntilAnchor,
+    disableNextUntilEvent: _disableNextUntilEvent,
+    targetWaitTimeoutMs: _targetWaitTimeoutMs,
+    scrollParentToTop: _scrollParentToTop,
+    hideBack: _hideBack,
+    hideCaret: _hideCaret,
+    openChatPanel: _openChatPanel,
+    when: _when,
+    ...joyrideProps
+  } = step;
+  return joyrideProps;
+}
+
+/**
+ * Resolves a step body, turning `<0>` into a download link when an href is
+ * set.
+ */
+function _contentFromStep(step: NuxStep): ReactNode {
+  const components =
+    step.bodyLinkHref === undefined
+      ? undefined
+      : {
+          0: <Anchor href={step.bodyLinkHref} download size="sm" />,
+        };
+  return (
+    <Trans
+      id={step.body.id}
+      message={step.body.message}
+      components={components}
+    />
+  );
+}
+
+/**
  * Turns one milestone's declarative steps into Joyride steps.
  *
  * Takes `i18n` rather than a `t` function because the copy lives as `msg`
@@ -84,58 +138,4 @@ export function makeJoyrideStepsFromMilestone(options: {
       data,
     };
   });
-}
-
-/**
- * Joyride target that ignores 0×0 matches so the tooltip cannot park at the
- * viewport origin.
- */
-function _laidOutTarget(anchor: NuxAnchor): () => HTMLElement | null {
-  return () => {
-    return NuxAnchors.queryLaidOut(anchor);
-  };
-}
-
-/**
- * Joyride options declared on the tutorial step, with NUX-owned fields
- * stripped so they are not copied onto the Joyride `Step`.
- */
-function _passthroughJoyrideProps(step: NuxStep): Partial<Step> {
-  const {
-    anchor: _anchor,
-    spotlightAnchor: _spotlightAnchor,
-    title: _title,
-    body: _body,
-    bodyLinkHref: _bodyLinkHref,
-    disableNextUntilAnchor: _disableNextUntilAnchor,
-    disableNextUntilEvent: _disableNextUntilEvent,
-    targetWaitTimeoutMs: _targetWaitTimeoutMs,
-    scrollParentToTop: _scrollParentToTop,
-    hideBack: _hideBack,
-    hideCaret: _hideCaret,
-    openChatPanel: _openChatPanel,
-    when: _when,
-    ...joyrideProps
-  } = step;
-  return joyrideProps;
-}
-
-/**
- * Resolves a step body, turning `<0>` into a download link when an href is
- * set.
- */
-function _contentFromStep(step: NuxStep): ReactNode {
-  const components =
-    step.bodyLinkHref === undefined
-      ? undefined
-      : {
-          0: <Anchor href={step.bodyLinkHref} download size="sm" />,
-        };
-  return (
-    <Trans
-      id={step.body.id}
-      message={step.body.message}
-      components={components}
-    />
-  );
 }

@@ -3,8 +3,43 @@
  * datasets, and must not pull attribute values.
  */
 import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
+
+const { loadColumnCodesMock } = vi.hoisted(() => {
+  return { loadColumnCodesMock: vi.fn() };
+});
+
+vi.mock("@sbfn/chat/utils/loadColumnCodes/loadColumnCodes.ts", () => {
+  return { loadColumnCodes: loadColumnCodesMock };
+});
+
+beforeEach(() => {
+  loadColumnCodesMock.mockResolvedValue(new Map());
+});
+
+function _selectRowColumns({
+  rows,
+  selectedColumns,
+}: {
+  rows: ReadonlyArray<Record<string, unknown>>;
+  selectedColumns: string | undefined;
+}): Array<Record<string, unknown>> {
+  const columnNames = selectedColumns?.split(",").map((name) => {
+    return name.trim();
+  });
+  if (columnNames === undefined) {
+    return [...rows];
+  }
+  return rows.map((row) => {
+    return Object.fromEntries(
+      columnNames.flatMap((name) => {
+        return name in row ? [[name, row[name]]] : [];
+      }),
+    );
+  });
+}
 
 function createFakeClient(rowsByTable: Record<string, unknown[]>): {
   supabaseClient: AvaSupabaseClient;
@@ -16,7 +51,7 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
   return {
     queriedTables,
     selectedColumnsByTable,
-    supabaseClient: {
+    supabaseClient: createPartialDoubleForTest<AvaSupabaseClient>({
       from(table: string) {
         queriedTables.push(table);
         let selectedColumns: string | undefined;
@@ -36,27 +71,13 @@ function createFakeClient(rowsByTable: Record<string, unknown[]>): {
             const rows = (rowsByTable[table] ?? []) as Array<
               Record<string, unknown>
             >;
-            const columnNames = selectedColumns?.split(",").map((name) => {
-              return name.trim();
-            });
             // Answer only the columns the query selects, as PostgREST does.
-            return {
-              data:
-                columnNames === undefined
-                  ? rows
-                  : rows.map((row) => {
-                      return Object.fromEntries(
-                        columnNames.flatMap((name) => {
-                          return name in row ? [[name, row[name]]] : [];
-                        }),
-                      );
-                    }),
-            };
+            return { data: _selectRowColumns({ rows, selectedColumns }) };
           },
         };
         return chain;
       },
-    } as unknown as AvaSupabaseClient,
+    }),
   };
 }
 
@@ -84,6 +105,36 @@ describe("fetchWorkspaceSchema", () => {
     expect(schema.conceptAttributes).toEqual([
       { concept_id: CONCEPT_ID, name: "status" },
     ]);
+  });
+
+  it("gives a bound column its code list", async () => {
+    const datasetId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const codes = {
+      direction: "decode",
+      pairs: [
+        { code: "1", label: "Male", acceptedSpellings: [], isMissing: false },
+      ],
+    };
+    loadColumnCodesMock.mockResolvedValue(new Map([["col-gender", codes]]));
+    const fake = createFakeClient({
+      datasets: [{ id: datasetId, name: "Line list" }],
+      dataset_columns: [
+        {
+          id: "col-gender",
+          dataset_id: datasetId,
+          name: "GENDER",
+          data_type: "bigint",
+        },
+      ],
+      concepts: [],
+    });
+
+    const schema = await fetchWorkspaceSchema({
+      supabaseClient: fake.supabaseClient,
+      workspaceId: WORKSPACE_ID,
+    });
+
+    expect(schema.columns[0]?.codes).toEqual(codes);
   });
 
   it("does not query concept attributes or statuses when the workspace has no concepts", async () => {

@@ -1,4 +1,4 @@
-import { loopPhase } from "../../../../motion";
+import { Motion } from "../../../../motion";
 import { CENTER } from "../OrbitalSystem.constants";
 import { BodyMarker } from "./BodyMarker";
 import { BodyOrbit } from "./BodyOrbit";
@@ -6,22 +6,31 @@ import type { OrbitalSystemInput } from "../../../presets/OrbitalSystem/OrbitalS
 import type { ReactNode } from "react";
 
 const LOOP_FRAMES = 180;
-
 type Props = Readonly<{
   orbit: OrbitalSystemInput["bodies"][number];
+  index: number;
   frame: number;
   color: string;
   showOrbit: boolean;
 }>;
-
-/** One body on its orbit at `frame`: the optional orbit ellipse and the body. */
+/**
+ * One body on its orbit at `frame`: the optional orbit ellipse and the body.
+ */
 export function OrbitingBody({
   orbit,
+  index,
   frame,
   color,
   showOrbit,
 }: Props): ReactNode {
-  const angle = loopPhase(frame, LOOP_FRAMES, orbit.phase) * Math.PI * 2;
+  const angle =
+    Motion.loopPhase({
+      frame,
+      period: LOOP_FRAMES,
+      offset: orbit.phase,
+    }) *
+    Math.PI *
+    2;
   const rotation = (orbit.angle * Math.PI) / 180;
   const x = orbit.rx * Math.cos(angle);
   const y = orbit.ry * Math.sin(angle);
@@ -37,7 +46,13 @@ export function OrbitingBody({
           color={color}
         />
       ) : null}
-      <BodyMarker x={px} y={py} label={orbit.label} color={color} />
+      <BodyMarker
+        x={px}
+        y={py}
+        label={orbit.label}
+        index={index}
+        color={color}
+      />
     </g>
   );
 }

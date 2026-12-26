@@ -1,38 +1,22 @@
-import { Composition, registerRoot } from "remotion";
+import { registerRoot } from "remotion";
 import "./player.css";
 import "../theme.css";
-import { FilmComposition } from "./FilmComposition/FilmComposition";
-import type { Film } from "./showcase.types";
+import { FontHostProvider } from "../textMetrics/loading/FontHostProvider";
+import { makeRemotionFontHostConfig } from "../textMetrics/loading/makeRemotionFontHostConfig";
+import { Root } from "./Root";
+import type { ReactNode } from "react";
 
-const film: Film = {
-  id: "title-study",
-  kind: "title-study",
-  source: "",
-  frames: 252,
-  fps: 30,
-  width: 1600,
-  height: 1000,
-  delivery: { width: 1536, height: 960 },
-  loop: true,
-  showCaptions: true,
-};
-function Root() {
+const SHOWCASE_FONT_HOST = makeRemotionFontHostConfig({
+  loadBundledLegacyFonts: true,
+  waitForProductFonts: true,
+});
+
+function _ShowcaseRenderRoot(): ReactNode {
   return (
-    <Composition
-      id="showcase-film"
-      component={FilmComposition}
-      defaultProps={{ film, withAudio: false }}
-      durationInFrames={film.frames}
-      width={film.width}
-      height={film.height}
-      fps={film.fps}
-      calculateMetadata={({ props }) => ({
-        durationInFrames: props.film.frames,
-        width: props.film.width,
-        height: props.film.height,
-        fps: props.film.fps,
-      })}
-    />
+    <FontHostProvider config={SHOWCASE_FONT_HOST}>
+      <Root />
+    </FontHostProvider>
   );
 }
-registerRoot(Root);
+
+registerRoot(_ShowcaseRenderRoot);
