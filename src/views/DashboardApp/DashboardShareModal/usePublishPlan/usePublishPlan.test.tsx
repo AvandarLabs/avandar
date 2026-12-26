@@ -403,6 +403,49 @@ describe("usePublishPlan", () => {
     expect(screen.getByRole("button", { name: "Update & republish" })).toBeDisabled();
   });
 
+  it.each([true, false])("shows one missing dataset diagnostic per untitled chart (named chart included: %s)", async (hasNamedChart) => {
+    const dashboard = makeDashboard(true);
+    const unavailableQuery = `SELECT county FROM "${MISSING_DATASET_ID}"`;
+    renderShareDialog({
+      ...dashboard,
+      config: {
+        ...dashboard.config,
+        content: [
+          {
+            type: "DataViz",
+            props: { id: "counties", nlQuery: { rawSql: unavailableQuery } },
+          },
+          {
+            type: "DataViz",
+            props: { id: "regions", nlQuery: { rawSql: unavailableQuery, prompt: "  " } },
+          },
+          {
+            type: "DataViz",
+            props: { id: "source-labels", nlQuery: {
+              rawSql: `SELECT '${MISSING_DATASET_ID}' AS label FROM "${DATASET_ID}"`,
+            } },
+          },
+          ...(hasNamedChart ? [{
+            type: "DataViz",
+            props: { id: "county-trends", nlQuery: {
+              rawSql: unavailableQuery, prompt: "County trends",
+            } },
+          }] : []),
+        ],
+      },
+    });
+
+    expect(await screen.findAllByText(
+      "A dataset used by Untitled chart is unavailable. Open each affected chart and choose a dataset you can access.",
+    )).toHaveLength(2);
+    if (hasNamedChart) {
+      expect(screen.getByText(
+        "A dataset used by County trends is unavailable. Open each affected chart and choose a dataset you can access.",
+      )).toBeInTheDocument();
+    }
+    expect(screen.getByRole("button", { name: "Update & republish" })).toBeDisabled();
+  });
+
   it("keeps the focused dataset editor mounted while its first custom choice loads maps", async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const dashboard = makeDashboard(true);

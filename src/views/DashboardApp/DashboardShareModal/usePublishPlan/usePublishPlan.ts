@@ -24,10 +24,15 @@ type Options = {
   targetVisibility: Dashboard.Visibility;
 };
 
+type PreviewChart = {
+  blockId: string;
+  name: string | undefined;
+};
+
 /** Identifies the inputs that need attention before a dashboard can be published. */
 export type PublishPreviewIssue =
   | { kind: "chart_data" }
-  | { kind: "missing_chart_datasets"; chartNames: readonly string[] }
+  | { kind: "missing_chart_datasets"; charts: readonly PreviewChart[] }
   | { kind: "map_data"; error: unknown };
 
 type PublishPlanPreview = {
@@ -72,25 +77,33 @@ function _getMapOnlyDatasets({
   return mapOnlyDatasets;
 }
 
-function _getMissingDatasetChartNames(
+function _getChartsWithMissingDatasets(
   config: Dashboard.T["config"],
   missingDatasetIds: ReadonlySet<string>,
-): string[] {
+): PreviewChart[] {
   if (missingDatasetIds.size === 0) {
     return [];
   }
-  const names = collectDataVizNodes(config).flatMap((tile) => {
-    const query = tile.props["nlQuery"];
-    const name = isPlainObject(query) ? query["prompt"] : undefined;
-    if (typeof name !== "string" || name.trim() === "") {
-      return [];
+  const charts = new Map<string, PreviewChart>();
+  for (const tile of collectDataVizNodes(config)) {
+    const blockId = tile.props["id"];
+    if (typeof blockId !== "string" || charts.has(blockId)) {
+      continue;
     }
     const referencesMissingDataset = getDatasetIdsFromDashboardConfig(tile).some((id) => {
       return missingDatasetIds.has(id);
     });
-    return referencesMissingDataset ? [name] : [];
-  });
-  return [...new Set(names)];
+    if (!referencesMissingDataset) {
+      continue;
+    }
+    const query = tile.props["nlQuery"];
+    const prompt = isPlainObject(query) ? query["prompt"] : undefined;
+    charts.set(blockId, {
+      blockId,
+      name: typeof prompt === "string" && prompt.trim() !== "" ? prompt : undefined,
+    });
+  }
+  return [...charts.values()];
 }
 
 function usePublishDatasetColumns(
@@ -161,10 +174,10 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
     const availableIds = new Set((chartDatasets ?? []).map(prop("id")));
     return new Set(chartDatasetIds.filter((id) => !availableIds.has(id)));
   }, [chartDatasetIds, chartDatasets]);
-  const missingDatasetChartNames = useMemo(() => {
+  const chartsWithMissingDatasets = useMemo(() => {
     return chartDatasets === undefined
       ? []
-      : _getMissingDatasetChartNames(config, missingDatasetIds);
+      : _getChartsWithMissingDatasets(config, missingDatasetIds);
   }, [chartDatasets, config, missingDatasetIds]);
   const failedDatasets = chartDatasetIds.length > 0 &&
     (datasetsQuery.isError || (chartDatasets !== undefined && missingDatasetIds.size > 0));
@@ -177,8 +190,8 @@ export function usePublishPlan(options: Readonly<Options>): PublishPlanPreview {
       ? "loading"
       : "ready";
   let issue: PublishPreviewIssue | undefined;
-  if (missingDatasetChartNames.length > 0) {
-    issue = { kind: "missing_chart_datasets", chartNames: missingDatasetChartNames };
+  if (chartsWithMissingDatasets.length > 0) {
+    issue = { kind: "missing_chart_datasets", charts: chartsWithMissingDatasets };
   } else if (failedDatasets || failedChartColumns) {
     issue = { kind: "chart_data" };
   } else if (failedMaps) {

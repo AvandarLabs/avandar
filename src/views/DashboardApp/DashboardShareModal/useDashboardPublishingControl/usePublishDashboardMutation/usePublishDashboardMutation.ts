@@ -26,14 +26,11 @@ function usePublishErrorMessage(
       }).join(" ");
     }
     const mapMessage = getMapPublishErrorMessage(error, i18n);
-    if (mapMessage !== undefined) {
-      return visibility === "draft"
-        ? mapMessage
-        : `${mapMessage} ${t`Please try again. Your dashboard is still published.`}`;
+    if (visibility === "draft") {
+      return mapMessage ?? t`Please try again. Your dashboard has not been published.`;
     }
-    return visibility === "draft"
-      ? t`Please try again. Your dashboard has not been published.`
-      : t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`;
+    const assurance = t`Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.`;
+    return mapMessage === undefined ? assurance : `${mapMessage} ${assurance}`;
   };
 }
 

@@ -215,14 +215,14 @@ describe("usePublishDashboardMutation", () => {
         mapName: "Coverage",
         cause: new Error("Internal map request details"),
       }),
-      'We couldn\'t load what the map "Coverage" needs to publish. Open it in Maps to check its layers. Please try again. Your dashboard is still published.',
+      'We couldn\'t load what the map "Coverage" needs to publish. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don\'t apply to it yet.',
     ],
     [
       new MapPublishInputError({
         mapId: "00000000-0000-4000-8000-0000000000f5" as AvaMap.Id,
         cause: new Error("Internal map request details"),
       }),
-      "A map could not be prepared for publishing. Open it in Maps to check its layers. Please try again. Your dashboard is still published.",
+      "A map could not be prepared for publishing. Open it in Maps to check its layers. Please try again. The published dashboard has not changed, so your new choices don't apply to it yet.",
     ],
     [
       new Error("upload unavailable"),
