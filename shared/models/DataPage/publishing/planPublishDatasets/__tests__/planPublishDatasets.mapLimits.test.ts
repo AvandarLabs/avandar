@@ -11,7 +11,100 @@ import {
 } from "$/models/DataPage/publishing/planPublishDatasets/__tests__/planPublishDatasetsTestHelpers.ts";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 
+const POPULATION_MAP = {
+  ...makePublishMap({ columnNames: ["fips"], datasetRef: POPULATION_REF }),
+  reads: [{
+    ...POPULATION_REF,
+    columnNames: ["fips"],
+    availableColumns: POPULATION.availableColumns,
+  }],
+};
+
 describe("planPublishDatasets, maps", () => {
+  it("validates a map-only custom column selection without a dataset file", () => {
+    const plan = makeDatasetPlan({
+      slices: { [POPULATION.id]: makeCustomSlice({ columns: ["fips", "missing"] }) },
+      maps: [POPULATION_MAP],
+    });
+
+    expect(plan.blockers).toEqual([{
+      kind: "missing_columns",
+      ...POPULATION_REF,
+      columnNames: ["missing"],
+    }]);
+    expect(plan.datasets.map(({ datasetId }) => {
+      return datasetId;
+    })).toEqual([CASES.id]);
+  });
+
+  it("validates a shared map-only custom selection once", () => {
+    const plan = makeDatasetPlan({
+      slices: { [POPULATION.id]: makeCustomSlice({ columns: ["fips", "missing"] }) },
+      maps: [POPULATION_MAP, { ...POPULATION_MAP, name: "Another map" }],
+    });
+
+    expect(plan.blockers).toEqual([{
+      kind: "missing_columns",
+      ...POPULATION_REF,
+      columnNames: ["missing"],
+    }]);
+  });
+
+  it("validates a chart and map dataset's custom selection once", () => {
+    const plan = makeDatasetPlan({
+      slice: makeCustomSlice({ columns: ["county", "missing"] }),
+      maps: [{
+        ...makePublishMap({ columnNames: ["county"] }),
+        reads: [{ ...CASES_REF, columnNames: ["county"], availableColumns: CASES.availableColumns }],
+      }],
+    });
+
+    expect(plan.blockers).toEqual([{
+      kind: "missing_columns",
+      ...CASES_REF,
+      columnNames: ["missing"],
+    }]);
+  });
+
+  it("publishes a map-only dataset with every chosen column available", () => {
+    const plan = makeDatasetPlan({
+      slices: { [POPULATION.id]: makeCustomSlice({ columns: ["fips"] }) },
+      maps: [POPULATION_MAP],
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets.map(({ datasetId }) => {
+      return datasetId;
+    })).toEqual([CASES.id]);
+  });
+
+  it("checks no map-only custom selection for a workspace publication", () => {
+    const plan = makeDatasetPlan({
+      slices: { [POPULATION.id]: makeCustomSlice({ columns: ["fips", "missing"] }) },
+      maps: [],
+    });
+
+    expect(plan.blockers).toEqual([]);
+  });
+
+  it.each([
+    {
+      slice: makeCustomSlice({ columns: [] }),
+      blocker: { kind: "no_columns_selected", ...POPULATION_REF },
+    },
+    {
+      slice: makeCustomSlice({
+        columns: ["fips"],
+        rowFilters: [{ kind: "enum", columnName: "fips", values: [] }],
+      }),
+      blocker: { kind: "incomplete_row_filter", ...POPULATION_REF, columnName: "fips" },
+    },
+  ])("validates a map-only custom selection with $blocker.kind", ({ slice, blocker }) => {
+    const plan = makeDatasetPlan({ slices: { [POPULATION.id]: slice }, maps: [POPULATION_MAP] });
+
+    expect(plan.blockers).toContainEqual(blocker);
+  });
+
   it("requires the map's exact non-ASCII column spelling to be chosen", () => {
     const plan = makeDatasetPlan({
       slice: makeCustomSlice({ columns: ["État"] }),

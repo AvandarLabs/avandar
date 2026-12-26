@@ -23,6 +23,7 @@ import type {
   DatasetRef,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers.ts";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings.ts";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
 
 type OneDatasetPlan = {
   columns: PublishDatasetPlan["columns"];
@@ -270,6 +271,37 @@ function _planOneDataset(options: Readonly<PlanOneDatasetOptions>) {
   };
 }
 
+function _getMapOnlyCustomBlockers({
+  chartDatasetIds,
+  maps,
+  settings,
+}: Readonly<{
+  chartDatasetIds: ReadonlySet<Dataset.Id>;
+  maps: readonly PublishMap[];
+  settings: PublishSettings.T;
+}>): PublishBlocker[] {
+  const datasetsById = new Map<
+    Dataset.Id,
+    { datasetName: string; availableColumns: readonly string[] }
+  >();
+  maps.flatMap((map) => {
+    return map.reads;
+  }).forEach((read) => {
+    if (!chartDatasetIds.has(read.datasetId) && read.availableColumns !== undefined) {
+      datasetsById.set(read.datasetId, {
+        datasetName: read.datasetName,
+        availableColumns: read.availableColumns,
+      });
+    }
+  });
+  return Array.from(datasetsById).flatMap(([datasetId, { datasetName, availableColumns }]) => {
+    const slice = settings.slices[datasetId];
+    return slice?.mode === "custom"
+      ? getCustomBlockers({ availableColumns, datasetRef: { datasetId, datasetName }, slice })
+      : [];
+  });
+}
+
 /**
  * Decides exactly which columns and rows of each dataset a publish uploads,
  * what stops it, and what the author should know first. Nothing may be
@@ -299,6 +331,13 @@ export function planPublishDatasets(
       });
     })
     .filter(isDefined);
+  const mapOnlyCustomBlockers = _getMapOnlyCustomBlockers({
+    chartDatasetIds: new Set(datasets.map(({ id }) => {
+      return id;
+    })),
+    maps,
+    settings,
+  });
   return {
     datasets: plans.map(({ columns, datasetId, rowFilters, usedBy }) => {
       return { datasetId, columns, rowFilters, usedBy };
@@ -308,6 +347,7 @@ export function planPublishDatasets(
         return blockers;
       }),
       ...mapBlockers,
+      ...mapOnlyCustomBlockers,
     ],
     warnings: plans.flatMap(({ warnings }) => {
       return warnings;

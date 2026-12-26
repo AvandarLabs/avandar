@@ -22,6 +22,8 @@ export type PublishMap = {
     datasetName: string;
     /** `"unknown"` when nobody can list what the map reads. */
     columnNames: readonly string[] | "unknown";
+    /** Current dataset column names, when visible to the publisher. */
+    availableColumns?: readonly string[];
   }>;
 };
 
