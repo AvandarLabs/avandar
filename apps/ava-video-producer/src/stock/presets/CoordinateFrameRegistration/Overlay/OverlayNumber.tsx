@@ -12,6 +12,8 @@ type Props = {
   text: string;
   color: string;
   type: RoomyType;
+  /** The most room it has from its first letter to its last. */
+  width: number;
   /** Tells it apart from the other numbers of its axis. */
   name: string;
 };
@@ -26,9 +28,10 @@ export function OverlayNumber({
   text,
   color,
   type: { fontSize, drop },
+  width,
   name,
 }: Readonly<Props>): ReactNode {
-  const { y, width, maxLines } = LABEL_ROOMS.number;
+  const { y, maxLines } = LABEL_ROOMS.number;
   const isAcross = axis === "x";
   const { left, top, size, unit } = GRID;
   const baseline = isAcross

@@ -1,6 +1,7 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { REGISTRATION_CUES } from "../registrationCues.constants";
-import { AXES, type Axis } from "../registrationPlaces.constants";
+import { AXES } from "../registrationPlaces.constants";
+import { getAxisTransforms } from "./getOverlayAxis";
 import { OverlayAxis } from "./OverlayAxis";
 import { OverlayLines } from "./OverlayLines";
 import { OverlayName } from "./OverlayName";
@@ -8,7 +9,6 @@ import { useOverlayMotion } from "./useOverlayMotion";
 import type { Input } from "../CoordinateFrameRegistration.schema";
 import type { RegistrationInks } from "../useRegistrationInks";
 import type { RegistrationType } from "../useRegistrationType";
-import type { AxisTransform } from "./getOverlayAxis";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -19,18 +19,6 @@ type Props = {
   /** Of the graphic, which its clip is named after. */
   id: string;
 };
-
-function _getAxisTransforms({
-  scaleX,
-  scaleY,
-  offsetX,
-  offsetY,
-}: Readonly<Input["transform"]>): Record<Axis, AxisTransform> {
-  return {
-    x: { scale: scaleX, offset: offsetX },
-    y: { scale: scaleY, offset: offsetY },
-  };
-}
 
 /**
  * The second grid, laid over the first one. It starts as if both had the same
@@ -45,7 +33,7 @@ export function GridOverlay({
   id,
 }: Readonly<Props>): ReactNode {
   const { progress, quiet } = useOverlayMotion(frame);
-  const transforms = _getAxisTransforms(transform);
+  const transforms = getAxisTransforms(transform);
   return (
     <CueFadeIn
       data-overlay=""
@@ -76,7 +64,7 @@ export function GridOverlay({
         <OverlayName
           text={frames.target}
           color={targetText}
-          type={types.overlayName}
+          {...{ types, transform: transforms.x }}
         />
       </g>
     </CueFadeIn>

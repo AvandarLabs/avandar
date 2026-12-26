@@ -4,13 +4,7 @@ import { prop } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { mountInDom } from "../../OfflineLedger/__tests__/mountInDom";
 import {
-  getPaintedInkFromMarkup,
-  isOverlapping,
-} from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
-import {
   FEW_THEMES,
-  GAP,
   getContacts,
   getIds,
   getInks,
@@ -24,7 +18,6 @@ import {
   REGISTRATION_INPUTS,
   registrationStage,
 } from "./registrationStage";
-import type { Input } from "../CoordinateFrameRegistration.schema";
 
 const { draw, makeElement, timingThemes } = registrationStage;
 
@@ -162,6 +155,32 @@ test("coordinates that are worked out show no trace of the sums", () => {
   ["(1.1, 0.7)", "(1.41, 0.31)", "(3.3, 10)", "(3.83, 3.1)"].forEach((pair) => {
     assert.ok(text.includes(pair), pair);
   });
+});
+
+test("a small coordinate left over from two large numbers is clean as well", () => {
+  const input = makeInputFromPlaces({
+    places: [
+      [96, 90],
+      [100, 95],
+    ],
+    transform: { scaleX: 0.6, scaleY: 0.7, offsetX: -50, offsetY: -48.3 },
+  });
+  const text = draw({ input, frame: 110 }).replace(/<[^>]*>/g, "");
+  ["(7.6, 14.7)", "(10, 18.2)"].forEach((pair) => {
+    assert.ok(text.includes(pair), pair);
+  });
+});
+
+test("a tiny coordinate that is worked out does not turn into nought", () => {
+  const input = makeInputFromPlaces({
+    places: [
+      [3e-14, 1e-101],
+      [60, 45],
+    ],
+    transform: { scaleX: 0.5, scaleY: 0.5, offsetX: 0, offsetY: 0 },
+  });
+  const text = draw({ input, frame: 110 }).replace(/<[^>]*>/g, "");
+  assert.ok(text.includes("(1.5e-14, 5e-102)"));
 });
 
 test("a coordinate that is given is written as it is", () => {

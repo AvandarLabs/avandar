@@ -66,6 +66,14 @@ export const REGISTRATION_INPUTS = {
     ],
     transform: { scaleX: 0.25, scaleY: 0.25, offsetX: 50, offsetY: 50 },
   }),
+  /** The longest numbers that an edge can have: a sign and two decimals. */
+  longEdges: makeInputFromPlaces({
+    places: [
+      [70, 70],
+      [95, 90],
+    ],
+    transform: { scaleX: 0.75, scaleY: 0.8, offsetX: -48.88, offsetY: -49.55 },
+  }),
   stretched: makeInputFromPlaces({
     places: [
       [10, 20],
@@ -322,7 +330,7 @@ export function getWithoutKeys(markup: string): string {
 }
 
 /** Numbers from 0 to 1 that are the same on every run. */
-function _makeSeries(seed: number): () => number {
+export function makeSeries(seed: number): () => number {
   let state = seed;
   return () => {
     state = (state * 16807) % 2147483647;
@@ -332,7 +340,7 @@ function _makeSeries(seed: number): () => number {
 
 /** Two to four landmarks close together, often at an edge or in a corner. */
 export function makeCrowds(count: number): Input[] {
-  const getShare = _makeSeries(53);
+  const getShare = makeSeries(53);
   const getMiddle = (): number => {
     return [0, 100, getShare() * 100][Math.floor(getShare() * 3)];
   };

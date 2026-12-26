@@ -40,6 +40,7 @@ test("numbers that move with the second grid never touch each other", () => {
       "default",
       "stretched",
       "mostlyOutside",
+      "longEdges",
       "negativeOffsets",
       "corners",
     ] as const

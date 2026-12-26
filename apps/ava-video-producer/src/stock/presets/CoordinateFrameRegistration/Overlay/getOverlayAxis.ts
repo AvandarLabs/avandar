@@ -1,4 +1,5 @@
-import { GRID, TICKS } from "../registrationPlaces.constants";
+import { GRID, TICKS, type Axis } from "../registrationPlaces.constants";
+import type { Input } from "../CoordinateFrameRegistration.schema";
 
 /** How the second grid names the places of the first one, in one direction. */
 export type AxisTransform = Readonly<{ scale: number; offset: number }>;
@@ -13,12 +14,28 @@ export type OverlayTick = {
   rest: number;
 };
 
+/** The edges of the first grid along an axis, in its own numbers. */
+export const EDGES = [0, GRID.most] as const;
+
 /** Keeps a line on the very edge from being lost to rounding. */
 const ROUNDING = 1e-6;
 /** Fewer lines than this leave the edges to say where the grid lies. */
 const FEWEST_LINES = 3;
 /** The decimals of a number that an edge shows. */
 const NUM_DECIMALS = 2;
+
+/** The part of the transform that each axis has to itself. */
+export function getAxisTransforms({
+  scaleX,
+  scaleY,
+  offsetX,
+  offsetY,
+}: Readonly<Input["transform"]>): Record<Axis, AxisTransform> {
+  return {
+    x: { scale: scaleX, offset: offsetX },
+    y: { scale: scaleY, offset: offsetY },
+  };
+}
 
 /** Whether a place is in the first grid, its edges included. */
 export function isInGrid(at: number): boolean {
@@ -69,4 +86,17 @@ export function getEdgeText({
   // Decimals that change on every frame could not be read.
   const decimals = progress < 1 ? 0 : NUM_DECIMALS;
   return String(Number(value.toFixed(decimals)));
+}
+
+/**
+ * The numbers that the edges of an axis rest with, the longest they ever
+ * have. There are none where enough lines say where the grid lies.
+ */
+export function getRestingEdgeTexts(transform: AxisTransform): string[] {
+  const areNamed = hasNamedEdges(getOverlayTicks({ transform, progress: 1 }));
+  return areNamed
+    ? EDGES.map((edge) => {
+        return getEdgeText({ edge, transform, progress: 1 });
+      })
+    : [];
 }

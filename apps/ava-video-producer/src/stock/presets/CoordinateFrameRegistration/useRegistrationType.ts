@@ -2,7 +2,15 @@ import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { getLandmarksFromInput } from "./getLandmarksFromInput";
 import { LABEL_ROOMS } from "./labelRooms.constants";
 import { useListType } from "./LandmarkList/useListType";
-import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import {
+  getAxisTransforms,
+  getRestingEdgeTexts,
+} from "./Overlay/getOverlayAxis";
+import { AXES, GRID } from "./registrationPlaces.constants";
+import type {
+  LabelRoom,
+  RoomyType,
+} from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./CoordinateFrameRegistration.schema";
 
 /** The labels that share a size. */
@@ -10,6 +18,20 @@ export type RegistrationType = Record<
   "context" | "heads" | "units" | "numbers" | "overlayName" | "list",
   RoomyType
 >;
+
+/** The rooms of all numbers around the grids, with the longest in each. */
+function _getNumberRooms(transform: Readonly<Input["transform"]>): LabelRoom[] {
+  const transforms = getAxisTransforms(transform);
+  const edges = AXES.flatMap((axis) => {
+    return getRestingEdgeTexts(transforms[axis]);
+  });
+  return [
+    { ...LABEL_ROOMS.number, text: String(GRID.most) },
+    ...edges.map((text) => {
+      return { ...LABEL_ROOMS.edge, text };
+    }),
+  ];
+}
 
 /** The type of every label, as large as the theme asks and rooms allow. */
 export function useRegistrationType(input: Readonly<Input>): RegistrationType {
@@ -38,7 +60,7 @@ export function useRegistrationType(input: Readonly<Input>): RegistrationType {
     }),
     numbers: useRoomyType({
       step: "3xs",
-      rooms: [{ ...rooms.number, text: "100" }],
+      rooms: _getNumberRooms(input.transform),
     }),
     overlayName: useRoomyType({
       step: "3xs",

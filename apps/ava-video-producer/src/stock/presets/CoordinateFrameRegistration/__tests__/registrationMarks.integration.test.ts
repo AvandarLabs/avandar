@@ -8,7 +8,6 @@ import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/Vi
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
-  listWordClashes,
   type Word,
 } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -21,18 +20,13 @@ import {
   type Box,
   type Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import {
-  makeClassicTheme,
-  getQuarterFrames,
-} from "../../PrivateCaseConversation/__tests__/makePresetStage";
+import { makeClassicTheme } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { CoordinateFrameRegistration } from "../CoordinateFrameRegistration";
 import {
   getInks,
-  getMarkBoxes,
   getPoints,
   getTaggedTexts,
   getWithoutKeys,
-  makeCrowds,
   GRID_BOXES,
   REGISTRATION_INPUT_NAMES,
   REGISTRATION_INPUTS,
@@ -293,9 +287,6 @@ test("every landmark has its number once in both grids, clear of the others", ()
   REGISTRATION_INPUT_NAMES.forEach((name) => {
     const input = REGISTRATION_INPUTS[name];
     BUILT_IN.forEach((themeName) => {
-      if (name === "changed" && themeName.endsWith("studio")) {
-        return;
-      }
       const markup = draw({ input, frame: 110, themeName });
       (["source", "target"] as const).forEach((grid) => {
         const where = `${name} ${themeName} ${grid}`;

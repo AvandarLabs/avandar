@@ -16,6 +16,11 @@ export type Landmark = {
 /** The digits a decimal number keeps for certain in a computer's sums. */
 const NUM_EXACT_DIGITS = 15;
 
+/** The power of ten that the first digit of a number stands for. */
+function _getMagnitude(value: number): number {
+  return Math.floor(Math.log10(Math.abs(value)));
+}
+
 /**
  * A coordinate in the numbers of the second grid, without the traces that
  * adding and multiplying leaves. Where nothing changes it is the given one.
@@ -28,8 +33,16 @@ function _getTransformed({
   if (scale === 1 && offset === 0) {
     return value;
   }
-  const sum = value * scale + offset;
-  return Number(sum.toPrecision(NUM_EXACT_DIGITS));
+  const scaled = value * scale;
+  const sum = scaled + offset;
+  if (sum === 0) {
+    return 0;
+  }
+  // Two large numbers that nearly cancel out leave fewer digits to rely on.
+  const largest = Math.max(Math.abs(scaled), Math.abs(offset));
+  const numDigits =
+    NUM_EXACT_DIGITS - Math.max(0, _getMagnitude(largest) - _getMagnitude(sum));
+  return numDigits > 0 ? Number(sum.toPrecision(numDigits)) : 0;
 }
 
 /**

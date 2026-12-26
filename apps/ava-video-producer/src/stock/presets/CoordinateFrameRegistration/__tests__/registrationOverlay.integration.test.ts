@@ -48,9 +48,6 @@ function _getPlaces(lines: readonly OverlayLine[]): Map<string, number> {
 
 test("the lines of the second grid rest where the transform puts them", () => {
   timingThemes.forEach((themeName) => {
-    if (["rough-lines", "wildest-lines"].includes(themeName)) {
-      return;
-    }
     REGISTRATION_INPUT_NAMES.forEach((name) => {
       const input = REGISTRATION_INPUTS[name];
       const expected = _getExpectedLines(input);
@@ -112,9 +109,6 @@ test("the second grid is not over the first one before its cue", () => {
 
 test("the second grid sets out as if both had the same numbers and never turns back", () => {
   [...new Set([...FEW_THEMES, ...timingThemes])].forEach((themeName) => {
-    if (["rough-lines", "wildest-lines"].includes(themeName)) {
-      return;
-    }
     (["default", "stretched", "mostlyOutside", "negativeOffsets"] as const)
       .map((name) => {
         return { name, input: REGISTRATION_INPUTS[name] };
