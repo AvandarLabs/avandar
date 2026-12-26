@@ -16349,6 +16349,12 @@ msgstr "Borrar {label}"
 msgid "Scatter Plot"
 msgstr "Gráfico de dispersión"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "This dashboard changed after you opened this window. Close this window, "
+"open it again, and review what will be published."
+msgstr "Este panel cambió después de que abrió esta ventana. Cierre esta "
+"ventana, ábrala nuevamente y revise lo que se publicará."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "District, name or code"
 msgstr "Distrito, nombre o código"

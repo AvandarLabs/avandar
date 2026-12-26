@@ -5,6 +5,7 @@ import { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardSha
 import { PublishingControlTestWrapper } from "./PublishingControlTestWrapper";
 import { createTestDashboard } from "./useDashboardPublishingControl.testFixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishDatasetsPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   SlugValidationVariables,
@@ -20,7 +21,7 @@ type PublishingControlTestState = {
     | ((dashboard: Dashboard.T, params: PublishDashboardParams) => void)
     | undefined;
   isPublishing: boolean;
-  previewPlan: { blockers: []; warnings: []; datasets: [] } | undefined;
+  previewPlan: PublishDatasetsPlan | undefined;
   publishOnError: ((error: Error) => void) | undefined;
   nextSlugVerdict: SlugVerdict;
   onSlugValidated:

@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
+import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
@@ -19,6 +20,9 @@ function usePublishErrorMessage(
   return (error: Error): string => {
     if (error instanceof PublishSettingsConflictError) {
       return t`Someone else changed what this dashboard publishes, or your access changed. Close this window, open it again, and check the choices.`;
+    }
+    if (error instanceof PublishPreviewStaleError) {
+      return t`This dashboard changed after you opened this window. Close this window, open it again, and review what will be published.`;
     }
     const assurance =
       visibility === "draft"

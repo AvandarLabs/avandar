@@ -18,9 +18,11 @@ import {
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
+import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishDatasetsPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type {
   DashboardMutationContext,
   PreparedPublishSnapshot,
@@ -116,11 +118,44 @@ async function _savePublishSettingsIfProvided(
   onSaved?.(saved);
 }
 
+function _isDeepEqual(left: unknown, right: unknown): boolean {
+  if (left === right) {
+    return true;
+  }
+  if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) {
+    return false;
+  }
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right) &&
+      left.length === right.length && left.every((value, index) => {
+        return _isDeepEqual(value, right[index]);
+      });
+  }
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length && keys.every((key) => {
+    return Object.hasOwn(right, key) && _isDeepEqual(Reflect.get(left, key), Reflect.get(right, key));
+  });
+}
+
+function _hasMatchingEffectivePlan(
+  current: PublishDatasetsPlan,
+  reviewed: PublishDatasetsPlan,
+): boolean {
+  const effectiveDatasets = (plan: PublishDatasetsPlan) => {
+    return plan.datasets.map(({ datasetId, columns, rowFilters }) => {
+      return { datasetId, columns, rowFilters };
+    });
+  };
+  return _isDeepEqual(effectiveDatasets(current), effectiveDatasets(reviewed)) &&
+    _isDeepEqual(current.warnings, reviewed.warnings);
+}
+
 async function _prepareDashboardSnapshots(
   options: Readonly<{
     dashboard: Dashboard.T;
     settings: PublishSettings.T;
     visibility: PublishDashboardParams["visibility"];
+    reviewedPublish?: PublishDashboardParams["reviewedPublish"];
   }>,
 ): Promise<{
   prepared: PreparedPublishSnapshot;
@@ -136,6 +171,9 @@ async function _prepareDashboardSnapshots(
     maps: mapInputs?.maps ?? [],
     derivedDatasets: mapInputs?.derivedDatasets ?? [],
   });
+  if (options.reviewedPublish && !_hasMatchingEffectivePlan(prepared.plan, options.reviewedPublish.plan)) {
+    throw new PublishPreviewStaleError(dashboard.id);
+  }
   // Compiled before the claim, so a map that cannot be published stops the
   // whole publish with nothing staged and nothing to abort.
   const mapSnapshots = await prepareMapSnapshots({
@@ -164,6 +202,9 @@ async function _prepareDashboardForPublish(
     ...options,
     dashboardId: options.params.dashboardId,
   });
+  if (options.params.reviewedPublish && !_isDeepEqual(dashboard.config, options.params.reviewedPublish.dashboardConfig)) {
+    throw new PublishPreviewStaleError(options.params.dashboardId);
+  }
   await _validatePublishSlug({
     context: options.context,
     dashboard,
@@ -182,6 +223,7 @@ async function _prepareDashboardForPublish(
     dashboard,
     settings,
     visibility: options.params.visibility,
+    reviewedPublish: options.params.reviewedPublish,
   });
   await _savePublishSettingsIfProvided({
     context: options.context,

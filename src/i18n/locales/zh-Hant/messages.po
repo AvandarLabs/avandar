@@ -15570,6 +15570,11 @@ msgstr "清除 {label}"
 msgid "Scatter Plot"
 msgstr "散佈圖"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "This dashboard changed after you opened this window. Close this window, "
+"open it again, and review what will be published."
+msgstr "您開啟此視窗後，此儀表板已有變更。請關閉此視窗後重新開啟，並檢查即將發布的內容。"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "District, name or code"
 msgstr "區、名稱或代碼"

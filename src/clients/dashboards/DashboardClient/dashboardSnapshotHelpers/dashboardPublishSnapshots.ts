@@ -284,6 +284,7 @@ export async function preparePublishSnapshot(
     workspaceId: dashboard.workspaceId,
   });
   return {
+    plan,
     datasetIdsWithColumnReplacements: _getDatasetIdsWithColumnReplacements({
       columns,
       convertedDatasetIds,

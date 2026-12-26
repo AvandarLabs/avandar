@@ -172,6 +172,11 @@ async function _publishWholeDataset({
     dashboard: DASHBOARD,
     logger: createWebLogger({ loggerName: "publish", enabled: false }),
     prepared: {
+      plan: {
+        datasets: [{ datasetId: DATASET_ID, columns: "all", rowFilters: [], usedBy: [] }],
+        blockers: [],
+        warnings: [],
+      },
       datasetIdsWithColumnReplacements,
       datasets: [_makeDataset(sourceType)],
       datasetIds: [DATASET_ID],

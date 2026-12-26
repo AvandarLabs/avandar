@@ -16041,6 +16041,12 @@ msgstr "مسح {label}"
 msgid "Scatter Plot"
 msgstr "مخطط مبعثر"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "This dashboard changed after you opened this window. Close this window, "
+"open it again, and review what will be published."
+msgstr "تغيّرت لوحة المعلومات هذه بعد فتحك لهذه النافذة. أغلق النافذة، ثم "
+"افتحها مجددًا، وراجع ما سيتم نشره."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "District, name or code"
 msgstr "المنطقة أو الاسم أو الرمز"

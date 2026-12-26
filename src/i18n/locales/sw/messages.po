@@ -16258,6 +16258,12 @@ msgstr "Futa {label}"
 msgid "Scatter Plot"
 msgstr "Chati ya Vitawanyiko"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "This dashboard changed after you opened this window. Close this window, "
+"open it again, and review what will be published."
+msgstr "Dashibodi hii imebadilika baada ya kufungua dirisha hili. Funga dirisha "
+"hili, lifungue tena, kisha kagua kitakachochapishwa."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "District, name or code"
 msgstr "Wilaya, jina au msimbo"

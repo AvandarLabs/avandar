@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import { createTestDashboard } from "./useDashboardPublishingControl.testFixtures";
 import {
   controlState,
@@ -21,6 +22,17 @@ describe("useDashboardPublishingControl", () => {
       settings: STORED_SETTINGS,
       updatedAt: OPENED_AT,
     };
+    const datasetId = "00000000-0000-4000-8000-000000000001" as Dataset.Id;
+    controlState.previewPlan = {
+      datasets: [{
+        datasetId,
+        columns: ["county", "cases"],
+        rowFilters: [{ kind: "enum", columnName: "county", values: ["Alpine"] }],
+        usedBy: ["cases"],
+      }],
+      warnings: [{ kind: "publishes_every_column", datasetId, datasetName: "Cases" }],
+      blockers: [],
+    };
     const { result } = renderControl({ visibility: "public" });
 
     expect(result.current.publishSettings).toEqual(STORED_SETTINGS);
@@ -32,6 +44,32 @@ describe("useDashboardPublishingControl", () => {
       expectedUpdatedAt: OPENED_AT,
       onSaved: expect.any(Function),
     });
+    expect(publish.mock.lastCall?.[0].reviewedPublish).toEqual({
+      dashboardConfig: createTestDashboard("public").config,
+      plan: controlState.previewPlan,
+    });
+    expect(publish.mock.lastCall?.[0].reviewedPublish?.plan).toBe(controlState.previewPlan);
+  });
+
+  it("requires a derived dataset source choice before publishing", () => {
+    controlState.previewPlan = {
+      datasets: [],
+      warnings: [],
+      blockers: [{
+        kind: "derived_dataset_needs_choice",
+        datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+        datasetName: "Totals",
+        limitedSources: [{
+          datasetId: "00000000-0000-4000-8000-000000000002" as Dataset.Id,
+          datasetName: "Cases",
+        }],
+      }],
+    };
+    const { result } = renderControl({ visibility: "public" });
+
+    act(() => { result.current.onPrimaryAction(); });
+
+    expect(publish).not.toHaveBeenCalled();
   });
 
   it("uses the saved choices and their version on the next publish and on reopening", () => {

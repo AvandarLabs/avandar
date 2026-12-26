@@ -1,5 +1,8 @@
 /** Publish settings validation, persistence, and snapshot ordering. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads";
+import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
+import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
 
@@ -10,6 +13,7 @@ import {
   dbThrowOnErrorMock,
   dbUpdateMock,
   deleteSnapshotGenerationMock,
+  getDashboardByIdMock,
   getDatasetColumnsMock,
   getDatasetsMock,
   getPublishSettingsMock,
@@ -24,17 +28,21 @@ import {
 } from "./DashboardClient.transitions.fixtures";
 import {
   DASHBOARD_ID,
+  DASHBOARD,
   DATASET_IDS,
   PREVIOUS_REVISION,
   SNAPSHOT_REVISION,
   WORKSPACE_ID,
+  WINNING_REVISION,
 } from "./dashboardTransitionConstants";
 import {
   makeCsvDataset,
+  makePublishColumn,
   makePublishSettings,
   setUpDashboardTransitionMocks,
 } from "./dashboardTransitionScenarios";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
+import type { PublishChart } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 
 const DATASET_ID = DATASET_IDS[1];
@@ -56,7 +64,170 @@ beforeEach(() => {
   setUpDashboardTransitionMocks();
 });
 
+function _makeReviewedPlan(
+  options: Readonly<{
+    charts?: readonly PublishChart[];
+    availableColumns?: readonly string[];
+  }> = {},
+) {
+  return planPublishDatasets({
+    settings: makePublishSettings(),
+    datasets: DATASET_IDS.map((datasetId) => {
+      return {
+        id: datasetId,
+        name: `Dataset ${datasetId}`,
+        availableColumns: options.availableColumns ?? ["county", "cases", "onset"],
+      };
+    }),
+    charts: options.charts ?? [],
+    maps: [],
+    pageFilterColumns: [],
+  });
+}
+
 describe("DashboardClient publish settings", () => {
+  it("rejects a changed dashboard before map preparation or writes", async () => {
+    const makeConfig = (selection: string) => {
+      return {
+        content: [{ type: "DataViz", props: { id: "cases", nlQuery: { rawSql: `SELECT ${selection} FROM "${DATASET_ID}"` } } }],
+      };
+    };
+    getDashboardByIdMock.mockResolvedValueOnce({
+      ...DASHBOARD,
+      config: makeConfig("*"),
+    });
+    const onSaved = vi.fn();
+
+    await expect(DashboardClient.publishDashboard({
+      dashboardId: DASHBOARD_ID,
+      visibility: "public",
+      reviewedPublish: { dashboardConfig: makeConfig("county"), plan: _makeReviewedPlan() },
+      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined, onSaved },
+    })).rejects.toMatchObject({ name: "PublishPreviewStaleError", dashboardId: DASHBOARD_ID });
+
+    expect(prepareMapSnapshotsMock).not.toHaveBeenCalled();
+    expect(savePublishSettingsMock).not.toHaveBeenCalled();
+    expect(dbUpdateMock).not.toHaveBeenCalled();
+    expect(uploadDatasetMock).not.toHaveBeenCalled();
+    expect(uploadMapSnapshotsMock).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it.each(["county", "county, cases"])(
+    "rejects changed metadata affecting the reviewed SELECT %s plan before map preparation or writes",
+    async (selection) => {
+      const charts: PublishChart[] = [{
+        blockId: "cases",
+        name: "Cases",
+        datasetIds: [DATASET_ID],
+        reads: getQueryReads(`SELECT ${selection} FROM "${DATASET_ID}"`),
+      }];
+      const chartReads = vi.spyOn(DashboardSliceBuilder, "getPublishCharts").mockReturnValue(charts);
+      getDatasetColumnsMock.mockResolvedValue(DATASET_IDS.flatMap((datasetId) => {
+        return ["county", "cases"].map((name) => makePublishColumn(datasetId, name));
+      }));
+      const onSaved = vi.fn();
+
+      await expect(DashboardClient.publishDashboard({
+        dashboardId: DASHBOARD_ID,
+        visibility: "public",
+        reviewedPublish: { dashboardConfig: DASHBOARD.config, plan: _makeReviewedPlan({ charts, availableColumns: ["county"] }) },
+        publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined, onSaved },
+      }).finally(() => { chartReads.mockRestore(); })).rejects.toMatchObject({ name: "PublishPreviewStaleError", dashboardId: DASHBOARD_ID });
+
+      expect(prepareMapSnapshotsMock).not.toHaveBeenCalled();
+      expect(savePublishSettingsMock).not.toHaveBeenCalled();
+      expect(dbUpdateMock).not.toHaveBeenCalled();
+      expect(uploadDatasetMock).not.toHaveBeenCalled();
+      expect(uploadMapSnapshotsMock).not.toHaveBeenCalled();
+      expect(onSaved).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects changed effective row filters before map preparation or writes", async () => {
+    const plan = _makeReviewedPlan();
+    plan.datasets = plan.datasets.map((dataset) => {
+      return dataset.datasetId === DATASET_ID
+        ? { ...dataset, rowFilters: [{ kind: "enum" as const, columnName: "county", values: ["Alpine"] }] }
+        : dataset;
+    });
+
+    await expect(DashboardClient.publishDashboard({
+      dashboardId: DASHBOARD_ID,
+      visibility: "public",
+      reviewedPublish: { dashboardConfig: DASHBOARD.config, plan },
+      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+    })).rejects.toMatchObject({ name: "PublishPreviewStaleError" });
+
+    expect(prepareMapSnapshotsMock).not.toHaveBeenCalled();
+    expect(savePublishSettingsMock).not.toHaveBeenCalled();
+    expect(dbUpdateMock).not.toHaveBeenCalled();
+    expect(uploadDatasetMock).not.toHaveBeenCalled();
+  });
+
+  it("publishes an unchanged reviewed plan after recovering an aborted transition", async () => {
+    persistedVisibilityState.snapshotTransitionKind = "publish";
+    persistedVisibilityState.snapshotTransitionPriorVisibility = "draft";
+    persistedVisibilityState.snapshotTransitionRevision = WINNING_REVISION;
+    persistedVisibilityState.snapshotTransitionTargetVisibility = "public";
+    const plan = _makeReviewedPlan();
+    plan.datasets = plan.datasets.map((dataset) => ({ ...dataset, usedBy: ["reviewed-chart"] }));
+
+    const dashboard = await DashboardClient.publishDashboard({
+      dashboardId: DASHBOARD_ID,
+      visibility: "public",
+      reviewedPublish: { dashboardConfig: DASHBOARD.config, plan },
+      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+    });
+
+    expect(dashboard.updatedAt).not.toBe(DASHBOARD.updatedAt);
+    expect(dashboard.visibility).toBe("public");
+    expect(deleteSnapshotGenerationMock).toHaveBeenCalledWith({
+      bucket: "published", dashboardId: DASHBOARD_ID, snapshotRevision: WINNING_REVISION,
+    });
+    expect(savePublishSettingsMock).toHaveBeenCalledOnce();
+    expect(uploadDatasetMock).toHaveBeenCalledTimes(DATASET_IDS.length);
+  });
+
+  it("accepts reviewed configuration with the same keys in a different order", async () => {
+    getDashboardByIdMock.mockResolvedValueOnce({
+      ...DASHBOARD,
+      config: { content: [], root: { title: "Cases", description: "Current totals" } },
+    });
+
+    const dashboard = await DashboardClient.publishDashboard({
+      dashboardId: DASHBOARD_ID,
+      visibility: "public",
+      reviewedPublish: {
+        dashboardConfig: { root: { description: "Current totals", title: "Cases" }, content: [] },
+        plan: _makeReviewedPlan(),
+      },
+      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+    });
+
+    expect(dashboard.visibility).toBe("public");
+    expect(uploadDatasetMock).toHaveBeenCalledTimes(DATASET_IDS.length);
+  });
+
+  it.each([
+    { current: { content: ["one", "two"] }, reviewed: { content: ["two", "one"] } },
+    { current: { root: {} }, reviewed: { root: { title: undefined } } },
+  ])("rejects a change in configuration order or key presence (%j)", async ({ current, reviewed }) => {
+    getDashboardByIdMock.mockResolvedValueOnce({ ...DASHBOARD, config: current });
+
+    await expect(DashboardClient.publishDashboard({
+      dashboardId: DASHBOARD_ID,
+      visibility: "public",
+      reviewedPublish: { dashboardConfig: reviewed, plan: _makeReviewedPlan() },
+      publishSettings: { settings: makePublishSettings(), expectedUpdatedAt: undefined },
+    })).rejects.toMatchObject({ name: "PublishPreviewStaleError" });
+
+    expect(prepareMapSnapshotsMock).not.toHaveBeenCalled();
+    expect(savePublishSettingsMock).not.toHaveBeenCalled();
+    expect(dbUpdateMock).not.toHaveBeenCalled();
+    expect(uploadDatasetMock).not.toHaveBeenCalled();
+  });
+
   it("requires canonical UUID keys before planning a publication", async () => {
     const result = DashboardClient.publishDashboard({
       dashboardId: DASHBOARD_ID,

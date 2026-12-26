@@ -74,6 +74,7 @@ export function usePrimaryPublishAction(
       currentDashboard,
       normalisedSlug,
       onSettingsSaved,
+      plan,
       publishDashboard,
       saved,
       settings,
@@ -86,7 +87,7 @@ export function usePrimaryPublishAction(
       }
       return;
     }
-    if (!canPublish || !saved || !settings) {
+    if (!canPublish || !saved || !settings || !plan) {
       return;
     }
     const slug = _buildSlugUpdate({
@@ -97,6 +98,7 @@ export function usePrimaryPublishAction(
       dashboardId: currentDashboard.id,
       visibility: targetVisibility,
       ...(slug ? { slug } : {}),
+      reviewedPublish: { dashboardConfig: currentDashboard.config, plan },
       publishSettings: {
         settings,
         expectedUpdatedAt: saved.updatedAt,

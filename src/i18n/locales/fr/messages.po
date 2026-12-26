@@ -16472,6 +16472,13 @@ msgstr "Effacer {label}"
 msgid "Scatter Plot"
 msgstr "Nuage de points"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "This dashboard changed after you opened this window. Close this window, "
+"open it again, and review what will be published."
+msgstr "Ce tableau de bord a été modifié après l’ouverture de cette fenêtre. "
+"Fermez cette fenêtre, ouvrez-la à nouveau et vérifiez ce qui sera "
+"publié."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "District, name or code"
 msgstr "District, nom ou code"

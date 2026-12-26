@@ -1,6 +1,6 @@
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
-import type { PublishDatasetPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type { PublishDatasetPlan, PublishDatasetsPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
@@ -51,6 +51,11 @@ export type PublishDashboardParams = {
   dashboardId: Dashboard.Id;
   visibility: PublishedVisibility;
   slug?: { action: "set"; value: string } | { action: "clear" };
+  /** Configuration and dataset plan reviewed in the share dialog. */
+  reviewedPublish?: {
+    dashboardConfig: Dashboard.T["config"];
+    plan: PublishDatasetsPlan;
+  };
   /** Choices from the share dialog. Left out, the stored ones are used. */
   publishSettings?: {
     settings: PublishSettings.T;
@@ -68,6 +73,7 @@ export type PublishDatasets = {
 
 /** Everything a publish needs before it starts writing snapshot objects. */
 export type PreparedPublishSnapshot = PublishDatasets & {
+  plan: PublishDatasetsPlan;
   /**
    * Datasets whose column catalog renames or casts a stored column. Their
    * stored Parquet does not have the names and types queries use, so a

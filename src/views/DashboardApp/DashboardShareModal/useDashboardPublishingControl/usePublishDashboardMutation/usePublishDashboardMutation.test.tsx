@@ -3,6 +3,7 @@ import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
+import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { PublishSettingsConflictError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsConflictError";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
@@ -244,6 +245,10 @@ describe("usePublishDashboardMutation", () => {
     [
       new PublishSettingsConflictError(makeDashboard("public").id),
       "Someone else changed what this dashboard publishes, or your access changed. Close this window, open it again, and check the choices.",
+    ],
+    [
+      new PublishPreviewStaleError(makeDashboard("public").id),
+      "This dashboard changed after you opened this window. Close this window, open it again, and review what will be published.",
     ],
     [
       new PublishBlockedError([
