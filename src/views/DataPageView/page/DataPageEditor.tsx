@@ -3,8 +3,8 @@ import { useMemo } from "react";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { PageBar } from "@/views/DataPageView/page/PageBar/PageBar";
-import { PageNotice } from "@/views/DataPageView/page/PageNotice/PageNotice";
-import { PageSheet } from "@/views/DataPageView/page/PageSheet";
+import { PageNotice } from "@/views/DataPageView/page/PageNotice";
+import { PageSheet } from "@/views/DataPageView/page/PageSheet/PageSheet";
 import { useDataPageEditor } from "@/views/DataPageView/page/useDataPageEditor";
 import { useDataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -22,19 +22,21 @@ type Props = {
   isReadOnly?: boolean;
 };
 
-function _focusTitle(): void {
-  document.querySelector<HTMLElement>("[data-page-title]")?.focus();
-}
-
 /** An open page: its bar, its title and its blocks, all editable. */
-export function DataPageEditor(props: Props): ReactNode {
-  const { store, revision, isReadOnly = false } = props;
+export function DataPageEditor({
+  document: pageDocument,
+  store,
+  revision,
+  isReadOnly = false,
+}: Props): ReactNode {
   const { t } = useLingui();
   const { editor, widgetHosts } = useDataPageEditor({
-    document: props.document,
+    document: pageDocument,
     ariaLabel: t`Page content`,
     isReadOnly,
-    onEnterTitle: _focusTitle,
+    onEnterTitle: () => {
+      document.querySelector<HTMLElement>("[data-page-title]")?.focus();
+    },
   });
   const saving = useDataPageSaving({ editor, store, revision, isReadOnly });
   const session = useMemo(() => {

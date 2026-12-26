@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 export function SampleGadget({ block }: GadgetBodyProps): ReactNode {
   const drawCount = useRef<HTMLSpanElement>(null);
   const [pressCount, setPressCount] = useState(0);
-  useEffect(() => {
+  useEffect(function incrementDrawCount() {
     const element = drawCount.current;
     if (element) {
       element.textContent = String(Number(element.textContent) + 1);

@@ -41,39 +41,42 @@ function _getTarget(editor: Editor): TextToolbarTarget | undefined {
 /** Whether someone is still selecting, with the pointer or with Shift. */
 function useIsSelecting(editor: Editor): boolean {
   const [isSelecting, setIsSelecting] = useState(false);
-  useEffect(() => {
-    const start = () => {
-      setIsSelecting(true);
-    };
-    const end = () => {
-      setIsSelecting(false);
-    };
-    const onKeyDown = ({ shiftKey, key }: KeyboardEvent) => {
-      if (shiftKey && key.startsWith("Arrow")) {
-        start();
-      }
-    };
-    const onKeyUp = ({ key }: KeyboardEvent) => {
-      if (key === "Shift") {
-        end();
-      }
-    };
-    const { dom } = editor.view;
-    dom.addEventListener("pointerdown", start);
-    dom.addEventListener("keydown", onKeyDown);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-    window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", end);
-    return () => {
-      dom.removeEventListener("pointerdown", start);
-      dom.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", end);
-    };
-  }, [editor]);
+  useEffect(
+    function listenForSelectionGesture() {
+      const start = () => {
+        setIsSelecting(true);
+      };
+      const end = () => {
+        setIsSelecting(false);
+      };
+      const onKeyDown = ({ shiftKey, key }: KeyboardEvent) => {
+        if (shiftKey && key.startsWith("Arrow")) {
+          start();
+        }
+      };
+      const onKeyUp = ({ key }: KeyboardEvent) => {
+        if (key === "Shift") {
+          end();
+        }
+      };
+      const { dom } = editor.view;
+      dom.addEventListener("pointerdown", start);
+      dom.addEventListener("keydown", onKeyDown);
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+      window.addEventListener("keyup", onKeyUp);
+      window.addEventListener("blur", end);
+      return () => {
+        dom.removeEventListener("pointerdown", start);
+        dom.removeEventListener("keydown", onKeyDown);
+        window.removeEventListener("pointerup", end);
+        window.removeEventListener("pointercancel", end);
+        window.removeEventListener("keyup", onKeyUp);
+        window.removeEventListener("blur", end);
+      };
+    },
+    [editor],
+  );
   return isSelecting;
 }
 

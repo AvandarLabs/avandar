@@ -1,5 +1,5 @@
 import { ListAdapter } from "@/views/DataPageView/document/blockAdapters/ListAdapter";
-import { InlineAdapter } from "@/views/DataPageView/document/InlineAdapter";
+import { InlineAdapter } from "@/views/DataPageView/document/InlineAdapter/InlineAdapter";
 import { QuoteBlock } from "@/views/DataPageView/document/QuoteBlock";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type {

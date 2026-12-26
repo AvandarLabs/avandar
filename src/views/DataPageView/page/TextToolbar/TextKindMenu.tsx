@@ -8,8 +8,8 @@ import { changeTextKind } from "@/views/DataPageView/page/TextToolbar/changeText
 import {
   TEXT_KINDS,
   TextKind,
-} from "@/views/DataPageView/page/TextToolbar/TextKind";
-import type { SelectedTextKind } from "@/views/DataPageView/page/TextToolbar/TextKind";
+} from "@/views/DataPageView/page/TextToolbar/TextKind/TextKind";
+import type { SelectedTextKind } from "@/views/DataPageView/page/TextToolbar/TextKind/TextKind";
 import type { MessageDescriptor } from "@lingui/core";
 import type { ReactNode } from "react";
 

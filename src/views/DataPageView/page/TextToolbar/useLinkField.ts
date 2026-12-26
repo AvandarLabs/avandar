@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { getSafeLinkHrefFromInput } from "@/components/RichText/SafeLink/SafeLink";
-import { setTextLink } from "@/views/DataPageView/page/TextToolbar/setTextLink";
+import { setTextLink } from "@/views/DataPageView/page/TextToolbar/setTextLink/setTextLink";
 import type { Editor } from "@tiptap/react";
 
 type LinkFieldState = {

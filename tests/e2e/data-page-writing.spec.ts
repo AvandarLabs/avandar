@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/e2e.fixture";
-import { openDevDataPage } from "./helpers/devDataPage";
+import { openDevDataPage } from "./helpers/openDevDataPage";
 import type { Page } from "@playwright/test";
 
 /** What Word puts on the clipboard for a heading, a paragraph and a list. */

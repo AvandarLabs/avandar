@@ -1,6 +1,6 @@
 import { mergeAttributes, wrappingInputRule } from "@tiptap/core";
 import { StarterKit } from "@tiptap/starter-kit";
-import { liftListItemsOneLevel } from "@/views/DataPageView/editor/leaveLists/leaveLists";
+import { liftListItemsOneLevel } from "@/views/DataPageView/editor/leaveLists";
 import { canSinkListItemWithinDepth } from "@/views/DataPageView/editor/limitListDepth/limitListDepth";
 import type { AnyExtension, Node } from "@tiptap/core";
 

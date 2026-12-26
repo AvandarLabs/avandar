@@ -3,10 +3,10 @@ import { useState } from "react";
 import textCss from "@/views/DataPageView/blocks/TextBlocks.module.css";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { cleanPastedHtml } from "@/views/DataPageView/editor/cleanPastedHtml/cleanPastedHtml";
-import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions";
-import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/WidgetHostRegistry/WidgetHostRegistry";
+import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
+import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/WidgetHostRegistry/WidgetHostRegistry";
+import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { Editor } from "@tiptap/react";
 
 /** Deleted gadgets kept alive, so undo brings them back as they were. */

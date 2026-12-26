@@ -2361,7 +2361,7 @@ msgstr "Measure distance and area"
 
 #: src/views/DataPageView/page/DataPageEditor.tsx
 #: src/views/DataPageView/page/DataPageMessage.tsx
-#: src/views/DataPageView/page/DataPageSkeleton.tsx
+#: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
 msgid "Page"
 msgstr "Page"
 
@@ -7223,7 +7223,7 @@ msgid "Next: map values"
 msgstr "Next: map values"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/DataSection.tsx
 msgid "Data"
 msgstr "Data"
@@ -7475,7 +7475,7 @@ msgstr "One row per number"
 msgid "Number: a measurement or a count"
 msgstr "Number: a measurement or a count"
 
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Pictures"
 msgstr "Pictures"
 
@@ -9539,7 +9539,7 @@ msgstr "{periodCount, plural, one {Show all # quarter} other {Show all # "
 msgid "Erase annotations"
 msgstr "Erase annotations"
 
-#: src/views/DataPageView/page/TextToolbar/TextToolbarPanel.tsx
+#: src/views/DataPageView/page/TextToolbar/TextToolbarPanel/TextToolbarPanel.tsx
 msgid "Text formatting"
 msgstr "Text formatting"
 
@@ -9675,7 +9675,7 @@ msgstr "What does this case type represent?"
 msgid "{publisher} · version {version}"
 msgstr "{publisher} · version {version}"
 
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Nothing called \"{query}\""
 msgstr "Nothing called \"{query}\""
 
@@ -9978,7 +9978,7 @@ msgstr "Turn"
 msgid "X axis label"
 msgstr "X axis label"
 
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Add to the page"
 msgstr "Add to the page"
 
@@ -11480,7 +11480,7 @@ msgstr "Update now"
 msgid "Mean"
 msgstr "Mean"
 
-#: src/views/DataPageView/editor/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 msgid "Write, or press / to add something"
 msgstr "Write, or press / to add something"
 
@@ -12061,7 +12061,7 @@ msgstr "We could not load the datasets this plugin imported."
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Layout"
 msgstr "Layout"
 
@@ -13040,7 +13040,7 @@ msgstr "Ask a question about your data. Type @ to point me at a dashboard, "
 msgid "Original kept"
 msgstr "Original kept"
 
-#: src/views/DataPageView/editor/nodeViews/LockedBlockView.tsx
+#: src/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView.tsx
 msgid "This part can't be changed here. It's kept as it is."
 msgstr "This part can't be changed here. It's kept as it is."
 
@@ -15344,7 +15344,7 @@ msgstr "Bar gap"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 #: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 #: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
@@ -16098,7 +16098,7 @@ msgstr "Clear {label}"
 msgid "Scatter Plot"
 msgstr "Scatter Plot"
 
-#: src/views/DataPageView/page/DataPageSkeleton.tsx
+#: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
 msgid "Loading the page"
 msgstr "Loading the page"
 
@@ -16383,7 +16383,7 @@ msgid "Bottom left"
 msgstr "Bottom left"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
-#: src/views/DataPageView/page/PageHeader/PageTitle.tsx
+#: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
 msgstr "Page title"
 
@@ -16425,7 +16425,7 @@ msgstr "Values, comma-separated"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
-#: src/views/DataPageView/editor/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 msgid "Heading"
 msgstr "Heading"
 
@@ -16436,7 +16436,7 @@ msgstr "Add at least one series with an X and a Y column to draw it."
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
-#: src/views/DataPageView/editor/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 #: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 #: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 msgid "Quote"

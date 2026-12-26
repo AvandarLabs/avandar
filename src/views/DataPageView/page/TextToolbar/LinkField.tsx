@@ -17,7 +17,7 @@ export function LinkField({ onDone }: Props): ReactNode {
     onDone,
   });
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
+  useEffect(function focusLinkInput() {
     input.current?.focus();
     input.current?.select();
   }, []);

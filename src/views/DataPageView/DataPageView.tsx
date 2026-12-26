@@ -1,6 +1,6 @@
 import { DataPageEditor } from "@/views/DataPageView/page/DataPageEditor";
 import { DataPageMessage } from "@/views/DataPageView/page/DataPageMessage";
-import { DataPageSkeleton } from "@/views/DataPageView/page/DataPageSkeleton";
+import { DataPageSkeleton } from "@/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton";
 import { useLoadedDataPage } from "@/views/DataPageView/storage/useLoadedDataPage";
 import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
 import type { ReactNode } from "react";

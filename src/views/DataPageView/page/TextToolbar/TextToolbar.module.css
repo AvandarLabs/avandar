@@ -1,10 +1,5 @@
 /* Where the selected words are, for the toolbar to stand over. */
-.anchor {
+.textToolbarAnchor {
   pointer-events: none;
   position: absolute;
-}
-
-.panel :is(button, a):focus {
-  outline: 2px solid var(--ava-border-focus);
-  outline-offset: 2px;
 }

@@ -1,10 +1,12 @@
+import { propEq } from "@avandar/utils";
 import { Combobox, useCombobox } from "@mantine/core";
 import { forwardRef, useId, useImperativeHandle, useState } from "react";
 import { useEditingAreaComboboxAria } from "@/components/RichText/MentionMenu/MentionMenuList/useEditingAreaComboboxAria";
 import css from "@/views/DataPageView/editor/SlashMenu/SlashMenu.module.css";
-import { SlashMenuOptions } from "@/views/DataPageView/editor/SlashMenu/SlashMenuOptions";
+import { SlashMenuOptions } from "@/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
 import type { ComboboxProps } from "@mantine/core";
+import type { ForwardedRef } from "react";
 
 const MENU_VIEWPORT_PADDING_PX = 8;
 
@@ -66,14 +68,30 @@ function useSlashMenuChoice(props: SlashMenuProps) {
     return false;
   };
   const onChooseId = (id: string) => {
-    const item = items.find((candidate) => {
-      return candidate.id === id;
-    });
+    const item = items.find(propEq("id", id));
     if (item) {
       onChoose(item);
     }
   };
   return { highlightedItem: items[index], onKeyDown, onChooseId };
+}
+
+function useSlashMenuBindings(options: {
+  props: SlashMenuProps;
+  ref: ForwardedRef<SlashMenuHandle>;
+}) {
+  const { props, ref } = options;
+  const listId = useId();
+  const { highlightedItem, onKeyDown, onChooseId } = useSlashMenuChoice(props);
+  useImperativeHandle(ref, () => {
+    return { onKeyDown };
+  });
+  useEditingAreaComboboxAria(
+    props.editingArea,
+    listId,
+    highlightedItem ? `${listId}-${highlightedItem.id}` : undefined,
+  );
+  return { listId, highlightedItem, onChooseId };
 }
 
 /**
@@ -83,23 +101,16 @@ function useSlashMenuChoice(props: SlashMenuProps) {
  */
 export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
   function SlashMenu(props, ref) {
-    const { items, query, clientRect, editingArea } = props;
-    const listId = useId();
+    const { items, query, clientRect } = props;
     const combobox = useCombobox({ opened: true });
-    const { highlightedItem, onKeyDown, onChooseId } =
-      useSlashMenuChoice(props);
-    useImperativeHandle(ref, () => {
-      return { onKeyDown };
+    const { listId, highlightedItem, onChooseId } = useSlashMenuBindings({
+      props,
+      ref,
     });
-    useEditingAreaComboboxAria(
-      editingArea,
-      listId,
-      highlightedItem ? `${listId}-${highlightedItem.id}` : undefined,
-    );
     const rect = clientRect?.();
     return (
       <div
-        className={css.anchor}
+        className={css.slashMenuAnchor}
         style={{ left: rect?.left, top: rect?.top, blockSize: rect?.height }}
       >
         <Combobox
@@ -113,9 +124,12 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
           onOptionSubmit={onChooseId}
         >
           <Combobox.Target>
-            <div className={css.target} />
+            <div className={css.slashMenuTarget} />
           </Combobox.Target>
-          <Combobox.Dropdown className={css.dropdown} data-slash-menu="">
+          <Combobox.Dropdown
+            className={css.slashMenuDropdown}
+            data-slash-menu=""
+          >
             <SlashMenuOptions
               listId={listId}
               items={items}

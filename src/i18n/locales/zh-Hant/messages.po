@@ -2288,7 +2288,7 @@ msgstr "測量距離和面積"
 
 #: src/views/DataPageView/page/DataPageEditor.tsx
 #: src/views/DataPageView/page/DataPageMessage.tsx
-#: src/views/DataPageView/page/DataPageSkeleton.tsx
+#: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
 msgid "Page"
 msgstr "頁面"
 
@@ -7008,7 +7008,7 @@ msgid "Next: map values"
 msgstr "下一步：對應值"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/DataSection.tsx
 msgid "Data"
 msgstr "數據"
@@ -7256,7 +7256,7 @@ msgstr "每個數字一列"
 msgid "Number: a measurement or a count"
 msgstr "數字：測量值或計數"
 
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Pictures"
 msgstr "圖片"
 
@@ -9258,7 +9258,7 @@ msgstr "{periodCount, plural, one {顯示全部 # 個季度} other {顯示全部
 msgid "Erase annotations"
 msgstr "清除註解"
 
-#: src/views/DataPageView/page/TextToolbar/TextToolbarPanel.tsx
+#: src/views/DataPageView/page/TextToolbar/TextToolbarPanel/TextToolbarPanel.tsx
 msgid "Text formatting"
 msgstr "文字格式"
 
@@ -9390,7 +9390,7 @@ msgstr "此案件類型代表什麼？"
 msgid "{publisher} · version {version}"
 msgstr "{publisher} · 版本 {version}"
 
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Nothing called \"{query}\""
 msgstr "沒有名為「{query}」的結果"
 
@@ -9685,7 +9685,7 @@ msgstr "轉換"
 msgid "X axis label"
 msgstr "X 軸標籤"
 
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Add to the page"
 msgstr "新增至頁面"
 
@@ -11146,7 +11146,7 @@ msgstr "立即更新"
 msgid "Mean"
 msgstr "平均值"
 
-#: src/views/DataPageView/editor/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 msgid "Write, or press / to add something"
 msgstr "輸入內容，或按 / 新增內容"
 
@@ -11705,7 +11705,7 @@ msgstr "我們無法載入此外掛匯入的資料集。"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Layout"
 msgstr "版面配置"
 
@@ -12651,7 +12651,7 @@ msgstr "詢問有關您資料的問題。輸入 @ 指向儀表板、資料集或
 msgid "Original kept"
 msgstr "已保留原始內容"
 
-#: src/views/DataPageView/editor/nodeViews/LockedBlockView.tsx
+#: src/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView.tsx
 msgid "This part can't be changed here. It's kept as it is."
 msgstr "此部分無法在此處變更。它將保持原樣。"
 
@@ -14887,7 +14887,7 @@ msgstr "長條圖間距"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 #: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 #: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
@@ -15617,7 +15617,7 @@ msgstr "清除 {label}"
 msgid "Scatter Plot"
 msgstr "散佈圖"
 
-#: src/views/DataPageView/page/DataPageSkeleton.tsx
+#: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
 msgid "Loading the page"
 msgstr "正在載入頁面"
 
@@ -15898,7 +15898,7 @@ msgid "Bottom left"
 msgstr "左下"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
-#: src/views/DataPageView/page/PageHeader/PageTitle.tsx
+#: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
 msgstr "頁面標題"
 
@@ -15938,7 +15938,7 @@ msgstr "值，以逗號分隔"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
-#: src/views/DataPageView/editor/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 msgid "Heading"
 msgstr "標題"
 
@@ -15949,7 +15949,7 @@ msgstr "新增至少一個包含 X 和 Y 欄的數列以繪製圖表。"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
-#: src/views/DataPageView/editor/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 #: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 #: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 msgid "Quote"

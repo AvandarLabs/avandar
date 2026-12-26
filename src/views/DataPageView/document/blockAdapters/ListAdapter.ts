@@ -1,4 +1,4 @@
-import { InlineAdapter } from "@/views/DataPageView/document/InlineAdapter";
+import { InlineAdapter } from "@/views/DataPageView/document/InlineAdapter/InlineAdapter";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { JSONContent } from "@tiptap/core";
 

@@ -53,7 +53,7 @@ export function useTextToolbarKeys(
   }>,
 ): void {
   const { editor, onEnter, onClose, onLink } = options;
-  useEffect(() => {
+  useEffect(function attachToolbarKeyHandler() {
     if (!(onEnter && onClose) && !onLink) {
       return undefined;
     }

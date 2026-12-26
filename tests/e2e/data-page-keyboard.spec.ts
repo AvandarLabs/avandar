@@ -1,6 +1,6 @@
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { expect, test } from "./fixtures/e2e.fixture";
-import { openDevDataPage } from "./helpers/devDataPage";
+import { openDevDataPage } from "./helpers/openDevDataPage";
 
 test("up from a second list item stays in the editor", async ({
   page,

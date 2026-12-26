@@ -31,12 +31,12 @@ export function canSinkListItemWithinDepth(state: EditorState): boolean {
         return;
       }
       const $position = state.doc.resolve(position);
-      let depth = 0;
-      for (let index = 0; index <= $position.depth; index++) {
-        if (_isList($position.node(index))) {
-          depth++;
-        }
-      }
+      const depth = Array.from(
+        { length: $position.depth + 1 },
+        (_, depthIndex) => {
+          return $position.node(depthIndex);
+        },
+      ).filter(_isList).length;
       if (depth + _subtreeDepth(node) > MAX_DATA_PAGE_LIST_DEPTH) {
         allowed = false;
       }

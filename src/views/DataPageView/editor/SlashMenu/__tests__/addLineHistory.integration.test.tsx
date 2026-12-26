@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
-import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 
 function _editor(hinted = false): Editor {

@@ -17,13 +17,13 @@ export type OpenAddLine = {
   previousSelectionPos: number;
 };
 
-type LineEditOptions = Readonly<{
+type LineEditOptions = {
   tr: Transaction;
   position: number;
   nodeSize: number;
   lineId: string | null;
   isSearch: (query: string) => boolean;
-}>;
+};
 
 /** Changes a transaction's document to the target document. */
 export function applyDocDiff({
@@ -83,7 +83,7 @@ export function getLineEditKind({
   nodeSize,
   lineId,
   isSearch,
-}: LineEditOptions): "outside" | "search" | "promote" {
+}: Readonly<LineEditOptions>): "outside" | "search" | "promote" {
   let touched = false;
   let outside = false;
   tr.mapping.maps.forEach((map, index) => {

@@ -1,4 +1,4 @@
-.frame {
+.dataPageFrame {
   --page-column: 880px;
   --page-margin: 72px;
   --page-title-line-height: 1.2;
@@ -15,26 +15,26 @@
   min-block-size: 100%;
 }
 
-.frame[data-page-width="narrow"] {
+.dataPageFrame[data-page-width="narrow"] {
   --page-column: 680px;
 
   font-size: 18px;
   line-height: 1.65;
 }
 
-.frame[data-page-width="full"] {
+.dataPageFrame[data-page-width="full"] {
   --page-title-line-height: 1.25;
   --page-title-size: 26px;
 
   max-inline-size: none;
 }
 
-.frame > * {
+.dataPageFrame > * {
   padding-inline: var(--page-margin);
 }
 
 @container page (max-width: 720px) {
-  .frame > * {
+  .dataPageFrame > * {
     padding-inline: 40px;
   }
 }

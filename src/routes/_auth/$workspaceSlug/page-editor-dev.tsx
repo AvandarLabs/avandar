@@ -4,8 +4,7 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 
 const DevDataPageView = import.meta.env.DEV
   ? lazy(async () => {
-      const module =
-        await import("@/views/DataPageView/DevDataPageView/DevDataPageView");
+      const module = await import("@/views/DataPageView/DevDataPageView");
       return { default: module.DevDataPageView };
     })
   : undefined;

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import css from "@/views/DataPageView/page/TextToolbar/TextToolbar.module.css";
-import { TextToolbarPanel } from "@/views/DataPageView/page/TextToolbar/TextToolbarPanel";
+import { TextToolbarPanel } from "@/views/DataPageView/page/TextToolbar/TextToolbarPanel/TextToolbarPanel";
 import { measureText } from "@/views/DataPageView/page/TextToolbar/useTextSelection";
 import { useTextToolbar } from "@/views/DataPageView/page/TextToolbar/useTextToolbar";
 import { useTextToolbarKeys } from "@/views/DataPageView/page/TextToolbar/useTextToolbarKeys";
@@ -44,7 +44,7 @@ export function TextToolbar(): ReactNode {
       <Popover.Target>
         <div
           aria-hidden
-          className={css.anchor}
+          className={css.textToolbarAnchor}
           style={measureText({ editor, ...toolbar.target })}
         />
       </Popover.Target>

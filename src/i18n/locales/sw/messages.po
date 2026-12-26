@@ -2395,7 +2395,7 @@ msgstr "Pima umbali na eneo"
 
 #: src/views/DataPageView/page/DataPageEditor.tsx
 #: src/views/DataPageView/page/DataPageMessage.tsx
-#: src/views/DataPageView/page/DataPageSkeleton.tsx
+#: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
 msgid "Page"
 msgstr "Ukurasa"
 
@@ -7318,7 +7318,7 @@ msgid "Next: map values"
 msgstr "Inayofuata: pangilia thamani"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/DataSection.tsx
 msgid "Data"
 msgstr "Data"
@@ -7572,7 +7572,7 @@ msgstr "Mstari mmoja kwa kila nambari"
 msgid "Number: a measurement or a count"
 msgstr "Nambari: kipimo au hesabu"
 
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Pictures"
 msgstr "Picha"
 
@@ -9657,7 +9657,7 @@ msgstr "{periodCount, plural, one {Onyesha robo mwaka #} other {Onyesha robo "
 msgid "Erase annotations"
 msgstr "Futa madondoo"
 
-#: src/views/DataPageView/page/TextToolbar/TextToolbarPanel.tsx
+#: src/views/DataPageView/page/TextToolbar/TextToolbarPanel/TextToolbarPanel.tsx
 msgid "Text formatting"
 msgstr "Muundo wa maandishi"
 
@@ -9796,7 +9796,7 @@ msgstr "Aina hii ya kesi inawakilisha nini?"
 msgid "{publisher} · version {version}"
 msgstr "{publisher} · toleo {version}"
 
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Nothing called \"{query}\""
 msgstr "Hakuna kinachoitwa \"{query}\""
 
@@ -10103,7 +10103,7 @@ msgstr "Geuza"
 msgid "X axis label"
 msgstr "Lebo ya mhimili wa X"
 
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Add to the page"
 msgstr "Ongeza kwenye ukurasa"
 
@@ -11619,7 +11619,7 @@ msgstr "Sasisha sasa"
 msgid "Mean"
 msgstr "Kati"
 
-#: src/views/DataPageView/editor/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 msgid "Write, or press / to add something"
 msgstr "Andika, au bonyeza / kuongeza kitu"
 
@@ -12207,7 +12207,7 @@ msgstr "Hatukuweza kupakia seti za data ambazo plugin hii iliziingiza."
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Layout"
 msgstr "Mpangilio"
 
@@ -13197,7 +13197,7 @@ msgstr "Uliza swali kuhusu data yako. Andika @ ili kunielekeza kwenye "
 msgid "Original kept"
 msgstr "Asili imehifadhiwa"
 
-#: src/views/DataPageView/editor/nodeViews/LockedBlockView.tsx
+#: src/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView.tsx
 msgid "This part can't be changed here. It's kept as it is."
 msgstr "Sehemu hii haiwezi kubadilishwa hapa. Inahifadhiwa kama ilivyo."
 
@@ -15522,7 +15522,7 @@ msgstr "Pengo la pau"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 #: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
-#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 #: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
@@ -16282,7 +16282,7 @@ msgstr "Futa {label}"
 msgid "Scatter Plot"
 msgstr "Chati ya Vitawanyiko"
 
-#: src/views/DataPageView/page/DataPageSkeleton.tsx
+#: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
 msgid "Loading the page"
 msgstr "Inapakia ukurasa"
 
@@ -16569,7 +16569,7 @@ msgid "Bottom left"
 msgstr "Chini kushoto"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
-#: src/views/DataPageView/page/PageHeader/PageTitle.tsx
+#: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
 msgstr "Kichwa cha ukurasa"
 
@@ -16613,7 +16613,7 @@ msgstr "Thamani, zilizotengwa kwa koma"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
-#: src/views/DataPageView/editor/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 msgid "Heading"
 msgstr "Kichwa"
 
@@ -16624,7 +16624,7 @@ msgstr "Ongeza mfululizo angalau mmoja wenye safu wima za X na Y ili kuuchora."
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
-#: src/views/DataPageView/editor/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 #: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 #: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 msgid "Quote"

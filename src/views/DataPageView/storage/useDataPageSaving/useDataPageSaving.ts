@@ -1,12 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
-import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine";
-import { createDataPageSaver } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import { createDataPageSaver } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver/createDataPageSaver";
 import type {
   DataPageStore,
   SaveDataPageResult,
 } from "@/views/DataPageView/storage/DataPageStore.types";
-import type { DataPageSavingState } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver";
+import type { DataPageSavingState } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver/createDataPageSaver";
 import type { Transaction } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 
@@ -71,12 +71,15 @@ export function useDataPageSaving(
       },
     });
   });
-  useEffect(() => {
-    if (isReadOnly) {
-      return undefined;
-    }
-    return _attachSaveListeners({ editor, saver });
-  }, [editor, saver, isReadOnly]);
+  useEffect(
+    function registerSaveLifecycle() {
+      if (isReadOnly) {
+        return undefined;
+      }
+      return _attachSaveListeners({ editor, saver });
+    },
+    [editor, saver, isReadOnly],
+  );
   const state = useSyncExternalStore(saver.subscribe, saver.getSnapshot);
   return { ...state, saveNow: saver.saveNow };
 }

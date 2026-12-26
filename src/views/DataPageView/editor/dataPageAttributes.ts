@@ -1,5 +1,5 @@
 import { closeHistory } from "@tiptap/pm/history";
-import { joinUndoBurst } from "@/views/DataPageView/editor/joinUndoBurst";
+import { joinUndoBurst } from "@/views/DataPageView/editor/joinUndoBurst/joinUndoBurst";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { Editor } from "@tiptap/core";
 import type { EditorState } from "@tiptap/pm/state";

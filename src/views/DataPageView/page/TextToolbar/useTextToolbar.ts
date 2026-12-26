@@ -57,15 +57,18 @@ export function useTextToolbar(
 } {
   const { editor, hasFocus } = options;
   const [choice, setChoice] = useState<Choice>();
-  useEffect(() => {
-    const onSelectionUpdate = () => {
-      setChoice(undefined);
-    };
-    editor.on("selectionUpdate", onSelectionUpdate);
-    return () => {
-      editor.off("selectionUpdate", onSelectionUpdate);
-    };
-  }, [editor]);
+  useEffect(
+    function resetChoiceOnSelectionUpdate() {
+      const onSelectionUpdate = () => {
+        setChoice(undefined);
+      };
+      editor.on("selectionUpdate", onSelectionUpdate);
+      return () => {
+        editor.off("selectionUpdate", onSelectionUpdate);
+      };
+    },
+    [editor],
+  );
   const target = useTextSelection(editor);
   const isPageFocused = useEditorState({
     editor,

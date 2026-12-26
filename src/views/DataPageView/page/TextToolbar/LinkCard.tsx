@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Button, Group, Text } from "@mantine/core";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
-import { setTextLink } from "@/views/DataPageView/page/TextToolbar/setTextLink";
+import { setTextLink } from "@/views/DataPageView/page/TextToolbar/setTextLink/setTextLink";
 import { ToolbarTextButton } from "@/views/DataPageView/page/TextToolbar/ToolbarTextButton";
 import type { ReactNode } from "react";
 

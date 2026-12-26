@@ -8,7 +8,7 @@ import { exitSuggestion, Suggestion } from "@tiptap/suggestion";
 import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
 import { insertDataPageBlock } from "@/views/DataPageView/editor/insertDataPageBlock";
 import { InsertItems } from "@/views/DataPageView/editor/InsertItems/InsertItems";
-import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { SlashMenu } from "@/views/DataPageView/editor/SlashMenu/SlashMenu";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
 import type {

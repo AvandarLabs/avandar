@@ -12,8 +12,13 @@ type Props = {
 };
 
 /** One button of the text toolbar. Pressing it keeps the words selected. */
-export function FormatButton(props: Props): ReactNode {
-  const { label, shortcut, icon: ButtonIcon, isActive, onClick } = props;
+export function FormatButton({
+  label,
+  shortcut,
+  icon: ButtonIcon,
+  isActive,
+  onClick,
+}: Props): ReactNode {
   return (
     <Tooltip label={shortcut ? `${label} ${formatShortcut(shortcut)}` : label}>
       <ActionIcon

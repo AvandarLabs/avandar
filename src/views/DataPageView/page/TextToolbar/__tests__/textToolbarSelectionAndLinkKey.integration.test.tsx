@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
-import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection/KeptSelection";
+import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection";
 import { useTextSelection } from "@/views/DataPageView/page/TextToolbar/useTextSelection";
 import { useTextToolbarKeys } from "@/views/DataPageView/page/TextToolbar/useTextToolbarKeys";
 

@@ -1,6 +1,6 @@
 import { AllSelection } from "@tiptap/pm/state";
 import { canJoin } from "@tiptap/pm/transform";
-import { leaveLists } from "@/views/DataPageView/editor/leaveLists/leaveLists";
+import { leaveLists } from "@/views/DataPageView/editor/leaveLists";
 import type { Command } from "@tiptap/core";
 import type {
   Node as ProseMirrorNode,
@@ -27,13 +27,13 @@ function _getSelectedLists(tr: Transaction): Set<string | undefined> {
   return names;
 }
 
-type JoinCheckOptions = Readonly<{
-  left: ProseMirrorNode;
-  right: ProseMirrorNode;
-  name: ListName;
-}>;
-
-function _canJoinLists(options: JoinCheckOptions): boolean {
+function _canJoinLists(
+  options: Readonly<{
+    left: ProseMirrorNode;
+    right: ProseMirrorNode;
+    name: ListName;
+  }>,
+): boolean {
   const { left, right, name } = options;
   if (
     left.type.name !== name ||
@@ -101,16 +101,16 @@ function _wrapLines(options: { tr: Transaction; name: ListName }): void {
   });
 }
 
-type PlacedList = Readonly<{ node: ProseMirrorNode; pos: number }>;
+type PlacedList = { node: ProseMirrorNode; pos: number };
 
-type ChildListOptions = Readonly<{
-  parent: ProseMirrorNode;
-  parentStart: number;
-  startIndex: number;
-  endIndex: number;
-}>;
-
-function _collectChildLists(options: ChildListOptions): PlacedList[] {
+function _collectChildLists(
+  options: Readonly<{
+    parent: ProseMirrorNode;
+    parentStart: number;
+    startIndex: number;
+    endIndex: number;
+  }>,
+): PlacedList[] {
   const { parent, parentStart, startIndex, endIndex } = options;
   const lists: PlacedList[] = [];
   parent.forEach((node, offset, index) => {

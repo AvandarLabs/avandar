@@ -1,36 +1,13 @@
-.anchor {
+.slashMenuAnchor {
   pointer-events: none;
   position: fixed;
 }
 
-.target {
+.slashMenuTarget {
   block-size: 100%;
 }
 
-.dropdown {
+.slashMenuDropdown {
   display: flex;
   flex-direction: column;
-}
-
-.options {
-  min-block-size: 0;
-  overflow-y: auto;
-}
-
-.option {
-  align-items: center;
-  display: flex;
-  gap: 10px;
-  min-block-size: 36px;
-}
-
-.typed {
-  color: var(--mantine-color-dimmed);
-  font-size: var(--mantine-font-size-xs);
-  margin-inline-start: auto;
-}
-
-.option[data-combobox-selected] {
-  background-color: var(--mantine-color-primary-0);
-  color: var(--mantine-color-neutral-palette-9);
 }

@@ -13,11 +13,14 @@ type Props = {
  * and published pages both use it. What is inside follows the width of the
  * sheet, not of the window.
  */
-export function DataPageFrame(props: Props): ReactNode {
-  const { style, children, onKeyDown } = props;
+export function DataPageFrame({
+  style,
+  children,
+  onKeyDown,
+}: Props): ReactNode {
   return (
     <div
-      className={css.frame}
+      className={css.dataPageFrame}
       data-page-width={style.width}
       onKeyDown={onKeyDown}
     >

@@ -1,6 +1,6 @@
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
-import { leaveLists } from "@/views/DataPageView/editor/leaveLists/leaveLists";
-import { TextKind } from "@/views/DataPageView/page/TextToolbar/TextKind";
+import { leaveLists } from "@/views/DataPageView/editor/leaveLists";
+import { TextKind } from "@/views/DataPageView/page/TextToolbar/TextKind/TextKind";
 import type { Editor } from "@tiptap/core";
 
 /** Gives every selected line a kind, as one undo step. */

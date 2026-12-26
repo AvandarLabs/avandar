@@ -1,4 +1,4 @@
-.handles {
+.blockHandles {
   align-items: center;
   animation: appear 140ms ease-out;
   display: flex;
@@ -14,13 +14,13 @@
 
 /* The margin only has room for the grip. Typing `/` still adds. */
 @container page (max-width: 720px) {
-  .add {
+  .blockHandlesAdd {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .handles {
+  .blockHandles {
     animation: none;
   }
 }

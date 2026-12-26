@@ -1,6 +1,6 @@
 import { uuid } from "$/lib/uuid";
 import { TextInsertItems } from "@/views/DataPageView/editor/InsertItems/TextInsertItems";
-import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
+import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
 import type { MessageDescriptor } from "@lingui/core";
 

@@ -3,7 +3,7 @@ import { createContext, useContext } from "react";
 import { getDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
 import type { DataPageAttributes } from "@/views/DataPageView/editor/dataPageAttributes";
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
-import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/WidgetHostRegistry/WidgetHostRegistry";
+import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { Editor } from "@tiptap/react";
 
 /** What every part of an open page shares. */

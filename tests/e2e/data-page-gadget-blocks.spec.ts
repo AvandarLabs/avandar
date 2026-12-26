@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/e2e.fixture";
-import { openDevDataPage } from "./helpers/devDataPage";
+import { openDevDataPage } from "./helpers/openDevDataPage";
 
 const LOCKED_BLOCK = {
   type: "mystery",

@@ -1,7 +1,7 @@
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { createGadgetNodeView } from "@/views/DataPageView/editor/nodeViews/createGadgetNodeView";
-import { LockedBlockNodeView } from "@/views/DataPageView/editor/nodeViews/LockedBlockNodeView";
-import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext";
+import { createGadgetNodeView } from "@/views/DataPageView/editor/nodeViews/createGadgetNodeView/createGadgetNodeView";
+import { LockedBlockNodeView } from "@/views/DataPageView/editor/nodeViews/LockedBlockNodeView/LockedBlockNodeView";
+import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
 import type { NodeViewRenderer } from "@tiptap/core";
 
 /**
