@@ -166,7 +166,14 @@ type GadgetFields = Partial<DataPageDocument.GadgetBlock> &
 
 function _makeGadget(options: GadgetFields): DataPageDocument.GadgetBlock {
   const { gadget, ...fields } = options;
-  return { type: "gadget", ...gadget, ...fields };
+  const settings =
+    fields.settings !== undefined ? fields.settings : gadget.settings;
+  return {
+    type: "gadget",
+    ...gadget,
+    ...fields,
+    settings: structuredClone(settings),
+  };
 }
 
 /** A tall gadget beside two stacked ones, and a row of four. */
@@ -187,7 +194,7 @@ function _makeRows(gadget: GadgetContent): DataPageDocument.RowBlock[] {
           blocks: [
             _makeGadget({ gadget, id: "gadget-top", name: "By month" }),
             _makeGadget({ gadget, id: "gadget-bottom", hideName: true }),
-            { type: "unknown", raw: { ...TIMELINE, id: "timeline-2" } },
+            { type: "unknown", raw: { ...structuredClone(TIMELINE), id: "timeline-2" } },
           ],
         },
       ],
@@ -270,7 +277,7 @@ function _makeContainers(
             {
               id: "column-in-container-1",
               width: 500,
-              blocks: [CALLOUT],
+              blocks: [structuredClone(CALLOUT)],
             },
             {
               id: "column-in-container-2",
@@ -280,7 +287,7 @@ function _makeContainers(
                   gadget,
                   id: "gadget-in-container",
                   pageFilters: { except: ["filter-status"] },
-                  ownFilters: [{ ...FILTERS[0]!, id: "own-filter" }],
+                  ownFilters: [{ ...structuredClone(FILTERS[0]!), id: "own-filter" }],
                   onSelect: { action: "openDataPage", targetId: "page-2" },
                 }),
               ],
@@ -304,13 +311,19 @@ export function makeFullDataPage(
   const { gadget = SAMPLE_GADGET } = options;
   return {
     version: DataPageDocument.VERSION,
-    header: HEADER,
+    header: structuredClone(HEADER),
     style: { width: "narrow", theme: "ocean", typography: "serif" },
-    filters: FILTERS,
-    fieldLinks: FIELD_LINKS,
+    filters: FILTERS.map((filter) => {
+      return structuredClone(filter);
+    }),
+    fieldLinks: FIELD_LINKS.map((link) => {
+      return structuredClone(link);
+    }),
     blocks: [
-      ...TEXT_BLOCKS,
-      PICTURE,
+      ...TEXT_BLOCKS.map((block) => {
+        return structuredClone(block);
+      }),
+      structuredClone(PICTURE),
       {
         type: "image",
         id: "image-url",
@@ -323,7 +336,7 @@ export function makeFullDataPage(
       ..._makeRows(gadget),
       _makeCanvas(gadget),
       ..._makeContainers(gadget),
-      { type: "unknown", raw: TIMELINE },
+      { type: "unknown", raw: structuredClone(TIMELINE) },
     ],
   };
 }
