@@ -26,6 +26,7 @@ const SAVED_WAIT_KEY = "ava:app-update-wait";
 const FIRST_TRY_DELAY_MS = 5_000;
 const TRY_INTERVAL_MS = 60_000;
 const REACHABILITY_TIMEOUT_MS = 10_000;
+const CLEANUP_WAIT_TIMEOUT_MS = 10_000;
 const MAX_TRY_COUNT = 30;
 const HELD_TRY_COUNT = 10;
 
@@ -42,6 +43,7 @@ let attemptInProgress = false;
 let manualAttemptRequested = false;
 let probingWork = false;
 let activeTryCount: number | undefined;
+let cleanupInProgress: Promise<void> | undefined;
 const listeners = new Set<() => void>();
 
 function _setStatus(nextStatus: AppUpdateWaitStatus): void {
@@ -137,6 +139,25 @@ async function _isAppReachable(): Promise<boolean> {
   }
 }
 
+async function _waitForCleanup(): Promise<boolean> {
+  cleanupInProgress ??= clearSavedAppCopy();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const finished = await Promise.race([
+      cleanupInProgress.then(() => true),
+      new Promise<boolean>((resolve) => {
+        timeout = setTimeout(() => resolve(false), CLEANUP_WAIT_TIMEOUT_MS);
+      }),
+    ]);
+    if (finished) {
+      cleanupInProgress = undefined;
+    }
+    return finished;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
   manualAttemptRequested ||= manual;
   if (attemptInProgress) {
@@ -151,7 +172,9 @@ async function _clearSavedCopyAndReload(manual: boolean): Promise<void> {
     if (!manualAttemptRequested && _isAutomaticReloadHeld()) {
       return;
     }
-    await clearSavedAppCopy();
+    if (!(await _waitForCleanup())) {
+      return;
+    }
     if (!manualAttemptRequested && _isAutomaticReloadHeld()) {
       return;
     }

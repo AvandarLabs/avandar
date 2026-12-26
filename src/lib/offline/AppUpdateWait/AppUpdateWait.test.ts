@@ -662,4 +662,28 @@ describe("AppUpdateWait", () => {
 
 
 
+  it("retries after a stalled cleanup without duplicating it or reloading from stale attempts", async () => {
+    let finishCleanup = () => {};
+    unregisterMock.mockImplementation(() => {
+      return new Promise((resolve) => {
+        finishCleanup = () => resolve(true);
+      });
+    });
+    AppUpdateWait.reportError(MAIN_TABLE_IS_MISSING);
+    await vi.advanceTimersByTimeAsync(5 * SECOND_MS + 30 * MINUTE_MS);
+    expect(AppUpdateWait.getStatus()).toBe("stopped");
+    expect(fetchMock).toHaveBeenCalledTimes(30);
+    expect(unregisterMock).toHaveBeenCalledTimes(1);
+    AppUpdateWait.tryAgain();
+    await vi.advanceTimersByTimeAsync(10 * SECOND_MS);
+    expect(fetchMock).toHaveBeenCalledTimes(31);
+    expect(unregisterMock).toHaveBeenCalledTimes(1);
+    finishCleanup();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(reloadMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(50 * SECOND_MS);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(unregisterMock).toHaveBeenCalledTimes(1);
+  });
+
 });
