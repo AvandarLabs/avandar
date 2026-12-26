@@ -124,13 +124,25 @@ function _dropUsedHints(options: {
   mapping: Mapping;
 }): void {
   const { tr, oldDoc, mapping } = options;
-  oldDoc.descendants((oldNode, oldPosition) => {
-    if ((oldNode.attrs.hint ?? null) === null || !_isBlank(oldNode)) {
-      return;
+  const oldPositions: number[] = [];
+  oldDoc.descendants((node, position) => {
+    if ((node.attrs.hint ?? null) !== null && _isBlank(node)) {
+      oldPositions.push(position);
     }
+  });
+  if (oldPositions.length === 0) {
+    return;
+  }
+  const hintedAt = new Map<number, ProseMirrorNode>();
+  tr.doc.descendants((node, position) => {
+    if ((node.attrs.hint ?? null) !== null) {
+      hintedAt.set(position, node);
+    }
+  });
+  oldPositions.forEach((oldPosition) => {
     const position = mapping.map(oldPosition);
-    const node = tr.doc.nodeAt(position);
-    if (node && (node.attrs.hint ?? null) !== null && !_isBlank(node)) {
+    const node = hintedAt.get(position);
+    if (node && !_isBlank(node)) {
       tr.setNodeAttribute(position, "hint", null);
     }
   });
