@@ -1,0 +1,302 @@
+import { t } from "@lingui/core/macro";
+import { Extension } from "@tiptap/core";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  Selection,
+  TextSelection,
+} from "@tiptap/pm/state";
+import { notifySuccess } from "@/utils/notifications/notify";
+import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
+import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
+import type { Slice } from "@tiptap/pm/model";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
+
+/** Runs before the shared editing shortcuts, which would delete blocks. */
+const PRIORITY = 1000;
+
+type Dispatch = (tr: Transaction) => void;
+
+/** A whole selected block: a gadget, or text selected by its grip. */
+function _getSelectedBlock(state: EditorState): NodeSelection | undefined {
+  const { selection } = state;
+  return selection instanceof NodeSelection && selection.node.isBlock
+    ? selection
+    : undefined;
+}
+
+/**
+ * Where to add something below a selected block. A block that its column or
+ * box cannot hold goes below the whole row or box.
+ */
+function _getPositionBelow(options: {
+  selection: NodeSelection;
+  canStay: (index: number) => boolean;
+}): number {
+  const { $to, to } = options.selection;
+  return options.canStay($to.index()) ? to : $to.after(1);
+}
+
+function _pasteBelow(options: { view: EditorView; slice: Slice }): boolean {
+  const { view, slice } = options;
+  const selection = _getSelectedBlock(view.state);
+  if (!selection) {
+    return false;
+  }
+  const { parent } = selection.$to;
+  const paragraph = view.state.schema.nodes.paragraph!;
+  const position = _getPositionBelow({
+    selection,
+    canStay: (index) => {
+      return slice.content.content.every(({ type }) => {
+        return parent.canReplaceWith(
+          index,
+          index,
+          type.isInline ? paragraph : type,
+        );
+      });
+    },
+  });
+  // The pasted content takes the place of a blank line, so text cut from the
+  // middle of a paragraph becomes a paragraph of its own.
+  const tr = view.state.tr.insert(position, paragraph.create());
+  tr.replaceRange(position + 1, position + 1, slice);
+  view.dispatch(tr.scrollIntoView());
+  return true;
+}
+
+function _startTextBelow(options: {
+  state: EditorState;
+  dispatch: Dispatch;
+}): boolean {
+  const { state, dispatch } = options;
+  const selection = _getSelectedBlock(state);
+  if (!selection) {
+    return false;
+  }
+  const { parent } = selection.$to;
+  const paragraph = state.schema.nodes.paragraph!;
+  const position = _getPositionBelow({
+    selection,
+    canStay: (index) => {
+      return parent.canReplaceWith(index, index, paragraph);
+    },
+  });
+  const tr = state.tr.insert(position, paragraph.create());
+  dispatch(
+    tr
+      .setSelection(TextSelection.create(tr.doc, position + 1))
+      .scrollIntoView(),
+  );
+  return true;
+}
+
+/** Puts the caret at the end of a selected block that holds text. */
+function _editText(options: {
+  state: EditorState;
+  dispatch: Dispatch;
+}): boolean {
+  const { state, dispatch } = options;
+  const selected = _getSelectedBlock(state);
+  if (!selected || selected.node.isAtom) {
+    return false;
+  }
+  const inside = Selection.findFrom(
+    state.doc.resolve(selected.to - 1),
+    -1,
+    true,
+  );
+  if (!inside || inside.from < selected.from) {
+    return false;
+  }
+  dispatch(state.tr.setSelection(inside));
+  return true;
+}
+
+/**
+ * Whether the caret is in a blank line that is all its column or box holds.
+ * Deleting there takes the column or box away, instead of merging it into its
+ * neighbor.
+ */
+function _isAloneAndBlank(state: EditorState): boolean {
+  const { $from, empty } = state.selection;
+  return (
+    empty &&
+    $from.depth > 1 &&
+    $from.parent.isTextblock &&
+    $from.parent.content.size === 0 &&
+    $from.node(-1).childCount === 1 &&
+    $from.node(-1).type.spec.isolating === true
+  );
+}
+
+/** Selects the gadget next to the caret, instead of deleting it. */
+function _selectNeighbor(options: {
+  state: EditorState;
+  dispatch: Dispatch;
+  side: "before" | "after";
+}): boolean {
+  const { state, dispatch, side } = options;
+  const { $from, empty } = state.selection;
+  const { parent, depth } = $from;
+  const isAtEdge =
+    side === "before"
+      ? $from.parentOffset === 0
+      : $from.parentOffset === parent.content.size;
+  if (!empty || !parent.isTextblock || !isAtEdge || depth === 0) {
+    return false;
+  }
+  const position = side === "before" ? $from.before() : $from.after();
+  const $edge = state.doc.resolve(position);
+  const neighbor = side === "before" ? $edge.nodeBefore : $edge.nodeAfter;
+  // The shared shortcuts already delete a blank line before a block.
+  if (!neighbor?.isAtom || !neighbor.isBlock || parent.content.size === 0) {
+    return false;
+  }
+  const start = side === "before" ? position - neighbor.nodeSize : position;
+  dispatch(state.tr.setSelection(NodeSelection.create(state.doc, start)));
+  return true;
+}
+
+function _deleteTowards(options: {
+  view: EditorView;
+  side: "before" | "after";
+}): boolean {
+  const { state, dispatch } = options.view;
+  const selectedPosition = _isAloneAndBlank(state)
+    ? state.selection.$from.before()
+    : _getSelectedBlock(state)?.from;
+  if (selectedPosition === undefined) {
+    return _selectNeighbor({
+      state,
+      dispatch: options.view.dispatch,
+      side: options.side,
+    });
+  }
+  const { tr } = state;
+  removeDataPageBlock(tr, selectedPosition);
+  dispatch(tr.scrollIntoView());
+  return true;
+}
+
+/**
+ * Copies the selected gadget, leaves it where it is, and says so. A gadget only
+ * goes away when someone deletes it, so cutting and then forgetting to paste
+ * never loses a map.
+ */
+function _copyInsteadOfCut(options: {
+  view: EditorView;
+  event: ClipboardEvent;
+}): boolean {
+  const { view, event } = options;
+  const selected = _getSelectedBlock(view.state);
+  if (!selected?.node.isAtom || !event.clipboardData) {
+    return false;
+  }
+  const { dom, text } = view.serializeForClipboard(
+    view.state.selection.content(),
+  );
+  event.clipboardData.clearData();
+  event.clipboardData.setData("text/html", dom.innerHTML);
+  event.clipboardData.setData("text/plain", text);
+  event.preventDefault();
+  notifySuccess(t`Copied. It stays here until you delete it.`);
+  return true;
+}
+
+/** Ignores text from dictation, an emoji picker, or a spelling fix. */
+function _ignoreInput(options: {
+  view: EditorView;
+  event: InputEvent;
+}): boolean {
+  const { view, event } = options;
+  if (!_getSelectedBlock(view.state) || !event.inputType.startsWith("insert")) {
+    return false;
+  }
+  event.preventDefault();
+  return true;
+}
+
+/** Pages out of editing for a moment, to end an input method's composition. */
+const refusingViews = new WeakSet<EditorView>();
+
+/**
+ * Stops an input method from composing while a whole block is selected. It
+ * would write into the text beside the block, and the browser does not let us
+ * refuse that. Taking the page out of editing for a moment ends it.
+ */
+function _refuseComposition(view: EditorView): boolean {
+  const selected = _getSelectedBlock(view.state);
+  if (refusingViews.has(view) || !selected) {
+    return refusingViews.has(view);
+  }
+  refusingViews.add(view);
+  view.dom.contentEditable = "false";
+  setTimeout(() => {
+    refusingViews.delete(view);
+    if (!view.isDestroyed) {
+      view.dom.contentEditable = String(view.editable);
+      // The browser has put its caret into the text beside the block.
+      selectDataPageBlock(view, selected.from);
+    }
+  });
+  return true;
+}
+
+/**
+ * Keeps blocks from being lost by accident. While a whole block is selected,
+ * typing does nothing and pasting adds below it. Backspace and Delete remove
+ * it, but only select a gadget that is next to the caret. Cutting a gadget
+ * copies it. Enter goes into a selected text block, or starts a line below a
+ * gadget.
+ */
+export const BlockGuards = Extension.create({
+  name: "blockGuards",
+  priority: PRIORITY,
+  addKeyboardShortcuts() {
+    const { editor } = this;
+    return {
+      Enter: () => {
+        const { state } = editor;
+        const { dispatch } = editor.view;
+        return (
+          _editText({ state, dispatch }) || _startTextBelow({ state, dispatch })
+        );
+      },
+      Backspace: () => {
+        return _deleteTowards({ view: editor.view, side: "before" });
+      },
+      Delete: () => {
+        return _deleteTowards({ view: editor.view, side: "after" });
+      },
+    };
+  },
+  addProseMirrorPlugins: () => {
+    return [
+      new Plugin({
+        key: new PluginKey("blockGuards"),
+        props: {
+          handleTextInput: (view) => {
+            return _getSelectedBlock(view.state) !== undefined;
+          },
+          handlePaste: (view, _event, slice) => {
+            return _pasteBelow({ view, slice });
+          },
+          handleDOMEvents: {
+            cut: (view, event) => {
+              return _copyInsteadOfCut({ view, event });
+            },
+            beforeinput: (view, event) => {
+              return _ignoreInput({ view, event });
+            },
+            compositionstart: _refuseComposition,
+            // Otherwise the editor would wait for the refused one to end.
+            compositionupdate: _refuseComposition,
+          },
+        },
+      }),
+    ];
+  },
+});
