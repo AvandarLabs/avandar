@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { EXTRACTION_CUES } from "./extractionCues";
 import { RepeatingBlocksToTable } from "./RepeatingBlocksToTable";
 import {
   DEFAULT_INPUT,
@@ -61,34 +62,35 @@ test("reordered fields retain identity-aligned values and explicit missing cells
   assert.match(changed, /data-field="action" data-cell-value="Repair tap"/);
   assert.doesNotMatch(changed, /data-block-number=/);
 });
-test("field-value strips physically rotate their block organization into table rows", () => {
-  const start = _marker({
-      markup: render({ frame: 56 }),
-      key: "transfer-cell",
-      value: "0:0",
-    }),
-    middle = _marker({
-      markup: render({ frame: 80 }),
-      key: "transfer-cell",
-      value: "0:0",
-    }),
-    end = _marker({
-      markup: render({ frame: 150 }),
-      key: "transfer-cell",
-      value: "0:0",
-    });
-  assert.notEqual(
-    SvgAttributes.getNumberFromMarkup({ attributes: start, name: "x" }),
-    SvgAttributes.getNumberFromMarkup({ attributes: end, name: "x" }),
-  );
-  assert.notEqual(
-    SvgAttributes.getNumberFromMarkup({ attributes: middle, name: "x" }),
-    SvgAttributes.getNumberFromMarkup({ attributes: end, name: "x" }),
-  );
-  assert.notEqual(
-    SvgAttributes.getNumberFromMarkup({ attributes: start, name: "y" }),
-    SvgAttributes.getNumberFromMarkup({ attributes: end, name: "y" }),
-  );
+/** The left edge and the top of the first section's first value. */
+function _getFirstValuePoint(frame: number): { x: number; y: number } {
+  const traveler = _marker({
+    markup: render({ frame }),
+    key: "traveler",
+    value: `${DEFAULT_INPUT.blocks[0].id}:${DEFAULT_INPUT.fields[0].id}`,
+  });
+  return {
+    x: SvgAttributes.getNumberFromMarkup({ attributes: traveler, name: "x" }),
+    y: SvgAttributes.getNumberFromMarkup({ attributes: traveler, name: "y" }),
+  };
+}
+test("a value physically moves from its section into its row of the table", () => {
+  const start = _getFirstValuePoint(56);
+  const middle = _getFirstValuePoint(66);
+  const end = _getFirstValuePoint(76.75);
+  const cell = _marker({
+    markup: render({ frame: 150 }),
+    key: "output-cell",
+    value: `${DEFAULT_INPUT.blocks[0].id}:${DEFAULT_INPUT.fields[0].id}`,
+  });
+  const cellX = SvgAttributes.getNumberFromMarkup({
+    attributes: cell,
+    name: "x",
+  });
+  assert.ok(start.x < middle.x && middle.x < end.x);
+  assert.ok(start.x < cellX && end.x >= cellX);
+  assert.notEqual(start.y, end.y);
+  assert.doesNotMatch(render({ frame: 150 }), /data-traveler=/);
 });
 
 import { registerStockDefaultTextAssertions } from "../../../../tests/helpers/registerStockDefaultTextAssertions";
@@ -100,9 +102,14 @@ const getVisibleTexts = ({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] => {
+  const { result, ...sectionCopy } = input.copy;
+  const labels = input.fields.map(prop("label"));
   return [
-    ...Object.values(input.copy),
-    ...input.fields.map(prop("label")),
+    ...Object.values(sectionCopy),
+    ...labels.map((label) => {
+      return `${label}:`;
+    }),
+    ...(frame < EXTRACTION_CUES.empty ? [] : [result, ...labels]),
     ...input.blocks.map(prop("heading")),
     ...input.blocks.flatMap(({ cells }) => {
       return cells.map(({ text }) => {
@@ -157,14 +164,18 @@ test("empty IDs, duplicate headings and a wholly missing block retain separate s
   assert.match(markup, /data-field="" data-cell-value="x"/);
   assert.doesNotMatch(markup, /data-block-number=/);
 });
-test("maximum source and final strip rectangles stay inside the canvas", () => {
+test("maximum source and table rectangles stay inside the canvas", () => {
   [13, 55, 56, 63.5, 75, 90, 105, 150].forEach((frame) => {
     const markup = render({ frame: frame, input: fixtures[2].input });
     const cells = [
-      ...markup.matchAll(/<rect[^>]*data-transfer-cell=[^>]*>/g),
+      ...markup.matchAll(
+        /<rect[^>]*data-(?:output-cell|output-field|row-name|lit-source|lit-cell)=[^>]*>/g,
+      ),
     ].map((match) => {
       return match[0];
     });
+    // Nine cells, three heads and three names, once the table is there.
+    assert.ok(cells.length >= (frame < 55 ? 0 : 15), `f${frame}`);
     cells.forEach((cell) => {
       const x = SvgAttributes.getNumberFromMarkup({
           attributes: cell,
