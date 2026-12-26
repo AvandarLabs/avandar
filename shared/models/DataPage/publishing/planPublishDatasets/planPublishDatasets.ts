@@ -51,6 +51,16 @@ function _hasColumn(
   return _findColumn(columnNames, columnName) !== undefined;
 }
 
+/** Names that can read physical columns, including schema-dependent bindings. */
+function _getReadColumns(
+  reads: Readonly<Extract<PublishChart["reads"], { kind: "columns" }>>,
+): readonly string[] {
+  return [
+    ...(reads.sourceColumns ?? reads.columns),
+    ...(reads.sourcePreferredColumns ?? []),
+  ];
+}
+
 function _isRowFilterComplete(filter: PublishSliceConfig.RowFilter): boolean {
   return match(filter)
     .with({ kind: "enum" }, ({ values }) => {
@@ -82,7 +92,8 @@ function _getHeldBackColumnsOfChart(
     .with({ kind: "all" }, () => {
       return heldBackColumns;
     })
-    .with({ kind: "columns" }, ({ columns }) => {
+    .with({ kind: "columns" }, (reads) => {
+      const columns = _getReadColumns(reads);
       return heldBackColumns.filter((heldBack) => {
         return _hasColumn(columns, heldBack);
       });
@@ -184,7 +195,7 @@ function _readsOnlyMissingColumns(
   if (chart.reads.kind !== "columns") {
     return false;
   }
-  const { aliases, columns, sourceColumns } = chart.reads;
+  const { aliases, columns, sourceColumns, sourcePreferredColumns = [] } = chart.reads;
   const chartColumns = datasets
     .filter(({ id }) => {
       return chart.datasetIds.includes(id);
@@ -192,9 +203,16 @@ function _readsOnlyMissingColumns(
     .flatMap(({ availableColumns }) => {
       return availableColumns;
     });
-  const ownColumns = sourceColumns ?? columns.filter((name) => {
-    return _hasColumn(chartColumns, name) || !_hasColumn(aliases, name);
-  });
+  const ownColumns = sourceColumns === undefined
+    ? columns.filter((name) => {
+      return _hasColumn(chartColumns, name) || !_hasColumn(aliases, name);
+    })
+    : [
+      ...sourceColumns,
+      ...sourcePreferredColumns.filter((name) => {
+        return _hasColumn(chartColumns, name);
+      }),
+    ];
   return (
     ownColumns.length > 0 &&
     ownColumns.every((name) => {
@@ -234,7 +252,7 @@ function _planDefaultDataset(
     };
   }
   const readColumns = charts.map(({ reads }) => {
-    return reads.kind === "columns" ? (reads.sourceColumns ?? reads.columns) : undefined;
+    return reads.kind === "columns" ? _getReadColumns(reads) : undefined;
   });
   if (!readColumns.every(isDefined)) {
     return everyColumn;

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads.ts";
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.ts";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings.ts";
+import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 import type { PublishDatasetsPlan } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
 
@@ -22,9 +23,16 @@ const EVERY_COLUMN = {
 function _planQuery(options: Readonly<{
   sqlQuery: string;
   availableColumns: readonly string[];
+  slice?: PublishSliceConfig.T;
 }>): PublishDatasetsPlan {
   return planPublishDatasets({
-    settings: PublishSettings.makeEmpty(),
+    settings: options.slice === undefined
+      ? PublishSettings.makeEmpty()
+      : PublishSettings.withSlice({
+        settings: PublishSettings.makeEmpty(),
+        datasetId: DATASET_ID,
+        slice: options.slice,
+      }),
     datasets: [{ id: DATASET_ID, name: "Cases", availableColumns: options.availableColumns }],
     charts: [{
       blockId: "chart-1",
@@ -38,6 +46,133 @@ function _planQuery(options: Readonly<{
 }
 
 describe("query dependencies in publishing", () => {
+  describe.each([
+    {
+      clause: "WHERE",
+      sqlQuery: `SELECT county AS name FROM "d" WHERE name = 'stored-a'`,
+      availableColumns: ["county", "name", "notes"],
+      sourceColumn: "name",
+      selectedColumns: ["county"],
+      publishedColumns: ["county", "name"],
+    },
+    {
+      clause: "GROUP BY",
+      sqlQuery: `SELECT SUM(cases) AS county FROM "d" GROUP BY county`,
+      availableColumns: ["county", "cases", "notes"],
+      sourceColumn: "county",
+      selectedColumns: ["cases"],
+      publishedColumns: ["county", "cases"],
+    },
+    {
+      clause: "HAVING",
+      sqlQuery: `SELECT SUM(cases) AS county FROM "d" HAVING MAX(county) = 'Kern'`,
+      availableColumns: ["county", "cases", "notes"],
+      sourceColumn: "county",
+      selectedColumns: ["cases"],
+      publishedColumns: ["county", "cases"],
+    },
+  ])("source columns in $clause", ({ sqlQuery, availableColumns, sourceColumn, selectedColumns, publishedColumns }) => {
+    it("publishes a physical column that shares a result alias", () => {
+      const plan = _planQuery({ sqlQuery, availableColumns });
+
+      expect(plan.blockers).toEqual([]);
+      expect(plan.datasets[0]?.columns).toEqual(publishedColumns);
+      expect(plan.warnings).toEqual([]);
+    });
+
+    it("names a physical dependency outside the author's selection", () => {
+      const plan = _planQuery({
+        sqlQuery,
+        availableColumns,
+        slice: { mode: "custom", columns: selectedColumns, rowFilters: [] },
+      });
+
+      expect(plan.blockers).toEqual([]);
+      expect(plan.datasets[0]?.columns).toEqual(selectedColumns);
+      expect(plan.warnings).toEqual([{
+        kind: "held_back_columns",
+        datasetId: DATASET_ID,
+        datasetName: "Cases",
+        blockId: "chart-1",
+        chartName: "Total cases",
+        columnNames: [sourceColumn],
+      }]);
+    });
+  });
+
+  it.each([
+    {
+      clause: "WHERE",
+      sqlQuery: `SELECT county AS name FROM "d" WHERE name = 'Alpine'`,
+      availableColumns: ["county", "notes"],
+      publishedColumns: ["county"],
+    },
+    {
+      clause: "GROUP BY",
+      sqlQuery: `SELECT county AS name, COUNT(*) AS n FROM "d" GROUP BY name`,
+      availableColumns: ["county", "notes"],
+      publishedColumns: ["county"],
+    },
+    {
+      clause: "HAVING",
+      sqlQuery: `SELECT SUM(cases) AS county FROM "d" HAVING county > 10`,
+      availableColumns: ["cases", "notes"],
+      publishedColumns: ["cases"],
+    },
+  ])("uses an alias in $clause when no physical column has that name", ({ sqlQuery, availableColumns, publishedColumns }) => {
+    const plan = _planQuery({ sqlQuery, availableColumns });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toEqual(publishedColumns);
+    expect(plan.warnings).toEqual([]);
+  });
+
+  it("requires the source dependency when WHERE can only use a result alias", () => {
+    const plan = _planQuery({
+      sqlQuery: `SELECT county AS name FROM "d" WHERE name = 'Alpine'`,
+      availableColumns: ["notes"],
+    });
+
+    expect(plan.blockers).toEqual([MISSING_COLUMNS]);
+  });
+
+  it("warns when source and result dependencies cover the entire schema", () => {
+    const plan = _planQuery({
+      sqlQuery: `SELECT county AS name FROM "d" WHERE name = 'stored-a'`,
+      availableColumns: ["county", "name"],
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toEqual(["county", "name"]);
+    expect(plan.warnings).toEqual([EVERY_COLUMN]);
+  });
+
+  it.each<PublishSliceConfig.T>([
+    { mode: "all_columns" },
+    { mode: "custom", columns: ["county", "name"], rowFilters: [] },
+  ])("honors the author's $mode choice across alias bindings", (slice) => {
+    const plan = _planQuery({
+      sqlQuery: `SELECT county AS name FROM "d" WHERE name = 'stored-a'`,
+      availableColumns: ["county", "name"],
+      slice,
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.warnings).toEqual([]);
+  });
+
+  it("treats an ORDER BY result alias independently of a held-back physical name", () => {
+    const plan = _planQuery({
+      sqlQuery: `SELECT county AS name FROM "d" ORDER BY name`,
+      availableColumns: ["county", "name", "notes"],
+      slice: { mode: "custom", columns: ["county"], rowFilters: [] },
+    });
+
+    expect(plan.blockers).toEqual([]);
+    expect(plan.datasets[0]?.columns).toEqual(["county"]);
+    expect(plan.warnings).toEqual([]);
+  });
+
   it.each([
     `SELECT SUM(cases) AS cases FROM "d"`,
     `SELECT SUM(CASES) AS cases FROM "d"`,

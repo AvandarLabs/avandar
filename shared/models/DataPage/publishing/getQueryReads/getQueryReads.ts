@@ -10,6 +10,8 @@ export type QueryReads =
       aliases: readonly string[];
       /** Source dependencies when column names may also refer to results. */
       sourceColumns?: readonly string[];
+      /** Names that bind to source columns when present, otherwise to results. */
+      sourcePreferredColumns?: readonly string[];
     }
   /** The query selects every column. */
   | { kind: "all" }
@@ -72,11 +74,19 @@ function _getResultNames(node: unknown): string[] {
 }
 
 /** Source references in each SELECT, with CTE and result names kept apart. */
-function _getSourceColumns(ast: unknown): string[] {
+function _getSourceColumns(
+  ast: unknown,
+  usingColumns: readonly string[],
+): { sourceColumns: string[]; sourcePreferredColumns?: string[] } {
   const columns = new Set<string>();
-  const visit = (node: unknown, scope: Readonly<SourceScope>, allowAliases = false): void => {
+  const sourcePreferredColumns = new Set<string>();
+  const visit = (
+    node: unknown,
+    scope: Readonly<SourceScope>,
+    aliasPrecedence: "none" | "source" | "result" = "none",
+  ): void => {
     if (Array.isArray(node)) {
-      node.forEach((item) => { visit(item, scope, allowAliases); });
+      node.forEach((item) => { visit(item, scope, aliasPrecedence); });
       return;
     }
     if (!isPlainObject(node)) {
@@ -128,7 +138,9 @@ function _getSourceColumns(ast: unknown): string[] {
       const selectScope = { ctes, derivedTables, aliases, hasBaseTable };
       Object.entries(node).forEach(([key, value]) => {
         if (key !== "with") {
-          visit(value, selectScope, ["orderby", "groupby", "having", "where"].includes(key));
+          visit(value, selectScope, key === "orderby"
+            ? "result"
+            : ["groupby", "having", "where"].includes(key) ? "source" : "none");
         }
       });
       return;
@@ -142,16 +154,25 @@ function _getSourceColumns(ast: unknown): string[] {
           || Array.from(scope.derivedTables.values()).some((names) => {
             return names.some((derivedName) => derivedName.toLowerCase() === name.toLowerCase());
           });
-      const isAlias = table === undefined && allowAliases && scope.aliases.has(name.toLowerCase());
-      if (!isDerived && !isAlias) {
-        columns.add(name);
+      const isAlias = table === undefined && aliasPrecedence !== "none" && scope.aliases.has(name.toLowerCase());
+      if (!isDerived) {
+        if (!isAlias) {
+          columns.add(name);
+        } else if (aliasPrecedence === "source") {
+          sourcePreferredColumns.add(name);
+        }
       }
       return;
     }
-    Object.values(node).forEach((value) => { visit(value, scope, allowAliases); });
+    Object.values(node).forEach((value) => { visit(value, scope, aliasPrecedence); });
   };
   visit(ast, { ctes: new Map(), derivedTables: new Map(), aliases: new Set(), hasBaseTable: false });
-  return Array.from(columns);
+  return {
+    sourceColumns: Array.from(new Set([...columns, ...usingColumns])),
+    ...(sourcePreferredColumns.size > 0
+      ? { sourcePreferredColumns: Array.from(sourcePreferredColumns) }
+      : {}),
+  };
 }
 
 /**
@@ -256,7 +277,7 @@ export function getQueryReads(sqlQuery: string): QueryReads {
       columns: Array.from(new Set([...columns, ...usingColumns])),
       aliases,
       ...(hasReferencedAlias
-        ? { sourceColumns: Array.from(new Set([..._getSourceColumns(ast), ...usingColumns])) }
+        ? _getSourceColumns(ast, usingColumns)
         : {}),
     };
   } catch {
