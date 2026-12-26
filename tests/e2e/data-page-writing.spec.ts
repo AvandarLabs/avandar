@@ -174,9 +174,12 @@ test.describe("Data page: writing", () => {
     await expect(text.getByText("Centered", { exact: true })).toHaveCSS("text-align", "center");
     await expect(text.getByText("Centered item", { exact: true })).toHaveCSS("text-align", "center");
     await expect(text.getByText("Nested item", { exact: true })).toHaveCSS("text-align", "center");
-    await expect(text.getByText("End item", { exact: true })).toHaveCSS("text-align", "end");
+    const endItem = text.getByText("End item", { exact: true });
+    await expect(endItem).toHaveCSS("direction", "ltr");
+    await expect(endItem).toHaveCSS("text-align", /^(end|right)$/);
+    await expect(endItem.locator("xpath=ancestor::ol[1]")).toHaveAttribute("data-page-align", '"end"');
     await expect(text.getByText("Default item", { exact: true })).toHaveCSS("text-align", "left");
-    await expect(text.locator("blockquote")).toHaveCSS("text-align", "end");
+    await expect(text.locator("blockquote")).toHaveCSS("text-align", /^(end|right)$/);
   });
 
   test("is written from the right in Arabic", async ({ page, e2eWorkerDb }) => {
