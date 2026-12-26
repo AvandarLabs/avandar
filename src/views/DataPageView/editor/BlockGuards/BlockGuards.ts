@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import { Extension } from "@tiptap/core";
+import { Extension, isMacOS, isiOS } from "@tiptap/core";
 import {
   NodeSelection,
   Plugin,
@@ -8,6 +8,7 @@ import {
   TextSelection,
 } from "@tiptap/pm/state";
 import { notifySuccess } from "@/utils/notifications/notify";
+import { getSelectedBlock, hasKeptBlock, hasLockedBlock, isGuardedSelection } from "@/views/DataPageView/editor/BlockGuards/blockGuardHelpers";
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import type { Slice } from "@tiptap/pm/model";
@@ -19,30 +20,22 @@ const PRIORITY = 1000;
 
 type Dispatch = (tr: Transaction) => void;
 
-/** A whole selected block: a gadget, or text selected by its grip. */
-function _getSelectedBlock(state: EditorState): NodeSelection | undefined {
-  const { selection } = state;
-  return selection instanceof NodeSelection && selection.node.isBlock
-    ? selection
-    : undefined;
-}
-
 /**
  * Where to add something below a selected block. A block that its column or
  * box cannot hold goes below the whole row or box.
  */
 function _getPositionBelow(options: {
-  selection: NodeSelection;
+  selection: Selection;
   canStay: (index: number) => boolean;
 }): number {
   const { $to, to } = options.selection;
-  return options.canStay($to.index()) ? to : $to.after(1);
+  return $to.depth === 0 || (options.selection instanceof NodeSelection && options.canStay($to.index())) ? to : $to.after(1);
 }
 
 function _pasteBelow(options: { view: EditorView; slice: Slice }): boolean {
   const { view, slice } = options;
-  const selection = _getSelectedBlock(view.state);
-  if (!selection) {
+  const { selection } = view.state;
+  if (!isGuardedSelection(view.state)) {
     return false;
   }
   if (slice.size === 0) {
@@ -75,7 +68,7 @@ function _startTextBelow(options: {
   dispatch: Dispatch;
 }): boolean {
   const { state, dispatch } = options;
-  const selection = _getSelectedBlock(state);
+  const selection = getSelectedBlock(state);
   if (!selection) {
     return false;
   }
@@ -102,7 +95,7 @@ function _editText(options: {
   dispatch: Dispatch;
 }): boolean {
   const { state, dispatch } = options;
-  const selected = _getSelectedBlock(state);
+  const selected = getSelectedBlock(state);
   if (!selected || selected.node.isAtom) {
     return false;
   }
@@ -170,9 +163,9 @@ function _deleteTowards(options: {
   const { state, dispatch } = options.view;
   const selectedPosition = _isAloneAndBlank(state)
     ? state.selection.$from.before()
-    : _getSelectedBlock(state)?.from;
+    : getSelectedBlock(state)?.from;
   if (selectedPosition === undefined) {
-    return _selectNeighbor({
+    return hasKeptBlock(state) || _selectNeighbor({
       state,
       dispatch: options.view.dispatch,
       side: options.side,
@@ -194,24 +187,18 @@ function _copyInsteadOfCut(options: {
   event: ClipboardEvent;
 }): boolean {
   const { view, event } = options;
-  const selected = _getSelectedBlock(view.state);
-  let hasLocked = false;
-  view.state.selection.content().content.descendants((node) => {
-    if (node.type.name === "lockedBlock") {
-      hasLocked = true;
-    }
-  });
-  if ((!selected?.node.isAtom && !hasLocked) || !event.clipboardData) {
+  const selected = getSelectedBlock(view.state);
+  if (!selected?.node.isAtom && !hasKeptBlock(view.state)) {
     return false;
   }
-  const { dom, text } = view.serializeForClipboard(
-    view.state.selection.content(),
-  );
-  event.clipboardData.clearData();
-  event.clipboardData.setData("text/html", dom.innerHTML);
-  event.clipboardData.setData("text/plain", text);
   event.preventDefault();
-  notifySuccess(t`Copied. It stays here until you delete it.`);
+  if (event.clipboardData) {
+    const { dom, text } = view.serializeForClipboard(view.state.selection.content());
+    event.clipboardData.clearData();
+    event.clipboardData.setData("text/html", dom.innerHTML);
+    event.clipboardData.setData("text/plain", text);
+    notifySuccess(t`Copied. It stays here until you delete it.`);
+  }
   return true;
 }
 
@@ -221,7 +208,8 @@ function _ignoreInput(options: {
   event: InputEvent;
 }): boolean {
   const { view, event } = options;
-  if (!_getSelectedBlock(view.state) || !event.inputType.startsWith("insert")) {
+  if (!(isGuardedSelection(view.state) && event.inputType.startsWith("insert")) &&
+      !(!getSelectedBlock(view.state) && hasKeptBlock(view.state) && event.inputType.startsWith("delete"))) {
     return false;
   }
   event.preventDefault();
@@ -237,8 +225,8 @@ const refusingViews = new WeakSet<EditorView>();
  * refuse that. Taking the page out of editing for a moment ends it.
  */
 function _refuseComposition(view: EditorView): boolean {
-  const selected = _getSelectedBlock(view.state);
-  if (refusingViews.has(view) || !selected) {
+  const { selection, doc } = view.state;
+  if (refusingViews.has(view) || !isGuardedSelection(view.state)) {
     return refusingViews.has(view);
   }
   refusingViews.add(view);
@@ -248,7 +236,12 @@ function _refuseComposition(view: EditorView): boolean {
     if (!view.isDestroyed) {
       view.dom.contentEditable = String(view.editable);
       // The browser has put its caret into the text beside the block.
-      selectDataPageBlock(view, selected.from);
+      if (selection instanceof NodeSelection) {
+        selectDataPageBlock(view, selection.from);
+      } else if (view.state.doc === doc) {
+        view.dispatch(view.state.tr.setSelection(selection));
+        view.focus();
+      }
     }
   });
   return true;
@@ -266,20 +259,22 @@ export const BlockGuards = Extension.create({
   priority: PRIORITY,
   addKeyboardShortcuts() {
     const { editor } = this;
+    const enter = () => {
+      const { state } = editor;
+      const { dispatch } = editor.view;
+      return _editText({ state, dispatch }) || _startTextBelow({ state, dispatch }) || hasKeptBlock(state);
+    };
+    const deleteBefore = () => _deleteTowards({ view: editor.view, side: "before" });
+    const deleteAfter = () => _deleteTowards({ view: editor.view, side: "after" });
     return {
-      Enter: () => {
-        const { state } = editor;
-        const { dispatch } = editor.view;
-        return (
-          _editText({ state, dispatch }) || _startTextBelow({ state, dispatch })
-        );
-      },
-      Backspace: () => {
-        return _deleteTowards({ view: editor.view, side: "before" });
-      },
-      Delete: () => {
-        return _deleteTowards({ view: editor.view, side: "after" });
-      },
+      Enter: enter, "Shift-Enter": enter, "Mod-Enter": enter,
+      Backspace: deleteBefore, "Mod-Backspace": deleteBefore, "Shift-Backspace": deleteBefore,
+      Delete: deleteAfter, "Mod-Delete": deleteAfter,
+      ...((isMacOS() || isiOS()) ? {
+        "Ctrl-h": deleteBefore, "Alt-Backspace": deleteBefore,
+        "Ctrl-d": deleteAfter, "Ctrl-Alt-Backspace": deleteAfter,
+        "Alt-Delete": deleteAfter, "Alt-d": deleteAfter,
+      } : {}),
     };
   },
   addProseMirrorPlugins: () => {
@@ -288,8 +283,9 @@ export const BlockGuards = Extension.create({
         key: new PluginKey("blockGuards"),
         props: {
           handleTextInput: (view) => {
-            return _getSelectedBlock(view.state) !== undefined;
+            return isGuardedSelection(view.state);
           },
+          handleDrop: (_view, _event, slice, moved) => !moved && hasLockedBlock(slice.content),
           handlePaste: (view, _event, slice) => {
             return _pasteBelow({ view, slice });
           },
