@@ -95,7 +95,13 @@ const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> = z.strictObject({
   pageFilters: z
     .union([z.literal("none"), z.strictObject({ except: z.array(IdSchema) })])
     .optional(),
-  ownFilters: z.array(FilterSchema).optional(),
+  ownFilters: z
+    .array(FilterSchema)
+    .refine(
+      (filters) => new Set(filters.map(({ id }) => id)).size === filters.length,
+      { message: "Filter ids must be unique" },
+    )
+    .optional(),
   onSelect: z
     .strictObject({
       action: z.enum(["none", "filter", "openDataPage"]),

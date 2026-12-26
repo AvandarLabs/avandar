@@ -138,6 +138,77 @@ function _createDocumentSchema(
 const DocumentSchema = _createDocumentSchema(z.strictObject);
 const NewerDocumentSchema = _createDocumentSchema(z.object);
 
+/** Checks block input once before the reader preserves unknown values. */
+function _isJson(value: unknown, ancestors = new Set<object>()): boolean {
+  if (
+    value === null || typeof value === "string" || typeof value === "boolean"
+  ) {
+    return true;
+  }
+  if (typeof value === "number") {
+    return Number.isFinite(value);
+  }
+  if (typeof value !== "object" || ancestors.has(value)) {
+    return false;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (
+    !Array.isArray(value) && prototype !== Object.prototype && prototype !== null
+  ) {
+    return false;
+  }
+  ancestors.add(value);
+  const valid = Array.isArray(value)
+    ? Array.from({ length: value.length }, (_, index) => {
+        return index in value && _isJson(value[index], ancestors);
+      }).every(Boolean)
+    : Reflect.ownKeys(value).every((key) => {
+        return typeof key === "string" &&
+          _isJson((value as Record<string, unknown>)[key], ancestors);
+      });
+  ancestors.delete(value);
+  return valid;
+}
+
+/** Retains independently readable metadata for a read-only newer page. */
+function _getNewerSource(
+  json: Record<string, unknown>,
+): Record<string, unknown> {
+  const header = json.header;
+  const headerSchema = z.object({
+    title: z.string(),
+    hideTitle: z.literal(true).optional().catch(undefined),
+    subtitle: z.string().optional().catch(undefined),
+    author: z.string().optional().catch(undefined),
+    date: z.string().optional().catch(undefined),
+    cover: z.object({ picture: PictureSchema.nullable(), alt: z.string() })
+      .optional().catch(undefined),
+    logo: z.object({ picture: PictureSchema.nullable(), alt: z.string() })
+      .optional().catch(undefined),
+  });
+  const validEntries = <T extends { id: string }>(
+    value: unknown,
+    schema: z.ZodType<T>,
+  ): T[] => {
+    const ids = new Set<string>();
+    return Array.isArray(value) ? value.flatMap((entry) => {
+      const result = schema.safeParse(entry);
+      if (!result.success || ids.has(result.data.id)) {
+        return [];
+      }
+      ids.add(result.data.id);
+      return [result.data];
+    }) : [];
+  };
+  return {
+    ...json,
+    version: DATA_PAGE_VERSION,
+    header: headerSchema.safeParse(header).data ?? header,
+    filters: validEntries(json.filters, FilterSchema),
+    fieldLinks: validEntries(json.fieldLinks, FieldLinkSchema),
+  };
+}
+
 /** Keeps gadgets this version cannot draw as they were found. */
 function _lockUnreadableGadgets(
   options: ReadOptions & { document: DataPageDocumentT },
@@ -163,17 +234,29 @@ function _fromJson(
     typeof json === "object" && json !== null && "version" in json
       ? json.version
       : undefined;
+  const blocks =
+    typeof json === "object" && json !== null && "blocks" in json
+      ? json.blocks
+      : undefined;
+  const hasJsonBlocks = _isJson(blocks);
   if (typeof version === "number" && version > DATA_PAGE_VERSION) {
-    const { data } = NewerDocumentSchema.safeParse({
-      ...(json as object),
-      version: DATA_PAGE_VERSION,
-    });
+    const { data } = hasJsonBlocks
+      ? NewerDocumentSchema.safeParse(
+          _getNewerSource(json as Record<string, unknown>),
+        )
+      : { data: undefined };
     return {
       status: "newer",
       version,
       document: data
         ? _lockUnreadableGadgets({ ...options, document: data })
         : undefined,
+    };
+  }
+  if (!hasJsonBlocks) {
+    return {
+      status: "invalid",
+      problems: ["blocks: must contain only JSON values"],
     };
   }
   const result = DocumentSchema.safeParse(json);
@@ -306,8 +389,6 @@ export const DataPageDocument = {
       return block.type === "gadget";
     });
   },
-
-
 };
 
 /** A data page and the parts it is made of. */

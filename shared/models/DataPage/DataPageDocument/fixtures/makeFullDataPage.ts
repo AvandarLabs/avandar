@@ -15,6 +15,7 @@ const COUNTY: DataPageDocument.FieldTarget = {
 
 const HEADER: DataPageDocument.Header = {
   title: "California COVID update",
+  hideTitle: true,
   subtitle: "What changed in May",
   author: "Dana Reyes",
   date: "2026-12-26",
@@ -53,6 +54,7 @@ const FILTERS: DataPageDocument.Filter[] = [
     targets: [{ ...COUNTY, columnName: "date" }],
     mode: "date_range",
     start: "2020-12-01",
+    end: "2020-12-31",
   },
 ];
 
@@ -309,6 +311,7 @@ export function makeFullDataPage(
     blocks: [
       ...TEXT_BLOCKS,
       PICTURE,
+      { type: "image", id: "image-url", picture: { url: "https://example.org/image.png" }, alt: "" },
       { type: "image", id: "image-empty", picture: null, alt: "" },
       _makeGadget({ gadget, id: "gadget-wide", wide: true, height: 320 }),
       _makeGadget({ gadget, id: "gadget-alone", pageFilters: "none" }),

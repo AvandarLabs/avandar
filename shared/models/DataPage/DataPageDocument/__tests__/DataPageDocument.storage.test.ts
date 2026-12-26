@@ -317,3 +317,64 @@ describe("DataPageDocument.getStorageProblems", () => {
     ]);
   });
 });
+
+describe("DataPageDocument reader regressions", () => {
+  const filter = { id: "f", label: "F", targets: [], mode: "contains", default: "" };
+  const link = { id: "l", fields: [] };
+
+  it("keeps a newer preview when optional metadata and entries are invalid", () => {
+    const page = _page({ blocks: [PARAGRAPH], version: 2 });
+    const json = { ...page as object, header: { title: "Title", subtitle: 5, author: "Author", future: true }, filters: [filter, { id: "bad" }], fieldLinks: [link, null] };
+    expect(DataPageDocument.fromJson(json)).toMatchObject({ status: "newer", document: { header: { title: "Title", author: "Author" }, filters: [filter], fieldLinks: [link], blocks: [PARAGRAPH] } });
+    expect(DataPageDocument.fromJson({ ...json, version: 1 }).status).toBe("invalid");
+  });
+
+  it.each([{ header: { title: 3 } }, { style: null }, { blocks: null }])("omits a newer preview without required readable parts: %j", (part) => {
+    expect(DataPageDocument.fromJson({ ..._page({ blocks: [PARAGRAPH], version: 2 }) as object, ...part })).toEqual({ status: "newer", version: 2, document: undefined });
+  });
+
+  it("locks gadgets with duplicate own filter IDs but permits reuse across gadgets", () => {
+    const bad = { ...GADGET, ownFilters: [filter, filter] };
+    const good = { ...GADGET, ownFilters: [filter] };
+    expect(_readBlocks([bad])).toEqual([{ type: "unknown", raw: bad }]);
+    expect(_readBlocks([good, { ...good, id: "g2" }])).toEqual([good, { ...good, id: "g2" }]);
+  });
+
+  it.each([NaN, undefined, { type: "future", nested: [Infinity] }, { type: "future", nested: { x: undefined } }])("rejects non-JSON block input %j", (block) => {
+    const page = { ..._page({ blocks: [] }) as object, blocks: [block] };
+    expect(DataPageDocument.fromJson(page).status).toBe("invalid");
+  });
+
+  it("rejects non-JSON values inside known nested blocks", () => {
+    const row = _row([
+      { id: "a", width: 600, blocks: [PARAGRAPH] },
+      { id: "b", width: 600, blocks: [{ ...PARAGRAPH, id: "p2" }] },
+    ]);
+    const invalidRow = { ...row as object, extra: { value: NaN } };
+    expect(DataPageDocument.fromJson({ ..._page({ blocks: [] }) as object, blocks: [invalidRow] }).status).toBe("invalid");
+  });
+
+  it("omits a newer preview when block IDs repeat", () => {
+    expect(DataPageDocument.fromJson(_page({ version: 2, blocks: [PARAGRAPH, PARAGRAPH] }))).toEqual({ status: "newer", version: 2, document: undefined });
+  });
+
+  it("preserves JSON-compatible unknown blocks unchanged", () => {
+    const raw = { type: "future", nested: [null, false, 1, { value: "x" }] };
+    expect(_readBlocks([raw])).toEqual([{ type: "unknown", raw }]);
+  });
+
+  it("stores a deliberately locked gadget unchanged without storage problems", () => {
+    const result = DataPageDocument.fromJson(_page({ blocks: [GADGET] }), { isGadgetReadable: () => false });
+    expect(result.status).toBe("ready");
+    if (result.status !== "ready") { throw new Error("Expected a readable page"); }
+    expect(DataPageDocument.getStorageProblems(result.document)).toEqual([]);
+    expect((DataPageDocument.toJson(result.document) as { blocks: Json[] }).blocks).toEqual([GADGET]);
+  });
+
+  it("includes the optional title visibility and date range end in the full fixture", () => {
+    const page = makeFullDataPage();
+    expect(page.header.hideTitle).toBe(true);
+    expect(page.blocks).toContainEqual(expect.objectContaining({ type: "image", picture: { url: "https://example.org/image.png" } }));
+    expect(page.filters).toContainEqual(expect.objectContaining({ mode: "date_range", end: expect.any(String) }));
+  });
+});
