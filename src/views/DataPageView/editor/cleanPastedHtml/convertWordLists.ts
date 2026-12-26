@@ -59,7 +59,7 @@ function _readHtmlList(element: Element): WordListBlock | undefined {
     return undefined;
   }
   const isOrdered = element.tagName === "OL";
-  const start = Number(element.getAttribute("start"));
+  const start = Number(element.getAttribute("start") ?? Number.NaN);
   return {
     element,
     listKey,
@@ -68,7 +68,7 @@ function _readHtmlList(element: Element): WordListBlock | undefined {
         ..._readEntry({ element: item, level: _getLevel(item)! }),
         isOrdered,
         start:
-          isOrdered && index === 0 && Number.isSafeInteger(start) && start > 1
+          isOrdered && index === 0 && Number.isSafeInteger(start)
             ? start
             : undefined,
       };
@@ -111,7 +111,14 @@ function _buildLists(entries: readonly WordEntry[]): HTMLElement[] {
     const entry = entries[start]!;
     let list = lists.at(-1);
     const tag = entry.isOrdered ? "OL" : "UL";
-    if (!list || list.tagName !== tag) {
+    const nextNumber = list
+      ? Number(list.getAttribute("start") ?? 1) + list.childElementCount
+      : 1;
+    if (
+      !list ||
+      list.tagName !== tag ||
+      (entry.start !== undefined && entry.start !== nextNumber)
+    ) {
       list = ownerDocument.createElement(entry.isOrdered ? "ol" : "ul");
       if (entry.start !== undefined) {
         list.setAttribute("start", String(entry.start));
@@ -119,13 +126,21 @@ function _buildLists(entries: readonly WordEntry[]): HTMLElement[] {
       lists.push(list);
     }
     const deeper = entries.slice(start + 1, starts[index + 1]);
-    const item = ownerDocument.createElement("li");
-    const line = ownerDocument.createElement("p");
     _getMarkers(entry.element).forEach((marker) => {
       marker.remove();
     });
-    line.append(...entry.element.childNodes);
-    item.append(line, ...(deeper.length > 0 ? _buildLists(deeper) : []));
+    const item =
+      entry.element.tagName === "LI"
+        ? entry.element
+        : ownerDocument.createElement("li");
+    if (item !== entry.element) {
+      const line = ownerDocument.createElement("p");
+      line.append(...entry.element.childNodes);
+      item.append(line);
+    }
+    if (deeper.length > 0) {
+      item.append(..._buildLists(deeper));
+    }
     list.append(item);
   });
   return lists;
@@ -142,6 +157,10 @@ export function convertWordLists(body: HTMLElement): void {
     if (element.matches("ol, ul")) {
       const block = _readHtmlList(element);
       return block ? [block] : [];
+    }
+    // A paragraph inside a list item is already part of that item's content.
+    if (element.parentElement?.tagName === "LI") {
+      return [];
     }
     const level = _getLevel(element);
     return level === undefined

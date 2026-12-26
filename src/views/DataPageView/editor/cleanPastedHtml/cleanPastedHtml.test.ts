@@ -142,6 +142,62 @@ describe("cleanPastedHtml", () => {
     ]);
   });
 
+  it("keeps explicit Word numbering changes after a nested item", () => {
+    expect(
+      _paste([
+        '<ol start="4"><li style="mso-list:l0 level1 lfo1">County</li></ol>',
+        _wordEntry({ level: 2, marker: "4.1.", text: "City" }),
+        '<ol start="9"><li style="mso-list:l0 level1 lfo1">Region</li></ol>',
+        '<ol start="1"><li style="mso-list:l0 level1 lfo1">State</li></ol>',
+      ].join("")),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          start: 4,
+          items: [{
+            content: [_text("County")],
+            lists: [{ ordered: true, items: [{ content: [_text("City")] }] }],
+          }],
+        },
+      },
+      {
+        type: "list",
+        list: { ordered: true, start: 9, items: [{ content: [_text("Region")] }] },
+      },
+      {
+        type: "list",
+        list: { ordered: true, items: [{ content: [_text("State")] }] },
+      },
+    ]);
+  });
+
+  it("keeps existing Word item paragraphs and their emphasis in the list", () => {
+    expect(
+      _paste([
+        '<ol start="4"><li style="mso-list:l0 level1 lfo1"><p><strong>County</strong></p></li></ol>',
+        _wordEntry({ level: 2, marker: "4.1.", text: "City" }),
+        '<ol start="5"><li style="mso-list:l0 level1 lfo1"><p style="mso-list:l0 level1 lfo1">Region</p></li></ol>',
+      ].join("")),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          start: 4,
+          items: [
+            {
+              content: [_text("County", "bold")],
+              lists: [{ ordered: true, items: [{ content: [_text("City")] }] }],
+            },
+            { content: [_text("Region")] },
+          ],
+        },
+      },
+    ]);
+  });
+
   it("keeps adjacent Word list types at each level", () => {
     expect(
       _paste(
