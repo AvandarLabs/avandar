@@ -9028,7 +9028,7 @@ msgstr "密碼不匹配"
 
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Undo {undoKeys}"
-msgstr "復原 {undoKeys}"
+msgstr "撤銷 {undoKeys}"
 
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 msgid "Each series is a numeric column plotted on the radial value. Values are "

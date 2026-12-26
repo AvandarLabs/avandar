@@ -9419,7 +9419,7 @@ msgstr "Nywila hazifanani"
 
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Undo {undoKeys}"
-msgstr "Tendua {undoKeys}"
+msgstr "Futa {undoKeys}"
 
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 msgid "Each series is a numeric column plotted on the radial value. Values are "
