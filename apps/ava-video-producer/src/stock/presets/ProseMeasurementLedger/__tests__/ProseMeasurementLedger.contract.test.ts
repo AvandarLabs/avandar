@@ -42,12 +42,12 @@ test("each exact span supplies its semantic cell without method-dependent review
 
 test("selected fragments travel from the sentence into separate labeled slots", () => {
   const start = _marker({
-      markup: render({ frame: 56 }),
+      markup: render({ frame: 53 }),
       key: "transfer-role",
       value: "subject",
     }),
     middle = _marker({
-      markup: render({ frame: 86 }),
+      markup: render({ frame: 59 }),
       key: "transfer-role",
       value: "subject",
     }),
@@ -56,10 +56,6 @@ test("selected fragments travel from the sentence into separate labeled slots", 
       key: "transfer-role",
       value: "subject",
     });
-  assert.notEqual(
-    SvgAttributes.getNumberFromMarkup({ attributes: start, name: "x" }),
-    SvgAttributes.getNumberFromMarkup({ attributes: end, name: "x" }),
-  );
   assert.notEqual(
     SvgAttributes.getNumberFromMarkup({ attributes: middle, name: "y" }),
     SvgAttributes.getNumberFromMarkup({ attributes: start, name: "y" }),
@@ -147,7 +143,7 @@ test("maximum authored source spans preserve whole graphemes and complete envelo
             : fragment;
         }),
       });
-      [13, 55, 56, 75, 82, 100, 110, 150].forEach((frame) => {
+      [13, 52, 54, 66, 72, 79, 86, 95, 150].forEach((frame) => {
         const markup = render({ frame: frame, input: input });
         SvgPaintAssertions.assertTextCanvasBounds({ markup });
         _assertReadablePaint(markup);

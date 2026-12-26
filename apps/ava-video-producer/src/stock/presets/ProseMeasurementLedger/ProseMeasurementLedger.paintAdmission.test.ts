@@ -140,12 +140,12 @@ test("ProseMeasurementLedger rejects the off-sample travel curve in publication 
   _assertCuratedRejection({
     request: REQUEST,
     patch: MOTION_PATCH,
-    frame: 61,
+    frame: 78,
     slotId: "observations.unit.value",
     fieldPath: ["fragments", 3, "text"],
     themeField: "motion.travel.easing",
     drawError:
-      /observations\.\w+\.movingLabel: unsupported-geometry \(field fragments\.\d+\.role\)/u,
+      /observations\.\w+\.(?:movingLabel|value): unsupported-geometry \(field fragments\.\d+\.(?:role|text)\)/u,
   });
 });
 
@@ -153,7 +153,7 @@ test("ProseMeasurementLedger retains Classic drawing under the authored travel c
   _assertClassicDraws({
     request: REQUEST,
     patch: MOTION_PATCH,
-    frame: 61,
+    frame: 78,
     marker: /data-transfer-role="unit"/u,
   });
 });

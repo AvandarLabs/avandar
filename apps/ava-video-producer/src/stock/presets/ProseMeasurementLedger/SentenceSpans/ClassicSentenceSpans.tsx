@@ -1,48 +1,14 @@
-import { prop } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSentenceGlyphsFromInput } from "../getSentenceGlyphsFromInput";
-import { SourceGlyph } from "./SourceGlyph";
-import type { Input } from "../ProseMeasurementLedger.schema";
-import type { ProseFragmentSpan } from "../sentenceLayout";
+import { SentenceGlyphText } from "./SentenceGlyphText";
+import type { SentenceGlyph } from "../getSentenceGlyphsFromInput";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  frame: number;
-  accent: string;
-  spans: ProseFragmentSpan[];
-};
-
-/** Renders the Classic per-glyph source sentence run unchanged. */
+/** The Classic sentence, one element for each character. */
 export function ClassicSentenceSpans({
-  input,
-  frame,
-  accent,
-  spans,
-}: Readonly<Props>): ReactNode {
-  const theme = GraphicThemeHooks.useGraphicTheme();
+  glyphs,
+}: Readonly<{ glyphs: readonly SentenceGlyph[] }>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  return (
-    <g
-      aria-label={input.fragments.map(prop("text")).join("")}
-      data-source-glyph-run
-    >
-      {getSentenceGlyphsFromInput(input).map((glyph) => {
-        return (
-          <SourceGlyph
-            key={glyph.start}
-            input={input}
-            frame={frame}
-            accent={accent}
-            tokens={tokens}
-            atomic={theme.atomic}
-            motion={motion}
-            spans={spans}
-            glyph={glyph}
-          />
-        );
-      })}
-    </g>
-  );
+  return glyphs.map((glyph) => {
+    return <SentenceGlyphText key={glyph.start} {...{ glyph, tokens }} />;
+  });
 }

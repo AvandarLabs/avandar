@@ -1,7 +1,9 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ObservationSlot } from "./ObservationSlot/ObservationSlot";
+import { LedgerFields } from "./LedgerFields/LedgerFields";
+import { GROUP_PADDING, ROW_Y } from "./ledgerLayout.constants";
+import { LedgerNotes } from "./LedgerNotes/LedgerNotes";
 import { ProseHeadings } from "./ProseHeadings";
 import { SentenceSpans } from "./SentenceSpans/SentenceSpans";
+import { useFieldType } from "./useFieldType";
 import { useProseSentenceLayout } from "./useProseSentenceLayout";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ProseMeasurementLedger.schema";
@@ -10,42 +12,28 @@ import type { ReactNode } from "react";
 /** Complete validated authored content and frame palette. */
 export type Props = GraphicProps & { input: Input };
 
-/** Keeps source context, exact semantic spans and review status together. */
+/**
+ * Every part of a sentence drops into its field while the sentence stays
+ * whole, and a number keeps its qualifier and its unit.
+ */
 export function ProseMeasurementLedger({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const sentence = useProseSentenceLayout(input);
+  const type = useFieldType(input);
   if (!sentence) {
     return null;
   }
+  const scene = { input, frame, accent };
+  const rowBottom = ROW_Y + type.height + GROUP_PADDING;
   return (
-    <g
-      opacity={motion.reveal(frame, 0)}
-      data-method={input.method}
-      data-review={input.reviewState}
-    >
-      <ProseHeadings input={input} frame={frame} />
-      <SentenceSpans
-        input={input}
-        frame={frame}
-        accent={accent}
-        measured={sentence.measured}
-      />
-      {Array.from({ length: 6 }, (_, index) => {
-        return (
-          <ObservationSlot
-            key={index}
-            input={input}
-            frame={frame}
-            accent={accent}
-            index={index}
-            glyphs={sentence.glyphs}
-          />
-        );
-      })}
+    <g data-method={input.method} data-review={input.reviewState}>
+      <ProseHeadings {...{ copy: input.copy, frame, rowBottom }} />
+      <SentenceSpans {...scene} {...sentence} />
+      <LedgerFields {...scene} glyphs={sentence.glyphs} type={type} />
+      <LedgerNotes {...{ ...scene, rowBottom }} />
     </g>
   );
 }
