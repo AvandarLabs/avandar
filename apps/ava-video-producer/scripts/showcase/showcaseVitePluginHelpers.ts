@@ -36,29 +36,6 @@ export const SHOWCASE_PUBLIC_FILES: Readonly<Record<string, string>> =
 const SHOWCASE_THEME_ID = "\0showcase-theme.css";
 
 /**
- * Resolves `generated/product` and `generated/product.css` imports to the
- * showcase's own compiled Avandar bundle, which is built separately from the
- * Remotion bridge in `src/avandar/generated/`.
- */
-export function createProductBundlePlugin(productDirectory: string): Plugin {
-  return {
-    name: "showcase-product-bundle",
-    enforce: "pre",
-    resolveId: (source) => {
-      const match = /(?:^|\/)generated\/product(?:\.(js|css))?$/.exec(source);
-      return match
-        ? {
-            id: path.join(productDirectory, `product.${match[1] ?? "js"}`),
-            // esbuild already bundled and shook the product. Rollup
-            // analysing its megabytes again only slows every rebuild.
-            moduleSideEffects: "no-treeshake",
-          }
-        : undefined;
-    },
-  };
-}
-
-/**
  * Aliases for the brand and font files pages and stylesheets reference by
  * served path, so Vite bundles CSS references instead of copying `public/`.
  */

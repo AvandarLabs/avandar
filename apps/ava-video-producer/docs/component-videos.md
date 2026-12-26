@@ -43,7 +43,11 @@ The server watches imported product components, adapters, film sources, and
 storyboards. Successful rebuilds refresh the player. The showcase compiles its
 own product bundle into ignored `apps/ava-video-producer/out/showcase/product/`
 with the same esbuild build as the CLI render bridge, and Vite builds every page
-around it into ignored `apps/ava-video-producer/out/showcase/browser/`. Product data and backend services remain outside this preview.
+around it into ignored `apps/ava-video-producer/out/showcase/browser/`. The
+product script stays out of the Vite bundle: it is copied beside the pages as
+its own file and shares their React and Remotion, because a watched build that
+bundles it runs out of memory. Product data and backend services remain outside
+this preview.
 
 Use the captions toggle in a production player before clicking **Download MP4**.
 That button captures the current film and caption choice, starts one local
