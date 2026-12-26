@@ -189,7 +189,7 @@ export function createSlashMenuExtension(): Extension {
     addKeyboardShortcuts() {
       return {
         "Mod-z": () => {
-          if (!AddLine.isUntouched(this.editor.view)) {
+          if (!AddLine.cancel(this.editor.view)) {
             return false;
           }
           exitSuggestion(this.editor.view, pluginKey);
@@ -199,6 +199,7 @@ export function createSlashMenuExtension(): Extension {
     },
     addProseMirrorPlugins() {
       return [
+        AddLine.createPlugin({ pluginKey, isSearch: _isSearch }),
         Suggestion<InsertItem, InsertItem>({
           editor: this.editor,
           pluginKey,

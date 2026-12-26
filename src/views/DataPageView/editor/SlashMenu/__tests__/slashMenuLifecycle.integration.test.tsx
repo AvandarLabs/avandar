@@ -25,7 +25,11 @@ function _editor(): Editor {
     content: {
       type: "doc",
       content: [
-        { type: "paragraph", content: [{ type: "text", text: "Hello" }] },
+        {
+          type: "paragraph",
+          attrs: { id: "hello" },
+          content: [{ type: "text", text: "Hello" }],
+        },
       ],
     },
   });
@@ -135,16 +139,22 @@ describe("slash menu lifecycle", () => {
   it("opens when the suggestion decoration has no ID", async () => {
     const editor = _editor();
     const original = Element.prototype.getAttribute;
-    const getAttribute = vi.spyOn(Element.prototype, "getAttribute").mockImplementation(function (name) {
-      return name === "data-decoration-id" ? null : original.call(this, name);
-    });
+    const getAttribute = vi
+      .spyOn(Element.prototype, "getAttribute")
+      .mockImplementation(function (name) {
+        return name === "data-decoration-id" ? null : original.call(this, name);
+      });
     try {
-      act(() => { AddLine.open(editor.view, 0); });
+      act(() => {
+        AddLine.open(editor.view, 0);
+      });
       await _settle();
       expect(document.querySelectorAll('[role="listbox"]')).toHaveLength(1);
     } finally {
       getAttribute.mockRestore();
-      act(() => { editor.destroy(); });
+      act(() => {
+        editor.destroy();
+      });
     }
   });
 
