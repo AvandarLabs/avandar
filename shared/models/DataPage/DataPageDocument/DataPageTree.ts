@@ -192,24 +192,27 @@ export function mapAllBlocks<TBlock extends DataPageBlock>(
 }
 
 /**
- * Column widths scaled to fill a row, keeping their proportions. The last
- * column takes up what rounding leaves over.
+ * Column widths scaled to fill a row, keeping their proportions. Rounding
+ * cumulative boundaries keeps each column within one unit of its ideal width.
  */
 export function makeFullRowWidths(widths: readonly number[]): number[] {
   const total = widths.reduce((sum, width) => {
     return sum + width;
   }, 0);
-  let used = 0;
-  const scaled = widths.slice(0, -1).map((width, index) => {
+  let sourceEnd = 0;
+  let scaledEnd = 0;
+  return widths.map((width, index) => {
+    sourceEnd += width;
     const remainingColumns = widths.length - index - 1;
-    const scaledWidth = Math.min(
-      Math.max(1, Math.round((width * DATA_PAGE_WIDTH_UNITS) / total)),
-      DATA_PAGE_WIDTH_UNITS - used - remainingColumns,
+    const idealEnd = Math.round((sourceEnd * DATA_PAGE_WIDTH_UNITS) / total);
+    const nextEnd = Math.min(
+      Math.max(scaledEnd + 1, idealEnd),
+      DATA_PAGE_WIDTH_UNITS - remainingColumns,
     );
-    used += scaledWidth;
-    return scaledWidth;
+    const result = nextEnd - scaledEnd;
+    scaledEnd = nextEnd;
+    return result;
   });
-  return [...scaled, DATA_PAGE_WIDTH_UNITS - used];
 }
 
 /** A blank line to type in, for a place that would otherwise be empty. */

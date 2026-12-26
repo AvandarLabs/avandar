@@ -152,6 +152,34 @@ describe("DataPageDocument.filterBlocks", () => {
     expect(DataPageDocument.getStorageProblems(filtered)).toEqual([]);
   });
 
+  it("distributes rounding error evenly across 801 equal surviving columns", () => {
+    const document = makeRowPage([...Array<number>(801).fill(1), 399]);
+    expect(DataPageDocument.getStorageProblems(document)).toEqual([]);
+
+    const filtered = DataPageDocument.filterBlocks(document, (block) => {
+      return block.type === "unknown" || block.id !== "p801";
+    });
+    const [row] = filtered.blocks;
+    expect(row?.type).toBe("row");
+    if (row?.type !== "row") {
+      throw new Error("Expected a row");
+    }
+    const widths = row.columns.map(({ width }) => {
+      return width;
+    });
+    expect(
+      widths.filter((width) => {
+        return width === 2;
+      }),
+    ).toHaveLength(399);
+    expect(
+      widths.filter((width) => {
+        return width === 1;
+      }),
+    ).toHaveLength(402);
+    expect(DataPageDocument.getStorageProblems(filtered)).toEqual([]);
+  });
+
   it("puts the last column's blocks on the page, with the row's space", () => {
     const document = makeRowPage([600, 600]);
 
