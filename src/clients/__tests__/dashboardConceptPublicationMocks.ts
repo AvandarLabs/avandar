@@ -165,7 +165,14 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
   return { DatasetColumnClient: { getAll: getColumnsMock } };
 });
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
-  return { VirtualDatasetClient: { getAll: getVirtualDatasetsMock } };
+  return {
+    VirtualDatasetClient: {
+      getAll: getVirtualDatasetsMock,
+      getClientName: () => {
+        return "VirtualDatasetClient";
+      },
+    },
+  };
 });
 vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
   return {
