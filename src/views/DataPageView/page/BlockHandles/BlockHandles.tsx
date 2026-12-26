@@ -8,19 +8,22 @@ import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEdit
 import type { HandledBlock } from "@/views/DataPageView/page/BlockHandles/useBlockHandles";
 import type { ReactNode } from "react";
 
-type Props = { block: HandledBlock };
+type Props = { block: HandledBlock; onFocusChange: (hasFocus: boolean) => void };
 
 /**
  * The plus and the grip in the margin beside a block. Neither is a tab stop,
  * because typing `/` and Escape do the same from the keyboard.
  */
-export function BlockHandles({ block }: Props): ReactNode {
+export function BlockHandles({ block, onFocusChange }: Props): ReactNode {
   const { t } = useLingui();
   const { editor } = useDataPageEditorSession();
   const { position, top, lineHeight } = block;
   return (
     <div
       data-block-handles=""
+      onMouseDown={(event) => { event.preventDefault(); }}
+      onFocus={() => { onFocusChange(true); }}
+      onBlur={({ currentTarget, relatedTarget }) => { onFocusChange(currentTarget.contains(relatedTarget)); }}
       className={css.handles}
       style={{ top, height: lineHeight }}
     >

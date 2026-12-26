@@ -33,7 +33,7 @@ function _writeAtEnd(editor: Editor): void {
  */
 export function PageBody(): ReactNode {
   const { editor, isReadOnly } = useDataPageEditorSession();
-  const { block, onPointerMove, onPointerLeave } = useBlockHandles(editor);
+  const { block, onPointerMove, onPointerLeave, onHandlesFocusChange } = useBlockHandles(editor);
   return (
     <div
       className={css.body}
@@ -44,7 +44,7 @@ export function PageBody(): ReactNode {
         <EditorContent editor={editor} className={css.editor} />
         {isReadOnly ? null : (
           <>
-            {block ? <BlockHandles block={block} /> : null}
+            {block ? <BlockHandles block={block} onFocusChange={onHandlesFocusChange} /> : null}
             <TextToolbar />
             <BlockMenu />
             <PageOverlays />

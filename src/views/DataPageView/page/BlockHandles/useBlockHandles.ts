@@ -85,19 +85,21 @@ export function useBlockHandles(editor: Editor): {
   block: HandledBlock | undefined;
   onPointerMove: (event: PointerEvent) => void;
   onPointerLeave: () => void;
+  onHandlesFocusChange: (hasFocus: boolean) => void;
 } {
+  const [hasHandlesFocus, setHasHandlesFocus] = useState(false);
   const [hovered, setHovered] = useState<HoveredBlock | undefined>();
-  useEditorState({
+  const { isFocused } = useEditorState({
     editor,
     selector: ({ transactionNumber }) => {
-      return transactionNumber;
+      return { transactionNumber, isFocused: editor.isFocused };
     },
   });
   const { view, state } = editor;
   const position =
     hovered?.doc === state.doc
       ? hovered.position
-      : _getSelectedPosition(editor);
+      : isFocused || hasHandlesFocus ? _getSelectedPosition(editor) : undefined;
   return {
     block:
       position === undefined || editor.isDestroyed
@@ -117,6 +119,7 @@ export function useBlockHandles(editor: Editor): {
         });
       }
     },
+    onHandlesFocusChange: setHasHandlesFocus,
     onPointerLeave: () => {
       setHovered(undefined);
     },
