@@ -57,6 +57,29 @@ beforeEach(() => {
 });
 
 describe("DashboardClient publish settings", () => {
+  it("requires canonical UUID keys before planning a publication", async () => {
+    const result = DashboardClient.publishDashboard({
+      dashboardId: DASHBOARD_ID,
+      visibility: "public",
+      publishSettings: {
+        settings: {
+          version: 1,
+          slices: { "A1B2C3D4-E5F6-4711-8ABC-DEF012345678": { mode: "all_columns" } },
+        },
+        expectedUpdatedAt: undefined,
+      },
+    });
+
+    await expect(result).rejects.toBeInstanceOf(PublishSettingsUnreadableError);
+    await expect(result).rejects.toMatchObject({ reason: "invalid" });
+    expect(loadPublishMapsMock).not.toHaveBeenCalled();
+    expect(savePublishSettingsMock).not.toHaveBeenCalled();
+    expect(prepareMapSnapshotsMock).not.toHaveBeenCalled();
+    expect(dbUpdateMock).not.toHaveBeenCalled();
+    expect(uploadDatasetMock).not.toHaveBeenCalled();
+    expect(uploadMapSnapshotsMock).not.toHaveBeenCalled();
+  });
+
   it("saves dialog choices after validation and map preparation, before the claim and uploads", async () => {
     loadPublishMapsMock.mockImplementationOnce(async () => {
       operationLog.push("readMaps");

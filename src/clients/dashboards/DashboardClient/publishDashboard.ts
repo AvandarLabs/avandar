@@ -18,6 +18,7 @@ import {
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
+import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
@@ -170,6 +171,12 @@ async function _prepareDashboardForPublish(
   const { settings } =
     options.params.publishSettings ??
     (await options.context.getPublishSettings(options.params.dashboardId));
+  if (options.params.publishSettings !== undefined) {
+    const parsed = PublishSettings.fromJson(settings);
+    if (parsed.status === "unreadable") {
+      throw new PublishSettingsUnreadableError(parsed.reason);
+    }
+  }
   const { prepared, mapSnapshots } = await _prepareDashboardSnapshots({
     dashboard,
     settings,

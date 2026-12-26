@@ -41,6 +41,9 @@ const SliceSchema = z.discriminatedUnion("mode", [
 ]);
 
 const VersionSchema = z.looseObject({ version: z.number() });
+const CanonicalUuidSchema = z.uuid().refine((value) => {
+  return value === value.toLowerCase();
+});
 
 /** What the author chose to publish from each dataset on a page. */
 export namespace PublishSettings {
@@ -55,7 +58,7 @@ export namespace PublishSettings {
 
   const SettingsSchema = z.looseObject({
     version: z.literal(CURRENT_VERSION),
-    slices: z.record(z.uuid(), SliceSchema),
+    slices: z.record(CanonicalUuidSchema, SliceSchema),
   });
 
   /** Settings of a page where nothing was chosen. */

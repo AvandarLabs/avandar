@@ -64,6 +64,10 @@ async function savePublishSettings({
 }: Readonly<
   SaveParams & { dbClient: AvaSupabaseDBClient }
 >): Promise<SavedPublishSettings> {
+  const parsed = PublishSettings.fromJson(settings);
+  if (parsed.status === "unreadable") {
+    throw new PublishSettingsUnreadableError(parsed.reason);
+  }
   const table = dbClient.from("data_pages__publish_settings");
   const json = settings as Json;
   const { data, error } =

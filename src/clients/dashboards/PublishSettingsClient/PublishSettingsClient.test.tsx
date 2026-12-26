@@ -117,6 +117,38 @@ describe("PublishSettingsClient", () => {
     ).resolves.toEqual({ settings, updatedAt: token });
   });
 
+  it("requires canonical UUID keys before a settings save", async () => {
+    const result = PublishSettingsClient.savePublishSettings({
+      dashboardId,
+      settings: {
+        ...settings,
+        slices: { "A1B2C3D4-E5F6-4234-8234-123456789012": { mode: "all_columns" } },
+      },
+      expectedUpdatedAt: undefined,
+    });
+
+    await expect(result).rejects.toBeInstanceOf(PublishSettingsUnreadableError);
+    await expect(result).rejects.toMatchObject({ reason: "invalid" });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("requires canonical UUID keys when reading stored settings", async () => {
+    maybeSingle.mockResolvedValue({
+      data: {
+        settings: {
+          version: 1,
+          slices: { "A1B2C3D4-E5F6-4234-8234-123456789012": { mode: "all_columns" } },
+        },
+        updated_at: token,
+      },
+      error: null,
+    });
+    const result = PublishSettingsClient.getPublishSettings({ dashboardId });
+
+    await expect(result).rejects.toBeInstanceOf(PublishSettingsUnreadableError);
+    await expect(result).rejects.toMatchObject({ reason: "invalid" });
+  });
+
   it.each([
     [{ version: 2 }, "newer_version"],
     [{ version: 1 }, "invalid"],

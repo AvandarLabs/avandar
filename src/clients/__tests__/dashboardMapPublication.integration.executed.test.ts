@@ -5,6 +5,7 @@ import * as publishPlanner from "$/models/DataPage/publishing/planPublishDataset
 import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { prepareMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
+import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
 import * as mapCompiler from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot";
 import { createQueryResult } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
@@ -43,6 +44,39 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 
 describe("captured map publication inputs", () => {
+  it("requires canonical UUID keys before map publication preparation", async () => {
+    const compiler = vi.spyOn(mapCompiler, "compileMapSnapshot");
+    const result = publishDashboard({
+      context,
+      params: {
+        dashboardId: dashboard.id,
+        visibility: "public",
+        publishSettings: {
+          settings: {
+            version: 1,
+            slices: {
+              [dataset.id.toUpperCase()]: {
+                mode: "custom",
+                columns: ["lat", "lon", "notes"],
+                rowFilters: [],
+              },
+            },
+          },
+          expectedUpdatedAt: undefined,
+        },
+      },
+    });
+
+    await expect(result).rejects.toBeInstanceOf(PublishSettingsUnreadableError);
+    await expect(result).rejects.toMatchObject({ reason: "invalid" });
+    expect(compiler).not.toHaveBeenCalled();
+    expect(getMapMock).not.toHaveBeenCalled();
+    expect(runQueryMock).not.toHaveBeenCalled();
+    expect(saveSettings).not.toHaveBeenCalled();
+    expect(claimMock).not.toHaveBeenCalled();
+    expect(uploadMock).not.toHaveBeenCalled();
+  });
+
   it("writes the validated map version when saved config and metadata change before compilation", async () => {
     const nextColumns: DatasetColumn.T[] = [
       ...fixture.datasetColumns.map((column) => {
