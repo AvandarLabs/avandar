@@ -1,53 +1,60 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BufferCompassShared } from "./BufferCompassShared/BufferCompassShared";
-import { type Props } from "./BufferCompassShared/BufferCompassShared.types";
+import { BUFFER_CUES } from "../bufferCues.constants";
+import { BufferCircle } from "./BufferCircle";
 import { CompassArm } from "./CompassArm";
+import { RadiusRuler } from "./RadiusRuler";
+import type { StagePoint } from "../bufferLayout.constants";
+import type { BufferInks } from "../useBufferInks";
 import type { ReactNode } from "react";
 
-const BUFFER_FILL_ALPHA = 0.04;
-/** The circle draws on as one normalised path length. */
-const DRAW_ON_LENGTH = 1;
-/** A center-anchored compass sweeps the exact supplied Euclidean radius. */
+type Props = {
+  origin: StagePoint;
+  /** On the stage. */
+  radius: number;
+  frame: number;
+  inks: BufferInks;
+};
+
+/** Frames the arm takes for the whole circle. */
+const SWEEP_FRAMES = 50;
+/** How much of the accent lies on the area in the circle. */
+const AREA_ALPHA = 0.04;
+
+/**
+ * The rule as a drawing: a radius, the arm of that length, the circle it
+ * draws, and the area in the circle once the points are judged by it.
+ */
 export function BufferCompass({
-  input,
+  origin,
+  radius,
   frame,
-  accent,
+  inks: { inside, quiet },
 }: Readonly<Props>): ReactNode {
-  const { color, stroke, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { sweep, radius, center, ruler, arm } =
-    BufferCompassShared.getCompassGeometry({ input, frame, motion });
-  const width = shapes.stroke(stroke.default);
+  const { scale, travel } = GraphicThemeHooks.useGraphicMotion();
+  const { wash } = GraphicThemeHooks.useGraphicShapeScales();
+  const { sweep: cue, closed, judge, judged } = BUFFER_CUES;
+  const sweep = getSteadyProgress({
+    frame,
+    from: cue,
+    to: Math.min(cue + scale(SWEEP_FRAMES), closed),
+    easing: travel.easing,
+  });
   return (
     <g>
-      <SketchedShape
-        data-buffer-circle=""
-        shape={{ kind: "circle", ...center, r: radius }}
-        profile={sketch.shape}
-        fill={accent}
-        fillOpacity={shapes.wash(BUFFER_FILL_ALPHA) * sweep}
-        stroke={accent}
-        strokeWidth={width}
-        pathLength={DRAW_ON_LENGTH}
-        strokeDasharray={DRAW_ON_LENGTH}
-        strokeDashoffset={DRAW_ON_LENGTH * (1 - sweep)}
-      />
-      <SketchedShape
-        data-radius-ruler=""
-        shape={{ kind: "line", ...ruler }}
-        profile={sketch.shape}
-        stroke={color.highlight}
-        strokeWidth={width}
-      />
-      <CompassArm arm={arm} frame={frame} accent={accent} />
-      <circle
-        data-origin-position={`${input.origin.x},${input.origin.y}`}
-        {...center}
-        r={6}
-        fill={color.highlight}
-      />
+      <CueFadeIn frame={frame} cue={judge} last={judged} step="reveal">
+        <circle
+          cx={origin.x}
+          cy={origin.y}
+          r={radius}
+          fill={inside}
+          fillOpacity={wash(AREA_ALPHA)}
+        />
+      </CueFadeIn>
+      <RadiusRuler {...{ origin, radius, frame }} stroke={quiet} />
+      <BufferCircle {...{ origin, radius, sweep }} stroke={inside} />
+      <CompassArm {...{ origin, radius, sweep, frame }} stroke={inside} />
     </g>
   );
 }
