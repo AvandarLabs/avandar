@@ -23,12 +23,16 @@ prompt:
 creativeDirection:
   id: motionAtlas.document-region-drift-check.creativeDirection
   message:
-    960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-50 align saved and current page outlines at the
-    same region coordinates. Frames 51-100 compare the header and fingerprint tags
-    independently. Frames 101-139 either register a match or close a review latch when
-    either tag differs. Hold the resolved relationship at frames 140-165, then fade to
-    the same opaque ground at 166-179. Reset is editorial.
+    960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. The
+    stage is empty until frame 12. By frame 50 the current page has come in beside the
+    saved one, both with the saved region at the same place in the same neutral line,
+    and two rows under them wait without an answer. Frames 51-77 light both header
+    cells together with a sign for equal or different between them. Frames 78-101 do
+    the same for the fingerprint. At frame 102 one verdict stands in a block between
+    the pages, words and accent at once. Hold until frame 165, then fade to the same
+    opaque ground at 166-179. A region too small to be found has a line from its edge
+    to its name under each page. The row names Header and Fingerprint are fixed words.
+    Reset is editorial.
 intent:
   id: motionAtlas.document-region-drift-check.intent
   message: Detect changed source content without relying on unstable ordinal labels.
@@ -88,30 +92,37 @@ notFor:
       structural bounds, exact references and numeric/geometric rules.
   - id: motionAtlas.document-region-drift-check.notFor.literal-whitespace
     message:
-      Exact header and fingerprint captions use amber underlined whitespace marks.
-      Original values and equality remain unchanged; captions are outside the saved
+      Exact header and fingerprint values use amber underlined whitespace marks.
+      Original values and equality remain unchanged; the values are outside the saved
       geometric region.
 motionBeats:
-  - startFrame: 0
-    endFrame: 12
-    description:
-      id: motionAtlas.document-region-drift-check.motionBeats.0
-      message: Reveal saved and current document context.
-  - startFrame: 13
+  - startFrame: 12
     endFrame: 50
     description:
-      id: motionAtlas.document-region-drift-check.motionBeats.1
-      message: Align page outlines using the same exact saved region coordinates.
+      id: motionAtlas.document-region-drift-check.motionBeats.0
+      message:
+        The current page comes in beside the saved one, the region at the same place on both.
   - startFrame: 51
-    endFrame: 100
+    endFrame: 77
+    description:
+      id: motionAtlas.document-region-drift-check.motionBeats.1
+      message:
+        The header row is compared using exact authored strings.
+  - startFrame: 78
+    endFrame: 101
     description:
       id: motionAtlas.document-region-drift-check.motionBeats.2
-      message: Compare header and fingerprint independently using exact authored strings.
-  - startFrame: 101
-    endFrame: 165
+      message:
+        The fingerprint row is compared on its own.
+  - startFrame: 102
+    endFrame: 113
     description:
       id: motionAtlas.document-region-drift-check.motionBeats.3
       message:
-        Register matching identity or close the review latch when either comparison
-        differs. Detector ordinal never selects geometry. The outer renderer fades at
-        166..179.
+        One verdict in words with one accent, from both rows together.
+  - startFrame: 114
+    endFrame: 165
+    description:
+      id: motionAtlas.document-region-drift-check.motionBeats.4
+      message:
+        Pages, rows and verdict hold. The outer renderer fades at 166..179.

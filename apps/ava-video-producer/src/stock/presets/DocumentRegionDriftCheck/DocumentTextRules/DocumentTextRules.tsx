@@ -1,4 +1,5 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { TEXT_RULES } from "./textRules.constants";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -15,13 +16,13 @@ export function DocumentTextRules({
 }: Readonly<Props>): ReactNode {
   return (
     <>
-      {[0, 1, 2, 3].map((index) => {
+      {TEXT_RULES.ys.map((ruleY) => {
         return (
-          <SketchedShape
-            key={index}
+          <SteadyShape
+            key={ruleY}
             shape={{
               kind: "path",
-              d: `M${x + 18} ${y + 26 + index * 34} h264`,
+              d: `M${x + TEXT_RULES.x} ${y + ruleY} h${TEXT_RULES.width}`,
             }}
             profile={tokens.sketch.shape}
             stroke={tokens.color.line}
