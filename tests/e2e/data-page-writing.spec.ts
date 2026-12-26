@@ -133,6 +133,27 @@ test.describe("Data page: writing", () => {
         return type;
       }),
     ).toEqual(["heading", "list"]);
+
+    await test.step("a slash on a blank line opens from the right", async () => {
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("/");
+      const slash = text.locator(".suggestion");
+      const menu = page.getByRole("listbox");
+      await expect(menu).toBeVisible();
+      const [slashBox, menuBox, textBox] = await Promise.all([
+        slash.boundingBox(),
+        menu.boundingBox(),
+        text.boundingBox(),
+      ]);
+      const slashEnd = slashBox!.x + slashBox!.width;
+      expect(Math.abs(slashEnd - (textBox!.x + textBox!.width))).toBeLessThan(
+        16,
+      );
+      expect(Math.abs(slashEnd - (menuBox!.x + menuBox!.width))).toBeLessThan(
+        16,
+      );
+    });
   });
 
   test("formats and links selected words, also from the keyboard", async ({

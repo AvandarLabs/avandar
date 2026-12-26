@@ -12,8 +12,11 @@
   outline: none;
 }
 
-/* A blank line follows the app's direction. It has no language of its own. */
-.editor [class~="is-empty"] {
+/* Empty lines and slash searches follow the app's reading direction. */
+.editor :is(
+  [class~="is-empty"],
+  :has(> [data-decoration-content]:only-child)
+) {
   unicode-bidi: normal;
 }
 
