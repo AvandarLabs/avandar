@@ -114,6 +114,15 @@ export function registerOfflineServiceWorker(): void {
   AppUpdateWait.runOnceOver(() => {
     let registration: ServiceWorkerRegistration | undefined;
     let registering = false;
+    let reconnectedWhileRegistering = false;
+
+    const _onOnline = () => {
+      if (registering) {
+        reconnectedWhileRegistering = true;
+        return;
+      }
+      _register();
+    };
 
     const _register = () => {
       if (
@@ -130,13 +139,16 @@ export function registerOfflineServiceWorker(): void {
           registering = false;
           registration = swRegistration;
           if (registration) {
-            window.removeEventListener("online", _register);
+            window.removeEventListener("online", _onOnline);
             _pollForUpdates({ registration, updateServiceWorker });
           }
         },
         onRegisterError() {
           registering = false;
-          window.addEventListener("online", _register);
+          if (reconnectedWhileRegistering) {
+            reconnectedWhileRegistering = false;
+            _register();
+          }
         },
         onNeedRefresh() {
           if (registration) {
@@ -145,6 +157,7 @@ export function registerOfflineServiceWorker(): void {
         },
       });
     };
+    window.addEventListener("online", _onOnline);
     _register();
   });
 }

@@ -249,4 +249,58 @@ describe("registerOfflineServiceWorker", () => {
     expect(updateMock).toHaveBeenCalledTimes(1);
     status.mockRestore();
   });
+
+  it("retries once when reconnect precedes the deferred registration error", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 1, lastTriedAtMs: Date.now() }),
+    );
+    const failures: Array<() => void> = [];
+    registerSWMock.mockImplementation((options: {
+      onRegisterError?: (error: Error) => void;
+    }) => {
+      failures.push(() => options.onRegisterError?.(new Error("offline")));
+      return updateServiceWorkerMock;
+    });
+
+    registerOfflineServiceWorker();
+    expect(registerSWMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(60 * 1000);
+    expect(registerSWMock).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("online"));
+    expect(registerSWMock).toHaveBeenCalledTimes(1);
+
+    failures[0]?.();
+    expect(registerSWMock).toHaveBeenCalledTimes(2);
+    failures[1]?.();
+    expect(registerSWMock).toHaveBeenCalledTimes(2);
+    window.dispatchEvent(new Event("online"));
+    expect(registerSWMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not consume a reconnect by registering during a held update", async () => {
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 1, lastTriedAtMs: Date.now() }),
+    );
+    let fail = () => {};
+    registerSWMock.mockImplementation((options: {
+      onRegisterError?: (error: Error) => void;
+    }) => {
+      fail = () => options.onRegisterError?.(new Error("offline"));
+      return updateServiceWorkerMock;
+    });
+
+    registerOfflineServiceWorker();
+    await vi.advanceTimersByTimeAsync(60 * 1000);
+    window.dispatchEvent(new Event("online"));
+    const status = vi.spyOn(AppUpdateWait, "getStatus").mockReturnValue("held");
+    fail();
+    expect(registerSWMock).toHaveBeenCalledTimes(1);
+    status.mockReturnValue("idle");
+    window.dispatchEvent(new Event("online"));
+    expect(registerSWMock).toHaveBeenCalledTimes(2);
+    status.mockRestore();
+  });
 });
