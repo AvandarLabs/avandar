@@ -7,6 +7,7 @@ import { MessageCallout } from "./MessageCallout";
 import { MissingChartColumnsMessage } from "./MissingChartColumnsMessage";
 import { MissingColumnsMessage } from "./MissingColumnsMessage";
 import { NoColumnsSelectedMessage } from "./NoColumnsSelectedMessage";
+import { getPublishBlockerMessages } from "./publishPlanMessageHelpers";
 import { PublishWarningCallouts } from "./PublishWarningCallouts";
 import type {
   PublishBlocker,
@@ -14,8 +15,18 @@ import type {
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { ReactNode } from "react";
 
+function _DerivedDatasetMessage({ blocker }: Readonly<{
+  blocker: Extract<PublishBlocker, { kind: "derived_dataset_needs_choice" }>;
+}>): ReactNode {
+  const { i18n } = useLingui();
+  return getPublishBlockerMessages(blocker, i18n)[0];
+}
+
 function _renderBlocker(blocker: PublishBlocker): ReactNode {
   return match(blocker)
+    .with({ kind: "derived_dataset_needs_choice" }, (value) => {
+      return <_DerivedDatasetMessage blocker={value} />;
+    })
     .with({ kind: "missing_columns" }, (value) => {
       return <MissingColumnsMessage blocker={value} />;
     })

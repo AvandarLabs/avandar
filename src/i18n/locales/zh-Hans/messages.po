@@ -1232,6 +1232,7 @@ msgid "← Back"
 msgstr "← 返回"
 
 #: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads.ts
+#: src/clients/dashboards/getDerivedDatasetReads/getDerivedDatasetReads.ts
 msgid "a dataset hidden from you"
 msgstr "对您隐藏的数据集"
 
@@ -9628,6 +9629,11 @@ msgstr "少于 {MIN_EXACT_APPROXIMATE_COUNT} 个要素"
 msgid "No row filters. The slice will include every row in the dataset (for the "
 "selected columns)."
 msgstr "没有行过滤器。切片将包括数据集中每一行（针对所选列）。"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "\"{datasetName}\" uses {sources}. Under \"Advanced options\", choose "
+"Whole dataset or Custom selection for \"{datasetName}\"."
+msgstr "“{datasetName}”使用{sources}。在“高级选项”下，为“{datasetName}”选择整个数据集或自定义选择。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTableHead.tsx
 msgid "What comes next"

@@ -1294,6 +1294,7 @@ msgid "← Back"
 msgstr "← Regresar"
 
 #: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads.ts
+#: src/clients/dashboards/getDerivedDatasetReads/getDerivedDatasetReads.ts
 msgid "a dataset hidden from you"
 msgstr "un conjunto de datos oculto para usted"
 
@@ -10104,6 +10105,13 @@ msgid "No row filters. The slice will include every row in the dataset (for the 
 "selected columns)."
 msgstr "Sin filtros de fila. La porción incluirá cada fila en el conjunto de "
 "datos (para las columnas seleccionadas)."
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "\"{datasetName}\" uses {sources}. Under \"Advanced options\", choose "
+"Whole dataset or Custom selection for \"{datasetName}\"."
+msgstr "\"{datasetName}\" utiliza {sources}. En \"Opciones avanzadas\", elija "
+"Conjunto de datos completo o Selección personalizada para "
+"\"{datasetName}\"."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTableHead.tsx
 msgid "What comes next"

@@ -5,6 +5,7 @@ import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/Pu
 import type { PublishChart } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type {
   PublishDatasetsPlan,
+  PublishDerivedDataset,
   PublishMap,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -27,6 +28,8 @@ type ComputePublishPlanOptions = {
   chartColumns: readonly DatasetColumn.T[] | undefined;
   chartDatasets: readonly Dataset.T[] | undefined;
   parsedCharts: readonly PublishChart[];
+  chartDerivedDatasets: readonly PublishDerivedDataset[];
+  mapDerivedDatasets: readonly PublishDerivedDataset[];
   pageFilterColumns: string[];
   hasUnsafeCharts: boolean;
   mapColumns: readonly DatasetColumn.T[] | undefined;
@@ -123,10 +126,11 @@ export function useComputePublishPlanResult(
       ? planPublishDatasets({
           ...inputs,
           maps: options.verifiedMaps ?? EMPTY_MAPS,
+          derivedDatasets: options.verifiedMaps === undefined ? options.chartDerivedDatasets : [...options.chartDerivedDatasets, ...options.mapDerivedDatasets],
           settings: options.settings,
         })
       : undefined,
-  [inputs, options.hasUnsafeCharts, options.canPlanCharts, options.settings, options.verifiedMaps]);
+  [inputs, options.hasUnsafeCharts, options.canPlanCharts, options.settings, options.verifiedMaps, options.chartDerivedDatasets, options.mapDerivedDatasets]);
   const defaultPlan = useMemo(() => planPublishDatasets({
     ...inputs,
     maps: EMPTY_MAPS,

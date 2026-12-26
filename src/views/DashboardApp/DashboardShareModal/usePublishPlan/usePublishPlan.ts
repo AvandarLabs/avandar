@@ -1,7 +1,8 @@
 import { useQuery } from "@avandar/query-hooks";
 import { useMemo } from "react";
+import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { analyzeDashboardCharts } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
 import { DashboardSliceBuilder, getPublishChartsFromAnalysis } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { useComputePublishPlanResult } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/computePublishPlanResult";
@@ -12,6 +13,7 @@ import {
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   PublishDatasetsPlan,
+  PublishDerivedDataset,
   PublishMap,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -40,14 +42,17 @@ type PublishPlanPreview = {
 };
 
 const EMPTY_MAPS: readonly PublishMap[] = [];
+const EMPTY_DERIVED: readonly PublishDerivedDataset[] = [];
 
 function _getMapOnlyDatasets({
   maps,
   chartDatasetIds,
   settings,
   savedSettings,
+  derivedDatasets,
 }: Readonly<{
   maps: readonly PublishMap[];
+  derivedDatasets: readonly PublishDerivedDataset[];
   chartDatasetIds: readonly Dataset.Id[];
   settings: PublishSettings.T | undefined;
   savedSettings: PublishSettings.T | undefined;
@@ -57,9 +62,13 @@ function _getMapOnlyDatasets({
       return map.reads;
     })
     .reduce((mapOnlyDatasets, { datasetId, datasetName }) => {
+      const derived = derivedDatasets.find((item) => item.datasetId === datasetId);
+      const needsChoice = derived !== undefined && [settings, savedSettings].some((current) => {
+        return current !== undefined && getLimitedDerivedDatasetSources({ derivedDataset: derived, settings: current }).length > 0;
+      });
       if (
         !chartDatasetIds.includes(datasetId) &&
-        (settings?.slices[datasetId]?.mode === "custom" ||
+        (needsChoice || settings?.slices[datasetId]?.mode === "custom" ||
           savedSettings?.slices[datasetId]?.mode === "custom")
       ) {
         mapOnlyDatasets.set(datasetId, datasetName);
@@ -105,11 +114,9 @@ function usePublishMapReads({
   dashboard: Dashboard.T;
   areMapsNeeded: boolean;
 }>) {
-  const [maps, , mapsQuery] = useQuery({
+  const [inputs, , mapsQuery] = useQuery({
     queryKey: ["publish-map-reads", dashboard],
-    queryFn: async () => {
-      return await loadPublishMaps({ dashboard, visibility: "public" });
-    },
+    queryFn: async () => loadPublishDatasetInputs({ dashboard, visibility: "public" }),
     enabled: areMapsNeeded,
     refetchOnMount: "always",
     staleTime: 0,
@@ -120,9 +127,9 @@ function usePublishMapReads({
   const verifiedMaps = !areMapsNeeded
     ? EMPTY_MAPS
     : mapsQuery.isSuccess && !isCheckingMaps
-      ? maps
+      ? inputs?.maps
       : undefined;
-  return { maps, mapsQuery, isCheckingMaps, verifiedMaps };
+  return { inputs, mapsQuery, isCheckingMaps, verifiedMaps };
 }
 
 type UsePublishMapInputsOptions = {
@@ -149,12 +156,13 @@ function usePublishMapInputs(options: Readonly<UsePublishMapInputsOptions>) {
   const mapReads = usePublishMapReads({ dashboard, areMapsNeeded });
   const mapOnlyDatasets = useMemo(() => {
     return _getMapOnlyDatasets({
-      maps: areMapsNeeded ? (mapReads.maps ?? EMPTY_MAPS) : EMPTY_MAPS,
+      maps: areMapsNeeded ? (mapReads.inputs?.maps ?? EMPTY_MAPS) : EMPTY_MAPS,
+      derivedDatasets: mapReads.inputs?.derivedDatasets ?? EMPTY_DERIVED,
       chartDatasetIds,
       settings,
       savedSettings,
     });
-  }, [areMapsNeeded, mapReads.maps, chartDatasetIds, settings, savedSettings]);
+  }, [areMapsNeeded, mapReads.inputs, chartDatasetIds, settings, savedSettings]);
   const mapDatasetIds = useMemo(() => {
     return [...mapOnlyDatasets.keys()];
   }, [mapOnlyDatasets]);
@@ -182,26 +190,35 @@ function _buildPublishPlanPreview({
   mapInputs,
   unsafeCharts,
   hasConfiguredDatasets,
+  chartInputsQuery,
+  isCheckingChartInputs,
+  needsChartInputs,
 }: Readonly<{
   result: ReturnType<typeof useComputePublishPlanResult>;
   unsafeCharts: readonly PreviewChart[];
   hasConfiguredDatasets: boolean;
+  chartInputsQuery: { isError: boolean; refetch: () => Promise<unknown> };
+  isCheckingChartInputs: boolean;
+  needsChartInputs: boolean;
   chartMeta: ReturnType<typeof usePublishChartMetadata>;
   mapInputs: ReturnType<typeof usePublishMapInputs>;
 }>): PublishPlanPreview {
   return {
     ...result,
     hasConfiguredDatasets,
-    isLoading: mapInputs.isCheckingMaps || chartMeta.isCheckingChartMetadata,
+    isLoading: mapInputs.isCheckingMaps || chartMeta.isCheckingChartMetadata || isCheckingChartInputs,
     issue: _getPublishPreviewIssue({
       unsafeCharts,
       chartsWithMissingDatasets: chartMeta.chartsWithMissingDatasets,
-      failedDatasets: chartMeta.failedDatasets,
+      failedDatasets: chartMeta.failedDatasets || (needsChartInputs && chartInputsQuery.isError),
       failedChartColumns: chartMeta.failedChartColumns,
       failedMaps: mapInputs.failedMaps,
       mapsError: mapInputs.mapsQuery.error,
     }),
     retry: () => {
+      if (needsChartInputs && chartInputsQuery.isError) {
+        void chartInputsQuery.refetch();
+      }
       if (chartMeta.failedDatasets) {
         void chartMeta.datasetsQuery.refetch();
       }
@@ -240,6 +257,17 @@ export function usePublishPlan(
   const hasConfiguredDatasets = chartDatasetIds.length > 0 || unsafeCharts.length > 0;
   const parsedCharts = useMemo(() => unsafeCharts.length > 0 ? [] : getPublishChartsFromAnalysis({ analyzedCharts, allDatasetIds: chartDatasetIds }), [analyzedCharts, chartDatasetIds, unsafeCharts]);
   const pageFilterColumns = useMemo(() => DashboardSliceBuilder.getPageFilterColumns(config), [config]);
+  const needsChartInputs = chartDatasetIds.length > 0 && unsafeCharts.length === 0 &&
+    ((settings !== undefined && PublishSettings.hasLimits(settings)) ||
+      (savedSettings !== undefined && PublishSettings.hasLimits(savedSettings)));
+  const [chartInputs, , chartInputsQuery] = useQuery({
+    queryKey: ["publish-chart-inputs", dashboard],
+    queryFn: async () => loadPublishDatasetInputs({ dashboard, visibility: "workspace" }),
+    enabled: needsChartInputs,
+    refetchOnMount: "always", staleTime: 0, gcTime: 0, meta: { persist: false },
+  });
+  const isCheckingChartInputs = needsChartInputs && chartInputsQuery.fetchStatus !== "idle";
+  const chartInputsReady = !needsChartInputs || (chartInputsQuery.isSuccess && !isCheckingChartInputs);
   const mapInputs = usePublishMapInputs({
     dashboard,
     chartDatasetIds,
@@ -253,10 +281,14 @@ export function usePublishPlan(
     chartDatasetIds,
   });
   const result = useComputePublishPlanResult({
-    canPlanCharts: chartMeta.canPlanCharts,
+    canPlanCharts: chartMeta.canPlanCharts && chartInputsReady,
     chartColumns: chartMeta.chartColumns,
     chartDatasets: chartMeta.chartDatasets,
     parsedCharts,
+    chartDerivedDatasets: chartInputs?.derivedDatasets ?? EMPTY_DERIVED,
+    mapDerivedDatasets: targetVisibility === "public" && (mapInputs.verifiedMaps?.length ?? 0) > 0
+      ? (mapInputs.inputs?.derivedDatasets ?? EMPTY_DERIVED)
+      : EMPTY_DERIVED,
     pageFilterColumns,
     hasUnsafeCharts: unsafeCharts.length > 0,
     mapColumns: mapInputs.mapColumns,
@@ -264,5 +296,5 @@ export function usePublishPlan(
     verifiedMaps: mapInputs.verifiedMaps,
     settings,
   });
-  return _buildPublishPlanPreview({ result, chartMeta, mapInputs, unsafeCharts, hasConfiguredDatasets });
+  return _buildPublishPlanPreview({ result, chartMeta, mapInputs, unsafeCharts, hasConfiguredDatasets, chartInputsQuery, isCheckingChartInputs, needsChartInputs });
 }

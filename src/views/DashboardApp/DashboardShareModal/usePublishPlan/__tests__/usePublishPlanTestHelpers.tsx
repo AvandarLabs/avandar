@@ -7,7 +7,7 @@ import { renderHook } from "@testing-library/react";
 import { beforeEach, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { loadPublishDatasetInputs, loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { render } from "@/test-utils";
 import { DashboardShareModal } from "../../DashboardShareModal";
 import { createTestDashboard } from "../../useDashboardPublishingControl/__tests__/useDashboardPublishingControl.testFixtures";
@@ -87,7 +87,7 @@ type MetadataQueryOptions = {
 vi.mock(
   "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads",
   () => {
-    return { loadPublishMaps: vi.fn() };
+    return { loadPublishMaps: vi.fn(), loadPublishDatasetInputs: vi.fn() };
   },
 );
 
@@ -391,4 +391,8 @@ beforeEach(() => {
   settingsState.current = CUSTOM;
   vi.mocked(loadPublishMaps).mockReset();
   vi.mocked(loadPublishMaps).mockResolvedValue(MAPS);
+  vi.mocked(loadPublishDatasetInputs).mockReset().mockImplementation(async ({ visibility }) => ({
+    maps: visibility === "public" ? await loadPublishMaps({ dashboard: makeDashboard(false), visibility }) : [],
+    derivedDatasets: [], datasets: [], datasetColumns: [], inputsByMapId: new Map(),
+  }));
 });

@@ -63,6 +63,10 @@ export function getPublishBlockerMessages(
 ): readonly string[] {
   const { datasetName } = blocker;
   switch (blocker.kind) {
+    case "derived_dataset_needs_choice": {
+      const sources = formatPublishNameList(blocker.limitedSources.map((source) => source.datasetName), i18n.locale);
+      return [i18n._(msg`"${datasetName}" uses ${sources}. Under "Advanced options", choose Whole dataset or Custom selection for "${datasetName}".`)];
+    }
     case "missing_columns": {
       const columns = formatPublishNameList(blocker.columnNames, i18n.locale);
       return [
