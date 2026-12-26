@@ -1,42 +1,39 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
-import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
-import { useTextFitCollector } from "../../textFit/useTextFitCollector";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useLabelInRoom } from "../../primitives/LabelInRoom/useLabelInRoom";
+import { WORDS } from "./useClassroomType";
+import type { Point } from "../../graphics-common/graphicCommon.types";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { ReactNode } from "react";
 
 type Props = {
-  canvasOffset: { x: number; y: number };
-  index: number;
+  /** Where the learner is on the stage. */
+  place: Point;
+  learnerIndex: number;
+  type: RoomyType;
 };
 
-/** Checks the learner ordinal at the translated pose and paints locally. */
-export function LearnerOrdinal(props: Readonly<Props>): ReactNode {
-  const { canvasOffset, index } = props;
-  const collector = useTextFitCollector();
-  const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
-  const localX = -25;
-  const localY = -19;
-  const slot = getWrappedSlotFromHint({
-    item: "classroom-access-rearrangement",
-    tokenPath: "text.graphic.data",
-    role,
-    text: String(index + 1),
-    x: canvasOffset.x + localX,
-    y: canvasOffset.y + localY,
-    width: 18,
-    fontSize: 12,
-    maxLines: 1,
-
-    normalizeWhitespace: true,
-    breakLongWords: false,
-    hint: {
-      slotId: `learners.${index}.key`,
-      fieldPath: ["learners", index],
+/**
+ * The number of a learner beside their head. It is measured where the learner
+ * is on the stage, and painted in the group that carries them.
+ */
+export function LearnerOrdinal({
+  place,
+  learnerIndex,
+  type: { fontSize, drop },
+}: Readonly<Props>): ReactNode {
+  const { x, y, bottom, ...room } = WORDS.number;
+  const position = { x, y: y + drop };
+  const fitted = useLabelInRoom({
+    ...room,
+    fontSize,
+    text: String(learnerIndex + 1),
+    x: place.x + position.x,
+    y: place.y + position.y,
+    bottom: place.y + bottom,
+    fit: {
+      slotId: `learners.${learnerIndex}.key`,
+      fieldPath: ["learners", learnerIndex],
     },
   });
-  const measured = measureSlotForPaint({ collector, slot });
-  return (
-    <PaintedFitText fitted={measured} position={{ x: localX, y: localY }} />
-  );
+  return <PaintedFitText {...{ fitted, position }} />;
 }
