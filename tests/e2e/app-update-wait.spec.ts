@@ -1,8 +1,39 @@
-import { expect, test } from "./fixtures/e2e.fixture";
-import { signInWithEmailPassword } from "./helpers/auth";
+import { expect, test as base } from "./fixtures/e2e.fixture";
 import { ReleasableApp } from "./helpers/ReleasableApp";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
+import { installDuckDbExtensionCache } from "./setup/installDuckDbExtensionCache";
+import { stubFeaturebaseSdk } from "./setup/stubFeaturebaseSdk";
+import { stubTurnstileScript } from "./setup/stubTurnstileScript";
 import type { Locator, Page } from "@playwright/test";
+
+// In headless WebKit, temporary contexts can lose Cache Storage entries on
+// reload. The visitor test checks data across reloads, so it uses a disposable
+// persistent profile. Other tests retain the shared fixture.
+const test = base.extend<{ persistentPage: Page }>({
+  persistentPage: async (
+    { page, browserName, playwright, baseURL },
+    use,
+    testInfo,
+  ) => {
+    if (browserName !== "webkit") {
+      await use(page);
+      return;
+    }
+    const context = await playwright.webkit.launchPersistentContext(
+      testInfo.outputPath("webkit-profile"),
+      { baseURL, headless: true, reducedMotion: "reduce" },
+    );
+    try {
+      await installDuckDbExtensionCache(context);
+      await stubFeaturebaseSdk(context);
+      await stubTurnstileScript(context);
+      const persistentPage = await context.newPage();
+      await use(persistentPage);
+    } finally {
+      await context.close();
+    }
+  },
+});
 
 /** Any address that reads the main table before a visitor signs in. */
 const PUBLIC_PAGE_PATH = "/d/no-such-page";
@@ -27,10 +58,9 @@ test.afterAll(async () => {
   await app?.stop();
 });
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async () => {
   _getApp().setRelease("installed");
   _getApp().setMainTable("present");
-  await page.clock.install();
 });
 
 function _getApp(): Awaited<ReturnType<typeof ReleasableApp.start>> {
@@ -103,8 +133,9 @@ async function _expectToReachNewerRelease(page: Page): Promise<void> {
 }
 
 test("a visitor waits out an update and lands on the newer app", async ({
-  page,
+  persistentPage: page,
 }) => {
+  await page.clock.install();
   await page.goto(PUBLIC_PAGE_PATH);
   await _waitForSavedCopy(page);
   await page.evaluate(
@@ -150,9 +181,13 @@ test("a signed-in person waits out an update and lands on the newer app", async 
   page,
   e2eWorkerDb,
 }) => {
-  await signInWithEmailPassword(page, {
-    ...e2eWorkerDb.primaryUser,
-    workspaceSlug: e2eWorkerDb.workspaceSlug,
+  await page.clock.install();
+  await page.goto("/signin");
+  await page.getByLabel("Email").fill(e2eWorkerDb.primaryUser.email);
+  await page.getByRole("textbox", { name: "Password" }).fill(e2eWorkerDb.primaryUser.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(new RegExp(`/${e2eWorkerDb.workspaceSlug}`), {
+    timeout: LONG_WAIT,
   });
   await _waitForSavedCopy(page);
   await page.clock.fastForward(LONGER_THAN_SAVED_ANSWERS_STAY_FRESH);
@@ -170,6 +205,7 @@ test("a signed-in person waits out an update and lands on the newer app", async 
 });
 
 test("a network failure shows the usual error screen", async ({ page }) => {
+  await page.clock.install();
   await page.goto(PUBLIC_PAGE_PATH);
   await _waitForSavedCopy(page);
 
