@@ -1,11 +1,12 @@
 /*
- * Three explainer films move a camera over a stock graphic. These rules hold
- * their camera to the parts of the graphic that the film is telling about.
+ * Three explainer films move a camera over stock graphics. These rules hold
+ * their camera to the parts of a graphic that the film is telling about.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CameraTrack } from "../../../motion-components/CameraTrack/CameraTrack";
 import { NodeTraversal } from "../../../stock/graphics-networks/NodeTraversal/NodeTraversal";
+import { RadialNetwork } from "../../../stock/graphics-networks/RadialNetwork/RadialNetwork";
 import { DecisionFork } from "../../../stock/presets/DecisionFork/DecisionFork";
 import { inputSchema as forkInputSchema } from "../../../stock/presets/DecisionFork/DecisionFork.schema";
 import { nodeTraversalInputSchema } from "../../../stock/presets/NodeTraversal/NodeTraversal.schema";
@@ -15,6 +16,7 @@ import {
 } from "../../../stock/presets/PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { QueryColumnCacheGrowth } from "../../../stock/presets/QueryColumnCacheGrowth/QueryColumnCacheGrowth";
 import { inputSchema as cacheInputSchema } from "../../../stock/presets/QueryColumnCacheGrowth/QueryColumnCacheGrowth.schema";
+import { radialNetworkInputSchema } from "../../../stock/presets/RadialNetwork/RadialNetwork.schema";
 import {
   GRAPHIC,
   makeFilmCamera,
@@ -31,8 +33,8 @@ type FilmRule = Readonly<{
   wholeUntil: number;
   /** A word that may be out of view earlier, as the stage repeats it. */
   repeatedWord?: string;
-  /** The words that the closer view after that may leave out. */
-  introduction: RegExp;
+  /** The words that the closer view after that may leave out, if any. */
+  introduction?: RegExp;
   camera: FilmCamera;
 }>;
 
@@ -65,6 +67,17 @@ const FILMS: readonly FilmRule[] = [
       presetId: "node-traversal",
       Preset: NodeTraversal,
       inputSchema: nodeTraversalInputSchema,
+    }),
+  },
+  {
+    film: "film-product-to-ontology",
+    action: "the links of the case to its context",
+    wholeUntil: 161,
+    camera: makeFilmCamera({
+      film: "film-product-to-ontology",
+      presetId: "radial-network",
+      Preset: RadialNetwork,
+      inputSchema: radialNetworkInputSchema,
     }),
   },
   {
@@ -158,21 +171,21 @@ FILMS.forEach(({ film, action, wholeUntil, repeatedWord, camera }) => {
   });
 });
 
-FILMS.forEach(({ film, wholeUntil, introduction, camera }) => {
+FILMS.forEach(({ film, action, wholeUntil, introduction, camera }) => {
   THEMES.forEach((themeName) => {
-    test(`the closer view keeps its subject whole: ${film} in ${themeName}`, () => {
+    test(`the view stays whole after ${action}: ${film} in ${themeName}`, () => {
       const until = camera.duration;
       _getSampledFrames({ from: wholeUntil, until }).forEach((frame) => {
         _assertWhole({
           shot: camera.getShot({ frame, themeName }),
           isKey: ({ word }) => {
-            return word === undefined || !introduction.test(word);
+            return word === undefined || !introduction?.test(word);
           },
         });
       });
     });
 
-    test(`a resting camera cuts through no word: ${film} in ${themeName}`, () => {
+    test(`a resting camera on ${action} cuts no word: ${film} in ${themeName}`, () => {
       camera.keys.forEach(({ at }) => {
         _assertNoWordCut(camera.getShot({ frame: at, themeName }));
       });
@@ -180,8 +193,8 @@ FILMS.forEach(({ film, wholeUntil, introduction, camera }) => {
   });
 });
 
-FILMS.forEach(({ film, camera: { keys, duration } }) => {
-  test(`the camera never jumps: ${film}`, () => {
+FILMS.forEach(({ film, action, camera: { keys, duration } }) => {
+  test(`the camera on ${action} never jumps: ${film}`, () => {
     for (let frame = 1; frame < duration; frame += 1) {
       const before = _getCorners({ keys, frame: frame - 1 });
       _getCorners({ keys, frame }).forEach(([x, y], corner) => {
@@ -191,7 +204,7 @@ FILMS.forEach(({ film, camera: { keys, duration } }) => {
     }
   });
 
-  test(`the beat opens and closes on the whole graphic: ${film}`, () => {
+  test(`the beat with ${action} opens and closes wide: ${film}`, () => {
     [keys[0], keys.at(-1)!].forEach(({ x, y, zoom }) => {
       assert.deepEqual([x, y, zoom], [480, 300, 1]);
     });
