@@ -3,6 +3,7 @@ import { t } from "@lingui/core/macro";
 import { notifications } from "@mantine/notifications";
 import { createElement } from "react";
 import { registerSW } from "virtual:pwa-register";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import { ServiceWorkerUpdateNotification } from "@/lib/offline/registerOfflineServiceWorker/ServiceWorkerUpdateNotification/ServiceWorkerUpdateNotification";
 
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
@@ -102,26 +103,30 @@ function _pollForUpdates(options: Readonly<UpdateNotificationOptions>): void {
  * it periodically until the user accepts. Accepting it reloads only the tab
  * that accepted; every other open tab keeps running its current session
  * undisturbed. No-op in dev mode.
+ * Registration waits until an update has finished, avoiding a download that
+ * the next retry would discard.
  */
 export function registerOfflineServiceWorker(): void {
   if (import.meta.env.DEV) {
     return;
   }
 
-  let registration: ServiceWorkerRegistration | undefined;
+  AppUpdateWait.runOnceOver(() => {
+    let registration: ServiceWorkerRegistration | undefined;
 
-  const updateServiceWorker = registerSW({
-    immediate: true,
-    onRegisteredSW(_swScriptUrl, swRegistration) {
-      registration = swRegistration;
-      if (registration) {
-        _pollForUpdates({ registration, updateServiceWorker });
-      }
-    },
-    onNeedRefresh() {
-      if (registration) {
-        _showUpdateNotification({ registration, updateServiceWorker });
-      }
-    },
+    const updateServiceWorker = registerSW({
+      immediate: true,
+      onRegisteredSW(_swScriptUrl, swRegistration) {
+        registration = swRegistration;
+        if (registration) {
+          _pollForUpdates({ registration, updateServiceWorker });
+        }
+      },
+      onNeedRefresh() {
+        if (registration) {
+          _showUpdateNotification({ registration, updateServiceWorker });
+        }
+      },
+    });
   });
 }

@@ -178,4 +178,19 @@ describe("registerOfflineServiceWorker", () => {
 
     expect(reloadMock).toHaveBeenCalledTimes(1);
   });
+
+  it("postpones the offline copy while this tab waits out an update", () => {
+    registerSWMock.mockClear();
+    sessionStorage.setItem(
+      "ava:app-update-wait",
+      JSON.stringify({ tryCount: 1, lastTriedAtMs: Date.now() }),
+    );
+
+    registerOfflineServiceWorker();
+    expect(registerSWMock).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(60 * 1000);
+    expect(registerSWMock).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem("ava:app-update-wait")).toBeNull();
+  });
 });
