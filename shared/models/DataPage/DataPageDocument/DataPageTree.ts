@@ -94,12 +94,16 @@ export function makeFullRowWidths(widths: readonly number[]): number[] {
   const total = widths.reduce((sum, width) => {
     return sum + width;
   }, 0);
-  const scaled = widths.slice(0, -1).map((width) => {
-    return Math.max(1, Math.round((width * DATA_PAGE_WIDTH_UNITS) / total));
+  let used = 0;
+  const scaled = widths.slice(0, -1).map((width, index) => {
+    const remainingColumns = widths.length - index - 1;
+    const scaledWidth = Math.min(
+      Math.max(1, Math.round((width * DATA_PAGE_WIDTH_UNITS) / total)),
+      DATA_PAGE_WIDTH_UNITS - used - remainingColumns,
+    );
+    used += scaledWidth;
+    return scaledWidth;
   });
-  const used = scaled.reduce((sum, width) => {
-    return sum + width;
-  }, 0);
   return [...scaled, DATA_PAGE_WIDTH_UNITS - used];
 }
 

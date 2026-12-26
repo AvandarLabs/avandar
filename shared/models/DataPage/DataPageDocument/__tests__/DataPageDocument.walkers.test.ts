@@ -123,6 +123,27 @@ describe("DataPageDocument.filterBlocks", () => {
     ]);
   });
 
+  it("keeps every surviving column positive when rounding many widths", () => {
+    const document = makeRowPage([...Array<number>(800).fill(1), 400]);
+    expect(DataPageDocument.getStorageProblems(document)).toEqual([]);
+
+    const filtered = DataPageDocument.filterBlocks(document, (block) => {
+      return block.type === "unknown" || block.id !== "p800";
+    });
+    const [row] = filtered.blocks;
+    expect(row?.type).toBe("row");
+    if (row?.type !== "row") {
+      throw new Error("Expected a row");
+    }
+    const widths = row.columns.map(({ width }) => {
+      return width;
+    });
+    expect(widths).toHaveLength(800);
+    expect(widths.every((width) => Number.isInteger(width) && width > 0)).toBe(true);
+    expect(widths.reduce((sum, width) => sum + width, 0)).toBe(1200);
+    expect(DataPageDocument.getStorageProblems(filtered)).toEqual([]);
+  });
+
   it("puts the last column's blocks on the page, with the row's space", () => {
     const document = makeRowPage([600, 600]);
 
