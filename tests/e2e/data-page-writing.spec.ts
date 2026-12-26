@@ -44,6 +44,8 @@ test.describe("Data page: writing", () => {
 
     await test.step("starts in the title and goes on to the text", async () => {
       await expect(title).toBeFocused();
+      await expect(text).toHaveRole("textbox");
+      await expect(text).toHaveAccessibleName("Page content");
       // Typed without a pause: no letter may end up in the wrong place.
       await page.keyboard.type("County report");
       await page.keyboard.press("Enter");

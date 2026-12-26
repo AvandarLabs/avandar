@@ -66,7 +66,10 @@ export function useDataPageEditor(
     editorProps: {
       attributes: {
         "aria-label": ariaLabel,
+        "aria-multiline": "true",
+        "aria-readonly": String(isReadOnly),
         class: textCss.textBlocks ?? "",
+        role: "textbox",
       },
       transformPastedHTML: cleanPastedHtml,
     },
