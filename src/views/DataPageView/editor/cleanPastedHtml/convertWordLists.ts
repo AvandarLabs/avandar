@@ -42,7 +42,21 @@ function _readEntry(options: { element: Element; level: number }): WordEntry {
   return { element, level, isOrdered: COUNTED_MARKER_PATTERN.test(markerText) };
 }
 
-/** Fits a Word list item's text into the single paragraph a page can store. */
+/** Finds the next sibling after HTML indentation and comments. */
+function _nextContentSibling(element: Element): ChildNode | null {
+  let sibling = element.nextSibling;
+  while (
+    sibling &&
+    (sibling.nodeType === Node.COMMENT_NODE ||
+      (sibling.nodeType === Node.TEXT_NODE &&
+        /^[\t\n\f\r ]*$/.test(sibling.textContent ?? "")))
+  ) {
+    sibling = sibling.nextSibling;
+  }
+  return sibling;
+}
+
+/** Fits adjacent Word item paragraphs into the single paragraph a page can store. */
 function _joinWordItemParagraphs(item: Element): void {
   const paragraphs = [...item.children].filter(({ tagName }) => {
     return tagName === "P";
@@ -55,8 +69,13 @@ function _joinWordItemParagraphs(item: Element): void {
   ) {
     return;
   }
+  let target = first;
   continuations.forEach((paragraph) => {
-    first.append(
+    if (_nextContentSibling(target) !== paragraph) {
+      target = paragraph;
+      return;
+    }
+    target.append(
       item.ownerDocument.createElement("br"),
       ...paragraph.childNodes,
     );
@@ -106,7 +125,8 @@ function _groupNeighbors(blocks: readonly WordListBlock[]): WordListBlock[][] {
     const previous = group?.at(-1);
     if (
       group &&
-      previous?.element.nextElementSibling === block.element &&
+      previous &&
+      _nextContentSibling(previous.element) === block.element &&
       (!previous.listKey || !block.listKey || previous.listKey === block.listKey)
     ) {
       group.push(block);
@@ -200,7 +220,7 @@ export function convertWordLists(body: HTMLElement): void {
   });
   // Native list items already get a marker from their list.
   _getMarkers(body).forEach((marker) => {
-    if (marker.closest("li")) {
+    if (marker.closest("li")?.parentElement?.matches("ol, ul")) {
       marker.remove();
     }
   });

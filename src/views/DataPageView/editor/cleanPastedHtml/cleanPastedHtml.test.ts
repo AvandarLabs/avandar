@@ -221,6 +221,19 @@ describe("cleanPastedHtml", () => {
     ).toEqual([_paragraph(_text("1. County"))]);
   });
 
+  it("keeps a typed marker in a bare Word list item", () => {
+    expect(
+      _paste(
+        '<li style="mso-list:l0 level1 lfo1"><p><span style="mso-list:Ignore">7.</span> County</p></li>',
+      ),
+    ).toEqual([
+      {
+        type: "list",
+        list: { ordered: false, items: [{ content: [_text("7. County")] }] },
+      },
+    ]);
+  });
+
   it("uses default numbering for a standalone Word list with an empty start", () => {
     expect(
       _paste(
@@ -271,7 +284,7 @@ describe("cleanPastedHtml", () => {
   ])("keeps both paragraphs in the same Word item above %s", (_label, children) => {
     expect(
       _paste(
-        '<ol start="4"><li style="mso-list:l0 level1 lfo1"><p><strong>County</strong></p><p>See <em>details</em></p>' +
+        '<ol start="4"><li style="mso-list:l0 level1 lfo1"><p><strong>County</strong></p>\n<!-- Word -->\n<p>See <em>details</em></p>' +
           children,
       ),
     ).toEqual([
@@ -292,6 +305,45 @@ describe("cleanPastedHtml", () => {
             },
           ],
         },
+      },
+    ]);
+  });
+
+  it.each([
+    ["text", "Intervening"],
+    ["an inline element", "<strong>Intervening</strong>"],
+  ])("preserves the order of Word item paragraphs around %s", (_label, middle) => {
+    const blocks = _paste(
+      `<ol><li style="mso-list:l0 level1 lfo1"><p>County</p>${middle}<p>Region</p></li></ol>`,
+    );
+    expect(JSON.stringify(blocks)).toMatch(/County.*Intervening.*Region/);
+  });
+
+  it("keeps a nested list before text that follows it in a Word item", () => {
+    const contents = "<p>County</p><ul><li>City</li></ul><p>Region</p>";
+    const blocks = _paste(
+      `<ol start="4"><li style="mso-list:l0 level1 lfo1">${contents}</li></ol>`,
+    );
+    expect(blocks).toEqual(_paste(`<ol start="4"><li>${contents}</li></ol>`));
+    expect(JSON.stringify(blocks)).toMatch(/County.*City.*Region/);
+  });
+
+  it("keeps text between separate Word list fragments", () => {
+    expect(
+      _paste([
+        _wordEntry({ level: 1, marker: "·", text: "County" }),
+        "Intervening",
+        _wordEntry({ level: 1, marker: "·", text: "Region" }),
+      ].join("")),
+    ).toEqual([
+      {
+        type: "list",
+        list: { ordered: false, items: [{ content: [_text("County")] }] },
+      },
+      _paragraph(_text("Intervening")),
+      {
+        type: "list",
+        list: { ordered: false, items: [{ content: [_text("Region")] }] },
       },
     ]);
   });
