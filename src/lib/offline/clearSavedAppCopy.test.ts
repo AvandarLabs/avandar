@@ -124,20 +124,26 @@ describe("clearSavedAppCopy", () => {
 
   it("skips cache deletion when aborted while listing cache keys", async () => {
     let resolveKeys: (names: string[]) => void = () => {};
+    let markKeysStarted: () => void = () => {};
+    const keysStarted = new Promise<void>((resolve) => {
+      markKeysStarted = resolve;
+    });
+    const keys = vi.fn(() => {
+      markKeysStarted();
+      return new Promise<string[]>((resolve) => {
+        resolveKeys = resolve;
+      });
+    });
     const deleteCache = vi.fn().mockResolvedValue(true);
     vi.stubGlobal("navigator", {});
     vi.stubGlobal("window", { caches: {} });
-    vi.stubGlobal("caches", {
-      keys: () => {
-        return new Promise<string[]>((resolve) => {
-          resolveKeys = resolve;
-        });
-      },
-      delete: deleteCache,
-    });
+    vi.stubGlobal("caches", { keys, delete: deleteCache });
 
     const controller = new AbortController();
     const cleanup = clearSavedAppCopy({ signal: controller.signal });
+    await keysStarted;
+    expect(keys).toHaveBeenCalledTimes(1);
+
     controller.abort();
     await cleanup;
 
