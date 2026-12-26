@@ -82,6 +82,14 @@ test("a plan without body transitions leaves every option of theirs unset", () =
     message: /clear its title/,
   },
   {
+    name: "a cut that moves the diagrams alone is rejected",
+    patch: {
+      outgoing: CLEARED,
+      incoming: { transition: { kind: "cut", frames: 0, scope: "body" } },
+    },
+    message: /no overlap for a still title/,
+  },
+  {
     name: "a band on an aperture is rejected",
     patch: {
       outgoing: CLEARED,

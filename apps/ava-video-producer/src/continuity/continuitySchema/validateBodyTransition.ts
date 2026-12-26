@@ -87,6 +87,9 @@ export function validateBodyTransition({
   if (ink && kind === "cut") {
     issue("Words need an overlap to change in");
   }
+  if (previousBeat && scope && kind === "cut") {
+    issue("A cut has no overlap for a still title");
+  }
   if (title === "held") {
     _validateHeldTitle({ beat, previousBeat, issue });
   } else if (
