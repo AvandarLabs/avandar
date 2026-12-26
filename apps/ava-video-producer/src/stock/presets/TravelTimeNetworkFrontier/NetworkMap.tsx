@@ -2,7 +2,7 @@ import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { NETWORK_CUES } from "./networkCues.constants";
 import { NetworkLabels } from "./NetworkLabels";
 import { EndTicks, PlainRoads, TraveledRoads } from "./NetworkRoads";
-import { HollowStops, ReachedStops } from "./NetworkStops";
+import { HollowStops, ReachedStops, StopGrounds } from "./NetworkStops";
 import type { NetworkLabelPlaces } from "./getNetworkLabelPlaces";
 import type { NetworkState } from "./getNetworkStateFromInput";
 import type { ReactNode } from "react";
@@ -15,8 +15,8 @@ type Props = {
 };
 
 /**
- * The roads and the stops. The color of travel runs over a hollow stop up to
- * its middle, and the stop fills on the frame it arrives there.
+ * The roads, and over them the stops. A road that only passes a stop goes on
+ * beneath it, and a stop fills on the frame the clock reaches it.
  */
 export function NetworkMap({
   state,
@@ -34,8 +34,9 @@ export function NetworkMap({
       step="reveal"
     >
       <PlainRoads roads={roads} accent={accent} />
-      <HollowStops stops={stops} accent={accent} />
       <TraveledRoads roads={roads} accent={accent} />
+      <StopGrounds stops={stops} />
+      <HollowStops stops={stops} accent={accent} />
       <ReachedStops stops={stops} accent={accent} />
       {isResult ? <EndTicks roads={roads} accent={accent} /> : undefined}
       <NetworkLabels state={state} places={places} accent={accent} />
