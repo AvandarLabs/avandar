@@ -209,6 +209,30 @@ test.describe("Data page: writing", () => {
     });
   });
 
+  test("reopens the toolbar when the same words are selected again", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [{
+        type: "paragraph",
+        id: "00000000-0000-4000-8000-000000000001",
+        content: [{ type: "text", text: "First second" }],
+      }],
+    });
+    const { text, toolbar } = _getParts(page);
+    const line = text.locator("p");
+    await line.dblclick({ position: { x: 12, y: 10 } });
+    await expect(toolbar).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(toolbar).toBeHidden();
+    await line.dblclick({ position: { x: 65, y: 10 } });
+    await expect(toolbar).toBeVisible();
+    await line.dblclick({ position: { x: 12, y: 10 } });
+    await expect(toolbar).toBeVisible();
+  });
+
   test("the plus makes a line only when something is added", async ({
     page,
     e2eWorkerDb,

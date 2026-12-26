@@ -7,6 +7,9 @@ import type { Editor } from "@tiptap/core";
  */
 export function setTextLink(editor: Editor, href: string | undefined): void {
   focusDataPage(editor);
-  const chain = editor.chain().extendMarkRange("link");
+  const chain = editor.chain();
+  if (editor.state.selection.empty) {
+    chain.extendMarkRange("link");
+  }
   (href === undefined ? chain.unsetLink() : chain.setLink({ href })).run();
 }

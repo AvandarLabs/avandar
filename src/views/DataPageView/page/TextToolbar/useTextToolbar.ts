@@ -1,5 +1,5 @@
 import { useEditorState } from "@tiptap/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTextSelection } from "@/views/DataPageView/page/TextToolbar/useTextSelection";
 import type { TextToolbarTarget } from "@/views/DataPageView/page/TextToolbar/useTextSelection";
 import type { Editor } from "@tiptap/react";
@@ -29,6 +29,15 @@ export function useTextToolbar(
 ): OpenTextToolbar | undefined {
   const { editor, hasFocus } = options;
   const [choice, setChoice] = useState<Choice>();
+  useEffect(() => {
+    const onSelectionUpdate = () => {
+      setChoice(undefined);
+    };
+    editor.on("selectionUpdate", onSelectionUpdate);
+    return () => {
+      editor.off("selectionUpdate", onSelectionUpdate);
+    };
+  }, [editor]);
   const target = useTextSelection(editor);
   const isPageFocused = useEditorState({
     editor,
