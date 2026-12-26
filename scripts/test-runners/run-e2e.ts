@@ -19,8 +19,9 @@ const playwrightArgs = args.filter((arg) => {
   return arg !== E2E_NO_THIRD_PARTY_FLAG;
 });
 
-const isOtherBrowser = args.some((arg) => {
-  return arg === "--project=firefox" || arg === "--project=webkit";
+const isOtherBrowser = args.some((arg, index) => {
+  return arg === "--project=firefox" || arg === "--project=webkit" ||
+    (arg === "--project" && ["firefox", "webkit"].includes(args[index + 1] ?? ""));
 });
 
 const child = spawn("playwright", ["test", ...playwrightArgs], {

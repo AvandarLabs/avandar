@@ -1,7 +1,7 @@
 import { signInWithEmailPassword } from "./auth";
 import { createSupabaseAdminClient } from "./supabaseAdminClient";
 import { LONG_WAIT } from "./timeouts";
-import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { E2EWorkerDb } from "../fixtures/e2e.fixture";
 import type { Page } from "@playwright/test";
 
@@ -27,7 +27,7 @@ async function _getWorkspaceId(workspaceSlug: string): Promise<string> {
 /** A stored page with these blocks, or nothing when there are none. */
 function _makeStoredPage(blocks?: readonly object[]): string | undefined {
   return (
-    blocks &&
+    blocks?.length ?
     JSON.stringify({
       revision: 1,
       document: {
@@ -38,7 +38,7 @@ function _makeStoredPage(blocks?: readonly object[]): string | undefined {
         fieldLinks: [],
         blocks,
       },
-    })
+    }) : undefined
   );
 }
 
@@ -94,7 +94,7 @@ export async function openDevDataPage(
         });
         return localStorage.getItem(storageKey);
       }, key);
-      return JSON.parse(value ?? "null")?.document;
+      return value ? JSON.parse(value).document : DataPageDocument.makeEmpty();
     },
   };
 }

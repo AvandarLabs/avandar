@@ -4,7 +4,9 @@ import type { Editor } from "@tiptap/core";
 
 function _isAtPageStart(editor: Editor): boolean {
   const { selection } = editor.state;
-  const isInFirstBlock = selection.$from.index(0) === 0;
+  const isInFirstBlock = Array.from({ length: selection.$from.depth + (selection instanceof NodeSelection ? 1 : 0) }, (_, depth) =>
+    selection.$from.index(depth) === 0,
+  ).every(Boolean);
   return (
     isInFirstBlock &&
     (selection instanceof NodeSelection ||

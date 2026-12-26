@@ -63,7 +63,7 @@ export function PageTitle(): ReactNode {
           event.key === "Enter" ||
           (event.key === "ArrowDown" && selectionEnd === value.length);
         // While composing a character, these keys belong to the input method.
-        if (isLeaving && !event.nativeEvent.isComposing) {
+        if (isLeaving && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
           event.preventDefault();
           focusDataPage(editor, "start");
         }

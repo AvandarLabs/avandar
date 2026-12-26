@@ -34,7 +34,7 @@ export function PageBody(): ReactNode {
   const { editor, isReadOnly } = useDataPageEditorSession();
   const { block, onPointerMove, onPointerLeave } = useBlockHandles(editor);
   return (
-    <main
+    <div
       className={css.body}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
@@ -63,6 +63,6 @@ export function PageBody(): ReactNode {
           />
         </>
       )}
-    </main>
+    </div>
   );
 }
