@@ -12,6 +12,9 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { AnalyzedDashboardChart } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
 
 const BARE_ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/u;
+const MAX_DECIMAL_EXPONENT = 400;
+const INTEGER_SQL_TYPES =
+  "'TINYINT', 'SMALLINT', 'INTEGER', 'BIGINT', 'HUGEINT', 'UTINYINT', 'USMALLINT', 'UINTEGER', 'UBIGINT', 'UHUGEINT'";
 
 /** Builds publish chart inputs from analyzed chart queries. */
 export function getPublishChartsFromAnalysis(
@@ -86,31 +89,87 @@ function _getNextCalendarDate(dateString: string): string | undefined {
     return undefined;
   }
   parsed.setUTCDate(parsed.getUTCDate() + 1);
-  return parsed.toISOString().split("T")[0];
+  const nextDate = parsed.toISOString().slice(0, 10);
+  // Years past 9999 are written with a sign, which DuckDB cannot read.
+  return BARE_ISO_DATE_REGEX.test(nextDate) ? nextDate : undefined;
 }
 
-function _normalizeValueLiteral(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[ t]00:00:00(?:\.0+)?$/u, "")
-    .replace(/(\.\d*?)0+$/u, "$1")
-    .replace(/\.$/u, "");
+function _toPlainDecimal(value: string): string | undefined {
+  const parts = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/iu.exec(
+    value.trim(),
+  );
+  const [, sign = "", whole = "", fraction = "", exponentText = "0"] =
+    parts ?? [];
+  const digits = `${whole}${fraction}`;
+  const exponent = Number(exponentText);
+  if (digits.length === 0 || Math.abs(exponent) > MAX_DECIMAL_EXPONENT) {
+    return undefined;
+  }
+  const point = whole.length + exponent;
+  const padded = digits
+    .padStart(digits.length + Math.max(0, -point), "0")
+    .padEnd(Math.max(digits.length, point), "0");
+  const split = Math.max(0, point);
+  const plainWhole = padded.slice(0, split).replace(/^0+/u, "") || "0";
+  const plainFraction = padded.slice(split).replace(/0+$/u, "");
+  const plain = plainFraction ? `${plainWhole}.${plainFraction}` : plainWhole;
+  return sign === "-" && plain !== "0" ? `-${plain}` : plain;
+}
+
+function _isExactDouble(plainDecimal: string): boolean {
+  return _toPlainDecimal(String(Number(plainDecimal))) === plainDecimal;
 }
 
 function _getValueFilterSql({
   columnName,
   values,
 }: Readonly<{ columnName: string; values: readonly string[] }>): string {
-  const textColumn = `CAST(${columnName} AS VARCHAR)`;
-  // String forms preserve integer and decimal precision during comparison.
-  const normalizedColumn = `regexp_replace(regexp_replace(regexp_replace(lower(${textColumn}), '[ t]00:00:00(\\.0+)?$', ''), '(\\.[0-9]*?)0+$', '\\1'), '\\.$', '')`;
-  const exactValues = values.map(_formatLiteral).join(", ");
-  const normalizedValues = values
-    .map((value) => {
-      return _formatLiteral(_normalizeValueLiteral(value));
-    })
-    .join(", ");
-  return `CASE WHEN typeof(${columnName}) = 'VARCHAR' THEN ${textColumn} IN (${exactValues}) ELSE ${normalizedColumn} IN (${normalizedValues}) END`;
+  const text = `CAST(${columnName} AS VARCHAR)`;
+  const type = `typeof(${columnName})`;
+  const isIn = (expression: string, literals: readonly string[]): string => {
+    return literals.length > 0
+      ? `${expression} IN (${literals.join(", ")})`
+      : "FALSE";
+  };
+  const isInAs = (sqlType: string, typed: readonly string[]): string => {
+    return isIn(
+      `TRY_CAST(${text} AS ${sqlType})`,
+      typed.map((value) => {
+        return `TRY_CAST(${_formatLiteral(value)} AS ${sqlType})`;
+      }),
+    );
+  };
+  const decimals = values.map(_toPlainDecimal).filter(isDefined);
+  const microseconds = values.filter((value) => {
+    return !/\.\d{6}\d*[1-9]/u.test(value);
+  });
+  const nanoseconds = values.filter((value) => {
+    return !/\.\d{9}\d*[1-9]/u.test(value);
+  });
+  const timeValues = microseconds.filter((value) => {
+    return /^\s*\d{1,2}:\d{2}/u.test(value);
+  });
+  return `${isIn(text, values.map(_formatLiteral))} OR CASE
+    WHEN ${type} = 'BOOLEAN' THEN ${isIn(
+      text,
+      values.map((value) => {
+        return _formatLiteral(value.trim().toLowerCase());
+      }),
+    )}
+    WHEN ${type} IN ('FLOAT', 'DOUBLE') THEN ${isInAs(
+      "DOUBLE",
+      decimals.filter(_isExactDouble),
+    )}
+    WHEN ${type} IN (${INTEGER_SQL_TYPES}) OR starts_with(${type}, 'DECIMAL(') THEN ${isIn(
+      `regexp_replace(regexp_replace(${text}, '^(-?)\\.', '\\10.'), '\\.0*$|(\\.[0-9]*[1-9])0+$', '\\1')`,
+      decimals.map(_formatLiteral),
+    )}
+    WHEN ${type} IN ('DATE', 'TIMESTAMP', 'TIMESTAMP_S', 'TIMESTAMP_MS') THEN ${isInAs("TIMESTAMP", microseconds)}
+    WHEN ${type} = 'TIMESTAMP_NS' THEN ${isInAs("TIMESTAMP_NS", nanoseconds)}
+    WHEN ${type} = 'TIMESTAMP WITH TIME ZONE' THEN ${isInAs("TIMESTAMPTZ", microseconds)}
+    WHEN ${type} = 'TIME' THEN ${isInAs("TIME", timeValues)}
+    ELSE FALSE
+  END`;
 }
 
 function _rowFilterToSql(

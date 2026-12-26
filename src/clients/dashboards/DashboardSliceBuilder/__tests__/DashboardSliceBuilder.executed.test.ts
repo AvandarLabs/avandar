@@ -14,6 +14,7 @@ type SqlRows = { columns: string[]; rows: string[][] };
 
 async function _runNativeSql(sql: string): Promise<SqlRows> {
   return withDuckDb(async (connection) => {
+    await connection.run("SET TimeZone = 'UTC'");
     const result = await connection.runAndReadAll(sql);
     return {
       columns: result.columnNames(),
@@ -64,6 +65,7 @@ describe("slice SQL on application and native DuckDB", () => {
         }
         const connection = appDb.connect();
         try {
+          connection.query("SET TimeZone = 'UTC'");
           const result = connection.query(sql);
           return {
             columns: result.schema.fields.map(({ name }) => {
@@ -163,7 +165,175 @@ describe("slice SQL on application and native DuckDB", () => {
     );
 
     it.each([
+      { expression: "7::INTEGER", input: "007", expected: ["7"] },
+      { expression: "7::INTEGER", input: "+7", expected: ["7"] },
+      { expression: "7::INTEGER", input: " 7", expected: ["7"] },
+      { expression: "1000::INTEGER", input: "1e3", expected: ["1000"] },
+      { expression: "42::INTEGER", input: "42 00:00:00", expected: [] },
+      { expression: "42::INTEGER", input: "42T00:00:00", expected: [] },
+      {
+        expression: "9007199254740993::BIGINT",
+        input: "9007199254740993.0",
+        expected: ["9007199254740993"],
+      },
+      {
+        expression: "9007199254740992::BIGINT",
+        input: "9007199254740993",
+        expected: [],
+      },
+      { expression: "0.5::DOUBLE", input: ".5", expected: ["0.5"] },
+      {
+        expression: "0.00001::DOUBLE",
+        input: "0.00001",
+        expected: ["1e-05"],
+      },
+      {
+        expression: "0.00001::DOUBLE",
+        input: "1e-5",
+        expected: ["1e-05"],
+      },
+      {
+        expression: "10000000000000000::DOUBLE",
+        input: "10000000000000000",
+        expected: ["1e+16"],
+      },
+      { expression: "0.0::DOUBLE", input: "-0", expected: ["0.0"] },
+      { expression: "(-0.0)::DOUBLE", input: "0", expected: ["0.0"] },
+      {
+        expression: "9007199254740992::DOUBLE",
+        input: "9007199254740993",
+        expected: [],
+      },
+      {
+        expression: "42.49::DOUBLE",
+        input: "42.4900000000000001",
+        expected: [],
+      },
+      { expression: "42.49::FLOAT", input: "42.490", expected: ["42.49"] },
+      { expression: "16777216::FLOAT", input: "16777217", expected: [] },
+      {
+        expression: "0.50::DECIMAL(10,2)",
+        input: ".5",
+        expected: ["0.50"],
+      },
+      {
+        expression: "0.00::DECIMAL(10,2)",
+        input: "-0.0",
+        expected: ["0.00"],
+      },
+      {
+        expression: "CAST('Open' AS ENUM('Open', 'Closed'))",
+        input: "Open",
+        expected: ["Open"],
+      },
+      {
+        expression: "CAST('Open' AS ENUM('Open', 'Closed'))",
+        input: "open",
+        expected: [],
+      },
+      { expression: "INTERVAL '1 day'", input: "1", expected: [] },
+      { expression: "[1]::INTEGER[]", input: "1", expected: [] },
+      {
+        expression: "DATE '2025-01-05'",
+        input: "2025-1-5",
+        expected: ["2025-01-05"],
+      },
+      {
+        expression: "DATE '2025-01-05'",
+        input: "2025-01-05 00:00:00",
+        expected: ["2025-01-05"],
+      },
+      {
+        expression: "DATE '2025-01-05'",
+        input: "2025-01-05 15:00:00",
+        expected: [],
+      },
+      {
+        expression: "DATE '2025-01-05'",
+        input: "2025-01-05.0",
+        expected: [],
+      },
+      {
+        expression: "TIMESTAMP '2025-01-31 15:00:00'",
+        input: "2025-01-31T15:00:00",
+        expected: ["2025-01-31 15:00:00"],
+      },
+      {
+        expression: "TIMESTAMP '2025-01-31 15:00:00'",
+        input: "2025-01-31T15:00:00Z",
+        expected: ["2025-01-31 15:00:00"],
+      },
+      {
+        expression: "TIMESTAMP '2025-01-31 15:00:00'",
+        input: "2025-01-31 15:00",
+        expected: ["2025-01-31 15:00:00"],
+      },
+      {
+        expression: "TIMESTAMP '2025-01-31 15:00:00'",
+        input: "2025-01-31 15:00:00.0000001",
+        expected: [],
+      },
+      {
+        expression: "TIMESTAMP '2025-01-31 00:00:00'",
+        input: "2025-01-31T00:00",
+        expected: ["2025-01-31 00:00:00"],
+      },
+      {
+        expression: "TIMESTAMP_NS '2025-01-31 15:00:00'",
+        input: "2025-01-31 15:00:00.0000000001",
+        expected: [],
+      },
+      {
+        expression: "TIMESTAMP_NS '2025-01-31 15:00:00.123456789'",
+        input: "2025-01-31T15:00:00.123456789",
+        expected: ["2025-01-31 15:00:00.123456789"],
+      },
+      {
+        expression: "CAST('2025-01-31' AS TIMESTAMPTZ)",
+        input: "2025-01-31",
+        expected: ["2025-01-31 00:00:00+00"],
+      },
+      {
+        expression: "CAST('2025-01-31 15:00:00' AS TIMESTAMPTZ)",
+        input: "2025-01-31 15:00:00",
+        expected: ["2025-01-31 15:00:00+00"],
+      },
+      {
+        expression: "TIMESTAMPTZ '2025-01-31 00:00:00+00'",
+        input: "2025-01-31T00:00:00Z",
+        expected: ["2025-01-31 00:00:00+00"],
+      },
+      { expression: "TIME '15:00:00'", input: "15:00", expected: ["15:00:00"] },
+      {
+        expression: "TIME '15:00:00'",
+        input: "2025-01-31 15:00:00",
+        expected: [],
+      },
+    ])(
+      "matches $expression Values input $input without rounding",
+      async ({ expression, input, expected }) => {
+        const sql = DashboardSliceBuilder.buildSliceSql({
+          baseSelectExpr: `SELECT ${expression} AS value`,
+          plan: {
+            columns: ["value"],
+            rowFilters: [
+              { kind: "enum", columnName: "value", values: [input] },
+            ],
+          },
+        });
+        const result = await runSql(
+          `SELECT CAST(value AS VARCHAR) AS value FROM (${sql})`,
+        );
+        expect(result.rows.flat()).toEqual(expected);
+      },
+    );
+
+    it.each([
       { input: "TRUE", expected: ["true"] },
+      { input: "True", expected: ["true"] },
+      { input: " true ", expected: ["true"] },
+      { input: "true.00", expected: [] },
+      { input: "true 00:00:00", expected: [] },
       { input: "1", expected: [] },
     ])("matches boolean Values input $input", async ({ input, expected }) => {
       const sql = DashboardSliceBuilder.buildSliceSql({
@@ -239,6 +409,22 @@ describe("slice SQL on application and native DuckDB", () => {
             return value?.startsWith("2025-01-31");
           }),
         ).toBe(true);
+      },
+    );
+
+    it.each(["DATE", "TIMESTAMP", "VARCHAR"])(
+      "keeps a %s row before the last four-digit calendar end date",
+      async (type) => {
+        const sql = DashboardSliceBuilder.buildSliceSql({
+          baseSelectExpr: `SELECT CAST('2025-01-31' AS ${type}) AS value`,
+          plan: {
+            columns: ["value"],
+            rowFilters: [
+              { kind: "range_date", columnName: "value", end: "9999-12-31" },
+            ],
+          },
+        });
+        expect((await runSql(sql)).rows).toHaveLength(1);
       },
     );
 

@@ -100,7 +100,7 @@ describe("buildSliceSql", () => {
         },
       }),
     ).toContain(
-      'SELECT _ava_slice."a""b" FROM (SELECT * FROM "ds") AS _ava_slice WHERE (CASE WHEN typeof(_ava_slice."c""d") = \'VARCHAR\' THEN CAST(_ava_slice."c""d" AS VARCHAR) IN (\'O\'\'Brien\')',
+      'SELECT _ava_slice."a""b" FROM (SELECT * FROM "ds") AS _ava_slice WHERE (CAST(_ava_slice."c""d" AS VARCHAR) IN (\'O\'\'Brien\') OR CASE',
     );
   });
 
@@ -168,6 +168,11 @@ describe("buildSliceSql", () => {
       label: "a leap-day end date",
       filter: { kind: "range_date", columnName: "a", end: "2024-02-29" },
       predicate: "_ava_slice.\"a\" < '2024-03-01'",
+    },
+    {
+      label: "the last four-digit calendar end date",
+      filter: { kind: "range_date", columnName: "a", end: "9999-12-31" },
+      predicate: "_ava_slice.\"a\" <= '9999-12-31'",
     },
     {
       label: "an explicit timestamp end",
