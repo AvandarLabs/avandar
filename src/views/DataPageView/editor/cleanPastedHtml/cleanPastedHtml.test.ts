@@ -117,6 +117,31 @@ describe("cleanPastedHtml", () => {
     ]);
   });
 
+  it("nests Word list paragraphs between numbered list elements", () => {
+    expect(
+      _paste([
+        '<ol start="4"><li style="mso-list:l0 level1 lfo1">County</li></ol>',
+        _wordEntry({ level: 2, marker: "4.1.", text: "City" }),
+        '<ol start="5"><li style="mso-list:l0 level1 lfo1">Region</li></ol>',
+      ].join("")),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          start: 4,
+          items: [
+            {
+              content: [_text("County")],
+              lists: [{ ordered: true, items: [{ content: [_text("City")] }] }],
+            },
+            { content: [_text("Region")] },
+          ],
+        },
+      },
+    ]);
+  });
+
   it("keeps adjacent Word list types at each level", () => {
     expect(
       _paste(

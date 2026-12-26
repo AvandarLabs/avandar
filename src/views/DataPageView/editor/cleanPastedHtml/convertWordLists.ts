@@ -1,15 +1,32 @@
 /** Word's own note of how deep a list entry is, such as `level2`. */
 const WORD_LEVEL_PATTERN = /mso-list:[^;]*\blevel(\d+)/i;
+const WORD_LIST_PATTERN = /mso-list:\s*(l\d+)\s+level\d+\s+(lfo\d+)\b/i;
 
 /** A typed-out list marker that counts, such as `1.`, `a)`, or `iv.`. */
 const COUNTED_MARKER_PATTERN = /^\s*\(?(?:\d+|[a-z]{1,4})[.)]/i;
 
-type WordEntry = { element: Element; level: number; isOrdered: boolean };
+type WordEntry = {
+  element: Element;
+  level: number;
+  isOrdered: boolean;
+  start?: number;
+};
+
+type WordListBlock = {
+  element: Element;
+  entries: WordEntry[];
+  listKey: string | undefined;
+};
 
 function _getLevel(element: Element): number | undefined {
   const [, level] =
     WORD_LEVEL_PATTERN.exec(element.getAttribute("style") ?? "") ?? [];
   return level === undefined ? undefined : Number(level);
+}
+
+function _getListKey(element: Element): string | undefined {
+  const match = WORD_LIST_PATTERN.exec(element.getAttribute("style") ?? "");
+  return match ? `${match[1]} ${match[2]}`.toLowerCase() : undefined;
 }
 
 /** The spans in which Word types out the bullet or number of an entry. */
@@ -21,21 +38,59 @@ function _getMarkers(element: Element): Element[] {
 
 function _readEntry(options: { element: Element; level: number }): WordEntry {
   const { element, level } = options;
-  const markers = _getMarkers(element);
-  const markerText = markers[0]?.textContent ?? "";
-  markers.forEach((marker) => {
-    marker.remove();
-  });
+  const markerText = _getMarkers(element)[0]?.textContent ?? "";
   return { element, level, isOrdered: COUNTED_MARKER_PATTERN.test(markerText) };
 }
 
+/** A flat list whose entries carry the same Word list metadata. */
+function _readHtmlList(element: Element): WordListBlock | undefined {
+  const items = [...element.children];
+  const listKey = items[0] && _getListKey(items[0]);
+  if (
+    !listKey ||
+    items.some((item) => {
+      return (
+        item.tagName !== "LI" ||
+        _getListKey(item) !== listKey ||
+        item.querySelector("ol, ul") !== null
+      );
+    })
+  ) {
+    return undefined;
+  }
+  const isOrdered = element.tagName === "OL";
+  const start = Number(element.getAttribute("start"));
+  return {
+    element,
+    listKey,
+    entries: items.map((item, index) => {
+      return {
+        ..._readEntry({ element: item, level: _getLevel(item)! }),
+        isOrdered,
+        start:
+          isOrdered && index === 0 && Number.isSafeInteger(start) && start > 1
+            ? start
+            : undefined,
+      };
+    }),
+  };
+}
+
 /** Entries that follow each other without anything else between them. */
-function _groupNeighbors(entries: readonly WordEntry[]): WordEntry[][] {
-  return entries.reduce<WordEntry[][]>((groups, entry) => {
+function _groupNeighbors(blocks: readonly WordListBlock[]): WordListBlock[][] {
+  return blocks.reduce<WordListBlock[][]>((groups, block) => {
     const group = groups.at(-1);
-    return group?.at(-1)?.element.nextElementSibling === entry.element
-      ? [...groups.slice(0, -1), [...group, entry]]
-      : [...groups, [entry]];
+    const previous = group?.at(-1);
+    if (
+      group &&
+      previous?.element.nextElementSibling === block.element &&
+      (!previous.listKey || !block.listKey || previous.listKey === block.listKey)
+    ) {
+      group.push(block);
+    } else {
+      groups.push([block]);
+    }
+    return groups;
   }, []);
 }
 
@@ -58,11 +113,17 @@ function _buildLists(entries: readonly WordEntry[]): HTMLElement[] {
     const tag = entry.isOrdered ? "OL" : "UL";
     if (!list || list.tagName !== tag) {
       list = ownerDocument.createElement(entry.isOrdered ? "ol" : "ul");
+      if (entry.start !== undefined) {
+        list.setAttribute("start", String(entry.start));
+      }
       lists.push(list);
     }
     const deeper = entries.slice(start + 1, starts[index + 1]);
     const item = ownerDocument.createElement("li");
     const line = ownerDocument.createElement("p");
+    _getMarkers(entry.element).forEach((marker) => {
+      marker.remove();
+    });
     line.append(...entry.element.childNodes);
     item.append(line, ...(deeper.length > 0 ? _buildLists(deeper) : []));
     list.append(item);
@@ -71,23 +132,35 @@ function _buildLists(entries: readonly WordEntry[]): HTMLElement[] {
 }
 
 /**
- * Turns the list entries of a pasted Word document into real lists. Word
- * writes each one as a paragraph with its bullet typed out and its depth in a
- * style only Word knows.
+ * Combines Word's list paragraphs and flat HTML lists using the depth and
+ * list identity in their styles.
  */
 export function convertWordLists(body: HTMLElement): void {
-  const entries = [
-    ...body.querySelectorAll("p, h1, h2, h3, h4, h5, h6"),
-  ].flatMap((element) => {
+  const blocks = [
+    ...body.querySelectorAll("p, h1, h2, h3, h4, h5, h6, ol, ul"),
+  ].flatMap<WordListBlock>((element) => {
+    if (element.matches("ol, ul")) {
+      const block = _readHtmlList(element);
+      return block ? [block] : [];
+    }
     const level = _getLevel(element);
-    return level === undefined ? [] : [{ element, level }];
+    return level === undefined
+      ? []
+      : [{
+          element,
+          entries: [_readEntry({ element, level })],
+          listKey: _getListKey(element),
+        }];
   });
   // Neighbors are found before any entry moves.
-  _groupNeighbors(entries.map(_readEntry)).forEach((group) => {
+  _groupNeighbors(blocks).forEach((group) => {
+    if (group.every(({ element }) => element.matches("ol, ul"))) {
+      return;
+    }
     const [first, ...others] = group;
     const placeholder = first!.element.ownerDocument.createComment("");
     first!.element.replaceWith(placeholder);
-    const lists = _buildLists(group);
+    const lists = _buildLists(group.flatMap(({ entries }) => entries));
     others.forEach(({ element }) => {
       element.remove();
     });
