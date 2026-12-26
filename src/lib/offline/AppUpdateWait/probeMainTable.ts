@@ -13,6 +13,18 @@ export type MainTableProbeResult =
 
 let activeProbe: Promise<MainTableProbeResult> | undefined;
 
+async function _runProbeRequest(options: Readonly<{ signal: AbortSignal; isTimedOut: () => boolean }>): Promise<MainTableProbeResult> {
+  try {
+    await AvaSupabase.db().from(MAIN_TABLE_NAME).select("id").limit(1).abortSignal(options.signal).throwOnError();
+    return options.isTimedOut() ? { kind: "inconclusive" } : { kind: "present" };
+  } catch (error) {
+    if (!options.isTimedOut() && isAppUpdatingError(error)) {
+      return { kind: "missing", error };
+    }
+    return { kind: "inconclusive" };
+  }
+}
+
 /** Shares a bounded check across callers waiting for an update. */
 export function probeMainTable(): Promise<MainTableProbeResult> {
   if (!isAppUpdateWaitEnabled()) {
@@ -24,23 +36,7 @@ export function probeMainTable(): Promise<MainTableProbeResult> {
   const controller = new AbortController();
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
-  const request = AvaSupabase.db()
-    .from(MAIN_TABLE_NAME)
-    .select("id")
-    .limit(1)
-    .abortSignal(controller.signal)
-    .throwOnError()
-    .then(
-      (): MainTableProbeResult => {
-        return timedOut ? { kind: "inconclusive" } : { kind: "present" };
-      },
-      (error: unknown): MainTableProbeResult => {
-        if (!timedOut && isAppUpdatingError(error)) {
-          return { kind: "missing", error };
-        }
-        return { kind: "inconclusive" };
-      },
-    );
+  const request = _runProbeRequest({ signal: controller.signal, isTimedOut: () => timedOut });
   activeProbe = Promise.race([
     request,
     new Promise<MainTableProbeResult>((resolve) => {
