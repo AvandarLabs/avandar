@@ -312,11 +312,41 @@ describe("cleanPastedHtml", () => {
   it.each([
     ["text", "Intervening"],
     ["an inline element", "<strong>Intervening</strong>"],
+    ["an image with alt text", '<img src="map.png" alt="Intervening">'],
   ])("preserves the order of Word item paragraphs around %s", (_label, middle) => {
     const blocks = _paste(
       `<ol><li style="mso-list:l0 level1 lfo1"><p>County</p>${middle}<p>Region</p></li></ol>`,
     );
     expect(JSON.stringify(blocks)).toMatch(/County.*Intervening.*Region/);
+  });
+
+  it.each([
+    ["an empty span", "<span></span>"],
+    ["nested spans with indentation", "<span><span>\n </span></span>"],
+    ["an image without alt text", '<img src="map.png">'],
+  ])("keeps Word item paragraphs together across %s", (_label, middle) => {
+    expect(
+      _paste(
+        `<ol start="4"><li style="mso-list:l0 level1 lfo1"><p>County</p>${middle}<p><em>Region</em></p></li></ol>`,
+      ),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          start: 4,
+          items: [
+            {
+              content: [
+                _text("County"),
+                { type: "hardBreak" },
+                _text("Region", "italic"),
+              ],
+            },
+          ],
+        },
+      },
+    ]);
   });
 
   it("keeps a nested list before text that follows it in a Word item", () => {
@@ -344,6 +374,35 @@ describe("cleanPastedHtml", () => {
       {
         type: "list",
         list: { ordered: false, items: [{ content: [_text("Region")] }] },
+      },
+    ]);
+  });
+
+  it("continues Word numbering after text between list fragments", () => {
+    expect(
+      _paste([
+        '<ol start="4"><li style="mso-list:l0 level1 lfo1">County</li></ol>',
+        "Intervening",
+        _wordEntry({ level: 1, marker: "5.", text: "Region" }),
+        _wordEntry({ level: 1, marker: "6.", text: "State" }),
+      ].join("")),
+    ).toEqual([
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          start: 4,
+          items: [{ content: [_text("County")] }],
+        },
+      },
+      _paragraph(_text("Intervening")),
+      {
+        type: "list",
+        list: {
+          ordered: true,
+          start: 5,
+          items: [{ content: [_text("Region")] }, { content: [_text("State")] }],
+        },
       },
     ]);
   });

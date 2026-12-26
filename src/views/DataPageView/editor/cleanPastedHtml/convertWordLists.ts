@@ -4,6 +4,8 @@ const WORD_LIST_PATTERN = /mso-list:\s*(l\d+)\s+level\d+\s+(lfo\d+)\b/i;
 
 /** A typed-out list marker that counts, such as `1.`, `a)`, or `iv.`. */
 const COUNTED_MARKER_PATTERN = /^\s*\(?(?:\d+|[a-z]{1,4})[.)]/i;
+/** A decimal marker for a single list level. */
+const DECIMAL_MARKER_PATTERN = /^\s*\(?(\d+)[.)](?=\s|$)/;
 
 type WordEntry = {
   element: Element;
@@ -42,15 +44,29 @@ function _readEntry(options: { element: Element; level: number }): WordEntry {
   return { element, level, isOrdered: COUNTED_MARKER_PATTERN.test(markerText) };
 }
 
-/** Finds the next sibling after HTML indentation and comments. */
+/** Gets the first number of a list rebuilt from a loose Word paragraph. */
+function _readStartMarker(element: Element): number | undefined {
+  const marker = _getMarkers(element)[0]?.textContent ?? "";
+  const [, digits] = DECIMAL_MARKER_PATTERN.exec(marker) ?? [];
+  const start = Number(digits);
+  return Number.isSafeInteger(start) && start !== 1 ? start : undefined;
+}
+
+function _isIgnorableSibling(node: ChildNode): boolean {
+  if (node instanceof HTMLSpanElement) {
+    return [...node.childNodes].every(_isIgnorableSibling);
+  }
+  return (
+    node.nodeType === Node.COMMENT_NODE ||
+    (node.nodeType === Node.TEXT_NODE &&
+      /^[\t\n\f\r ]*$/.test(node.textContent ?? ""))
+  );
+}
+
+/** Finds the next sibling that contributes text or structure to the paste. */
 function _nextContentSibling(element: Element): ChildNode | null {
   let sibling = element.nextSibling;
-  while (
-    sibling &&
-    (sibling.nodeType === Node.COMMENT_NODE ||
-      (sibling.nodeType === Node.TEXT_NODE &&
-        /^[\t\n\f\r ]*$/.test(sibling.textContent ?? "")))
-  ) {
+  while (sibling && _isIgnorableSibling(sibling)) {
     sibling = sibling.nextSibling;
   }
   return sibling;
@@ -232,7 +248,15 @@ export function convertWordLists(body: HTMLElement): void {
     const [first, ...others] = group;
     const placeholder = first!.element.ownerDocument.createComment("");
     first!.element.replaceWith(placeholder);
-    const lists = _buildLists(group.flatMap(({ entries }) => entries));
+    const entries = group.flatMap((block) => {
+      return block.entries;
+    });
+    const [firstEntry] = entries;
+    // A loose paragraph can start a new list after intervening prose.
+    if (firstEntry && firstEntry.element.tagName !== "LI") {
+      firstEntry.start = _readStartMarker(firstEntry.element);
+    }
+    const lists = _buildLists(entries);
     others.forEach(({ element }) => {
       element.remove();
     });

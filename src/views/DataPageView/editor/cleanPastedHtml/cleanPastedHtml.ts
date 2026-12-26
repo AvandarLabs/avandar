@@ -87,11 +87,12 @@ export function cleanPastedHtml(html: string): string {
   body.querySelectorAll(DROPPED_SELECTOR).forEach((element) => {
     element.remove();
   });
+  // Word list adjacency depends on whether a picture leaves text behind.
+  body.querySelectorAll("img").forEach(_convertImage);
   convertWordLists(body);
   [...body.querySelectorAll("b")].filter(_isFalseBold).forEach(_unwrap);
   [...body.querySelectorAll("a")].filter(_isDeadLink).forEach(_unwrap);
   body.querySelectorAll("h5, h6").forEach(_makeLevel4);
-  body.querySelectorAll("img").forEach(_convertImage);
   // The innermost table goes first, so its text is in the cell around it.
   [...body.querySelectorAll("table")].reverse().forEach(_convertTable);
   return body.innerHTML;
