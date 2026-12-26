@@ -25,6 +25,7 @@ const REACHING_PRESETS: StockPresetId[] = [
   "peer-contribution-recognition",
   "pooled-donor-allocation",
   "portable-work-transfer",
+  "protected-work-boundary",
   "public-works-measurement-check",
   "recipient-confirmed-handover",
   "recurring-leak-prevention",

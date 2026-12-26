@@ -66,6 +66,41 @@ const EIGHT: Input = {
 
 const LONG = "W".repeat(32);
 
+/** One protected block at an end of the plan, right beside the free one. */
+export function makeEdgeInput({
+  numBlocks,
+  side,
+  label = DEFAULT_INPUT.labels.protected,
+}: Readonly<{
+  numBlocks: number;
+  side: "left" | "right";
+  label?: string;
+}>): Input {
+  const kinds = [
+    ...Array<"work">(numBlocks - 2).fill("work"),
+    "empty" as const,
+    "rest" as const,
+  ];
+  const last = numBlocks - 1;
+  const [requested, agreed] = side === "right" ? [last, last - 1] : [0, 1];
+  return {
+    ...EIGHT,
+    slots: _makeSlots(side === "right" ? kinds : kinds.reverse()),
+    request: {
+      ...EIGHT.request,
+      requestedSlotId: `slot-${requested}`,
+      agreedSlotId: `slot-${agreed}`,
+    },
+    labels: { ...DEFAULT_INPUT.labels, protected: label },
+  };
+}
+
+/** The narrowest blocks with the widest label and the widest result. */
+function _makeLongEdge(side: "left" | "right"): Input {
+  const input = makeEdgeInput({ numBlocks: 8, side, label: LONG });
+  return { ...input, labels: { ...input.labels, rescheduled: LONG } };
+}
+
 /** Inputs by what each one shows. */
 export const BOUNDARY_INPUTS = {
   default: DEFAULT_INPUT,
@@ -118,25 +153,14 @@ export const BOUNDARY_INPUTS = {
     },
   },
   /** One narrow protected block at the edge, right beside the free one. */
-  narrowRun: {
-    ...EIGHT,
-    slots: _makeSlots([
-      "work",
-      "work",
-      "work",
-      "work",
-      "work",
-      "work",
-      "empty",
-      "rest",
-    ]),
-    request: {
-      ...EIGHT.request,
-      requestedSlotId: "slot-7",
-      agreedSlotId: "slot-6",
-    },
-    labels: { ...DEFAULT_INPUT.labels, protected: LONG, rescheduled: LONG },
-  },
+  narrowRun: _makeLongEdge("right"),
+  narrowRunLeft: _makeLongEdge("left"),
+  /** The same with a label of ordinary words. */
+  edgeLabel: makeEdgeInput({
+    numBlocks: 8,
+    side: "right",
+    label: "Protected learning time",
+  }),
 } satisfies Record<string, Input>;
 
 /** The inputs whose request waits. */
@@ -156,6 +180,8 @@ export const MOVED_INPUTS: Input[] = [
   BOUNDARY_INPUTS.eightBack,
   BOUNDARY_INPUTS.denseRescheduled,
   BOUNDARY_INPUTS.narrowRun,
+  BOUNDARY_INPUTS.narrowRunLeft,
+  BOUNDARY_INPUTS.edgeLabel,
 ];
 
 /** One frame, of the default input under Classic unless named. */

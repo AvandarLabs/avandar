@@ -97,9 +97,7 @@ test("the card never runs over a word on its way", () => {
           "data-request-body",
         )!;
         const covered = getWordsFromMarkup(markup).filter((word) => {
-          // The narrowest plan leaves its label no other place.
-          const isLabel = input === narrowRun && word.label.length === 32;
-          return !isLabel && word.label !== label && isOverlapping(word, card);
+          return word.label !== label && isOverlapping(word, card);
         });
         assert.deepEqual(covered, [], `${themeName} ${index} f${frame}`);
       });

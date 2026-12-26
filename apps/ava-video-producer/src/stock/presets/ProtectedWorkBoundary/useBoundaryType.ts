@@ -44,7 +44,7 @@ function _getBlockRooms({ slots, request, labels }: Input): LabelRoom[] {
 export function useBoundaryType(input: Input): RoomyType {
   const { deferred, rescheduled, protected: closed } = input.labels;
   const widest = getProtectedGroups(input).map(({ left, right }) => {
-    return right - left;
+    return right - left - 2 * GROUP.indent;
   });
   const height = PLAN.y - GROUP.label - GROUP.top;
   const groupRoom = { y: 12, bottom: height, maxLines: GROUP.maxLines };

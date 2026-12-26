@@ -88,8 +88,15 @@ export const GROUP = {
   line: 7,
   /** From the upper edge of the plan up to the label. */
   label: 14,
-  /** The narrowest column of the label. */
-  narrowest: 156,
+  /** Between the end of a group and its label. */
+  indent: 2,
+  /**
+   * The narrowest column of the label, unless whole words fit over its own
+   * blocks. It has room between the last of eight blocks and the stage's edge.
+   */
+  narrowest: 154,
+  /** How far the label may reach out of the plan at either end. */
+  reach: { left: 1, right: 959 },
   /** The most lines of the label. */
   maxLines: 3,
   /** The highest the label may reach, under the lane. */

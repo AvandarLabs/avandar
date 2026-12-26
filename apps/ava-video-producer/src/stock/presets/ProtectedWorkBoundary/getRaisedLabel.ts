@@ -1,3 +1,4 @@
+import { getTextLinesFromLayout } from "../../primitives/FitText/wrapTextToLines";
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { getLastLineDepthFromLayout } from "../../primitives/LabelInRoom/getLastLineDepthFromLayout";
 import { getPaintedWidthFromLayout } from "../../primitives/LabelInRoom/getPaintedWidthFromLayout";
@@ -14,6 +15,8 @@ export type RaisedLabel = {
   height: number;
   /** From the first baseline down to the last one. */
   rise: number;
+  /** Whether its lines are few enough and break between words only. */
+  isWhole: boolean;
 };
 
 /** The closest distance of lines, and the depth of tails, in type sizes. */
@@ -44,9 +47,11 @@ export function getRaisedLabel({
   const highest = bottom - fontSize * (most + TAILS);
   if (!layout) {
     const height = bottom - highest + fontSize;
-    return { y: highest, width, height, rise: most * fontSize };
+    const rise = most * fontSize;
+    return { y: highest, width, height, rise, isWhole: false };
   }
   const depth = getLastLineDepthFromLayout(layout);
+  const words = label.text.trim().split(/\s+/u).join(" ");
   const y = Math.max(highest, bottom - depth - getLastBaselineRise(layout));
   return {
     y,
@@ -54,5 +59,6 @@ export function getRaisedLabel({
     width: Math.min(width, getPaintedWidthFromLayout(layout)),
     height: bottom - y + fontSize,
     rise: bottom - depth - y,
+    isWhole: getTextLinesFromLayout(layout).join(" ") === words,
   };
 }

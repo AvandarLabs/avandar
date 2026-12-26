@@ -1,5 +1,5 @@
-import { propEq } from "@avandar/utils";
-import { GROUP, PLAN } from "./boundaryLayout.constants";
+import { prop, propEq } from "@avandar/utils";
+import { CARD, GROUP, PLAN } from "./boundaryLayout.constants";
 import { getBlockBox } from "./getBlockBox";
 import { getProtectedGroups } from "./getProtectedGroups";
 import { getRaisedLabel } from "./getRaisedLabel";
@@ -19,49 +19,75 @@ export type ProtectedLabelPlace = {
   top: number;
 };
 
-/** Between the end of a group and its label. */
-const INDENT = 2;
+/** The lowest that the card gets on its way over the plan. */
+const LANE_BOTTOM = CARD.laneY + CARD.height;
 
-/**
- * The label stands on the widest group of protected blocks. Where that is
- * narrower than the label, it reaches out to the side that keeps clear of the
- * block a request goes down into.
- */
-export function getProtectedLabelPlace({
-  input,
-  ...type
-}: Readonly<{
+type Options = Readonly<{
   input: Input;
   role: ResolvedTypeStyle;
   fontSize: FitTextSize;
-}>): ProtectedLabelPlace {
-  const { slots, request, labels } = input;
-  const index = slots.findIndex(propEq("id", request.agreedSlotId ?? ""));
-  const agreed =
-    index < 0 ? undefined : getBlockBox({ index, numBlocks: slots.length });
+}>;
+
+/** A place, and whether the label breaks between words only there. */
+type Candidate = { isWhole: boolean; place: ProtectedLabelPlace };
+
+/**
+ * The label over each group, the widest one first: from its left end on, and
+ * up to its right end.
+ */
+function _listPlaces({
+  input,
+  narrowest,
+  ...type
+}: Options & Readonly<{ narrowest: number }>): Candidate[] {
   const bottom = PLAN.y - GROUP.label;
   const groups = [...getProtectedGroups(input)].sort((first, second) => {
     return second.right - second.left - (first.right - first.left);
   });
-  const places = groups.flatMap(({ left, right }) => {
-    const column = Math.max(right - left - 2 * INDENT, GROUP.narrowest);
-    const { y, width, height } = getRaisedLabel({
+  return groups.flatMap(({ left, right }) => {
+    const column = Math.max(right - left - 2 * GROUP.indent, narrowest);
+    const { y, width, height, isWhole } = getRaisedLabel({
       ...type,
-      text: labels.protected,
+      text: input.labels.protected,
       width: column,
       maxLines: GROUP.maxLines,
       bottom,
     });
-    return [left + INDENT, right - INDENT - width].map((x) => {
+    return [left + GROUP.indent, right - GROUP.indent - width].map((x) => {
       const reach = { left: x, right: x + width, top: bottom - height };
-      return { x, y, column, bottom, ...reach };
+      return { isWhole, place: { x, y, column, bottom, ...reach } };
     });
   });
-  const onStage = places.filter((place) => {
-    return place.left >= PLAN.x && place.right <= PLAN.right;
-  });
+}
+
+/**
+ * The label stands on the widest group of protected blocks. Where that is
+ * narrower than the label, it reaches out to the side that keeps clear of the
+ * block a request goes down into. Without such a side in the plan it takes
+ * more lines over its own blocks, or reaches out of the plan where those have
+ * no room for its words.
+ */
+export function getProtectedLabelPlace(options: Options): ProtectedLabelPlace {
+  const { slots, request } = options.input;
+  const index = slots.findIndex(propEq("id", request.agreedSlotId ?? ""));
+  const agreed =
+    index < 0 ? undefined : getBlockBox({ index, numBlocks: slots.length });
   const isClear = ({ left, right }: ProtectedLabelPlace): boolean => {
     return !agreed || right < agreed.x || left > agreed.x + agreed.width;
   };
-  return onStage.find(isClear) ?? onStage[0];
+  const roomy = _listPlaces({ ...options, narrowest: GROUP.narrowest })
+    .map(prop("place"))
+    .filter(({ left, right }) => {
+      return left >= GROUP.reach.left && right <= GROUP.reach.right;
+    });
+  const clear = roomy.filter(isClear);
+  const inPlan = clear.find(({ left, right }) => {
+    return left >= PLAN.x && right <= PLAN.right;
+  });
+  const overBlocks = _listPlaces({ ...options, narrowest: 0 }).find(
+    ({ isWhole, place }) => {
+      return isWhole && isClear(place) && place.top > LANE_BOTTOM;
+    },
+  );
+  return inPlan ?? overBlocks?.place ?? clear[0] ?? roomy[0];
 }
