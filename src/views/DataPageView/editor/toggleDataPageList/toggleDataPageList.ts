@@ -2,7 +2,11 @@ import { AllSelection } from "@tiptap/pm/state";
 import { canJoin } from "@tiptap/pm/transform";
 import { leaveLists } from "@/views/DataPageView/editor/leaveLists/leaveLists";
 import type { Command } from "@tiptap/core";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type {
+  Node as ProseMirrorNode,
+  NodeRange,
+  ResolvedPos,
+} from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 
 type ListName = "bulletList" | "orderedList";
@@ -23,6 +27,29 @@ function _getSelectedLists(tr: Transaction): Set<string | undefined> {
   return names;
 }
 
+type JoinCheckOptions = Readonly<{
+  left: ProseMirrorNode;
+  right: ProseMirrorNode;
+  name: ListName;
+}>;
+
+function _canJoinLists(options: JoinCheckOptions): boolean {
+  const { left, right, name } = options;
+  if (
+    left.type.name !== name ||
+    right.type.name !== name ||
+    (left.attrs.align ?? null) !== (right.attrs.align ?? null) ||
+    (right.attrs.spaceAbove ?? null) !== null
+  ) {
+    return false;
+  }
+  return (
+    name !== "orderedList" ||
+    right.attrs.start == null ||
+    (left.attrs.start ?? 1) + left.childCount === right.attrs.start
+  );
+}
+
 /** Joins two lists of one kind that meet at `position`. */
 function _joinLists(options: {
   tr: Transaction;
@@ -31,9 +58,12 @@ function _joinLists(options: {
 }): void {
   const { tr, position, name } = options;
   const { nodeBefore, nodeAfter } = tr.doc.resolve(position);
-  const areSame =
-    nodeBefore?.type.name === name && nodeAfter?.type.name === name;
-  if (areSame && canJoin(tr.doc, position)) {
+  if (
+    nodeBefore &&
+    nodeAfter &&
+    _canJoinLists({ left: nodeBefore, right: nodeAfter, name }) &&
+    canJoin(tr.doc, position)
+  ) {
     tr.join(position);
   }
 }
@@ -71,35 +101,87 @@ function _wrapLines(options: { tr: Transaction; name: ListName }): void {
   });
 }
 
-function _findContainingList(
-  tr: Transaction,
-): { node: ProseMirrorNode; pos: number } | undefined {
+type PlacedList = Readonly<{ node: ProseMirrorNode; pos: number }>;
+
+type ChildListOptions = Readonly<{
+  parent: ProseMirrorNode;
+  parentStart: number;
+  startIndex: number;
+  endIndex: number;
+}>;
+
+function _collectChildLists(options: ChildListOptions): PlacedList[] {
+  const { parent, parentStart, startIndex, endIndex } = options;
+  const lists: PlacedList[] = [];
+  parent.forEach((node, offset, index) => {
+    if (
+      index >= startIndex &&
+      index < endIndex &&
+      ["bulletList", "orderedList"].includes(node.type.name)
+    ) {
+      lists.push({ node, pos: parentStart + offset });
+    }
+  });
+  return lists;
+}
+
+function _isFirstItemLineSelected(
+  options: Readonly<{ range: NodeRange; $from: ResolvedPos }>,
+): boolean {
+  const { range, $from } = options;
+  let end: number | undefined;
+  range.parent.forEach((node, offset, index) => {
+    if (index === range.startIndex && node.firstChild) {
+      end = $from.start(range.depth) + offset + 1 + node.firstChild.nodeSize;
+    }
+  });
+  return end !== undefined && $from.pos < end;
+}
+
+function _findContainingLists(
+  options: Readonly<{ tr: Transaction; name: ListName }>,
+): PlacedList[] {
+  const { tr, name } = options;
   const names = ["bulletList", "orderedList"];
   if (tr.selection instanceof AllSelection) {
     const node = tr.doc.firstChild;
     return tr.doc.childCount === 1 && node && names.includes(node.type.name)
-      ? { node, pos: 0 }
-      : undefined;
+      ? [{ node, pos: 0 }]
+      : [];
   }
   const { $from, $to } = tr.selection;
   const range = $from.blockRange($to);
   if (!range) {
-    return undefined;
+    return [];
   }
   if (names.includes(range.parent.type.name)) {
-    return { node: range.parent, pos: $from.before(range.depth) };
+    return _isFirstItemLineSelected({ range, $from })
+      ? [{ node: range.parent, pos: $from.before(range.depth) }]
+      : [];
   }
   if (
     range.parent.type.name === "listItem" &&
     range.depth >= 2 &&
     names.includes($from.node(range.depth - 1).type.name)
   ) {
-    return {
+    const outer = {
       node: $from.node(range.depth - 1),
       pos: $from.before(range.depth - 1),
     };
+    if (
+      range.startIndex > 0 ||
+      (outer.node.type.name === name && range.endIndex > 1)
+    ) {
+      return _collectChildLists({
+        parent: range.parent,
+        parentStart: $from.start(range.depth),
+        startIndex: Math.max(1, range.startIndex),
+        endIndex: range.endIndex,
+      });
+    }
+    return [outer];
   }
-  return undefined;
+  return [];
 }
 
 /**
@@ -113,18 +195,21 @@ export function toggleDataPageList(name: ListName): Command {
     if (lists.size === 1 && lists.has(name)) {
       return leaveLists(tr);
     }
-    const containing = _findContainingList(tr);
-    if (containing && containing.node.type.name !== name) {
-      const { node, pos } = containing;
-      const { id, align, spaceAbove } = node.attrs;
-      tr.setNodeMarkup(pos, tr.doc.type.schema.nodes[name]!, {
-        id,
-        align,
-        spaceAbove,
-        ...(name === "orderedList" ? { start: null } : {}),
+    const otherLists = _findContainingLists({ tr, name }).filter(({ node }) => {
+      return node.type.name !== name;
+    });
+    if (otherLists.length > 0) {
+      otherLists.reverse().forEach(({ node, pos }) => {
+        const { id, align, spaceAbove } = node.attrs;
+        tr.setNodeMarkup(pos, tr.doc.type.schema.nodes[name]!, {
+          id,
+          align,
+          spaceAbove,
+          ...(name === "orderedList" ? { start: null } : {}),
+        });
+        _joinLists({ tr, position: pos + node.nodeSize, name });
+        _joinLists({ tr, position: pos, name });
       });
-      _joinLists({ tr, position: pos + node.nodeSize, name });
-      _joinLists({ tr, position: pos, name });
       return true;
     }
     if (!leaveLists(tr)) {

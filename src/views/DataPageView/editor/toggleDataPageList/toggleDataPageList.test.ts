@@ -287,32 +287,108 @@ it("preserves blank hints and fields when switching a numbered list to bullets",
   expect(editor.getJSON()).toEqual(before);
 });
 
-it.each(["B", "C", "D"])(
-  "switches selected child lists through %s without losing lines",
-  (end) => {
+it("switches selected sibling child lists without changing their parent", () => {
+  const editor = open(
+    "<ul><li><p>A</p><ul><li><p>B</p></li></ul><ol><li><p>C</p></li></ol></li><li><p>D</p></li></ul>",
+  );
+  const before = editor.getJSON();
+  editor.commands.setTextSelection({ from: 8, to: 16 });
+  editor.commands.toggleOrderedList();
+  const outer = editor.state.doc.firstChild!;
+  expect(outer.type.name).toBe("bulletList");
+  expect(outer.firstChild!.child(1).type.name).toBe("orderedList");
+  expect(outer.firstChild!.child(1).textContent).toBe("BC");
+  editor.commands.undo();
+  expect(editor.getJSON()).toEqual(before);
+});
+
+it("keeps differently styled neighboring lists separate", () => {
+  const editor = open(
+    "<ul><li><p>B</p></li></ul><ol start='13'><li><p>A</p></li></ol>",
+  );
+  const right = editor.state.doc.firstChild!.nodeSize;
+  editor.view.dispatch(
+    editor.state.tr
+      .setNodeMarkup(0, undefined, { id: "left", align: "end", spaceAbove: 18 })
+      .setNodeMarkup(right, undefined, {
+        id: "right",
+        align: "center",
+        spaceAbove: 12,
+        start: 13,
+      })
+      .setMeta("addToHistory", false),
+  );
+  const before = editor.getJSON();
+  editor.commands.setTextSelection(3);
+  editor.commands.toggleOrderedList();
+  expect(editor.getJSON().content).toMatchObject([
+    {
+      type: "orderedList",
+      attrs: { id: "left", align: "end", spaceAbove: 18 },
+    },
+    {
+      type: "orderedList",
+      attrs: { id: "right", align: "center", spaceAbove: 12, start: 13 },
+    },
+  ]);
+  editor.commands.undo();
+  expect(editor.getJSON()).toEqual(before);
+});
+
+it("switches a nested selection through the following outer item", () => {
+  const editor = open(
+    "<ul><li><p>A</p><ul><li><p>B</p></li></ul><ol><li><p>C</p></li></ol></li><li><p>D</p></li></ul>",
+  );
+  const before = editor.getJSON();
+  editor.commands.setTextSelection({ from: 8, to: 24 });
+  editor.commands.toggleOrderedList();
+  expect(editor.state.doc.firstChild!.type.name).toBe("bulletList");
+  expect(editor.state.doc.firstChild!.textContent).toBe("A");
+  expect(editor.state.doc.child(1).type.name).toBe("orderedList");
+  expect(editor.state.doc.child(1).textContent).toBe("BCD");
+  editor.commands.undo();
+  expect(editor.getJSON()).toEqual(before);
+});
+
+it("preserves a matching outer list while switching its selected child", () => {
+  const editor = open(
+    "<ol><li><p>A</p><ul><li><p>B</p></li></ul></li><li><p>D</p></li></ol>",
+  );
+  editor.view.dispatch(
+    editor.state.tr
+      .setNodeMarkup(0, undefined, {
+        id: "outer",
+        align: "center",
+        spaceAbove: 11,
+        start: 4,
+      })
+      .setMeta("addToHistory", false),
+  );
+  const before = editor.getJSON();
+  editor.commands.setTextSelection({ from: 3, to: 9 });
+  editor.commands.toggleOrderedList();
+  expect(editor.getJSON().content?.[0]).toMatchObject({
+    type: "orderedList",
+    attrs: { id: "outer", align: "center", spaceAbove: 11, start: 4 },
+  });
+  expect(editor.state.doc.firstChild!.firstChild!.child(1).type.name).toBe(
+    "orderedList",
+  );
+  editor.commands.undo();
+  expect(editor.getJSON()).toEqual(before);
+});
+
+it.each(["", " start='2'"])(
+  "joins compatible numbered neighbors%s",
+  (start) => {
     const editor = open(
-      "<ul><li><p>A</p><ul><li><p>B</p></li></ul><ol><li><p>C</p></li></ol></li><li><p>D</p></li></ul>",
+      `<ul><li><p>B</p></li></ul><ol${start}><li><p>A</p></li></ol>`,
     );
-    let from = 0;
-    let to = 0;
-    editor.state.doc.descendants((node, pos) => {
-      if (node.isText && node.text === "B") {
-        from = pos;
-      }
-      if (node.isText && node.text === end) {
-        to = pos + 1;
-      }
-    });
-    editor.commands.setTextSelection({ from, to });
     const before = editor.getJSON();
+    editor.commands.setTextSelection(3);
     editor.commands.toggleOrderedList();
-    expect(editor.state.doc.textContent).toBe("ABCD");
-    expect(editor.getJSON().content?.[0]?.type).toMatch(/List$/);
-    expect(
-      DataPageDocument.getStorageProblems(
-        DataPageEditorAdapter.fromEditor(editor.getJSON()),
-      ),
-    ).toEqual([]);
+    expect(editor.state.doc.childCount).toBe(1);
+    expect(editor.state.doc.firstChild!.textContent).toBe("BA");
     editor.commands.undo();
     expect(editor.getJSON()).toEqual(before);
   },
