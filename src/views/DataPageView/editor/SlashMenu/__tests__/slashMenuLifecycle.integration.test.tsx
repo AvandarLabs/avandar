@@ -5,7 +5,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import { undo } from "@tiptap/pm/history";
 import { EditorContent } from "@tiptap/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
@@ -130,6 +130,22 @@ describe("slash menu lifecycle", () => {
     act(() => {
       return editor.destroy();
     });
+  });
+
+  it("opens when the suggestion decoration has no ID", async () => {
+    const editor = _editor();
+    const original = Element.prototype.getAttribute;
+    const getAttribute = vi.spyOn(Element.prototype, "getAttribute").mockImplementation(function (name) {
+      return name === "data-decoration-id" ? null : original.call(this, name);
+    });
+    try {
+      act(() => { AddLine.open(editor.view, 0); });
+      await _settle();
+      expect(document.querySelectorAll('[role="listbox"]')).toHaveLength(1);
+    } finally {
+      getAttribute.mockRestore();
+      act(() => { editor.destroy(); });
+    }
   });
 
   it("does not mount after immediate blur", async () => {

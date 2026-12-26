@@ -72,12 +72,14 @@ function _isCurrentSuggestion(options: {
     return false;
   }
   const current = pluginKey.getState(props.editor.state);
+  const markedId = props.decorationNode?.getAttribute("data-decoration-id");
   return (
     !!current?.active &&
     current.range.from === props.range.from &&
     current.range.to === props.range.to &&
-    props.decorationNode?.getAttribute("data-decoration-id") ===
-      current.decorationId
+    (markedId === undefined ||
+      markedId === null ||
+      markedId === current.decorationId)
   );
 }
 
