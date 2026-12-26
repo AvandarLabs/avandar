@@ -1,7 +1,7 @@
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { CELLS, getRowTop, KEY_COLUMN } from "./chargePlaces";
 import { CONTEXT_FIELDS } from "./CONTEXT_FIELDS.constants";
 import { ContextRow } from "./ContextRow";
-import { useFittingType } from "./useFittingType";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { ReactNode } from "react";
 

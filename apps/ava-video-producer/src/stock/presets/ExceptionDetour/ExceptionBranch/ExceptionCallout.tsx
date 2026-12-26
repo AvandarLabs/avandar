@@ -1,6 +1,6 @@
+import { getCueOpacity } from "../../../primitives/getCueOpacity";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { EXCEPTION_CUE, EXCEPTION_READ_BY } from "../detourSchedule";
-import { getCueOpacity } from "../getCueOpacity";
 import { PlacedText } from "../PlacedText";
 import type { DetourLayout } from "../useDetourLayout";
 import type { ReactNode } from "react";

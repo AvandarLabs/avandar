@@ -1,6 +1,9 @@
+import {
+  getClearColor,
+  LEAST_CONTRAST,
+} from "../../../primitives/getClearColor";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getClearColor, LEAST_CONTRAST } from "./getClearColor";
-import { getOpaqueColor } from "./getOpaqueColor";
 
 /** The colors the shop is drawn in, each of them visible on its ground. */
 export type ShopColors = {

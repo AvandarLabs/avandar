@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
-import type { LabelStackRoom } from "../useLabelStacks/getLabelStackRooms";
+import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms";
 import type { ReactNode } from "react";
 
 /** One amount, its place in the row and the sign in front of it. */

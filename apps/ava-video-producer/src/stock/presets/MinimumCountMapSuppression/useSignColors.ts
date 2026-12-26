@@ -1,6 +1,6 @@
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../primitives/getColorOver/getColorOver";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getColorOver } from "./getColorOver";
 
 /** The colors of the signs on the stage. */
 export type SignColors = {

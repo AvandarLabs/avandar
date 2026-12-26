@@ -1,7 +1,7 @@
 import { useMemo } from "react";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getClearColor, LEAST_CONTRAST } from "./getClearColor";
-import { getOpaqueColor } from "./getOpaqueColor";
 import { getQuietColor } from "./getQuietColor";
 
 /** The widest a line may get before it runs into what stands next to it. */

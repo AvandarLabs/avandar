@@ -1,10 +1,10 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { AtomicCells } from "./AtomicCells";
 import { GroupingBorders } from "./GroupingBorders";
 import { GRID } from "./groupingPlaces";
 import { GroupingTables } from "./GroupingTables";
 import { GroupingTotals } from "./GroupingTotals";
-import { useFittingType } from "./useFittingType";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";

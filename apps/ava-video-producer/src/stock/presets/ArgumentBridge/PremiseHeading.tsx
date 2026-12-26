@@ -1,6 +1,6 @@
+import { getCueOpacity } from "../../primitives/getCueOpacity";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { REASONS_CUE, REASONS_READ_BY } from "./argumentSchedule";
-import { getCueOpacity } from "./getCueOpacity";
 import { PlacedText } from "./PlacedText";
 import type { PlacedLabel } from "./useArgumentLayout";
 import type { ReactNode } from "react";

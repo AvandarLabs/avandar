@@ -1,5 +1,5 @@
+import { LowLabel } from "../../../primitives/LabelInRoom/LowLabel";
 import { LandAmount } from "../LandAmount";
-import { LowLabel } from "../LowLabel";
 import type { Input } from "../HabitatCorridorReconnection.schema";
 import type { HabitatType } from "../useHabitatType";
 import type { ReactNode } from "react";

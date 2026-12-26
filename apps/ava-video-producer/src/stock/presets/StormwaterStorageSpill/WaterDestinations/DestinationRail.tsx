@@ -1,6 +1,6 @@
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
+import { getPaintedLabelLayout } from "../../../primitives/LabelInRoom/getPaintedLabelLayout";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPaintedLabelLayout } from "../StormwaterLabel/getPaintedLabelLayout";
 import { STORMWATER_PLACES } from "../stormwaterPlaces.constants";
 import { getAmountCue } from "../WaterBalance/getAmountCue";
 import { DestinationCaption } from "./DestinationCaption";

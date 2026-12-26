@@ -1,4 +1,4 @@
-import { RoomLabel } from "./RoomLabel";
+import { RoomLabel } from "../../primitives/RoomyLabel/RoomLabel";
 import type { LabelCard } from "../../primitives/RoomyLabel/useCardInk";
 import type { Room, TableLayout } from "./layout.types";
 import type { Input } from "./RepeatingBlocksToTable.schema";

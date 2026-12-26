@@ -1,3 +1,5 @@
+import { getClearColor, LEAST_CONTRAST } from "../../primitives/getClearColor";
+import { getOpaqueColor } from "../../primitives/getOpaqueColor/getOpaqueColor";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -9,8 +11,6 @@ import {
 import { HandoverFurniture } from "./HandoverFurniture";
 import { HandoverGoodsRow } from "./HandoverGoodsRow/HandoverGoodsRow";
 import { HandoverLabels } from "./HandoverLabels";
-import { getClearColor, LEAST_CONTRAST } from "./handoverLook/getClearColor";
-import { getOpaqueColor } from "./handoverLook/getOpaqueColor";
 import { HandoverReceipt } from "./HandoverReceipt";
 import { HandoverRecipient } from "./HandoverRecipient";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";

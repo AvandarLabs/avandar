@@ -1,8 +1,8 @@
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../primitives/getColorOver/getColorOver";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getColorOver } from "./getColorOver";
 import { SHELTER_CUES, SHELTER_FADE_ENDS } from "./shelterCues.constants";
 import type { Input } from "./ShelterUsableAreaCapacity.schema";
 

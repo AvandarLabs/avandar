@@ -1,5 +1,5 @@
 import { Route } from "../../graphics-common/Route";
-import { getForwardProgress } from "./getForwardProgress";
+import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getSegmentPartFromSpan } from "./getTrimmedSegmentFromPoints";
 import { ROUTE_LINE_CUE } from "./NodeTraversal.constants";
 import { getSpanProgress } from "./traversalBoxes";

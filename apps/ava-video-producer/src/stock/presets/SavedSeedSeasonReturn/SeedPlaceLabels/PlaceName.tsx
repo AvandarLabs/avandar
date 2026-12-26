@@ -1,5 +1,5 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
-import { useQuietInk } from "../SeedLabel/useQuietInk";
+import { useQuietInk } from "../../../primitives/useQuietInk";
 import { PlaceKey } from "./PlaceKey";
 import { SEED_ROWS } from "./useSeedRows";
 import type { SeedPlace } from "../getSeedTransfersFromBalances";

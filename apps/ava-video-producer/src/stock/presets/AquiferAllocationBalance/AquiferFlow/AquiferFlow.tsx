@@ -1,9 +1,9 @@
 import { Motion } from "../../../../motion";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../../primitives/useHolderLine";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AquiferOwnershipKey } from "../AquiferOwnershipKey";
-import { useHolderLine } from "../useHolderLine";
 import { FlowLine } from "./FlowLine";
 import { FlowTerm } from "./FlowTerm";
 import type { Input } from "../AquiferAllocationBalance.schema";

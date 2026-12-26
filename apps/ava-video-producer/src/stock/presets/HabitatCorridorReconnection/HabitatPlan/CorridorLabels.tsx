@@ -1,5 +1,5 @@
+import { LowLabel } from "../../../primitives/LabelInRoom/LowLabel";
 import { HABITAT_CUES } from "../habitatCues.constants";
-import { LowLabel } from "../LowLabel";
 import { StripLabels } from "./StripLabels";
 import { TravelerLabel } from "./TravelerLabel";
 import type { Input } from "../HabitatCorridorReconnection.schema";

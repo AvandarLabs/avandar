@@ -1,11 +1,11 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { useLabelStacks } from "../../primitives/useLabelStacks/useLabelStacks";
+import { useQuietInk } from "../../primitives/useQuietInk";
 import { getShadeAmountsFromInput } from "./getShadeAmountsFromInput";
 import { SHADE_PLACES } from "./getShadeLayoutFromInput";
 import { getTextFromShadeAmount } from "./getTextFromShadeAmount";
 import { SHADE_CUES } from "./shadeCues.constants";
-import { useLabelStacks } from "./useLabelStacks/useLabelStacks";
-import { useQuietInk } from "./useQuietInk";
 import type { getShadeLayoutFromInput } from "./getShadeLayoutFromInput";
 import type { Input } from "./StreetShadeInstallation.schema";
 import type { ReactNode } from "react";

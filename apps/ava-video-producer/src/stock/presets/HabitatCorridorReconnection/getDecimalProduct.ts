@@ -1,4 +1,4 @@
-import { getDigitsFromAmount } from "./getDigitsFromAmount";
+import { getDigitsFromAmount } from "../../numeric/getDigitsFromAmount";
 
 /**
  * The product of amounts as they are written in decimal digits, without the

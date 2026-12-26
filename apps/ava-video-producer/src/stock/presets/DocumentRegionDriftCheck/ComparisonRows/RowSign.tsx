@@ -1,7 +1,7 @@
+import { useCardLineInk } from "../../../primitives/RoomyLabel/useCardLineInk";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { useDriftInk } from "../useDriftInk";
 import { getCellBox, SIGN } from "./comparisonRows.constants";
 import type { RowName } from "../driftLayout.constants";
 import type { ReactNode } from "react";
@@ -15,7 +15,7 @@ const CROSSING_LINE = "M-4 8 L4 -8";
 export function RowSign({ row, isEqual, color }: Readonly<Props>): ReactNode {
   const { sketch, color: colors } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useCappedStroke("default");
-  const ink = useDriftInk("surface");
+  const ink = useCardLineInk("surface");
   // A sign this small drawn by hand could no longer be told from the other.
   const profile = { ...sketch.shape, roughness: 0 };
   const { y, height } = getCellBox({ row, side: "saved" });

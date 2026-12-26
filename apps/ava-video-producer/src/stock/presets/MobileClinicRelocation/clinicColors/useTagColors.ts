@@ -1,7 +1,7 @@
 import { prop } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
+import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getColorOver } from "./getColorOver";
 import { getContrastOver, READABLE } from "./getContrastOver";
 import { useGroundColors } from "./useGroundColors";
 

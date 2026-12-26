@@ -1,3 +1,4 @@
+import { ClassicLiteralInRoom } from "../../primitives/LiteralDataText/ClassicLiteralInRoom";
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
 import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
@@ -5,7 +6,6 @@ import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { withContainer } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ClassicSpineLiteral } from "./ClassicSpineLiteral";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -62,7 +62,7 @@ export function SpineLiteral({
     return <PaintedLiteralDataText fitted={measured} color={color} />;
   }
   return (
-    <ClassicSpineLiteral
+    <ClassicLiteralInRoom
       {...{ measured, value, x, y, room, color }}
       scale={fontSize / themed.fontSize}
     />

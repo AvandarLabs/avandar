@@ -1,8 +1,8 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { getTotalRooms, type Total } from "./getTotalRooms";
 import { GRID, TABLES } from "./groupingPlaces";
 import { OverallTotal } from "./OverallTotal";
-import { useFittingType } from "./useFittingType";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";
 

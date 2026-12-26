@@ -1,7 +1,7 @@
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../primitives/getColorOver/getColorOver";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getColorOver } from "./getColorOver";
 import type { LineBackground } from "../../primitives/useQuietLineColor/useQuietLineColor";
 
 /** The opaque fill of a case's mark, and the color of the number on it. */

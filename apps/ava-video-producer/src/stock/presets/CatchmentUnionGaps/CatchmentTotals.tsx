@@ -1,7 +1,7 @@
+import { useFigureType } from "../../primitives/RoomyLabel/useFigureType";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { CATCHMENT_CUES } from "./catchmentCues.constants";
 import { CatchmentTotal } from "./CatchmentTotal";
-import { useFigureType } from "./useFigureType";
 import type { Input } from "./CatchmentUnionGaps.schema";
 import type { Home } from "./getHomesFromInput";
 import type { ReactNode } from "react";

@@ -1,6 +1,6 @@
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getOpaqueColor } from "../useEntranceInks/getOpaqueColor";
 
 /** The fill of the room behind a door, and of the door itself. */
 export type DoorFills = { room: string; leaf: string };
@@ -16,7 +16,7 @@ export function useDoorFills(): DoorFills {
   const [surfaceContrast, elevatedContrast] = [surface, elevated].map(
     (color) => {
       return TextContrast.getContrastRatioFromColors({
-        foreground: getOpaqueColor({ color, behind: ground, opacity: 1 }),
+        foreground: getColorOver({ color, behind: ground, opacity: 1 }),
         background: ground,
       });
     },

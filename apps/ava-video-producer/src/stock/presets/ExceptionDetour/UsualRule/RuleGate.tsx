@@ -1,11 +1,11 @@
 import { Motion } from "../../../../motion";
+import { getCueOpacity } from "../../../primitives/getCueOpacity";
+import { getProgressFromCue } from "../../../primitives/getProgressFromCue";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getBranchAngle, JUNCTION, type DetourPath } from "../detourPath";
 import { EXCEPTION_CUE, EXCEPTION_READ_BY } from "../detourSchedule";
 import { MAX_LINE, POST_REACH } from "../detourStage.constants";
-import { getCueOpacity } from "../getCueOpacity";
-import { getCueProgress } from "../getCueProgress";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; path: DetourPath; lineWidth: number };
@@ -17,7 +17,7 @@ const LATCH = `M${JUNCTION.x} ${JUNCTION.y} H${JUNCTION.x + 38}`;
 function useLatch(frame: number): { opening: number; highlight: number } {
   const { reveal } = GraphicThemeHooks.useGraphicMotion();
   return {
-    opening: getCueProgress({
+    opening: getProgressFromCue({
       frame,
       cue: EXCEPTION_CUE,
       to: Math.min(EXCEPTION_READ_BY, EXCEPTION_CUE - 1 + reveal.duration),

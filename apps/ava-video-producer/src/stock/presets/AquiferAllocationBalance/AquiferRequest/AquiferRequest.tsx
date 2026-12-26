@@ -1,5 +1,5 @@
+import { getDecimalSum } from "../../../numeric/getDecimalSum/getDecimalSum";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
-import { getDecimalSum } from "../getDecimalSum";
 import { AllocationPlanner } from "./AllocationPlanner";
 import { RequestColumn } from "./RequestColumn";
 import { RequestPane } from "./RequestPane";

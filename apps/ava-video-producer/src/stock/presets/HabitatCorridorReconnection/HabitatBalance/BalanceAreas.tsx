@@ -1,6 +1,6 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
-import { LowLabel } from "../LowLabel";
-import { useQuietInk } from "../useQuietInk";
+import { LowLabel } from "../../../primitives/LabelInRoom/LowLabel";
+import { useQuietInk } from "../../../primitives/useQuietInk";
 import { BALANCE_COLUMNS } from "./balanceColumns.constants";
 import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { ReactNode } from "react";

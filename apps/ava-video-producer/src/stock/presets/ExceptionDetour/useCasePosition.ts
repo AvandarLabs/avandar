@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { getProgressFromCue } from "../../primitives/getProgressFromCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getTravelledPath, JUNCTION, type DetourPath } from "./detourPath";
 import {
@@ -8,7 +9,6 @@ import {
   SEATED_BY,
 } from "./detourSchedule";
 import { CASE_START_X } from "./detourStage.constants";
-import { getCueProgress } from "./getCueProgress";
 import { getDockingProgress } from "./getDockingProgress";
 
 /** Frames the case takes to reach the junction at a tempo of 1. */
@@ -40,7 +40,7 @@ export function useCasePosition({
     );
     return { position: travelled[3], travelled };
   }
-  const approach = getCueProgress({
+  const approach = getProgressFromCue({
     frame,
     cue: APPROACH_CUE,
     to: Math.min(SEATED_BY, APPROACH_CUE - 1 + scale(APPROACH_FRAMES)),

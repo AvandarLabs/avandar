@@ -1,4 +1,4 @@
-import { getCueProgress } from "./getCueProgress";
+import { getProgressFromCue } from "../../primitives/getProgressFromCue";
 
 type EasingFunction = (progress: number) => number;
 
@@ -24,8 +24,8 @@ function _getSteps({
     (steps, _, index) => {
       const frame = cue + index;
       const eased =
-        getCueProgress({ frame, cue, to, easing }) -
-        getCueProgress({ frame: frame - 1, cue, to, easing });
+        getProgressFromCue({ frame, cue, to, easing }) -
+        getProgressFromCue({ frame: frame - 1, cue, to, easing });
       const step = (1 - EVEN_SHARE) * eased + least;
       const isBraking = index >= numSteps - BRAKING_FRAMES;
       return [

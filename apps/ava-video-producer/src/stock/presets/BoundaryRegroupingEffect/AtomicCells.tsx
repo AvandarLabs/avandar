@@ -1,6 +1,6 @@
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { AtomicCell } from "./AtomicCell";
 import { getCellRoomsFromCell } from "./getCellRoomsFromCell";
-import { useFittingType } from "./useFittingType";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";
 

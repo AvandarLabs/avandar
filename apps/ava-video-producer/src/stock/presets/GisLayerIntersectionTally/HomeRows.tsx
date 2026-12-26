@@ -1,9 +1,9 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { usePaintedWidth } from "../../primitives/RoomyLabel/usePaintedWidth";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { HomeRow } from "./HomeRow";
 import { LAYER_CUES } from "./layerCues.constants";
 import { HOME_ROWS } from "./layerPlaces.constants";
-import { usePaintedWidth } from "./usePaintedWidth";
 import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Home } from "./getHomesFromInput";
 import type { Input } from "./GisLayerIntersectionTally.schema";

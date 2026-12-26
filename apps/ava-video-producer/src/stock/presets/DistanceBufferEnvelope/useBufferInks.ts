@@ -1,5 +1,5 @@
-import { toRgba } from "@mantine/core";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../primitives/getColorOver/getColorOver";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 
@@ -9,21 +9,6 @@ const READABLE = 4.5;
 const VISIBLE = 1.5;
 /** The shares of a color that are tried on the way to its background. */
 const NUM_SHARES = 20;
-
-/** An opaque color for a share of one color over another. */
-function _getMixedColor({
-  color,
-  behind,
-  share,
-}: Readonly<{ color: string; behind: string; share: number }>): string {
-  const [ink, back] = [toRgba(color), toRgba(behind)];
-  const alpha = ink.a * share;
-  const channels = (["r", "g", "b"] as const).map((channel) => {
-    const mixed = alpha * ink[channel] + (1 - alpha) * back[channel];
-    return Math.round(mixed).toString(16).padStart(2, "0");
-  });
-  return `#${channels.join("")}`;
-}
 
 /** The colors of the marks and of the numbers that stand on them. */
 export type BufferInks = {
@@ -53,13 +38,13 @@ export function useBufferInks(accent: string): BufferInks {
   const getContrast = ([foreground, background]: [string, string]): number => {
     return TextContrast.getContrastRatioFromColors({ foreground, background });
   };
-  const inside = _getMixedColor({ color: accent, behind: ground, share: 1 });
+  const inside = getColorOver({ color: accent, behind: ground });
   const most = Math.max(getContrast([inside, ground]), VISIBLE);
   const beyond = Array.from({ length: NUM_SHARES }, (_, step) => {
-    return _getMixedColor({
+    return getColorOver({
       color: highlight,
       behind: ground,
-      share: 1 - step / NUM_SHARES,
+      opacity: 1 - step / NUM_SHARES,
     });
   }).find((candidate) => {
     const contrast = getContrast([candidate, ground]);

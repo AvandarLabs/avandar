@@ -1,6 +1,6 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { usePaintedWidth } from "../../primitives/RoomyLabel/usePaintedWidth";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import { usePaintedWidth } from "./usePaintedWidth";
 import type { Input } from "./ParcelSetbackInset.schema";
 import type { ReactNode } from "react";
 

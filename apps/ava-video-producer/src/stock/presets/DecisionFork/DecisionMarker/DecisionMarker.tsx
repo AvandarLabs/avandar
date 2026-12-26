@@ -1,4 +1,5 @@
 import { Motion } from "../../../../motion";
+import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   MARKER_DROP_FROM,
@@ -14,7 +15,6 @@ import {
   getRouteLengthFromPoints,
   type DecisionRoutePoint,
 } from "../DecisionRoute/DecisionRoute";
-import { getForwardProgress } from "../DecisionRoute/getForwardProgress";
 import { DecisionMarkerMarkerBranch } from "./DecisionMarkerMarkerBranch";
 import type { ReactNode } from "react";
 

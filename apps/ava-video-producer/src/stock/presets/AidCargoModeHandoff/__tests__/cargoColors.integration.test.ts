@@ -4,10 +4,10 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeScope } from "../../../../videoTheme/VideoThemeScope/VideoThemeScope";
+import { getClearColor } from "../../../primitives/getClearColor";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
-import { getClearColor } from "../cargoLook/getClearColor";
-import { getOpaqueColor } from "../cargoLook/getOpaqueColor";
 import { INPUTS } from "./cargoInputs";
 import {
   BUILT_IN_THEMES,

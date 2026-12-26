@@ -1,9 +1,9 @@
+import { useCardLineInk } from "../../../primitives/RoomyLabel/useCardLineInk";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPagePoint, PAGE } from "../reviewLayout.constants";
 import { ReviewLiteral } from "../ReviewLiteral";
-import { useReviewInk } from "../useReviewInk";
 import type { Input } from "../PdfNearestLabelReview.schema";
 import type { FigurePlace } from "./getPagePlaces";
 import type { ReactNode } from "react";
@@ -18,7 +18,7 @@ export function FigureOnPage({
 }: Readonly<{ figure: Input["figure"]; place: FigurePlace }>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useCappedStroke("hairline");
-  const ink = useReviewInk("surface");
+  const ink = useCardLineInk("surface");
   const point = getPagePoint(figure);
   return (
     <g data-source-token={figure.text}>

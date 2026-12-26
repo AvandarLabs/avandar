@@ -1,5 +1,6 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../primitives/useHolderLine";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AquiferFlow } from "./AquiferFlow/AquiferFlow";
 import { AQUIFER_PORTS, WELL_PATH } from "./AquiferFlow/aquiferPorts.constants";
@@ -10,7 +11,6 @@ import { AquiferTank } from "./AquiferTank/AquiferTank";
 import { getWaterHeight } from "./getWaterHeight";
 import { useAquiferState } from "./useAquiferState";
 import { useAquiferType } from "./useAquiferType";
-import { useHolderLine } from "./useHolderLine";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./AquiferAllocationBalance.schema";
 import type { ReactNode } from "react";

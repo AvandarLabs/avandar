@@ -1,4 +1,5 @@
 import { Motion } from "../../../../motion";
+import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import {
   CANVAS_LEFT,
   CONTACT_FRAME,
@@ -6,7 +7,6 @@ import {
   SECOND_TRAVEL_FROM,
   TRAVEL_FROM,
 } from "../DecisionFork.constants";
-import { getForwardProgress } from "./getForwardProgress";
 
 /** One point on a branch rail, in canvas units. */
 export type DecisionRoutePoint = { x: number; y: number };

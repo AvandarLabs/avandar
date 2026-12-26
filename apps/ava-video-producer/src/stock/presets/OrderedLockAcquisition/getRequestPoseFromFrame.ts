@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
-import { getLockProgress } from "./getLockProgress";
+import { getPacedProgress } from "../../primitives/CueFadeIn/getPacedProgress";
 import { LOCK_CUES } from "./lockCues.constants";
 import { LOCK_GRID } from "./lockLayout.constants";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -39,13 +39,13 @@ export function getRequestPoseFromFrame({
   const rowY = top + operationIndex * row;
   const isLifted = resourceIndex !== requestIndex && requestIndex === 1;
   const lift = isLifted
-    ? getLockProgress({ frame, motion, move: LOCK_CUES.lift }) -
-      getLockProgress({ frame, motion, move: LOCK_CUES.land })
+    ? getPacedProgress({ frame, motion, move: LOCK_CUES.lift }) -
+      getPacedProgress({ frame, motion, move: LOCK_CUES.land })
     : 0;
   return {
     resourceIndex,
     x: Motion.mix({
-      t: getLockProgress({ frame, motion, move: LOCK_CUES.cross }),
+      t: getPacedProgress({ frame, motion, move: LOCK_CUES.cross }),
       from: left + requestIndex * column,
       to: left + resourceIndex * column,
     }),

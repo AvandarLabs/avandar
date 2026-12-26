@@ -1,5 +1,5 @@
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SteadyShape } from "../SteadyShape/SteadyShape";
 import type { ReactNode } from "react";
 
 type Props = { left: number; right: number; top: number; bottom: number };

@@ -8,7 +8,7 @@ import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { FitText } from "../../primitives/FitText/FitText";
-import type { ThemedType } from "./useThemedType";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<
@@ -19,7 +19,7 @@ type Props = Pick<
   /** Where the room of a label ends that has something under it. */
   bottom?: number;
   /** Its size, and how much lower than `y` it starts for it. */
-  type: ThemedType;
+  type: RoomyType;
 };
 
 function _getClassicHeight(slot: ReturnType<typeof getWrappedSlotFromHint>) {

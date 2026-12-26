@@ -1,25 +1,13 @@
 import { toRgba } from "@mantine/core";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getColorOver } from "../getColorOver/getColorOver";
 
 /** The cards of a graphic, by the theme color they are filled with. */
 export type LabelCard = "surface" | "elevated" | "copy";
 
 /** The contrast from which WCAG 2 calls text readable. */
 const READABLE = 4.5;
-
-/** A color over an opaque one that may show through it. */
-function _getColorOver({
-  color,
-  behind,
-}: Readonly<{ color: string; behind: string }>): string {
-  const [ink, ground] = [toRgba(color), toRgba(behind)];
-  const channels = (["r", "g", "b"] as const).map((channel) => {
-    const mixed = ink.a * ink[channel] + (1 - ink.a) * ground[channel];
-    return Math.round(mixed).toString(16).padStart(2, "0");
-  });
-  return `#${channels.join("")}`;
-}
 
 /**
  * The fill of a copy that moves over other cards and their edges. None of them
@@ -30,9 +18,9 @@ export function useCopyFill(): string {
     GraphicThemeHooks.useGraphicTokens().color;
   return toRgba(elevated).a === 1
     ? elevated
-    : _getColorOver({
+    : getColorOver({
         color: elevated,
-        behind: _getColorOver({ color: surface, behind: ground }),
+        behind: getColorOver({ color: surface, behind: ground }),
       });
 }
 
@@ -48,13 +36,13 @@ export function useCardInk(card: LabelCard | undefined): string | undefined {
   if (!card) {
     return undefined;
   }
-  const behind = _getColorOver({
+  const behind = getColorOver({
     color: card === "copy" ? copyFill : color[card],
     behind: color.ground,
   });
   const getContrast = (foreground: string): number => {
     return TextContrast.getContrastRatioFromColors({
-      foreground: _getColorOver({ color: foreground, behind }),
+      foreground: getColorOver({ color: foreground, behind }),
       background: behind,
     });
   };

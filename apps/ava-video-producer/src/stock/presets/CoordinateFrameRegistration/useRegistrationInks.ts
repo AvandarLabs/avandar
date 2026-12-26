@@ -1,5 +1,5 @@
-import { toRgba } from "@mantine/core";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../primitives/getColorOver/getColorOver";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 
@@ -28,21 +28,6 @@ export type RegistrationInks = {
   restingShare: number;
 };
 
-/** An opaque color for a share of one color over another. */
-function _getMixedColor({
-  color,
-  behind,
-  share,
-}: Readonly<{ color: string; behind: string; share: number }>): string {
-  const [ink, back] = [toRgba(color), toRgba(behind)];
-  const alpha = ink.a * share;
-  const channels = (["r", "g", "b"] as const).map((channel) => {
-    const mixed = alpha * ink[channel] + (1 - alpha) * back[channel];
-    return Math.round(mixed).toString(16).padStart(2, "0");
-  });
-  return `#${channels.join("")}`;
-}
-
 function _getContrast([foreground, background]: readonly [
   string,
   string,
@@ -69,7 +54,7 @@ function _getRestingShare({
   const shares = Array.from({ length: NUM_SHARES }, (_, step) => {
     return (step + 1) / NUM_SHARES;
   }).filter((share) => {
-    const color = _getMixedColor({ color: line, behind: ground, share });
+    const color = getColorOver({ color: line, behind: ground, opacity: share });
     const contrast = _getContrast([color, ground]);
     return contrast >= VISIBLE && contrast <= most;
   });
@@ -85,7 +70,7 @@ export function useRegistrationInks(accent: string): RegistrationInks {
   const quiet = useQuietLineColor({ accent, on: "ground" });
   const { ground } = color;
   const source = text.graphic.data.color;
-  const mixed = _getMixedColor({ color: accent, behind: ground, share: 1 });
+  const mixed = getColorOver({ color: accent, behind: ground });
   // An accent that is lost on the ground leaves the marks to the text color.
   const isVisible = _getContrast([mixed, ground]) >= VISIBLE;
   const target = isVisible ? mixed : source;

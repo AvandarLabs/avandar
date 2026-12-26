@@ -2,6 +2,7 @@ import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselin
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import { useCopyFill } from "../../primitives/RoomyLabel/useCardInk";
+import { useCardLineInk } from "../../primitives/RoomyLabel/useCardLineInk";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
@@ -9,7 +10,6 @@ import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStrok
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { VERDICT_CUE } from "./driftCues.constants";
 import { getCenteredBaseline } from "./driftLayout.constants";
-import { useDriftInk } from "./useDriftInk";
 import type { Input } from "./DocumentRegionDriftCheck.schema";
 import type { ReactNode } from "react";
 
@@ -37,7 +37,7 @@ export function VerdictBlock({
   const { color, corner, sketch, text } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const strokeWidth = useCappedStroke("hairline");
-  const [ink, fill] = [useDriftInk("copy"), useCopyFill()];
+  const [ink, fill] = [useCardLineInk("copy"), useCopyFill()];
   const field = isMatched ? "matched" : "review";
   const room = { ...WORDS, text: input.labels[field] };
   const { fontSize, drop } = useRoomyType({ step: "xl", rooms: [room] });

@@ -1,6 +1,6 @@
 import { Motion } from "../../../motion";
+import { getPacedProgress } from "../../primitives/CueFadeIn/getPacedProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSpineProgress } from "./getSpineProgress";
 import { SpineChip } from "./SpineChip";
 import { SPINE_CUES } from "./spineCues.constants";
 import { SPINE_CHIPS, SPINE_ROWS } from "./spineLayout.constants";
@@ -38,7 +38,7 @@ export function SpineSum({
       <SpineChip
         text={String(sum)}
         x={Motion.mix({
-          t: getSpineProgress({ frame, motion, move: SPINE_CUES.attach }),
+          t: getPacedProgress({ frame, motion, move: SPINE_CUES.attach }),
           from: atRow,
           to: SPINE_ROWS.valueX - SPINE_CHIPS.inset,
         })}

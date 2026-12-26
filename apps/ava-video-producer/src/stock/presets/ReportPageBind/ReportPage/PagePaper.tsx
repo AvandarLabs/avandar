@@ -1,8 +1,8 @@
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ReportPaper } from "../ReportPaper";
 import { getPageRoomBottom } from "../reportScene/getPageRoomBottom";
 import { CLEARANCE, PAPER_INSET } from "../reportScene/reportScene.constants";
-import { SteadyShape } from "../SteadyShape/SteadyShape";
 import type { ReportPagePose } from "../reportScene/getReportSceneFromLayout";
 import type { ReactNode } from "react";
 

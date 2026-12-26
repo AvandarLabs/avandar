@@ -1,17 +1,9 @@
+import { mixPoints } from "../../../geometry/mixPoints/mixPoints";
+
 type Point = { x: number; y: number };
 
 /** A straight part of a route. */
 export type RouteStretch = { from: Point; to: Point };
-
-function _getPointBetween({
-  stretch: { from, to },
-  share,
-}: Readonly<{ stretch: RouteStretch; share: number }>): Point {
-  return {
-    x: from.x + (to.x - from.x) * share,
-    y: from.y + (to.y - from.y) * share,
-  };
-}
 
 /**
  * The part of a route of level and upright lines between two shares of its
@@ -51,8 +43,8 @@ export function getRoutePart({
       ? []
       : [
           {
-            from: _getPointBetween({ stretch, share: start }),
-            to: _getPointBetween({ stretch, share: end }),
+            from: mixPoints({ ...stretch, t: start }),
+            to: mixPoints({ ...stretch, t: end }),
           },
         ];
   });

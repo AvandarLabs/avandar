@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import { useLabelStacks } from "./useLabelStacks/useLabelStacks";
+import { useLabelStacks } from "../../primitives/useLabelStacks/useLabelStacks";
 import type { Input } from "./EnvironmentalObservationGaps.schema";
 import type { ReactNode } from "react";
 

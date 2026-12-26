@@ -1,4 +1,6 @@
+import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   BRACKET,
@@ -9,8 +11,6 @@ import {
 } from "./chargePlaces";
 import { DifferenceBracket } from "./DifferenceBracket";
 import { getAmountText } from "./getAmountText";
-import { PlacedLabel } from "./PlacedLabel";
-import { useFittingType } from "./useFittingType";
 import type { Input } from "./ChargeReferenceAlignment.schema";
 import type { ChargeComparison } from "./getComparisonFromInput";
 import type { ReactNode } from "react";

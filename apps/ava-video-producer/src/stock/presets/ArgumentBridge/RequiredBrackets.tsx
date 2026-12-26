@@ -1,7 +1,7 @@
+import { getCueOpacity } from "../../primitives/getCueOpacity";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { STUB_CONTACT, STUB_CUE } from "./argumentSchedule";
-import { getCueOpacity } from "./getCueOpacity";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; accent: string; railY: number; width: number };

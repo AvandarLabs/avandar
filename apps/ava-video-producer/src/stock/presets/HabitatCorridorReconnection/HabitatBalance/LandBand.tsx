@@ -1,9 +1,9 @@
 import { QuantityBand } from "../../../primitives/QuantityBand/QuantityBand";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../../primitives/useHolderLine";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HABITAT_PLACES } from "../habitatPlaces.constants";
-import { useHolderLine } from "../useHolderLine";
 import type { ReactNode } from "react";
 
 type Props = {

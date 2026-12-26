@@ -1,10 +1,10 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../../primitives/useHolderLine";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getFoldDepth } from "../getFoldDepth";
 import { getPartFill } from "../getPartFill";
 import { getPartPlaces } from "../getPartPlaces";
-import { useHolderLine } from "../useHolderLine";
 import { getPaperPath } from "./getPaperPath";
 import { PaperPart } from "./PaperPart";
 import { PartLines } from "./PartLines";

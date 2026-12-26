@@ -1,6 +1,6 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
 import { CategoryTallies } from "./CategoryTallies";
-import { FittedLabel } from "./FittedLabel";
 import { getInstallStateFromFrame } from "./getInstallStateFromFrame";
 import { INSTALL_CUES } from "./installCues";
 import { ROWS, TOOL_COLUMN } from "./installPlaces";

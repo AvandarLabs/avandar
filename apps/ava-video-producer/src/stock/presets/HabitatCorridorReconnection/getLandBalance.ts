@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
+import { getDecimalSum } from "../../numeric/getDecimalSum/getDecimalSum";
 import { getDecimalProduct } from "./getDecimalProduct";
-import { getDecimalSum } from "./getDecimalSum";
 import type { Input } from "./HabitatCorridorReconnection.schema";
 
 /** The areas of the region before and after the strip, in hectares. */

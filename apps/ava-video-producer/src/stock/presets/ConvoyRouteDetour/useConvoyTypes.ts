@@ -1,5 +1,6 @@
 import { prop } from "@avandar/utils";
-import { useThemedType, type ThemedType } from "./useThemedType";
+import { useThemedType } from "./useThemedType";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./ConvoyRouteDetour.schema";
 
 /** The rooms of the labels, from their usual first baselines. */
@@ -27,7 +28,7 @@ function _getRooms({
  */
 export function useConvoyTypes(
   input: Input,
-): Record<keyof typeof CONVOY_ROOMS, ThemedType> {
+): Record<keyof typeof CONVOY_ROOMS, RoomyType> {
   const routeLabels = input.showRouteLabels
     ? input.routes.map(prop("label"))
     : [];

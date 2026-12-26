@@ -1,10 +1,10 @@
+import { useCardLineInk } from "../../../primitives/RoomyLabel/useCardLineInk";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SAVED_PAGE_BOUNDS } from "../DocumentPageGeometry.constants";
 import { COLUMN_X } from "../driftLayout.constants";
 import { getRegionFromInput } from "../getRegionFromInput";
-import { useDriftInk } from "../useDriftInk";
 import { KEY, TURN_Y } from "./regionNames.constants";
 import type { Input } from "../DocumentRegionDriftCheck.schema";
 import type { Side } from "../driftLayout.constants";
@@ -22,7 +22,7 @@ export function RegionLeader({
 }: Readonly<{ input: Input; side: Side }>): ReactNode {
   const { sketch, text } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useCappedStroke("hairline");
-  const pageInk = useDriftInk("surface");
+  const pageInk = useCardLineInk("surface");
   const region = getRegionFromInput(input);
   const x = COLUMN_X[side];
   const startX = x + region.x + region.width / 2;

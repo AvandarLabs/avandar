@@ -1,8 +1,8 @@
+import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
 import { useCopyFill } from "../../primitives/RoomyLabel/useCardInk";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { FittedLabel } from "./FittedLabel";
 import { TOOL } from "./installPlaces";
 import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";

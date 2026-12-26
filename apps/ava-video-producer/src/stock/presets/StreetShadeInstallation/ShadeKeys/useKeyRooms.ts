@@ -1,11 +1,11 @@
+import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
+import { useStackWidth } from "../../../primitives/useLabelStacks/useStackWidth";
 import { getStripFromInput } from "../getShadeAmountsFromInput";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
-import { useLabelStacks } from "../useLabelStacks/useLabelStacks";
-import { useStackWidth } from "../useLabelStacks/useStackWidth";
 import { getKeyPlacesFromWidths } from "./getKeyPlacesFromWidths";
+import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms";
 import type { ShadeRow } from "../getShadeLayoutFromInput";
 import type { Input } from "../StreetShadeInstallation.schema";
-import type { LabelStackRoom } from "../useLabelStacks/getLabelStackRooms";
 import type { KeyPlaces } from "./getKeyPlacesFromWidths";
 
 /** One line under a bar: an installation, and what it stands next to. */

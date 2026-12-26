@@ -1,9 +1,9 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { usePaintedWidth } from "../../primitives/RoomyLabel/usePaintedWidth";
 import { NETWORK_CUES } from "./networkCues.constants";
 import { STOP_ROWS } from "./networkPlaces.constants";
 import { StopSign } from "./StopSign";
-import { usePaintedWidth } from "./usePaintedWidth";
 import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { NetworkStop } from "./getNetworkStateFromInput";
 import type { StopRowRooms } from "./getStopRowRooms";
@@ -31,7 +31,7 @@ export function StopRow({
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const timeX = timeRight - usePaintedWidth({ room: time, type });
+  const timeX = timeRight - usePaintedWidth({ rooms: [time], type });
   const slot = `nodes.${index}`;
   const fieldPath = ["nodes", index];
   return (

@@ -1,5 +1,5 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
-import { usePaintedWidth } from "./usePaintedWidth";
+import { usePaintedWidth } from "../../primitives/RoomyLabel/usePaintedWidth";
 import type {
   LabelRoom,
   RoomyType,

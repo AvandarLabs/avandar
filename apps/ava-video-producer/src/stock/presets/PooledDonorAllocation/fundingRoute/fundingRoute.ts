@@ -1,3 +1,5 @@
+import { mixPoints } from "../../../geometry/mixPoints/mixPoints";
+
 /** A place on the stage. */
 export type Point = { x: number; y: number };
 
@@ -19,18 +21,6 @@ function _getLength({
   return Math.hypot(to.x - from.x, to.y - from.y);
 }
 
-/** The point a share of the way from one point to another one. */
-function _mix({
-  from,
-  to,
-  share,
-}: Readonly<{ from: Point; to: Point; share: number }>): Point {
-  return {
-    x: from.x + (to.x - from.x) * share,
-    y: from.y + (to.y - from.y) * share,
-  };
-}
-
 /** A corner cut off as far as the ways to both sides of it allow. */
 function _getRoundCorner({
   before,
@@ -50,14 +40,14 @@ function _getRoundCorner({
   if (cut < 0.01) {
     return [corner];
   }
-  const from = _mix({ from: corner, to: before, share: cut / toBefore });
-  const to = _mix({ from: corner, to: after, share: cut / toAfter });
+  const from = mixPoints({ from: corner, to: before, t: cut / toBefore });
+  const to = mixPoints({ from: corner, to: after, t: cut / toAfter });
   return Array.from({ length: CORNER_PIECES + 1 }, (_, piece) => {
     const share = piece / CORNER_PIECES;
-    return _mix({
-      from: _mix({ from, to: corner, share }),
-      to: _mix({ from: corner, to, share }),
-      share,
+    return mixPoints({
+      from: mixPoints({ from, to: corner, t: share }),
+      to: mixPoints({ from: corner, to, t: share }),
+      t: share,
     });
   });
 }
@@ -108,9 +98,9 @@ export function getPointOnRoute({
   }
   const indexBehind = indexAhead - 1;
   const [behind, ahead] = [distances[indexBehind], distances[indexAhead]];
-  return _mix({
+  return mixPoints({
     from: points[indexBehind],
     to: points[indexAhead],
-    share: (distance - behind) / (ahead - behind),
+    t: (distance - behind) / (ahead - behind),
   });
 }

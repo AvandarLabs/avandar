@@ -1,9 +1,9 @@
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { useSetAsideInk } from "../../../primitives/RoomyLabel/useSetAsideInk";
 import { SUBSCRIPTION_PANEL } from "../subscriptionLayout";
 import { SubscriptionLiteral } from "../SubscriptionLiteral";
 import { ExcludedMark } from "./ExcludedMark";
 import { SubscriptionRowLabel } from "./SubscriptionRowLabel";
-import { useExcludedInk } from "./useExcludedInk";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../FilterSubscriptionScope.schema";
 import type { SubscriptionRowType } from "./useSubscriptionRowType";
@@ -54,7 +54,7 @@ export function SubscriptionRow({
   panel,
 }: Readonly<Props>): ReactNode {
   const usual = useCardInk("surface");
-  const excluded = useExcludedInk();
+  const excluded = useSetAsideInk();
   const color = isExcluded ? excluded : usual;
   const { fontSize, drop } = type;
   const fits = _getRowFits({ rowIndex, viewIndex, panel });

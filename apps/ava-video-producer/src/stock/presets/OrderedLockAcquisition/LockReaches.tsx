@@ -1,8 +1,8 @@
 import { propEq } from "@avandar/utils";
+import { getPacedProgress } from "../../primitives/CueFadeIn/getPacedProgress";
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getLockProgress } from "./getLockProgress";
 import { LOCK_CUES } from "./lockCues.constants";
 import { LOCK_GRID } from "./lockLayout.constants";
 import type { Input } from "./OrderedLockAcquisition.schema";
@@ -36,7 +36,7 @@ export function LockReaches({
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const motion = GraphicThemeHooks.useGraphicMotion();
   const strokeWidth = Math.min(useCappedStroke("hairline"), HEAVIEST);
-  const gone = getLockProgress({ frame, motion, move: LOCK_CUES.guides });
+  const gone = getPacedProgress({ frame, motion, move: LOCK_CUES.guides });
   if (gone === 1) {
     return null;
   }

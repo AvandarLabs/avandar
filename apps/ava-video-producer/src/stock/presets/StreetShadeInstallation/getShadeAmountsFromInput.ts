@@ -1,5 +1,5 @@
 import { prop, propEq } from "@avandar/utils";
-import { getDecimalSum } from "./getDecimalSum";
+import { getDecimalSum } from "../../numeric/getDecimalSum/getDecimalSum";
 import { SHADE_PLACES } from "./getShadeLayoutFromInput";
 import type { Input } from "./StreetShadeInstallation.schema";
 

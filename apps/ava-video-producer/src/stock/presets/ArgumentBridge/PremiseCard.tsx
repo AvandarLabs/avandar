@@ -1,5 +1,7 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { getCueOpacity } from "../../primitives/getCueOpacity";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { useBorderedBox } from "../../primitives/useBorderedBox";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   CARD_HEIGHT,
@@ -13,9 +15,7 @@ import {
   REASONS_CUE,
   REASONS_READ_BY,
 } from "./argumentSchedule";
-import { getCueOpacity } from "./getCueOpacity";
 import { SupportPost } from "./SupportPost";
-import { useBorderedBox } from "./useBorderedBox";
 import { useSizedLabel, type SizedLabel } from "./useSizedLabel";
 import type { Input } from "./ArgumentBridge.schema";
 import type { ArgumentLayout } from "./useArgumentLayout";

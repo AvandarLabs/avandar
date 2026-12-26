@@ -1,6 +1,6 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { usePaintedWidth } from "../../../primitives/RoomyLabel/usePaintedWidth";
 import { TEST_ROWS } from "../detailPlaces.constants";
-import { usePaintedWidth } from "../usePaintedWidth";
 import { TestRowPoint } from "./TestRowPoint";
 import { useTestRowRooms } from "./useTestRowRooms";
 import type { DetailTest } from "../getDetailStateFromInput";
@@ -32,7 +32,8 @@ export function DetailTestRow({
 }: Readonly<Props>): ReactNode {
   const rooms = useTestRowRooms({ test, index, tolerance });
   const { chord, number, distance, verdict, type } = rooms;
-  const distanceX = distanceRight - usePaintedWidth({ room: distance, type });
+  const distanceX =
+    distanceRight - usePaintedWidth({ rooms: [distance], type });
   const outcome = test.split ? "kept" : "removed";
   const getFit = (slot: string) => {
     return { slotId: `events.${index}.${slot}`, fieldPath: ["vertices"] };

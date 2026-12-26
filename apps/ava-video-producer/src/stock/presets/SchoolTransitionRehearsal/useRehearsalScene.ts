@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
@@ -46,17 +47,6 @@ type Reading = {
 
 /** From the companion's shoulder to the hand they hold out. */
 const GESTURE = { x: 38, y: -5 };
-
-function _mix({
-  t,
-  from,
-  to,
-}: Readonly<{ t: number; from: Point; to: Point }>): Point {
-  return {
-    x: Motion.mix({ t, from: from.x, to: to.x }),
-    y: Motion.mix({ t, from: from.y, to: to.y }),
-  };
-}
 
 /** The frame halfway through a walk. */
 function _getHalfway({ from, to }: Span): number {
@@ -113,7 +103,7 @@ function _getLockerHand({
 }>): Point | undefined {
   const t = read(schedule.reach) - read(schedule.release);
   return t > 0
-    ? _mix({ t, from: getRestingHand(learnerX), to: getHandle(doorAngle) })
+    ? mixPoints({ t, from: getRestingHand(learnerX), to: getHandle(doorAngle) })
     : undefined;
 }
 
@@ -123,7 +113,9 @@ function _getSupportHand({
 }: Readonly<{ reading: Reading; companionX: number }>): Point | undefined {
   const t = read(schedule.gesture);
   const to = { x: companionX + GESTURE.x, y: SHOULDER_Y + GESTURE.y };
-  return t > 0 ? _mix({ t, from: getRestingHand(companionX), to }) : undefined;
+  return t > 0
+    ? mixPoints({ t, from: getRestingHand(companionX), to })
+    : undefined;
 }
 
 /** What each step's card says on a frame. */

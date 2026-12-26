@@ -1,5 +1,5 @@
+import { RoomLabel } from "../../../primitives/RoomyLabel/RoomLabel";
 import { getWordsRoom } from "../getWideRooms";
-import { RoomLabel } from "../RoomLabel";
 import { TableCard } from "../TableCard";
 import { headingMessages } from "../WideTableToObservations.controls";
 import type { ObservationLayout } from "../observationLayout.types";

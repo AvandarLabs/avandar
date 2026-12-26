@@ -1,6 +1,6 @@
+import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { TOOL_COLUMN } from "./installPlaces";
-import { PlacedLabel } from "./PlacedLabel";
-import { useFittingType } from "./useFittingType";
 import type { ReactNode } from "react";
 
 /** The title of the counts, on the bottom of its room right over them. */

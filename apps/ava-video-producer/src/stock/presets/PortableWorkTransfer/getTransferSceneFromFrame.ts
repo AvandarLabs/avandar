@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getTransferScheduleFromMotion } from "./getTransferScheduleFromMotion";
@@ -76,17 +77,6 @@ function _getGrip({ x, index }: Readonly<{ x: number; index: number }>): Point {
 
 function _getHandle(folioX: number): Point {
   return { x: folioX + folio.width / 2, y: folio.top - 3 };
-}
-
-function _mixPoints({
-  t,
-  from,
-  to,
-}: Readonly<{ t: number; from: Point; to: Point }>): Point {
-  return {
-    x: Motion.mix({ t, from: from.x, to: to.x }),
-    y: Motion.mix({ t, from: from.y, to: to.y }),
-  };
 }
 
 /** One copy's equal share of a step: the hand reaches, then the copy moves. */
@@ -171,7 +161,7 @@ function _getWorkingHand({
     return { ..._getGrip({ x, index }), contactId: artifact.id };
   }
   return {
-    ..._mixPoints({
+    ...mixPoints({
       t: getForwardProgress({ ...reach, frame, easing }),
       from: index === 0 ? start : _getGrip({ x: toX, index: index - 1 }),
       to: _getGrip({ x: fromX, index }),
@@ -190,7 +180,7 @@ function _getReturningHand({
 }: ReturningHandOptions): TransferHand {
   const t = getForwardProgress({ ...span, frame, easing });
   return {
-    ..._mixPoints({ t, from: lastGrip, to: handle }),
+    ...mixPoints({ t, from: lastGrip, to: handle }),
     contactId: undefined,
   };
 }

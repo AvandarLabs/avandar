@@ -1,5 +1,5 @@
+import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getColorOver } from "./getColorOver";
 import { DISTINCT, getContrastOver, READABLE } from "./getContrastOver";
 import { useGroundColors } from "./useGroundColors";
 

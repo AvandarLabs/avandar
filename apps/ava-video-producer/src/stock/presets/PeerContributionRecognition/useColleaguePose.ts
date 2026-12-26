@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getRecognitionSchedule } from "./getRecognitionSchedule";
@@ -29,17 +30,6 @@ const MAKER_HEAD: Point = {
   x: SHOULDERS.maker.x,
   y: SHOULDERS.maker.y - HEAD_RISE,
 };
-
-function _mix({
-  t,
-  from,
-  to,
-}: Readonly<{ t: number; from: Point; to: Point }>): Point {
-  return {
-    x: Motion.mix({ t, from: from.x, to: to.x }),
-    y: Motion.mix({ t, from: from.y, to: to.y }),
-  };
-}
 
 /** The place of an eye in the head when it looks at a point. */
 function _getEyeFromGoal(goal: Point): Point {
@@ -88,11 +78,11 @@ export function useColleaguePose({
   ];
   return isReaching
     ? {
-        hand: _mix({ t, from: RESTING_HAND, to: contact }),
-        eye: _mix({ t, from: atRest, to: atWork }),
+        hand: mixPoints({ t, from: RESTING_HAND, to: contact }),
+        eye: mixPoints({ t, from: atRest, to: atWork }),
       }
     : {
-        hand: _mix({ t, from: contact, to: RESTING_HAND }),
-        eye: _mix({ t, from: atWork, to: atMaker }),
+        hand: mixPoints({ t, from: contact, to: RESTING_HAND }),
+        eye: mixPoints({ t, from: atWork, to: atMaker }),
       };
 }

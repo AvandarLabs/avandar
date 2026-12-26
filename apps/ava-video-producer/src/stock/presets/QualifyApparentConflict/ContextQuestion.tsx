@@ -1,4 +1,6 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { getCueOpacity } from "../../primitives/getCueOpacity";
+import { getProgressFromCue } from "../../primitives/getProgressFromCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CENTER_X } from "./conflictLayout.constants";
 import {
@@ -9,8 +11,6 @@ import {
   QUESTION_LEAVES,
   QUESTION_READ_BY,
 } from "./conflictSchedule";
-import { getCueOpacity } from "./getCueOpacity";
-import { getCueProgress } from "./getCueProgress";
 import { QuestionMark } from "./QuestionMark";
 import type { PlacedLabel } from "./useConflictLayout";
 import type { ReactNode } from "react";
@@ -39,13 +39,13 @@ export function ContextQuestion({
     fullBy: QUESTION_READ_BY,
     step: reveal,
   });
-  const markLeaving = getCueProgress({
+  const markLeaving = getProgressFromCue({
     frame,
     cue: MARK_LEAVES,
     to: Math.min(MARK_GONE_BY, MARK_LEAVES - 1 + duration),
     easing,
   });
-  const questionLeaving = getCueProgress({
+  const questionLeaving = getProgressFromCue({
     frame,
     cue: QUESTION_LEAVES,
     to: QUESTION_GONE_BY,

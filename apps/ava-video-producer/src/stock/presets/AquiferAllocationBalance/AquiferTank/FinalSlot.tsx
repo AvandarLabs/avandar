@@ -1,8 +1,8 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../../primitives/useHolderLine";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AQUIFER_PLACES } from "../aquiferPlaces.constants";
-import { useHolderLine } from "../useHolderLine";
 import type { ReactNode } from "react";
 
 const { amountY, final } = AQUIFER_PLACES.readouts;

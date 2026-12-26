@@ -1,10 +1,10 @@
+import { getClearColor, LEAST_CONTRAST } from "../../primitives/getClearColor";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
+import { getOpaqueColor } from "../../primitives/getOpaqueColor/getOpaqueColor";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { HANDOVER_LABEL_SIZE } from "./handoverLabels.constants";
-import { getClearColor, LEAST_CONTRAST } from "./handoverLook/getClearColor";
-import { getOpaqueColor } from "./handoverLook/getOpaqueColor";
 import { HandoverMasterReceipt } from "./HandoverMasterReceipt";
 import { HandoverReceiptCopy } from "./HandoverReceiptCopy";
 import type { HandoverReceiptLook } from "./HandoverMasterReceipt";

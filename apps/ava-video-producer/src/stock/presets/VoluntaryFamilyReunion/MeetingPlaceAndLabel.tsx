@@ -1,8 +1,8 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
+import { useQuietInk } from "../../primitives/useQuietInk";
 import { MeetingPlace } from "./MeetingPlace";
 import { REUNION_PLACES } from "./reunionPlaces.constants";
-import { useQuietInk } from "./useQuietInk";
 import type { Input } from "./VoluntaryFamilyReunion.schema";
 import type { ReactNode } from "react";
 

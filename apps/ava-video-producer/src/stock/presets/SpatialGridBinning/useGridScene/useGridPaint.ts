@@ -1,7 +1,7 @@
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getColorOver } from "./getColorOver";
 
 /** An opaque fill and the color of words on it. */
 export type GridFill = { fill: string; ink: string };

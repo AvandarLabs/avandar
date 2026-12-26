@@ -1,7 +1,7 @@
+import { LowLabel } from "../../../primitives/LabelInRoom/LowLabel";
 import { AquiferAmount } from "../AquiferAmount";
 import { AQUIFER_PLACES } from "../aquiferPlaces.constants";
 import { getWaterHeight } from "../getWaterHeight";
-import { LowLabel } from "../LowLabel";
 import { FinalReadout } from "./FinalReadout";
 import { LevelPointer } from "./LevelPointer";
 import { StartLine } from "./StartLine";

@@ -1,6 +1,6 @@
-import { toRgba } from "@mantine/core";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getColorOver } from "../getColorOver/getColorOver";
 
 /** What a line lies on: the ground, or a card with the color of surfaces. */
 export type LineBackground = "ground" | "surface";
@@ -9,21 +9,6 @@ export type LineBackground = "ground" | "surface";
 const VISIBLE = 1.5;
 /** The shares of a color that are tried on the way to its background. */
 const NUM_SHARES = 20;
-
-/** An opaque color for a share of one color over another. */
-function _getMixedColor({
-  color,
-  behind,
-  share,
-}: Readonly<{ color: string; behind: string; share: number }>): string {
-  const [ink, back] = [toRgba(color), toRgba(behind)];
-  const alpha = ink.a * share;
-  const channels = (["r", "g", "b"] as const).map((channel) => {
-    const mixed = alpha * ink[channel] + (1 - alpha) * back[channel];
-    return Math.round(mixed).toString(16).padStart(2, "0");
-  });
-  return `#${channels.join("")}`;
-}
 
 /**
  * The color of a line or a dot that steps back behind the accent, such as the
@@ -44,12 +29,10 @@ export function useQuietLineColor({
   const { inactive, textMuted, ground, surface } =
     GraphicThemeHooks.useGraphicTokens().color;
   const behind =
-    on === "ground"
-      ? ground
-      : _getMixedColor({ color: surface, behind: ground, share: 1 });
+    on === "ground" ? ground : getColorOver({ color: surface, behind: ground });
   const getContrast = (color: string): number => {
     return TextContrast.getContrastRatioFromColors({
-      foreground: _getMixedColor({ color, behind, share: 1 }),
+      foreground: getColorOver({ color, behind }),
       background: behind,
     });
   };
@@ -62,7 +45,7 @@ export function useQuietLineColor({
     return color;
   }
   const mixed = Array.from({ length: NUM_SHARES }, (_, step) => {
-    return _getMixedColor({ color, behind, share: 1 - step / NUM_SHARES });
+    return getColorOver({ color, behind, opacity: 1 - step / NUM_SHARES });
   });
   return (
     mixed.find((candidate) => {

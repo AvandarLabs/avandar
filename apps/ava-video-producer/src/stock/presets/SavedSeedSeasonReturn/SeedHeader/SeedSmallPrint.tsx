@@ -1,5 +1,5 @@
+import { useQuietInk } from "../../../primitives/useQuietInk";
 import { RisingLabel } from "../SeedLabel/RisingLabel";
-import { useQuietInk } from "../SeedLabel/useQuietInk";
 import { SEED_ROWS } from "../SeedPlaceLabels/useSeedRows";
 import type { RisingType } from "../SeedLabel/useRisingType";
 import type { ReactNode } from "react";

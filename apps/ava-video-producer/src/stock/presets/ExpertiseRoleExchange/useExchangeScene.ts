@@ -1,5 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
+import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
@@ -44,17 +45,6 @@ type Reading = {
   read: (span: Span) => number;
 };
 
-function _mix({
-  t,
-  from,
-  to,
-}: Readonly<{ t: number; from: Point; to: Point }>): Point {
-  return {
-    x: Motion.mix({ t, from: from.x, to: to.x }),
-    y: Motion.mix({ t, from: from.y, to: to.y }),
-  };
-}
-
 /** The first tool while it is shown, and the second one from its own cue on. */
 function _getTools({
   topics,
@@ -93,11 +83,15 @@ function _getGivingHand({
   const { demonstrations, putAway, release } = schedule;
   const rest = getRestingHand(seat);
   if (frame <= putAway.from) {
-    return _mix({ t: read(demonstrations[0].reach), from: rest, to: hold });
+    return mixPoints({
+      t: read(demonstrations[0].reach),
+      from: rest,
+      to: hold,
+    });
   }
   return frame <= release.from
-    ? _mix({ t: read(putAway), from: hold, to: grip })
-    : _mix({ t: read(release), from: grip, to: rest });
+    ? mixPoints({ t: read(putAway), from: hold, to: grip })
+    : mixPoints({ t: read(release), from: grip, to: rest });
 }
 
 /** The hand of the second expert: from rest to the grip, then to the tool. */
@@ -114,8 +108,8 @@ function _getReceivingHand({
 }>): Point {
   const { handOver, demonstrations } = schedule;
   return frame < TOPIC_CUES[1]
-    ? _mix({ t: read(handOver), from: getRestingHand(seat), to: grip })
-    : _mix({ t: read(demonstrations[1].reach), from: grip, to: hold });
+    ? mixPoints({ t: read(handOver), from: getRestingHand(seat), to: grip })
+    : mixPoints({ t: read(demonstrations[1].reach), from: grip, to: hold });
 }
 
 /** Where the grip of the board is, between the two seats. */

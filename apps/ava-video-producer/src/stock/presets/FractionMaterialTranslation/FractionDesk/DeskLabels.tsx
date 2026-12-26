@@ -1,7 +1,7 @@
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
+import { getPaintedLabelLayout } from "../../../primitives/LabelInRoom/getPaintedLabelLayout";
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPaintedLabelLayout } from "../getPaintedLabelLayout";
 import { DeskAnswer } from "./DeskAnswer";
 import type { Input } from "../FractionMaterialTranslation.schema";
 import type { FractionType } from "../useFractionType";

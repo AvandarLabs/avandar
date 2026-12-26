@@ -1,4 +1,4 @@
-import { getLandingEasingFromCurve } from "./getLandingEasingFromCurve";
+import { getLandingEasingFromCurve } from "../../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 
 /** A step's first resting frame and the frame it is finished on. */

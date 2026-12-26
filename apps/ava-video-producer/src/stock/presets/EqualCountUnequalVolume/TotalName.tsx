@@ -1,5 +1,5 @@
-import { PlacedLabel } from "./PlacedLabel";
-import { useFittingType } from "./useFittingType";
+import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { BARS, WORDS } from "./volumePlaces";
 import type { ReactNode } from "react";
 

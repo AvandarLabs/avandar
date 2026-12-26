@@ -1,11 +1,11 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
+import { useQuietInk } from "../../../primitives/useQuietInk";
 import { OBSERVATION_CUES } from "../observationCues.constants";
-import { useQuietInk } from "../useQuietInk";
 import { ObservationKey } from "./ObservationKey";
 import { useAreaPlaces } from "./useAreaPlaces";
+import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms";
 import type { Input } from "../EnvironmentalObservationGaps.schema";
-import type { LabelStackRoom } from "../useLabelStacks/getLabelStackRooms";
 import type { ReactNode } from "react";
 
 type Props = {

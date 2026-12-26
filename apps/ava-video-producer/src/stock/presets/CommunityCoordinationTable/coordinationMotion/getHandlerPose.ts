@@ -1,10 +1,10 @@
+import { mixPoints } from "../../../geometry/mixPoints/mixPoints";
 import { ROD_FOOT_RANGE } from "../coordinationPlan/coordinationPlan.constants";
 import {
   getRodFromMarker,
   type HeldRod,
 } from "../coordinationPlan/getRodFromMarker";
 import { CUE } from "./coordinationCues.constants";
-import { getMixedPoint } from "./getMixedPoint";
 import type {
   CoordinationPlan,
   StagePoint,
@@ -48,10 +48,10 @@ function _getExtendedRod({
   const upright = Math.hypot(bend.x - hand.x, bend.y - hand.y);
   const arm = Math.hypot(contact.x - bend.x, contact.y - bend.y);
   const length = RESTING_LENGTH + (upright + arm - RESTING_LENGTH) * share;
-  const reached = getMixedPoint({
+  const reached = mixPoints({
     from: hand,
     to: bend,
-    share: Math.min(1, length / upright),
+    t: Math.min(1, length / upright),
   });
   return {
     hand,
@@ -59,10 +59,10 @@ function _getExtendedRod({
     contact:
       length <= upright
         ? reached
-        : getMixedPoint({
+        : mixPoints({
             from: bend,
             to: contact,
-            share: Math.min(1, (length - upright) / (arm || 1)),
+            t: Math.min(1, (length - upright) / (arm || 1)),
           }),
   };
 }

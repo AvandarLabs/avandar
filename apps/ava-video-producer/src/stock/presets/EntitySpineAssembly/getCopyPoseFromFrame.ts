@@ -1,5 +1,5 @@
 import { Motion } from "../../../motion";
-import { getSpineProgress } from "./getSpineProgress";
+import { getPacedProgress } from "../../primitives/CueFadeIn/getPacedProgress";
 import { SPINE_CUES } from "./spineCues.constants";
 import {
   SPINE_CHIPS,
@@ -62,9 +62,9 @@ export function getCopyPoseFromFrame({
   const slot = rowTop + middle + fromMiddle * pitch;
   const closed = rowTop + _getCloseMiddle(records.length);
   const brought = hasSource
-    ? getSpineProgress({ frame, motion, move: SPINE_CUES.bring })
+    ? getPacedProgress({ frame, motion, move: SPINE_CUES.bring })
     : 1;
-  const gathered = getSpineProgress({ frame, motion, move: SPINE_CUES.gather });
+  const gathered = getPacedProgress({ frame, motion, move: SPINE_CUES.gather });
   const beside = top + records[rank].order * recordPitch + height / 2;
   return {
     x: Motion.mix({ t: brought, from: left, to: atRow }),

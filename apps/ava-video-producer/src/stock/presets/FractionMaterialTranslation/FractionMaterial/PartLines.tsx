@@ -1,9 +1,9 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../../primitives/useHolderLine";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FRACTION_PLACES } from "../fractionPlaces.constants";
 import { getPartPlaces } from "../getPartPlaces";
-import { useHolderLine } from "../useHolderLine";
 import type { ReactNode } from "react";
 
 type Props = {

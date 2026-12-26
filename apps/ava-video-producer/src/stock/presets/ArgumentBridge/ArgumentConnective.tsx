@@ -1,3 +1,4 @@
+import { getCueOpacity } from "../../primitives/getCueOpacity";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CENTER_X, FIRST_LENGTH, STUB_GAP } from "./argumentLayout.constants";
@@ -7,7 +8,6 @@ import {
   STUB_CONTACT,
   STUB_CUE,
 } from "./argumentSchedule";
-import { getCueOpacity } from "./getCueOpacity";
 import { PlacedText } from "./PlacedText";
 import { UprightLine } from "./UprightLine";
 import type { ArgumentLayout } from "./useArgumentLayout";

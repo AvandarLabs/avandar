@@ -1,11 +1,11 @@
 import { Motion } from "../../../../motion";
+import { useCardLineInk } from "../../../primitives/RoomyLabel/useCardLineInk";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MEASURE_CUE } from "../reviewCues.constants";
 import { getPagePoint } from "../reviewLayout.constants";
 import { useCueTravel } from "../useCueTravel";
-import { useReviewInk } from "../useReviewInk";
 import type { Input } from "../PdfNearestLabelReview.schema";
 import type { ReactNode } from "react";
 
@@ -16,7 +16,7 @@ export function DistanceGuides({
 }: Readonly<{ input: Input; frame: number }>): ReactNode {
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useCappedStroke("default");
-  const ink = useReviewInk("surface");
+  const ink = useCardLineInk("surface");
   const t = useCueTravel({ frame, ...MEASURE_CUE });
   if (frame < MEASURE_CUE.cue) {
     return null;

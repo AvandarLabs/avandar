@@ -1,5 +1,5 @@
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
-import { getOpaqueColor } from "./getOpaqueColor";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 
 type ColorOnGrounds = {
   color: string;
@@ -52,7 +52,7 @@ export function getClearColor({
   const own = getOpaqueColor({ color, behind: grounds[0] });
   const mixes = goals.flatMap((goal) => {
     return SHARES.map((share) => {
-      return getOpaqueColor({ color: goal, behind: own, share });
+      return getOpaqueColor({ color: goal, behind: own, opacity: share });
     });
   });
   const contrasts = mixes.map((mix) => {
@@ -74,7 +74,7 @@ export function getQuietColor({
   most,
 }: Readonly<{ color: string; ground: string; most: number }>): string {
   const mixes = SHARES.map((share) => {
-    return getOpaqueColor({ color, behind: ground, share: 1 - share });
+    return getOpaqueColor({ color, behind: ground, opacity: 1 - share });
   });
   return (
     mixes.find((mix) => {

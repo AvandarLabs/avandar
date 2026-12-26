@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
-import { getLockProgress } from "./getLockProgress";
+import { getPacedProgress } from "../../primitives/CueFadeIn/getPacedProgress";
 import { KEY_CUES } from "./lockCues.constants";
 import { LOCK_GRID } from "./lockLayout.constants";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -40,8 +40,8 @@ export function getLockStateFromFrame({
     return {
       operationIndex,
       reach:
-        getLockProgress({ frame, motion, move: take }) -
-        getLockProgress({ frame, motion, move: give }),
+        getPacedProgress({ frame, motion, move: take }) -
+        getPacedProgress({ frame, motion, move: give }),
     };
   });
   const turn = turns.find(({ reach }) => {

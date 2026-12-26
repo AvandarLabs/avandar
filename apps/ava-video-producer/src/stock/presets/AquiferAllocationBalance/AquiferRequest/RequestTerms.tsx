@@ -1,5 +1,5 @@
+import { useQuietInk } from "../../../primitives/useQuietInk";
 import { AQUIFER_CUES } from "../aquiferCues.constants";
-import { useQuietInk } from "../useQuietInk";
 import { RequestTerm } from "./RequestTerm";
 import type { Input } from "../AquiferAllocationBalance.schema";
 import type { AquiferType } from "../useAquiferType";

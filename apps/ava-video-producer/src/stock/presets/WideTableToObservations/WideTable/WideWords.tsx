@@ -1,5 +1,5 @@
+import { RoomLabel } from "../../../primitives/RoomyLabel/RoomLabel";
 import { getWideRooms, getWordsRoom } from "../getWideRooms";
-import { RoomLabel } from "../RoomLabel";
 import { StageCaption } from "../StageCaption";
 import { CellWords } from "./CellWords";
 import { MeasureWords } from "./MeasureWords";

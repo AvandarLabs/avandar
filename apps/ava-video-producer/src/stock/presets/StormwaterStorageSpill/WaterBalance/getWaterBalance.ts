@@ -1,5 +1,5 @@
+import { getDecimalSum } from "../../../numeric/getDecimalSum/getDecimalSum";
 import { STORMWATER_PLACES } from "../stormwaterPlaces.constants";
-import { getDecimalSum } from "./getDecimalSum";
 import type { Input } from "../StormwaterStorageSpill.schema";
 import type { WaterDestination } from "./waterDestinations.constants";
 

@@ -1,8 +1,8 @@
 import { propEq, propNotEq } from "@avandar/utils";
-import { useLabelStacks } from "../useLabelStacks/useLabelStacks";
+import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
 import { ObservationArea } from "./ObservationArea";
+import type { LabelStack } from "../../../primitives/useLabelStacks/getLabelStackRooms";
 import type { Input } from "../EnvironmentalObservationGaps.schema";
-import type { LabelStack } from "../useLabelStacks/getLabelStackRooms";
 import type { ReactNode } from "react";
 
 type Props = {

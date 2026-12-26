@@ -1,5 +1,6 @@
 import { Motion } from "../../../motion";
 import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress";
+import { useCardLineInk } from "../../primitives/RoomyLabel/useCardLineInk";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -10,7 +11,6 @@ import {
 import { DocumentTextRules } from "./DocumentTextRules/DocumentTextRules";
 import { ENTRY_CUE } from "./driftCues.constants";
 import { getRegionFromInput } from "./getRegionFromInput";
-import { useDriftInk } from "./useDriftInk";
 import type { Input } from "./DocumentRegionDriftCheck.schema";
 import type { Side } from "./driftLayout.constants";
 import type { ReactNode } from "react";
@@ -45,7 +45,7 @@ function usePageOrigin({
 export function RegionPage({ input, frame, side }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const ink = useDriftInk("surface");
+  const ink = useCardLineInk("surface");
   const strokeWidth = useCappedStroke("hairline");
   const regionStroke = useCappedStroke("default");
   const { x, y } = usePageOrigin({ frame, side });

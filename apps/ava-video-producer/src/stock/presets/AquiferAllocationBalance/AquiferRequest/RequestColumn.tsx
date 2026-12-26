@@ -1,8 +1,8 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../../primitives/useHolderLine";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { AQUIFER_PLACES } from "../aquiferPlaces.constants";
-import { useHolderLine } from "../useHolderLine";
 import { RefusedShare } from "./RefusedShare";
 import type { ReactNode } from "react";
 

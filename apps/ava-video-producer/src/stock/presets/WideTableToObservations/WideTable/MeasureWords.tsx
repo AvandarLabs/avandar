@@ -1,6 +1,6 @@
+import { RoomLabel } from "../../../primitives/RoomyLabel/RoomLabel";
 import { getWideRooms, getWordsRoom } from "../getWideRooms";
 import { UNIT_GAP } from "../observationLayout.constants";
-import { RoomLabel } from "../RoomLabel";
 import type { ObservationLayout } from "../observationLayout.types";
 import type { Input } from "../WideTableToObservations.schema";
 import type { ReactNode } from "react";

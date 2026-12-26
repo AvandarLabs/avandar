@@ -1,5 +1,5 @@
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { getLeastContrast, LEAST_CONTRAST } from "./getClearColor";
-import { getOpaqueColor } from "./getOpaqueColor";
 
 /** How many times more contrast the active color has with the stage. */
 const LEAD = 1.2;

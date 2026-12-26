@@ -1,6 +1,6 @@
-import { useLabelStacks } from "../useLabelStacks/useLabelStacks";
+import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
+import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabelStackRooms";
 import type { ObservationLayoutCell } from "../makeObservationLayoutFromInput";
-import type { LabelStackRoom } from "../useLabelStacks/getLabelStackRooms";
 
 const INSET = 10;
 const FIRST_LINE = 14;

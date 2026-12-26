@@ -1,7 +1,7 @@
+import { useQuietInk } from "../../primitives/useQuietInk";
 import { AdaptationLabels } from "./AdaptationLabels";
 import { ClassroomRoster } from "./ClassroomRoster";
 import { RoomLabel } from "./RoomLabel";
-import { useQuietInk } from "./useQuietInk";
 import type { Input } from "./ClassroomAccessRearrangement.schema";
 import type { ClassroomSchedule } from "./getClassroomSchedule";
 import type { ClassroomType } from "./useClassroomType";

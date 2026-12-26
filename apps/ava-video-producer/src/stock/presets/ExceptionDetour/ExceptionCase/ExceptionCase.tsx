@@ -1,3 +1,4 @@
+import { getCueOpacity } from "../../../primitives/getCueOpacity";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { JUNCTION } from "../detourPath";
 import {
@@ -8,7 +9,6 @@ import {
   ROUTE_DIMMED_BY,
 } from "../detourSchedule";
 import { CASE_RADIUS } from "../detourStage.constants";
-import { getCueOpacity } from "../getCueOpacity";
 import { PlacedText } from "../PlacedText";
 import { getCenterInColumn, type DetourLayout } from "../useDetourLayout";
 import { CaseLeader } from "./CaseLeader";

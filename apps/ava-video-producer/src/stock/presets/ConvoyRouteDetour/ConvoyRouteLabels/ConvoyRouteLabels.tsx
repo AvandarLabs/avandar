@@ -1,15 +1,15 @@
 import { ConvoyLabel } from "../ConvoyLabel";
 import { CONVOY_ROOMS } from "../useConvoyTypes";
+import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../ConvoyRouteDetour.schema";
-import type { ThemedType } from "../useThemedType";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
   accent: string;
   /** The size of all labels under the map. */
-  type: ThemedType;
+  type: RoomyType;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
 };
 

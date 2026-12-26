@@ -1,9 +1,9 @@
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
 import { getLastLineDepthFromLayout } from "../../../primitives/LabelInRoom/getLastLineDepthFromLayout";
 import { getLetterReachFromLayout } from "../../../primitives/LabelInRoom/getLetterReachFromLayout";
+import { getPaintedLabelLayout } from "../../../primitives/LabelInRoom/getPaintedLabelLayout";
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPaintedLabelLayout } from "./getPaintedLabelLayout";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";

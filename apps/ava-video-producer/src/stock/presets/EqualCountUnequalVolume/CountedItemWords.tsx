@@ -1,4 +1,4 @@
-import { PlacedLabel } from "./PlacedLabel";
+import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
 import { getItemRooms, type CountedItemTypes } from "./useCountedItemTypes";
 import { VOLUME_CUES } from "./volumeCues";
 import { TABS, WORDS } from "./volumePlaces";

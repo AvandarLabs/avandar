@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
@@ -43,17 +44,6 @@ type Reading = {
   read: (span: Span) => number;
 };
 
-function _mix({
-  t,
-  from,
-  to,
-}: Readonly<{ t: number; from: Point; to: Point }>): Point {
-  return {
-    x: Motion.mix({ t, from: from.x, to: to.x }),
-    y: Motion.mix({ t, from: from.y, to: to.y }),
-  };
-}
-
 function _getGrip(trayX: number): Point {
   return { x: trayX + TRAY.grip, y: TRAY.top };
 }
@@ -84,15 +74,19 @@ function _getHand({
 }>): Point {
   const { grab, drain, carry, goBack } = schedule;
   if (frame <= drain.from) {
-    return _mix({ t: read(grab), from: HANGING_HAND, to: _getGrip(trayX) });
+    return mixPoints({
+      t: read(grab),
+      from: HANGING_HAND,
+      to: _getGrip(trayX),
+    });
   }
   if (frame <= carry.from) {
-    return _mix({ t: read(drain), from: _getGrip(trayX), to: READY_HAND });
+    return mixPoints({ t: read(drain), from: _getGrip(trayX), to: READY_HAND });
   }
   const work = _getWorkPoint({ gesture, progress: read(schedule.gesture) });
   return frame <= goBack.from
-    ? _mix({ t: read(carry), from: READY_HAND, to: work })
-    : _mix({
+    ? mixPoints({ t: read(carry), from: READY_HAND, to: work })
+    : mixPoints({
         t: read(goBack),
         from: work,
         // The wrench is carried back, and a hand without anything hangs down.

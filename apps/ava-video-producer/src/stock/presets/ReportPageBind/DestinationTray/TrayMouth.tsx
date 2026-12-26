@@ -1,5 +1,5 @@
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SteadyShape } from "../SteadyShape/SteadyShape";
 import type { ReportTrayLayout } from "../reportScene/getReportLayoutFromInput";
 import type { ReactNode } from "react";
 

@@ -1,10 +1,10 @@
+import { getCueOpacity } from "../../primitives/getCueOpacity";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { OPENED_BY, ROUTE_CUE, RULE_CUE } from "./detourSchedule";
 import { ExceptionCallout } from "./ExceptionBranch/ExceptionCallout";
 import { ExceptionCard } from "./ExceptionBranch/ExceptionCard";
 import { ExceptionTrace } from "./ExceptionBranch/ExceptionTrace";
 import { ExceptionCase } from "./ExceptionCase/ExceptionCase";
-import { getCueOpacity } from "./getCueOpacity";
 import { PlacedText } from "./PlacedText";
 import { useCasePosition } from "./useCasePosition";
 import { useDetourLayout } from "./useDetourLayout";

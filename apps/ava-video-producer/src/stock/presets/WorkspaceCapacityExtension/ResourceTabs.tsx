@@ -1,7 +1,7 @@
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { TAB } from "./capacityPlaces";
 import { ResourceTab } from "./ResourceTab";
 import { getNameRoom, getNumberRoom } from "./tabRooms";
-import { useFittingType } from "./useFittingType";
 import type { CapacityState } from "./useCapacityState";
 import type { Input } from "./WorkspaceCapacityExtension.schema";
 import type { ReactNode } from "react";

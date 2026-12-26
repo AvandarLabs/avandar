@@ -1,9 +1,9 @@
 import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getByteLabelFromBytes } from "./getByteLabelFromBytes";
 import { getTotalBytes } from "./getPiecesFromItems";
-import { PlacedLabel } from "./PlacedLabel";
-import { useFittingType } from "./useFittingType";
 import { BARS, getByteLength, RIGHT_EDGE, SCALE } from "./volumePlaces";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";

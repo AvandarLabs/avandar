@@ -1,6 +1,6 @@
+import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { CATEGORY_COLUMN, ROWS } from "./installPlaces";
-import { PlacedLabel } from "./PlacedLabel";
-import { useFittingType } from "./useFittingType";
 import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";
 

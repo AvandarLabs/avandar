@@ -1,8 +1,8 @@
 import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
 import { CAPACITY_CUES } from "./capacityCues";
 import { WORDS } from "./capacityPlaces";
-import { FittedLabel } from "./FittedLabel";
-import type { TypeStep } from "./useFittingType";
+import type { TypeStep } from "../../primitives/RoomyLabel/useFittingType";
 import type { Input } from "./WorkspaceCapacityExtension.schema";
 import type { ReactNode } from "react";
 

@@ -1,5 +1,5 @@
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
-import { getColorOver } from "./getColorOver";
+import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 
 /** The contrast from which WCAG 2 calls text readable. */
 export const READABLE = 4.5;

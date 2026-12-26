@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
 import {
   makeClassicTheme,
@@ -10,7 +11,6 @@ import {
 import { HouseholdMarketChoice } from "../HouseholdMarketChoice";
 import { DEFAULT_INPUT, fixtures } from "../HouseholdMarketChoice.fixtures";
 import { inputSchema } from "../HouseholdMarketChoice.schema";
-import { getOpaqueColor } from "../marketLook/getOpaqueColor";
 
 const STAGE = makePresetStage({
   presetId: "household-market-choice",

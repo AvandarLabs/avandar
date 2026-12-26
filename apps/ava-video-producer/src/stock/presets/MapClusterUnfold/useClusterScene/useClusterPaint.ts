@@ -1,8 +1,8 @@
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getColorOver } from "./getColorOver";
 
 /** The colors and lines of the map. */
 export type ClusterPaint = {

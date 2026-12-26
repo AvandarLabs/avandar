@@ -1,7 +1,7 @@
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { getGroupingFromCells } from "./getGroupingFromCells";
 import { getTitleRoomFromLabel } from "./getTitleRoomFromLabel";
 import { getZoneRooms } from "./getZoneRooms";
-import { useFittingType } from "./useFittingType";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { TableTypes } from "./GroupingTable";
 

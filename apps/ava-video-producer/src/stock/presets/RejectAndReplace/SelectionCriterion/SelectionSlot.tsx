@@ -1,7 +1,7 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { useBorderedBox } from "../../../primitives/useBorderedBox";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SELECTION_SLOT } from "../selectionLayout";
-import { useBorderedBox } from "../useBorderedBox";
 import type { ReactNode } from "react";
 
 /**

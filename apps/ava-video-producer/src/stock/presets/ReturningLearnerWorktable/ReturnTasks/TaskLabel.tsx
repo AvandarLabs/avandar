@@ -1,9 +1,9 @@
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
+import { getPaintedLabelLayout } from "../../../primitives/LabelInRoom/getPaintedLabelLayout";
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
+import { useQuietInk } from "../../../primitives/useQuietInk";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getPaintedLabelLayout } from "../getPaintedLabelLayout";
 import { RETURN_PLACES } from "../returnPlaces.constants";
-import { useQuietInk } from "../useQuietInk";
 import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "../ReturningLearnerWorktable.schema";
 import type { ReactNode } from "react";

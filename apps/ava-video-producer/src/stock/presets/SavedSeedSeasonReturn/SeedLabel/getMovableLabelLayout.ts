@@ -1,4 +1,4 @@
-import { getPaintedLabelLayout } from "./getPaintedLabelLayout";
+import { getPaintedLabelLayout } from "../../../primitives/LabelInRoom/getPaintedLabelLayout";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";

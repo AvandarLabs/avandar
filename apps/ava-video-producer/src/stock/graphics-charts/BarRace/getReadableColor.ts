@@ -1,5 +1,5 @@
-import { toRgba } from "@mantine/core";
 import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../primitives/getColorOver/getColorOver";
 
 /** What stands out enough from the ground, as WCAG 2 contrast ratios. */
 export const LEAST_CONTRAST = {
@@ -14,13 +14,8 @@ function _getPaintedContrast({
   color,
   ground,
 }: Readonly<{ color: string; ground: string }>): number {
-  const [ink, behind] = [toRgba(color), toRgba(ground)];
-  const channels = (["r", "g", "b"] as const).map((channel) => {
-    const mixed = ink.a * ink[channel] + (1 - ink.a) * behind[channel];
-    return Math.round(mixed).toString(16).padStart(2, "0");
-  });
   return TextContrast.getContrastRatioFromColors({
-    foreground: `#${channels.join("")}`,
+    foreground: getColorOver({ color, behind: ground }),
     background: ground,
   });
 }

@@ -4,9 +4,9 @@ import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
 } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
 import { DEFAULT_INPUT } from "../RetailShelfReplenishment.fixtures";
-import { getOpaqueColor } from "../shopLook/getOpaqueColor";
 import { readShelfFrame } from "./readShelfFrame";
 import { getFiguresFromMarkup } from "./shelfFigures";
 import { getGap, getLinesFromMarkup, type Box } from "./shelfInk";

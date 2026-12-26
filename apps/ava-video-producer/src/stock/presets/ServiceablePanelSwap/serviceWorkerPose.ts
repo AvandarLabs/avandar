@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { SERVICE_CASE, SERVICE_PART } from "./getServiceLayoutFromInput";
 import type { ServiceSteps } from "./getServiceSceneFromFrame";
 
@@ -43,21 +44,6 @@ const LET_GO = { inwards: 8, below: 16 };
 /** From the inner end of a leaf to the hand on it, and on to the shoulders. */
 const OPENING = { hand: 8, body: 14 };
 const SHUTTING = { hand: 30, body: 14 };
-
-function _mixPoints({
-  t,
-  from,
-  to,
-}: Readonly<{
-  t: number;
-  from: ServicePoint;
-  to: ServicePoint;
-}>): ServicePoint {
-  return {
-    x: Motion.mix({ t, from: from.x, to: to.x }),
-    y: Motion.mix({ t, from: from.y, to: to.y }),
-  };
-}
 
 /** The hand on the side of a part that has come this far out of the case. */
 function _getGrip({
@@ -135,7 +121,7 @@ function _getBody({
     { t: steps.grip, to: besideOriginal },
     { t: steps.walk, to: besideReplacement },
   ].reduce<ServicePoint>((from, { t, to }) => {
-    return _mixPoints({ t, from, to });
+    return mixPoints({ t, from, to });
   }, waiting);
 }
 
@@ -166,7 +152,7 @@ export function getWorkerFromSteps(
       { t: steps.release, to: left },
       { t: steps.seat, to: contacts.shutting },
     ].reduce<ServicePoint>((from, { t, to }) => {
-      return _mixPoints({ t, from, to });
+      return mixPoints({ t, from, to });
     }, left),
     right: [
       { t: steps.gripNew, to: contacts.replacement },
@@ -174,7 +160,7 @@ export function getWorkerFromSteps(
       { t: Math.min(1, 2 * steps.letGo), to: belowReplacement },
       { t: Math.max(0, 2 * steps.letGo - 1), to: right },
     ].reduce<ServicePoint>((from, { t, to }) => {
-      return _mixPoints({ t, from, to });
+      return mixPoints({ t, from, to });
     }, right),
     hold: {
       left: Math.max(steps.reach - steps.release, steps.seat),

@@ -1,10 +1,10 @@
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../../primitives/useHolderLine";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCounterPlace } from "../getCounterPlace";
 import { getPartFill } from "../getPartFill";
 import { getPartPlaces } from "../getPartPlaces";
-import { useHolderLine } from "../useHolderLine";
 import type { MaterialProps } from "./fractionMaterial.types";
 import type { ReactNode } from "react";
 

@@ -1,7 +1,7 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useFigureType } from "../../primitives/RoomyLabel/useFigureType";
+import { usePaintedWidth } from "../../primitives/RoomyLabel/usePaintedWidth";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import { useFigureType } from "./useFigureType";
-import { usePaintedWidth } from "./usePaintedWidth";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";
 

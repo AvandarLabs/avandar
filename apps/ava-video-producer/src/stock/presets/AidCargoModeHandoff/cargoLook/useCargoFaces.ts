@@ -1,5 +1,5 @@
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getOpaqueColor } from "./getOpaqueColor";
 
 /** What the things in a cargo handoff are filled with. */
 export type CargoFaces = {

@@ -1,7 +1,7 @@
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { CategoryTally } from "./CategoryTally";
 import { getTalliesFromRecords } from "./getTalliesFromRecords";
 import { ResultTitle } from "./ResultTitle";
-import { useFittingType } from "./useFittingType";
 import type { InstallState } from "./getInstallStateFromFrame";
 import type { Input } from "./PluginCapabilityInstall.schema";
 import type { ReactNode } from "react";

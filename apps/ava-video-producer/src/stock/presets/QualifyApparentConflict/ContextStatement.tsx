@@ -1,5 +1,7 @@
 import { Motion } from "../../../motion";
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { getCueOpacity } from "../../primitives/getCueOpacity";
+import { getProgressFromCue } from "../../primitives/getProgressFromCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CENTER_X, PANEL_REACH, PANEL_WIDTH } from "./conflictLayout.constants";
 import {
@@ -9,8 +11,6 @@ import {
   PANELS_PART,
   PANELS_SETTLED,
 } from "./conflictSchedule";
-import { getCueOpacity } from "./getCueOpacity";
-import { getCueProgress } from "./getCueProgress";
 import { StatementPanel } from "./StatementPanel";
 import type { Input } from "./QualifyApparentConflict.schema";
 import type { ConflictLayout } from "./useConflictLayout";
@@ -35,7 +35,7 @@ function usePanelCenter({
 }: Readonly<{ frame: number; index: number; openingReach: number }>): number {
   const { easing } = GraphicThemeHooks.useGraphicMotion().travel;
   const reach = Motion.mix({
-    t: getCueProgress({
+    t: getProgressFromCue({
       frame,
       cue: PANELS_PART,
       to: PANELS_SETTLED,

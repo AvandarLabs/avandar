@@ -1,4 +1,5 @@
 import { getSlotWithRoomForSpacing } from "../../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
+import { getTypeStyleWithOpenLines } from "../../../primitives/LabelInRoom/getTypeStyleWithOpenLines";
 import { getTypeStyleWithRoom } from "../../../primitives/LabelInRoom/getTypeStyleWithRoom";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
@@ -6,7 +7,6 @@ import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicTheme
 import { getChartLabelSlot } from "./getChartLabelSlot";
 import { getMeasuredSizeFromSize } from "./getMeasuredSizeFromSize";
 import { getSizeFromRooms } from "./getSizeFromRooms";
-import { getTypeStyleWithOpenLines } from "./getTypeStyleWithOpenLines";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { TextFitCollector } from "../../../textFit/textFit.types";
 import type {

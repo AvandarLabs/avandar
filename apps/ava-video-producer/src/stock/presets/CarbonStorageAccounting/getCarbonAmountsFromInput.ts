@@ -1,5 +1,5 @@
 import { prop } from "@avandar/utils";
-import { getDecimalSum } from "./getDecimalSum";
+import { getDecimalSum } from "../../numeric/getDecimalSum/getDecimalSum";
 import type { Input } from "./CarbonStorageAccounting.schema";
 
 type CarbonAmounts = {

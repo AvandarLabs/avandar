@@ -1,7 +1,7 @@
 import { Motion } from "../../../motion";
+import { getCueOpacity } from "../../primitives/getCueOpacity";
+import { getProgressFromCue } from "../../primitives/getProgressFromCue";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getCueOpacity } from "./getCueOpacity";
-import { getCueProgress } from "./getCueProgress";
 import { ENTERING_CARD, SEATED_CARD, SET_ASIDE_CARD } from "./selectionLayout";
 import {
   CONTACT_CUE,
@@ -43,13 +43,13 @@ export function useSelectionMoves(frame: number): {
 } {
   const { scale, travel, reveal } = GraphicThemeHooks.useGraphicMotion();
   const { easing } = travel;
-  const leaving = getCueProgress({
+  const leaving = getProgressFromCue({
     frame,
     cue: ORIGINAL_LEAVES,
     to: Math.min(SLOT_CLEARED_BY, ORIGINAL_LEAVES - 1 + scale(LEAVING_FRAMES)),
     easing,
   });
-  const entering = getCueProgress({
+  const entering = getProgressFromCue({
     frame,
     cue: REPLACEMENT_ENTERS,
     to: CONTACT_CUE,

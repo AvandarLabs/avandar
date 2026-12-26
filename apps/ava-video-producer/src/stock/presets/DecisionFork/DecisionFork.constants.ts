@@ -1,4 +1,4 @@
-import { getForwardProgress } from "./DecisionRoute/getForwardProgress";
+import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 
 /**
  * The fork's shared layout and cue frames, in one module so a cue one

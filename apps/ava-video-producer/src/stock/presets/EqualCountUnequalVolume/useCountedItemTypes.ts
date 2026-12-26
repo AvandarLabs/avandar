@@ -1,5 +1,5 @@
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { getByteLabelFromBytes } from "./getByteLabelFromBytes";
-import { useFittingType } from "./useFittingType";
 import { TABS } from "./volumePlaces";
 import type {
   LabelRoom,

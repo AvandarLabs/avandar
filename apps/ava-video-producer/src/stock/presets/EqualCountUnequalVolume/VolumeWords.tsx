@@ -1,8 +1,8 @@
-import { FittedLabel } from "./FittedLabel";
+import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
 import { SCALE, WORDS } from "./volumePlaces";
 import type { LabelRoom } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
+import type { TypeStep } from "../../primitives/RoomyLabel/useFittingType";
 import type { Input } from "./EqualCountUnequalVolume.schema";
-import type { TypeStep } from "./useFittingType";
 import type { ReactNode } from "react";
 
 type Line = Omit<LabelRoom, "text"> & { x: number; step: TypeStep };

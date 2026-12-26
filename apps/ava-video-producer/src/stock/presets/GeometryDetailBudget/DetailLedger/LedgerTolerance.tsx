@@ -1,6 +1,6 @@
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
+import { usePaintedWidth } from "../../../primitives/RoomyLabel/usePaintedWidth";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
-import { usePaintedWidth } from "../usePaintedWidth";
 import type { ReactNode } from "react";
 
 type Props = { tolerance: number; unit: string };
@@ -17,7 +17,7 @@ export function LedgerTolerance({
   const { x, y, bottom, width } = PLACE;
   const figure = { text: `≤ ${tolerance}`, width: 260, maxLines: 2, y, bottom };
   const type = useRoomyType({ step: "md", rooms: [figure] });
-  const figureWidth = usePaintedWidth({ room: figure, type });
+  const figureWidth = usePaintedWidth({ rooms: [figure], type });
   const words = {
     text: unit,
     width: width - figureWidth - GAP,

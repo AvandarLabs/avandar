@@ -1,5 +1,5 @@
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
-import { getOpaqueColor } from "./getOpaqueColor";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 
 /** What stands out enough, as WCAG 2 contrast ratios. */
 export const LEAST_CONTRAST = {

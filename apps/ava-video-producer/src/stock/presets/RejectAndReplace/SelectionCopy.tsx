@@ -1,5 +1,5 @@
+import { getCueOpacity } from "../../primitives/getCueOpacity";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getCueOpacity } from "./getCueOpacity";
 import { SelectionOptionLabel } from "./SelectionOptionLabel";
 import {
   CONTACT_CUE,

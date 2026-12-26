@@ -1,9 +1,9 @@
+import { LowLabel } from "../../../primitives/LabelInRoom/LowLabel";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../../primitives/useHolderLine";
+import { useQuietInk } from "../../../primitives/useQuietInk";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { LowLabel } from "../LowLabel";
-import { useHolderLine } from "../useHolderLine";
-import { useQuietInk } from "../useQuietInk";
 import { BALANCE_COLUMNS } from "./balanceColumns.constants";
 import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "../HabitatCorridorReconnection.schema";

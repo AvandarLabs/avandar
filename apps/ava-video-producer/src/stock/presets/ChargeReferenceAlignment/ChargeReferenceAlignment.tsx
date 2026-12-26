@@ -1,8 +1,8 @@
+import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
 import { ChargeAmounts } from "./ChargeAmounts";
 import { CHARGE_CUES } from "./chargeCues";
 import { KEY_COLUMN } from "./chargePlaces";
 import { ContextRows } from "./ContextRows";
-import { FittedLabel } from "./FittedLabel";
 import { getComparisonFromInput } from "./getComparisonFromInput";
 import { SourceHeadings } from "./SourceHeadings";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";

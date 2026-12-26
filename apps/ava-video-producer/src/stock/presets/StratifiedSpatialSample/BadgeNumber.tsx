@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
+import { useSpacingShift } from "../../primitives/RoomyLabel/useSpacingShift";
 import { useNumberLayout } from "./useNumberLayout";
-import { useSpacingShift } from "./useSpacingShift";
 import type { ReactNode } from "react";
 
 type Props = {

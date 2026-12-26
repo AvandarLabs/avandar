@@ -1,4 +1,5 @@
 import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
+import { useCardLineInk } from "../../../primitives/RoomyLabel/useCardLineInk";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
@@ -8,7 +9,6 @@ import {
   KEY_RADIUS,
   type Point,
 } from "../reviewLayout.constants";
-import { useReviewInk } from "../useReviewInk";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -26,7 +26,7 @@ export function KeyBadge({ index, on, center }: Readonly<Props>): ReactNode {
   const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
   const strokeWidth = useCappedStroke("hairline");
   const card = on === "page" ? "surface" : "elevated";
-  const ink = useReviewInk(card);
+  const ink = useCardLineInk(card);
   const text = String(index + 1);
   const { fontSize } = useRoomyType({
     step: "xs",

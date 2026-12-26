@@ -1,25 +1,10 @@
-import { toRgba } from "@mantine/core";
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 
 /** The contrast from which WCAG 2 calls text readable. */
 const READABLE = 4.5;
 /** The shares of an ink that are tried, the faintest first. */
 const NUM_SHARES = 20;
-
-/** The opaque color a share of an ink makes over an opaque one. */
-function _getColorOver({
-  color,
-  share = 1,
-  behind,
-}: Readonly<{ color: string; share?: number; behind: string }>): string {
-  const [ink, ground] = [toRgba(color), toRgba(behind)];
-  const alpha = ink.a * share;
-  const channels = (["r", "g", "b"] as const).map((channel) => {
-    const mixed = alpha * ink[channel] + (1 - alpha) * ground[channel];
-    return Math.round(mixed).toString(16).padStart(2, "0");
-  });
-  return `#${channels.join("")}`;
-}
 
 /** What an ink lies on: a fill that may let the ground through. */
 type Card = { card: string; ground: string };
@@ -30,9 +15,9 @@ export function getInkContrast({
   card,
   ground,
 }: Readonly<Card & { color: string }>): number {
-  const behind = _getColorOver({ color: card, behind: ground });
+  const behind = getColorOver({ color: card, behind: ground });
   return TextContrast.getContrastRatioFromColors({
-    foreground: _getColorOver({ color, behind }),
+    foreground: getColorOver({ color, behind }),
     background: behind,
   });
 }
@@ -48,7 +33,7 @@ export function getQuietInk({
   muted,
   ...card
 }: Readonly<Card & { ink: string; muted: string }>): string {
-  const behind = _getColorOver({ color: card.card, behind: card.ground });
+  const behind = getColorOver({ color: card.card, behind: card.ground });
   const getContrast = (color: string): number => {
     return getInkContrast({ color, ...card });
   };
@@ -58,7 +43,7 @@ export function getQuietInk({
   }
   const mixed = Array.from({ length: NUM_SHARES }, (_, index) => {
     const share = (index + 1) / NUM_SHARES;
-    return _getColorOver({ color: ink, share, behind });
+    return getColorOver({ color: ink, opacity: share, behind });
   });
   return (
     mixed.find((color) => {

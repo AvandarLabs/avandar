@@ -5,8 +5,8 @@ import { CaseNumber } from "./CaseNumber";
 import { CASE_ROOMS } from "./caseRooms.constants";
 import { OffViewSign } from "./OffViewSign";
 import { useQuietColors } from "./useQuietColors";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./FictionalConflictGlobe.schema";
-import type { ThemedType } from "./useThemedType";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -17,8 +17,8 @@ type Props = {
   /** How strongly the case is accented, from 0 to 1. */
   accent: number;
   /** The sizes that every row has room for. */
-  labelType: ThemedType;
-  signType: ThemedType;
+  labelType: RoomyType;
+  signType: RoomyType;
 };
 
 const ROWS = { top: 145, pitch: 100, numberX: 625, labelX: 650 };

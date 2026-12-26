@@ -1,9 +1,9 @@
+import { getCueOpacity } from "../../primitives/getCueOpacity";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { useBorderedBox } from "../../primitives/useBorderedBox";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PANEL_WIDTH } from "./conflictLayout.constants";
 import { QUESTION_CUE, QUESTION_READ_BY } from "./conflictSchedule";
-import { getCueOpacity } from "./getCueOpacity";
-import { useBorderedBox } from "./useBorderedBox";
 import type { ConflictLayout } from "./useConflictLayout";
 import type { ReactNode } from "react";
 

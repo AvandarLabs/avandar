@@ -1,8 +1,8 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
+import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
 import { OBSERVATION_CUES } from "../observationCues.constants";
-import { useLabelStacks } from "../useLabelStacks/useLabelStacks";
 import { ObservationVisit } from "./ObservationVisit";
 import type { Input } from "../EnvironmentalObservationGaps.schema";
 import type { ObservationContact } from "../makeObservationLayoutFromInput";

@@ -1,8 +1,8 @@
 import { Motion } from "../../../motion";
+import { MarkerDot } from "../../graphics-common/MarkerDot";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { EventDot } from "./EventDot";
 import { useEventRoute } from "./useEventRoute";
 import type { BusIngress } from "./busSchedule";
 import type { ReactNode } from "react";
@@ -45,7 +45,7 @@ export function IngressMark({
   });
   return (
     <g data-bus-ingress={ingress.producerIndex}>
-      <EventDot
+      <MarkerDot
         {...{ y, radius }}
         x={centerX}
         room={Math.min(y - top, bottom - y)}

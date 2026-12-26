@@ -1,9 +1,9 @@
 import { PaintedSvgText } from "../../../graphics-common/PaintedSvgText/PaintedSvgText";
+import { getTypeStyleWithOpenLines } from "../../../primitives/LabelInRoom/getTypeStyleWithOpenLines";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
 import { getSingleLineSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getTypeStyleWithOpenLines } from "./getTypeStyleWithOpenLines";
 import type { GraphicTextRole } from "../../../graphics-common/graphicCommon.types";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";

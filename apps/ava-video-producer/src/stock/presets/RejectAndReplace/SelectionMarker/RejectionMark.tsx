@@ -1,6 +1,6 @@
+import { getCueOpacity } from "../../../primitives/getCueOpacity";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getCueOpacity } from "../getCueOpacity";
 import { MARKER_Y, MAX_MARKER_STROKE } from "../selectionLayout";
 import { REJECTION_CUE, REJECTION_READ_BY } from "../selectionSchedule";
 import type { Input } from "../RejectAndReplace.schema";

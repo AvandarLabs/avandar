@@ -1,4 +1,5 @@
 import { PaintedFitText } from "../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { getCueOpacity } from "../../primitives/getCueOpacity";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../textFit/textFitSlotHelpers";
@@ -6,7 +7,6 @@ import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CENTER_X } from "./conflictLayout.constants";
 import { QUALIFIER_CUE, QUALIFIER_READ_BY } from "./conflictSchedule";
-import { getCueOpacity } from "./getCueOpacity";
 import type { ConflictLayout } from "./useConflictLayout";
 import type { ReactNode } from "react";
 

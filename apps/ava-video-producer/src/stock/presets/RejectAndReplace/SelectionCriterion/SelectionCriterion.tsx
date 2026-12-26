@@ -1,9 +1,9 @@
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { getCueOpacity } from "../../../primitives/getCueOpacity";
 import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBaselineRise";
 import { getLastLineDepthFromLayout } from "../../../primitives/LabelInRoom/getLastLineDepthFromLayout";
 import { useLabelInRoom } from "../../../primitives/LabelInRoom/useLabelInRoom";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getCueOpacity } from "../getCueOpacity";
 import { CRITERION, SLOT_CENTER } from "../selectionLayout";
 import { CRITERION_CUE, OPENED_BY, SLOT_CUE } from "../selectionSchedule";
 import { useThemedRoom } from "../useThemedRoom";

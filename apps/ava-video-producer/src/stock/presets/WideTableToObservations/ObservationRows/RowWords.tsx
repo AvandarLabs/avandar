@@ -1,6 +1,6 @@
+import { RoomLabel } from "../../../primitives/RoomyLabel/RoomLabel";
 import { getWordsRoom } from "../getWideRooms";
 import { PlaceNumber } from "../PlaceNumber";
-import { RoomLabel } from "../RoomLabel";
 import { ValueWords } from "../ValueWords";
 import type { MeasuredCell } from "../getMeasuredCells";
 import type { ObservationLayout, Room } from "../observationLayout.types";

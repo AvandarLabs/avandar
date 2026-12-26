@@ -1,6 +1,6 @@
+import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { getTabX, TAB, WORDS } from "./capacityPlaces";
-import { PlacedLabel } from "./PlacedLabel";
-import { useFittingType } from "./useFittingType";
 import type { Input } from "./WorkspaceCapacityExtension.schema";
 import type { ReactNode } from "react";
 

@@ -1,6 +1,6 @@
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { usePaintedWidth } from "../../primitives/RoomyLabel/usePaintedWidth";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
-import { usePaintedWidth } from "./usePaintedWidth";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
@@ -31,6 +31,6 @@ export function CenteredLabel({
     bottom: y + halfHeight - 2,
   };
   const type = useRoomyType({ step: "3xs", rooms: [room] });
-  const width = usePaintedWidth({ room, type });
+  const width = usePaintedWidth({ rooms: [room], type });
   return <RoomyLabel {...{ ...room, type, fit }} x={x - width / 2} />;
 }

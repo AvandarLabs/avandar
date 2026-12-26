@@ -1,7 +1,7 @@
+import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
 import { CELLS, getRowTop, KEY_COLUMN } from "./chargePlaces";
 import { ContextCell } from "./ContextCell";
 import { MismatchNotch } from "./MismatchNotch";
-import { PlacedLabel } from "./PlacedLabel";
 import { useContextRow } from "./useContextRow";
 import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./ChargeReferenceAlignment.schema";

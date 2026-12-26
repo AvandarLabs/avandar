@@ -1,3 +1,5 @@
+import { mixPoints } from "../../geometry/mixPoints/mixPoints";
+
 type Point = {
   /** From the canvas's left edge. */
   x: number;
@@ -23,17 +25,6 @@ const START_REACH = 110;
 const END_REACH = 130;
 /** Stretches the length of the branch is added up from. */
 const NUM_STRETCHES = 200;
-
-function _mix({
-  from,
-  to,
-  share,
-}: Readonly<{ from: Point; to: Point; share: number }>): Point {
-  return {
-    x: from.x + (to.x - from.x) * share,
-    y: from.y + (to.y - from.y) * share,
-  };
-}
 
 /** The branch as one curve that ends level before the card. */
 export function getDetourPath(end: Readonly<Point>): DetourPath {
@@ -63,12 +54,17 @@ function _getCurveUntil({
   path: [start, startControl, endControl, end],
   parameter: share,
 }: Readonly<{ path: DetourPath; parameter: number }>): DetourPath {
-  const first = _mix({ from: start, to: startControl, share });
-  const middle = _mix({ from: startControl, to: endControl, share });
-  const last = _mix({ from: endControl, to: end, share });
-  const second = _mix({ from: first, to: middle, share });
-  const third = _mix({ from: middle, to: last, share });
-  return [start, first, second, _mix({ from: second, to: third, share })];
+  const first = mixPoints({ from: start, to: startControl, t: share });
+  const middle = mixPoints({ from: startControl, to: endControl, t: share });
+  const last = mixPoints({ from: endControl, to: end, t: share });
+  const second = mixPoints({ from: first, to: middle, t: share });
+  const third = mixPoints({ from: middle, to: last, t: share });
+  return [
+    start,
+    first,
+    second,
+    mixPoints({ from: second, to: third, t: share }),
+  ];
 }
 
 /** The length of a curve up to the end of each stretch. */

@@ -1,6 +1,6 @@
+import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ROSTER_EDGES } from "../ClinicRoster/rosterPlaces.constants";
-import { getColorOver } from "./getColorOver";
 import type { ResolvedFill } from "../../../../videoTheme/videoTheme.types";
 
 const PICTURE = { width: 960, height: 600 };

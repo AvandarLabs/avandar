@@ -1,8 +1,8 @@
+import { LowLabel } from "../../../primitives/LabelInRoom/LowLabel";
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
 import { FRACTION_PLACES } from "../fractionPlaces.constants";
 import { getContactPoint } from "../getContactPoint";
 import { getPartPlaces } from "../getPartPlaces";
-import { LowLabel } from "../LowLabel";
 import { LearnerArm } from "./LearnerArm";
 import type { RoomyType } from "../../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "../FractionMaterialTranslation.schema";

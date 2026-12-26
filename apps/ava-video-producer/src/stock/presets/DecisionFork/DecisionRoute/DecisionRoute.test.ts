@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Motion } from "../../../../motion";
+import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import {
   getMarkerDistanceFromFrame,
   getPointAtDistanceFromRoute,
@@ -9,7 +10,6 @@ import {
   getSubpathFromRoute,
   makeRoutePointsFromRail,
 } from "./DecisionRoute";
-import { getForwardProgress } from "./getForwardProgress";
 
 test("rails take each branch's outer column boundary", () => {
   const rails = [0, 1, 2, 3].map((index) => {

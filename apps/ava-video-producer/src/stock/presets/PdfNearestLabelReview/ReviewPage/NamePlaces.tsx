@@ -1,3 +1,4 @@
+import { useCardLineInk } from "../../../primitives/RoomyLabel/useCardLineInk";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -7,7 +8,6 @@ import {
   type Point,
   RING_RADIUS,
 } from "../reviewLayout.constants";
-import { useReviewInk } from "../useReviewInk";
 import { KeyBadge } from "./KeyBadge";
 import type { Input } from "../PdfNearestLabelReview.schema";
 import type { ReactNode } from "react";
@@ -47,7 +47,7 @@ export function NamePlaces({
   const strokeWidth = useCappedStroke("hairline");
   const line = {
     ...{ strokeWidth, profile: sketch.shape },
-    stroke: useReviewInk("surface"),
+    stroke: useCardLineInk("surface"),
   };
   return (
     <>

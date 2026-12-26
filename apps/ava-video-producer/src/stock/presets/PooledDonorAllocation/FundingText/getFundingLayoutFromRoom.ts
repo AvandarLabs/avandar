@@ -3,9 +3,9 @@ import { getLastBaselineRise } from "../../../primitives/LabelInRoom/getLastBase
 import { getLastLineDepthFromLayout } from "../../../primitives/LabelInRoom/getLastLineDepthFromLayout";
 import { getRoomyLabelSlot } from "../../../primitives/LabelInRoom/getRoomyLabelSlot";
 import { getSlotWithRoomForSpacing } from "../../../primitives/LabelInRoom/getSlotWithRoomForSpacing";
+import { getTypeStyleWithOpenLines } from "../../../primitives/LabelInRoom/getTypeStyleWithOpenLines";
 import { getTypeStyleWithRoom } from "../../../primitives/LabelInRoom/getTypeStyleWithRoom";
 import { getTextFitInsideOwnBounds } from "../../../textFit/getTextFitInsideOwnBounds";
-import { getTypeStyleWithOpenLines } from "./getTypeStyleWithOpenLines";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { WrappedTextSlot } from "../../../contracts/stockTextLayout/stockTextLayout.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";

@@ -1,7 +1,7 @@
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
+import { getColorOver } from "../../../primitives/getColorOver/getColorOver";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getOpaqueColor } from "./getOpaqueColor";
 
 /** How a line of an entrance is painted. */
 export type EntranceInk = {
@@ -27,7 +27,7 @@ function _getContrast({
   ground,
 }: Readonly<{ color: string; opacity: number; ground: string }>): number {
   return TextContrast.getContrastRatioFromColors({
-    foreground: getOpaqueColor({ color, behind: ground, opacity }),
+    foreground: getColorOver({ color, behind: ground, opacity }),
     background: ground,
   });
 }

@@ -1,6 +1,6 @@
+import { LowLabel } from "../../../primitives/LabelInRoom/LowLabel";
 import { AquiferAmount } from "../AquiferAmount";
 import { AQUIFER_CUES } from "../aquiferCues.constants";
-import { LowLabel } from "../LowLabel";
 import type { Input } from "../AquiferAllocationBalance.schema";
 import type { AquiferType } from "../useAquiferType";
 import type { AquiferPort } from "./aquiferPorts.constants";

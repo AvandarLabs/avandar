@@ -1,10 +1,10 @@
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../../primitives/useHolderLine";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { FRACTION_PLACES } from "../fractionPlaces.constants";
 import { getPartFill } from "../getPartFill";
 import { getPartPlaces } from "../getPartPlaces";
-import { useHolderLine } from "../useHolderLine";
 import { BoardCell } from "./BoardCell";
 import { PartLines } from "./PartLines";
 import type { MaterialProps } from "./fractionMaterial.types";

@@ -1,5 +1,5 @@
+import { useSetAsideInk } from "../../../primitives/RoomyLabel/useSetAsideInk";
 import { PushdownNote } from "./PushdownNote";
-import { useStoppedInk } from "./useStoppedInk";
 import { VerdictMark } from "./VerdictMark";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
@@ -23,7 +23,7 @@ export function PushdownVerdict({
   noteLeft,
   box,
 }: Readonly<Props>): ReactNode {
-  const stopped = useStoppedInk();
+  const stopped = useSetAsideInk();
   const color = isMatch ? accent : stopped;
   const y = box.top + box.height / 2;
   return (

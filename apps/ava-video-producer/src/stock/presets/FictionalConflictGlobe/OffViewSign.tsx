@@ -1,7 +1,7 @@
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { CASE_ROOMS, OFF_VIEW } from "./caseRooms.constants";
 import { useQuietColors } from "./useQuietColors";
-import type { ThemedType } from "./useThemedType";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
   x: number;
   /** Its baseline at the usual size. */
   y: number;
-  type: ThemedType;
+  type: RoomyType;
 };
 
 /** Says in a `CaseRow` that its case is on the other side of the globe. */

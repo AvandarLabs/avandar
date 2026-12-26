@@ -1,5 +1,5 @@
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getOpaqueColor } from "./getOpaqueColor";
 
 /** How many colors of a gradient are looked at, from one end to the other. */
 const NUM_COLORS = 9;

@@ -1,6 +1,6 @@
+import { LowLabel } from "../../../primitives/LabelInRoom/LowLabel";
 import { AquiferAmount } from "../AquiferAmount";
 import { AquiferOwnershipKey } from "../AquiferOwnershipKey";
-import { LowLabel } from "../LowLabel";
 import type { AquiferType } from "../useAquiferType";
 import type { ReactNode } from "react";
 

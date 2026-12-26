@@ -1,6 +1,7 @@
 import { prop } from "@avandar/utils";
-import { useThemedType, type ThemedType } from "./useThemedType";
+import { useThemedType } from "./useThemedType";
 import type { LabelRoom } from "../../primitives/LabelInRoom/getRoomyLabelSlot";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 
 /** The type column of a label, without its words, size and place. */
@@ -51,7 +52,7 @@ function _getRooms({
  * The sizes the theme gives every kind of label, as far as all labels of a
  * kind have room. Read by `useAliquotLayout`.
  */
-export function useAliquotTypes(input: Input): Record<Kind, ThemedType> {
+export function useAliquotTypes(input: Input): Record<Kind, RoomyType> {
   const tubes = [input.parent, ...input.aliquots];
   const figures = [WIDEST_FIGURE];
   return {

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MARKER_LINE_CAP } from "../coordinationPlan/coordinationPlan.constants";
 import {
@@ -6,7 +7,6 @@ import {
   getLeastContrast,
   getQuietColor,
 } from "./getClearColor";
-import { getOpaqueColor } from "./getOpaqueColor";
 
 /** The colors that belong to one place, wherever it is named. */
 type PlaceLook = {

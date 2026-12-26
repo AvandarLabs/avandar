@@ -1,6 +1,6 @@
+import { mixPoints } from "../../../geometry/mixPoints/mixPoints";
 import { getRequestLayout } from "../coordinationRails";
 import { CUE } from "./coordinationCues.constants";
-import { getMixedPoint } from "./getMixedPoint";
 import type { PersonPose } from "./coordinationPose.types";
 
 /** Where the representative stands, at the corner next to the requests. */
@@ -34,6 +34,6 @@ export function getRepresentativePose({
   };
   const share =
     getProgress(CUE.reach, CUE.tap) - getProgress(CUE.letGo, CUE.pointerRests);
-  const tip = getMixedPoint({ from: RESTING_TIP, to: tap, share });
+  const tip = mixPoints({ from: RESTING_TIP, to: tap, t: share });
   return { shoulder: SHOULDER, hand: HAND, bend: tip, contact: tip };
 }

@@ -1,6 +1,6 @@
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SteadyShape } from "./SteadyShape/SteadyShape";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { ReactNode } from "react";
 

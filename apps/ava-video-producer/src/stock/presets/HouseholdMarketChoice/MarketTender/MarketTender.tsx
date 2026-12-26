@@ -1,9 +1,12 @@
 import { Motion } from "../../../../motion";
+import {
+  getClearColor,
+  LEAST_CONTRAST,
+} from "../../../primitives/getClearColor";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getMarketTravel, type getMarketPayment } from "../getMarketSchedule";
-import { getClearColor, LEAST_CONTRAST } from "../marketLook/getClearColor";
-import { getOpaqueColor } from "../marketLook/getOpaqueColor";
 import { TenderLabels } from "./TenderLabels";
 import { TenderTotal } from "./TenderTotal";
 import type { Input } from "../HouseholdMarketChoice.schema";

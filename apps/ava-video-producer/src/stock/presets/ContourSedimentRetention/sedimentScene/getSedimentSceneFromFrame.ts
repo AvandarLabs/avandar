@@ -1,3 +1,4 @@
+import { mixPoints } from "../../../geometry/mixPoints/mixPoints";
 import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import { getHillYFromX } from "./getHillYFromX";
 import {
@@ -42,17 +43,6 @@ const POINTING = { x: 38, y: -28 };
 /** Places of the load's downhill end between which the steward steps back. */
 const STEP_BACK = { from: LOAD.left + LOAD.width, to: 365 } as const;
 
-function _getPointBetween({
-  start,
-  end,
-  share,
-}: Readonly<{ start: Point; end: Point; share: number }>): Point {
-  return {
-    x: start.x + (end.x - start.x) * share,
-    y: start.y + (end.y - start.y) * share,
-  };
-}
-
 /**
  * The steward with a hand on the treatment, who then steps back on the hill's
  * surface to watch what it holds. The load's own place moves them, so they
@@ -80,8 +70,8 @@ function _getStewardPose({
   const grip = { x: treatment.x, y: treatment.y + GRIP };
   const pointing = { x: lookout.x + POINTING.x, y: lookout.y + POINTING.y };
   return {
-    foot: _getPointBetween({ start: work, end: lookout, share }),
-    hand: _getPointBetween({ start: grip, end: pointing, share }),
+    foot: mixPoints({ from: work, to: lookout, t: share }),
+    hand: mixPoints({ from: grip, to: pointing, t: share }),
   };
 }
 

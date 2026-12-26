@@ -1,4 +1,6 @@
+import { getCueOpacity } from "../../../primitives/getCueOpacity";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { useBorderedBox } from "../../../primitives/useBorderedBox";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import {
   CONTACT_CUE,
@@ -6,8 +8,6 @@ import {
   DESTINATION_CUE,
   RESOLVED_BY,
 } from "../detourSchedule";
-import { getCueOpacity } from "../getCueOpacity";
-import { useBorderedBox } from "../useBorderedBox";
 import { ExceptionOutcome } from "./ExceptionOutcome";
 import type { DetourLayout } from "../useDetourLayout";
 import type { ReactNode } from "react";

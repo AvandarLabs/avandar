@@ -1,9 +1,9 @@
 import { Motion } from "../../../motion";
+import { MarkerDot } from "../../graphics-common/MarkerDot";
 import { getLandingEasingFromCurve } from "../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CONNECTOR_Y } from "./DataPipeline.constants";
-import { MarkerDot } from "./MarkerDot";
 import { useConnectorSpan } from "./useConnectorSpan";
 import type { StageTransfer } from "./pipelineSchedule";
 import type { ReactNode } from "react";

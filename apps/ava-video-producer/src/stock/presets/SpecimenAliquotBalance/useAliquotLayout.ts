@@ -11,8 +11,8 @@ import {
 } from "./useAliquotTypes";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
+import type { RoomyType } from "../../primitives/RoomyLabel/getRoomyTypeFromRooms";
 import type { Input } from "./SpecimenAliquotBalance.schema";
-import type { ThemedType } from "./useThemedType";
 
 /** The first baseline of a label, its size, and where its room ends. */
 type LabelPlace = { y: number; fontSize: FitTextSize; bottom: number };
@@ -91,8 +91,8 @@ function _getLedger({
 }: Readonly<{
   textDepth: number;
   lastTubeX: number;
-  label: ThemedType;
-  value: ThemedType;
+  label: RoomyType;
+  value: RoomyType;
 }>): AliquotLayout["ledger"] {
   const above = REACH.above * Math.max(label.fontSize, value.fontSize);
   const depth = textDepth + REACH.below * label.fontSize;

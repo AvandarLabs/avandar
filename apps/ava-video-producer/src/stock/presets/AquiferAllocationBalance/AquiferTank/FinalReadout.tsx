@@ -1,7 +1,7 @@
+import { getDecimalSum } from "../../../numeric/getDecimalSum/getDecimalSum";
 import { AquiferAmount } from "../AquiferAmount";
 import { AQUIFER_CUES } from "../aquiferCues.constants";
 import { AQUIFER_PLACES } from "../aquiferPlaces.constants";
-import { getDecimalSum } from "../getDecimalSum";
 import { getWaterHeight } from "../getWaterHeight";
 import { FinalSlot } from "./FinalSlot";
 import { LevelPointer } from "./LevelPointer";

@@ -3,12 +3,12 @@ import test from "node:test";
 import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
 import {
   makeClassicTheme,
   makePresetStage,
 } from "../../PrivateCaseConversation/__tests__/makePresetStage";
-import { getOpaqueColor } from "../handoverLook/getOpaqueColor";
 import { RecipientConfirmedHandover } from "../RecipientConfirmedHandover";
 import { DENSE_INPUT, fixtures } from "../RecipientConfirmedHandover.fixtures";
 import { inputSchema } from "../RecipientConfirmedHandover.schema";

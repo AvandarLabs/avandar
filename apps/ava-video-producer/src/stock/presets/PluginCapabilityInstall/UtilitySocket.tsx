@@ -1,8 +1,8 @@
+import { FittedLabel } from "../../primitives/RoomyLabel/FittedLabel";
 import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { FittedLabel } from "./FittedLabel";
 import { SOCKET, TOOL_COLUMN } from "./installPlaces";
 import { useToolPose } from "./useToolPose";
 import { UtilityModule } from "./UtilityModule";

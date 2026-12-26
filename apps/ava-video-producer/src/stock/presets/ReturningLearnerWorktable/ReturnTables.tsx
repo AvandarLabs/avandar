@@ -1,9 +1,9 @@
 import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { useCappedStroke } from "../../primitives/useCappedStroke/useCappedStroke";
+import { useHolderLine } from "../../primitives/useHolderLine";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getWayPoint } from "./getWayPoint";
 import { RETURN_PLACES } from "./returnPlaces.constants";
-import { useHolderLine } from "./useHolderLine";
 import type { ReactNode } from "react";
 
 type Props = { accent: string; showPortfolioTrail: boolean };

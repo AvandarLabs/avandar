@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getObjectPose, type ObjectPose } from "./getObjectPose";
@@ -56,17 +57,6 @@ type Reading = {
   read: (span: Span) => number;
 };
 
-function _mix({
-  t,
-  from,
-  to,
-}: Readonly<{ t: number; from: Point; to: Point }>): Point {
-  return {
-    x: Motion.mix({ t, from: from.x, to: to.x }),
-    y: Motion.mix({ t, from: from.y, to: to.y }),
-  };
-}
-
 /** A hand between its resting place and something else, unless it rests. */
 function _getReach({
   progress,
@@ -76,7 +66,7 @@ function _getReach({
   | Point
   | undefined {
   return progress > 0
-    ? _mix({ t: progress, from: rest, to: target })
+    ? mixPoints({ t: progress, from: rest, to: target })
     : undefined;
 }
 
@@ -117,7 +107,7 @@ function _getRepair({
     repair.back,
   ].map(read);
   const isNew = placed > 0;
-  const carried = _mix({
+  const carried = mixPoints({
     t: isNew ? 1 - placed : removed,
     from: place,
     to: BAG,
@@ -139,7 +129,7 @@ function _getComplaint({
   const rest = getRestingHand({ shoulder: RESIDENT, side: "left" });
   const put = read(complaint.put);
   const grip = { x: COMPLAINT.x, y: COMPLAINT.y + GRIP };
-  const carried = _mix({ t: put, from: rest, to: grip });
+  const carried = mixPoints({ t: put, from: rest, to: grip });
   const marker =
     showComplaintMarker && put > 0
       ? { x: carried.x, y: carried.y - GRIP }

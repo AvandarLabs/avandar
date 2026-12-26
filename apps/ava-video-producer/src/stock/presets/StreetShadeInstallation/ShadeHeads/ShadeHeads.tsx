@@ -1,7 +1,7 @@
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
 import { SHADE_CUES } from "../shadeCues.constants";
-import { useLabelStacks } from "../useLabelStacks/useLabelStacks";
 import { ShadeHead } from "./ShadeHead";
 import type { Input } from "../StreetShadeInstallation.schema";
 import type { ReactNode } from "react";

@@ -1,4 +1,5 @@
 import { Motion } from "../../../motion";
+import { getCueOpacity } from "../../primitives/getCueOpacity";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
@@ -11,7 +12,6 @@ import {
   STUB_GAP,
 } from "./argumentLayout.constants";
 import { CONCLUSION_CUE, CONCLUSION_READ_BY } from "./argumentSchedule";
-import { getCueOpacity } from "./getCueOpacity";
 import { PlacedText } from "./PlacedText";
 import { UprightLine } from "./UprightLine";
 import type { ArgumentLayout } from "./useArgumentLayout";

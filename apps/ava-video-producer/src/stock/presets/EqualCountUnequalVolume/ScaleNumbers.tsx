@@ -1,6 +1,6 @@
+import { PlacedLabel } from "../../primitives/RoomyLabel/PlacedLabel";
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { getByteLabelFromBytes } from "./getByteLabelFromBytes";
-import { PlacedLabel } from "./PlacedLabel";
-import { useFittingType } from "./useFittingType";
 import { SCALE } from "./volumePlaces";
 import type { Input } from "./EqualCountUnequalVolume.schema";
 import type { ReactNode } from "react";
