@@ -117,7 +117,7 @@
 
 /* Who said it. */
 .textBlocks blockquote[data-cite]::after {
-  color: var(--mantine-color-dimmed);
+  color: var(--mantine-color-neutral-palette-7);
   content: attr(data-cite);
   display: block;
   font-size: var(--mantine-font-size-sm);

@@ -11,7 +11,11 @@ export function SaveStatus(): ReactNode {
     <Text
       size="sm"
       role="status"
-      c={status === "saved" || status === "saving" ? "dimmed" : "danger"}
+      c={
+        status === "saved" || status === "saving"
+          ? "var(--mantine-color-neutral-palette-7)"
+          : "danger"
+      }
     >
       {status === "saved" ? (
         <Trans>Saved in this browser</Trans>

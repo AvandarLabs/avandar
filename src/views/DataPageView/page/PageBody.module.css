@@ -19,7 +19,7 @@
 
 .editor [class~="is-empty"]:not([data-placeholder=""])::before {
   block-size: 0;
-  color: var(--mantine-color-dimmed);
+  color: var(--mantine-color-neutral-palette-7);
   content: attr(data-placeholder);
   float: inline-start;
   pointer-events: none;

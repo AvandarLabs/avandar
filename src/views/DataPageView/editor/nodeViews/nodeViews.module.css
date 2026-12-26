@@ -51,7 +51,7 @@
   background: color-mix(in srgb, var(--ava-surface-sunken) 50%, transparent);
   border: 1px solid var(--ava-border-default);
   border-radius: var(--mantine-radius-sm);
-  color: var(--mantine-color-dimmed);
+  color: var(--mantine-color-neutral-palette-7);
   display: flex;
   font-size: var(--mantine-font-size-sm);
   gap: var(--mantine-spacing-xs);
