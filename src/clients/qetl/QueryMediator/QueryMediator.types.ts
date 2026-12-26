@@ -8,6 +8,7 @@ import type { PdfFileDataset } from "$/models/datasets/PdfFileDataset/PdfFileDat
 import type { PostgresTableDataset } from "$/models/datasets/PostgresTableDataset/PostgresTableDataset";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { XlsxFileDataset } from "$/models/datasets/XlsxFileDataset/XlsxFileDataset";
+import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type {
   LogicalDefinition,
@@ -146,6 +147,8 @@ export type QetlRunnerOptions = {
   getDuckDbLeaseDatasetIds?: (
     queryDependencies: readonly Dataset.Id[],
   ) => Promise<Dataset.Id[]>;
+  /** Concept spines covered while a guarded query acquires virtual datasets. */
+  getDuckDbLeaseConceptIds?: () => Promise<readonly Concept.Id[]>;
   duckDbReadMode?: "public" | "workspace";
   publicSnapshotDuckDbOwner?: PublicSnapshotDuckDbOwner;
   /**
@@ -257,6 +260,8 @@ export type RunLeasedQueryOptions = {
   signal?: AbortSignal;
   /** The caller's stated column sets, overriding inference per dataset. */
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
+  /** Requires virtual sources to execute under this query's concept assertion. */
+  assertConceptRelations?: ConceptRelationAssertion;
   /** The caller's progress callback, passed down to relation loading. */
   onRelationFetched?: RelationFetchedListener;
 };

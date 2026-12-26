@@ -80,19 +80,9 @@ async function _getAllWorkspaceDatasetIds(
 }
 
 /**
- * Every concept id the workspace owns.
- *
- * This is the other half of the relation allowlist, and the highest-risk line
- * in this file: a concept relation is named
- * `concept_<uuid>` in SQL, and without an intersection against this list a
- * `concept_<uuid>` belonging to another workspace would be planned and loaded
- * from a session that has no business reading it. The dataset half of the gate
- * has always existed; adding concepts to the loading path without adding them
- * here would open exactly the hole the dataset half closes.
- *
- * Read through the shared query cache for the same reason the dataset list is:
- * it is consulted once per query that names a concept, and a concept-free query
- * never reaches it at all.
+ * Concept IDs the workspace authorizes for query planning and guarded leases.
+ * `_createWorkspaceQetlClient` uses them to authorize direct concept reads and
+ * coordinate spines needed by nested virtual queries.
  */
 async function _getAllWorkspaceConceptIds(
   workspaceId: Workspace.Id,
@@ -157,6 +147,9 @@ function _createWorkspaceQetlClient(
         });
       },
       getDuckDbLeaseDatasetIds: getAllDatasetIds,
+      getDuckDbLeaseConceptIds: async () => {
+        return await _getAllWorkspaceConceptIds(options.workspaceId);
+      },
       // The workspace tier, scoped to this workspace and this user. A public
       // session holds `LocalPublicDatasetRelationCache` instead, so neither can
       // reach the other's entries by construction rather than by a predicate.

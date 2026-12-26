@@ -144,6 +144,7 @@ function _toLeasedQueryOptions(
     signal: queryOptions.signal,
     neededColumnsByDatasetId: queryOptions.neededColumnsByDatasetId,
     onRelationFetched: queryOptions.onRelationFetched,
+    assertConceptRelations: queryOptions.assertConceptRelations,
   };
 }
 
@@ -169,11 +170,19 @@ async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
     : ((await options.runnerOptions.getDuckDbLeaseDatasetIds?.(
         queryDependencies,
       )) ?? queryDependencies);
+  // Nested virtual queries reuse this lease and may name any workspace concept.
+  const nestedConceptIds =
+    options.queryOptions.assertConceptRelations &&
+    !options.queryOptions.datasetDuckDbLease
+      ? (await options.runnerOptions.getDuckDbLeaseConceptIds?.()) ?? []
+      : [];
   return DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
-    datasetIds: _getLeaseNames({
-      datasetIds: leaseDatasetIds,
-      conceptRelations,
-    }),
+    datasetIds: [
+      ..._getLeaseNames({ datasetIds: leaseDatasetIds, conceptRelations }),
+      ...nestedConceptIds.map((id) => {
+        return getConceptSpineTableNameFromRef({ kind: "concept", id });
+      }),
+    ],
     lease: options.queryOptions.datasetDuckDbLease,
     operation: (datasetDuckDbLease) => {
       return _runLeasedQuery<RowObject>({
