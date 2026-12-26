@@ -4,7 +4,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { mockMapReads } from "./usePublishPlanTestHelpers";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { PublishingAdvancedOptions } from "../../PublishingAdvancedOptions";
 import { usePublishPlan } from "../usePublishPlan";
@@ -55,7 +55,7 @@ describe("usePublishPlan", () => {
   it.each([true, false])(
     "describes a map-only dataset using map settings (chart dataset included: %s)",
     async (withChart) => {
-      vi.mocked(loadPublishMaps).mockResolvedValue([
+      vi.mocked(mockMapReads).mockResolvedValue([
         {
           mapId: MAP_ID,
           name: "Coverage",
@@ -125,7 +125,7 @@ describe("usePublishPlan", () => {
   );
 
   it("offers a separate retry for map editor columns while a validated plan stays publishable", async () => {
-    vi.mocked(loadPublishMaps).mockResolvedValue([
+    vi.mocked(mockMapReads).mockResolvedValue([
       {
         mapId: MAP_ID,
         name: "Coverage",
@@ -172,7 +172,7 @@ describe("usePublishPlan", () => {
     expect(
       await screen.findByRole("button", { name: "Districts Custom" }),
     ).toBeInTheDocument();
-    expect(loadPublishMaps).toHaveBeenCalledTimes(1);
+    expect(mockMapReads).toHaveBeenCalledTimes(1);
     fireEvent.click(action);
     expect(publish).toHaveBeenCalledTimes(1);
   });
@@ -183,7 +183,7 @@ describe("usePublishPlan", () => {
     });
     const dashboard = makeDashboard(true);
     const pendingMaps = Promise.withResolvers<typeof MAPS>();
-    vi.mocked(loadPublishMaps).mockReturnValue(pendingMaps.promise);
+    vi.mocked(mockMapReads).mockReturnValue(pendingMaps.promise);
 
     function Options(): React.ReactNode {
       const [settings, setSettings] = useState(WHOLE_DATASET);
@@ -225,7 +225,7 @@ describe("usePublishPlan", () => {
     choice.focus();
     fireEvent.click(choice);
 
-    expect(loadPublishMaps).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockMapReads).toHaveBeenCalledTimes(1));
     expect(screen.getByRole("radio", { name: "Custom selection" })).toBe(
       choice,
     );

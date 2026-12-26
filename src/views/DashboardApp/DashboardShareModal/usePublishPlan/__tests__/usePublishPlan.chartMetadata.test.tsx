@@ -3,7 +3,7 @@ import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import * as queryReads from "$/models/DataPage/publishing/getQueryReads/getQueryReads";
 import * as planner from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
-import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { mockMapReads } from "./usePublishPlanTestHelpers";
 import { fireEvent, screen } from "@/test-utils";
 import {
   DATASET_ID,
@@ -41,6 +41,7 @@ describe("usePublishPlan", () => {
 
   it("keeps parsed chart reads when the preview rerenders", async () => {
     const spy = vi.spyOn(queryReads, "getQueryReads");
+    const planSpy = vi.spyOn(planner, "planPublishDatasets");
     const options = {
       dashboard: makeDashboard(true),
       targetVisibility: "workspace" as const,
@@ -51,10 +52,15 @@ describe("usePublishPlan", () => {
     await waitFor(() => {
       return expect(result.current.plan).toBeDefined();
     });
+    const firstPlan = result.current.plan;
     spy.mockClear();
+    planSpy.mockClear();
     rerender(options);
     expect(spy).not.toHaveBeenCalled();
+    expect(planSpy).not.toHaveBeenCalled();
+    expect(result.current.plan).toBe(firstPlan);
     spy.mockRestore();
+    planSpy.mockRestore();
   });
 
   it("keeps unpublishing available when a chart query cannot be checked", async () => {
@@ -142,7 +148,7 @@ describe("usePublishPlan", () => {
     const columns = Promise.withResolvers<void>();
     readDatasets.mockReturnValueOnce(datasets.promise);
     readColumns.mockReturnValueOnce(columns.promise);
-    vi.mocked(loadPublishMaps).mockResolvedValue([]);
+    vi.mocked(mockMapReads).mockResolvedValue([]);
 
     renderShareDialog({ dashboard: makeDashboard(true), ...{ queryClient } });
     const action = screen.getByRole("button", { name: "Update & republish" });
@@ -171,7 +177,7 @@ describe("usePublishPlan", () => {
   it.each(["datasets", "columns"] as const)(
     "waits for chart %s during a background refresh without remounting the editor",
     async (queryName) => {
-      vi.mocked(loadPublishMaps).mockResolvedValue([]);
+      vi.mocked(mockMapReads).mockResolvedValue([]);
       const queryClient = renderShareDialog({ dashboard: makeDashboard(true) });
       const action = screen.getByRole("button", { name: "Update & republish" });
       await waitFor(() => {

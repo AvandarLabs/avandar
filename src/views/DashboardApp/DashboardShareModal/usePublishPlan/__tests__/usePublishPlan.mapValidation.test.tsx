@@ -1,7 +1,7 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { mockMapReads } from "./usePublishPlanTestHelpers";
 import { fireEvent, screen } from "@/test-utils";
 import {
   DATASET_ID,
@@ -32,13 +32,13 @@ describe("usePublishPlan", () => {
       await waitFor(() => {
         return expect(result.current.plan).toBeDefined();
       });
-      expect(loadPublishMaps).not.toHaveBeenCalled();
+      expect(mockMapReads).not.toHaveBeenCalled();
     },
   );
 
   it("waits for maps when a public dashboard has custom choices", async () => {
     const pendingMaps = Promise.withResolvers<typeof MAPS>();
-    vi.mocked(loadPublishMaps).mockReturnValue(pendingMaps.promise);
+    vi.mocked(mockMapReads).mockReturnValue(pendingMaps.promise);
     const { result } = renderPlan();
 
     expect(result.current.plan).toBeUndefined();
@@ -58,7 +58,7 @@ describe("usePublishPlan", () => {
 
   it("identifies a failed public map check while retaining the chart choices", async () => {
     const error = new Error("map unavailable");
-    vi.mocked(loadPublishMaps).mockRejectedValue(error);
+    vi.mocked(mockMapReads).mockRejectedValue(error);
     const { result } = renderPlan({ dashboard: makeDashboard(true) });
 
     await waitFor(() => {
@@ -69,7 +69,7 @@ describe("usePublishPlan", () => {
   });
 
   it("shows chart blockers and warnings alongside a failed map check", async () => {
-    vi.mocked(loadPublishMaps).mockRejectedValue(
+    vi.mocked(mockMapReads).mockRejectedValue(
       new Error("map source unavailable"),
     );
     settingsState.current = PublishSettings.withSlice({
@@ -110,7 +110,7 @@ describe("usePublishPlan", () => {
           ],
         },
       ];
-      vi.mocked(loadPublishMaps)
+      vi.mocked(mockMapReads)
         .mockResolvedValueOnce(validatedMaps)
         .mockReturnValueOnce(mapRefresh.promise)
         .mockResolvedValue(MAPS);
@@ -135,7 +135,7 @@ describe("usePublishPlan", () => {
       );
       fireEvent.click(screen.getByRole("button", { name: "Public audience" }));
 
-      expect(loadPublishMaps).toHaveBeenCalledTimes(2);
+      expect(mockMapReads).toHaveBeenCalledTimes(2);
       expect(
         screen.getByRole("button", { name: "Update & republish" }),
       ).toBeDisabled();
@@ -144,7 +144,7 @@ describe("usePublishPlan", () => {
       );
       expect(radio).toHaveFocus();
       expect(
-        screen.getByText(/"Counties" uses county from "Cases"/u),
+        await screen.findByText(/"Counties" uses county from "Cases"/u),
       ).toBeInTheDocument();
       fireEvent.click(
         screen.getByRole("button", { name: "Update & republish" }),

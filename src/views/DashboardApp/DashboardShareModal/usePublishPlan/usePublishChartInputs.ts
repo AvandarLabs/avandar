@@ -1,12 +1,12 @@
 import { useQuery } from "@avandar/query-hooks";
 import { useMemo } from "react";
-import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { analyzeDashboardCharts } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
-import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { loadPublishDatasetInputs, loadPublishWorkspaceMetadata } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import {
   DashboardSliceBuilder,
   getPublishChartsFromAnalysis,
 } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
+import type { WorkspaceMapQueryMetadata } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishChart } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -77,10 +77,9 @@ export function usePublishChartAnalysis(
 /** Options for loading chart-side derived dataset inputs. */
 export type UsePublishChartInputsOptions = {
   dashboard: Dashboard.T;
-  chartDatasetIds: readonly string[];
-  unsafeCharts: readonly PreviewChart[];
-  settings: PublishSettings.T | undefined;
-  savedSettings: PublishSettings.T | undefined;
+  needsChartInputs: boolean;
+  metadata: WorkspaceMapQueryMetadata | undefined;
+  isCheckingMetadata: boolean;
 };
 
 /** State returned by `usePublishChartInputs`. */
@@ -98,30 +97,23 @@ export type PublishChartInputsState = {
  */
 export function usePublishChartInputs({
   dashboard,
-  chartDatasetIds,
-  unsafeCharts,
-  settings,
-  savedSettings,
+  needsChartInputs,
+  metadata,
+  isCheckingMetadata,
 }: Readonly<UsePublishChartInputsOptions>): PublishChartInputsState {
-  const needsChartInputs =
-    chartDatasetIds.length > 0 &&
-    unsafeCharts.length === 0 &&
-    ((settings !== undefined && PublishSettings.hasLimits(settings)) ||
-      (savedSettings !== undefined &&
-        PublishSettings.hasLimits(savedSettings)));
   const [chartInputs, , chartInputsQuery] = useQuery({
     queryKey: ["publish-chart-inputs", dashboard],
     queryFn: async () => {
-      return loadPublishDatasetInputs({ dashboard, visibility: "workspace" });
+      return loadPublishDatasetInputs({ dashboard, visibility: "workspace", metadata });
     },
-    enabled: needsChartInputs,
+    enabled: needsChartInputs && metadata !== undefined,
     refetchOnMount: "always",
     staleTime: 0,
     gcTime: 0,
     meta: { persist: false },
   });
   const isCheckingChartInputs =
-    needsChartInputs && chartInputsQuery.fetchStatus !== "idle";
+    needsChartInputs && (isCheckingMetadata || chartInputsQuery.fetchStatus !== "idle");
   const chartInputsReady =
     !needsChartInputs || (chartInputsQuery.isSuccess && !isCheckingChartInputs);
   return {
@@ -131,4 +123,21 @@ export function usePublishChartInputs({
     isCheckingChartInputs,
     chartInputsReady,
   };
+}
+
+/** Loads shared workspace metadata for dashboard publication previews. */
+export function usePublishWorkspaceMetadata({ dashboard, targetVisibility, enabled }: Readonly<{
+  dashboard: Dashboard.T;
+  targetVisibility: Dashboard.Visibility;
+  enabled: boolean;
+}>) {
+  return useQuery({
+    queryKey: ["publish-workspace-metadata", dashboard, targetVisibility],
+    queryFn: () => loadPublishWorkspaceMetadata(dashboard.workspaceId),
+    enabled,
+    refetchOnMount: "always",
+    staleTime: 0,
+    gcTime: 0,
+    meta: { persist: false },
+  });
 }

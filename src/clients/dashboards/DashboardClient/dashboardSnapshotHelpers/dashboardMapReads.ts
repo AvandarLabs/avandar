@@ -153,7 +153,9 @@ function _buildPublishMaps({
 async function _loadPublishMapMetadata({
   mapIds,
   workspaceId,
+  metadata: suppliedMetadata,
 }: Readonly<{
+  metadata?: WorkspaceMapQueryMetadata;
   mapIds: readonly AvaMap.Id[];
   workspaceId: Dashboard.T["workspaceId"];
 }>): Promise<{
@@ -178,7 +180,7 @@ async function _loadPublishMapMetadata({
     });
   };
   const metadata =
-    await loadWorkspaceMapQueryMetadata(workspaceId).catch(onInputError);
+    suppliedMetadata ?? await loadWorkspaceMapQueryMetadata(workspaceId).catch(onInputError);
   const loadedMaps = avaMaps.map((avaMap) => {
     return {
       avaMap,
@@ -237,7 +239,9 @@ async function _loadPublishInputs({
   dashboard,
   visibility,
   includeCharts,
+  metadata: suppliedMetadata,
 }: Readonly<{
+  metadata?: WorkspaceMapQueryMetadata;
   dashboard: Dashboard.T;
   visibility: PublishedVisibility;
   includeCharts: boolean;
@@ -261,6 +265,7 @@ async function _loadPublishInputs({
   const { metadata, loadedMaps, onInputError } = await _loadPublishMapMetadata({
     mapIds,
     workspaceId: dashboard.workspaceId,
+    metadata: suppliedMetadata,
   });
   const datasetColumnMappings = _needsColumnMappings({
     loadedMaps,
@@ -284,6 +289,7 @@ export async function loadPublishMapInputs(
   options: Readonly<{
     dashboard: Dashboard.T;
     visibility: PublishedVisibility;
+    metadata?: WorkspaceMapQueryMetadata;
   }>,
 ): Promise<PublishDatasetInputs> {
   return _loadPublishInputs({ ...options, includeCharts: false });
@@ -296,17 +302,15 @@ export async function loadPublishDatasetInputs(
   options: Readonly<{
     dashboard: Dashboard.T;
     visibility: PublishedVisibility;
+    metadata?: WorkspaceMapQueryMetadata;
   }>,
 ): Promise<PublishDatasetInputs> {
   return _loadPublishInputs({ ...options, includeCharts: true });
 }
 
-/** Direct map dataset reads for a public dashboard publication. */
-export async function loadPublishMaps(
-  options: Readonly<{
-    dashboard: Dashboard.T;
-    visibility: PublishedVisibility;
-  }>,
-): Promise<PublishMap[]> {
-  return (await loadPublishMapInputs(options)).maps;
+/** Loads workspace metadata for publication previews. */
+export async function loadPublishWorkspaceMetadata(
+  workspaceId: Dashboard.T["workspaceId"],
+): Promise<WorkspaceMapQueryMetadata> {
+  return loadWorkspaceMapQueryMetadata(workspaceId);
 }

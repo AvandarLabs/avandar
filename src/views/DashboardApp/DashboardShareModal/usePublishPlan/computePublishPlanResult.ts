@@ -107,7 +107,7 @@ function _computePreviewPlan({
   options,
   inputs,
 }: Readonly<{
-  options: Readonly<ComputePublishPlanOptions>;
+  options: Readonly<Pick<ComputePublishPlanOptions, "hasUnsafeCharts" | "canPlanCharts" | "settings" | "verifiedMaps" | "chartDerivedDatasets" | "mapDerivedDatasets">>;
   inputs: ReturnType<typeof _buildPlanInputs>;
 }>): PublishDatasetsPlan | undefined {
   if (
@@ -162,7 +162,7 @@ export function useComputePublishPlanResult(
   const { columnsByDataset, inputs } = usePublishPlanInputs(options);
   const preview = useMemo(() => {
     return _computePreviewPlan({ options, inputs });
-  }, [options, inputs]);
+  }, [options.hasUnsafeCharts, options.canPlanCharts, options.settings, options.verifiedMaps, options.chartDerivedDatasets, options.mapDerivedDatasets, inputs]);
   const defaultPlan = useMemo(() => {
     return planPublishDatasets({
       ...inputs,

@@ -2,7 +2,8 @@ import { useQuery } from "@avandar/query-hooks";
 import { useMemo } from "react";
 import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
+import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { useComputePublishPlanResult } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/computePublishPlanResult";
 import {
   usePublishChartMetadata,
@@ -11,7 +12,9 @@ import {
 import {
   usePublishChartAnalysis,
   usePublishChartInputs,
+  usePublishWorkspaceMetadata,
 } from "./usePublishChartInputs";
+import type { WorkspaceMapQueryMetadata } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   PublishDatasetsPlan,
@@ -125,22 +128,26 @@ function _getPublishPreviewIssue(
 function usePublishMapReads({
   dashboard,
   areMapsNeeded,
+  metadata,
+  isCheckingMetadata,
 }: Readonly<{
   dashboard: Dashboard.T;
   areMapsNeeded: boolean;
+  metadata: WorkspaceMapQueryMetadata | undefined;
+  isCheckingMetadata: boolean;
 }>) {
   const [inputs, , mapsQuery] = useQuery({
     queryKey: ["publish-map-reads", dashboard],
     queryFn: async () => {
-      return loadPublishDatasetInputs({ dashboard, visibility: "public" });
+      return loadPublishMapInputs({ dashboard, visibility: "public", metadata });
     },
-    enabled: areMapsNeeded,
+    enabled: areMapsNeeded && metadata !== undefined,
     refetchOnMount: "always",
     staleTime: 0,
     gcTime: 0,
     meta: { persist: false },
   });
-  const isCheckingMaps = areMapsNeeded && mapsQuery.fetchStatus !== "idle";
+  const isCheckingMaps = areMapsNeeded && (isCheckingMetadata || mapsQuery.fetchStatus !== "idle");
   const verifiedMaps = !areMapsNeeded
     ? EMPTY_MAPS
     : mapsQuery.isSuccess && !isCheckingMaps
@@ -154,7 +161,11 @@ type UsePublishMapInputsOptions = {
   chartDatasetIds: readonly Dataset.Id[];
   settings: PublishSettings.T | undefined;
   savedSettings: PublishSettings.T | undefined;
-  targetVisibility: Dashboard.Visibility;
+  areMapsNeeded: boolean;
+  metadata: WorkspaceMapQueryMetadata | undefined;
+  isCheckingMetadata: boolean;
+  failedMetadata: boolean;
+  needsChartInputs: boolean;
 };
 
 function _getMapEditorColumnsStatus({
@@ -177,12 +188,8 @@ function _getMapEditorColumnsStatus({
 
 function usePublishMapInputs(options: Readonly<UsePublishMapInputsOptions>) {
   const { dashboard, chartDatasetIds, settings, savedSettings } = options;
-  const areMapsNeeded =
-    options.targetVisibility === "public" &&
-    ((settings !== undefined && PublishSettings.hasLimits(settings)) ||
-      (savedSettings !== undefined &&
-        PublishSettings.hasLimits(savedSettings)));
-  const mapReads = usePublishMapReads({ dashboard, areMapsNeeded });
+  const { areMapsNeeded, metadata, isCheckingMetadata } = options;
+  const mapReads = usePublishMapReads({ dashboard, areMapsNeeded, metadata, isCheckingMetadata });
   const mapOnlyDatasets = useMemo(() => {
     return _getMapOnlyDatasets({
       maps: areMapsNeeded ? (mapReads.inputs?.maps ?? EMPTY_MAPS) : EMPTY_MAPS,
@@ -207,7 +214,7 @@ function usePublishMapInputs(options: Readonly<UsePublishMapInputsOptions>) {
   });
   return {
     ...mapReads,
-    failedMaps: areMapsNeeded && mapReads.mapsQuery.isError,
+    failedMaps: areMapsNeeded && (mapReads.mapsQuery.isError || (options.failedMetadata && !options.needsChartInputs)),
     mapOnlyDatasets,
     mapColumns,
     mapColumnsQuery,
@@ -225,18 +232,23 @@ type BuildPublishPlanPreviewOptions = {
   chartInputState: ReturnType<typeof usePublishChartInputs>;
   chartMeta: ReturnType<typeof usePublishChartMetadata>;
   mapInputs: ReturnType<typeof usePublishMapInputs>;
+  workspaceMetadataQuery: ReturnType<typeof usePublishWorkspaceMetadata>[2];
 };
 
 function _retryPublishPlanPreview({
   chartInputState,
   chartMeta,
   mapInputs,
+  workspaceMetadataQuery,
 }: Readonly<
   Pick<
     BuildPublishPlanPreviewOptions,
-    "chartInputState" | "chartMeta" | "mapInputs"
+    "chartInputState" | "chartMeta" | "mapInputs" | "workspaceMetadataQuery"
   >
 >): void {
+  if (workspaceMetadataQuery.isError) {
+    void workspaceMetadataQuery.refetch();
+  }
   if (
     chartInputState.needsChartInputs &&
     chartInputState.chartInputsQuery.isError
@@ -272,10 +284,10 @@ function _buildPublishPlanPreview(
       failedDatasets:
         chartMeta.failedDatasets ||
         (chartInputState.needsChartInputs &&
-          chartInputState.chartInputsQuery.isError),
+          (chartInputState.chartInputsQuery.isError || options.workspaceMetadataQuery.isError)),
       failedChartColumns: chartMeta.failedChartColumns,
       failedMaps: mapInputs.failedMaps,
-      mapsError: mapInputs.mapsQuery.error,
+      mapsError: mapInputs.mapsQuery.error ?? options.workspaceMetadataQuery.error,
     }),
     retry: () => {
       _retryPublishPlanPreview(options);
@@ -335,12 +347,27 @@ export function usePublishPlan(
 ): PublishPlanPreview {
   const chartAnalysis = usePublishChartAnalysis(options.dashboard.config);
   const { chartDatasetIds, unsafeCharts, analyzedCharts } = chartAnalysis;
-  const chartInputState = usePublishChartInputs({
-    ...options,
-    chartDatasetIds,
-    unsafeCharts,
+  const hasMaps = useMemo(() => {
+    return DashboardMapBlocks.getMapIds(options.dashboard.config).length > 0;
+  }, [options.dashboard.config]);
+  const hasLimits =
+    (options.settings !== undefined && PublishSettings.hasLimits(options.settings)) ||
+    (options.savedSettings !== undefined && PublishSettings.hasLimits(options.savedSettings));
+  const needsChartInputs = chartDatasetIds.length > 0 && unsafeCharts.length === 0 && hasLimits;
+  const areMapsNeeded = options.targetVisibility === "public" && hasMaps && unsafeCharts.length === 0 && hasLimits;
+  const [metadata, , workspaceMetadataQuery] = usePublishWorkspaceMetadata({
+    dashboard: options.dashboard,
+    targetVisibility: options.targetVisibility,
+    enabled: needsChartInputs || areMapsNeeded,
   });
-  const mapInputs = usePublishMapInputs({ ...options, chartDatasetIds });
+  const isCheckingMetadata = (needsChartInputs || areMapsNeeded) && workspaceMetadataQuery.fetchStatus !== "idle";
+  const chartInputState = usePublishChartInputs({
+    dashboard: options.dashboard, needsChartInputs, metadata, isCheckingMetadata,
+  });
+  const mapInputs = usePublishMapInputs({
+    ...options, chartDatasetIds, areMapsNeeded, metadata, isCheckingMetadata,
+    failedMetadata: workspaceMetadataQuery.isError, needsChartInputs,
+  });
   const chartMeta = usePublishChartMetadata({
     analyzedCharts,
     workspaceId: options.dashboard.workspaceId,
@@ -362,5 +389,6 @@ export function usePublishPlan(
     mapInputs,
     chartAnalysis,
     chartInputState,
+    workspaceMetadataQuery,
   });
 }

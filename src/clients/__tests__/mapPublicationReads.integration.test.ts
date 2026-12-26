@@ -1,7 +1,7 @@
 import { vi, describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
-import { loadPublishMaps } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import {
   getSentSql,
   mockDuckDb,
@@ -24,10 +24,14 @@ import {
 } from "./mapPublicationReadTestHelpers";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
+async function readPublishMaps(options: Parameters<typeof loadPublishMapInputs>[0]) {
+  return (await loadPublishMapInputs(options)).maps;
+}
+
 describe("map publication reads", () => {
   it("plans each public map once using hydrated popup fields", async () => {
     await expect(
-      loadPublishMaps({ dashboard, visibility: "public" }),
+      readPublishMaps({ dashboard, visibility: "public" }),
     ).resolves.toEqual([
       {
         mapId: map.id,
@@ -50,7 +54,7 @@ describe("map publication reads", () => {
     getMapByIdMock.mockImplementation(async ({ id }) => {
       return id === map.id ? map : secondMap;
     });
-    await loadPublishMaps({
+    await readPublishMaps({
       dashboard: {
         ...dashboard,
         config: {
@@ -80,7 +84,7 @@ describe("map publication reads", () => {
       rows: [{ latitude: 40, lon: -73, notes: "Open" }],
     });
 
-    const [planned] = await loadPublishMaps({
+    const [planned] = await readPublishMaps({
       dashboard,
       visibility: "public",
     });
@@ -115,7 +119,7 @@ describe("map publication reads", () => {
     getConceptAttributesMock.mockResolvedValue(concept.conceptAttributes);
     getMappingsMock.mockResolvedValue(concept.datasetColumnMappings);
 
-    const [planned] = await loadPublishMaps({
+    const [planned] = await readPublishMaps({
       dashboard,
       visibility: "public",
     });
@@ -143,7 +147,7 @@ describe("map publication reads", () => {
 
   it("reads no maps or metadata for a workspace publish", async () => {
     await expect(
-      loadPublishMaps({ dashboard, visibility: "workspace" }),
+      readPublishMaps({ dashboard, visibility: "workspace" }),
     ).resolves.toEqual([]);
     expect(getMapByIdMock).not.toHaveBeenCalled();
     expect(getDatasetsMock).not.toHaveBeenCalled();
@@ -152,7 +156,7 @@ describe("map publication reads", () => {
 
   it("returns no map reads when a public page has no maps", async () => {
     await expect(
-      loadPublishMaps({
+      readPublishMaps({
         dashboard: { ...dashboard, config: {} },
         visibility: "public",
       }),
@@ -163,7 +167,7 @@ describe("map publication reads", () => {
   it("stops planning when the map is unavailable", async () => {
     getMapByIdMock.mockResolvedValue(undefined);
     await expect(
-      loadPublishMaps({ dashboard, visibility: "public" }),
+      readPublishMaps({ dashboard, visibility: "public" }),
     ).rejects.toThrow("unavailable");
     expect(getDatasetsMock).not.toHaveBeenCalled();
   });
@@ -174,7 +178,7 @@ describe("map publication reads", () => {
       workspaceId: uuid<Workspace.Id>(),
     });
     await expect(
-      loadPublishMaps({ dashboard, visibility: "public" }),
+      readPublishMaps({ dashboard, visibility: "public" }),
     ).rejects.toThrow("outside this workspace");
     expect(getDatasetsMock).not.toHaveBeenCalled();
   });
@@ -206,7 +210,7 @@ describe("map publication reads", () => {
     });
     getMapByIdMock.mockResolvedValue({ ...map, config });
     await expect(
-      loadPublishMaps({ dashboard, visibility: "public" }),
+      readPublishMaps({ dashboard, visibility: "public" }),
     ).rejects.toMatchObject({ reason: "filtersNoLongerApply" });
     await expect(
       createMapSnapshotFromMapId({
@@ -220,7 +224,7 @@ describe("map publication reads", () => {
   it("stops planning when workspace metadata cannot be read", async () => {
     getDatasetsMock.mockRejectedValue(new Error("Metadata unavailable"));
     await expect(
-      loadPublishMaps({ dashboard, visibility: "public" }),
+      readPublishMaps({ dashboard, visibility: "public" }),
     ).rejects.toMatchObject({
       name: "MapPublishInputError",
       mapId: map.id,

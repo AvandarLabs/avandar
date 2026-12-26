@@ -9,7 +9,8 @@ import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/Pu
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import {
   loadPublishDatasetInputs,
-  loadPublishMaps,
+  loadPublishMapInputs,
+  loadPublishWorkspaceMetadata,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
 import { render } from "@/test-utils";
 import { DashboardShareModal } from "../../DashboardShareModal";
@@ -20,6 +21,9 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ShareResourcePublishing } from "@/components/permissions/ShareResourceModal/ShareResourceModal.types";
+
+/** Mocked map reads for publication preview tests. */
+export const mockMapReads = vi.fn();
 
 /** Shared values and setup for publication tests. */
 export const DATASET_ID = "00000000-0000-4000-8000-000000000001" as Dataset.Id;
@@ -90,7 +94,7 @@ type MetadataQueryOptions = {
 vi.mock(
   "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads",
   () => {
-    return { loadPublishMaps: vi.fn(), loadPublishDatasetInputs: vi.fn() };
+    return { loadPublishMapInputs: vi.fn(), loadPublishWorkspaceMetadata: vi.fn(), loadPublishDatasetInputs: vi.fn() };
   },
 );
 
@@ -372,13 +376,15 @@ beforeEach(() => {
   publish.mockReset();
   unpublish.mockReset();
   settingsState.current = CUSTOM;
-  vi.mocked(loadPublishMaps).mockReset().mockResolvedValue(MAPS);
+  mockMapReads.mockReset().mockResolvedValue(MAPS);
+  vi.mocked(loadPublishWorkspaceMetadata).mockReset().mockResolvedValue({} as never);
+  vi.mocked(loadPublishMapInputs).mockReset().mockImplementation((options) => loadPublishDatasetInputs(options));
   vi.mocked(loadPublishDatasetInputs)
     .mockReset()
     .mockImplementation(async ({ visibility }) => {
       const maps =
         visibility === "public"
-          ? await loadPublishMaps({
+          ? await mockMapReads({
               dashboard: makeDashboard(false),
               visibility,
             })
