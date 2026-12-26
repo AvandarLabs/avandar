@@ -209,6 +209,26 @@ test("every neutral arrowhead is whole once the graph has settled", () => {
   );
 });
 
+test("the arrowhead of a line without any width is whole once its shaft is drawn", () => {
+  const { neutralHeads } = readTraversalInk(
+    drawTraversal({
+      input: TRAVERSAL_SCENES.default,
+      frame: 61,
+      extreme: {
+        name: "no-line-weight",
+        themeId: "classic",
+        patches: [{ other: { video: { semantic: { stroke: { scale: 0 } } } } }],
+      },
+    }),
+  );
+  assert.deepEqual(
+    neutralHeads.map(prop("opacity")),
+    TRAVERSAL_SCENES.default.edges.map(() => {
+      return 1;
+    }),
+  );
+});
+
 test("an edge shows one arrowhead, the accent one once its hop has docked", () => {
   const input = TRAVERSAL_SCENES.dense;
   const { neutralHeads } = readTraversalInk(

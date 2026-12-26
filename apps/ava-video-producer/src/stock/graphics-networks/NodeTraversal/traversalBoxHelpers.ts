@@ -144,6 +144,9 @@ export function getSpanProgress({
   span,
   drawn,
 }: Readonly<{ span: LineSpan; drawn: number }>): number {
+  if (span.start === span.end) {
+    return drawn >= span.end ? 1 : 0;
+  }
   const progress = (drawn - span.start) / (span.end - span.start);
   return Math.min(1, Math.max(0, progress));
 }
