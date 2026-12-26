@@ -80,13 +80,12 @@ export function isJsonValue(options: {
   const valid = Array.isArray(value)
     ? _isJsonArray({ value, ancestors })
     : Reflect.ownKeys(value).every((key) => {
-        return (
-          typeof key === "string" &&
-          isJsonValue({
-            value: (value as Record<string, unknown>)[key],
-            ancestors,
-          })
-        );
+        if (typeof key !== "string") {
+          return false;
+        }
+        // JSON text leaves out a key without a value, so nothing is lost.
+        const field = (value as Record<string, unknown>)[key];
+        return field === undefined || isJsonValue({ value: field, ancestors });
       });
   ancestors.delete(value);
   return valid;

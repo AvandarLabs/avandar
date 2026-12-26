@@ -91,7 +91,10 @@ const GadgetBlockSchema: z.ZodType<DataPageGadgetBlock> = z.strictObject({
   hideName: z.literal(true).optional(),
   height: PixelsSchema.optional(),
   wide: WideSchema,
-  settings: z.json(),
+  // Boundary JSON validation runs before block parsing; keep the value as-is.
+  settings: z.custom<Json>((settings) => {
+    return settings !== undefined;
+  }),
   pageFilters: z
     .union([z.literal("none"), z.strictObject({ except: z.array(IdSchema) })])
     .optional(),
@@ -231,15 +234,6 @@ function _readBlock(options: {
   const parsed = _hasBlockProto(value)
     ? undefined
     : schema?.safeParse(value).data;
-  if (
-    parsed?.type === "gadget" &&
-    typeof value === "object" &&
-    value !== null &&
-    "settings" in value
-  ) {
-    // Zod validates settings but can discard JSON object keys while parsing.
-    return { ...parsed, settings: value.settings as Json };
-  }
   return parsed ?? unknownBlock;
 }
 

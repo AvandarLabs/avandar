@@ -104,6 +104,7 @@ describe("DataPageDocument.fromJson", () => {
     ["a type it does not know", { type: "timeline", id: "t1", Steps: [1] }],
     ["a field it does not know", { ...PARAGRAPH, colour: "red" }],
     ["a field that does not fit", { ...GADGET, height: "tall" }],
+    ["missing gadget settings", { type: "gadget", id: "g1", kind: "chart" }],
     [
       "no blocks inside",
       { type: "container", id: "k", surface: "card", blocks: [] },
@@ -289,6 +290,37 @@ describe("DataPageDocument.fromJson", () => {
 });
 
 describe("DataPageDocument.getStorageProblems", () => {
+  it("accepts optional block and settings properties set to undefined", () => {
+    const document: DataPageDocument.T = {
+      ...DataPageDocument.makeEmpty(),
+      blocks: [
+        { type: "paragraph", id: "p1", content: [], hint: undefined },
+        {
+          type: "gadget",
+          id: "g1",
+          kind: "chart",
+          settings: { label: undefined },
+        },
+      ],
+    };
+
+    expect(DataPageDocument.getStorageProblems(document)).toEqual([]);
+    expect(
+      DataPageDocument.fromJson(DataPageDocument.toJson(document)).status,
+    ).toBe("ready");
+  });
+
+  it("reports a gadget whose settings property is undefined", () => {
+    const document = DataPageDocument.makeEmpty();
+    const gadget = JSON.parse('{"type":"gadget","id":"g1","kind":"chart"}');
+    gadget.settings = undefined;
+    document.blocks.push(gadget);
+
+    expect(DataPageDocument.getStorageProblems(document)).toEqual([
+      expect.stringMatching(/^Block g1: settings: /),
+    ]);
+  });
+
   it("finds nothing wrong with the full fixture page", () => {
     expect(DataPageDocument.getStorageProblems(makeFullDataPage())).toEqual([]);
   });

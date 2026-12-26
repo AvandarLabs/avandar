@@ -87,7 +87,7 @@ describe("DataPageDocument reader regressions", () => {
     NaN,
     undefined,
     { type: "future", nested: [Infinity] },
-    { type: "future", nested: { x: undefined } },
+    { type: "future", nested: [undefined] },
   ])("rejects non-JSON block input %j", (block) => {
     const page = { ...(_page({ blocks: [] }) as object), blocks: [block] };
     expect(DataPageDocument.fromJson(page).status).toBe("invalid");
