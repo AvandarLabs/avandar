@@ -1,5 +1,10 @@
 import { uuid } from "$/lib/uuid.ts";
-import { DATA_PAGE_WIDTH_UNITS } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
+import {
+  DATA_PAGE_WIDTH_UNITS,
+  getStoredBlockProblems,
+  MAX_BLOCK_DEPTH,
+} from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
+import { blocksToJson } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
 import type {
   DataPageBlock,
   DataPageCellBlock,
@@ -25,6 +30,106 @@ function _getInnerBlocks(block: DataPageBlock): DataPageBlock[] {
     default:
       return [];
   }
+}
+
+function _getLockedSubtreeProblems(
+  blocks: readonly DataPageBlock[],
+): string[] {
+  return blocks.flatMap((block) => {
+    if (block.type === "unknown") {
+      return [];
+    }
+    const ownProblems = getStoredBlockProblems(blocksToJson([block])[0]).map(
+      (problem) => {
+        return `Block ${block.id}: ${problem}`;
+      },
+    );
+    return [
+      ...ownProblems,
+      ..._getLockedSubtreeProblems(_getInnerBlocks(block)),
+    ];
+  });
+}
+
+function _getMatchingChildrenProblems(options: {
+  before: DataPageBlock;
+  after: DataPageBlock;
+  depth: number;
+}): string[] {
+  const { before, after, depth } = options;
+  const nextDepth = depth + 1;
+  if (before.type === "container" && after.type === "container") {
+    return getBlockTreeStorageProblems({
+      beforeBlocks: before.blocks,
+      afterBlocks: after.blocks,
+      depth: nextDepth,
+    });
+  }
+  if (before.type === "row" && after.type === "row") {
+    return before.columns.flatMap((column, index) => {
+      return getBlockTreeStorageProblems({
+        beforeBlocks: column.blocks,
+        afterBlocks: after.columns[index]?.blocks ?? [],
+        depth: nextDepth,
+      });
+    });
+  }
+  if (before.type === "canvas" && after.type === "canvas") {
+    return before.items.flatMap((item, index) => {
+      return getBlockTreeStorageProblems({
+        beforeBlocks: item.blocks,
+        afterBlocks: after.items[index]?.blocks ?? [],
+        depth: nextDepth,
+      });
+    });
+  }
+  return [];
+}
+
+/**
+ * Compares blocks before and after a JSON round trip at matching positions,
+ * reporting known blocks that locked and unknown blocks that reopened.
+ */
+export function getBlockTreeStorageProblems(options: {
+  beforeBlocks: readonly DataPageBlock[];
+  afterBlocks: readonly DataPageBlock[];
+  depth?: number;
+}): string[] {
+  const { beforeBlocks, afterBlocks, depth = 0 } = options;
+  return beforeBlocks.flatMap((before, index) => {
+    const after = afterBlocks[index];
+    if (!after) {
+      return [];
+    }
+    if (before.type === "unknown") {
+      if (after.type === "unknown" || after.type === "gadget") {
+        return [];
+      }
+      return [
+        `Block ${after.id}: unknown block would be read as ${after.type}`,
+      ];
+    }
+    if (after.type === "unknown") {
+      const problems =
+        depth > MAX_BLOCK_DEPTH
+          ? ["nested too deeply"]
+          : getStoredBlockProblems(blocksToJson([before])[0]);
+      const ownProblems =
+        problems.length > 0 ? problems : [`a ${before.type} cannot go here`];
+      return [
+        ...ownProblems.map((problem) => {
+          return `Block ${before.id}: ${problem}`;
+        }),
+        ..._getLockedSubtreeProblems(_getInnerBlocks(before)),
+      ];
+    }
+    if (before.type !== after.type || before.id !== after.id) {
+      return [
+        `Block ${before.id}: block would be read as ${after.type} ${after.id}`,
+      ];
+    }
+    return _getMatchingChildrenProblems({ before, after, depth });
+  });
 }
 
 /** Blocks and everything inside them, each before what it holds. */

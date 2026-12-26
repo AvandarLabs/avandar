@@ -2,7 +2,6 @@
 import { z } from "zod";
 import {
   DATA_PAGE_WIDTH_UNITS,
-  getStoredBlockProblems,
   PageBlockSchema,
 } from "$/models/DataPage/DataPageDocument/DataPageBlockSchema.ts";
 import {
@@ -11,7 +10,6 @@ import {
   PictureSchema,
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
 import {
-  blocksToJson,
   documentToJson,
   getItemIds,
   getNewerSource,
@@ -23,6 +21,7 @@ import {
 import {
   filterAllBlocks,
   getAllBlocks,
+  getBlockTreeStorageProblems,
   getPlacedPictures,
   makeBlankParagraph,
   mapAllBlocks,
@@ -217,21 +216,9 @@ function _getStorageProblems(document: Readonly<DataPageDocumentT>): string[] {
       ? result.problems
       : [`Version ${result.version} is newer`];
   }
-  const readIds = new Set(
-    getAllBlocks(result.document.blocks).flatMap((block) => {
-      return block.type === "unknown" ? [] : [block.id];
-    }),
-  );
-  return getAllBlocks(document.blocks).flatMap((block) => {
-    if (block.type === "unknown" || readIds.has(block.id)) {
-      return [];
-    }
-    const problems = getStoredBlockProblems(blocksToJson([block])[0]);
-    return problems.length > 0
-      ? problems.map((problem) => {
-          return `Block ${block.id}: ${problem}`;
-        })
-      : [`Block ${block.id}: a ${block.type} cannot go here`];
+  return getBlockTreeStorageProblems({
+    beforeBlocks: document.blocks,
+    afterBlocks: result.document.blocks,
   });
 }
 
