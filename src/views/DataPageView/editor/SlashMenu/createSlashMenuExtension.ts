@@ -4,7 +4,7 @@ import { closeHistory } from "@tiptap/pm/history";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { ReactRenderer } from "@tiptap/react";
-import { Suggestion } from "@tiptap/suggestion";
+import { exitSuggestion, Suggestion } from "@tiptap/suggestion";
 import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
 import { insertDataPageBlock } from "@/views/DataPageView/editor/insertDataPageBlock";
 import { InsertItems } from "@/views/DataPageView/editor/InsertItems/InsertItems";
@@ -82,8 +82,8 @@ function _createMenuRenderer() {
     onKeyDown: ({ event }: { event: KeyboardEvent }) => {
       return renderer?.ref?.onKeyDown(event) ?? false;
     },
-    onExit: ({ editor, text }: SuggestionProps<InsertItem, InsertItem>) => {
-      AddLine.close({ view: editor.view, text });
+    onExit: ({ editor }: SuggestionProps<InsertItem, InsertItem>) => {
+      AddLine.close({ view: editor.view });
       renderer?.element.remove();
       renderer?.destroy();
       renderer = undefined;
@@ -96,6 +96,14 @@ function _createSlashSearchDecorationPlugin(
 ): Plugin {
   return new Plugin({
     props: {
+      handleDOMEvents: {
+        blur(view, event) {
+          if (pluginKey.getState(view.state)?.active && !(event.relatedTarget instanceof Element && event.relatedTarget.closest("[data-slash-menu]") !== null)) {
+            exitSuggestion(view, pluginKey);
+          }
+          return false;
+        },
+      },
       decorations(state) {
         const search = pluginKey.getState(state);
         if (!search?.active) {

@@ -115,7 +115,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
           <Combobox.Target>
             <div className={css.target} />
           </Combobox.Target>
-          <Combobox.Dropdown className={css.dropdown}>
+          <Combobox.Dropdown className={css.dropdown} data-slash-menu="">
             <SlashMenuOptions
               listId={listId}
               items={items}

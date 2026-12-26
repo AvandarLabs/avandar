@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageSaver } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver";
 import type {
@@ -7,6 +8,7 @@ import type {
 } from "@/views/DataPageView/storage/DataPageStore.types";
 import type { DataPageSavingState } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver";
 import type { Editor } from "@tiptap/react";
+import type { Transaction } from "@tiptap/pm/state";
 
 /** How far the open page is stored, and a way to store it at once. */
 export type DataPageSaving = DataPageSavingState & {
@@ -34,7 +36,7 @@ export function useDataPageSaving(
       store: options.store,
       revision: options.revision,
       getDocument: () => {
-        return DataPageEditorAdapter.fromEditor(editor.getJSON());
+        return DataPageEditorAdapter.fromEditor(AddLine.getCleanDoc(editor.view).toJSON());
       },
     });
   });
@@ -48,11 +50,16 @@ export function useDataPageSaving(
         void saver.saveNow();
       }
     };
-    editor.on("update", saver.markChanged);
+    const onUpdate = ({ transaction }: { transaction: Transaction }) => {
+      if (!AddLine.isTemporaryTransaction(transaction)) {
+        saver.markChanged();
+      }
+    };
+    editor.on("update", onUpdate);
     document.addEventListener("visibilitychange", saveBeforeLeaving);
     window.addEventListener("pagehide", saver.saveNow);
     return () => {
-      editor.off("update", saver.markChanged);
+      editor.off("update", onUpdate);
       document.removeEventListener("visibilitychange", saveBeforeLeaving);
       window.removeEventListener("pagehide", saver.saveNow);
       // Going to another view of the app neither hides nor closes the tab.
