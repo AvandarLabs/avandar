@@ -84,7 +84,7 @@ describe("derived dataset preview", () => {
   });
 
   it("refreshes chart and map inputs when metadata SQL changes", async () => {
-    const base = { datasets: [], datasetColumns: [], conceptAttributes: [], placesDatasetIds: new Set(), virtualSqlByDatasetId: new Map([[DATASET_ID, "SELECT lat FROM b"]]) };
+    const base = { datasets: [], datasetColumns: [], conceptAttributes: [], placesDatasetIds: new Set<typeof DATASET_ID>(), virtualSqlByDatasetId: new Map([[DATASET_ID, "SELECT lat FROM b"]]) };
     const updated = { ...base, virtualSqlByDatasetId: new Map([[DATASET_ID, "SELECT lat, notes FROM b"]]) };
     vi.mocked(loadPublishWorkspaceMetadata).mockResolvedValueOnce(base).mockResolvedValueOnce(updated);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
