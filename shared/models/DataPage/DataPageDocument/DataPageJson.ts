@@ -1,15 +1,15 @@
 import { z } from "zod";
+import {
+  NewerFieldLinkSchema,
+  NewerFilterSchema,
+  PictureSchema,
+} from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
 import type {
   DataPageBlock,
   DataPageCanvasItem,
   DataPageColumn,
   DataPageDocumentT,
 } from "$/models/DataPage/DataPageDocument/DataPageDocument.types.ts";
-import {
-  NewerFieldLinkSchema,
-  NewerFilterSchema,
-  PictureSchema,
-} from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
 import type { Json } from "$/types/database.types.ts";
 
 function _isPlainObject(value: object): boolean {

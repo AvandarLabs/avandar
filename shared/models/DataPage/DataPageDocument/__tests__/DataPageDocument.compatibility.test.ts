@@ -76,7 +76,11 @@ describe("DataPageDocument reader regressions", () => {
   it("locks gadgets with duplicate own filter IDs and rejects filter IDs reused across filters", () => {
     const bad = { ...GADGET, ownFilters: [filter, filter] };
     const good = { ...GADGET, ownFilters: [filter] };
-    const distinct = { ...GADGET, id: "g2", ownFilters: [{ ...filter, id: "f2" }] };
+    const distinct = {
+      ...GADGET,
+      id: "g2",
+      ownFilters: [{ ...filter, id: "f2" }],
+    };
     const nested = {
       type: "container",
       id: "c1",

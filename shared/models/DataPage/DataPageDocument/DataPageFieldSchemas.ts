@@ -104,7 +104,7 @@ export function hasExcessiveListDepth(value: unknown): boolean {
         "lists" in item &&
         Array.isArray(item.lists)
       ) {
-        item.lists.forEach((child) => {
+        item.lists.forEach((child: unknown) => {
           stack.push({ node: child, depth: depth + 1 });
         });
       }

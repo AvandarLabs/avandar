@@ -34,9 +34,7 @@ function _getInnerBlocks(block: DataPageBlock): DataPageBlock[] {
   }
 }
 
-function _getLockedSubtreeProblems(
-  blocks: readonly DataPageBlock[],
-): string[] {
+function _getLockedSubtreeProblems(blocks: readonly DataPageBlock[]): string[] {
   return blocks.flatMap((block) => {
     if (block.type === "unknown") {
       return [];

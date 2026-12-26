@@ -200,7 +200,10 @@ function _makeRows(gadget: GadgetContent): DataPageDocument.RowBlock[] {
           blocks: [
             _makeGadget({ gadget, id: "gadget-top", name: "By month" }),
             _makeGadget({ gadget, id: "gadget-bottom", hideName: true }),
-            { type: "unknown", raw: { ...structuredClone(TIMELINE), id: "timeline-2" } },
+            {
+              type: "unknown",
+              raw: { ...structuredClone(TIMELINE), id: "timeline-2" },
+            },
           ],
         },
       ],
@@ -294,7 +297,9 @@ function _makeContainers(
                   gadget,
                   id: "gadget-in-container",
                   pageFilters: { except: ["filter-status"] },
-                  ownFilters: [{ ...structuredClone(FILTERS[0]!), id: "own-filter" }],
+                  ownFilters: [
+                    { ...structuredClone(FILTERS[0]!), id: "own-filter" },
+                  ],
                   onSelect: { action: "openDataPage", targetId: "page-2" },
                 }),
               ],

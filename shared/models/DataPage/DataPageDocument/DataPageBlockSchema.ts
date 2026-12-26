@@ -7,6 +7,7 @@ import {
   ListSchema,
   PictureSchema,
 } from "$/models/DataPage/DataPageDocument/DataPageFieldSchemas.ts";
+import { hasOwnProto } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
 import type {
   DataPageBlock,
   DataPageCellBlock,
@@ -15,7 +16,6 @@ import type {
   DataPageTextBlock,
   DataPageUnknownBlock,
 } from "$/models/DataPage/DataPageDocument/DataPageDocument.types.ts";
-import { hasOwnProto } from "$/models/DataPage/DataPageDocument/DataPageJson.ts";
 import type { Json } from "$/types/database.types.ts";
 
 /**
@@ -307,7 +307,10 @@ function _hydrateBlockChildren(options: {
           }
         : {
             ...block,
-            blocks: _readCellBlocks({ blocks: block.blocks, depth: childDepth }),
+            blocks: _readCellBlocks({
+              blocks: block.blocks,
+              depth: childDepth,
+            }),
           };
     case "row":
       return {
