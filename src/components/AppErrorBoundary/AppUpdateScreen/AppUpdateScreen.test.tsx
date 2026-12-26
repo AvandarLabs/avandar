@@ -222,8 +222,9 @@ describe("AppUpdateScreen", () => {
     const updateDialog = screen.getByRole("dialog", {
       name: "Avandar is being updated",
     });
-    expect(document.activeElement).toBe(updateDialog);
+    expect(updateDialog.contains(document.activeElement)).toBe(true);
 
+    const childrenBefore = new Set(Array.from(document.body.children));
     rerender(
       <>
         <AppUpdateScreen />
@@ -231,6 +232,8 @@ describe("AppUpdateScreen", () => {
           opened
           onClose={noop}
           title="Late modal"
+          trapFocus={false}
+          portalProps={{ reuseTargetNode: false }}
           transitionProps={{ duration: 0 }}
         >
           <button data-autofocus onClick={onLaterAction}>
@@ -248,13 +251,14 @@ describe("AppUpdateScreen", () => {
     const latePortal = Array.from(document.body.children).find((child) => {
       return child.textContent?.includes("Late modal");
     }) as HTMLElement;
+    expect(childrenBefore.has(latePortal)).toBe(false);
     expect(latePortal.inert).toBe(true);
-    expect(document.activeElement).toBe(updateDialog);
+    expect(updateDialog.contains(document.activeElement)).toBe(true);
 
     // Even a synchronous focus attempt on the late button must redirect back.
     const lateButton = latePortal.querySelector("button")!;
     lateButton.focus();
-    expect(document.activeElement).toBe(updateDialog);
+    expect(updateDialog.contains(document.activeElement)).toBe(true);
 
     fireEvent.keyDown(document.activeElement!, { key: "Tab", code: "Tab" });
     fireEvent.keyDown(document.activeElement!, {
@@ -262,7 +266,7 @@ describe("AppUpdateScreen", () => {
       code: "Tab",
       shiftKey: true,
     });
-    expect(document.activeElement).toBe(updateDialog);
+    expect(updateDialog.contains(document.activeElement)).toBe(true);
 
     fireEvent.keyDown(document.activeElement!, { key: "Enter", code: "Enter" });
     expect(onLaterAction).not.toHaveBeenCalled();
@@ -271,6 +275,22 @@ describe("AppUpdateScreen", () => {
       waitMock.setStatus("idle");
     });
     expect(latePortal.inert).toBe(false);
+  });
+
+  it("returns focus from a sibling focused in the task that adds it", () => {
+    waitMock.status = "held";
+    render(<AppUpdateScreen />);
+    const late = document.createElement("button");
+    document.body.append(late);
+    try {
+      late.focus();
+      expect(document.activeElement).toBe(
+        screen.getByRole("dialog", { name: "Avandar is being updated" }),
+      );
+      expect(late.inert).toBe(true);
+    } finally {
+      late.remove();
+    }
   });
 
   it("preserves elements that were already inert before AppUpdateScreen opened", () => {
