@@ -121,9 +121,9 @@ describe("AppUpdateScreen", () => {
     const dialog = screen.getByRole("dialog");
     expect(document.activeElement).toBe(dialog);
     fireEvent.keyDown(dialog, { key: "Tab", code: "Tab" });
-    expect(document.activeElement).not.toBe(screen.getByText("Background action"));
+    expect(document.activeElement).toBe(dialog);
     fireEvent.keyDown(dialog, { key: "Tab", code: "Tab", shiftKey: true });
-    expect(document.activeElement).not.toBe(screen.getByText("Background action"));
+    expect(document.activeElement).toBe(dialog);
     act(() => { waitMock.setStatus("held"); });
     const retry = screen.getByRole("button", { name: "Try again" });
     fireEvent.keyDown(dialog, { key: "Tab", code: "Tab" });

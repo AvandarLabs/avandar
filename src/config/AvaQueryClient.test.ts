@@ -160,7 +160,20 @@ describe("AvaQueryClient error reporting", () => {
     await expect(AvaQueryClient.fetchQuery({ queryKey: key, retry: false, staleTime: 0, queryFn: async () => SubscriptionParsers.fromDBReadToModelRead(row) })).rejects.toBeInstanceOf(z.ZodError);
     expect(AvaQueryClient.getQueryData(key)).toEqual(saved);
     expect(reportErrorMock).toHaveBeenCalledWith(expect.any(z.ZodError));
+    const parseError = reportErrorMock.mock.calls[0]?.[0] as z.ZodError;
+    expect(parseError.issues.map((issue) => issue.path)).toEqual([["max_shareable_dashboards_allowed"]]);
     expect(checkForUpdateMock).toHaveBeenCalledTimes(1);
+  });
+  it("reports the missing main table without a redundant probe", async () => {
+    vi.stubEnv("DEV", false);
+    const error = { code: "PGRST205", message: "Could not find the table 'public.dashboards' in the schema cache" };
+    try {
+      await expect(AvaQueryClient.fetchQuery({ queryKey: ["missing"], queryFn: () => Promise.reject(error), retry: false })).rejects.toBe(error);
+      expect(reportErrorMock).toHaveBeenCalledWith(error);
+      expect(checkForUpdateMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
   it("probes concurrent background parse failures without losing cached data", async () => {
     const key = ["Workspace", "getWorkspacesOfCurrentUser"];
