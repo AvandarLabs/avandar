@@ -123,9 +123,17 @@ async function _isAppReachable(): Promise<boolean> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      fetch("/", { method: "HEAD", cache: "no-store", signal: controller.signal })
-        .then((response) => response.ok)
-        .catch(() => false),
+      fetch("/", {
+        method: "HEAD",
+        cache: "no-store",
+        signal: controller.signal,
+      })
+        .then((response) => {
+          return response.ok;
+        })
+        .catch(() => {
+          return false;
+        }),
       new Promise<boolean>((resolve) => {
         timeout = setTimeout(() => {
           controller.abort();
@@ -145,9 +153,13 @@ async function _waitForCleanup(): Promise<boolean> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     const finished = await Promise.race([
-      cleanupInProgress.then(() => true),
+      cleanupInProgress.then(() => {
+        return true;
+      }),
       new Promise<boolean>((resolve) => {
-        timeout = setTimeout(() => resolve(false), CLEANUP_WAIT_TIMEOUT_MS);
+        timeout = setTimeout(() => {
+          return resolve(false);
+        }, CLEANUP_WAIT_TIMEOUT_MS);
       }),
     ]);
     if (finished) {

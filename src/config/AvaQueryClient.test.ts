@@ -6,8 +6,14 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
-const { reportErrorMock } = vi.hoisted(() => ({ reportErrorMock: vi.fn() }));
-vi.mock("@/lib/offline/AppUpdateWait/AppUpdateWait", () => ({ AppUpdateWait: { reportError: reportErrorMock } }));
+const { reportErrorMock } = vi.hoisted(() => {
+  return { reportErrorMock: vi.fn() };
+});
+vi.mock("@/lib/offline/AppUpdateWait/AppUpdateWait", () => {
+  return {
+    AppUpdateWait: { reportError: reportErrorMock },
+  };
+});
 
 const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111" as Workspace.Id;
 
@@ -89,19 +95,38 @@ describe("AvaQueryClient retry policy", () => {
   });
 });
 
-
 describe("AvaQueryClient error reporting", () => {
-  afterEach(() => { reportErrorMock.mockReset(); AvaQueryClient.clear(); });
+  afterEach(() => {
+    reportErrorMock.mockReset();
+    AvaQueryClient.clear();
+  });
   it("reports a failed read while retaining saved data", async () => {
     const error = new TypeError("Failed to fetch");
     AvaQueryClient.setQueryData(["pages"], ["saved"]);
-    await expect(AvaQueryClient.fetchQuery({ queryKey: ["pages"], queryFn: () => Promise.reject(error), retry: false, staleTime: 0 })).rejects.toBe(error);
+    await expect(
+      AvaQueryClient.fetchQuery({
+        queryKey: ["pages"],
+        queryFn: () => {
+          return Promise.reject(error);
+        },
+        retry: false,
+        staleTime: 0,
+      }),
+    ).rejects.toBe(error);
     expect(AvaQueryClient.getQueryData(["pages"])).toEqual(["saved"]);
     expect(reportErrorMock).toHaveBeenCalledWith(error, expect.anything());
   });
   it("reports a failed save", async () => {
     const error = new TypeError("Failed to fetch");
-    await expect(AvaQueryClient.getMutationCache().build(AvaQueryClient, { mutationFn: () => Promise.reject(error) }).execute(undefined)).rejects.toBe(error);
+    await expect(
+      AvaQueryClient.getMutationCache()
+        .build(AvaQueryClient, {
+          mutationFn: () => {
+            return Promise.reject(error);
+          },
+        })
+        .execute(undefined),
+    ).rejects.toBe(error);
     expect(reportErrorMock.mock.calls[0]?.[0]).toBe(error);
   });
 });

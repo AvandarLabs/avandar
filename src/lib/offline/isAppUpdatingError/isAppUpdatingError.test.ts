@@ -86,7 +86,8 @@ describe("isAppUpdatingError", () => {
   it("ignores a message associated with a different missing-table code", () => {
     const error = _makeApiError({
       code: "42P01",
-      message: "Could not find the table 'public.dashboards' in the schema cache",
+      message:
+        "Could not find the table 'public.dashboards' in the schema cache",
     });
     expect(isAppUpdatingError(error)).toBe(false);
   });
@@ -108,11 +109,14 @@ describe("isAppUpdatingError", () => {
       message: "public.dashboards",
     };
     expect(isAppUpdatingError(error)).toBe(false);
-    const proxy = new Proxy({}, {
-      has: () => {
-        throw new Error("trap failed");
+    const proxy = new Proxy(
+      {},
+      {
+        has: () => {
+          throw new Error("trap failed");
+        },
       },
-    });
+    );
     expect(isAppUpdatingError(proxy)).toBe(false);
   });
 
@@ -122,8 +126,7 @@ describe("isAppUpdatingError", () => {
       "a server that is not ready",
       _makeApiError({
         code: "PGRST002",
-        message:
-          "Could not query the database for the schema cache. Retrying.",
+        message: "Could not query the database for the schema cache. Retrying.",
       }),
     ],
     [

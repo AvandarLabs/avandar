@@ -12,7 +12,9 @@ export async function clearSavedAppCopy(): Promise<void> {
       const registrations = await navigator.serviceWorker.getRegistrations();
       await Promise.allSettled(
         registrations.map((registration) => {
-          return Promise.resolve().then(() => registration.unregister());
+          return Promise.resolve().then(() => {
+            return registration.unregister();
+          });
         }),
       );
     }
@@ -29,7 +31,9 @@ export async function clearSavedAppCopy(): Promise<void> {
             return cacheName.startsWith(APP_FILES_CACHE_PREFIX);
           })
           .map((cacheName) => {
-            return Promise.resolve().then(() => caches.delete(cacheName));
+            return Promise.resolve().then(() => {
+              return caches.delete(cacheName);
+            });
           }),
       );
     }

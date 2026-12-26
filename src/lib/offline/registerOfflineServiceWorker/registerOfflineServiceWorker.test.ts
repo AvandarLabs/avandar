@@ -212,22 +212,24 @@ describe("registerOfflineServiceWorker", () => {
       JSON.stringify({ tryCount: 1, lastTriedAtMs: Date.now() }),
     );
     let online = true;
-    registerSWMock.mockImplementation((options: {
-      onRegisterError?: (error: Error) => void;
-      onRegisteredSW?: (url: string, reg: FakeRegistration) => void;
-    }) => {
-      queueMicrotask(() => {
-        if (online) {
-          options.onRegisteredSW?.("/sw.js", {
-            update: updateMock,
-            waiting: undefined,
-          });
-        } else {
-          options.onRegisterError?.(new Error("offline"));
-        }
-      });
-      return updateServiceWorkerMock;
-    });
+    registerSWMock.mockImplementation(
+      (options: {
+        onRegisterError?: (error: Error) => void;
+        onRegisteredSW?: (url: string, reg: FakeRegistration) => void;
+      }) => {
+        queueMicrotask(() => {
+          if (online) {
+            options.onRegisteredSW?.("/sw.js", {
+              update: updateMock,
+              waiting: undefined,
+            });
+          } else {
+            options.onRegisterError?.(new Error("offline"));
+          }
+        });
+        return updateServiceWorkerMock;
+      },
+    );
 
     registerOfflineServiceWorker();
     expect(registerSWMock).not.toHaveBeenCalled();
@@ -256,12 +258,14 @@ describe("registerOfflineServiceWorker", () => {
       JSON.stringify({ tryCount: 1, lastTriedAtMs: Date.now() }),
     );
     const failures: Array<() => void> = [];
-    registerSWMock.mockImplementation((options: {
-      onRegisterError?: (error: Error) => void;
-    }) => {
-      failures.push(() => options.onRegisterError?.(new Error("offline")));
-      return updateServiceWorkerMock;
-    });
+    registerSWMock.mockImplementation(
+      (options: { onRegisterError?: (error: Error) => void }) => {
+        failures.push(() => {
+          return options.onRegisterError?.(new Error("offline"));
+        });
+        return updateServiceWorkerMock;
+      },
+    );
 
     registerOfflineServiceWorker();
     expect(registerSWMock).not.toHaveBeenCalled();
@@ -285,12 +289,14 @@ describe("registerOfflineServiceWorker", () => {
       JSON.stringify({ tryCount: 1, lastTriedAtMs: Date.now() }),
     );
     let fail = () => {};
-    registerSWMock.mockImplementation((options: {
-      onRegisterError?: (error: Error) => void;
-    }) => {
-      fail = () => options.onRegisterError?.(new Error("offline"));
-      return updateServiceWorkerMock;
-    });
+    registerSWMock.mockImplementation(
+      (options: { onRegisterError?: (error: Error) => void }) => {
+        fail = () => {
+          return options.onRegisterError?.(new Error("offline"));
+        };
+        return updateServiceWorkerMock;
+      },
+    );
 
     registerOfflineServiceWorker();
     await vi.advanceTimersByTimeAsync(60 * 1000);

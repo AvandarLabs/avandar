@@ -104,7 +104,10 @@ function _build(buildDir: string): void {
  * which release it is, and the service worker lists a changed page, which is
  * how a browser notices that there is a newer worker.
  */
-function _toNewerRelease(fileName: string, content: Buffer): Buffer {
+function _toNewerRelease(
+  options: Readonly<{ fileName: string; content: Buffer }>,
+): Buffer {
+  const { fileName, content } = options;
   if (fileName === "index.html") {
     return Buffer.from(
       content.toString().replace("<html", '<html data-release="newer"'),
@@ -124,10 +127,12 @@ function _toNewerRelease(fileName: string, content: Buffer): Buffer {
   return content;
 }
 
-function _listen(server: http.Server, port: number): Promise<void> {
+function _listen(
+  options: Readonly<{ server: http.Server; port: number }>,
+): Promise<void> {
   return new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(port, LOOPBACK_HOST, resolve);
+    options.server.once("error", reject);
+    options.server.listen(options.port, LOOPBACK_HOST, resolve);
   });
 }
 
@@ -140,18 +145,16 @@ function _close(server: http.Server): Promise<void> {
   });
 }
 
-async function _startServers(buildDir: string): Promise<RunningApp> {
-  let release: Release = "installed";
-  let mainTable: MainTable = "present";
+function _createAppServer(
+  options: Readonly<{
+    buildDir: string;
+    getRelease: () => Release;
+    newerFiles: ReadonlyMap<string, Buffer>;
+  }>,
+): http.Server {
+  const { buildDir, getRelease, newerFiles } = options;
   const pagePath = path.join(buildDir, "index.html");
-  const newerFiles = new Map(
-    ["index.html", "sw.js"].map((fileName) => {
-      const content = readFileSync(path.join(buildDir, fileName));
-      return [fileName, _toNewerRelease(fileName, content)] as const;
-    }),
-  );
-
-  const appServer = http.createServer((request, response) => {
+  return http.createServer((request, response) => {
     const { pathname } = new URL(request.url ?? "/", APP_URL);
     const requestedPath = path.join(buildDir, pathname);
     const isFile = path.extname(pathname) !== "" && existsSync(requestedPath);
@@ -164,18 +167,91 @@ async function _startServers(buildDir: string): Promise<RunningApp> {
         CONTENT_TYPES[path.extname(filePath)] ?? "application/octet-stream",
     });
     response.end(
-      (release === "newer" ? newerFiles.get(fileName) : undefined) ??
+      (getRelease() === "newer" ? newerFiles.get(fileName) : undefined) ??
         readFileSync(filePath),
     );
   });
+}
 
-  const upstreamAgent = new http.Agent();
-  const apiServer = http.createServer((request, response) => {
+type ForwardApiRequestOptions = {
+  request: http.IncomingMessage;
+  response: http.ServerResponse;
+  target: URL;
+  upstreamAgent: http.Agent;
+  isRenamed: boolean;
+};
+
+function _pipeUpstreamAnswer(
+  options: Readonly<{
+    answer: http.IncomingMessage;
+    response: http.ServerResponse;
+    isRenamed: boolean;
+  }>,
+): void {
+  const { answer, response, isRenamed } = options;
+  answer.once("error", () => {
+    response.destroy();
+  });
+  if (!isRenamed) {
+    response.writeHead(answer.statusCode ?? 502, answer.headers);
+    answer.pipe(response);
+    return;
+  }
+  delete answer.headers["content-length"];
+  answer.setEncoding("utf8");
+  let body = "";
+  answer.on("data", (chunk: string) => {
+    body = `${body}${chunk}`;
+  });
+  answer.on("end", () => {
+    response.writeHead(answer.statusCode ?? 502, answer.headers);
+    response.end(_renameWithMainTable(body));
+  });
+}
+
+function _forwardApiRequest(options: Readonly<ForwardApiRequestOptions>): void {
+  const { request, response, target, upstreamAgent, isRenamed } = options;
+  const forwarded = http.request(
+    target,
+    {
+      agent: upstreamAgent,
+      method: request.method,
+      headers: {
+        ...request.headers,
+        host: target.host,
+        // A compressed answer could not be read here.
+        ...(isRenamed ? { "accept-encoding": "identity" } : {}),
+      },
+    },
+    (answer) => {
+      _pipeUpstreamAnswer({ answer, response, isRenamed });
+    },
+  );
+  forwarded.on("error", () => {
+    response.destroy();
+  });
+  response.once("close", () => {
+    if (!response.writableFinished) {
+      forwarded.destroy();
+    }
+  });
+  request.pipe(forwarded);
+}
+
+function _createApiServer(
+  options: Readonly<{
+    getMainTable: () => MainTable;
+    upstreamAgent: http.Agent;
+  }>,
+): http.Server {
+  const { getMainTable, upstreamAgent } = options;
+  return http.createServer((request, response) => {
     const target = new URL(request.url ?? "/", LOCAL_SUPABASE_URL);
     if (target.origin !== LOCAL_SUPABASE_URL) {
       response.writeHead(400).end();
       return;
     }
+    const mainTable = getMainTable();
     const isMainTable = target.pathname === "/rest/v1/dashboards";
     if (isMainTable && mainTable === "unreachable") {
       request.socket.destroy();
@@ -195,53 +271,44 @@ async function _startServers(buildDir: string): Promise<RunningApp> {
     }
     const isRenamed =
       mainTable === "missing" && target.pathname.startsWith("/rest/v1/");
-    const forwarded = http.request(
+    _forwardApiRequest({
+      request,
+      response,
       target,
-      {
-        agent: upstreamAgent,
-        method: request.method,
-        headers: {
-          ...request.headers,
-          host: target.host,
-          // A compressed answer could not be read here.
-          ...(isRenamed ? { "accept-encoding": "identity" } : {}),
-        },
-      },
-      (answer) => {
-        answer.once("error", () => {
-          response.destroy();
-        });
-        if (!isRenamed) {
-          response.writeHead(answer.statusCode ?? 502, answer.headers);
-          answer.pipe(response);
-          return;
-        }
-        delete answer.headers["content-length"];
-        answer.setEncoding("utf8");
-        let body = "";
-        answer.on("data", (chunk: string) => {
-          body = `${body}${chunk}`;
-        });
-        answer.on("end", () => {
-          response.writeHead(answer.statusCode ?? 502, answer.headers);
-          response.end(_renameWithMainTable(body));
-        });
-      },
-    );
-    forwarded.on("error", () => {
-      response.destroy();
+      upstreamAgent,
+      isRenamed,
     });
-    response.once("close", () => {
-      if (!response.writableFinished) {
-        forwarded.destroy();
-      }
-    });
-    request.pipe(forwarded);
+  });
+}
+
+async function _startServers(buildDir: string): Promise<RunningApp> {
+  let release: Release = "installed";
+  let mainTable: MainTable = "present";
+  const newerFiles = new Map(
+    ["index.html", "sw.js"].map((fileName) => {
+      const content = readFileSync(path.join(buildDir, fileName));
+      return [fileName, _toNewerRelease({ fileName, content })] as const;
+    }),
+  );
+
+  const appServer = _createAppServer({
+    buildDir,
+    getRelease: () => {
+      return release;
+    },
+    newerFiles,
+  });
+  const upstreamAgent = new http.Agent();
+  const apiServer = _createApiServer({
+    getMainTable: () => {
+      return mainTable;
+    },
+    upstreamAgent,
   });
 
-  await _listen(appServer, APP_PORT);
+  await _listen({ server: appServer, port: APP_PORT });
   try {
-    await _listen(apiServer, API_PORT);
+    await _listen({ server: apiServer, port: API_PORT });
   } catch (error) {
     await _close(appServer);
     throw error;
@@ -281,6 +348,8 @@ async function _start(): Promise<RunningApp> {
 export const ReleasableApp = {
   /** Where the built app is served. */
   url: APP_URL,
-  /** Builds an isolated copy and starts both servers on the installed release. */
+  /**
+   * Builds an isolated copy and starts both servers on the installed release.
+   */
   start: _start,
 };

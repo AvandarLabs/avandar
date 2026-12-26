@@ -30,8 +30,16 @@ const {
   };
 });
 
-const { assertNotUpdatingMock } = vi.hoisted(() => ({ assertNotUpdatingMock: vi.fn() }));
-vi.mock("@/lib/offline/AppUpdateWait/AppUpdateWait", () => ({ AppUpdateWait: { assertNotUpdating: assertNotUpdatingMock } }));
+const { assertNotUpdatingMock } = vi.hoisted(() => {
+  return {
+    assertNotUpdatingMock: vi.fn(),
+  };
+});
+vi.mock("@/lib/offline/AppUpdateWait/AppUpdateWait", () => {
+  return {
+    AppUpdateWait: { assertNotUpdating: assertNotUpdatingMock },
+  };
+});
 
 vi.mock("@/clients/WorkspaceClient", () => {
   return {
@@ -164,7 +172,10 @@ describe("RouteMiddleware.checkUserPermissions", () => {
     getCurrentSessionMock.mockResolvedValue(SIGNED_IN_SESSION);
     getUserAppRolesMock.mockResolvedValue({});
     assertNotUpdatingMock.mockRejectedValue(error);
-    const guard = RouteMiddleware.BeforeLoad.checkUserPermissions({ permissionKey: "data_sources__can_list_sources", appLabel: "Data Sources" });
+    const guard = RouteMiddleware.BeforeLoad.checkUserPermissions({
+      permissionKey: "data_sources__can_list_sources",
+      appLabel: "Data Sources",
+    });
     await expect(guard(defaultLoadContext)).rejects.toBe(error);
   });
 

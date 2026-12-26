@@ -104,7 +104,9 @@ describe("useAvaMapEditor unload warning", () => {
 
   it("holds every update retry after a terminal map conflict", async () => {
     const avaMap = createAvaMapFixture();
-    saveMapConfigMock.mockRejectedValueOnce(new MapSaveConflictError(avaMap.id));
+    saveMapConfigMock.mockRejectedValueOnce(
+      new MapSaveConflictError(avaMap.id),
+    );
     const { result, unmount } = renderHook(() => {
       return useAvaMapEditor(avaMap);
     });
@@ -128,7 +130,9 @@ describe("useAvaMapEditor unload warning", () => {
       await import("@/lib/offline/AppUpdateWait/AppUpdateWait");
     AppUpdateWait.reportError(
       Object.assign(
-        new Error("Could not find the table 'public.dashboards' in the schema cache"),
+        new Error(
+          "Could not find the table 'public.dashboards' in the schema cache",
+        ),
         { code: "PGRST205" },
       ),
     );

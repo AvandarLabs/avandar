@@ -23,10 +23,10 @@ const HTTP_PROBE_RETRY_DELAY_MS = 1_000;
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "[::1]"]);
 
 function _assertLocalSupabaseEnv(): void {
-  for (const name of ["VITE_SUPABASE_API_URL", "SUPABASE_URL"] as const) {
+  (["VITE_SUPABASE_API_URL", "SUPABASE_URL"] as const).forEach((name) => {
     const value = process.env[name];
     if (value === undefined) {
-      continue;
+      return;
     }
     const url = URL.parse(value);
     if (
@@ -38,7 +38,7 @@ function _assertLocalSupabaseEnv(): void {
         `${name} must point to a loopback Supabase URL before E2E tests can run.`,
       );
     }
-  }
+  });
 }
 
 /**

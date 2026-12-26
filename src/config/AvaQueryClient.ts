@@ -4,7 +4,6 @@ import { SessionExpiredError } from "$/ServerApiClient";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
-
 import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 
 const MINUTE_MS = 60 * 1000;

@@ -5,9 +5,7 @@ const runningUploads = new Set<Promise<unknown>>();
  * page under an upload.
  */
 export const UploadsInProgress = {
-  /**
-   * Counts `upload` as running until it settles, and returns it unchanged.
-   */
+  /** Counts `upload` as running until it settles, and returns it unchanged. */
   track: <Result>(upload: Promise<Result>): Promise<Result> => {
     runningUploads.add(upload);
     const forget = () => {

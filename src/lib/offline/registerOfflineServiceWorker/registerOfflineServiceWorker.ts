@@ -97,6 +97,52 @@ function _pollForUpdates(options: Readonly<UpdateNotificationOptions>): void {
   });
 }
 
+function _startServiceWorkerRegistration(): void {
+  let registration: ServiceWorkerRegistration | undefined;
+  let registering = false;
+  let reconnectedWhileRegistering = false;
+
+  const _onOnline = () => {
+    if (registering) {
+      reconnectedWhileRegistering = true;
+      return;
+    }
+    _register();
+  };
+
+  const _register = () => {
+    if (registering || registration || AppUpdateWait.getStatus() !== "idle") {
+      return;
+    }
+    registering = true;
+    const updateServiceWorker = registerSW({
+      immediate: true,
+      onRegisteredSW(_swScriptUrl, swRegistration) {
+        registering = false;
+        registration = swRegistration;
+        if (registration) {
+          window.removeEventListener("online", _onOnline);
+          _pollForUpdates({ registration, updateServiceWorker });
+        }
+      },
+      onRegisterError() {
+        registering = false;
+        if (reconnectedWhileRegistering) {
+          reconnectedWhileRegistering = false;
+          _register();
+        }
+      },
+      onNeedRefresh() {
+        if (registration) {
+          _showUpdateNotification({ registration, updateServiceWorker });
+        }
+      },
+    });
+  };
+  window.addEventListener("online", _onOnline);
+  _register();
+}
+
 /**
  * Registers the PWA service worker in production builds and shows a
  * dismissible notification once a new deployed version is ready, repeating
@@ -111,53 +157,5 @@ export function registerOfflineServiceWorker(): void {
     return;
   }
 
-  AppUpdateWait.runOnceOver(() => {
-    let registration: ServiceWorkerRegistration | undefined;
-    let registering = false;
-    let reconnectedWhileRegistering = false;
-
-    const _onOnline = () => {
-      if (registering) {
-        reconnectedWhileRegistering = true;
-        return;
-      }
-      _register();
-    };
-
-    const _register = () => {
-      if (
-        registering ||
-        registration ||
-        AppUpdateWait.getStatus() !== "idle"
-      ) {
-        return;
-      }
-      registering = true;
-      const updateServiceWorker = registerSW({
-        immediate: true,
-        onRegisteredSW(_swScriptUrl, swRegistration) {
-          registering = false;
-          registration = swRegistration;
-          if (registration) {
-            window.removeEventListener("online", _onOnline);
-            _pollForUpdates({ registration, updateServiceWorker });
-          }
-        },
-        onRegisterError() {
-          registering = false;
-          if (reconnectedWhileRegistering) {
-            reconnectedWhileRegistering = false;
-            _register();
-          }
-        },
-        onNeedRefresh() {
-          if (registration) {
-            _showUpdateNotification({ registration, updateServiceWorker });
-          }
-        },
-      });
-    };
-    window.addEventListener("online", _onOnline);
-    _register();
-  });
+  AppUpdateWait.runOnceOver(_startServiceWorkerRegistration);
 }

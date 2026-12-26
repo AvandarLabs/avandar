@@ -49,8 +49,8 @@ test.use({ baseURL: ReleasableApp.url, headless: true });
 
 let app: Awaited<ReturnType<typeof ReleasableApp.start>> | undefined;
 
-test.beforeAll(async ({}, testInfo) => {
-  testInfo.setTimeout(300_000);
+test.beforeAll(async () => {
+  test.setTimeout(300_000);
   app = await ReleasableApp.start();
 });
 
@@ -184,7 +184,9 @@ test("a signed-in person waits out an update and lands on the newer app", async 
   await page.clock.install();
   await page.goto("/signin");
   await page.getByLabel("Email").fill(e2eWorkerDb.primaryUser.email);
-  await page.getByRole("textbox", { name: "Password" }).fill(e2eWorkerDb.primaryUser.password);
+  await page
+    .getByRole("textbox", { name: "Password" })
+    .fill(e2eWorkerDb.primaryUser.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(new RegExp(`/${e2eWorkerDb.workspaceSlug}`), {
     timeout: LONG_WAIT,
