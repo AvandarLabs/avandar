@@ -1,3 +1,4 @@
+import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import { makeMap } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -234,7 +235,7 @@ type RunBackgroundParquetTranscodingParams = {
  * through its parsing -> ready lifecycle, drives the DuckDB transcode,
  * reconciles columns, and emits the success / failure toast.
  */
-export async function runBackgroundParquetTranscoding(
+async function _runBackgroundParquetTranscoding(
   params: RunBackgroundParquetTranscodingParams,
 ): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
   const { datasetId } = params;
@@ -281,4 +282,11 @@ export async function runBackgroundParquetTranscoding(
     await _onTranscodeFailure({ datasetId, displayName, err });
     throw err;
   }
+}
+
+/** Tracks a background conversion until its result or failure is settled. */
+export function runBackgroundParquetTranscoding(
+  params: RunBackgroundParquetTranscodingParams,
+): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
+  return UploadsInProgress.track(_runBackgroundParquetTranscoding(params));
 }

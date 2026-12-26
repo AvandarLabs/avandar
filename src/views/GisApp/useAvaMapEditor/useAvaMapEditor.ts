@@ -1,3 +1,4 @@
+import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { useDebouncedCallback } from "@mantine/hooks";
@@ -269,12 +270,12 @@ function useMapSaveController(avaMap: AvaMap.T): MapSaveController {
       return;
     }
     queue.isSaveRunning = true;
-    void _drainSaveQueue({
+    void UploadsInProgress.track(_drainSaveQueue({
       avaMapId: avaMap.id,
       pendingRef,
       saveQueueRef,
       setSaveStatus,
-    });
+    }));
   }, [avaMap.id]);
   const scheduleSave = useDebouncedCallback(runSave, AUTOSAVE_DELAY_MS);
   const markEdited = useCallback(() => {

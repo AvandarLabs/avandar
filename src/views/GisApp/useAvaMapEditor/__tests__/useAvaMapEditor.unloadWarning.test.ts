@@ -49,6 +49,84 @@ describe("useAvaMapEditor unload warning", () => {
     resetEditorMocks();
   });
 
+  it("holds update reloads and confirms manual retry while an unmount-flushed map save is in flight, then releases on settlement", async () => {
+    let finishSave: () => void = noop;
+    saveMapConfigMock.mockImplementationOnce(() => {
+      return new Promise<void>((resolve) => {
+        finishSave = resolve;
+      });
+    });
+    const { UploadsInProgress } =
+      await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
+    const { result, unmount } = _renderEditor();
+
+    act(() => {
+      result.current.updateName("Cholera response");
+    });
+    unmount();
+    expect(UploadsInProgress.hasAny()).toBe(true);
+
+    vi.useFakeTimers();
+    vi.stubEnv("DEV", false);
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+    sessionStorage.clear();
+    const { AppUpdateWait } =
+      await import("@/lib/offline/AppUpdateWait/AppUpdateWait");
+
+    AppUpdateWait.reportError(
+      Object.assign(
+        new Error(
+          "Could not find the table 'public.dashboards' in the schema cache",
+        ),
+        { code: "PGRST205" },
+      ),
+    );
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(reload).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(9 * 60_000);
+    expect(AppUpdateWait.getStatus()).toBe("held");
+    expect(reload).not.toHaveBeenCalled();
+
+    finishSave();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(UploadsInProgress.hasAny()).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    sessionStorage.clear();
+  });
+
+  it("releases UploadsInProgress when an unmount-flushed map save fails", async () => {
+    let failSave: (error: Error) => void = noop;
+    saveMapConfigMock.mockImplementationOnce(() => {
+      return new Promise<void>((_resolve, reject) => {
+        failSave = reject;
+      });
+    });
+    const { UploadsInProgress } =
+      await import("@/lib/offline/UploadsInProgress/UploadsInProgress");
+    const { result, unmount } = _renderEditor();
+
+    act(() => {
+      result.current.updateName("Cholera response");
+    });
+    unmount();
+    expect(UploadsInProgress.hasAny()).toBe(true);
+
+    failSave(new Error("offline"));
+    await waitFor(() => {
+      expect(UploadsInProgress.hasAny()).toBe(false);
+    });
+  });
+
   it("lets the page unload when every change is saved", () => {
     _renderEditor();
 
@@ -126,6 +204,7 @@ describe("useAvaMapEditor unload warning", () => {
     vi.stubGlobal("location", { ...window.location, reload });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
     sessionStorage.clear();
+    vi.resetModules();
     const { AppUpdateWait } =
       await import("@/lib/offline/AppUpdateWait/AppUpdateWait");
     AppUpdateWait.reportError(
@@ -199,4 +278,5 @@ describe("useAvaMapEditor unload warning", () => {
 
     expect(_isPageUnloadBlocked()).toBe(false);
   });
+
 });
