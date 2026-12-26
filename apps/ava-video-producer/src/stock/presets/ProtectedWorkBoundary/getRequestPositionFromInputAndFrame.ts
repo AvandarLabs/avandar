@@ -1,114 +1,102 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { BOUNDARY_CUES } from "./boundaryCues.constants";
+import { CARD, WAITING, WORKER } from "./boundaryLayout.constants";
+import { getCardInBlock } from "./getBlockBox";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ProtectedWorkBoundary.schema";
 
-/** Data for getRequestPositionFromInputAndFrame. */
-type GetRequestPositionResult = {
+type RequestPosition = {
   x: number;
   y: number;
   width: number;
   height: number;
+  /** Where the worker's hand is. */
+  hand: { x: number; y: number };
 };
 
-type RequestPositionArgs = Readonly<{
-  frame: number;
-  input: Input;
-  motion: VideoMotion;
-}>;
+/** The legs of the way, each from its cue on and complete by the next one. */
+type Leg = { from: number; to: number; frames: number };
 
-type WidthResult = {
+const { request, asked, turn, over, rested, released } = BOUNDARY_CUES;
+/** Frames of each leg at normal tempo. */
+const LEGS = {
+  approach: { from: request, to: asked, frames: 24 },
+  retreat: { from: turn, to: rested, frames: 36 },
+  crossing: { from: turn, to: over, frames: 22 },
+  descent: { from: over, to: rested, frames: 22 },
+  /** The hand goes back after a request is left where it waits. */
+  release: { from: rested, to: released, frames: 8 },
+} satisfies Record<string, Leg>;
+
+/** The box of the request as it stands in one block of the plan. */
+function _getCardOverBlock({
+  input: { slots },
+  id,
+}: Readonly<{ input: Input; id: string | null }>): {
+  x: number;
+  y: number;
   width: number;
-  requested: number;
-  destination: number | number;
-  approach: number;
-  lift: number;
-};
+} {
+  const index = slots.findIndex(propEq("id", id ?? ""));
+  return getCardInBlock({ index, numBlocks: slots.length });
+}
 
-/** The left edge of a slot's request card. */
-function _getSlotX({
-  input,
-  slotIndex,
-}: Readonly<{
-  input: Input;
-  slotIndex: number;
-}>): number {
-  return 50 + (slotIndex * 860) / input.slots.length + 2;
+/** How wide the request is: a waiting place has room for less than a block. */
+function _getCardWidth(input: Input): number {
+  const { requestedSlotId: id, placement } = input.request;
+  const { width } = _getCardOverBlock({ input, id });
+  const { widest, margin } = WAITING;
+  return placement === "defer" ? Math.min(width, widest - 2 * margin) : width;
 }
 
 /**
- * Samples the request position from input and frame width state for the current
- * authored frame.
- */
-function _getRequestPositionFromInputAndFrameWidthState({
-  frame,
-  input,
-  motion,
-}: RequestPositionArgs): WidthResult {
-  const width = 860 / input.slots.length - 4;
-  const requested = _getSlotX({
-    input,
-    slotIndex: input.slots.findIndex(
-      propEq("id", input.request.requestedSlotId),
-    ),
-  });
-  const destination =
-    input.request.placement === "defer"
-      ? 660
-      : _getSlotX({
-          input,
-          slotIndex: input.slots.findIndex(
-            propEq<
-              {
-                id: unknown;
-              },
-              "id",
-              unknown
-            >("id", input.request.agreedSlotId),
-          ),
-        });
-  const approach = motion.ramp(
-      frame,
-      39,
-      motion.scale(21),
-      motion.travel.easing,
-    ),
-    lift = motion.ramp(frame, 60, motion.scale(16), motion.travel.easing);
-  return { width, requested, destination, approach, lift };
-}
-
-/**
- * Request travels above protected time before landing at its authored target.
+ * Where the request and the worker's hand are. The request keeps to its rail
+ * above the plan until all of it is over the block it was agreed to go to.
+ * Without one it goes back beside the worker. The hand never leaves the lane.
  */
 export function getRequestPositionFromInputAndFrame({
   frame,
   input,
-  motion,
-}: RequestPositionArgs): GetRequestPositionResult {
-  const { width, requested, destination, approach, lift } =
-    _getRequestPositionFromInputAndFrameWidthState({ frame, input, motion });
-  const travel = motion.ramp(frame, 77, motion.scale(28), motion.travel.easing),
-    land = motion.ramp(frame, 105, motion.scale(25), motion.travel.easing);
+  motion: { scale, travel },
+}: Readonly<{
+  frame: number;
+  input: Input;
+  motion: VideoMotion;
+}>): RequestPosition {
+  const getProgress = ({ from, to, frames }: Leg): number => {
+    return getSteadyProgress({
+      frame,
+      from,
+      to: Math.min(from + scale(frames), to),
+      easing: travel.easing,
+    });
+  };
+  const { requestedSlotId, agreedSlotId, placement } = input.request;
+  const isDeferred = placement === "defer";
+  const width = _getCardWidth(input);
+  const block = _getCardOverBlock({ input, id: requestedSlotId });
+  const askedX = block.x + (block.width - width) / 2;
+  const agreed = _getCardOverBlock({ input, id: agreedSlotId });
+  const { hand: home } = WORKER;
+  const away = getProgress(isDeferred ? LEGS.retreat : LEGS.crossing);
+  const x = Motion.mix({
+    t: away,
+    from: Motion.mix({
+      t: getProgress(LEGS.approach),
+      from: home.x,
+      to: askedX,
+    }),
+    to: isDeferred ? WAITING.x + WAITING.margin : agreed.x,
+  });
+  const descent = isDeferred ? 0 : getProgress(LEGS.descent);
+  const release = isDeferred ? getProgress(LEGS.release) : descent;
   return {
-    x: Motion.mix({
-      t: travel,
-      from: Motion.mix({
-        t: approach,
-        from: 270,
-        to: requested,
-      }),
-      to: destination,
-    }),
-    y: Motion.mix({
-      t: land,
-      from: Motion.mix({
-        t: lift,
-        from: 90,
-        to: 60,
-      }),
-      to: input.request.placement === "defer" ? 85 : 400,
-    }),
-    width: Math.min(width, 240),
-    height: 90,
+    x,
+    y: Motion.mix({ t: descent, from: CARD.laneY, to: agreed.y }),
+    width,
+    height: CARD.height,
+    hand: { x: Motion.mix({ t: release, from: x, to: home.x }), y: home.y },
   };
 }
