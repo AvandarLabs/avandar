@@ -10,7 +10,7 @@ import { LiveDatasetPageFlow } from "./LiveDatasetPageFlow";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { SavedDataset } from "../saveCloudOnlyDataset";
 import type { LiveConnectorSession } from "./LiveConnectorE2e.types";
-import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
+import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { Page } from "@playwright/test";
 
 /** How much of a dataset a publish uploads: every column, or the queried. */

@@ -3,9 +3,9 @@ import type {
   DashboardPublishConfig,
   PublishSliceConfigRead,
   PublishSliceRowFilter,
-} from "./PublishSliceConfig.types";
+} from "./PublishSliceConfig.types.ts";
 
-/** Publish-time dataset selection stored with a dashboard configuration. */
+/** Publish-time dataset selection chosen for one dataset on a page. */
 export namespace PublishSliceConfig {
   /** Selection rules for one published dataset. */
   export type T = PublishSliceConfigRead;

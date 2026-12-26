@@ -4,7 +4,7 @@ import { Parser } from "node-sql-parser";
 import { match } from "ts-pattern";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
+import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 
 const UUID_REGEX = new RegExp(
   [
