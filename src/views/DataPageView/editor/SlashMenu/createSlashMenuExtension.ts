@@ -1,0 +1,123 @@
+import { i18n } from "@lingui/core";
+import { Extension } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
+import { PluginKey } from "@tiptap/pm/state";
+import { ReactRenderer } from "@tiptap/react";
+import { Suggestion } from "@tiptap/suggestion";
+import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
+import { insertDataPageBlock } from "@/views/DataPageView/editor/insertDataPageBlock";
+import { InsertItems } from "@/views/DataPageView/editor/InsertItems/InsertItems";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine";
+import { SlashMenu } from "@/views/DataPageView/editor/SlashMenu/SlashMenu";
+import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
+import type {
+  SlashMenuHandle,
+  SlashMenuProps,
+} from "@/views/DataPageView/editor/SlashMenu/SlashMenu";
+import type { Editor, Range } from "@tiptap/core";
+import type { SuggestionProps } from "@tiptap/suggestion";
+
+function _findItems(query: string): InsertItem[] {
+  return InsertItems.find({
+    query,
+    translate: (message) => {
+      return i18n._(message);
+    },
+  });
+}
+
+/**
+ * Whether what was typed after `/` looks something up. It does not after a
+ * space, as in "and / or", or with several words that nothing is called.
+ */
+function _isSearch(query: string): boolean {
+  const hasGoneOn = /\s.*\s/.test(query);
+  return !/^\s/.test(query) && (!hasGoneOn || _findItems(query).length > 0);
+}
+
+/** Swaps the typed `/query` for the chosen item, as an undo step of its own. */
+function _chooseItem(options: {
+  editor: Editor;
+  range: Range;
+  item: InsertItem;
+}): void {
+  const { editor, range, item } = options;
+  const { view, state } = editor;
+  const tr = state.tr.delete(range.from, range.to);
+  const position = getDataPageBlockPosition(tr.selection);
+  if (position !== undefined) {
+    insertDataPageBlock(tr, { block: item.makeBlock(), position });
+  }
+  view.dispatch(closeHistory(tr).scrollIntoView());
+  view.focus();
+}
+
+function _createMenuRenderer() {
+  let renderer: ReactRenderer<SlashMenuHandle, SlashMenuProps> | undefined;
+  const buildProps = (
+    props: SuggestionProps<InsertItem, InsertItem>,
+  ): SlashMenuProps => {
+    return {
+      items: props.items,
+      query: props.query,
+      clientRect: props.clientRect,
+      onChoose: props.command,
+      editingArea: props.editor.view.dom,
+    };
+  };
+  return {
+    onStart: (props: SuggestionProps<InsertItem, InsertItem>) => {
+      renderer = new ReactRenderer(SlashMenu, {
+        props: buildProps(props),
+        editor: props.editor,
+      });
+      document.body.appendChild(renderer.element);
+    },
+    onUpdate: (props: SuggestionProps<InsertItem, InsertItem>) => {
+      renderer?.updateProps(buildProps(props));
+    },
+    // The suggestion plugin closes the menu on Escape itself.
+    onKeyDown: ({ event }: { event: KeyboardEvent }) => {
+      return renderer?.ref?.onKeyDown(event) ?? false;
+    },
+    onExit: ({ editor, text }: SuggestionProps<InsertItem, InsertItem>) => {
+      AddLine.close({ view: editor.view, text });
+      renderer?.element.remove();
+      renderer?.destroy();
+      renderer = undefined;
+    },
+  };
+}
+
+/**
+ * Opens a menu of everything a page can hold when someone types `/` at the
+ * start of a line or after a space.
+ */
+export function createSlashMenuExtension(): Extension {
+  return Extension.create({
+    name: "slashMenu",
+    addProseMirrorPlugins() {
+      return [
+        Suggestion<InsertItem, InsertItem>({
+          editor: this.editor,
+          pluginKey: new PluginKey("slashMenu"),
+          char: "/",
+          // Names such as "Large heading" have a space in them.
+          allowSpaces: true,
+          allow: ({ state, range }) => {
+            const { parent } = state.doc.resolve(range.from);
+            const query = state.doc.textBetween(range.from + 1, range.to);
+            return !parent.type.spec.code && _isSearch(query);
+          },
+          items: ({ query }) => {
+            return _findItems(query);
+          },
+          command: ({ editor, range, props }) => {
+            _chooseItem({ editor, range, item: props });
+          },
+          render: _createMenuRenderer,
+        }),
+      ];
+    },
+  });
+}

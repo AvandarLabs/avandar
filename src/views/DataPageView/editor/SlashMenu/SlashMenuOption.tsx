@@ -1,0 +1,44 @@
+import { useLingui } from "@lingui/react/macro";
+import { Combobox } from "@mantine/core";
+import { useEffect, useRef } from "react";
+import css from "@/views/DataPageView/editor/SlashMenu/SlashMenu.module.css";
+import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
+import type { ReactNode } from "react";
+
+type Props = {
+  /** The row's element id, which the page points assistive tools at. */
+  id: string;
+  item: InsertItem;
+  isHighlighted: boolean;
+};
+
+/** One thing to add, in the slash menu's list. */
+export function SlashMenuOption({ id, item, isHighlighted }: Props): ReactNode {
+  const { i18n } = useLingui();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The page keeps focus, so the browser does not scroll to the highlight.
+    if (isHighlighted) {
+      ref.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [isHighlighted]);
+  const { label, typed, icon: Icon } = item;
+  return (
+    <Combobox.Option
+      ref={ref}
+      id={id}
+      value={item.id}
+      className={css.option}
+      selected={isHighlighted}
+      aria-selected={isHighlighted}
+    >
+      <Icon size={18} stroke={1.75} aria-hidden />
+      {i18n._(label)}
+      {typed ? (
+        <span className={css.typed} aria-hidden>
+          {typed}
+        </span>
+      ) : null}
+    </Combobox.Option>
+  );
+}
