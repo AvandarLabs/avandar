@@ -137,14 +137,21 @@ it.each(["caret", "range", "all"] as const)(
     );
     editor.view.dispatch(
       editor.state.tr
-        .setNodeMarkup(0, undefined, { id: "list", align: "center", spaceAbove: 11 })
+        .setNodeMarkup(0, undefined, {
+          id: "list",
+          align: "center",
+          spaceAbove: 11,
+        })
         .setMeta("addToHistory", false),
     );
     const before = editor.getJSON();
     if (selection === "all") {
       editor.commands.selectAll();
     } else if (selection === "range") {
-      editor.commands.setTextSelection({ from: 3, to: editor.state.doc.content.size - 3 });
+      editor.commands.setTextSelection({
+        from: 3,
+        to: editor.state.doc.content.size - 3,
+      });
     } else {
       editor.commands.setTextSelection(3);
     }
@@ -184,7 +191,7 @@ it.each(["B", "C", "D"])(
     const before = editor.getJSON();
     editor.commands.toggleBulletList();
     expect(editor.state.doc.textContent).toBe("ABCD");
-    expect(editor.getJSON().content?.[0]?.content?.[0]?.content?.[0]?.content?.[0]?.text).toBe("A");
+    expect(editor.state.doc.child(0).child(0).child(0).textContent).toBe("A");
     expect(
       DataPageDocument.getStorageProblems(
         DataPageEditorAdapter.fromEditor(editor.getJSON()),
@@ -214,7 +221,11 @@ it.each(["B", "C", "D"])(
     editor.commands.setTextSelection({ from, to });
     const before = editor.getJSON();
     editor.view.dom.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true }),
+      new KeyboardEvent("keydown", {
+        key: "Tab",
+        shiftKey: true,
+        bubbles: true,
+      }),
     );
     expect(editor.state.doc.textContent).toBe("ABCD");
     const depths: Record<string, number> = {};
@@ -253,7 +264,12 @@ it("preserves blank hints and fields when switching a numbered list to bullets",
   });
   editor.view.dispatch(
     editor.state.tr
-      .setNodeMarkup(0, undefined, { id: "list", align: "center", spaceAbove: 11, start: 4 })
+      .setNodeMarkup(0, undefined, {
+        id: "list",
+        align: "center",
+        spaceAbove: 11,
+        start: 4,
+      })
       .setNodeMarkup(blankItem, undefined, { hint: "Point" })
       .setMeta("addToHistory", false),
   );

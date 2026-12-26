@@ -34,70 +34,114 @@ describe("AddLine", () => {
 
   it("preserves a hint in clean snapshots and on close", () => {
     const editor = _editor();
-    editor.commands.setContent({ type: "doc", content: [{ type: "paragraph", attrs: { hint: "Say why", align: "center" } }] });
+    editor.commands.setContent({
+      type: "doc",
+      content: [
+        { type: "paragraph", attrs: { hint: "Say why", align: "center" } },
+      ],
+    });
     AddLine.open(editor.view, 0);
-    expect(AddLine.getCleanDoc(editor.view).firstChild?.attrs.hint).toBe("Say why");
+    expect(AddLine.getCleanDoc(editor.view).firstChild?.attrs.hint).toBe(
+      "Say why",
+    );
     AddLine.close({ view: editor.view });
     expect(editor.state.doc.firstChild?.attrs.hint).toBe("Say why");
     editor.destroy();
   });
 
-  it.each(["forward", "reverse", "all"])("preserves %s selection on close", (kind) => {
-    const editor = _editor();
-    editor.commands.setContent({ type: "doc", content: [
-      { type: "paragraph", content: [{ type: "text", text: "hello" }] },
-      { type: "paragraph", content: [{ type: "text", text: "other" }] },
-    ] });
-    AddLine.open(editor.view, 0);
-    const selection = kind === "all" ? new AllSelection(editor.state.doc) : TextSelection.create(editor.state.doc, kind === "forward" ? 11 : 14, kind === "forward" ? 14 : 11);
-    editor.view.dispatch(editor.state.tr.setSelection(selection));
-    AddLine.close({ view: editor.view });
-    if (kind === "all") {
-      expect(editor.state.selection).toBeInstanceOf(AllSelection);
-    } else {
-      expect([editor.state.selection.anchor, editor.state.selection.head]).toEqual(kind === "forward" ? [8, 11] : [11, 8]);
-    }
-    editor.destroy();
-  });
+  it.each(["forward", "reverse", "all"])(
+    "preserves %s selection on close",
+    (kind) => {
+      const editor = _editor();
+      editor.commands.setContent({
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "hello" }] },
+          { type: "paragraph", content: [{ type: "text", text: "other" }] },
+        ],
+      });
+      AddLine.open(editor.view, 0);
+      const selection =
+        kind === "all"
+          ? new AllSelection(editor.state.doc)
+          : TextSelection.create(
+              editor.state.doc,
+              kind === "forward" ? 11 : 14,
+              kind === "forward" ? 14 : 11,
+            );
+      editor.view.dispatch(editor.state.tr.setSelection(selection));
+      AddLine.close({ view: editor.view });
+      if (kind === "all") {
+        expect(editor.state.selection).toBeInstanceOf(AllSelection);
+      } else {
+        expect([
+          editor.state.selection.anchor,
+          editor.state.selection.head,
+        ]).toEqual(kind === "forward" ? [8, 11] : [11, 8]);
+      }
+      editor.destroy();
+    },
+  );
 
   it("keeps the open line in place when its plus is used", () => {
     const editor = _editor();
-    editor.commands.setContent({ type: "doc", content: [
-      { type: "paragraph", content: [{ type: "text", text: "First" }] },
-      { type: "paragraph", content: [{ type: "text", text: "Second" }] },
-      { type: "paragraph", content: [{ type: "text", text: "Third" }] },
-    ] });
+    editor.commands.setContent({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "First" }] },
+        { type: "paragraph", content: [{ type: "text", text: "Second" }] },
+        { type: "paragraph", content: [{ type: "text", text: "Third" }] },
+      ],
+    });
     AddLine.open(editor.view, 0);
     AddLine.open(editor.view, 7);
     expect(editor.state.doc.textContent).toBe("First/SecondThird");
     editor.destroy();
   });
 
-  it.each([false, true])("maps a target without an id after closing, trailing=%s", (trailing) => {
-    const editor = _editor();
-    editor.commands.setContent({ type: "doc", content: [
-      { type: "paragraph", content: [{ type: "text", text: "hello" }] },
-      { type: "lockedBlock", attrs: { block: { type: "unknown" } } },
-      ...(trailing ? [{ type: "paragraph", content: [{ type: "text", text: "after" }] }] : []),
-    ] });
-    AddLine.open(editor.view, 0);
-    AddLine.open(editor.view, 10);
-    expect(editor.state.doc.child(1).type.name).toBe("lockedBlock");
-    expect(editor.state.doc.child(2).textContent).toBe("/");
-    if (trailing) {
-      expect(editor.state.doc.child(3).textContent).toBe("after");
-    }
-    editor.destroy();
-  });
+  it.each([false, true])(
+    "maps a target without an id after closing, trailing=%s",
+    (trailing) => {
+      const editor = _editor();
+      editor.commands.setContent({
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "hello" }] },
+          { type: "lockedBlock", attrs: { block: { type: "unknown" } } },
+          ...(trailing
+            ? [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: "after" }],
+                },
+              ]
+            : []),
+        ],
+      });
+      AddLine.open(editor.view, 0);
+      AddLine.open(editor.view, 10);
+      expect(editor.state.doc.child(1).type.name).toBe("lockedBlock");
+      expect(editor.state.doc.child(2).textContent).toBe("/");
+      if (trailing) {
+        expect(editor.state.doc.child(3).textContent).toBe("after");
+      }
+      editor.destroy();
+    },
+  );
 
   it("preserves a node selection on close", () => {
     const editor = _editor();
-    editor.commands.setContent({ type: "doc", content: [
-      { type: "paragraph", content: [{ type: "text", text: "hello" }] },
-      { type: "lockedBlock", attrs: { block: { type: "unknown" } } },
-    ] });
+    editor.commands.setContent({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "hello" }] },
+        { type: "lockedBlock", attrs: { block: { type: "unknown" } } },
+      ],
+    });
     AddLine.open(editor.view, 0);
-    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, 10)));
+    editor.view.dispatch(
+      editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, 10)),
+    );
     AddLine.close({ view: editor.view });
     expect(editor.state.selection).toBeInstanceOf(NodeSelection);
     expect(editor.state.selection.from).toBe(7);
@@ -107,7 +151,9 @@ describe("AddLine", () => {
   it("keeps a hard break added to the temporary line", () => {
     const editor = _editor();
     AddLine.open(editor.view, 0);
-    editor.view.dispatch(editor.state.tr.insert(9, editor.schema.nodes.hardBreak!.create()));
+    editor.view.dispatch(
+      editor.state.tr.insert(9, editor.schema.nodes.hardBreak!.create()),
+    );
     AddLine.close({ view: editor.view });
     expect(editor.state.doc.child(1).childCount).toBe(2);
     editor.destroy();
@@ -188,7 +234,10 @@ describe("AddLine", () => {
   it("undoes a choice without restoring the temporary slash", () => {
     const editor = _editor();
     AddLine.open(editor.view, 0);
-    const position = AddLine.prepareForChoice({ view: editor.view, range: { from: 8, to: 9 } });
+    const position = AddLine.prepareForChoice({
+      view: editor.view,
+      range: { from: 8, to: 9 },
+    });
     expect(position).toBe(0);
     editor.view.dispatch(closeHistory(editor.state.tr.insertText("chosen", 6)));
     undo(editor.state, editor.view.dispatch);

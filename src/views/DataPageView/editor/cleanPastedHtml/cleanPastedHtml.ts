@@ -110,6 +110,26 @@ function _isDeadLink(link: Element): boolean {
   return getSafeLinkHrefFromInput(href) === undefined;
 }
 
+function _restoreSliceWrapper(options: {
+  body: HTMLElement;
+  hadSlice: boolean;
+  isClosedCandidate: boolean;
+}): void {
+  const { body, hadSlice, isClosedCandidate } = options;
+  if (
+    isClosedCandidate &&
+    body.firstElementChild &&
+    body.firstChild === body.firstElementChild
+  ) {
+    body.firstElementChild.setAttribute(SLICE_ATTRIBUTE, "0 0 []");
+  } else if (hadSlice) {
+    const wrapper = body.ownerDocument.createElement("div");
+    wrapper.style.whiteSpace = "pre-wrap";
+    wrapper.append(...body.childNodes);
+    body.append(wrapper);
+  }
+}
+
 /**
  * Prepares HTML from Word, Google Docs, or a web page for the editor, which
  * then keeps what the page format can hold. It covers what those sources
@@ -123,7 +143,10 @@ export function cleanPastedHtml(html: string): string {
   const hadSlice = slices.length > 0;
   if (hadSlice) {
     [...body.childNodes].forEach((node) => {
-      if (node.nodeType === Node.COMMENT_NODE || (node.nodeType === Node.TEXT_NODE && node.textContent?.trim() === "")) {
+      if (
+        node.nodeType === Node.COMMENT_NODE ||
+        (node.nodeType === Node.TEXT_NODE && node.textContent?.trim() === "")
+      ) {
         node.remove();
       }
     });
@@ -151,17 +174,6 @@ export function cleanPastedHtml(html: string): string {
   body
     .querySelectorAll("li > :is(h1, h2, h3, h4, blockquote):first-child")
     .forEach(_makeParagraph);
-  if (
-    isClosedCandidate &&
-    body.firstElementChild &&
-    body.firstChild === body.firstElementChild
-  ) {
-    body.firstElementChild.setAttribute(SLICE_ATTRIBUTE, "0 0 []");
-  } else if (hadSlice) {
-    const wrapper = body.ownerDocument.createElement("div");
-    wrapper.style.whiteSpace = "pre-wrap";
-    wrapper.append(...body.childNodes);
-    body.append(wrapper);
-  }
+  _restoreSliceWrapper({ body, hadSlice, isClosedCandidate });
   return body.innerHTML;
 }

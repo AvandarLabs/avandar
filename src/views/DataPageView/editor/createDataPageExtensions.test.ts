@@ -82,9 +82,9 @@ it("removes placeholders while editing is disabled", () => {
     const selector = "[data-placeholder], .is-empty, .is-editor-empty";
     expect(element.querySelectorAll(selector)).toHaveLength(0);
     editor.setEditable(true);
-    expect(element.querySelector('[data-placeholder="Say why"]')?.localName).toBe(
-      "p",
-    );
+    expect(
+      element.querySelector('[data-placeholder="Say why"]')?.localName,
+    ).toBe("p");
     editor.setEditable(false);
     expect(element.querySelectorAll(selector)).toHaveLength(0);
   } finally {
@@ -192,15 +192,17 @@ it("shows hints on empty lines until someone writes in them", () => {
       }
     });
     editor.commands.setTextSelection(listPosition + 2);
-    expect(element.querySelector("li p")?.getAttribute("data-placeholder")).toBe(
-      "Point",
-    );
+    expect(
+      element.querySelector("li p")?.getAttribute("data-placeholder"),
+    ).toBe("Point");
     editor.commands.insertContent("x");
     expect(editor.state.doc.nodeAt(listPosition)?.attrs.hint).toBeNull();
     expect(
       element.querySelector("li p")?.getAttribute("data-placeholder"),
     ).toBeNull();
-    expect(element.querySelector('ol p[data-placeholder="Detail"]')).not.toBeNull();
+    expect(
+      element.querySelector('ol p[data-placeholder="Detail"]'),
+    ).not.toBeNull();
   } finally {
     close();
   }

@@ -96,11 +96,9 @@ function _limitToPageFormat(extension: AnyExtension): AnyExtension {
               );
             },
             "Shift-Tab": () => {
-              return (
-                this.editor.commands.command(({ tr }) => {
-                  return liftListItemsOneLevel(tr);
-                })
-              );
+              return this.editor.commands.command(({ tr }) => {
+                return liftListItemsOneLevel(tr);
+              });
             },
           };
         },

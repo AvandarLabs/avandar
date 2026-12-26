@@ -2,8 +2,7 @@ import { Fragment } from "@tiptap/pm/model";
 import { liftListItem } from "@tiptap/pm/schema-list";
 import { AllSelection, EditorState, TextSelection } from "@tiptap/pm/state";
 import type { Node as ProseMirrorNode, ResolvedPos } from "@tiptap/pm/model";
-import type { Selection } from "@tiptap/pm/state";
-import type { Transaction } from "@tiptap/pm/state";
+import type { Selection, Transaction } from "@tiptap/pm/state";
 
 function _findListedLine(tr: Transaction): number | undefined {
   const { from, to } = tr.selection;
@@ -17,7 +16,7 @@ function _findListedLine(tr: Transaction): number | undefined {
   return found;
 }
 
-function _mapLiftedSelection(options: {
+type MapLiftedSelectionOptions = {
   tr: Transaction;
   selection: Selection;
   parentPos: number;
@@ -29,48 +28,72 @@ function _mapLiftedSelection(options: {
   newItem: ProseMirrorNode;
   item: ProseMirrorNode;
   suffixSize: number;
-}): void {
+};
+
+function _mapLiftedPosition(
+  options: Omit<MapLiftedSelectionOptions, "tr" | "selection"> & { p: number },
+): number {
   const {
-    tr, selection, parentPos, parentEnd, itemPos, itemEnd, trailingStart,
-    newParent, newItem, item, suffixSize,
+    p,
+    parentPos,
+    parentEnd,
+    itemPos,
+    itemEnd,
+    trailingStart,
+    newParent,
+    newItem,
+    item,
+    suffixSize,
   } = options;
+  if (p < itemPos) {
+    return p;
+  }
+  if (p <= itemEnd) {
+    return parentPos + newParent.nodeSize + p - itemPos;
+  }
+  if (p < trailingStart) {
+    return parentPos + newParent.nodeSize + 2 + item.content.size + p - itemEnd;
+  }
+  if (p < parentEnd) {
+    return (
+      parentPos +
+      newParent.nodeSize +
+      1 +
+      item.content.size +
+      suffixSize +
+      p -
+      trailingStart
+    );
+  }
+  return p + newParent.nodeSize + newItem.nodeSize - (parentEnd - parentPos);
+}
+
+function _mapLiftedSelection(options: MapLiftedSelectionOptions): void {
+  const { tr, selection, ...bounds } = options;
   if (selection instanceof AllSelection) {
     tr.setSelection(new AllSelection(tr.doc));
     return;
   }
-  const map = (p: number): number => {
-    if (p < itemPos) {
-      return p;
-    }
-    if (p <= itemEnd) {
-      return parentPos + newParent.nodeSize + p - itemPos;
-    }
-    if (p < trailingStart) {
-      return parentPos + newParent.nodeSize + 2 + item.content.size + p - itemEnd;
-    }
-    if (p < parentEnd) {
-      return (
-        parentPos + newParent.nodeSize + 1 + item.content.size + suffixSize + p - trailingStart
-      );
-    }
-    return p + newParent.nodeSize + newItem.nodeSize - (parentEnd - parentPos);
-  };
   tr.setSelection(
-    TextSelection.create(tr.doc, map(selection.anchor), map(selection.head)),
+    TextSelection.create(
+      tr.doc,
+      _mapLiftedPosition({ ...bounds, p: selection.anchor }),
+      _mapLiftedPosition({ ...bounds, p: selection.head }),
+    ),
   );
 }
 
-function _replaceTrailingLists(tr: Transaction, $pos: ResolvedPos): boolean {
+function _buildLiftedNodes($pos: ResolvedPos): {
+  newParent: ProseMirrorNode;
+  newItem: ProseMirrorNode;
+  item: ProseMirrorNode;
+  suffixSize: number;
+} {
   const parent = $pos.node(-3);
   const listIndex = $pos.index(-3);
   const list = $pos.node(-2);
   const item = $pos.node(-1);
   const itemIndex = $pos.index(-2);
-  const parentPos = $pos.before(-3);
-  const parentEnd = $pos.after(-3);
-  const itemPos = $pos.before(-1);
-  const itemEnd = $pos.after(-1);
-  const trailingStart = $pos.after(-2);
   const prefix = list.children.slice(0, itemIndex);
   const suffix = list.children.slice(itemIndex + 1);
   const newParent = parent.copy(
@@ -87,6 +110,22 @@ function _replaceTrailingLists(tr: Transaction, $pos: ResolvedPos): boolean {
       ...parent.children.slice(listIndex + 1),
     ]),
   );
+  return {
+    newParent,
+    newItem,
+    item,
+    suffixSize: suffixLists[0]?.nodeSize ?? 0,
+  };
+}
+
+function _replaceTrailingLists(options: {
+  tr: Transaction;
+  $pos: ResolvedPos;
+}): boolean {
+  const { tr, $pos } = options;
+  const parentPos = $pos.before(-3);
+  const parentEnd = $pos.after(-3);
+  const { newParent, newItem, item, suffixSize } = _buildLiftedNodes($pos);
   const oldSelection = tr.selection;
   tr.replaceWith(parentPos, parentEnd, Fragment.from([newParent, newItem]));
   _mapLiftedSelection({
@@ -94,13 +133,13 @@ function _replaceTrailingLists(tr: Transaction, $pos: ResolvedPos): boolean {
     selection: oldSelection,
     parentPos,
     parentEnd,
-    itemPos,
-    itemEnd,
-    trailingStart,
+    itemPos: $pos.before(-1),
+    itemEnd: $pos.after(-1),
+    trailingStart: $pos.after(-2),
     newParent,
     newItem,
     item,
-    suffixSize: suffixLists[0]?.nodeSize ?? 0,
+    suffixSize,
   });
   return true;
 }
@@ -124,7 +163,7 @@ function _liftWithTrailingLists(options: {
   if (listIndex >= parent.childCount - 1) {
     return false;
   }
-  return _replaceTrailingLists(tr, $pos);
+  return _replaceTrailingLists({ tr, $pos });
 }
 
 function _liftLine(options: { tr: Transaction; position: number }): boolean {
@@ -134,11 +173,14 @@ function _liftLine(options: { tr: Transaction; position: number }): boolean {
     doc,
     selection: TextSelection.create(doc, position),
   });
-  const lifted = liftListItem(doc.type.schema.nodes.listItem!)(state, (lift) => {
-    lift.steps.forEach((step) => {
-      return tr.step(step);
-    });
-  });
+  const lifted = liftListItem(doc.type.schema.nodes.listItem!)(
+    state,
+    (lift) => {
+      lift.steps.forEach((step) => {
+        return tr.step(step);
+      });
+    },
+  );
   return lifted || _liftWithTrailingLists(options);
 }
 

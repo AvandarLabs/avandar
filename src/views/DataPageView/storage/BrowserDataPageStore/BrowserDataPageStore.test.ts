@@ -93,14 +93,20 @@ describe("createBrowserDataPageStore", () => {
 
 it("stores the latest edit synchronously on pagehide after an earlier save", async () => {
   vi.stubGlobal("navigator", {
-    locks: { request: vi.fn(() => new Promise(() => {})) },
+    locks: {
+      request: vi.fn(() => {
+        return new Promise(() => {});
+      }),
+    },
   });
   const store = createBrowserDataPageStore({ key: "a" });
   let document = PAGE;
   const saver = createDataPageSaver({
     store,
     revision: 0,
-    getDocument: () => document,
+    getDocument: () => {
+      return document;
+    },
   });
   saver.markChanged();
   const firstSave = saver.saveNow();

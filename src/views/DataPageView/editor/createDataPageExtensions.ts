@@ -54,19 +54,14 @@ function _getPlaceholder(options: {
   }
 }
 
-function _updatePlaceholders(options: {
+function _createTextBlockWalker(options: {
   view: EditorView;
   textBlocks: WeakSet<Node>;
-  isEditable: boolean;
-  isFocused: boolean;
-}): void {
-  const { view, textBlocks, isEditable, isFocused } = options;
-  const { doc, selection } = view.state;
-  const { anchor } = selection;
-  const isEmptyDoc = isEditable && isNodeEmpty(doc);
+}): TreeWalker {
+  const { view, textBlocks } = options;
   // Match text blocks in document order with one walk of the rendered DOM.
   // Opaque node views and widgets cannot contain editable page text blocks.
-  const walker = view.dom.ownerDocument.createTreeWalker(
+  return view.dom.ownerDocument.createTreeWalker(
     view.dom,
     NodeFilter.SHOW_ELEMENT,
     {
@@ -80,6 +75,19 @@ function _updatePlaceholders(options: {
       },
     },
   );
+}
+
+function _updatePlaceholders(options: {
+  view: EditorView;
+  textBlocks: WeakSet<Node>;
+  isEditable: boolean;
+  isFocused: boolean;
+}): void {
+  const { view, textBlocks, isEditable, isFocused } = options;
+  const { doc, selection } = view.state;
+  const { anchor } = selection;
+  const isEmptyDoc = isEditable && isNodeEmpty(doc);
+  const walker = _createTextBlockWalker({ view, textBlocks });
   doc.descendants((node, pos, parent) => {
     if (!node.isTextblock) {
       return !node.isAtom;
@@ -108,32 +116,38 @@ function _updatePlaceholders(options: {
   });
 }
 
+function _createTextBlockNodeView(
+  textBlocks: WeakSet<Node>,
+): NodeViewConstructor {
+  return (node, view) => {
+    // Use the schema's normal DOM and let ProseMirror manage its content.
+    const { dom, contentDOM } = DOMSerializer.renderSpec(
+      view.dom.ownerDocument,
+      node.type.spec.toDOM!(node),
+    );
+    textBlocks.add(dom);
+    return {
+      dom,
+      contentDOM,
+      ignoreMutation: (mutation) => {
+        return (
+          mutation.type === "attributes" &&
+          mutation.target === dom &&
+          (mutation.attributeName === "class" ||
+            mutation.attributeName === "data-placeholder")
+        );
+      },
+    };
+  };
+}
+
 /** Draws the blank-line prompts for `createDataPageExtensions`. */
 const DataPagePlaceholder = Extension.create({
   name: "dataPagePlaceholder",
   addProseMirrorPlugins() {
     const { editor } = this;
     const textBlocks = new WeakSet<Node>();
-    const renderTextBlock: NodeViewConstructor = (node, view) => {
-      // Use the schema's normal DOM and let ProseMirror manage its content.
-      const { dom, contentDOM } = DOMSerializer.renderSpec(
-        view.dom.ownerDocument,
-        node.type.spec.toDOM!(node),
-      );
-      textBlocks.add(dom);
-      return {
-        dom,
-        contentDOM,
-        ignoreMutation: (mutation) => {
-          return (
-            mutation.type === "attributes" &&
-            mutation.target === dom &&
-            (mutation.attributeName === "class" ||
-              mutation.attributeName === "data-placeholder")
-          );
-        },
-      };
-    };
+    const renderTextBlock = _createTextBlockNodeView(textBlocks);
     const nodeViews = Object.fromEntries(
       Object.values(editor.schema.nodes)
         .filter((type) => {

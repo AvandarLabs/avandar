@@ -2,8 +2,8 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
+import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { changeTextKind } from "@/views/DataPageView/page/TextToolbar/changeTextKind";
 import { TextKind } from "@/views/DataPageView/page/TextToolbar/TextKind";
@@ -101,6 +101,25 @@ it.each(["heading1", "quote", "text"] as const)(
   },
 );
 
+function _findTextRange(options: {
+  editor: Editor;
+  start: string;
+  end: string;
+}): { from: number; to: number } {
+  const { editor, start, end } = options;
+  let from = 0;
+  let to = 0;
+  editor.state.doc.descendants((node, pos) => {
+    if (node.isText && node.text === start) {
+      from = pos;
+    }
+    if (node.isText && node.text === end) {
+      to = pos + 1;
+    }
+  });
+  return { from, to };
+}
+
 it.each(["heading1", "quote", "text"] as const)(
   "converts selected lines across sibling child lists to %s",
   (kind) => {
@@ -108,30 +127,32 @@ it.each(["heading1", "quote", "text"] as const)(
       const editor = _open(
         "<ul><li><p>A</p><ul><li><p>B</p></li></ul><ol><li><p>C</p></li></ol></li><li><p>D</p></li></ul>",
       );
-      let from = 0;
-      let to = 0;
-      editor.state.doc.descendants((node, pos) => {
-        if (node.isText && node.text === "B") {
-          from = pos;
-        }
-        if (node.isText && node.text === end) {
-          to = pos + 1;
-        }
-      });
-      editor.commands.setTextSelection({ from, to });
+      editor.commands.setTextSelection(
+        _findTextRange({ editor, start: "B", end }),
+      );
       const before = editor.getJSON();
       changeTextKind(editor, kind);
       expect(editor.state.doc.textContent).toBe("ABCD");
       expect(editor.getJSON().content?.[0]?.type).toBe("bulletList");
       const selected: string[] = [];
       editor.state.doc.descendants((node) => {
-        if (node.isTextblock && node.textContent >= "B" && node.textContent <= end) {
+        if (
+          node.isTextblock &&
+          node.textContent >= "B" &&
+          node.textContent <= end
+        ) {
           selected.push(node.type.name);
         }
       });
-      expect(selected).toEqual(Array.from({ length: end.charCodeAt(0) - 65 }, () => {
-        return kind === "heading1" ? "heading" : kind === "text" ? "paragraph" : "quote";
-      }));
+      expect(selected).toEqual(
+        Array.from({ length: end.charCodeAt(0) - 65 }, () => {
+          return kind === "heading1"
+            ? "heading"
+            : kind === "text"
+              ? "paragraph"
+              : "quote";
+        }),
+      );
       expect(
         DataPageDocument.getStorageProblems(
           DataPageEditorAdapter.fromEditor(editor.getJSON()),

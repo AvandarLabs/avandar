@@ -1,9 +1,5 @@
 import { Extension } from "@tiptap/core";
-import {
-  AllSelection,
-  Plugin,
-  TextSelection,
-} from "@tiptap/pm/state";
+import { AllSelection, Plugin, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { getAllSelectionTextRange } from "@/views/DataPageView/editor/getAllSelectionTextRange";
 

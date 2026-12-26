@@ -87,27 +87,44 @@ it.each(["gadget", "lockedBlock"])(
   },
 );
 
-it.each([
-  "<hr><p>Hello</p>",
-  "<p>Hello</p><hr>",
-  "<hr><p>Hello</p><hr>",
-])("keeps all selected text highlighted beside dividers: %s", (content) => {
-  const editor = open(content);
-  const { result } = renderHook(() => useTextSelection(editor));
-  act(() => { editor.commands.selectAll(); });
-  expect(result.current?.type).toBe("words");
-  expect(editor.view.dom.querySelector("[data-kept-selection]")?.textContent).toBe("Hello");
-});
+it.each(["<hr><p>Hello</p>", "<p>Hello</p><hr>", "<hr><p>Hello</p><hr>"])(
+  "keeps all selected text highlighted beside dividers: %s",
+  (content) => {
+    const editor = open(content);
+    const { result } = renderHook(() => {
+      return useTextSelection(editor);
+    });
+    act(() => {
+      editor.commands.selectAll();
+    });
+    expect(result.current?.type).toBe("words");
+    expect(
+      editor.view.dom.querySelector("[data-kept-selection]")?.textContent,
+    ).toBe("Hello");
+  },
+);
 
-it.each(["gadget", "lockedBlock", "codeBlock"])("keeps no selection highlight for %s", (type) => {
-  const editor = open("<p>Hello</p>");
-  editor.commands.setContent({ type: "doc", content: type === "codeBlock" ? [
-    { type, content: [{ type: "text", text: "code" }] },
-  ] : [
-    { type: "paragraph", content: [{ type: "text", text: "Hello" }] }, { type },
-  ] });
-  const { result } = renderHook(() => useTextSelection(editor));
-  act(() => { editor.commands.selectAll(); });
-  expect(result.current).toBeUndefined();
-  expect(editor.view.dom.querySelector("[data-kept-selection]")).toBeNull();
-});
+it.each(["gadget", "lockedBlock", "codeBlock"])(
+  "keeps no selection highlight for %s",
+  (type) => {
+    const editor = open("<p>Hello</p>");
+    editor.commands.setContent({
+      type: "doc",
+      content:
+        type === "codeBlock"
+          ? [{ type, content: [{ type: "text", text: "code" }] }]
+          : [
+              { type: "paragraph", content: [{ type: "text", text: "Hello" }] },
+              { type },
+            ],
+    });
+    const { result } = renderHook(() => {
+      return useTextSelection(editor);
+    });
+    act(() => {
+      editor.commands.selectAll();
+    });
+    expect(result.current).toBeUndefined();
+    expect(editor.view.dom.querySelector("[data-kept-selection]")).toBeNull();
+  },
+);

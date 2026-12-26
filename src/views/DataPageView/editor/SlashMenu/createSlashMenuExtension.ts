@@ -57,46 +57,60 @@ function _chooseItem(options: {
   view.focus();
 }
 
-type SlashMenuPluginState = { active: boolean; range: Range; decorationId?: string };
+type SlashMenuPluginState = {
+  active: boolean;
+  range: Range;
+  decorationId?: string;
+};
+
+function _isCurrentSuggestion(options: {
+  pluginKey: PluginKey<SlashMenuPluginState>;
+  props: SuggestionProps<InsertItem, InsertItem>;
+}): boolean {
+  const { pluginKey, props } = options;
+  if (props.editor.isDestroyed) {
+    return false;
+  }
+  const current = pluginKey.getState(props.editor.state);
+  return (
+    !!current?.active &&
+    current.range.from === props.range.from &&
+    current.range.to === props.range.to &&
+    props.decorationNode?.getAttribute("data-decoration-id") ===
+      current.decorationId
+  );
+}
+
+function _buildSlashMenuProps(
+  props: SuggestionProps<InsertItem, InsertItem>,
+): SlashMenuProps {
+  return {
+    items: props.items,
+    query: props.query,
+    clientRect: props.clientRect,
+    onChoose: props.command,
+    editingArea: props.editor.view.dom,
+  };
+}
 
 function _createMenuRenderer(pluginKey: PluginKey<SlashMenuPluginState>) {
-  const isCurrent = (props: SuggestionProps<InsertItem, InsertItem>): boolean => {
-    if (props.editor.isDestroyed) {
-      return false;
-    }
-    const current = pluginKey.getState(props.editor.state);
-    return !!current?.active && current.range.from === props.range.from &&
-      current.range.to === props.range.to &&
-      props.decorationNode?.getAttribute("data-decoration-id") === current.decorationId;
-  };
   let renderer: ReactRenderer<SlashMenuHandle, SlashMenuProps> | undefined;
-  const buildProps = (
-    props: SuggestionProps<InsertItem, InsertItem>,
-  ): SlashMenuProps => {
-    return {
-      items: props.items,
-      query: props.query,
-      clientRect: props.clientRect,
-      onChoose: props.command,
-      editingArea: props.editor.view.dom,
-    };
-  };
   return {
     onStart: (props: SuggestionProps<InsertItem, InsertItem>) => {
-      if (!isCurrent(props)) {
+      if (!_isCurrentSuggestion({ pluginKey, props })) {
         return;
       }
       renderer?.element.remove();
       renderer?.destroy();
       renderer = new ReactRenderer(SlashMenu, {
-        props: buildProps(props),
+        props: _buildSlashMenuProps(props),
         editor: props.editor,
       });
       document.body.appendChild(renderer.element);
     },
     onUpdate: (props: SuggestionProps<InsertItem, InsertItem>) => {
-      if (isCurrent(props)) {
-        renderer?.updateProps(buildProps(props));
+      if (_isCurrentSuggestion({ pluginKey, props })) {
+        renderer?.updateProps(_buildSlashMenuProps(props));
       }
     },
     // The suggestion plugin closes the menu on Escape itself.
@@ -196,7 +210,9 @@ export function createSlashMenuExtension(): Extension {
           command: ({ editor, range, props }) => {
             _chooseItem({ editor, range, item: props });
           },
-          render: () => _createMenuRenderer(pluginKey),
+          render: () => {
+            return _createMenuRenderer(pluginKey);
+          },
         }),
         _createSlashSearchDecorationPlugin(pluginKey),
       ];

@@ -34,6 +34,14 @@ function _getParts(page: Page) {
   };
 }
 
+function _paragraph(text: string) {
+  return {
+    type: "paragraph" as const,
+    id: "00000000-0000-4000-8000-000000000001",
+    content: [{ type: "text" as const, text }],
+  };
+}
+
 test.describe("Data page: writing", () => {
   test("writes a page from the title down, and keeps it", async ({
     page,
@@ -111,16 +119,7 @@ test.describe("Data page: writing", () => {
     page,
     e2eWorkerDb,
   }) => {
-    await openDevDataPage(page, {
-      e2eWorkerDb,
-      blocks: [
-        {
-          type: "paragraph",
-          id: "00000000-0000-4000-8000-000000000001",
-          content: [{ type: "text", text: "Hello" }],
-        },
-      ],
-    });
+    await openDevDataPage(page, { e2eWorkerDb, blocks: [_paragraph("Hello")] });
     await page.getByText("Hello", { exact: true }).click();
     await page.keyboard.press("End");
     await page.keyboard.type(" world");
@@ -132,15 +131,13 @@ test.describe("Data page: writing", () => {
     page,
     e2eWorkerDb,
   }) => {
+    const listItem = (text: string) => {
+      return { content: [{ type: "text" as const, text }] };
+    };
     await openDevDataPage(page, {
       e2eWorkerDb,
       blocks: [
-        {
-          type: "paragraph",
-          id: "00000000-0000-4000-8000-000000000001",
-          align: "center",
-          content: [{ type: "text", text: "Centered" }],
-        },
+        { ..._paragraph("Centered"), align: "center" },
         {
           type: "quote",
           id: "00000000-0000-4000-8000-000000000002",
@@ -152,34 +149,51 @@ test.describe("Data page: writing", () => {
           type: "list",
           id: "00000000-0000-4000-8000-000000000003",
           align: "center",
-          list: { ordered: false, items: [{
-            content: [{ type: "text", text: "Centered item" }],
-            lists: [{ ordered: false, items: [{ content: [{ type: "text", text: "Nested item" }] }] }],
-          }] },
+          list: {
+            ordered: false,
+            items: [
+              {
+                ...listItem("Centered item"),
+                lists: [{ ordered: false, items: [listItem("Nested item")] }],
+              },
+            ],
+          },
         },
         {
           type: "list",
           id: "00000000-0000-4000-8000-000000000004",
           align: "end",
-          list: { ordered: true, items: [{ content: [{ type: "text", text: "End item" }] }] },
+          list: { ordered: true, items: [listItem("End item")] },
         },
         {
           type: "list",
           id: "00000000-0000-4000-8000-000000000005",
-          list: { ordered: false, items: [{ content: [{ type: "text", text: "Default item" }] }] },
+          list: { ordered: false, items: [listItem("Default item")] },
         },
       ],
     });
     const text = page.getByLabel("Page content");
-    await expect(text.getByText("Centered", { exact: true })).toHaveCSS("text-align", "center");
-    await expect(text.getByText("Centered item", { exact: true })).toHaveCSS("text-align", "center");
-    await expect(text.getByText("Nested item", { exact: true })).toHaveCSS("text-align", "center");
+    for (const label of ["Centered", "Centered item", "Nested item"]) {
+      await expect(text.getByText(label, { exact: true })).toHaveCSS(
+        "text-align",
+        "center",
+      );
+    }
     const endItem = text.getByText("End item", { exact: true });
     await expect(endItem).toHaveCSS("direction", "ltr");
     await expect(endItem).toHaveCSS("text-align", /^(end|right)$/);
-    await expect(endItem.locator("xpath=ancestor::ol[1]")).toHaveAttribute("data-page-align", '"end"');
-    await expect(text.getByText("Default item", { exact: true })).toHaveCSS("text-align", "left");
-    await expect(text.locator("blockquote")).toHaveCSS("text-align", /^(end|right)$/);
+    await expect(endItem.locator("xpath=ancestor::ol[1]")).toHaveAttribute(
+      "data-page-align",
+      '"end"',
+    );
+    await expect(text.getByText("Default item", { exact: true })).toHaveCSS(
+      "text-align",
+      "left",
+    );
+    await expect(text.locator("blockquote")).toHaveCSS(
+      "text-align",
+      /^(end|right)$/,
+    );
   });
 
   test("is written from the right in Arabic", async ({ page, e2eWorkerDb }) => {
@@ -264,13 +278,7 @@ test.describe("Data page: writing", () => {
   }) => {
     await openDevDataPage(page, {
       e2eWorkerDb,
-      blocks: [
-        {
-          type: "paragraph",
-          id: "00000000-0000-4000-8000-000000000001",
-          content: [{ type: "text", text: "Read this link now." }],
-        },
-      ],
+      blocks: [_paragraph("Read this link now.")],
     });
     const { text, toolbar } = _getParts(page);
     const line = text.locator("p");
@@ -340,13 +348,7 @@ test.describe("Data page: writing", () => {
   }) => {
     await openDevDataPage(page, {
       e2eWorkerDb,
-      blocks: [
-        {
-          type: "paragraph",
-          id: "00000000-0000-4000-8000-000000000001",
-          content: [{ type: "text", text: "First second" }],
-        },
-      ],
+      blocks: [_paragraph("First second")],
     });
     const { text, toolbar } = _getParts(page);
     const line = text.locator("p");

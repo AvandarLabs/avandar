@@ -25,4 +25,3 @@ export function getAllSelectionTextRange(
     ? { from, to }
     : undefined;
 }
-

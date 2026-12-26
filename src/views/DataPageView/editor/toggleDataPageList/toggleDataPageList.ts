@@ -1,8 +1,8 @@
 import { AllSelection } from "@tiptap/pm/state";
 import { canJoin } from "@tiptap/pm/transform";
 import { leaveLists } from "@/views/DataPageView/editor/leaveLists/leaveLists";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Command } from "@tiptap/core";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 
 type ListName = "bulletList" | "orderedList";
@@ -55,7 +55,14 @@ function _wrapLines(options: { tr: Transaction; name: ListName }): void {
   // From the last to the first, so that the earlier positions stay right.
   positions.reverse().forEach((position) => {
     const range = tr.doc.resolve(position + 1).blockRange();
-    if (range && range.parent.canReplaceWith(range.startIndex, range.endIndex, nodes[name]!)) {
+    if (
+      range &&
+      range.parent.canReplaceWith(
+        range.startIndex,
+        range.endIndex,
+        nodes[name]!,
+      )
+    ) {
       tr.wrap(range, [{ type: nodes[name]! }, { type: nodes.listItem! }]);
       const end = position + tr.doc.nodeAt(position)!.nodeSize;
       _joinLists({ tr, position: end, name });
@@ -64,9 +71,9 @@ function _wrapLines(options: { tr: Transaction; name: ListName }): void {
   });
 }
 
-function _findContainingList(tr: Transaction):
-  | { node: ProseMirrorNode; pos: number }
-  | undefined {
+function _findContainingList(
+  tr: Transaction,
+): { node: ProseMirrorNode; pos: number } | undefined {
   const names = ["bulletList", "orderedList"];
   if (tr.selection instanceof AllSelection) {
     const node = tr.doc.firstChild;
@@ -87,7 +94,10 @@ function _findContainingList(tr: Transaction):
     range.depth >= 2 &&
     names.includes($from.node(range.depth - 1).type.name)
   ) {
-    return { node: $from.node(range.depth - 1), pos: $from.before(range.depth - 1) };
+    return {
+      node: $from.node(range.depth - 1),
+      pos: $from.before(range.depth - 1),
+    };
   }
   return undefined;
 }
