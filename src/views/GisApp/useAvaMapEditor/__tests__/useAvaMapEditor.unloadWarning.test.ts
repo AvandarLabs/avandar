@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { noop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MapSaveConflictError } from "@/clients/maps/AvaMapClient/MapSaveConflictError";
 import { MapSavePermissionError } from "@/clients/maps/AvaMapClient/MapSavePermissionError";
 import { act, renderHook, waitFor } from "@/test-utils";
 import {
@@ -99,6 +100,53 @@ describe("useAvaMapEditor unload warning", () => {
     });
 
     expect(_isPageUnloadBlocked()).toBe(true);
+  });
+
+  it("holds every update retry after a terminal map conflict", async () => {
+    const avaMap = createAvaMapFixture();
+    saveMapConfigMock.mockRejectedValueOnce(new MapSaveConflictError(avaMap.id));
+    const { result, unmount } = renderHook(() => {
+      return useAvaMapEditor(avaMap);
+    });
+    act(() => {
+      result.current.updateName("Cholera response");
+      result.current.saveNow();
+    });
+    await waitFor(() => {
+      expect(result.current.saveStatus).toEqual({
+        saveState: "failed",
+        failureReason: "conflict",
+      });
+    });
+    vi.useFakeTimers();
+    vi.stubEnv("DEV", false);
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+    sessionStorage.clear();
+    const { AppUpdateWait } =
+      await import("@/lib/offline/AppUpdateWait/AppUpdateWait");
+    AppUpdateWait.reportError(
+      Object.assign(
+        new Error("Could not find the table 'public.dashboards' in the schema cache"),
+        { code: "PGRST205" },
+      ),
+    );
+    await vi.advanceTimersByTimeAsync(5_000 + 29 * 60_000);
+    expect(AppUpdateWait.getStatus()).toBe("waiting");
+    expect(reload).not.toHaveBeenCalled();
+    expect(
+      JSON.parse(sessionStorage.getItem("ava:app-update-wait")!).tryCount,
+    ).toBe(30);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(AppUpdateWait.getStatus()).toBe("stopped");
+    expect(reload).not.toHaveBeenCalled();
+    unmount();
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    sessionStorage.clear();
   });
 
   it("lets the page unload once the map turns out to be one the user cannot edit", async () => {
