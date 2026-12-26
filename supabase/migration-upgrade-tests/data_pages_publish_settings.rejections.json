@@ -50,5 +50,137 @@
         "a1b2c3d4-e5f6-4711-8abc-def012345678": { "mode": "all_columns" }
       }
     }
+  },
+  {
+    "name": "custom columns must contain only strings",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County", 42],
+          "row_filters": []
+        }
+      }
+    }
+  },
+  {
+    "name": "custom row filters must be objects",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"],
+          "row_filters": [null]
+        }
+      }
+    }
+  },
+  {
+    "name": "custom row filters require a supported kind",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"],
+          "row_filters": [{ "column_name": "County", "values": ["Alpine"] }]
+        }
+      }
+    }
+  },
+  {
+    "name": "custom row filters require a nonempty column name",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"],
+          "row_filters": [{ "kind": "enum", "column_name": "", "values": ["Alpine"] }]
+        }
+      }
+    }
+  },
+  {
+    "name": "enum row filters require an array of values",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"],
+          "row_filters": [{ "kind": "enum", "column_name": "County" }]
+        }
+      }
+    }
+  },
+  {
+    "name": "enum row filter values must be strings",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"],
+          "row_filters": [{ "kind": "enum", "column_name": "County", "values": [1] }]
+        }
+      }
+    }
+  },
+  {
+    "name": "numeric range row filters require a numeric minimum",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"],
+          "row_filters": [{ "kind": "range_number", "column_name": "cases", "min": "5" }]
+        }
+      }
+    }
+  },
+  {
+    "name": "row filter identifiers must be strings",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"],
+          "row_filters": [{ "id": 1, "kind": "enum", "column_name": "County", "values": ["Alpine"] }]
+        }
+      }
+    }
+  },
+  {
+    "name": "numeric range row filters require a numeric maximum",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"],
+          "row_filters": [{ "kind": "range_number", "column_name": "cases", "max": "5" }]
+        }
+      }
+    }
+  },
+  {
+    "name": "date range row filters require a string start",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"],
+          "row_filters": [{ "kind": "range_date", "column_name": "date", "start": 2026 }]
+        }
+      }
+    }
+  },
+  {
+    "name": "date range row filters require a string end",
+    "settings": {
+      "slices": {
+        "a1b2c3d4_e5f6_4711_8abc_def012345678": {
+          "mode": "custom",
+          "columns": ["County"],
+          "row_filters": [{ "kind": "range_date", "column_name": "date", "end": 2026 }]
+        }
+      }
+    }
   }
 ]

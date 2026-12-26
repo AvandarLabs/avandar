@@ -159,8 +159,70 @@ begin
         (
           slices.value ->> 'mode' = 'custom' and
           (
-            jsonb_typeof(slices.value -> 'columns') is distinct from 'array' or
-            jsonb_typeof(slices.value -> 'row_filters') is distinct from 'array'
+            case
+              when jsonb_typeof(slices.value -> 'columns') = 'array' then
+                exists (
+                  select 1
+                  from jsonb_array_elements(slices.value -> 'columns') as c(value)
+                  where jsonb_typeof(c.value) <> 'string'
+                )
+              else true
+            end or
+            case
+              when jsonb_typeof(slices.value -> 'row_filters') = 'array' then
+                exists (
+                  select 1
+                  from jsonb_array_elements(slices.value -> 'row_filters') as f(value)
+                  where
+                    jsonb_typeof(f.value) <> 'object' or
+                    coalesce(f.value ->> 'kind', '') not in ('enum', 'range_number', 'range_date') or
+                    jsonb_typeof(f.value -> 'column_name') is distinct from 'string' or
+                    length(f.value ->> 'column_name') = 0 or
+                    (
+                      f.value ? 'id' and
+                      jsonb_typeof(f.value -> 'id') not in ('null', 'string')
+                    ) or
+                    (
+                      f.value ->> 'kind' = 'enum' and
+                      case
+                        when jsonb_typeof(f.value -> 'values') = 'array' then
+                          exists (
+                            select 1
+                            from jsonb_array_elements(f.value -> 'values') as v(value)
+                            where jsonb_typeof(v.value) <> 'string'
+                          )
+                        else true
+                      end
+                    ) or
+                    (
+                      f.value ->> 'kind' = 'range_number' and
+                      (
+                        (
+                          f.value ? 'min' and
+                          jsonb_typeof(f.value -> 'min') not in ('null', 'number')
+                        ) or
+                        (
+                          f.value ? 'max' and
+                          jsonb_typeof(f.value -> 'max') not in ('null', 'number')
+                        )
+                      )
+                    ) or
+                    (
+                      f.value ->> 'kind' = 'range_date' and
+                      (
+                        (
+                          f.value ? 'start' and
+                          jsonb_typeof(f.value -> 'start') not in ('null', 'string')
+                        ) or
+                        (
+                          f.value ? 'end' and
+                          jsonb_typeof(f.value -> 'end') not in ('null', 'string')
+                        )
+                      )
+                    )
+                )
+              else true
+            end
           )
         )
       union
