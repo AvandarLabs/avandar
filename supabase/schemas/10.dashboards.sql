@@ -456,8 +456,8 @@ execute function private.dashboards__enforce_publish_publicly ();
 
 /**
  * Keeps page content separate from the choices in data_pages__publish_settings.
- * Page inserts and saves omit publish_config. Snapshot writes require separate
- * settings, whether or not the statement also names config.
+ * Page inserts, saves and unpublish settlements omit publish_config. Publishing
+ * a non-null snapshot requires separate settings, even without a config write.
  *
  * @returns NEW without publish_config, or raises 23514 with the hint
  * publish_settings_moved.
@@ -478,7 +478,7 @@ begin
     v_snapshot_is_changing := new.snapshot_revision is distinct from old.snapshot_revision;
   end if;
 
-  if v_snapshot_is_changing then
+  if new.snapshot_revision is not null and v_snapshot_is_changing then
     raise exception 'Publish settings are stored in data_pages__publish_settings'
       using errcode = '23514',
         hint = 'publish_settings_moved';

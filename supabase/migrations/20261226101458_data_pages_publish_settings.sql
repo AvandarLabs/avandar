@@ -40,7 +40,7 @@ begin
     v_snapshot_is_changing := new.snapshot_revision is distinct from old.snapshot_revision;
   end if;
 
-  if v_snapshot_is_changing then
+  if new.snapshot_revision is not null and v_snapshot_is_changing then
     raise exception 'Publish settings are stored in data_pages__publish_settings'
       using errcode = '23514',
         hint = 'publish_settings_moved';

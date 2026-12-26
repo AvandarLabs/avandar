@@ -24,7 +24,13 @@ insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, nam
 values
   ('d2404001-0000-4000-8000-000000000001', 'd2401001-0000-4000-8000-000000000001', 'd2400001-0000-4000-8000-000000000001', 'd2403001-0000-4000-8000-000000000001', 'Publish settings page', '{}');
 
-select plan(10);
+insert into public.data_pages__publish_settings (data_page_id, settings)
+values (
+  'd2404001-0000-4000-8000-000000000001',
+  '{"version": 1, "slices": {"d2406001-0000-4000-8000-000000000001": {"mode": "queried"}}}'
+);
+
+select plan(18);
 
 insert into public.dashboards (
   id, workspace_id, owner_id, owner_profile_id, name, config
@@ -122,6 +128,22 @@ select lives_ok(
   'a publish that leaves the page content alone is accepted'
 );
 
+select lives_ok(
+  $$update public.dashboards
+    set snapshot_revision = snapshot_revision
+    where id = 'd2404001-0000-4000-8000-000000000001'$$,
+  'an unchanged snapshot without embedded settings is accepted'
+);
+
+select is(
+  (
+    select config from public.dashboards
+    where id = 'd2404001-0000-4000-8000-000000000001'
+  ),
+  '{"content": [1]}'::jsonb,
+  'an update without config preserves page content'
+);
+
 update public.dashboards
 set snapshot_transition_kind = 'publish',
     snapshot_transition_revision = 'd2405002-0000-4000-8000-000000000002',
@@ -173,23 +195,92 @@ select lives_ok(
   'a snapshot switch with separate settings is accepted'
 );
 
--- Unpublishing does not depend on settings.
+alter table public.dashboards
+  disable trigger tr__dashboards__keep_publish_settings_apart;
+update public.dashboards
+set config = '{"content": [1], "publish_config": {"slices": {}}}'
+where id = 'd2404001-0000-4000-8000-000000000001';
+alter table public.dashboards
+  enable trigger tr__dashboards__keep_publish_settings_apart;
+
 select lives_ok(
   $$update public.dashboards
-    set visibility = 'draft',
-        snapshot_transition_kind = 'unpublish',
-        snapshot_transition_revision = 'd2405003-0000-4000-8000-000000000003',
-        snapshot_transition_prior_revision = snapshot_revision,
-        snapshot_transition_prior_visibility = visibility
-    where id = 'd2404001-0000-4000-8000-000000000001';
-    update public.dashboards
+    set snapshot_revision = snapshot_revision
+    where id = 'd2404001-0000-4000-8000-000000000001'$$,
+  'an unchanged snapshot with embedded settings is accepted'
+);
+
+select is(
+  (
+    select config from public.dashboards
+    where id = 'd2404001-0000-4000-8000-000000000001'
+  ),
+  '{"content": [1]}'::jsonb,
+  'writing an unchanged snapshot keeps publish settings out of page content'
+);
+
+-- Embedded settings remain present when the unpublish claim is acquired.
+alter table public.dashboards
+  disable trigger tr__dashboards__keep_publish_settings_apart;
+update public.dashboards
+set config = '{"content": [1], "publish_config": {"slices": {}}}'
+where id = 'd2404001-0000-4000-8000-000000000001';
+alter table public.dashboards
+  enable trigger tr__dashboards__keep_publish_settings_apart;
+
+update public.dashboards
+set visibility = 'draft',
+    snapshot_transition_kind = 'unpublish',
+    snapshot_transition_revision = 'd2405003-0000-4000-8000-000000000003',
+    snapshot_transition_prior_revision = snapshot_revision,
+    snapshot_transition_prior_visibility = visibility
+where id = 'd2404001-0000-4000-8000-000000000001';
+
+select is(
+  (
+    select config from public.dashboards
+    where id = 'd2404001-0000-4000-8000-000000000001'
+  ),
+  '{"content": [1], "publish_config": {"slices": {}}}'::jsonb,
+  'the unpublish settlement starts with embedded settings in the page'
+);
+
+select lives_ok(
+  $$update public.dashboards
     set snapshot_revision = null,
         snapshot_transition_kind = null, snapshot_transition_revision = null,
         snapshot_transition_prior_revision = null,
         snapshot_transition_prior_visibility = null,
         snapshot_transition_target_visibility = null
     where id = 'd2404001-0000-4000-8000-000000000001'$$,
-  'unpublishing does not need the settings'
+  'unpublish settlement without config accepts embedded settings'
+);
+
+select is(
+  (
+    select snapshot_revision from public.dashboards
+    where id = 'd2404001-0000-4000-8000-000000000001'
+  ),
+  null::uuid,
+  'unpublish settlement clears the reader snapshot'
+);
+
+select is(
+  (
+    select config from public.dashboards
+    where id = 'd2404001-0000-4000-8000-000000000001'
+  ),
+  '{"content": [1]}'::jsonb,
+  'unpublish settlement keeps publish settings out of page content'
+);
+
+select is(
+  (
+    select settings from public.data_pages__publish_settings
+    where data_page_id = 'd2404001-0000-4000-8000-000000000001'
+  ),
+  '{"version": 1, "slices": {"d2406001-0000-4000-8000-000000000001": {"mode": "queried"}}}'::jsonb,
+  'unpublish settlement preserves the separately stored settings'
 );
 select * from finish();
 rollback;
