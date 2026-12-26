@@ -1,11 +1,8 @@
 import { createResumedWaitController } from "@/lib/offline/AppUpdateWait/createResumedWaitController";
 import { isAppReachable } from "@/lib/offline/AppUpdateWait/isAppReachable";
 import { probeMainTable } from "@/lib/offline/AppUpdateWait/probeMainTable";
-import {
-  readSavedWait,
-  saveTryCount,
-} from "@/lib/offline/AppUpdateWait/savedWait";
-import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy";
+import { SavedWait } from "@/lib/offline/AppUpdateWait/SavedWait";
+import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy/clearSavedAppCopy";
 import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 
@@ -95,7 +92,7 @@ async function _waitForCleanup(): Promise<boolean> {
   let timedOut = false;
   try {
     await Promise.race([
-      clearSavedAppCopy({ signal: controller.signal }),
+      clearSavedAppCopy(controller.signal),
       new Promise<void>((resolve) => {
         timeout = setTimeout(() => {
           timedOut = true;
@@ -149,7 +146,7 @@ function _scheduleNextTry(delayMs: number): void {
 function _tryAutomatically(): void {
   const tryCount = (activeTryCount ?? 0) + 1;
   activeTryCount = tryCount;
-  if (!saveTryCount(tryCount)) {
+  if (!SavedWait.saveTryCount(tryCount)) {
     // Without a count, reloading by itself would never end.
     _setStatus("stopped");
     return;
@@ -178,7 +175,7 @@ function _reportError(error: unknown): void {
     return;
   }
   resumedWait.stop();
-  const tryCount = activeTryCount ?? readSavedWait()?.tryCount ?? 0;
+  const tryCount = activeTryCount ?? SavedWait.read()?.tryCount ?? 0;
   activeTryCount = tryCount;
   if (tryCount >= MAX_TRY_COUNT) {
     _setStatus("stopped");
@@ -212,7 +209,7 @@ async function _checkForUpdate(): Promise<void> {
 function _tryAgain(): void {
   resumedWait.stop();
   activeTryCount = 1;
-  saveTryCount(1);
+  SavedWait.saveTryCount(1);
   _setStatus("waiting");
   _scheduleNextTry(TRY_INTERVAL_MS);
   void _clearSavedCopyAndReload(true);

@@ -5577,7 +5577,7 @@ msgstr "Aucune colonne dans {0} n’a été reconnue comme une coordonnée d’a
 msgid "Assignee unavailable"
 msgstr "La personne assignée n’est pas disponible"
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "Avandar est en cours de mise à jour"
 
@@ -8827,7 +8827,7 @@ msgstr "Incluez l’espace réservé bbox-epsg-3857 là où le serveur attend la
 msgid "Create Workspace"
 msgstr "Créer un espace de travail"
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -8943,7 +8943,7 @@ msgstr "Télécharger le PDF"
 msgid "Enter a name."
 msgstr "Saisissez un nom."
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This usually takes a few minutes. The page will reload by itself when "
 "it's ready."
 msgstr "Cela prend généralement quelques minutes. La page se rechargera "
@@ -13406,7 +13406,7 @@ msgid "Column bound. No values assigned; outlines render as settled."
 msgstr "Limite de la colonne. Aucune valeur attribuée ; les contours "
 "s’affichent comme établis."
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This is taking longer than usual. You can try again now, or come back "
 "later."
 msgstr "Cette opération prend plus de temps que prévu. Vous pouvez réessayer "

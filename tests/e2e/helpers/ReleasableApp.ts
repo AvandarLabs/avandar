@@ -4,7 +4,7 @@ import http from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createReleasableApiServer } from "./createReleasableApiServer";
+import { createReleasableApiServer } from "./createReleasableApiServer/createReleasableApiServer";
 import { getSupabaseUrlFromEnv } from "./supabaseEnv";
 
 /** Which version of the app the web server hands out. */

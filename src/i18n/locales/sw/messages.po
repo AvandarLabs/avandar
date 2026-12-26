@@ -5508,7 +5508,7 @@ msgstr "Hakuna safu katika {0} iliyotambuliwa kwa jina kuwa koordinati. Chagua "
 msgid "Assignee unavailable"
 msgstr "Anayekabidhiwa hayupo"
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "Avandar inasasishwa"
 
@@ -8713,7 +8713,7 @@ msgstr "Jumuisha kishikilia nafasi bbox-epsg-3857 ambapo seva inatarajia "
 msgid "Create Workspace"
 msgstr "Unda Mahali pa Kazi"
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -8828,7 +8828,7 @@ msgstr "Pakua PDF"
 msgid "Enter a name."
 msgstr "Weka jina."
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This usually takes a few minutes. The page will reload by itself when "
 "it's ready."
 msgstr "Kwa kawaida huchukua dakika chache. Ukurasa utajipakia upya wenyewe "
@@ -13236,7 +13236,7 @@ msgid "Column bound. No values assigned; outlines render as settled."
 msgstr "Safu imefungwa. Hakuna thamani zilizowekwa; mipaka inaonyeshwa kuwa "
 "imethibitishwa."
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This is taking longer than usual. You can try again now, or come back "
 "later."
 msgstr "Hii inachukua muda mrefu kuliko kawaida. Unaweza kujaribu tena sasa, au "

@@ -287,7 +287,8 @@ test("a signed-in person opening a case type during an update sees the update sc
         await expect(_getUpdateScreen(page)).toBeVisible({
           timeout: MEDIUM_WAIT,
         });
-        // The fallback may stay mounted behind the update screen, where it is inert.
+        // The fallback may stay mounted behind the update screen, where it is
+        // inert.
         await expect(
           page
             .locator("body > :not([inert])")

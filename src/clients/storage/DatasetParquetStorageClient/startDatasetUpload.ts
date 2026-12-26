@@ -271,10 +271,12 @@ async function _startDatasetUpload(options: {
  * Syncs a dataset's local Parquet to object storage and tracks the operation
  * from the start, including any wait for conversion.
  */
-export function startDatasetUpload(options: {
-  workspaceId: Workspace.Id;
-  datasetId: DatasetId;
-  sourceType: DatasetSource.SourceType;
-}): Promise<void> {
+export function startDatasetUpload(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetId: DatasetId;
+    sourceType: DatasetSource.SourceType;
+  }>,
+): Promise<void> {
   return UploadsInProgress.track(_startDatasetUpload(options));
 }

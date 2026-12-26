@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createReleasableApiServer } from "./createReleasableApiServer";
 
 const servers: http.Server[] = [];
-async function listen(server: http.Server): Promise<number> {
+async function _listen(server: http.Server): Promise<number> {
   servers.push(server);
   await new Promise<void>((resolve) => {
     return server.listen(0, "127.0.0.1", resolve);
@@ -48,10 +48,10 @@ describe("releasable API proxy", () => {
   });
   it("forwards to the configured loopback and rejects cross-origin absolute targets", async () => {
     const paths: string[] = [];
-    const upstreamPort = await listen(
-      http.createServer((req, res) => {
-        paths.push(req.url ?? "");
-        res.end('{"max_shareable_dashboards_allowed":1}');
+    const upstreamPort = await _listen(
+      http.createServer((request, response) => {
+        paths.push(request.url ?? "");
+        response.end('{"max_shareable_dashboards_allowed":1}');
       }),
     );
     let mainTable: "present" | "missing" = "present";
@@ -61,7 +61,7 @@ describe("releasable API proxy", () => {
         return mainTable;
       },
     });
-    const proxyPort = await listen(proxy.server);
+    const proxyPort = await _listen(proxy.server);
     await fetch(`http://127.0.0.1:${proxyPort}/auth/v1/token`);
     await fetch(`http://127.0.0.1:${proxyPort}/rest/v1/workspaces`);
     expect(paths).toEqual(["/auth/v1/token", "/rest/v1/workspaces"]);
@@ -73,9 +73,9 @@ describe("releasable API proxy", () => {
             port: proxyPort,
             path: "http://example.invalid/rest/v1/workspaces",
           },
-          (res) => {
-            res.resume();
-            resolve(res.statusCode);
+          (response) => {
+            response.resume();
+            resolve(response.statusCode);
           },
         )
         .on("error", reject);
@@ -135,7 +135,7 @@ describe("releasable API proxy", () => {
           return "present";
         },
       });
-      const port = await listen(proxy.server);
+      const port = await _listen(proxy.server);
       await expect(
         fetch(`http://127.0.0.1:${port}/auth/v1/token`),
       ).rejects.toThrow();

@@ -5268,7 +5268,7 @@ msgstr "{0} 中沒有任何欄位的名稱被辨識為座標。請在上方選�
 msgid "Assignee unavailable"
 msgstr "受指派人無法使用"
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "Avandar 正在更新"
 
@@ -8344,7 +8344,7 @@ msgstr "在伺服器預期邊界框的位置加入 bbox-epsg-3857 佔位符。"
 msgid "Create Workspace"
 msgstr "創建工作區"
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -8459,7 +8459,7 @@ msgstr "下載 PDF"
 msgid "Enter a name."
 msgstr "輸入名稱。"
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This usually takes a few minutes. The page will reload by itself when "
 "it's ready."
 msgstr "這通常需要幾分鐘。準備完成後，頁面會自動重新載入。"
@@ -12686,7 +12686,7 @@ msgstr "融合"
 msgid "Column bound. No values assigned; outlines render as settled."
 msgstr "欄位已繫結。未指派任何值；外框會以已確定狀態呈現。"
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This is taking longer than usual. You can try again now, or come back "
 "later."
 msgstr "這次花費的時間比平常久。您可以現在再試一次，或稍後再回來。"

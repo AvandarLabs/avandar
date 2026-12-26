@@ -94,10 +94,7 @@ async function _clearAppCaches(signal?: AbortSignal): Promise<void> {
 }
 
 /** Removes workers and precached app files so a reload gets an update. */
-export async function clearSavedAppCopy(
-  options?: Readonly<{ signal?: AbortSignal }>,
-): Promise<void> {
-  const signal = options?.signal;
+export async function clearSavedAppCopy(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) {
     return;
   }

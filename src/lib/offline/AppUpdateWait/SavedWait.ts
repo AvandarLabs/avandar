@@ -1,12 +1,10 @@
 /** What must survive a reload of this tab. */
-type SavedWait = {
+type SavedWaitRecord = {
   tryCount: number;
   lastTriedAtMs: number;
 };
 
-/** sessionStorage key, so each tab counts its own tries. */
-export const SAVED_WAIT_KEY = "ava:app-update-wait";
-
+const SAVED_WAIT_KEY = "ava:app-update-wait";
 const TRY_INTERVAL_MS = 60_000;
 
 /**
@@ -16,14 +14,15 @@ const TRY_INTERVAL_MS = 60_000;
  */
 const SAVED_WAIT_MAX_AGE_MS = 3 * TRY_INTERVAL_MS;
 
-/** Reads the current tab's saved wait count if it has not expired. */
-export function readSavedWait(): SavedWait | undefined {
+function _read(): SavedWaitRecord | undefined {
   try {
     const savedText = sessionStorage.getItem(SAVED_WAIT_KEY);
     if (savedText === null) {
       return undefined;
     }
-    const { tryCount, lastTriedAtMs } = JSON.parse(savedText) as SavedWait;
+    const { tryCount, lastTriedAtMs } = JSON.parse(
+      savedText,
+    ) as SavedWaitRecord;
     const isCurrent = Date.now() - lastTriedAtMs < SAVED_WAIT_MAX_AGE_MS;
     return isCurrent ? { tryCount, lastTriedAtMs } : undefined;
   } catch {
@@ -32,13 +31,26 @@ export function readSavedWait(): SavedWait | undefined {
   }
 }
 
-/** Whether the count was saved, so that it is still known after a reload. */
-export function saveTryCount(tryCount: number): boolean {
+function _saveTryCount(tryCount: number): boolean {
   try {
-    const savedWait: SavedWait = { tryCount, lastTriedAtMs: Date.now() };
+    const savedWait: SavedWaitRecord = { tryCount, lastTriedAtMs: Date.now() };
     sessionStorage.setItem(SAVED_WAIT_KEY, JSON.stringify(savedWait));
     return true;
   } catch {
     return false;
   }
 }
+
+/**
+ * Persists this tab's update-wait try count in `sessionStorage` so counts
+ * survive reloads. Read and written by `AppUpdateWait` and
+ * `createResumedWaitController`.
+ */
+export const SavedWait = {
+  /** `sessionStorage` key, so each tab counts its own tries. */
+  KEY: SAVED_WAIT_KEY,
+  /** Reads the current tab's saved wait count if it has not expired. */
+  read: _read,
+  /** Whether the count was saved, so that it is still known after a reload. */
+  saveTryCount: _saveTryCount,
+};

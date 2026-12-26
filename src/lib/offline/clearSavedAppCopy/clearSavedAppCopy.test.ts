@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy";
+import { clearSavedAppCopy } from "@/lib/offline/clearSavedAppCopy/clearSavedAppCopy";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -107,7 +107,7 @@ describe("clearSavedAppCopy", () => {
     vi.stubGlobal("caches", { keys, delete: deleteCache });
 
     const controller = new AbortController();
-    const cleanup = clearSavedAppCopy({ signal: controller.signal });
+    const cleanup = clearSavedAppCopy(controller.signal);
     await new Promise((resolve) => {
       return setTimeout(resolve, 0);
     });
@@ -140,7 +140,7 @@ describe("clearSavedAppCopy", () => {
     vi.stubGlobal("caches", { keys, delete: deleteCache });
 
     const controller = new AbortController();
-    const cleanup = clearSavedAppCopy({ signal: controller.signal });
+    const cleanup = clearSavedAppCopy(controller.signal);
     await keysStarted;
     expect(keys).toHaveBeenCalledTimes(1);
 

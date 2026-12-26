@@ -36,13 +36,16 @@ export function RouteLoadErrorView({
 
   const sessionError = isSessionError(error);
   const appUpdatingError = isAppUpdatingError(error);
-  useEffect(() => {
-    Logger.error(error);
-    AppUpdateWait.reportError(error);
-    if (!sessionError && !appUpdatingError) {
-      void AppUpdateWait.checkForUpdate();
-    }
-  }, [error, sessionError, appUpdatingError]);
+  useEffect(
+    function reportRouteLoadError() {
+      Logger.error(error);
+      AppUpdateWait.reportError(error);
+      if (!sessionError && !appUpdatingError) {
+        void AppUpdateWait.checkForUpdate();
+      }
+    },
+    [error, sessionError, appUpdatingError],
+  );
 
   if (appUpdatingError) {
     return null;
@@ -60,17 +63,8 @@ export function RouteLoadErrorView({
     return <Wrapper>{callout}</Wrapper>;
   }
 
-  if (centerStyle === "pane") {
-    return (
-      <Center flex={1} p="lg">
-        {callout}
-      </Center>
-    );
-  }
+  const centerProps =
+    centerStyle === "pane" ? { flex: 1, p: "lg" } : { h: "100%", px: "md" };
 
-  return (
-    <Center h="100%" px="md">
-      {callout}
-    </Center>
-  );
+  return <Center {...centerProps}>{callout}</Center>;
 }

@@ -5427,7 +5427,7 @@ msgstr "لم يتم التعرّف على أي عمود في {0} على أنه �
 msgid "Assignee unavailable"
 msgstr "المُسنَد إليه غير متاح"
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "جارٍ تحديث Avandar"
 
@@ -8598,7 +8598,7 @@ msgstr "أدرج العنصر النائب bbox-epsg-3857 حيث يتوقع ال
 msgid "Create Workspace"
 msgstr "إنشاء مساحة عمل"
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
@@ -8714,10 +8714,10 @@ msgstr "تنزيل PDF"
 msgid "Enter a name."
 msgstr "أدخل اسماً."
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This usually takes a few minutes. The page will reload by itself when "
 "it's ready."
-msgstr "يستغرق هذا عادةً بضع دقائق. ستُعاد تحميل الصفحة تلقائيًا عند جاهزيتها."
+msgstr "يستغرق هذا عادةً بضع دقائق. سيُعاد تحميل الصفحة تلقائيًا عند جاهزيتها."
 
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "From {dictionaryName} › {entryName}. Attached as reference. The values "
@@ -13061,7 +13061,7 @@ msgid "Column bound. No values assigned; outlines render as settled."
 msgstr "تم تحديد نطاق العمود. لم يتم تعيين أي قيم؛ ستظهر الحدود على أنها "
 "مستقرة."
 
-#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateScreen.tsx
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "This is taking longer than usual. You can try again now, or come back "
 "later."
 msgstr "يستغرق هذا وقتًا أطول من المعتاد. يمكنك المحاولة مرة أخرى الآن، أو "
