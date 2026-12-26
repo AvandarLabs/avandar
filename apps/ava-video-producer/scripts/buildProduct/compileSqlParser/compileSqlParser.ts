@@ -52,17 +52,18 @@ function _normalizeSqlKeywordSet(
   });
 }
 
-/**
- * Loads the `node-sql-parser` entry file with its repeated reserved-word
- * entries removed, so the bundle carries each keyword once.
- *
- * Used by the product build's load hook for that one dependency file.
- */
-export async function compileSqlParser(
-  args: Readonly<OnLoadArgs>,
-): Promise<OnLoadResult> {
-  const compiled = await transformAsync(await fs.readFile(args.path, "utf8"), {
-    filename: args.path,
+/** One version of the parser's source and the bytes it compiled to. */
+type CompiledParser = { source: string; contents: Promise<Uint8Array> };
+
+/** The last parser this process compiled, reused by every later rebuild. */
+let latestParser: CompiledParser | undefined;
+
+async function _compileParserSource({
+  file,
+  source,
+}: Readonly<{ file: string; source: string }>): Promise<Uint8Array> {
+  const compiled = await transformAsync(source, {
+    filename: file,
     configFile: false,
     babelrc: false,
     compact: true,
@@ -72,8 +73,31 @@ export async function compileSqlParser(
       },
     ],
   });
+  return new TextEncoder().encode(compiled?.code ?? "");
+}
+
+/**
+ * Loads the `node-sql-parser` entry file with its repeated reserved-word
+ * entries removed, so the bundle carries each keyword once. A watched build
+ * gets the same compiled bytes again until the file changes.
+ *
+ * Used by the product build's load hook for that one dependency file.
+ */
+export async function compileSqlParser(
+  args: Readonly<OnLoadArgs>,
+): Promise<OnLoadResult> {
+  const source = await fs.readFile(args.path, "utf8");
+  // Babel needs about 1 GB of heap for this one multi-megabyte file, on top
+  // of everything a watching process already holds. Do not repeat that on
+  // every product edit.
+  if (latestParser?.source !== source) {
+    latestParser = {
+      source,
+      contents: _compileParserSource({ file: args.path, source }),
+    };
+  }
   return {
-    contents: compiled?.code ?? "",
+    contents: await latestParser.contents,
     loader: "js",
     resolveDir: path.dirname(args.path),
   };
