@@ -795,6 +795,7 @@ msgstr "Développer"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "Callout"
 msgstr "Encadré"
 
@@ -1242,6 +1243,10 @@ msgstr "Rien n’a encore été créé ni partagé avec vous. Créez un tableau 
 msgid "Save: {0}"
 msgstr "Enregistrer : {0}"
 
+#: src/views/DataPageView/page/BlockMenu/BlockMenuItems.tsx
+msgid "Alt+Shift+"
+msgstr "Alt+Shift+"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/ChangePlanPriceInfo.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanCardPricingSection.tsx
@@ -1415,6 +1420,10 @@ msgstr "Seules certaines personnes peuvent ouvrir ce tableau de bord. Les "
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Entries · {entryCount}"
 msgstr "Entrées · {entryCount}"
+
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Move down"
+msgstr "Descendre"
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -2181,6 +2190,10 @@ msgstr "Protocole"
 msgid "Build your first dashboard"
 msgstr "Créer votre premier tableau de bord"
 
+#: src/views/DataPageView/editor/interactions/ColumnGap.ts
+msgid "{first} and {second}"
+msgstr "{first} et {second}"
+
 #: src/components/layouts/AppSlate/AppToolbar/NavbarSidebarToggle/NavbarSidebarToggle.tsx
 msgid "Close sidebar"
 msgstr "Fermer la barre latérale"
@@ -2367,6 +2380,10 @@ msgstr "Ajoutez un graphique à barres de {datasetName} regroupé par "
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnButton.tsx
 msgid "Add a column to the combined dataset"
 msgstr "Ajouter une colonne au jeu de données combiné"
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Shorter"
+msgstr "Moins haut"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/EditStatusesForm.tsx
 msgid "Save statuses"
@@ -2696,6 +2713,10 @@ msgstr "La version publiée s’adresse toujours à l’audience précédente. U
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide tutorial"
 msgstr "Masquer le tutoriel"
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Wider"
+msgstr "Plus large"
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionCredentialsRow/PostgresConnectionCredentialsRow.tsx
 msgid "Username"
@@ -3040,6 +3061,10 @@ msgstr "Mot de passe"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceDatasetStep.tsx
 msgid "Exposure sites"
 msgstr "Lieux d’exposition"
+
+#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+msgid "Block {place} of {count}"
+msgstr "Bloc {place} sur {count}"
 
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "Show the first 20 rows of {datasetName}"
@@ -4059,6 +4084,10 @@ msgstr "Écraser le SQL avec les modifications du formulaire"
 msgid "Chosen from the data: these are target values."
 msgstr "Sélectionnées dans les données : ce sont les valeurs cibles."
 
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+msgid "Gray background"
+msgstr "Fond gris"
+
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset did not match the expected schema"
 msgstr "Le jeu de données ne correspondait pas au schéma attendu"
@@ -4333,6 +4362,10 @@ msgstr "Suggestion utilisée"
 msgid "Fix the statuses above before you create this case type."
 msgstr "Corrigez les statuts ci-dessus avant de créer ce type de dossier."
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag to move, or click for options"
+msgstr "Faites glisser pour déplacer ou cliquez pour voir les options"
+
 #. placeholder {0}: diagnostics.duplicateBoundaryKeyCount ?? 0
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 msgid "{0} duplicate boundary keys"
@@ -4379,6 +4412,10 @@ msgstr "joint comme référence"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/ConvertedTypeNote.tsx
 msgid "Set by a conversion"
 msgstr "Défini par une conversion"
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Taller"
+msgstr "Plus haut"
 
 #: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus.tsx
 msgid "By default we use a direct UUID-based link."
@@ -4434,6 +4471,10 @@ msgstr "Deux statuts portent le même nom. Donnez à chacun son propre nom."
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallModalBody.tsx
 msgid "Its features are removed from this workspace."
 msgstr "Ses fonctionnalités sont supprimées de cet espace de travail."
+
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Put beside the block above"
+msgstr "Placer à côté du bloc au-dessus"
 
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 msgid "Made from"
@@ -4595,6 +4636,7 @@ msgid "Could not create the places dataset."
 msgstr "Impossible de créer le jeu de données des lieux."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
 msgid "Info"
 msgstr "Informations"
 
@@ -4746,6 +4788,7 @@ msgstr "{keyboardShortcut} pour enregistrer"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
+#: src/views/DataPageView/editor/BlockActions/BlockActions.ts
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerActionsMenu/LayerActionItems.tsx
@@ -5094,6 +5137,10 @@ msgstr "Le plus étroit"
 msgid "Graphite"
 msgstr "Graphite"
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Space above {space} pixels"
+msgstr "Espace au-dessus : {space} pixels"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceUsersHeader.tsx
 msgid "{usedSeats} of {maxSeats} seat used · {remainingSeats} remaining"
 msgstr "{usedSeats} sur {maxSeats} sièges utilisés · {remainingSeats} restants"
@@ -5270,6 +5317,10 @@ msgstr "Tracez un cadre autour d’un tableau, d’un graphique, d’une carte o
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/testAndSavePostgresConnection.ts
 msgid "Listing tables..."
 msgstr "Liste des tables…"
+
+#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+msgid "Column width {share}"
+msgstr "Largeur de colonne : {share}"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/NoDatasetsYet.tsx
 msgid "Datasets with the same columns are mapped once, together."
@@ -5799,6 +5850,10 @@ msgstr "Échec de l’enregistrement du tableau de bord {0}"
 msgid "Publish"
 msgstr "Publier"
 
+#: src/views/DataPageView/editor/BlockActions/BlockActions.ts
+msgid "Copy added below"
+msgstr "Copie ajoutée en dessous"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/DictionaryUsedByTable.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTable.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveSummary.tsx
@@ -5937,6 +5992,12 @@ msgstr "Saisissez une valeur"
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "Opens on"
 msgstr "S’ouvre le"
+
+#: src/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView.ts
+msgid "Column width. Arrow keys go to the next stop, and Shift with an arrow "
+"key moves 1%."
+msgstr "Largeur de colonne. Les flèches passent au repère suivant et Maj avec "
+"une flèche déplace de 1 %."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 msgid "Column 11"
@@ -6093,6 +6154,7 @@ msgstr "description"
 msgid "Min"
 msgstr "Min"
 
+#: src/views/DataPageView/editor/BlockActions/BlockActions.ts
 #: src/views/GisApp/panels/LayerPanel/LayerActionsMenu/LayerActionItems.tsx
 msgid "Duplicate"
 msgstr "Dupliquer"
@@ -6574,6 +6636,10 @@ msgstr "Sélectionné dans les données"
 msgid "Target value {rowNumber}"
 msgstr "Valeur cible {rowNumber}"
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Height {height} pixels"
+msgstr "Hauteur : {height} pixels"
+
 #: src/components/privacy/ConsentModal/ConsentModalPanel.tsx
 #: src/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary.tsx
 msgid "Consider rephrasing"
@@ -6601,6 +6667,10 @@ msgstr "Valeurs"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate region location"
 msgstr "Emplacement approximatif de la région"
+
+#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+msgid "In the callout, block {place} of {count}"
+msgstr "Dans l’encadré, bloc {place} sur {count}"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label color"
@@ -7134,6 +7204,10 @@ msgstr "m"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Keeps the original values in {originalName}"
 msgstr "Conserve les valeurs d’origine dans {originalName}"
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "More space above"
+msgstr "Plus d’espace au-dessus"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "does not start with"
@@ -7690,6 +7764,10 @@ msgstr "Suivant"
 msgid "Fields that come from datasets"
 msgstr "Champs provenant des ensembles de données"
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Narrower"
+msgstr "Moins large"
+
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
 msgid "Port"
 msgstr "Port"
@@ -7849,6 +7927,10 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 "doesn't rename any column in your data."
 msgstr "Nom sous lequel cette entrée est affichée dans le dictionnaire. Le "
 "modifier ne renomme aucune colonne de vos données."
+
+#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+msgid "Column {column} of {columnCount}, block {place} of {count}"
+msgstr "Colonne {column} sur {columnCount}, bloc {place} sur {count}"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingModalContent.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotsSection.tsx
@@ -8073,6 +8155,10 @@ msgid "{datasetName} is already a linked dataset, so its conversions stay live."
 msgstr "{datasetName} est déjà un jeu de données lié ; ses conversions restent "
 "donc synchronisées."
 
+#: src/views/DataPageView/editor/getBlockLabel/getBlockLabel.ts
+msgid "Row"
+msgstr "Rangée"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogAboutGroup.tsx
 msgid "License"
 msgstr "Licence"
@@ -8093,6 +8179,10 @@ msgstr "Quelle est la moyenne de {averageColumn} dans {datasetName} ?"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionOverlay/PdfRegionOverlay.tsx
 msgid "Draw a region on the page"
 msgstr "Dessinez une région sur la page"
+
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Move left"
+msgstr "Déplacer vers la gauche"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorAction.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
@@ -9103,6 +9193,7 @@ msgstr "{displayLabel} : {0} valeurs"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
 msgid "Card"
 msgstr "Carte"
 
@@ -9222,7 +9313,7 @@ msgstr "J’ai appliqué la requête dans l’Explorateur de données."
 msgid " Not published yet."
 msgstr " Pas encore publié."
 
-#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
+#: src/views/DataPageView/page/BlockHandles/LineHandles.tsx
 msgid "Add below"
 msgstr "Ajouter en dessous"
 
@@ -9532,6 +9623,10 @@ msgstr "Sélectionner une carte"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntryKindCell.tsx
 msgid "Any value"
 msgstr "N’importe quelle valeur"
+
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+msgid "Plain"
+msgstr "Simple"
 
 #: src/routes/update-password.tsx
 #: src/views/RegisterView/useRegistrationForm.ts
@@ -9860,6 +9955,10 @@ msgstr "Dessiner une flèche"
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Purple"
 msgstr "Violet"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move and options"
+msgstr "Déplacer et options"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionControl.tsx
 msgid "{value} is already in the list, with no target value. Add one on the "
@@ -12195,6 +12294,10 @@ msgstr "Sélectionnez la liste de codes utilisée par cette entrée."
 msgid "Yellow"
 msgstr "Jaune"
 
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Move up"
+msgstr "Monter"
+
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "You can't edit any dataset in this workspace"
 msgstr "Vous ne pouvez modifier aucun jeu de données dans cet espace de travail"
@@ -12269,6 +12372,7 @@ msgstr "Votre forfait ne permet pas de partager davantage de tableaux de bord."
 
 #: src/utils/notifications/notify.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
 msgid "Warning"
 msgstr "Avertissement"
 
@@ -12442,8 +12546,8 @@ msgid "Boundary match report"
 msgstr "Rapport de correspondance des limites"
 
 #: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
-msgid "Select"
-msgstr "Sélectionner"
+#~ msgid "Select"
+#~ msgstr "Sélectionner"
 
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset Name"
@@ -13024,6 +13128,10 @@ msgstr "Cet espace de travail n'a pas d'abonnement valide."
 msgid "Dataset"
 msgstr "Jeu de données"
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Columns are equal"
+msgstr "Les colonnes sont égales"
+
 #: src/lib/plugins/PluginMenuSlot/usePluginCommandRunner/usePluginCommandRunner.ts
 msgid "Try again. If it keeps failing, contact the plugin's publisher."
 msgstr "Réessayez. Si le problème persiste, contactez l’éditeur du plugin."
@@ -13142,6 +13250,10 @@ msgstr "Décimal"
 #: src/utils/notifications/notify.tsx
 msgid "Error"
 msgstr "Erreur"
+
+#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+msgid "In the box, block {place} of {count}"
+msgstr "Dans la boîte, bloc {place} sur {count}"
 
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "dictionary name"
@@ -13983,6 +14095,10 @@ msgstr "Éditeur"
 msgid "Open chart settings"
 msgstr "Ouvrir les paramètres du graphique"
 
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Move right"
+msgstr "Déplacer vers la droite"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
 msgstr "Saisi manuellement"
@@ -14517,6 +14633,10 @@ msgstr "Plus petit titre"
 msgid "Fields"
 msgstr "Champs"
 
+#: src/views/DataPageView/editor/getBlockLabel/getBlockLabel.ts
+msgid "Part that can't be changed"
+msgstr "Partie qui ne peut pas être modifiée"
+
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/AggregateSensitivityControls.tsx
 msgid "Areas with fewer records are drawn as Not reported, never as zero."
 msgstr "Les zones comportant moins d’enregistrements sont affichées comme « Non "
@@ -14543,6 +14663,10 @@ msgstr "Plan de colonne"
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.tsx
 msgid "What is in this dataset?"
 msgstr "Que contient ce jeu de données ?"
+
+#: src/views/DataPageView/editor/BlockActions/BlockActions.ts
+msgid "Deleted"
+msgstr "Supprimé"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/PdfRegionListPanel.tsx
 msgid "Nothing selected yet"
@@ -14713,6 +14837,10 @@ msgid "No disputed-status column. Outlines render as settled."
 msgstr "Aucune colonne d’état « Contestée ». Les contours s’affichent comme "
 "établis."
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Less space above"
+msgstr "Moins d’espace au-dessus"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{describedCount, plural, one {# described} other {# described}}"
 msgstr "{describedCount, plural, one {# décrite} other {# décrites}}"
@@ -14818,6 +14946,14 @@ msgstr "Manquant"
 #: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
 msgid "Back to layers"
 msgstr "Retour aux couches"
+
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+msgid "Light background"
+msgstr "Fond clair"
+
+#: src/views/DataPageView/page/BlockMenu/BlockMenu.tsx
+msgid "Block options"
+msgstr "Options du bloc"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
@@ -15247,6 +15383,10 @@ msgid "This list is ordered, lowest level first. Reorder it on the dictionary "
 msgstr "Cette liste est ordonnée, du niveau le plus bas au plus élevé. Si "
 "l’ordre est incorrect, réorganisez-la dans le dictionnaire après "
 "l’enregistrement."
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "box note info warning highlight container"
+msgstr "boîte note info avertissement surbrillance conteneur"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Only what's queried (recommended)"
@@ -15882,6 +16022,10 @@ msgstr "Votre espace de travail a utilisé tous les {currentSeatUsage} de ses "
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "There's your answer"
 msgstr "Voici votre réponse"
+
+#: src/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView.ts
+msgid "Title of the box"
+msgstr "Titre de la boîte"
 
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 msgid "Expand the legend"
@@ -16562,6 +16706,10 @@ msgstr "Ces options nécessitent la prise en charge de la géométrie, qui n'a p
 msgid "High"
 msgstr "Élevé"
 
+#: src/views/DataPageView/page/BlockMenu/BlockMenuItems.tsx
+msgid "Look"
+msgstr "Apparence"
+
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "This query needs more memory than your browser has available. Try a "
 "narrower question, such as a shorter date range or fewer places."
@@ -16661,6 +16809,10 @@ msgstr "Étendue de la barre latérale"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "matches pattern (legacy)"
 msgstr "correspond au modèle (ancien)"
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Make columns equal"
+msgstr "Égaliser les colonnes"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
 msgid "Max width"
