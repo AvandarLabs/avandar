@@ -67,10 +67,14 @@ it("carries the committed title through a drop with separate undo steps", () => 
   try {
     title.focus();
     title.value = "June situation";
+    interactions.openMenu();
     interactions.pressGrip({ view: editor.view, position: 0, event: new PointerEvent("pointerdown", { pointerId: 1, clientX: 150, clientY: 140 }) });
+    expect(interactions.getSnapshot().isMenuOpen).toBe(false);
     window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: 690, clientY: 240 }));
+    expect(interactions.getSnapshot().isMenuOpen).toBe(false);
     expect(interactions.getSnapshot().drag?.label.text).toBe("June situation");
     window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 690, clientY: 240 }));
+    expect(interactions.getSnapshot().isMenuOpen).toBe(false);
     expect(editor.state.doc.firstChild?.type.name).toBe("row");
     expect(editor.state.doc.firstChild?.lastChild?.firstChild?.attrs.title).toBe("June situation");
     editor.commands.undo();
