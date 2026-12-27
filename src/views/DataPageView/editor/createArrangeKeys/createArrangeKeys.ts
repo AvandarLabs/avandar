@@ -35,9 +35,17 @@ function _openMenu(options: {
   interactions: PageInteractions;
 }): boolean {
   const { view, interactions } = options;
-  AddLine.close({ view });
-  const position = getDataPageBlockPosition(view.state.selection);
-  if (position === undefined) {
+  const original = getDataPageBlockPosition(view.state.selection);
+  const mapping = AddLine.close({ view });
+  if (original === undefined) {
+    return false;
+  }
+  const mapped = mapping?.mapResult(original);
+  if (mapped?.deleted) {
+    return false;
+  }
+  const position = mapped?.pos ?? original;
+  if (!view.state.doc.nodeAt(position)) {
     return false;
   }
   selectDataPageBlock(view, position);

@@ -122,7 +122,7 @@ export const SizeActions: readonly BlockAction[] = [
   }),
   createBlockAction({
     id: "equalColumns",
-    group: "size",
+    group: "arrange",
     label: msg`Make columns equal`,
     icon: IconColumns,
     announce: () => {

@@ -45,14 +45,15 @@ function _createLook(options: LookOptions): BlockAction {
 
 /** How a box looks. One of them is always on. */
 export const BoxActions: readonly BlockAction[] = [
-  _createLook({ surface: "none", label: msg`Plain`, icon: IconSquare }),
-  _createLook({ surface: "card", label: msg`Card`, icon: IconSquareRounded }),
   _createLook({ surface: "info", label: msg`Info`, icon: IconInfoCircle }),
   _createLook({
     surface: "warning",
     label: msg`Warning`,
     icon: IconAlertTriangle,
   }),
+  _createLook({ surface: "card", label: msg`Card`, icon: IconSquareRounded }),
+  _createLook({ surface: "none", label: msg`Plain`, icon: IconSquare }),
+
   _createLook({
     surface: "subtle",
     label: msg`Light background`,

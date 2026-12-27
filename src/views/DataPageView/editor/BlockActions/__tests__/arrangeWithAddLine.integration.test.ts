@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
 import { runBlockAction } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
+import { createArrangeKeys } from "@/views/DataPageView/editor/createArrangeKeys/createArrangeKeys";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { startBlockDrag } from "@/views/DataPageView/editor/interactions/startBlockDrag";
@@ -40,6 +41,7 @@ function _open() {
     extensions: [
       ...createDataPageNodes(),
       DataPageUpkeep,
+      createArrangeKeys({ interactions }),
       createSlashMenuExtension(),
     ],
     content: LayoutPages.make(START).toJSON(),
@@ -136,6 +138,21 @@ describe("arranging blocks while the plus has a line open", () => {
     expect(startBlockDrag).toHaveBeenCalledWith(
       expect.objectContaining({ position: find("d") }),
     );
+  });
+
+  it.each([false, true])("opens the menu only for a surviving target: %s", (survives) => {
+    const { view, interactions, find } = _open();
+    AddLine.open(view, find("b"));
+    if (survives) {
+      selectDataPageBlock(view, find("d"));
+    }
+    view.dom.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "/", ctrlKey: true, cancelable: true }),
+    );
+    expect(interactions.getSnapshot().isMenuOpen).toBe(survives);
+    if (survives) {
+      expect(view.state.selection.from).toBe(find("d"));
+    }
   });
 
   it("does not drag the line itself", () => {
