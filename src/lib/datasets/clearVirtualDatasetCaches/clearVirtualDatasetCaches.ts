@@ -1,8 +1,13 @@
+import { getIsOnline } from "@avandar/browser-utils";
 import { where } from "@avandar/utils";
+import { makePrincipalKeyFromWorkspaceSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { isDesktop } from "$/platform/isDesktop";
+import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { DexieRelationCacheEviction } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCacheEviction/DexieRelationCacheEviction";
 import { getDatasetIdsBuiltFrom } from "@/lib/datasets/getDatasetIdsBuiltFrom/getDatasetIdsBuiltFrom";
+import { Logger } from "@/utils/Logger";
 import { clearCachedDatasetRows } from "@/views/DataManagerApp/DatasetMetaView/clearCachedDatasetRows";
 import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import { invalidateMapLayerDataQueries } from "@/views/GisApp/layers/invalidateMapLayerDataQueries/invalidateMapLayerDataQueries";
@@ -11,9 +16,58 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { QueryClient } from "@tanstack/react-query";
 
+async function _getWorkspaceVirtualDatasetIds(
+  queryClient: QueryClient,
+  workspaceId: Workspace.Id,
+): Promise<{ ids: Dataset.Id[]; isAvailable: boolean }> {
+  const inWorkspace = where("workspace_id", "eq", workspaceId);
+  const queryKey = DatasetClient.QueryKeys.getAll(inWorkspace);
+  try {
+    let datasets = queryClient.getQueryData<Dataset.T[]>(queryKey);
+    if (datasets === undefined) {
+      if (
+        !getIsOnline() ||
+        queryClient.getQueryState(queryKey)?.fetchStatus === "paused"
+      ) {
+        return { ids: [], isAvailable: false };
+      }
+      datasets = await DatasetClient.withCache(queryClient)
+        .withEnsureQueryData()
+        .getAll(inWorkspace);
+    }
+    return {
+      ids: datasets
+        .filter((dataset) => {
+          return dataset.sourceType === "virtual";
+        })
+        .map((dataset) => {
+          return dataset.id;
+        }),
+      isAvailable: true,
+    };
+  } catch {
+    return { ids: [], isAvailable: false };
+  }
+}
+
+async function _getPersistedVirtualDatasetIds(
+  workspaceId: Workspace.Id,
+  userId: User.Id,
+): Promise<{ ids: Dataset.Id[]; isAvailable: boolean }> {
+  try {
+    const ids =
+      await DexieRelationCacheEviction.getVirtualDatasetIdsFromPrincipal(
+        makePrincipalKeyFromWorkspaceSession({ workspaceId, userId }),
+      );
+    return { ids, isAvailable: true };
+  } catch {
+    return { ids: [], isAvailable: false };
+  }
+}
+
 /**
  * Clears cached rows for a saved virtual dataset and datasets built from it,
- * then invalidates row queries. Throws if the virtual datasets cannot be read.
+ * then invalidates row queries. Throws if a required cache source is unavailable.
  */
 export async function clearVirtualDatasetCaches(
   options: Readonly<{
@@ -29,27 +83,41 @@ export async function clearVirtualDatasetCaches(
     workspaceId,
     localRecords: isDesktop(),
   });
-  const virtualDatasets = VirtualDatasetClient.getAll(
-    where("workspace_id", "eq", workspaceId),
-  );
-  const [derivedResult] = await Promise.allSettled([virtualDatasets]);
+  let derivedDatasetIds: Dataset.Id[];
+  let rethrowError: unknown;
+  let shouldRethrow = false;
+  try {
+    const virtualDatasets = await VirtualDatasetClient.getAll(
+      where("workspace_id", "eq", workspaceId),
+    );
+    derivedDatasetIds = getDatasetIdsBuiltFrom({ datasetId, virtualDatasets });
+  } catch (error) {
+    Logger.error(error);
+    const [workspace, persisted] = await Promise.all([
+      _getWorkspaceVirtualDatasetIds(queryClient, workspaceId),
+      _getPersistedVirtualDatasetIds(workspaceId, userId),
+    ]);
+    derivedDatasetIds = [...new Set([...workspace.ids, ...persisted.ids])].filter(
+      (id) => {
+        return id !== datasetId;
+      },
+    );
+    if (!workspace.isAvailable || !persisted.isAvailable) {
+      rethrowError = error;
+      shouldRethrow = true;
+    }
+  }
   await clearCachedDatasetRows({
     datasetId,
     userId,
     workspaceId,
-    derivedDatasetIds:
-      derivedResult.status === "fulfilled"
-        ? getDatasetIdsBuiltFrom({
-            datasetId,
-            virtualDatasets: derivedResult.value,
-          })
-        : [],
+    derivedDatasetIds,
   });
   await Promise.all([
     invalidateDatasetRowQueries(queryClient),
     invalidateMapLayerDataQueries(queryClient),
   ]);
-  if (derivedResult.status === "rejected") {
-    throw derivedResult.reason;
+  if (shouldRethrow) {
+    throw rethrowError;
   }
 }

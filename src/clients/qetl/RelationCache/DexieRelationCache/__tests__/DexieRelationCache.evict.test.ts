@@ -9,6 +9,7 @@ import {
   OTHER_WORKSPACE_PRINCIPAL,
   WORKSPACE_PRINCIPAL,
 } from "@/clients/qetl/RelationCache/DexieRelationCache/__tests__/DexieRelationCache.fixtures";
+import { DexieRelationCacheEviction } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCacheEviction/DexieRelationCacheEviction";
 import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import {
   AvaDexieVersionManager,
@@ -28,6 +29,19 @@ afterAll(async () => {
 });
 
 describe("DexieRelationCache.evict", () => {
+  it("lists virtual dataset IDs persisted for one principal", async () => {
+    await DexieRelationCache.write(makeWorkspaceCacheWrite({
+      identity: { relation: { kind: "dataset", id: DATASET_A }, definition: { kind: "virtual_sql", text: "SELECT 1" } },
+    }));
+    await DexieRelationCache.write(makeWorkspaceCacheWrite({
+      identity: { relation: { kind: "dataset", id: DATASET_B }, definition: undefined },
+    }));
+    await DexieRelationCache.write(makeWorkspaceCacheWrite({
+      identity: { relation: { kind: "dataset", id: DATASET_B }, principal: OTHER_WORKSPACE_PRINCIPAL, definition: { kind: "virtual_sql", text: "SELECT 2" } },
+    }));
+    expect(await DexieRelationCacheEviction.getVirtualDatasetIdsFromPrincipal(WORKSPACE_PRINCIPAL)).toEqual([DATASET_A]);
+  });
+
   it("forgets every entry for the given relations and principal, leaving other principals untouched", async () => {
     await DexieRelationCache.write(
       makeWorkspaceCacheWrite({

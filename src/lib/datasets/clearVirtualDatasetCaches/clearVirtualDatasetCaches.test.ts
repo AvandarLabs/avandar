@@ -8,6 +8,8 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 const mocks = vi.hoisted(() => {
   return {
     getAll: vi.fn(),
+    datasets: vi.fn(),
+    persistedIds: vi.fn(),
     online: true,
     desktop: false,
     clearCachedDatasetRows: vi.fn(),
@@ -30,6 +32,15 @@ vi.mock("$/platform/isDesktop", () => {
     },
   };
 });
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => ({
+  DatasetClient: {
+    QueryKeys: { getAll: (params: unknown) => ["DatasetClient", "getAll", params] },
+    withCache: () => ({ withEnsureQueryData: () => ({ getAll: mocks.datasets }) }),
+  },
+}));
+vi.mock("@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCacheEviction/DexieRelationCacheEviction", () => ({
+  DexieRelationCacheEviction: { getVirtualDatasetIdsFromPrincipal: mocks.persistedIds },
+}));
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
@@ -58,6 +69,9 @@ const OPTIONS = {
   userId: "44444444-4444-4444-8444-444444444444" as User.Id,
   workspaceId: "33333333-3333-4333-8333-333333333333" as Workspace.Id,
 };
+const PERSISTED = "55555555-5555-4555-8555-555555555555" as Dataset.Id;
+const PHYSICAL = "66666666-6666-4666-8666-666666666666" as Dataset.Id;
+const DATASET_KEY = ["DatasetClient", "getAll", { where: { workspace_id: { eq: OPTIONS.workspaceId } } }];
 const MAP_KEY = [OPTIONS.workspaceId, "mapLayerData", "layer-1"];
 
 function _seedQueryClient(): QueryClient {
@@ -72,6 +86,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.online = true;
   mocks.desktop = false;
+  mocks.datasets.mockReset();
+  mocks.persistedIds.mockReset();
+  mocks.persistedIds.mockResolvedValue([PERSISTED]);
   mocks.getAll.mockResolvedValue([
     { datasetId: SAVED, rawSql: "SELECT 1 AS n" },
     { datasetId: BUILT, rawSql: `SELECT * FROM "${SAVED}"` },
@@ -134,18 +151,52 @@ describe("clearVirtualDatasetCaches", () => {
     ).toBe(false);
   });
 
-  it("still clears the dataset's own rows when the others cannot be read", async () => {
+  it("clears workspace and persisted virtual dataset IDs when reading virtual SQL fails", async () => {
     mocks.getAll.mockRejectedValue(new Error("offline"));
-    await expect(
-      clearVirtualDatasetCaches({
-        queryClient: _seedQueryClient(),
-        ...OPTIONS,
-      }),
-    ).rejects.toThrow("offline");
-    expect(mocks.clearCachedDatasetRows).toHaveBeenCalledWith({
-      ...OPTIONS,
-      derivedDatasetIds: [],
-    });
-    expect(mocks.invalidateDatasetRowQueries).toHaveBeenCalledOnce();
+    const queryClient = _seedQueryClient();
+    queryClient.setQueryData(DATASET_KEY, [
+      { id: PHYSICAL, sourceType: "csv" },
+      { id: SAVED, sourceType: "virtual" },
+      { id: BUILT, sourceType: "virtual" },
+    ]);
+    await expect(clearVirtualDatasetCaches({ queryClient, ...OPTIONS })).resolves.toBeUndefined();
+    expect(mocks.clearCachedDatasetRows).toHaveBeenCalledWith({ ...OPTIONS, derivedDatasetIds: [BUILT, PERSISTED] });
+    expect(mocks.invalidateDatasetRowQueries).toHaveBeenCalledWith(queryClient);
+    expect(queryClient.getQueryState(MAP_KEY)?.isInvalidated).toBe(true);
   });
+
+  it("clears persisted virtual dataset IDs and rejects when both SQL and dataset list reads fail", async () => {
+    const error = new Error("SQL failed");
+    mocks.getAll.mockRejectedValue(error);
+    mocks.datasets.mockRejectedValue(new Error("list failed"));
+    const queryClient = _seedQueryClient();
+    await expect(clearVirtualDatasetCaches({ queryClient, ...OPTIONS })).rejects.toBe(error);
+    expect(mocks.clearCachedDatasetRows).toHaveBeenCalledWith({ ...OPTIONS, derivedDatasetIds: [PERSISTED] });
+    expect(mocks.invalidateDatasetRowQueries).toHaveBeenCalledWith(queryClient);
+    expect(queryClient.getQueryState(MAP_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it("clears persisted virtual dataset IDs when the workspace list is unavailable offline", async () => {
+    mocks.online = false;
+    mocks.getAll.mockRejectedValue(new Error("offline"));
+    const queryClient = _seedQueryClient();
+    await expect(clearVirtualDatasetCaches({ queryClient, ...OPTIONS })).rejects.toThrow("offline");
+    expect(mocks.datasets).not.toHaveBeenCalled();
+    expect(mocks.clearCachedDatasetRows).toHaveBeenCalledWith({ ...OPTIONS, derivedDatasetIds: [PERSISTED] });
+  });
+  it("clears persisted virtual dataset IDs when the workspace query is paused", async () => {
+    const error = new Error("SQL failed");
+    mocks.getAll.mockRejectedValue(error);
+    const queryClient = _seedQueryClient();
+    const query = queryClient.getQueryCache().build(queryClient, {
+      queryKey: DATASET_KEY,
+      queryFn: mocks.datasets,
+    });
+    query.setState({ fetchStatus: "paused" });
+    await expect(clearVirtualDatasetCaches({ queryClient, ...OPTIONS })).rejects.toBe(error);
+    expect(mocks.datasets).not.toHaveBeenCalled();
+    expect(mocks.clearCachedDatasetRows).toHaveBeenCalledWith({ ...OPTIONS, derivedDatasetIds: [PERSISTED] });
+    expect(queryClient.getQueryState(MAP_KEY)?.isInvalidated).toBe(true);
+  });
+
 });

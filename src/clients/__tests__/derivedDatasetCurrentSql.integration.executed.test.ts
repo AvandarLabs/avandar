@@ -5,6 +5,7 @@ import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/Virtual
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
@@ -12,7 +13,7 @@ import { clearVirtualDatasetCaches } from "@/lib/datasets/clearVirtualDatasetCac
 import { virtualChartCacheMocks as mocks } from "./dashboardVirtualChartCache.mocks";
 import {
   allColumns, allDatasets, primary, intermediate, root, other,
-  conceptId, conceptSql, rootSql, currentSql, sqlById,
+  conceptId, conceptSql, rootSql, currentSql, sqlById, principal,
   resetCurrentSqlFixture, withWarmNative as _withWarmNative,
   cacheSqlThenInvalidate as _cacheSqlThenInvalidate,
   readNotes as _readNotes, readAllRows as _readAllRows,
@@ -237,6 +238,38 @@ describe.each(["queryable", "storage"] as const)(
     });
   },
 );
+
+it("refreshes dependent virtual datasets across a reload when workspace SQL reads fail", async () => {
+  await _withWarmNative({ tier: "queryable", run: async () => {
+    expect(await _readNotes()).toEqual(["B note"]);
+    await DexieRelationCache.write({
+      identity: { principal, relation: { kind: "dataset", id: primary.dataset.id }, definition: undefined, sourceVersion: undefined },
+      columns: "all", payload: new Blob(["physical"]), staleAt: undefined,
+    });
+    sqlById.set(intermediate.dataset.id, currentSql);
+    const read = mocks.virtualDatasets.getMockImplementation()!;
+    mocks.virtualDatasets.mockImplementation(async (filters) => {
+      if (filters?.where?.workspace_id) {
+        throw new Error("workspace SQL failed");
+      }
+      return await read(filters);
+    });
+    await clearVirtualDatasetCaches({
+      queryClient: AvaQueryClient, datasetId: intermediate.dataset.id,
+      userId: root.dataset.ownerId, workspaceId: root.dataset.workspaceId,
+    });
+    mocks.virtualDatasets.mockImplementation(read);
+    expect(await _readNotes()).toEqual(["Current SQL"]);
+    await mocks.dropTableViewAndFile({ tableOrViewName: root.dataset.id });
+    await mocks.dropTableViewAndFile({ tableOrViewName: intermediate.dataset.id });
+    QueryableRelationColumns.forget(root.dataset.id);
+    QueryableRelationColumns.forget(intermediate.dataset.id);
+    AvaQueryClient.clear();
+    expect(await _readNotes()).toEqual(["Current SQL"]);
+    const entries = await AvaDexie.DB.RelationCacheEntry.toArray();
+    expect(entries.some((entry) => entry.tableName === primary.dataset.id && entry.definitionKind === undefined)).toBe(true);
+  }});
+});
 
 describe.each(["queryable", "storage"] as const)(
   "queries after a derived dataset is saved, with a warm %s tier",
