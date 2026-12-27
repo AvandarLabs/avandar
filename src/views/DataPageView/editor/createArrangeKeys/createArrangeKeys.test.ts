@@ -3,6 +3,7 @@ import { i18n } from "@lingui/core";
 import { Editor } from "@tiptap/core";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
+import { getBlockActionContext } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
 import { createArrangeKeys } from "@/views/DataPageView/editor/createArrangeKeys/createArrangeKeys";
 import { createBlockSelectionKeys } from "@/views/DataPageView/editor/createBlockSelectionKeys";
@@ -77,6 +78,7 @@ describe("arranging from the keyboard", () => {
   it("leaves multiple selected blocks unchanged and closes the menu", () => {
     const page = _open(["one", "two", "three"]);
     page.editor.commands.setTextSelection({ from: 2, to: 7 });
+    expect(getBlockActionContext(page.editor.state)).toBeUndefined();
     page.press("ArrowDown", { altKey: true, shiftKey: true });
     page.press("/", { ctrlKey: true });
     expect(page.describe()).toEqual(["one", "two", "three"]);
@@ -91,6 +93,33 @@ describe("arranging from the keyboard", () => {
     expect(page.interactions.getSnapshot().announcement.text).toBe("Block 2 of 4");
     page.editor.commands.insertContent("!");
     expect(page.describe()).toEqual(["a", { box: ["!note"] }, "b", "z"]);
+  });
+
+  it("keeps typing and repeated keyboard moves inside the moved text", () => {
+    const page = _open(["one", "two", "three"]);
+    page.putCaretIn("three");
+    page.press("ArrowUp", { altKey: true, shiftKey: true });
+    page.editor.commands.insertContent("!");
+    expect(page.describe()).toEqual(["one", "!three", "two"]);
+    expect(page.interactions.getSnapshot().announcement.text).toBe("Block 2 of 3");
+    page.press("ArrowUp", { altKey: true, shiftKey: true });
+    expect(page.describe()).toEqual(["!three", "one", "two"]);
+    expect(page.interactions.getSnapshot().announcement.text).toBe("Block 1 of 3");
+  });
+
+  it("moves an inner block in a multi-child box", () => {
+    const page = _open(["a", { box: ["one", "two"] }, "z"]);
+    page.putCaretIn("two");
+    page.press("ArrowUp", { altKey: true, shiftKey: true });
+    expect(page.describe()).toEqual(["a", { box: ["two", "one"] }, "z"]);
+  });
+
+  it("moves a selected block out of a single-child box", () => {
+    const page = _open(["a", { box: ["note"] }, "z"]);
+    page.putCaretIn("note");
+    page.press("Escape");
+    page.press("ArrowUp", { altKey: true, shiftKey: true });
+    expect(page.describe()).toEqual(["a", "note", { box: [""] }, "z"]);
   });
 
   it("opens the menu with Shift+F10 only while a block is selected", () => {
