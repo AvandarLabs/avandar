@@ -1,0 +1,332 @@
+import { NodeSelection } from "@tiptap/pm/state";
+import {
+  cutBlock,
+  isAloneInColumn,
+} from "@/views/DataPageView/layout/BlockMoves/cutBlock";
+import {
+  fitBlock,
+  isBox,
+} from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import { placeBlock } from "@/views/DataPageView/layout/BlockMoves/placeBlock";
+import { MAX_ROW_COLUMNS } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
+import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
+import type { BlockDropTarget } from "@/views/DataPageView/layout/PageGeometry.types";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
+
+type Move = { doc: ProseMirrorNode; from: number; target: BlockDropTarget };
+
+/** Where a block has its column to itself in the row it is dropped on. */
+function _getOwnColumnIndex(move: Move): number | undefined {
+  const { doc, from, target } = move;
+  const $from = doc.resolve(from);
+  return target.type === "besideColumn" &&
+    isAloneInColumn($from) &&
+    $from.before($from.depth - 1) === target.rowPosition
+    ? $from.index($from.depth - 1)
+    : undefined;
+}
+
+/** Whether a move would leave the page as it is. */
+function _isSamePlace(move: Move): boolean {
+  const { doc, from, target } = move;
+  const node = doc.nodeAt(from)!;
+  switch (target.type) {
+    case "insert":
+      return (
+        target.position === from || target.position === from + node.nodeSize
+      );
+    case "besideBlock":
+      return target.position === from;
+    case "besideColumn": {
+      const ownIndex = _getOwnColumnIndex(move);
+      return (
+        ownIndex !== undefined &&
+        (target.columnIndex === ownIndex || target.columnIndex === ownIndex + 1)
+      );
+    }
+  }
+}
+
+/** The block as it would be at a target, or undefined if it cannot go there. */
+function _getFittedBlock(move: Move): ProseMirrorNode | undefined {
+  const { doc, from, target } = move;
+  const node = doc.nodeAt(from)!;
+  const origin = doc.resolve(from).parent;
+  const column = doc.type.schema.nodes.column!.createAndFill()!;
+  switch (target.type) {
+    case "insert": {
+      const { parent } = doc.resolve(target.position);
+      return fitBlock({ node, parent, origin });
+    }
+    case "besideBlock": {
+      const { parent, nodeAfter } = doc.resolve(target.position);
+      const canHoldRow = parent.type.contentMatch.matchType(
+        doc.type.schema.nodes.row!,
+      );
+      const canShare =
+        nodeAfter !== null &&
+        fitBlock({ node: nodeAfter, parent: column, origin: parent }) !==
+          undefined;
+      return canHoldRow && canShare
+        ? fitBlock({ node, parent: column, origin })
+        : undefined;
+    }
+    case "besideColumn": {
+      const row = doc.nodeAt(target.rowPosition);
+      const hasRoom =
+        row !== null &&
+        (row.childCount < MAX_ROW_COLUMNS ||
+          _getOwnColumnIndex(move) !== undefined);
+      return hasRoom ? fitBlock({ node, parent: column, origin }) : undefined;
+    }
+  }
+}
+
+/** What would come of moving the block at `from` to a target. */
+function _checkMove(options: Readonly<Move>): "ok" | "same" | "impossible" {
+  const { doc, from, target } = options;
+  const node = doc.nodeAt(from);
+  const targetPosition =
+    target.type === "besideColumn" ? target.rowPosition : target.position;
+  const isInsideItself =
+    node !== null &&
+    targetPosition > from &&
+    targetPosition < from + node.nodeSize;
+  if (!node || isInsideItself) {
+    return "impossible";
+  }
+  return _isSamePlace(options)
+    ? "same"
+    : _getFittedBlock(options)
+      ? "ok"
+      : "impossible";
+}
+
+/**
+ * Selects the block that has just landed at `position`. Taking a row apart
+ * replaces a box by one of the other kind, so it looks at the position alone.
+ */
+function _select({
+  tr,
+  position,
+}: {
+  tr: Transaction;
+  position: number;
+}): void {
+  if (tr.doc.nodeAt(position)) {
+    tr.setSelection(NodeSelection.create(tr.doc, position));
+  }
+}
+
+function _moveBlock(
+  tr: Transaction,
+  options: Readonly<{ from: number; target: BlockDropTarget }>,
+): boolean {
+  const { from, target } = options;
+  const move = { doc: tr.doc, from, target };
+  if (_checkMove(move) !== "ok") {
+    return false;
+  }
+  const firstMap = tr.mapping.maps.length;
+  if (
+    target.type === "besideColumn" &&
+    _getOwnColumnIndex(move) !== undefined
+  ) {
+    const id = tr.doc.nodeAt(from)!.attrs.id;
+    PageRows.moveColumn(tr, { ...target, from: tr.doc.resolve(from).before() });
+    tr.doc.descendants((node, position) => {
+      if (node.attrs.id === id && node.isBlock) {
+        _select({ tr, position });
+      }
+    });
+    return true;
+  }
+  const landed = placeBlock(tr, { target, node: _getFittedBlock(move)! });
+  const placedMap = tr.mapping.maps.length;
+  cutBlock(tr, tr.mapping.slice(firstMap).map(from));
+  PageRows.normalize(tr);
+  _select({ tr, position: tr.mapping.slice(placedMap).map(landed) });
+  return true;
+}
+
+/** Where a block goes when it moves one place up or down, if it can. */
+function _getVerticalTarget(options: {
+  tr: Transaction;
+  position: number;
+  offset: -1 | 1;
+}): BlockDropTarget | undefined {
+  const { tr, position, offset } = options;
+  const $position = tr.doc.resolve(position);
+  const { parent, depth } = $position;
+  const index = $position.index();
+  const sibling = parent.maybeChild(index + offset);
+  if (sibling) {
+    const siblingStart =
+      offset === -1
+        ? position - sibling.nodeSize
+        : position + parent.child(index).nodeSize;
+    const inside: BlockDropTarget = {
+      type: "insert",
+      position:
+        offset === -1 ? siblingStart + sibling.nodeSize - 1 : siblingStart + 1,
+    };
+    const canEnter =
+      isBox(sibling) &&
+      _checkMove({ doc: tr.doc, from: position, target: inside }) === "ok";
+    return canEnter
+      ? inside
+      : {
+          type: "insert",
+          position:
+            offset === -1 ? siblingStart : siblingStart + sibling.nodeSize,
+        };
+  }
+  if (depth === 0) {
+    return undefined;
+  }
+  // Out of its box, or out of its column and the row around it.
+  const outerDepth = parent.type.name === "column" ? depth - 1 : depth;
+  return {
+    type: "insert",
+    position:
+      offset === -1
+        ? $position.before(outerDepth)
+        : $position.after(outerDepth),
+  };
+}
+
+/**
+ * Every way a block can move on a data page, as edits to one transaction, so
+ * each is a single undo step whether it came from a drag, the block menu, or
+ * the keyboard. Positions are where a block starts in `tr.doc`. Functions that
+ * return a boolean say whether anything changed, and select the block they
+ * moved.
+ */
+export const BlockMoves = {
+  /** What would come of a move, before making it. */
+  checkMove: _checkMove,
+
+  /** Moves the block at `from` to a drop target. */
+  moveBlock: _moveBlock,
+
+  /**
+   * Moves a block one place up or down. It goes into a box it meets and out
+   * at the other end, past a row it meets, and out of its row past the end of
+   * its column.
+   */
+  moveBlockVertically: (
+    tr: Transaction,
+    options: Readonly<{ position: number; offset: -1 | 1 }>,
+  ): boolean => {
+    const target = _getVerticalTarget({ tr, ...options });
+    return target !== undefined
+      ? _moveBlock(tr, { from: options.position, target })
+      : false;
+  },
+
+  /**
+   * Moves a block to the bottom of the next column of its row, in reading
+   * order. In a box in a column, the box stays and the block moves.
+   */
+  moveBlockSideways: (
+    tr: Transaction,
+    options: Readonly<{ position: number; side: "before" | "after" }>,
+  ): boolean => {
+    const { position, side } = options;
+    const place = BlockMoves.getColumnPlace(tr.doc, position);
+    const index = (place?.index ?? 0) + (side === "before" ? -1 : 1);
+    const column = place?.row.maybeChild(index);
+    if (!place || !column) {
+      return false;
+    }
+    const columnStart = place.row.children
+      .slice(0, index)
+      .reduce((start, previous) => {
+        return start + previous.nodeSize;
+      }, place.rowPosition + 1);
+    return _moveBlock(tr, {
+      from: position,
+      target: {
+        type: "insert",
+        position: columnStart + column.nodeSize - 1,
+      },
+    });
+  },
+
+  /** The row a block is in and which of its columns, or undefined. */
+  getColumnPlace: (
+    doc: ProseMirrorNode,
+    position: number,
+  ):
+    | { row: ProseMirrorNode; rowPosition: number; index: number }
+    | undefined => {
+    const $position = doc.resolve(position);
+    const depth = Array.from({ length: $position.depth }, (_, index) => {
+      return $position.depth - index;
+    }).find((candidate) => {
+      return $position.node(candidate).type.name === "row";
+    });
+    return depth === undefined
+      ? undefined
+      : {
+          row: $position.node(depth),
+          rowPosition: $position.before(depth),
+          index: $position.index(depth),
+        };
+  },
+
+  /**
+   * Puts a block beside the one above it, or as a last column of the row
+   * above it.
+   */
+  placeBesidePrevious: (tr: Transaction, position: number): boolean => {
+    const previous = tr.doc.resolve(position).nodeBefore;
+    if (!previous) {
+      return false;
+    }
+    const previousPosition = position - previous.nodeSize;
+    return _moveBlock(tr, {
+      from: position,
+      target:
+        previous.type.name === "row"
+          ? {
+              type: "besideColumn",
+              rowPosition: previousPosition,
+              columnIndex: previous.childCount,
+            }
+          : { type: "besideBlock", position: previousPosition, side: "after" },
+    });
+  },
+
+  /**
+   * Adds a copy below a block and returns where it starts. Upkeep gives it
+   * ids of its own. A block with a locked one inside has no copy, because the
+   * ids in there cannot change.
+   */
+  duplicateBlock: (tr: Transaction, position: number): number | undefined => {
+    const node = tr.doc.nodeAt(position);
+    let hasLockedBlock = node?.type.name === "lockedBlock";
+    node?.descendants((inner) => {
+      hasLockedBlock ||= inner.type.name === "lockedBlock";
+    });
+    if (!node || hasLockedBlock) {
+      return undefined;
+    }
+    const copyPosition = position + node.nodeSize;
+    tr.insert(copyPosition, node);
+    _select({ tr, position: copyPosition });
+    return copyPosition;
+  },
+
+  /**
+   * Removes a block, along with the column it leaves empty. An emptied page or
+   * box keeps one blank line to type in.
+   */
+  removeBlock: (tr: Transaction, position: number): void => {
+    if (tr.doc.nodeAt(position)) {
+      cutBlock(tr, position);
+      PageRows.normalize(tr);
+    }
+  },
+};
