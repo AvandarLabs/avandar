@@ -45,10 +45,15 @@
 }
 
 /*
- * The element right around the blocks of a column or a box. The first has
- * nothing above it to keep away from.
+ * The element right around the blocks of a column or a box. The first has no
+ * default gap above it, while explicit space above still applies inside a box.
+ * A column's top space belongs to its row instead.
  */
 .stack > :first-child {
+  margin-block-start: var(--block-space-above);
+}
+
+.column > .stack > :first-child {
   margin-block-start: 0;
 }
 
