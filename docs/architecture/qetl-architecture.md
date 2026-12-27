@@ -205,6 +205,16 @@ same `runQuery` with the outer lease (`runParquetQuery` in
 taking locks, and without the outer statement's `conceptSpineRestrictions`,
 because its parquet bytes are cached without them.
 
+**Rebuilding virtual datasets.** A caller can set `rebuildVirtualDatasets` on
+`runQuery`. The query builds every virtual dataset it reads at every level from
+its defining SQL, bypasses both cache tiers for those reads, and stores the
+result. The outer query leases every workspace concept so a nested query can
+read concepts outside the outer query's plan. Queries with
+`assertQueryRelations` also rebuild. Dashboard publishing calls
+`forgetVirtualDatasetRecords` and sets `rebuildVirtualDatasets` for chart data
+and map layers. Online, the next read of each virtual dataset record fetches
+its `raw_sql` from the server.
+
 **Progress.** A caller may pass `onRelationFetched` to `runQuery`. It is
 called at least once for each dataset the query loads, as soon as its
 relation is in hand: after step 8 for one the queryable tier serves, after
@@ -316,6 +326,12 @@ A virtual dataset is probed and stored under the definition `virtual_sql`
 with its defining SQL, read from the same cached virtual record acquisition
 reads, so an edited definition is a miss. Every other dataset has no
 definition.
+
+Saving a virtual dataset calls
+[`clearVirtualDatasetCaches`](../../src/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches.ts).
+It evicts rows from both tiers for that dataset and the virtual datasets found
+by `getDatasetIdsBuiltFrom`, then invalidates the queries for dataset rows
+and map layers in the saving browser.
 
 The identity key is `principal|tableName|versionToken|definitionToken`. The
 reuse predicate is `serves`. Column names compare case-sensitively.
@@ -683,6 +699,8 @@ pnpm vitest run src/clients/qetl src/clients/DuckDbClient src/lib/sql src/client
 | Subset hits, wider misses, `growFrom`, `CREATE TABLE AS` overrides | `QueryMediator/__tests__/relationCacheProjection.test.ts` |
 | Source-row reads per source type | `QueryMediator/__tests__/getRelationSources.test.ts` |
 | Lease reuse for nested virtual queries | `QueryMediator/QueryMediator.coordination.test.ts` |
+| Query rebuilds across virtual dataset levels and cache tiers, plus row refresh after a save | `src/clients/__tests__/derivedDatasetCurrentSql.integration.executed.test.ts` |
+| Current SQL for chart and map snapshots | `src/clients/__tests__/derivedDatasetCurrentSql.publication.integration.executed.test.ts` |
 | Concepts load after their datasets | `QueryMediator/__tests__/QueryMediator.concepts.test.ts` |
 | Column inference shapes | `getNeededColumnsFromQuery.test.ts` |
 | Membership before every query; public-owned tables dropped first | `WorkspaceQuerySession.*.test.ts` |
@@ -697,8 +715,9 @@ pnpm vitest run src/clients/qetl src/clients/DuckDbClient src/lib/sql src/client
 
 Mediator tests use `createInMemoryRelationCache` instead of Dexie.
 `projectParquetBlob.executed.test.ts` restates the projection SQL by hand and
-does not call `projectParquetBlob`. No e2e test views a public dashboard while
-signed out.
+does not call `projectParquetBlob`. The
+`dashboard-public-link-data.spec.ts` and `dashboard-map-block.spec.ts`
+end-to-end specs exercise public dashboards with a signed-out browser.
 
 ## 13. Known limitations and open gaps (as of 2026-11-30)
 
@@ -707,12 +726,12 @@ means traced through the source but not run.
 
 | Gap | Status | Where |
 | --- | --- | --- |
-| No version token: `sourceVersion` is always `undefined` in the storage key, the acquired `sourceVersion` is dropped, and `readFreshness` has no caller. Live sources (Sheets, Postgres) are re-acquired once their max age passes, and a virtual dataset is keyed by its SQL and goes stale with its dependencies, but a CKAN republish is never seen, and a virtual dataset's SQL is read from the persisted query cache, so another session's edit is seen once that cache entry is refetched | by reading | `relationLoading/RelationLoading.ts`, `getVirtualRelationDefinitions.ts` |
+| No version token: `sourceVersion` is always `undefined` in the storage key, the acquired `sourceVersion` is dropped, and `readFreshness` has no caller. Live sources (Sheets, Postgres) are re-acquired once their max age passes, and a virtual dataset is keyed by its SQL and goes stale with its dependencies, but a CKAN republish is never seen, and ordinary queries read virtual SQL from the persisted query cache | by reading | `relationLoading/RelationLoading.ts`, `getVirtualRelationDefinitions.ts` |
 | No pushdown and no capability-driven planning | by reading | `QueryMediator.ts` TODO |
 | Eviction only on `QuotaExceededError`; no byte budget | by reading | both cache adapters |
 | Every workspace query locks every workspace dataset, so top-level queries in one workspace serialize across tabs | by reading | `WorkspaceQuerySession.ts`, `queryRunner.ts` |
 | Public sessions cannot plan or build concepts, so `concept_<uuid>` fails as a missing table unless a workspace query in the same tab left that view behind (step 14's public checks cover dataset relations only); they depend on the out-of-band preload in `useEnsurePublishedDashboardDatasets` and cannot acquire | by reading | `PublicQuerySession.ts`, `duckDbRawQuery.ts` |
-| A nested virtual-dataset query that names a concept its outer query did not plan is refused for an insufficient lease | documented in code | `_getLeaseNames` in `queryRunner.ts` |
+| An ordinary nested virtual-dataset query can only read concepts the outer query leased | documented in code | `_getLeaseNames` in `queryRunner.ts` |
 | In a single-dataset statement, column inference collects a table alias written without `AS` and a typed literal's keyword (`TIMESTAMP`, `DATE`, `INTERVAL`) as column names. The load keeps only requested names that are real columns of the Parquet file, matched without regard to case, so such a name no longer fails the query. When it equals a real column's name (`DATE` over a `date` column), that column is loaded too: wider than needed, but correct | by reading | `getNeededColumnsFromQuery.ts`, `projectParquetBlob.ts` |
 | A statement that names two or more datasets and uses any name not qualified by a dataset id (a bare column, a table alias, a CTE name, a struct field chain, a dataset id used as a whole row), or any statement with a `NATURAL` join, loads every column of every dataset it names. Correct, but wider than needed | verified | `getNeededColumnsFromQuery.ts` |
 | The analyzer refuses `EXTRACT(part FROM column)` as `uninspectable-source` | verified | `duckDbSqlSources.ts` |
