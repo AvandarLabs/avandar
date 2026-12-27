@@ -5,11 +5,26 @@
 }
 
 .pageBodyEditorBox {
+  --block-grip-size: 24px;
+
   position: relative;
 }
 
 .pageBodyEditor [class~="ProseMirror"] {
   outline: none;
+}
+
+@container page (width >= 600px) {
+  .pageBodyEditor [aria-readonly="false"] [data-page-row] {
+    --column-gap-inset: var(--block-grip-size);
+
+    column-gap: calc(var(--column-gap) + var(--column-gap-inset));
+  }
+
+  /* Share the content width in proportion. Keep a basis for dense imported rows. */
+  .pageBodyEditor [aria-readonly="false"] [data-page-row] > [data-page-column] {
+    flex: var(--column-width) 0 calc(100px * var(--column-width) / 1200);
+  }
 }
 
 /* Blank lines and lines made up of a slash search follow the app direction. */

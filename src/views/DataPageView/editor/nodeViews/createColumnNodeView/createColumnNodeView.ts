@@ -42,7 +42,7 @@ function _createGap(options: GapHandleOptions): HTMLElement {
   gap.addEventListener("pointerdown", (event) => {
     const columnPosition = getPos();
     if (event.button === 0 && columnPosition !== undefined) {
-      ColumnGap.startDrag({ view, interactions, columnPosition, event });
+      ColumnGap.startDrag({ view, interactions, columnPosition, gap, event });
     }
   });
   gap.addEventListener("keydown", (event) => {

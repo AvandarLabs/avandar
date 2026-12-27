@@ -9,13 +9,11 @@ import { startLayoutDrag } from "@/views/DataPageView/editor/interactions/startL
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles";
 import { BlockSizes } from "@/views/DataPageView/layout/BlockSizes/BlockSizes";
 import { ColumnWidths } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
-import { LogicalAxis } from "@/views/DataPageView/layout/LogicalAxis/LogicalAxis";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type {
   PageInteractions,
   ResizePreview,
 } from "@/views/DataPageView/editor/interactions/createPageInteractions";
-import type { PageDirection } from "@/views/DataPageView/layout/LogicalAxis/LogicalAxis";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 
@@ -54,11 +52,10 @@ type GapOptions = Readonly<{
 /** A gap on screen when a drag starts, and how width units map to pixels. */
 type MeasuredGap = Gap & {
   widths: readonly number[];
-  direction: PageDirection;
-
-  /** The row's box, and the space between its columns. */
+  inlineDirection: -1 | 1;
+  boundary: number;
+  centerX: number;
   box: DOMRect;
-  gapSize: number;
   unitsPerPixel: number;
 };
 
@@ -92,24 +89,35 @@ function _getWidths(options: {
   return PageRows.getColumnWidths(options.doc.nodeAt(options.rowPosition)!);
 }
 
-function _measureGap(options: GapOptions): MeasuredGap | undefined {
-  const { view } = options;
+function _measureGap(
+  options: GapOptions & { gap: HTMLElement },
+): MeasuredGap | undefined {
+  const { view, gap } = options;
   const { doc } = view.state;
   const { rowPosition, index } = _findGap(options);
   const row = getNodeElement({ view, position: rowPosition });
   if (!row) {
     return undefined;
   }
-  const box = row.getBoundingClientRect();
-  const gapSize = parseFloat(getComputedStyle(row).columnGap) || 0;
+  const columns = row.querySelectorAll(":scope > [data-page-column]");
+  let contentWidth = 0;
+  for (const column of columns) {
+    contentWidth += column.getBoundingClientRect().width;
+  }
+  if (contentWidth === 0) {
+    return undefined;
+  }
+  const widths = _getWidths({ doc, rowPosition });
+  const gapBox = gap.getBoundingClientRect();
   return {
     rowPosition,
     index,
-    widths: _getWidths({ doc, rowPosition }),
-    direction: getPageDirection(view),
-    box,
-    gapSize,
-    unitsPerPixel: DataPageDocument.WIDTH_UNITS / (box.width + gapSize),
+    widths,
+    inlineDirection: getPageDirection(view) === "rtl" ? -1 : 1,
+    boundary: ColumnWidths.getBoundaries(widths)[index]!,
+    centerX: gapBox.left + gapBox.width / 2,
+    box: row.getBoundingClientRect(),
+    unitsPerPixel: DataPageDocument.WIDTH_UNITS / contentWidth,
   };
 }
 
@@ -119,11 +127,10 @@ function _makePreview(options: {
   isOnStop: boolean;
 }): ResizePreview {
   const { gap, boundary, isOnStop } = options;
-  const { box, gapSize, unitsPerPixel, direction, widths, index } = gap;
+  const { box, unitsPerPixel, inlineDirection, widths, index } = gap;
   const moved = ColumnWidths.withMovedBoundary({ widths, index, boundary });
-  const inlineOffset =
-    ColumnWidths.getBoundaries(moved)[index]! / unitsPerPixel - gapSize / 2;
-  const left = LogicalAxis.getClientX({ box, inlineOffset, direction });
+  const movedBy = ColumnWidths.getBoundaries(moved)[index]! - gap.boundary;
+  const left = gap.centerX + (movedBy / unitsPerPixel) * inlineDirection;
   return {
     badge: {
       left,
@@ -136,20 +143,13 @@ function _makePreview(options: {
   };
 }
 
-/** Where the pointer puts a gap, in width units from the row's start. */
-function _getPointedBoundary(options: {
-  gap: MeasuredGap;
-  clientX: number;
-}): number {
-  const { gap, clientX } = options;
-  const { box, gapSize, unitsPerPixel, direction } = gap;
-  const offset = LogicalAxis.getInlineOffset({ box, clientX, direction });
-  return (offset + gapSize / 2) * unitsPerPixel;
-}
-
 function _startDrag(
   options: GapOptions &
-    Readonly<{ interactions: PageInteractions; event: PointerEvent }>,
+    Readonly<{
+      interactions: PageInteractions;
+      gap: HTMLElement;
+      event: PointerEvent;
+    }>,
 ): void {
   const { view, interactions, event } = options;
   const { doc } = view.state;
@@ -162,9 +162,10 @@ function _startDrag(
     view,
     event,
     cursor: "col-resize",
-    getChanges: ({ clientX, isAltPressed }) => {
+    getChanges: ({ delta, isAltPressed }) => {
       const { boundary, snap } = ColumnWidths.getSnappedBoundary({
-        boundary: _getPointedBoundary({ gap, clientX }),
+        boundary:
+          gap.boundary + delta.x * gap.inlineDirection * gap.unitsPerPixel,
         snapPoints,
         snapDistance: isAltPressed ? 0 : SNAP_PX * gap.unitsPerPixel,
       });

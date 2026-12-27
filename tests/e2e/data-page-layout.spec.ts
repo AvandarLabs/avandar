@@ -364,13 +364,106 @@ test.describe("Data page: arranging blocks", () => {
         }, point),
       ).toBe("separator");
     }
-    await page.locator('[data-tile-id="right-text"]').hover();
+    const firstBlock = page.locator('[data-tile-id="left-text"]');
+    const secondBlock = page.locator('[data-tile-id="right-text"]');
+    await secondBlock.hover();
     const innerGrip = page
       .locator('[data-block-handles="inner"]')
       .getByRole("button", { name: "Move and options" });
     await expect(innerGrip).toBeVisible();
+    const gripBounds = (await innerGrip.boundingBox())!;
+    const blockBounds = (await secondBlock.boundingBox())!;
+    const gapBounds = (await gap.boundingBox())!;
+    const firstBounds = (await firstBlock.boundingBox())!;
+    expect(gapBounds.width).toBe(32);
+    expect(gripBounds.width).toBe(24);
+    expect(Math.abs(firstBounds.width - blockBounds.width)).toBeLessThan(1);
+    expect(firstBounds.x + firstBounds.width).toBeLessThanOrEqual(gapBounds.x);
+    expect(gripBounds.x + gripBounds.width).toBeLessThanOrEqual(blockBounds.x);
+    expect(gapBounds.x + gapBounds.width).toBeLessThanOrEqual(gripBounds.x);
     await innerGrip.click();
     await expect(page.getByRole("menu", { name: "Block options" })).toBeVisible();
+  });
+
+  test("an Arabic short row keeps its column gap and inner grip reachable", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      language: "ar",
+      blocks: [
+        {
+          type: "row",
+          id: "row",
+          columns: [
+            {
+              id: "left",
+              width: 600,
+              blocks: [
+                {
+                  type: "paragraph",
+                  id: "left-text",
+                  content: [{ type: "text", text: "Left" }],
+                },
+              ],
+            },
+            {
+              id: "right",
+              width: 600,
+              blocks: [
+                {
+                  type: "paragraph",
+                  id: "right-text",
+                  content: [{ type: "text", text: "Right" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const gap = page.getByRole("separator", { name: /عرض العمود/ });
+    for (const x of [0.05, 0.25, 0.5, 0.75, 0.95]) {
+      const point = await getPointIn(gap, { x, y: 0.5 });
+      await page.mouse.move(point.x, point.y);
+      expect(
+        await page.evaluate(({ x, y }) => {
+          return document.elementFromPoint(x, y)?.getAttribute("role");
+        }, point),
+      ).toBe("separator");
+    }
+    const firstBlock = page.locator('[data-tile-id="left-text"]');
+    const secondBlock = page.locator('[data-tile-id="right-text"]');
+    await secondBlock.hover();
+    const innerGrip = page
+      .locator('[data-block-handles="inner"]')
+      .getByRole("button", { name: "تحريك وخيارات" });
+    await expect(innerGrip).toBeVisible();
+    const gripBounds = (await innerGrip.boundingBox())!;
+    const blockBounds = (await secondBlock.boundingBox())!;
+    const gapBounds = (await gap.boundingBox())!;
+    const firstBounds = (await firstBlock.boundingBox())!;
+    expect(gapBounds.width).toBe(32);
+    expect(gripBounds.width).toBe(24);
+    expect(Math.abs(firstBounds.width - blockBounds.width)).toBeLessThan(1);
+    expect(gapBounds.x + gapBounds.width).toBeLessThanOrEqual(firstBounds.x);
+    expect(blockBounds.x + blockBounds.width).toBeLessThanOrEqual(gripBounds.x);
+    expect(gripBounds.x + gripBounds.width).toBeLessThanOrEqual(gapBounds.x);
+    await innerGrip.click();
+    await expect(page.getByRole("menu", { name: "خيارات الكتلة" })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    const from = await getPointIn(gap, { x: 0.9, y: 0.5 });
+    const to = {
+      x: from.x - (firstBounds.width + blockBounds.width) / 6 - 5,
+      y: from.y,
+    };
+    await dragMouse(page, { from, to });
+    expect(getColumnWidths((await devPage.read()).blocks)).toEqual([[800, 400]]);
+    const firstAfter = (await firstBlock.boundingBox())!;
+    const secondAfter = (await secondBlock.boundingBox())!;
+    expect(Math.abs(firstAfter.width - 2 * secondAfter.width)).toBeLessThan(1);
   });
 
   test("a gap stops at common splits, by mouse and by arrow key", async ({
@@ -392,28 +485,46 @@ test.describe("Data page: arranging blocks", () => {
       ],
     });
     const layout = _createLayoutPage({ page, devPage });
-    const row = page.locator("[data-page-row]");
     const gap = page.getByRole("separator", { name: /Column width/ });
     const badge = page.locator("[data-size-badge]");
 
     await test.step("a drag close to two thirds stops on it", async () => {
+      const first = (await layout.getBlock("a").boundingBox())!;
+      const second = (await layout.getBlock("b").boundingBox())!;
+      const from = await getPointIn(gap, { x: 0.5, y: 0.5 });
       await dragMouse(page, {
-        from: await getPointIn(gap, { x: 0.5, y: 0.5 }),
-        to: await getPointIn(row, { x: 0.67, y: 0.5 }),
+        from,
+        to: { x: from.x + (first.width + second.width) / 6 + 5, y: from.y },
         whileDragging: async () => {
           await expect(badge).toHaveText("2/3 and 1/3");
         },
       });
       await expect(badge).toHaveCount(0);
       expect(await layout.getWidths()).toEqual([[800, 400]]);
+      const firstAfter = (await layout.getBlock("a").boundingBox())!;
+      const secondAfter = (await layout.getBlock("b").boundingBox())!;
+      expect(Math.abs(firstAfter.width - 2 * secondAfter.width)).toBeLessThan(1);
     });
 
-    await test.step("Alt turns the stops off", async () => {
+    await test.step("with Alt the gap follows an off-center press in both directions", async () => {
+      const from = await getPointIn(gap, { x: 0.1, y: 0.5 });
+      const center = await getPointIn(gap, { x: 0.5, y: 0.5 });
+      const firstColumn = (await layout.getBlock("a").boundingBox())!;
+      const secondColumn = (await layout.getBlock("b").boundingBox())!;
+      const nearHalf = 5 - (firstColumn.width + secondColumn.width) / 6;
       await page.keyboard.down("Alt");
-      await dragMouse(page, {
-        from: await getPointIn(gap, { x: 0.5, y: 0.5 }),
-        to: await getPointIn(row, { x: 0.503, y: 0.5 }),
-      });
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      for (const dx of [24, nearHalf]) {
+        await page.mouse.move(from.x + dx, from.y, { steps: 6 });
+        await expect
+          .poll(async () => {
+            const current = await getPointIn(gap, { x: 0.5, y: 0.5 });
+            return Math.abs(current.x - center.x - dx);
+          })
+          .toBeLessThan(2);
+      }
+      await page.mouse.up();
       await page.keyboard.up("Alt");
       const first = (await layout.getWidths())[0]?.[0];
       expect(first).not.toBe(600);
@@ -584,9 +695,13 @@ test.describe("Data page: arranging blocks", () => {
 
     await page.setViewportSize({ width: 500, height: 800 });
 
-    const first = await getPointIn(layout.getBlock("a"), { x: 0, y: 1 });
-    const second = await getPointIn(layout.getBlock("b"), { x: 0, y: 0 });
-    expect(second.y).toBeGreaterThan(first.y);
+    await expect
+      .poll(async () => {
+        const first = await getPointIn(layout.getBlock("a"), { x: 0, y: 1 });
+        const second = await getPointIn(layout.getBlock("b"), { x: 0, y: 0 });
+        return second.y - first.y;
+      })
+      .toBeGreaterThan(0);
     await expect(
       page.getByRole("separator", { name: /Column width/ }),
     ).toBeHidden();

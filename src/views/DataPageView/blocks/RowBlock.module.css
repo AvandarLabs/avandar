@@ -38,7 +38,7 @@
   content: "";
   inline-size: var(--number-line);
   inset-block: 0;
-  inset-inline-start: calc(var(--column-gap) / -2);
+  inset-inline-start: calc(var(--column-gap) / -2 - var(--column-gap-inset, 0px));
   position: absolute;
 }
 

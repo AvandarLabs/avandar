@@ -3,7 +3,7 @@
   cursor: col-resize;
   inline-size: var(--column-gap);
   inset-block: 0;
-  inset-inline-end: 100%;
+  inset-inline-end: calc(100% + var(--column-gap-inset, 0px));
   position: absolute;
   touch-action: none;
 }
