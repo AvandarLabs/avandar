@@ -38,6 +38,7 @@ export function scrollNearEdges(
   const { element, getPointerY, onScroll } = options;
   const scrollParent = _findScrollParent(element);
   let frame = 0;
+  let isStopped = false;
   const tick = () => {
     if (scrollParent) {
       const { scrollTop } = scrollParent;
@@ -49,10 +50,13 @@ export function scrollNearEdges(
         onScroll();
       }
     }
-    frame = requestAnimationFrame(tick);
+    if (!isStopped) {
+      frame = requestAnimationFrame(tick);
+    }
   };
   frame = requestAnimationFrame(tick);
   return () => {
+    isStopped = true;
     cancelAnimationFrame(frame);
   };
 }

@@ -30,7 +30,7 @@ function _addShield(cursor: string): HTMLElement {
  * Follows a pointer from the press that starts a drag until it is released,
  * wherever it goes, showing `cursor` all the way. Escape and losing the
  * window cancel. Use it for anything dragged on a page, such as a block, a
- * column edge, or a canvas item.
+ * column edge, or a canvas item. Returns a function that cancels the gesture.
  */
 export function trackPointer(
   options: Readonly<{
@@ -39,26 +39,38 @@ export function trackPointer(
     onMove: (event: PointerEvent) => void;
     onEnd: (options: { isCanceled: boolean }) => void;
   }>,
-): void {
+): () => void {
   const { event, cursor, onMove, onEnd } = options;
   const controller = new AbortController();
   const shield = _addShield(cursor);
+  let isEnded = false;
   const end = (isCanceled: boolean) => {
+    if (isEnded) {
+      return;
+    }
+    isEnded = true;
     controller.abort();
     shield.remove();
     onEnd({ isCanceled });
   };
+  const isSamePointer = (pointerEvent: PointerEvent) => {
+    return pointerEvent.pointerId === event.pointerId;
+  };
   const listeners: WindowListeners = {
     pointermove: (moveEvent) => {
-      if (moveEvent.pointerId === event.pointerId) {
+      if (isSamePointer(moveEvent)) {
         onMove(moveEvent);
       }
     },
-    pointerup: () => {
-      end(false);
+    pointerup: (upEvent) => {
+      if (isSamePointer(upEvent)) {
+        end(false);
+      }
     },
-    pointercancel: () => {
-      end(true);
+    pointercancel: (cancelEvent) => {
+      if (isSamePointer(cancelEvent)) {
+        end(true);
+      }
     },
     blur: (blurEvent) => {
       // Elements losing focus pass through here too.
@@ -75,4 +87,7 @@ export function trackPointer(
     },
   };
   _listen({ listeners, signal: controller.signal });
+  return () => {
+    end(true);
+  };
 }

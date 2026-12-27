@@ -78,6 +78,9 @@ function _dropBlock(options: {
   target: BlockDropTarget;
 }): void {
   const { view, position, target } = options;
+  if (view.isDestroyed) {
+    return;
+  }
   const { tr } = view.state;
   if (BlockMoves.moveBlock(tr, { from: position, target })) {
     view.dispatch(closeHistory(tr));
@@ -101,19 +104,31 @@ function _hasMoved(options: { event: PointerEvent; pointer: Point }): boolean {
  */
 export function startBlockDrag(options: Readonly<StartBlockDragOptions>): void {
   const { view, position, event, onClick, onPreview } = options;
+  const startDoc = view.state.doc;
+  const isStale = () => {
+    return view.isDestroyed || view.state.doc !== startDoc;
+  };
   let pointer = { x: event.clientX, y: event.clientY };
   let target: BlockDropTarget | undefined;
   let stopScrolling: (() => void) | undefined;
   const label = getBlockLabel(view.state.doc.nodeAt(position)!);
   const refresh = () => {
+    if (isStale()) {
+      cancel();
+      return;
+    }
     const drop = _findDrop({ view, position, pointer });
     target = drop.target;
     onPreview({ ...drop.preview, label });
   };
-  trackPointer({
+  const cancel = trackPointer({
     event,
     cursor: "grabbing",
     onMove: ({ clientX, clientY }) => {
+      if (isStale()) {
+        cancel();
+        return;
+      }
       pointer = { x: clientX, y: clientY };
       if (!stopScrolling && !_hasMoved({ event, pointer })) {
         return;
@@ -130,10 +145,13 @@ export function startBlockDrag(options: Readonly<StartBlockDragOptions>): void {
     onEnd: ({ isCanceled }) => {
       onPreview(undefined);
       stopScrolling?.();
-      if (!stopScrolling && !isCanceled) {
+      if (isCanceled || isStale()) {
+        return;
+      }
+      if (!stopScrolling) {
         onClick();
       }
-      if (stopScrolling && !isCanceled && target) {
+      if (stopScrolling && target) {
         _dropBlock({ view, position, target });
       }
     },

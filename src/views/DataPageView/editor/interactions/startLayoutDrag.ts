@@ -35,12 +35,20 @@ export function startLayoutDrag(
   options: Readonly<StartLayoutDragOptions>,
 ): void {
   const { view, event, cursor, getChanges, onEnd } = options;
+  const startDoc = view.state.doc;
+  const isStale = () => {
+    return view.isDestroyed || view.state.doc !== startDoc;
+  };
   let changes: readonly LayoutChange[] = [];
   event.preventDefault();
-  trackPointer({
+  const cancel = trackPointer({
     event,
     cursor,
     onMove: ({ clientX, clientY, altKey }) => {
+      if (isStale()) {
+        cancel();
+        return;
+      }
       changes = getChanges({
         clientX,
         isAltPressed: altKey,
@@ -50,7 +58,10 @@ export function startLayoutDrag(
     },
     onEnd: ({ isCanceled }) => {
       onEnd?.();
-      if (isCanceled || changes.length === 0) {
+      if (view.isDestroyed) {
+        return;
+      }
+      if (isCanceled || view.state.doc !== startDoc || changes.length === 0) {
         LayoutStyles.preview(view, []);
         return;
       }
