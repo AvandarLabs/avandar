@@ -347,7 +347,10 @@ test.describe("Data page: dense rows and RTL gaps", () => {
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await layout.getBlock("box-19").hover({ position: { x: 5, y: 20 } });
-    await grip.click();
+    await page
+      .locator('[data-block-handles="inner"]')
+      .getByRole("button", { name: "Move callout or change its look" })
+      .click();
     await expect(
       page.getByRole("menuitemradio", { name: "Info" }),
     ).toBeVisible();
