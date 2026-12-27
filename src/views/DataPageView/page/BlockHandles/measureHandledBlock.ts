@@ -42,6 +42,7 @@ export function measureHandledBlock(
     ? parseFloat(getComputedStyle(element).lineHeight)
     : Number.NaN;
   const isRtl = getPageDirection(view) === "rtl";
+  let inlineStart = isRtl ? page.right - right : left - page.left;
   const column = element.closest("[data-page-column]");
   let gripWidth: number | undefined;
   if (column?.matches(":not(:first-child)")) {
@@ -49,14 +50,21 @@ export function measureHandledBlock(
     const lane = parseFloat(columnStyle.getPropertyValue("--column-gap-inset"));
     if (lane > 0) {
       const bounds = column.getBoundingClientRect();
-      const inset = isRtl ? bounds.right - right : left - bounds.left;
-      const usualWidth = parseFloat(columnStyle.getPropertyValue("--block-grip-size"));
-      gripWidth = Math.min(usualWidth, lane + Math.max(0, inset));
+      const columnStart = isRtl
+        ? page.right - bounds.right
+        : bounds.left - page.left;
+      // The block scrolls within the column. The separator stays outside it.
+      inlineStart = Math.max(inlineStart, columnStart);
+      const inset = inlineStart - columnStart;
+      const usualWidth = parseFloat(
+        columnStyle.getPropertyValue("--block-grip-size"),
+      );
+      gripWidth = Math.min(usualWidth, lane + inset);
     }
   }
   return {
     position,
-    inlineStart: isRtl ? page.right - right : left - page.left,
+    inlineStart,
     top: top - page.top,
     hasBlocksInside: node.type.name === "row" || isBox(node),
     lineHeight: Number.isNaN(lineHeight) ? USUAL_LINE_HEIGHT_PX : lineHeight,

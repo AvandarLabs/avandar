@@ -588,6 +588,97 @@ test.describe("Data page: arranging blocks", () => {
     expect(await layout.getWidths()).toEqual([Array.from({ length: 20 }, () => 60)]);
   });
 
+  for (const language of [undefined, "ar"] as const) {
+    const rtl = language === "ar";
+    test(`a scrolled compact column keeps separate grip and resize targets in ${rtl ? "RTL" : "LTR"}`, async ({
+      page,
+      e2eWorkerDb,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const columns = Array.from({ length: 20 }, (_, index) => {
+        const block = index === 19
+          ? {
+              type: "list",
+              id: "wide-list",
+              list: {
+                ordered: false,
+                items: [{ content: [{ type: "text", text: "i" }] }],
+              },
+            }
+          : {
+              type: "paragraph",
+              id: `text-${index}`,
+              content: [{ type: "text", text: "i" }],
+            };
+        return { id: `column-${index}`, width: 60, blocks: [block] };
+      });
+      const devPage = await openDevDataPage(page, {
+        e2eWorkerDb,
+        language,
+        blocks: [{ type: "row", id: "scroll-row", columns }],
+      });
+      const layout = _createLayoutPage({ page, devPage });
+      const column = layout.getBlock("column-19");
+      const content = column.locator("[data-page-column-content]");
+      const list = layout.getBlock("wide-list");
+      const gap = column.getByRole("separator");
+      const grip = page
+        .locator('[data-block-handles="inner"]')
+        .getByRole("button", { name: rtl ? "تحريك وخيارات" : "Move and options" });
+      const direction = rtl ? -1 : 1;
+      const columnBefore = await column.boundingBox();
+      const listBefore = (await list.boundingBox())!;
+      const pointer = await getPointIn(content, { x: 0.5, y: 0.35 });
+      await page.mouse.move(pointer.x, pointer.y);
+      await expect(grip).toBeVisible();
+      await page.mouse.wheel(direction * 10, 0);
+      await expect
+        .poll(async () => {
+          return (listBefore.x - (await list.boundingBox())!.x) * direction;
+        })
+        .toBeGreaterThan(8);
+      expect(await column.boundingBox()).toEqual(columnBefore);
+
+      await page.mouse.move(0, 0);
+      await expect(grip).toBeHidden();
+      await page.mouse.move(pointer.x, pointer.y);
+      await expect(grip).toBeVisible();
+
+      const gripPoint = await getPointIn(grip, { x: 0.5, y: 0.5 });
+      const { x: gapX } = await getPointIn(gap, { x: rtl ? 0.35 : 0.65, y: 0.5 });
+      const gapPoint = { x: gapX, y: gripPoint.y };
+      await page.mouse.move(gapPoint.x, gapPoint.y);
+      expect(
+        await gap.evaluate((separator, { x, y }) => {
+          const hit = document.elementFromPoint(x, y);
+          return hit === separator
+            ? "separator"
+            : hit?.closest("button")?.getAttribute("aria-label");
+        }, gapPoint),
+      ).toBe("separator");
+
+      await page.mouse.move(gripPoint.x, gripPoint.y);
+      expect(
+        await grip.evaluate((button, { x, y }) => {
+          return button.contains(document.elementFromPoint(x, y));
+        }, gripPoint),
+      ).toBe(true);
+      await page.mouse.click(gripPoint.x, gripPoint.y);
+      await expect(
+        page.getByRole("menu", { name: rtl ? "خيارات الكتلة" : "Block options" }),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+
+      await dragMouse(page, {
+        from: gapPoint,
+        to: { x: gapPoint.x + 4 * direction, y: gapPoint.y },
+      });
+      const resized = (await layout.getWidths())[0]!;
+      expect(resized[18]).toBeGreaterThan(60);
+      expect(resized[18]! + resized[19]!).toBe(120);
+    });
+  }
+
   for (const { count, width, rowWidth, language } of [
     { count: 12, width: "narrow", rowWidth: 680, language: undefined },
     { count: 20, width: "standard", rowWidth: 880, language: "ar" },
