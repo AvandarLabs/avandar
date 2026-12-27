@@ -99,6 +99,9 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
+      getClientName: () => {
+        return "VirtualDataset";
+      },
       getOne: vi.fn().mockResolvedValue({ rawSql: "SELECT 1 AS one" }),
     },
   };

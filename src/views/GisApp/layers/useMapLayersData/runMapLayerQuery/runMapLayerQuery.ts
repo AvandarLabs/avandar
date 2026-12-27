@@ -39,6 +39,11 @@ export type MapLayerQueryContext = {
    * published displaced points cannot be reversed. Never publish it.
    */
   jitterSalt: string;
+  /**
+   * Builds the virtual datasets each layer reads from their current SQL. Set
+   * for a publish, so the snapshot shows what the datasets define now.
+   */
+  rebuildVirtualDatasets?: boolean;
   /** Publication checks on the exact concept plans used by every query. */
   assertQueryRelations?: QueryRelationAssertion;
 };
@@ -73,6 +78,7 @@ function _createMetadataResolver(
 type LayerCompileOptions = SpatialFilterCompileOptions & {
   workspaceId: Workspace.Id;
   signal: AbortSignal | undefined;
+  rebuildVirtualDatasets?: boolean;
   assertQueryRelations?: QueryRelationAssertion;
 };
 
@@ -90,6 +96,7 @@ function _createCompileOptions(
     stack: context.stack,
     resolveMetadata: _createMetadataResolver(context),
     signal,
+    rebuildVirtualDatasets: context.rebuildVirtualDatasets,
     ...(context.assertQueryRelations
       ? { assertQueryRelations: context.assertQueryRelations }
       : {}),
@@ -110,6 +117,7 @@ async function _runSpatialLayer(
     rawSql: plan.rawSql,
     workspaceId: compileOptions.workspaceId,
     signal: compileOptions.signal,
+    rebuildVirtualDatasets: compileOptions.rebuildVirtualDatasets,
     ...(compileOptions.assertQueryRelations
       ? { assertQueryRelations: compileOptions.assertQueryRelations }
       : {}),

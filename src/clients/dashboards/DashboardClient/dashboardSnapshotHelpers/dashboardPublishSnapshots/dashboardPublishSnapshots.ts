@@ -13,6 +13,7 @@ import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBi
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
+import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { getColumnReplacementsFromColumns } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
@@ -49,6 +50,7 @@ async function _runWorkspaceSnapshotQuery(
     rawSql: materializedSql,
     workspaceId: options.workspaceId,
     returnType: "parquet",
+    rebuildVirtualDatasets: true,
     ...(options.assertQueryRelations
       ? {
           assertQueryRelations: options.assertQueryRelations,
@@ -366,12 +368,8 @@ export async function uploadPreparedSnapshots(
   if (options.prepared.datasetIds.length === 0) {
     return;
   }
-  if (options.prepared.derivedSnapshotAssertionContext) {
-    // Refresh definitions before the concurrent dataset uploads start.
-    AvaQueryClient.removeQueries({
-      queryKey: [VirtualDatasetClient.getClientName()],
-    });
-  }
+  // Before the uploads start: they read the SQL concurrently.
+  await forgetVirtualDatasetRecords(AvaQueryClient);
   options.logger.log("Copying dataset parquet blobs to the snapshot bucket", {
     dashboardId: options.dashboard.id,
     dependentDatasetIds: options.prepared.datasetIds,

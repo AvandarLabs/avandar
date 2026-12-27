@@ -131,6 +131,7 @@ describe("DashboardClient.publishDashboard with publish settings (ordering and f
       expect(WorkspaceQuerySession.runQuery).toHaveBeenCalledExactlyOnceWith({
         rawSql: `SELECT _ava_slice."county", _ava_slice."cases" FROM (SELECT * FROM "${DATASET_ID}") AS _ava_slice WHERE (_ava_slice."onset" >= '2026-01-01')`,
         workspaceId: WORKSPACE_ID,
+        rebuildVirtualDatasets: true,
         returnType: "parquet",
       });
       expect(savePublishSettingsMock).not.toHaveBeenCalled();

@@ -1,8 +1,10 @@
 import { assertIsDefined, propEq } from "@avandar/utils";
 import { createPublishQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
+import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
 import { PublicMapSnapshotStorageClient } from "@/clients/storage/PublicMapSnapshotStorageClient/PublicMapSnapshotStorageClient";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
@@ -31,6 +33,7 @@ export async function prepareMapSnapshots(
     return [];
   }
   const { publishSettings } = options;
+  await forgetVirtualDatasetRecords(AvaQueryClient);
   const snapshots: MapSnapshot[] = [];
   for (const mapId of DashboardMapBlocks.getMapIds(options.dashboard.config)) {
     const loadedMap = options.inputsByMapId?.get(mapId);
