@@ -132,6 +132,11 @@ describe("getBlockLabel", () => {
     expect(label).toEqual({ icon: IconLetterT, text: "Notes" });
   });
 
+  it("uses the callout label for an empty card", () => {
+    const callout = InsertItems.all.find(({ id }) => id === "callout")!;
+    expect(_getLabel({ type: "container", id: "card", surface: "card", blocks: [_makeText("")] })).toEqual({ icon: callout.icon, text: i18n._(callout.label) });
+  });
+
   it("cuts long texts, which would be laid out on every move", () => {
     expect(_getLabel(_makeText("word ".repeat(500))).text).toHaveLength(80);
   });

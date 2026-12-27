@@ -30,6 +30,7 @@ describe("InsertItems", () => {
   it("offers distinct warning and info callouts", () => {
     expect(_find("warning")).toEqual(["warning"]);
     expect(_find("callout")[0]).toBe("callout");
+    expect(InsertItems.all.find(({ id }) => id === "callout")!.makeBlock()).toMatchObject({ type: "container", surface: "info" });
     expect(InsertItems.all.find(({ id }) => id === "warning")!.makeBlock()).toMatchObject({ type: "container", surface: "warning" });
   });
 
