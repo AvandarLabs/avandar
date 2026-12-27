@@ -75,14 +75,17 @@ export async function clearCachedDatasetRows(
     datasetId: Dataset.Id;
     userId: User.Id;
     workspaceId: Workspace.Id;
+    derivedDatasetIds?: readonly Dataset.Id[];
   }>,
 ): Promise<void> {
-  const { datasetId, userId, workspaceId } = options;
+  const { datasetId, userId, workspaceId, derivedDatasetIds = [] } = options;
   const [linkedIds, combinedIds] = await Promise.all([
     _getLinkedDatasetIds(datasetId),
     _getCombinedDatasetIds(datasetId),
   ]);
-  const datasetIds = [...new Set([datasetId, ...linkedIds, ...combinedIds])];
+  const datasetIds = [
+    ...new Set([datasetId, ...linkedIds, ...combinedIds, ...derivedDatasetIds]),
+  ];
   await DexieRelationCache.evict(
     datasetIds.map((id) => {
       return { kind: "dataset", id } as const;

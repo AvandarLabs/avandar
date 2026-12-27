@@ -15,6 +15,7 @@ import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/g
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { clearVirtualDatasetCaches } from "@/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches";
 import * as ColumnReplacementReads from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import {
   cacheSqlThenInvalidate,
@@ -342,6 +343,31 @@ describe.each(["queryable", "storage"] as const)(
           await mocks.dropTableViewAndFile({ tableOrViewName: root.dataset.id });
           QueryableRelationColumns.forget(root.dataset.id);
           expect(await _readAllRows(root.dataset.id)).toEqual(rows);
+        },
+      });
+    });
+  },
+);
+
+describe.each(["queryable", "storage"] as const)(
+  "queries after a derived dataset is saved, with a warm %s tier",
+  (tier) => {
+    it("shows rows built from the saved SQL in the datasets above it", async () => {
+      await _withWarmNative({
+        tier,
+        run: async () => {
+          await _cacheSqlThenInvalidate({
+            id: intermediate.dataset.id,
+            nextSql: currentSql,
+          });
+          expect(await _readNotes()).toEqual(["B note"]);
+          await clearVirtualDatasetCaches({
+            queryClient: AvaQueryClient,
+            datasetId: intermediate.dataset.id,
+            userId: root.dataset.ownerId,
+            workspaceId: root.dataset.workspaceId,
+          });
+          expect(await _readNotes()).toEqual(["Current SQL"]);
         },
       });
     });
