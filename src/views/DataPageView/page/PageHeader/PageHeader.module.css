@@ -3,11 +3,42 @@
 }
 
 .pageHeaderSpace {
+  align-items: center;
+  appearance: none;
+  background: transparent;
   block-size: var(--mantine-spacing-md);
+  border: 0;
+  display: flex;
+  inline-size: 100%;
+  padding: 0;
+  text-align: start;
 }
 
 .pageHeaderSpace[data-writable] {
   cursor: text;
+}
+
+.pageHeaderSpace[data-writable]:focus-visible {
+  border-radius: var(--mantine-radius-xs);
+  outline: 2px solid var(--ava-border-focus);
+  outline-offset: 2px;
+}
+
+.pageHeaderSpaceHint {
+  color: var(--mantine-color-neutral-palette-7);
+  font-size: var(--mantine-font-size-xs);
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+
+.pageHeaderSpace:is(:hover, :focus-visible) .pageHeaderSpaceHint {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pageHeaderSpaceHint {
+    transition: none;
+  }
 }
 
 .pageHeader .pageOpeningInput {

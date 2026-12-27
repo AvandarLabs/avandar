@@ -39,6 +39,7 @@ function _renderHeader() {
   );
   return {
     editor,
+    view,
     title: view.getByRole("textbox", { name: "Page title" }),
     openWithPointer: () => {
       fireEvent.click(view.getByRole("banner").lastElementChild!);
@@ -152,6 +153,22 @@ it("pastes plain text into new paragraphs above the first gadget", () => {
     expect(doc.child(0).textContent).toBe("June report");
     expect(doc.child(1).textContent).toBe("County figures");
     expect(doc.child(2).attrs.id).toBe("cases");
+  } finally {
+    cleanup();
+    editor.destroy();
+  }
+});
+
+it("offers a keyboard-focusable opening line button", () => {
+  const { editor, view, openingLine } = _renderHeader();
+  try {
+    const button = view.getByRole("button", { name: "Write above the first block" });
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    fireEvent.change(openingLine(), { target: { value: "Hello" } });
+    expect(editor.state.doc.firstChild?.textContent).toBe("Hello");
+    expect(editor.state.doc.lastChild?.attrs.id).toBe("cases");
   } finally {
     cleanup();
     editor.destroy();

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Selection, TextSelection } from "@tiptap/pm/state";
 import { useRef, useState } from "react";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
@@ -19,6 +20,7 @@ function _hasEmptyFirstParagraph(editor: Editor): boolean {
 /** Everything over the first block of a page, in reading order. */
 export function PageHeader(): ReactNode {
   const { editor, isReadOnly } = useDataPageEditorSession();
+  const { t } = useLingui();
   const title = useRef<HTMLTextAreaElement>(null);
   const [isOpeningLine, setIsOpeningLine] = useState(false);
   const enterBody = () => {
@@ -48,12 +50,13 @@ export function PageHeader(): ReactNode {
       <PageLogo />
       <PageTitle input={title} onEnterBody={enterBody} />
       <PageByline />
-      <div
-        aria-hidden
-        className={css.pageHeaderSpace}
-        data-writable={isReadOnly ? undefined : ""}
-        onClick={onSpaceClick}
-      />
+      {!isReadOnly && !isOpeningLine ? (
+        <button type="button" className={css.pageHeaderSpace} data-writable="" onClick={onSpaceClick}>
+          <span className={css.pageHeaderSpaceHint}>{t`Write above the first block`}</span>
+        </button>
+      ) : (
+        <div aria-hidden className={css.pageHeaderSpace} />
+      )}
       {!isReadOnly && isOpeningLine ? (
         <OpeningLineInput editor={editor} titleRef={title} onClose={onClose} />
       ) : null}
