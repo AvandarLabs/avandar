@@ -37,8 +37,10 @@ export function WindowHeadlineSubtitle({
         fontSize: Math.round(height * 0.024),
         ...TextReveal.getLineRevealStyle({
           frame,
-          at: headline.atFrame + fitted.lines.length * lineStagger,
-          mode: "line-fade",
+          at: headline.settled
+            ? headline.atFrame
+            : headline.atFrame + fitted.lines.length * lineStagger,
+          mode: headline.settled ? "cut" : "line-fade",
           options: {},
           motion,
         }),

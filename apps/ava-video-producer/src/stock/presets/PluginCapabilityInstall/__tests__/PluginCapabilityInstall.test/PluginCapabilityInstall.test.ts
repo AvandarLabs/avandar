@@ -90,13 +90,13 @@ registerStockTextLayoutAssertions({
 });
 
 test("one utility moves from above the empty socket into its exact opening", () => {
-  const before = _render({ frame: 55 }).match(
-    /<rect data-utility-body[^>]*>/,
+  const before = _render({ frame: 39 }).match(
+    /<g data-utility-body[^>]*><rect[^>]*>/,
   )![0];
-  const after = _render({ frame: 90 }).match(
-    /<rect data-utility-body[^>]*>/,
+  const after = _render({ frame: 67 }).match(
+    /<g data-utility-body[^>]*><rect[^>]*>/,
   )![0];
-  const socket = _render({ frame: 90 }).match(
+  const socket = _render({ frame: 67 }).match(
     /<rect data-tool-socket[^>]*>/,
   )![0];
   _assertOneUtilityMovesAboveBefore({ before, socket, after });
@@ -107,7 +107,10 @@ test("one utility moves from above the empty socket into its exact opening", () 
       installation: { choice: "defer", decisionLabel: "Deferred" },
     },
   });
-  assert.equal(deferred.match(/<rect data-utility-body[^>]*>/)![0], before);
+  assert.equal(
+    deferred.match(/<g data-utility-body[^>]*><rect[^>]*>/)![0],
+    before,
+  );
   assert.doesNotMatch(
     deferred,
     /data-category-bar=|data-category-count=|data-tally-record=/,
@@ -141,7 +144,7 @@ test("concentrated membership keeps empty category labels and one tally per sour
     }),
     bars,
   );
-  [11, 55, 90, 132, 150].forEach((frame) => {
+  [11, 39, 67, 125, 150].forEach((frame) => {
     return assert.deepEqual(
       [
         ..._render({ frame: frame, input: DENSE_INPUT }).matchAll(

@@ -2,13 +2,17 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import type { ReactNode } from "react";
 
 type Props = { symbol: "bench" | "books" | "garden"; x: number; y: number };
+
+/** The symbols are authored larger than the rows they stand in. */
+const SYMBOL_SCALE = 0.7;
+
 /** Concrete project symbols preserve the authored choice identity. */
 export function ProjectSymbol({ symbol, x, y }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g
-      transform={`translate(${x} ${y})`}
+      transform={`translate(${x} ${y}) scale(${SYMBOL_SCALE})`}
       fill="none"
       stroke={tokens.color.accentAlt}
       strokeWidth={scales.stroke(tokens.stroke.emphasis)}

@@ -1,31 +1,46 @@
-import { CaseCopy } from "./CaseCopy";
-import { CaseHistogram } from "./CaseHistogram";
-import { CaseIdentityGuides } from "./CaseIdentityGuides";
-import { CaseMap } from "./CaseMap";
+import { useMemo } from "react";
+import { CaseHistogram } from "./CaseHistogram/CaseHistogram";
+import { CaseMap } from "./CaseMap/CaseMap";
+import { CaseRoster } from "./CaseRoster";
+import { ChosenDay } from "./ChosenDay/ChosenDay";
+import { ClusterHeadings } from "./ClusterHeadings";
+import { makeClusterSceneFromInput } from "./clusterScene/makeClusterSceneFromInput";
+import { ClusterTotals } from "./ClusterTotals/ClusterTotals";
+import { IdentityGuides } from "./IdentityGuides/IdentityGuides";
+import { useCaseLight } from "./useCaseLight";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ClusterEpicurveLink.schema";
 import type { ReactNode } from "react";
-/** Inputs for ClusterEpicurveLink. */
+
 type Props = GraphicProps & { input: Input };
 
 /**
- * Linked map and onset bins retain all cases through two independent
- * selections.
+ * The same cases on a map and in a chart of days. Each investigated case is
+ * found in both at once. Then the cases of a chosen day are, whether they are
+ * investigated or not. No case ever moves or is drawn twice in one view.
  */
 export function ClusterEpicurveLink({
   frame,
   accent,
   input,
 }: Readonly<Props>): ReactNode {
+  const scene = useMemo(() => {
+    return makeClusterSceneFromInput(input);
+  }, [input]);
+  const getLight = useCaseLight({ links: scene.links, frame });
+  const { cases, investigationCaseIds, copy } = input;
   return (
     <g
-      data-investigation-count={input.investigationCaseIds.length}
-      data-total-cases={input.cases.length}
+      data-investigation-count={investigationCaseIds.length}
+      data-total-cases={cases.length}
     >
-      <CaseMap input={input} frame={frame} accent={accent} />
-      <CaseHistogram input={input} frame={frame} accent={accent} />
-      <CaseIdentityGuides input={input} frame={frame} accent={accent} />
-      <CaseCopy input={input} />
+      <ClusterHeadings copy={copy} />
+      <CaseMap {...{ cases, scene, getLight, frame, accent }} />
+      <CaseHistogram {...{ input, frame, accent }} chart={scene.chart} />
+      <IdentityGuides {...{ scene, frame, accent }} />
+      <CaseRoster cases={cases} />
+      <ChosenDay {...{ input, scene, frame }} />
+      <ClusterTotals {...{ input, frame, accent }} />
     </g>
   );
 }

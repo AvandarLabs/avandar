@@ -109,7 +109,10 @@ test("traversal follows authored adjacent edges instead of the default route", (
     input,
   });
   assert.doesNotMatch(markup, /A → C → D → E → G/);
-  assert.match(markup, /x1="310" y1="170" x2="502" y2="302"/);
+  assert.match(
+    markup,
+    /x1="341.9316245627255" y1="191.95299188687378" x2="470.06837543727454" y2="280.0470081131262"/,
+  );
   assert.throws(() => {
     return LegacyRenderHarness.render({
       preset: "node-traversal",

@@ -71,3 +71,15 @@ test("installation legend swatches visibly identify each actual ground footprint
     );
   });
 });
+
+test("an example of an installed stage names nothing after a stage", () => {
+  const installed = fixtures.filter(({ input }) => {
+    return input.decision.stage === "installed";
+  });
+  assert.ok(installed.length > 0);
+  installed.forEach(({ id, input }) => {
+    input.installations.forEach(({ label }) => {
+      assert.doesNotMatch(label, /propos|install|plan/i, id);
+    });
+  });
+});

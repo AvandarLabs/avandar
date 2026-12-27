@@ -1,73 +1,101 @@
-import { propEq, prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
+import { OBSERVATION_CUES } from "./observationCues.constants";
 import type { Input } from "./EnvironmentalObservationGaps.schema";
-/** Data for makeObservationLayoutFromInput. */
-type CreateObservationLayoutCells = {
+
+/** One cell of the map and its place on the stage. */
+export type ObservationLayoutCell = Input["cells"][number] & {
   x: number;
   y: number;
   width: number;
   height: number;
-  id: string;
-  label: string;
-  column: number;
-  row: number;
-  value: number | null;
 };
 
-/** Data for makeObservationLayoutFromInput. */
-type CreateObservationLayoutChecks = {
+/** One visit: what was measured, where, and the frame it is known on. */
+export type ObservationContact = Input["fieldChecks"][number] & {
+  /** The place of the check in the input. */
+  index: number;
+  /** The frame on which the tool is on the place. */
+  frame: number;
+  cell: ObservationLayoutCell;
+  /** The center of the ring that is left on the map. */
   x: number;
   y: number;
-  key: number;
-  id: string;
-  label: string;
-  cellId: string;
-  value: number;
+  radius: number;
+  /** How large the sampler and the ring are drawn. */
+  scale: number;
 };
 
-/**
- * Schematic cell extents and separate point supports, relative to supplied
- * bounds.
- */
-export function makeObservationLayoutFromInput(input: Readonly<Input>): {
-  cells: CreateObservationLayoutCells[];
-  checks: CreateObservationLayoutChecks[];
-} {
-  const rows = input.cells.map(prop("row")),
-    columns = input.cells.map(prop("column"));
-  const firstRow = Math.min(...rows),
-    firstColumn = Math.min(...columns);
-  const numRows = Math.max(...rows) - firstRow + 1,
-    numColumns = Math.max(...columns) - firstColumn + 1;
-  const width = 650 / numColumns,
-    height = 300 / numRows;
-  const cells = input.cells.map((cell) => {
+/** The map, whatever cells it has. */
+export const OBSERVATION_MAP = {
+  /** Its left edge. */
+  x: 270,
+  /** Its upper edge. */
+  y: 105,
+  /** All columns together. */
+  width: 650,
+  /** All rows together. */
+  height: 300,
+} as const;
+
+/** A cell from this height on has room for a larger sampler and ring. */
+const TALL_CELL = 140;
+const RADIUS = 7.5;
+/** The space between a ring and the edge of its cell. */
+const RING_INSET = 4;
+/** Where the last ring of a cell stands, and how far apart its rings are. */
+const FIRST_RING = 55;
+const RING_STEP = 36;
+
+function _getCellsFromInput({
+  cells,
+}: Readonly<Input>): ObservationLayoutCell[] {
+  const [rows, columns] = [cells.map(prop("row")), cells.map(prop("column"))];
+  const [firstRow, firstColumn] = [Math.min(...rows), Math.min(...columns)];
+  const { x, y, ...map } = OBSERVATION_MAP;
+  const width = map.width / (Math.max(...columns) - firstColumn + 1);
+  const height = map.height / (Math.max(...rows) - firstRow + 1);
+  return cells.map((cell) => {
     return {
       ...cell,
-      x: 270 + (cell.column - firstColumn) * width,
-      y: 105 + (cell.row - firstRow) * height,
+      x: x + (cell.column - firstColumn) * width,
+      y: y + (cell.row - firstRow) * height,
       width,
       height,
     };
   });
-  const checks = input.fieldChecks.map((check, index) => {
-    const cell = cells.find(propEq("id", check.cellId))!;
-    const localIndex = input.fieldChecks
-      .slice(0, index)
-      .filter(propEq("cellId", check.cellId)).length;
-    const numChecks = input.fieldChecks.filter(
-      propEq("cellId", check.cellId),
-    ).length;
-    return {
-      ...check,
-      x: cell.x + 55 + (numChecks - 1 - localIndex) * 36,
-      y: cell.y + cell.height - 10,
-      key: index + 1,
-    };
-  });
-  return {
-    cells,
-    checks: [...checks].sort((first, second) => {
+}
+
+/**
+ * The cells of the map, and the visits in the order they are made: row by row,
+ * and in each row from right to left, so that the sampler never walks over a
+ * ring.
+ */
+export function makeObservationLayoutFromInput(input: Readonly<Input>): {
+  cells: ObservationLayoutCell[];
+  contacts: ObservationContact[];
+} {
+  const cells = _getCellsFromInput(input);
+  const contacts = input.fieldChecks
+    .map((check, index) => {
+      const cell = cells.find(propEq("id", check.cellId))!;
+      const numRingsAfter = input.fieldChecks
+        .slice(index + 1)
+        .filter(propEq("cellId", check.cellId)).length;
+      const scale = cell.height >= TALL_CELL ? 1.5 : 1;
+      const radius = RADIUS * scale;
+      return {
+        ...check,
+        ...{ index, cell, scale, radius },
+        x: cell.x + FIRST_RING + numRingsAfter * RING_STEP,
+        y: cell.y + cell.height - radius - RING_INSET,
+      };
+    })
+    .sort((first, second) => {
       return first.y - second.y || second.x - first.x;
-    }),
-  };
+    })
+    .map((check, visit): ObservationContact => {
+      const { contact, visitStep } = OBSERVATION_CUES;
+      return { ...check, frame: contact + visit * visitStep };
+    });
+  return { cells, contacts };
 }

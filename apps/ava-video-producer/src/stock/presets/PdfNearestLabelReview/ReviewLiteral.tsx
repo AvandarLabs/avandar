@@ -1,45 +1,56 @@
 import { getLiteralDataTextSlot } from "../../primitives/LiteralDataText/getLiteralDataTextSlot";
 import { PaintedLiteralDataText } from "../../primitives/LiteralDataText/PaintedLiteralDataText/PaintedLiteralDataText";
-import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
-import { withContainer } from "../../textFit/textFitSlotHelpers";
+import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { TextFitHint } from "../../textFit/textFit.types";
+import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
+import type { Box, Point } from "./reviewLayout.constants";
 import type { ReactNode } from "react";
 
-type Props = {
+type Props = Point & {
   value: string;
-  x: number;
-  y: number;
-  fit: Required<Pick<TextFitHint, "slotId" | "fieldPath">> &
-    Pick<TextFitHint, "bounds" | "container">;
+  fontSize: FitTextSize;
+  slotId: string;
+  /** What it must stay inside. */
+  bounds: Box;
 };
 
-/** Measures exact data with the marker and underline styling used at paint. */
+/** The figure exactly as it was supplied, with marks for its blanks. */
 export function ReviewLiteral({
   value,
   x,
   y,
-  fit,
+  fontSize,
+  slotId,
+  bounds,
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const theme = GraphicThemeHooks.useGraphicTheme();
-  const { slotId, fieldPath, bounds, container } = fit;
-  const authored = getLiteralDataTextSlot({
-    theme,
+  const color = useCardInk("surface");
+  const themed = getLiteralDataTextSlot({
+    ...{ theme, slotId, x, y, text: value },
     item: "pdf-nearest-label-review",
-    slotId,
-    fieldPath,
-    text: value,
-    x,
-    y,
-    width: bounds?.width ?? STOCK_TEXT_CANVAS.width,
+    fieldPath: ["figure", "text"],
+    width: bounds.width,
     availableBounds: bounds,
   });
-  const slot = container
-    ? withContainer({ slot: authored, container })
-    : authored;
-  const fitted = measureSlotForPaint({ collector, slot });
-  return <PaintedLiteralDataText fitted={fitted} />;
+  const fitted = measureSlotForPaint({
+    collector,
+    slot: { ...themed, fontSize, role: { ...themed.role, fontSize } },
+  });
+  const scale = fontSize / themed.fontSize;
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+   * Classic paints exact data at the theme's own size, whatever was measured,
+   * so it is scaled. Measured fonts are painted as measured. */
+  return fitted?.profile === "classic" ? (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <PaintedLiteralDataText
+        {...{ fitted, color }}
+        position={{ x: 0, y: 0 }}
+      />
+    </g>
+  ) : (
+    <PaintedLiteralDataText {...{ fitted, color }} />
+  );
 }

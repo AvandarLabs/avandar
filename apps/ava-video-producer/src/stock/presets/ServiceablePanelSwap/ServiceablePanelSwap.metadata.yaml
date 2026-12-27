@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.serviceable-panel-swap.description
   message:
-    A modular enclosure exposes one replaceable panel. A worker removes and
-    replaces only that part while the surrounding modules retain their positions, labels
-    and identities.
+    A worker opens the latch below one part of a case, takes that part out through the
+    opening and puts another in the empty slot. The other parts keep their positions,
+    labels and identities.
 category:
   id: motionAtlas.serviceable-panel-swap.category
   message: Resilience and maintenance
@@ -19,11 +19,14 @@ prompt:
 creativeDirection:
   id: motionAtlas.serviceable-panel-swap.creativeDirection
   message:
-    Frames 12..42 reveal a single enclosure with a bounded row of modules. Frames
-    43..78 open a service latch around the targeted module and expose its existing
-    connector. Frames 79..116 withdraw that module into a retained-parts tray, seat the
-    supplied replacement on the same connector and close the latch. Frames 117..167 hold
-    the changed module, unchanged neighbors and removed original together. Never
+    Frames 12..31 show one case with all its parts, a place for the old part below it
+    on the left and the new part waiting on the right. Frames 32..63 bring a hand to the
+    latch below the targeted part and slide its two leaves apart while the part stays
+    inside. Frames 64..90 take the part straight down and to its place. The slot is
+    then empty except for a quiet socket, and frames 91..101 bring the worker to the
+    new part. Frames 102..127 bring it below the slot and up the same axis until it is
+    seated. Frames 128..139 slide the latch shut. From frame 146 the words about the
+    change and the removed part stand beside what they name. Never
     dissolve or rebuild the enclosure to suggest local maintainability. Use
     deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the
     shared palette. Reveal during frames 0..11 and fade to the common opaque ground
@@ -84,22 +87,32 @@ notFor:
       enforces structural bounds and explicit cross-field rules.
 motionBeats:
   - startFrame: 12
-    endFrame: 42
+    endFrame: 31
     description:
       id: motionAtlas.serviceable-panel-swap.motionBeats.0
-      message: Reveal the fixed enclosure and modules.
-  - startFrame: 43
-    endFrame: 78
+      message: Show the case with all its parts and both places below it.
+  - startFrame: 32
+    endFrame: 63
     description:
       id: motionAtlas.serviceable-panel-swap.motionBeats.1
-      message: Open only the selected service latch.
-  - startFrame: 79
-    endFrame: 116
+      message: Open the latch below one part while the part stays inside.
+  - startFrame: 64
+    endFrame: 101
     description:
       id: motionAtlas.serviceable-panel-swap.motionBeats.2
-      message: Retain the removed original and seat its replacement.
-  - startFrame: 117
-    endFrame: 167
+      message: Take the old part out to its place, and go to the new one.
+  - startFrame: 102
+    endFrame: 127
     description:
       id: motionAtlas.serviceable-panel-swap.motionBeats.3
-      message: Hold the changed slot and unchanged neighbors.
+      message: Bring the new part up the same axis into the empty slot.
+  - startFrame: 128
+    endFrame: 145
+    description:
+      id: motionAtlas.serviceable-panel-swap.motionBeats.4
+      message: Shut the latch on the seated part.
+  - startFrame: 146
+    endFrame: 167
+    description:
+      id: motionAtlas.serviceable-panel-swap.motionBeats.5
+      message: Name the change and the removed part, and hold.

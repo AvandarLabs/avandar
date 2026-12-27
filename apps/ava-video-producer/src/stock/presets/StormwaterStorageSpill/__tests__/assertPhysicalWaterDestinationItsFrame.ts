@@ -36,6 +36,7 @@ export function assertPhysicalWaterDestinationItsFrame({
       assert.ok(caption, `${id}: missing caption ${destination} key`);
       const color = physical.match(/<circle[^>]*fill="([^"]+)"/)![1];
       _assertPhysicalWaterDestinationItsCaption({
+        frame,
         caption,
         color,
         physical,

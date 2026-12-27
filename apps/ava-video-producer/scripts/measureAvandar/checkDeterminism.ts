@@ -17,7 +17,7 @@ async function _captureSeekRoute({
   afterSeeks: Buffer;
   afterSeeksText: string;
 }> {
-  const stage = run.page.locator(".avandar-film");
+  const stage = run.page.locator(".avandarFilm");
   const [direct, directText] = await Promise.all([
     stage.screenshot(),
     stage.innerText(),

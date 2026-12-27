@@ -1,12 +1,23 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RESULT_CUE } from "./getEvidenceFromFrame";
-import { getReconstructionColumnXsFromFrame } from "./getReconstructionColumnXsFromFrame";
+import {
+  getRowY,
+  GRID_WIDTH,
+  GRID_X,
+  HEAD,
+  ROW_HEIGHT,
+} from "./gridLayoutHelpers";
+import { getLinkProgress, getRowCue, HEAD_CUE } from "./gridScheduleHelpers";
 import type { Input } from "./PdfGridReconstruction.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
-/** Source row guides bridge the retained page and its emerging table. */
+
+/** The right side of the grid on the page. */
+const START_X = GRID_X.source + GRID_WIDTH;
+
+/** Lines from the head and the rows of the page to those of the table. */
 export function GridSourceLinks({
   input,
   frame,
@@ -15,33 +26,39 @@ export function GridSourceLinks({
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const resultX = getReconstructionColumnXsFromFrame({
-    input,
-    frame,
-    isResult: true,
-    motion,
-  })[0];
+  const strokeWidth = useCappedStroke("hairline");
+  if (!input.showSourceLinks || frame < HEAD_CUE) {
+    return undefined;
+  }
+  const links = [
+    { id: "head", cue: HEAD_CUE, y: HEAD.y + HEAD.height / 2 },
+    ...input.grid.rows.map((_, rowIndex) => {
+      const y = getRowY(rowIndex) + ROW_HEIGHT / 2;
+      return { id: String(rowIndex), cue: getRowCue(rowIndex), y };
+    }),
+  ];
   return (
-    <g>
-      {" "}
-      {input.showSourceLinks && frame >= RESULT_CUE
-        ? input.grid.rows.map((_, rowIndex) => {
-            return (
-              <g key={rowIndex} data-source-link={rowIndex}>
-                <SketchedShape
-                  shape={{
-                    kind: "path",
-                    d: `M452 ${322 + rowIndex * 64} H${resultX}`,
-                  }}
-                  profile={tokens.sketch.shape}
-                  stroke={accent}
-                  strokeDasharray={atomic.dash.dotted.join(" ")}
-                  fill="none"
-                />
-              </g>
-            );
-          })
-        : undefined}
+    <g data-source-links="true">
+      {links.map(({ id, cue, y }) => {
+        const progress = getLinkProgress({ frame, cue, motion });
+        return progress > 0 ? (
+          <g key={id} data-source-link={id}>
+            <SteadyShape
+              shape={{
+                kind: "line",
+                x1: START_X,
+                x2: START_X + (GRID_X.result - START_X) * progress,
+                y1: y,
+                y2: y,
+              }}
+              profile={tokens.sketch.shape}
+              stroke={accent}
+              strokeWidth={strokeWidth}
+              strokeDasharray={atomic.dash.dotted.join(" ")}
+            />
+          </g>
+        ) : undefined;
+      })}
     </g>
   );
 }

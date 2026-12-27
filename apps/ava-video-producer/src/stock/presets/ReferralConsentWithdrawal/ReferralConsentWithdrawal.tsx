@@ -1,51 +1,59 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ConsentDesk } from "./ConsentDesk";
-import { ConsentSlips } from "./ConsentSlips";
-import { PreparedContacts } from "./PreparedContacts";
+import { ConsentSlip } from "./ConsentSlip/ConsentSlip";
+import { ContactCard } from "./ContactCard/ContactCard";
+import { HoldPlace } from "./HoldPlace";
+import { PermissionLink } from "./PermissionLink";
+import { ReferralNames } from "./ReferralNames";
+import { ReferralPeople } from "./ReferralPeople";
 import { SharingHistory } from "./SharingHistory";
+import { useConsentScene } from "./useConsentScene";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ReferralConsentWithdrawal.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
 /**
- * Destination-specific withdrawal interrupts preparations, preserving history.
+ * A participant takes one permission back, and exactly the contacts that hang
+ * on it are set aside. Everything else stays as it was, and so does the record
+ * of what was shared before.
  */
 export function ReferralConsentWithdrawal({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { slips, contacts, participant, worker } = useConsentScene({
+    frame,
+    input,
+  });
   return (
     <g>
-      <LabelSlots
-        fits={[
-          { slotId: "labels.example", fieldPath: ["labels", "example"] },
-          {
-            slotId: "people.participant",
-            fieldPath: ["people", "participant"],
-          },
-          { slotId: "people.worker", fieldPath: ["people", "worker"] },
-        ]}
-        labels={[
-          [input.labels.example, 48, 38, 864, 18, 1],
-          [input.people.participant, 48, 80, 300, 14, 3],
-          [input.people.worker, 610, 80, 300, 14, 3],
-        ]}
-      />
-      <PersonGlyph x={200} y={150} color={accent} />
-      <PersonGlyph
-        x={760}
-        y={150}
-        role="worker"
-        color={tokens.color.accentAlt}
-      />
-      <ConsentDesk />
-      <ConsentSlips frame={frame} input={input} accent={accent} />
-      <PreparedContacts frame={frame} input={input} accent={accent} />
+      <ReferralNames input={input} />
+      {contacts.map((contact) => {
+        return <HoldPlace key={contact.contact.id} contact={contact} />;
+      })}
+      <ReferralPeople {...{ participant, worker, accent }} />
+      {slips.map((slip) => {
+        return (
+          <ConsentSlip key={slip.permission.id} {...{ slip, input, accent }} />
+        );
+      })}
+      {contacts.map((contact) => {
+        return (
+          <ContactCard
+            key={contact.contact.id}
+            {...{ contact, input, accent }}
+          />
+        );
+      })}
+      {slips.map((slip) => {
+        const own = contacts.filter(({ slip: { index } }) => {
+          return index === slip.index;
+        });
+        return own.length > 0 ? (
+          <PermissionLink key={slip.permission.id} slip={slip} contacts={own} />
+        ) : undefined;
+      })}
       {input.priorRecords.length > 0 ? (
         <SharingHistory input={input} />
       ) : undefined}

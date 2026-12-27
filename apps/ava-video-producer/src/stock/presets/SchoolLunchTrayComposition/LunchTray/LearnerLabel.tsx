@@ -1,28 +1,32 @@
-import { TrayFitText } from "../TrayFitText";
+import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
+import { LUNCH_PLACES } from "../lunchPlaces.constants";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ReactNode } from "react";
 
-type Props = { text: string; learnerIndex: number; offsetX: number };
+type Props = { text: string; index: number; x: number; type: RoomyType };
 
-/** Names a learner below their meal tray for `LunchTray`. */
+const { nameBottom, nameWidth, nameY } = LUNCH_PLACES.learner;
+
+/** Names the learner whose tray stands below. */
 export function LearnerLabel({
   text,
-  learnerIndex,
-  offsetX,
+  index,
+  x,
+  type,
 }: Readonly<Props>): ReactNode {
   return (
-    <TrayFitText
-      canvasOffset={{ x: offsetX, y: 0 }}
-      slotId={`learners.${learnerIndex}.label`}
-      fieldPath={["learners", learnerIndex, "label"]}
-      text={text}
-      x={0}
-      y={122}
-      width={132}
-      fontSizePx={14}
+    <LabelInRoom
+      {...{ text, x }}
+      y={nameY + type.drop}
+      width={nameWidth}
+      bottom={nameBottom}
+      fontSize={type.fontSize}
       maxLines={3}
       anchor="middle"
-      breakLongWords
-      normalizeWhitespace
+      fit={{
+        slotId: `learners.${index}.label`,
+        fieldPath: ["learners", index, "label"],
+      }}
     />
   );
 }

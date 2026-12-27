@@ -1,32 +1,25 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./ExpiringLease.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
-  frame: number;
+  elapsed: number;
   x: number;
   y: number;
   accent: string;
 };
-/** The collar's line weight before the line weight scales it. */
-const COLLAR_STROKE = 5;
 /** A finite collar drops one authored segment at each evenly spaced beat. */
 export function LeaseCollar({
   input,
-  frame,
+  elapsed,
   x,
   y,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const elapsed = Math.min(
-    input.lifetime.value,
-    Math.max(0, Math.floor((frame - 36) / (72 / input.lifetime.value))),
-  );
   return (
     <g>
       {Array.from({ length: input.lifetime.value }, (_, segment) => {
@@ -40,15 +33,16 @@ export function LeaseCollar({
             data-lifetime-segment={segment}
             data-active={segment >= elapsed}
           >
-            <SketchedShape
-              shape={{ kind: "path", d }}
-              profile={tokens.sketch.shape}
-              fill="none"
-              stroke={accent}
-              strokeWidth={scales.stroke(COLLAR_STROKE)}
-              strokeOpacity={segment >= elapsed ? 1 : atomic.opacity["12"]}
-              strokeLinecap="round"
-            />
+            {segment >= elapsed ? (
+              <SteadyShape
+                shape={{ kind: "path", d }}
+                profile={tokens.sketch.shape}
+                fill="none"
+                stroke={accent}
+                strokeWidth={Math.min(8, scales.stroke(tokens.stroke.emphasis))}
+                strokeLinecap="round"
+              />
+            ) : undefined}
           </g>
         );
       })}

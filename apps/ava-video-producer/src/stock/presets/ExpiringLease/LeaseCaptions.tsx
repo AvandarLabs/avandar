@@ -1,11 +1,17 @@
 import { FitText } from "../../primitives/FitText/FitText";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LeaseLifetime } from "./LeaseLifetime";
-import { EXPIRY_CUE } from "./leaseShape";
 import type { Input } from "./ExpiringLease.schema";
+import type { getLeaseState } from "./getLeaseState";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number };
+type Props = {
+  input: Input;
+  state: Pick<
+    ReturnType<typeof getLeaseState>,
+    "hasExpired" | "occupied" | "docked"
+  >;
+};
 const TEXT = {
   x: 480,
   width: 850,
@@ -31,14 +37,14 @@ type Caption = Pick<
 
 function _getCaptions({
   input,
-  hasExpired,
+  state,
   mutedColor,
 }: Readonly<{
   input: Input;
-  hasExpired: boolean;
+  state: Props["state"];
   mutedColor: string;
 }>): Caption[] {
-  const custodyState = hasExpired ? "expired" : "held";
+  const custodyState = state.hasExpired ? "expired" : "held";
   return [
     {
       text: input.permissionLabel,
@@ -52,12 +58,16 @@ function _getCaptions({
       y: 486,
       fontSize: 16,
     },
-    {
-      text: input.copy[custodyState],
-      fieldPath: ["copy", custodyState],
-      y: 550,
-      fontSize: 16,
-    },
+    ...(state.occupied || state.hasExpired
+      ? [
+          {
+            text: input.copy[custodyState],
+            fieldPath: ["copy", custodyState],
+            y: 550,
+            fontSize: 16 as const,
+          },
+        ]
+      : []),
     {
       text: input.copy.example,
       fieldPath: ["copy", "example"],
@@ -71,12 +81,11 @@ function _getCaptions({
 /**
  * Possession and neutral-dock copy reflect authored expiry, never a successor.
  */
-export function LeaseCaptions({ input, frame }: Readonly<Props>): ReactNode {
+export function LeaseCaptions({ input, state }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const hasExpired = frame >= EXPIRY_CUE;
   const captions = _getCaptions({
     input,
-    hasExpired,
+    state,
     mutedColor: tokens.color.textMuted,
   });
   return (
@@ -92,7 +101,7 @@ export function LeaseCaptions({ input, frame }: Readonly<Props>): ReactNode {
           />
         );
       })}
-      {hasExpired ? (
+      {state.docked ? (
         <FitText
           {...TEXT}
           text={input.copy.unassigned}

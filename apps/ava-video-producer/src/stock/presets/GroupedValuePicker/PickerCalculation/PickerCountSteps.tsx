@@ -1,4 +1,4 @@
-import { Motion } from "../../../../motion";
+import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../GroupedValuePicker.schema";
@@ -16,7 +16,7 @@ export function PickerCountSteps({
   frame,
   motion,
 }: Readonly<Props>): ReactNode {
-  return input.rule === "count" && frame >= 94 && frame < 105
+  return input.rule === "count" && frame >= 97 && frame < 105
     ? input.observations
         .filter(({ value }) => {
           return value !== null;
@@ -25,10 +25,11 @@ export function PickerCountSteps({
           return (
             <g
               key={observation.id}
-              opacity={Motion.ramp({
+              opacity={getCueProgress({
                 frame,
-                at: 94,
-                dur: motion.chip,
+                cue: 97,
+                frames: motion.press.duration,
+                last: 100,
                 easing: motion.reveal.easing,
               })}
             >

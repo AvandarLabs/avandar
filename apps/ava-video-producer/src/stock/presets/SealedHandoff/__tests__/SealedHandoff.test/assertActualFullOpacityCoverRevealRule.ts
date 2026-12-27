@@ -14,7 +14,7 @@ export function assertActualFullOpacityCoverRevealRule(
   revealRule: "recipient" | "remain-sealed",
 ): void {
   Array.from({ length: 55 }, (_, offset) => {
-    return 66 + offset;
+    return 70 + offset;
   }).forEach((frame) => {
     const markup = _render({
       frame: frame,

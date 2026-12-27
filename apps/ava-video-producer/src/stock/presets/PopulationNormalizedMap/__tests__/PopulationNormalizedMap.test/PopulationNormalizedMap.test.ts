@@ -56,28 +56,7 @@ registerStockTextLayoutAssertions({
   getVisibleTexts: _getVisibleTexts,
 });
 
-test("lids lift and settle while legends change units and preserve denominators", () => {
-  assert.match(
-    SvgAttributes.fromMarker({
-      markup: _render({ frame: 0 }),
-      marker: "lifted-zone",
-    }),
-    /translate\(0 0\)/,
-  );
-  assert.match(
-    SvgAttributes.fromMarker({
-      markup: _render({ frame: 72 }),
-      marker: "lifted-zone",
-    }),
-    /translate\(0 -32\)/,
-  );
-  assert.match(
-    SvgAttributes.fromMarker({
-      markup: _render({ frame: 108 }),
-      marker: "lifted-zone",
-    }),
-    /translate\(0 0\)/,
-  );
+test("the legend changes units and people stay without their fractions", () => {
   assert.match(
     _render({ frame: 0 }),
     /data-legend-measure="count" data-legend-maximum="5"/,

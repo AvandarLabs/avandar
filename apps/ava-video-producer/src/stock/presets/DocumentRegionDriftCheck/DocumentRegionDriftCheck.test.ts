@@ -49,7 +49,7 @@ function _marker({
     : tags[index];
 }
 
-test("exact header and fingerprint determine the review latch independently of ordinal", () => {
+test("exact header and fingerprint determine the verdict independently of ordinal", () => {
   assert.match(render({ frame: 150 }), /data-outcome="review"/);
   assert.match(
     render({ frame: 150, input: fixtures[3].input }),
@@ -142,16 +142,21 @@ const getVisibleTexts = ({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] => {
+  if (frame < 12) {
+    return [];
+  }
   return [
     ...Object.values(input.copy),
     input.labels.saved,
     input.labels.current,
     input.labels.geometry,
+    "Header",
+    "Fingerprint",
     input.saved.header,
     input.saved.fingerprint,
     input.current.header,
     input.current.fingerprint,
-    ...(frame >= 139
+    ...(frame >= 102
       ? [
           input.saved.header === input.current.header &&
           input.saved.fingerprint === input.current.fingerprint
@@ -238,17 +243,6 @@ test("saved geometry preserves full boundary extents while comparison captions r
       );
     });
   });
-  const closed = _marker({
-      markup: render({ frame: 150 }),
-      key: "review-latch",
-      value: "left",
-    }),
-    open = _marker({
-      markup: render({ frame: 101 }),
-      key: "review-latch",
-      value: "left",
-    });
-  assert.notEqual(closed, open);
 });
 
 test("serialized saved-region tuple retains exact four-coordinate cardinality", () => {

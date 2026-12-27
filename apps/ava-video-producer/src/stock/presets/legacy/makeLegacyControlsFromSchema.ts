@@ -43,12 +43,44 @@ function _createControl({
   }
   return schema.type === "array"
     ? _createCollectionControl({ id, copy, schema })
-    : {
+    : (_createEnumControl({ copy, schema }) ?? {
         ...copy,
         kind: "text",
         minLength: schema.minLength ?? 0,
         maxLength: schema.maxLength ?? 20,
-      };
+      });
+}
+
+function _createEnumControl({
+  copy,
+  schema,
+}: Readonly<{ copy: ControlCopy; schema: Readonly<StockJsonSchema> }>):
+  | StockControl
+  | undefined {
+  if (
+    schema.type === "string" &&
+    schema.enum?.every((value) => {
+      return typeof value === "string";
+    })
+  ) {
+    return {
+      ...copy,
+      kind: "select",
+      options: schema.enum.map((value) => {
+        return {
+          value,
+          label: {
+            id: `${copy.label.id}.${value}`,
+            message: value,
+          },
+        };
+      }),
+      help: schema.description
+        ? { id: `${copy.label.id}.help`, message: schema.description }
+        : undefined,
+    };
+  }
+  return undefined;
 }
 
 function _createControlCopy({

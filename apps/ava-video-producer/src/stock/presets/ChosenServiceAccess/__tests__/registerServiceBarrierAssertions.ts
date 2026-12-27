@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AccessParticipant } from "../AccessParticipant";
 import { ChosenServiceAccess } from "../ChosenServiceAccess";
 import {
   CHANGED_INPUT,
@@ -13,26 +12,17 @@ import { inputSchema, type Input } from "../ChosenServiceAccess.schema";
 import { ServiceParticipantAssertions } from "../ServiceParticipantAssertions";
 import {
   type ServiceParticipantGeometry,
+  type ServiceSegment,
   ServiceSvgGeometry,
 } from "../ServiceSvgGeometry";
+import { getParticipantMarkup } from "./servicePaint/getParticipantMarkup";
+import { getServiceFloorFromMarkup } from "./servicePaint/getServiceFloor";
 
 /**
  * Geometry assertions ignore colour, so the participant draws in the
  * inherited colour.
  */
 const GEOMETRY_ACCENT = "currentColor";
-
-function _renderParticipant({
-  frame,
-  input,
-}: {
-  frame: number;
-  input: Readonly<Input>;
-}): string {
-  return renderToStaticMarkup(
-    createElement(AccessParticipant, { input, frame, accent: GEOMETRY_ACCENT }),
-  );
-}
 
 function _renderScene({
   frame,
@@ -51,6 +41,27 @@ function _renderScene({
   );
 }
 
+/** The participant as the whole scene draws them. */
+function _renderParticipant(options: {
+  frame: number;
+  input: Readonly<Input>;
+}): string {
+  return getParticipantMarkup(_renderScene(options));
+}
+
+/** The floor lines on the way to the chosen door, from left to right. */
+function _getFloorSegments({
+  markup,
+  input,
+}: {
+  markup: string;
+  input: Readonly<Input>;
+}): ServiceSegment[] {
+  return getServiceFloorFromMarkup({ markup, input }).map(([start, end]) => {
+    return { start, end };
+  });
+}
+
 function _assertBarrierClearance({
   frame,
   input,
@@ -60,7 +71,7 @@ function _assertBarrierClearance({
 }): void {
   const markup = _renderScene({ frame, input });
   const participant = ServiceSvgGeometry.getParticipantGeometryFromMarkup(
-    _renderParticipant({ frame, input }),
+    getParticipantMarkup(markup),
   );
   const obstacles = ServiceSvgGeometry.getObstaclesFromMarkup(markup);
   assert.equal(obstacles.length, input.services.length - 1);
@@ -77,9 +88,7 @@ function _assertBarrierClearance({
       frame,
     });
   });
-  const route = markup.match(/<path\b[^>]*\bdata-access-route[^>]*>/);
-  assert.ok(route);
-  const segments = ServiceSvgGeometry.getPathSegmentsFromTag(route[0]);
+  const segments = _getFloorSegments({ markup, input });
   if (input.participantMobility === "wheelchair") {
     ServiceParticipantAssertions.assertWheelchairContact({
       participant,
@@ -115,17 +124,14 @@ function _getFrameFromX({
 }
 
 function _getJoinFrames(input: Readonly<Input>): number[] {
-  const route = _renderScene({ frame: 120, input }).match(
-    /<path\b[^>]*\bdata-access-route[^>]*>/,
-  );
-  assert.ok(route);
+  const markup = _renderScene({ frame: 120, input });
   const startX = ServiceSvgGeometry.getParticipantGeometryFromMarkup(
     _renderParticipant({ frame: 78, input }),
   ).circles[0].x;
   const endX = ServiceSvgGeometry.getParticipantGeometryFromMarkup(
     _renderParticipant({ frame: 120, input }),
   ).circles[0].x;
-  const positions = ServiceSvgGeometry.getPathSegmentsFromTag(route[0])
+  const positions = _getFloorSegments({ markup, input })
     .slice(0, -1)
     .flatMap(({ end }) => {
       return [0, -33, -27, -21, -15, 6, 27].map((offset) => {
@@ -191,6 +197,8 @@ function _registerTravelCase(input: Readonly<Input>): void {
       78.000001,
       97.999999,
       98.000001,
+      114.999999,
+      115.000001,
       119.999999,
       120.000001,
     ];

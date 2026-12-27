@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.filter-subscription-scope.description
   message:
-    A category selection becomes a shared filter strip that reaches some views and
-    stops at an unsubscribed view. Each subscribed view recalculates from the same
-    retained records while the independent view keeps its full denominator.
+    One fixed category filter is connected by a line to the views that subscribe to
+    it, and to no other. Rows, sum and count of every subscribed view change in one
+    frame, while the independent view keeps all records and its full totals.
 category:
   id: motionAtlas.filter-subscription-scope.category
   message: Scoped dashboard filtering
@@ -22,11 +22,13 @@ creativeDirection:
   id: motionAtlas.filter-subscription-scope.creativeDirection
   message:
     960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-50 reveal three compact tables with subscription
-    connectors. Frames 51-90 place one category filter into its source socket. Frames
-    91-139 mask only nonmatching records in subscribed views, recompute their sums and
-    retain all records in the unsubscribed view. Hold the resolved relationship at
-    frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+    0-12 reveal the scene with the filter in its fixed place. Frames 13-45 reveal
+    peer views with equal rows, and a line with one end on every subscribed view. An
+    independent view has an open end. Frames 46-69 send one short pulse along the line
+    to all subscribed views together. On frame 86 their rows, sum and count change at
+    once. Rows that are out stay readable with a separate mark, or leave and the others
+    close up by frame 91. Hold until frame 165, then fade to the same opaque ground at
+    166-179. Reset is editorial.
 intent:
   id: motionAtlas.filter-subscription-scope.intent
   message: Show which views inherit a shared row-selection condition.
@@ -94,30 +96,27 @@ motionBeats:
     endFrame: 12
     description:
       id: motionAtlas.filter-subscription-scope.motionBeats.0
-      message: Reveal the schematic scene.
+      message: Reveal the scene with the one filter in its fixed place.
   - startFrame: 13
-    endFrame: 50
+    endFrame: 45
     description:
       id: motionAtlas.filter-subscription-scope.motionBeats.1
-      message:
-        A category selection becomes a shared filter strip that reaches some views and
-        stops at an unsubscribed view. Each subscribed view recalculates from the same
-        retained records while the independent view keeps its full denominator.
-  - startFrame: 51
-    endFrame: 90
+      message: Reveal the views with equal rows and the line that ends at the subscribed ones.
+  - startFrame: 46
+    endFrame: 69
     description:
       id: motionAtlas.filter-subscription-scope.motionBeats.2
-      message: Place the selected category in its source socket.
-  - startFrame: 91
-    endFrame: 139
+      message: Send one short pulse from the filter to every subscribed view at once.
+  - startFrame: 70
+    endFrame: 91
     description:
       id: motionAtlas.filter-subscription-scope.motionBeats.3
-      message: Mask nonmatching records only in subscribed views and derive their totals.
-  - startFrame: 140
+      message: Change rows, sum and count together on frame 86 in the subscribed views only.
+  - startFrame: 92
     endFrame: 165
     description:
       id: motionAtlas.filter-subscription-scope.motionBeats.4
-      message: Hold the complete resolved relationship.
+      message: Hold the filtered totals beside the full totals of the independent view.
   - startFrame: 166
     endFrame: 179
     description:

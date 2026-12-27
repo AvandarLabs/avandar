@@ -1,24 +1,31 @@
-import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ProjectSymbol } from "../ProjectSymbol";
+import { LaneFloor } from "./LaneFloor";
+import { LaneName } from "./LaneName";
 import { TallyTotal } from "./TallyTotal";
 import type { TextFitHint } from "../../../textFit/textFit.types";
-import type { Input } from "../ResidentBudgetBallots.schema";
+import type { TallyLaneState } from "../ballotScene/getBallotSceneFromFrame";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  project: Input["projects"][number] | null;
+  lane: TallyLaneState;
   index: number;
-  columnWidth: number;
-  offset: number;
+  abstainedLabel: string;
+  isTotalShown: boolean;
 };
-function _getTallyLabelFit({
-  project,
+
+/** The row under a lane's floor. */
+const ROW = {
+  middleY: 482,
+  symbolX: 18,
+  /** Beside the symbol. Abstentions have none, so theirs starts the row. */
+  totalX: 48,
+} as const;
+
+function _getNameFit({
+  lane,
   index,
-}: Readonly<{ project: Props["project"]; index: number }>): TextFitHint {
-  return project
+}: Readonly<Pick<Props, "lane" | "index">>): TextFitHint {
+  return lane.project
     ? {
         slotId: `projects.${index}.label`,
         fieldPath: ["projects", index, "label"],
@@ -26,44 +33,46 @@ function _getTallyLabelFit({
     : { slotId: "labels.abstained", fieldPath: ["labels", "abstained"] };
 }
 
-/** A project or abstention count describes preferences without a winner. */
-export function ProjectTally(props: Readonly<Props>): ReactNode {
-  const { input, project, index, columnWidth, offset } = props;
-  const total = input.ballots.filter(
-    propEq("projectId", project?.id ?? null),
-  ).length;
-  const x = 48 + index * columnWidth;
+/**
+ * One lane's floor, symbol, count and name. The count is the papers that have
+ * landed. It describes preferences, without a winner.
+ */
+export function ProjectTally({
+  lane,
+  index,
+  abstainedLabel,
+  isTotalShown,
+}: Readonly<Props>): ReactNode {
+  const { project, x, width, count } = lane;
   return (
     <g
       data-tally={project?.id}
-      data-total={project ? total : undefined}
-      data-abstentions={project ? undefined : total}
+      data-total={project ? count : undefined}
+      data-abstentions={project ? undefined : count}
     >
+      <LaneFloor x={x} width={width} isAbstention={!project} />
       {project ? (
-        <ProjectSymbol symbol={project.symbol} x={x + 30} y={191 + offset} />
+        <ProjectSymbol
+          symbol={project.symbol}
+          x={x + ROW.symbolX}
+          y={ROW.middleY}
+        />
       ) : undefined}
-      <LabelSlots
-        fits={[_getTallyLabelFit({ project, index })]}
-        labels={[
-          [
-            project?.label ?? input.labels.abstained,
-            x,
-            224 + offset,
-            columnWidth - 16,
-            14,
-            4,
-          ],
-        ]}
-      />
-      {input.showTotals ? (
+      {isTotalShown ? (
         <TallyTotal
-          total={total}
+          total={count}
           index={index}
-          x={x + (project ? 100 : 30)}
-          y={200 + offset}
+          x={x + (project ? ROW.totalX : 0)}
+          middleY={ROW.middleY}
           isAbstention={!project}
         />
       ) : undefined}
+      <LaneName
+        text={project?.label ?? abstainedLabel}
+        x={x}
+        width={width}
+        fit={_getNameFit({ lane, index })}
+      />
     </g>
   );
 }

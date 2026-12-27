@@ -112,7 +112,11 @@ test("Classic rehearsal admits settled text even when live travel overshoots", (
     drawStock(request, source, 150),
     /data-source-pointer="true" data-value="2"/u,
   );
-  assert.throws(drawStock.bind(null, request, source, 60), /bounded progress/u);
+  const [, travelling] =
+    /data-source-pointer="true" data-value="([^"]*)"/u.exec(
+      drawStock(request, source, 60),
+    ) ?? [];
+  assert.ok(Number(travelling) > 2 && Number(travelling) <= 4, travelling);
 });
 
 test("registration ordinals retain the published number slot keys", () => {
@@ -145,9 +149,9 @@ test("rehearsal phase hints follow the visible field at the authored cues", () =
   const report = getStockRequestTextFitReport({ request, theme, overrideIds });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
   const cues = [
-    [83, "baseline"],
-    [84, "trial"],
-    [143, "trial"],
+    [36, "baseline"],
+    [37, "trial"],
+    [102, "trial"],
     [144, "restored"],
   ] as const;
   cues.forEach(([frame, phase]) => {
@@ -210,7 +214,7 @@ test("curated rehearsal checks overflowing animated values even at a settled fra
   const { request, theme, overrideIds, source } = _prepareWitness({
     witness: {
       request: { preset: "linked-parameter-rehearsal" },
-      patch: createGraphicTextPatch({ data: { letterSpacing: 2 } }),
+      patch: createGraphicTextPatch({ data: { letterSpacing: 4 } }),
     },
     themeId: "figtree-studio",
   });

@@ -1,24 +1,9 @@
-import {
-  VIDEO_FONT_REGISTRY,
-  type VideoFontId,
-} from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 
-type Options = {
-  x: number;
-  width: number;
-  tableHeight: number;
-  radius: number;
-  /** The face of the data role the column heading is set in. */
-  dataFontId: VideoFontId;
-};
-
-/**
- * Top edge of the column focus frame. A curated heading's cap height reaches
- * above the legacy top, so under a curated face the frame starts one unit
- * higher and keeps the same bottom edge.
- */
-const FOCUS_TOP = { legacy: 94, curated: 93 } as const;
+/** Top edge of the table under the headings. */
+const TABLE_TOP = 176;
+/** Top edge of the frame, between a caption of two lines and the heading. */
+const FOCUS_TOP = 88;
 
 /** Shares the column outline drawn by CapabilityFocus with CapabilityColumn. */
 export function getCapabilityColumnFocusBox({
@@ -26,14 +11,14 @@ export function getCapabilityColumnFocusBox({
   width,
   tableHeight,
   radius,
-  dataFontId,
-}: Readonly<Options>): StockTextRectangle & { rx: number } {
-  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
-     Curated column titles reach above the Classic frame's top edge. */
-  const isCurated = VIDEO_FONT_REGISTRY[dataFontId].source === "curated";
-  const top = isCurated ? FOCUS_TOP.curated : FOCUS_TOP.legacy;
-  const bottom = FOCUS_TOP.legacy + tableHeight + 82;
-  return { x, y: top, width, height: bottom - top, rx: radius };
+}: Readonly<{
+  x: number;
+  width: number;
+  tableHeight: number;
+  radius: number;
+}>): StockTextRectangle & { rx: number } {
+  const height = TABLE_TOP + tableHeight - FOCUS_TOP;
+  return { x, y: FOCUS_TOP, width, height, rx: radius };
 }
 
 /** Base outline radius shared by CapabilityFocus and CapabilityColumn. */

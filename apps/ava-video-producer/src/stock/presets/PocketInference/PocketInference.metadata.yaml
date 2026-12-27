@@ -46,11 +46,13 @@ creativeDirection:
   id: motionAtlas.pocket-inference.creativeDirection
   message:
     Open on a fixed device cutaway with an empty cartridge socket. Seat a compact
-    labeled model cartridge in the socket, then let a narrow fold of input text enter
-    the device's internal writing area. A single restrained ripple crosses the cartridge
-    face and the supplied response unfurls beneath the input, entirely inside the
-    casing. Hold the device, model, and result together with a supplied boundary
-    caption; fade out through the six-second opaque envelope.
+    labeled model cartridge in it, then fade in the whole supplied instruction on its
+    card. A single restrained pulse leaves the instruction's port, climbs the side
+    gutter to the model, scans it along a rule under its name, and comes down the other
+    gutter to the response's port. Only then does the response's border open there, and
+    its label and lines fade in together, entirely inside the casing. Hold the device,
+    model, route, and result together with a supplied boundary caption; fade out
+    through the six-second opaque envelope.
 goodFor:
   - id: motionAtlas.pocket-inference.goodFor.0
     message: Introduce an on-device language-model task
@@ -105,23 +107,38 @@ distinction:
     pipeline, and it does not draw a local-versus-cloud comparison.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 32
     description:
       id: motionAtlas.pocket-inference.motionBeats.0
-      message: The authored setup is established.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        Open on a fixed device cutaway with an empty cartridge socket. From frame 21 a
+        compact labeled model cartridge slides in, and it is seated on frame 32.
+  - startFrame: 33
+    endFrame: 60
     description:
       id: motionAtlas.pocket-inference.motionBeats.1
       message:
-        Open on a fixed device cutaway with an empty cartridge socket. Seat a compact
-        labeled model cartridge in the socket, then let a narrow fold of input text
-        enter the device's internal writing area. A single restrained ripple crosses the
-        cartridge face and the supplied response unfurls beneath the input, entirely
-        inside the casing. Hold the device, model, and result together with a supplied
-        boundary caption; fade out through the six-second opaque envelope.
-  - startFrame: 108
-    endFrame: 167
+        The whole supplied instruction fades in on its card. It is opaque on frame 42 and
+        rests until the pulse leaves.
+  - startFrame: 61
+    endFrame: 84
     description:
       id: motionAtlas.pocket-inference.motionBeats.2
-      message: The completed authored state remains held.
+      message:
+        A single restrained pulse shows at the instruction's port, climbs the side gutter
+        to the model, scans it along a rule under its name, and comes down the other
+        gutter to the response's port, which it reaches on frame 84.
+  - startFrame: 85
+    endFrame: 102
+    description:
+      id: motionAtlas.pocket-inference.motionBeats.3
+      message:
+        The response's border opens where the pulse arrived. From frame 91 its label and
+        lines fade in together, entirely inside the casing.
+  - startFrame: 103
+    endFrame: 167
+    description:
+      id: motionAtlas.pocket-inference.motionBeats.4
+      message:
+        Hold the device, model, route, and result together with a supplied boundary
+        caption.

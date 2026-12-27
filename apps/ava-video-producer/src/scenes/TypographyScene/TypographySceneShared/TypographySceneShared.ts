@@ -1,10 +1,30 @@
+import {
+  getReadableColor,
+  LEAST_CONTRAST,
+} from "../../../stock/graphics-charts/BarRace/getReadableColor";
 import { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
 import { StageTheme } from "../../StageTheme/StageTheme";
+import type { ResolvedVideoSemantic } from "../../../videoTheme/videoTheme.types";
 import type { CSSProperties } from "react";
 
 /**
+ * The colour `useWordStyle` paints an emphasised word in: the strong brand
+ * colour, or the text colour where the scene's ground hides the brand one.
+ */
+function _getEmphasisColor(
+  scene: ResolvedVideoSemantic["color"]["scene"],
+): string {
+  return getReadableColor({
+    color: scene.brandStrong,
+    textColor: scene.foreground,
+    ground: scene.ground,
+    least: LEAST_CONTRAST.mark,
+  });
+}
+
+/**
  * Each word's type: the caption body or the scene heading role, with
- * emphasised words in the strong brand colour.
+ * emphasised words in the strong brand colour where it can be read.
  */
 function useWordStyle({
   fontSize,
@@ -28,7 +48,7 @@ function useWordStyle({
         sizePx: fontSize,
       }),
       color: emphasis.includes(word)
-        ? tokens.color.scene.brandStrong
+        ? _getEmphasisColor(tokens.color.scene)
         : tokens.color.scene.foreground,
     };
   };
@@ -41,7 +61,7 @@ function useWordStyle({
 export const TypographySceneShared = {
   /**
    * Each word's type: the caption body or the scene heading role, with
-   * emphasised words in the strong brand colour.
+   * emphasised words in the strong brand colour where it can be read.
    */
   useWordStyle,
 } as const;

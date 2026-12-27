@@ -10,6 +10,6 @@ export const KEEP_GROSS_OUTLINE_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.shelter-usable-area-capacity.controls.keepGrossOutline.help",
     message:
-      "Retain the original gross floor boundary around the cutaway. Boolean; all excluded area quantities remain visible even if the outline is hidden.",
+      "Keep the line around the whole floor. Boolean; if it is off, the line goes away before the sleeping area is measured, and the areas of all uses stay visible.",
   },
 };

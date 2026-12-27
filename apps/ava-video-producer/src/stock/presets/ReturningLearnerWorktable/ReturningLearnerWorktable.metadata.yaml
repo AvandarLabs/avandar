@@ -28,13 +28,13 @@ prompt:
 creativeDirection:
   id: motionAtlas.returning-learner-worktable.creativeDirection
   message:
-    Reveal one learner at a classroom desk with the supplied prior-work samples,
-    preserving their authored forms and marks without grading them. Move the learner and
-    the same portfolio to a side table while the interruption-period label appears.
-    Bring the learner back to the desk, where the teacher places exactly the supplied
-    return activities. Link each review activity to its referenced prior work and show
-    each new activity without inventing a prior artifact. Hold the original work and
-    supplied activities together, then fade out.
+    Reveal one learner at a classroom desk with numbered sheets of earlier work, in
+    their authored forms and without grades. The learner carries the same sheets to a
+    side table, where the period changes to the interruption, and back the same way to
+    the desk, where the return session starts. The teacher then lays down exactly the
+    supplied activities, one after the other. A line ties each review to the sheet it
+    goes back to, and a new activity stands alone. Hold the earlier work and the
+    activities together, then fade.
 intent:
   id: motionAtlas.returning-learner-worktable.intent
   message:
@@ -99,30 +99,36 @@ notFor:
       All defaults are fictional. Durations are editorial and the loop reset is not
       another interruption.
 motionBeats:
-  - startFrame: 0
-    endFrame: 35
+  - startFrame: 12
+    endFrame: 27
     description:
       id: motionAtlas.returning-learner-worktable.motionBeats.0
-      message: Reveal the learner and original portfolio at the classroom desk.
-  - startFrame: 36
-    endFrame: 71
+      message:
+        Show the learner at the desk with every sheet of earlier work, and the teacher
+        nearby.
+  - startFrame: 28
+    endFrame: 67
     description:
       id: motionAtlas.returning-learner-worktable.motionBeats.1
-      message: Carry the same portfolio to the side table during the interruption.
-  - startFrame: 72
-    endFrame: 89
+      message:
+        The learner carries all sheets to the side table. The period changes to the
+        interruption on arrival.
+  - startFrame: 68
+    endFrame: 91
     description:
       id: motionAtlas.returning-learner-worktable.motionBeats.2
-      message: Return the learner and intact earlier work to the desk.
-  - startFrame: 90
+      message:
+        The learner brings the same sheets back the same way. The return session starts
+        at the desk.
+  - startFrame: 92
     endFrame: 137
     description:
       id: motionAtlas.returning-learner-worktable.motionBeats.3
       message:
-        The teacher picks up and places one to three review or new activities,
-        preserving every original artifact.
+        The teacher lays down one to three activities. Each gets its name on the table,
+        and a review its line to an earlier sheet.
   - startFrame: 138
-    endFrame: 179
+    endFrame: 167
     description:
       id: motionAtlas.returning-learner-worktable.motionBeats.4
-      message: Hold original work with the supplied activities and use the shared fade.
+      message: Hold the earlier work together with the supplied activities.

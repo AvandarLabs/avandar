@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.charge-reference-alignment.description
   message:
-    A fictional invoice line is laid over a separate price reference. Only matching
-    procedure, provider, payer, period, and quantity windows permit the amounts to align
-    on one scale; an unmatched context leaves the comparison unresolved.
+    A fictional invoice line stands beside a separate price reference. Procedure,
+    provider, payer, period, and quantity are compared one after another. Only when all
+    of them are equal are the two amounts measured on one scale and subtracted; one
+    difference leaves them side by side without a comparison.
 category:
   id: motionAtlas.charge-reference-alignment.category
   message: Reference reconciliation
@@ -18,14 +19,16 @@ useWhen:
 creativeDirection:
   id: motionAtlas.charge-reference-alignment.creativeDirection
   message:
-    Frames 0-11 reveal a short invoice strip and a separate reference sheet on a
-    960x600 canvas. Frames 12-70 slide their context windows into vertical registration,
-    retaining a visible notch at each mismatched key. When every key and quantity
-    agrees, frames 71-125 extend the two total-amount rulers from the same zero and open
-    a signed difference bracket. Otherwise the amounts stay separate without a
-    difference bracket. Frames 126-167 hold the matched or unresolved context, source
-    labels, and review caption. Exit to the shared opaque ground at frames 168-179. The
-    six-second React/SVG sequence is deterministic at 30fps.
+    Frames 0-37 show the invoice values and, across a gap, the values of the reference
+    sheet on a 960x600 canvas. From frame 38 one row after another is compared, eight
+    frames apart. An equal reference value moves up to the billed one; a different one
+    stays out, with a notch in the gap and a mark beside the name of the field. The
+    verdict appears at frame 77. Both amounts appear at frame 78. For the same case they
+    grow as two bars from one zero until frame 114, and at frame 115 a bracket between
+    their ends carries the signed difference. Otherwise each amount stays under its own
+    source, without a scale, a bracket or a request for review. Everything rests from
+    frame 115 to 167. Exit to the shared opaque ground at frames 168-179. The six-second
+    React/SVG sequence is deterministic at 30fps.
 intent:
   id: motionAtlas.charge-reference-alignment.intent
   message:
@@ -115,25 +118,25 @@ notFor:
       Input values, accessible labels and equality remain unchanged.
 motionBeats:
   - startFrame: 0
-    endFrame: 11
+    endFrame: 37
     description:
       id: motionAtlas.charge-reference-alignment.motionBeats.0
-      message: Reveal separate billed and reference lines.
-  - startFrame: 12
-    endFrame: 70
+      message: Show the billed and the reference values apart.
+  - startFrame: 38
+    endFrame: 77
     description:
       id: motionAtlas.charge-reference-alignment.motionBeats.1
-      message: Register context windows with visible mismatch notches.
-  - startFrame: 71
-    endFrame: 125
+      message: Compare row by row; equal values meet and others stay out.
+  - startFrame: 78
+    endFrame: 114
     description:
       id: motionAtlas.charge-reference-alignment.motionBeats.2
-      message: Matching contexts open common-scale rulers and optional difference.
-  - startFrame: 126
+      message: Show both amounts, as bars on one scale for the same case.
+  - startFrame: 115
     endFrame: 167
     description:
       id: motionAtlas.charge-reference-alignment.motionBeats.3
-      message: Hold sources and unresolved or matched context.
+      message: Hold the signed difference, or two amounts not compared.
   - startFrame: 168
     endFrame: 179
     description:

@@ -16,6 +16,6 @@ export const FOCUSED_BIN_ID_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.cluster-epicurve-link.controls.focusedBinId.help",
     message:
-      "Time bin whose cases receive the return highlight on the map. Existing time-bin ID or null to omit the return highlight.",
+      "Time bin that is outlined in the histogram and whose cases are ringed on the map. Existing time-bin ID or null to omit the outline, the rings and their key.",
   },
 };

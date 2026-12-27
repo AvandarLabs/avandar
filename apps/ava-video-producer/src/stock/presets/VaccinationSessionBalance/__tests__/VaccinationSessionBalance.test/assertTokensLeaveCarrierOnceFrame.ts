@@ -16,7 +16,7 @@ export function assertTokensLeaveCarrierOnceFrame({
   const markup = _render({ frame, input });
   const tokens = Array.from(
     markup.matchAll(
-      /<rect data-dose="([^"]*)"[^>]* x="([^"]*)" y="([^"]*)" width="11" height="16"/g,
+      /<rect data-dose="([^"]*)"[^>]* x="([^"]*)" y="([^"]*)" width="7" height="9"/g,
     ),
   );
   assert.equal(tokens.length, input.units.length);
@@ -31,13 +31,13 @@ export function assertTokensLeaveCarrierOnceFrame({
   tokens.forEach((match) => {
     const x = Number(match[2]);
     const y = Number(match[3]);
-    assert.ok(x >= 35 && x + 11 <= 930);
-    assert.ok(y >= 180 && y + 16 <= 460);
+    assert.ok(x >= 35 && x + 7 <= 930);
+    assert.ok(y >= 43 && y + 9 <= 460);
     if (frame === 24) {
-      assert.ok(x + 11 < 245);
+      assert.ok(x + 7 < 245 && y > 232);
     }
     if (frame >= 108) {
-      assert.ok(x > 280 && x + 11 < 655);
+      assert.ok(x > 280 && x + 7 < 646 && y > 232);
     }
   });
 }

@@ -7,6 +7,8 @@ export type Props = {
   node: GraphNode;
   frame: number;
   at: number;
+  /** Frames between the cards. Items follow each other twice as far apart. */
+  staggerFrames: number;
   motion: VideoMotion;
   color: string;
   role?: Readonly<ResolvedTypeStyle>;

@@ -1,35 +1,40 @@
-import { propEq } from "@avandar/utils";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import {
-  controls,
-  RESTRICTION_MESSAGE,
-} from "./EffectivePermissionGrants.controls";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
+import { RESTRICTION_MESSAGE } from "./EffectivePermissionGrants.controls";
 import type { Input } from "./EffectivePermissionGrants.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input };
-const REQUIRED_ROLE_FIELD = "requiredRole";
-const REQUIRED_ROLE_LABEL = controls.find(propEq("path", REQUIRED_ROLE_FIELD))!
-  .label.message;
-/** Resource, restriction and action labels stay independent of candidates. */
-export function PermissionSceneHeadings({ input }: Readonly<Props>): ReactNode {
+
+const RESOURCE = { x: 55, y: 55, bottom: 94, width: 820, maxLines: 2 };
+const RESTRICTION = {
+  x: 55,
+  y: 112,
+  bottom: 142,
+  width: 620,
+  maxLines: 2,
+  text: RESTRICTION_MESSAGE.message,
+};
+
+/** The resource and its restriction, independent of the grants. */
+export function PermissionSceneHeadings({
+  input: { labels, restricted },
+}: Readonly<Props>): ReactNode {
+  const resource = { ...RESOURCE, text: labels.resource };
+  const resourceType = useRoomyType({ step: "2xl", rooms: [resource] });
+  const restrictionType = useRoomyType({ step: "xs", rooms: [RESTRICTION] });
   return (
     <g>
-      {" "}
-      <LabelSlots
-        fits={[
-          { slotId: "labels.resource", fieldPath: ["labels", "resource"] },
-          { slotId: "requiredRole.label", fieldPath: [REQUIRED_ROLE_FIELD] },
-        ]}
-        labels={[
-          [input.labels.resource, 55, 55, 820, 20, 2],
-          [REQUIRED_ROLE_LABEL, 700, 115, 205, 12, 2],
-        ]}
+      <RoomyLabel
+        {...resource}
+        type={resourceType}
+        fit={{ slotId: "labels.resource", fieldPath: ["labels", "resource"] }}
       />
-      {input.restricted ? (
-        <LabelSlots
-          fits={[{ slotId: "restricted.label", fieldPath: ["restricted"] }]}
-          labels={[[RESTRICTION_MESSAGE.message, 55, 112, 620, 14, 2]]}
+      {restricted ? (
+        <RoomyLabel
+          {...RESTRICTION}
+          type={restrictionType}
+          fit={{ slotId: "restricted.label", fieldPath: ["restricted"] }}
         />
       ) : undefined}
     </g>

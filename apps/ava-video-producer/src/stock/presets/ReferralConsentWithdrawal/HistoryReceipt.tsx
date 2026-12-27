@@ -1,5 +1,6 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../primitives/StockRect";
+import { FitText } from "../../primitives/FitText/FitText";
+import { useCardInk } from "../../primitives/RoomyLabel/useCardInk";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type {
   TextFitContainer,
@@ -27,31 +28,42 @@ function _getReceiptContainer({
   };
 }
 
-function _getReceiptFits({
+/** Where each field of a receipt stands, seen from the first receipt. */
+const LINES = [
+  { field: "recipient", x: 58, y: 536, width: 410 },
+  { field: "dateLabel", x: 490, y: 536, width: 410 },
+  { field: "summary", x: 58, y: 552, width: 844 },
+] as const;
+
+/** The place in the input a line comes from, and the card it must stay on. */
+function _getReceiptFit({
   index,
+  field,
   container,
-}: Readonly<{ index: number; container: TextFitContainer }>): TextFitHint[] {
-  // The shared Classic path keeps its historical receipt admission.
-  return ["recipient", "dateLabel", "summary"].map((field) => {
-    return {
-      slotId: `priorRecords.${index}.${field}`,
-      fieldPath: ["priorRecords", index, field],
-      container,
-    };
-  });
+}: Readonly<{
+  index: number;
+  field: string;
+  container: TextFitContainer;
+}>): TextFitHint {
+  return {
+    slotId: `priorRecords.${index}.${field}`,
+    fieldPath: ["priorRecords", index, field],
+    container,
+  };
 }
 
 /** Paints one of SharingHistory's preserved prior receipts. */
 export function HistoryReceipt({ record, index }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const ink = useCardInk("surface");
   const container = _getReceiptContainer({
     index,
     radius: scales.corner(tokens.corner.chip),
   });
   return (
     <g data-record={record.id}>
-      <StockRect
+      <SteadyRect
         x={container.left}
         y={container.top}
         width={container.width}
@@ -60,14 +72,23 @@ export function HistoryReceipt({ record, index }: Readonly<Props>): ReactNode {
         fill={tokens.color.surface}
         stroke={tokens.color.line}
       />
-      <LabelSlots
-        fits={_getReceiptFits({ index, container })}
-        labels={[
-          [record.recipient, 58, 536 + index * 38, 410, 12, 1],
-          [record.dateLabel, 490, 536 + index * 38, 410, 12, 1],
-          [record.summary, 58, 552 + index * 38, 844, 12, 1],
-        ]}
-      />
+      {LINES.map(({ field, x, y, width }) => {
+        return (
+          <FitText
+            key={field}
+            fit={_getReceiptFit({ index, field, container })}
+            text={record[field]}
+            x={x}
+            y={y + index * 38}
+            width={width}
+            fontSize={12}
+            maxLines={1}
+            color={ink}
+            normalizeWhitespace
+            breakLongWords
+          />
+        );
+      })}
     </g>
   );
 }

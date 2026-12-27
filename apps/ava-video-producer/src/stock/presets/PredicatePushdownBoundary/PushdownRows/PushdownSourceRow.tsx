@@ -1,65 +1,72 @@
-import { Motion } from "../../../../motion";
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PushdownRow } from "../PushdownRow";
+import { PUSHDOWN_CUES } from "../pushdownCues.constants";
+import { getJudgeCue, isPushdownMatch } from "../pushdownOutcomeHelpers";
+import { PUSHDOWN_SOURCE } from "../pushdownPlaces.constants";
+import { usePushdownStyle } from "../usePushdownStyle";
+import { PushdownRowWords } from "./PushdownRowWords";
+import { PushdownVerdict } from "./PushdownVerdict";
 import type { Input } from "../PredicatePushdownBoundary.schema";
+import type { PushdownRowType } from "./usePushdownRowType";
 import type { ReactNode } from "react";
 
-const GATE_CUE = 51;
-const GATE_FRAMES = 44;
-type Props = Readonly<{
+type Props = {
+  input: Input;
+  rowIndex: number;
   frame: number;
-  row: Input["rows"][number];
-  index: number;
-  isRejected: boolean;
   accent: string;
-}>;
+  top: number;
+  type: PushdownRowType;
+};
+
+const { left, width, key, value } = PUSHDOWN_SOURCE;
+
 /**
- * An original row, with a gate closing in front of it when the predicate
- * rejects it.
+ * An original row, which stays as it is. Its verdict appears beside it. Its
+ * box is opaque, so that its copy comes out from under it.
  */
 export function PushdownSourceRow({
+  input,
+  rowIndex,
   frame,
-  row,
-  index,
-  isRejected,
   accent,
-}: Props): ReactNode {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "PredicatePushdownBoundary",
-    props: {},
-  });
-  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const gates = Motion.ramp({
-    frame,
-    at: GATE_CUE,
-    dur: motion.scale(GATE_FRAMES),
-    easing: motion.travel.easing,
-  });
+  top,
+  type: { fontSize, height, noteLeft },
+}: Readonly<Props>): ReactNode {
+  const { ground, surface, line } = GraphicThemeHooks.useGraphicTokens().color;
+  const { rx, strokeWidth } = usePushdownStyle().row;
+  const color = useCardInk("surface");
+  const { rows, predicate } = input;
+  const row = rows[rowIndex];
+  const cue = getJudgeCue({ rowIndex, numRows: rows.length });
+  const outline = { x: left, y: top, width, height, rx };
+  const box = { left, top, width, height, radius: rx, stroke: strokeWidth / 2 };
   return (
-    <g>
-      <PushdownRow
-        row={row}
-        rowIndex={index}
-        x={64}
-        y={246 + index * 32}
-        source
-        accent={accent}
+    <g data-source-row={row.id} data-value={row.value}>
+      <SteadyRect {...outline} fill={ground} />
+      <SteadyRect
+        {...{ ...outline, strokeWidth }}
+        fill={surface}
+        stroke={line}
       />
-      {isRejected ? (
-        <SketchedShape
-          shape={{
-            kind: "path",
-            d: `M${438 - 18 * gates} ${228 + index * 32} v32`,
-          }}
-          profile={sketch.shape}
-          data-gate={row.id}
-          stroke={color.highlight}
-          strokeWidth={scales.stroke(style.gateWidth)}
+      <PushdownRowWords
+        {...{ row, rowIndex, box, fontSize, color }}
+        place="sourceRows"
+        columns={{ key, value }}
+      />
+      <CueFadeIn
+        frame={frame}
+        cue={cue}
+        last={PUSHDOWN_CUES.judged}
+        step="press"
+      >
+        <PushdownVerdict
+          {...{ box, rowId: row.id, rowIndex, accent, noteLeft }}
+          isMatch={isPushdownMatch({ row, predicate })}
         />
-      ) : undefined}
+      </CueFadeIn>
     </g>
   );
 }
