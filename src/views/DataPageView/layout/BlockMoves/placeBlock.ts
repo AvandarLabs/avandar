@@ -49,7 +49,7 @@ export function placeBlock(
       const { rowPosition, columnIndex } = target;
       const neighbors = RowHeights.getNeighbors({
         row: tr.doc.nodeAt(rowPosition)!,
-        columnIndexes: [Math.max(0, columnIndex - 1)],
+        columnIndexes: [columnIndex - 1, columnIndex],
         added: node,
       });
       const added = _matchLine({ node, neighbors });

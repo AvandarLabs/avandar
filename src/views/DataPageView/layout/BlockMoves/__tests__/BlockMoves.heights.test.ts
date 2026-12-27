@@ -167,6 +167,19 @@ describe("BlockMoves beside a gadget of another height", () => {
     });
   });
 
+  it("grows a new column to its taller following neighbor", () => {
+    const state = SizedGadgets.open({
+      page: [{ row: [["#first"], ["#map"]] }, "#added"],
+      sizes: { "#first": CHART, "#map": MAP, "#added": CHART },
+    });
+
+    expect(_putInRow({ state, id: "#added", columnIndex: 1 })).toEqual({
+      "#first": 420,
+      "#map": null,
+      "#added": 420,
+    });
+  });
+
   it("makes the row level with a chart that grew itself", () => {
     const state = SizedGadgets.open({
       page: [{ row: [["#map"], ["#other"]] }, "#chart"],
