@@ -253,16 +253,30 @@ function _runCoordinatedLeasedQuery<
   });
 }
 
-/** Builds the `runQuery` a Qetl client exposes from its runner policy. */
-export function createQetlQueryRunner(
-  runnerOptions: Readonly<QetlRunnerOptions>,
-): QetlRunQuery {
-  const runQuery = (
-    queryOptions: Readonly<RunQetlQueryOptions>,
-  ): Promise<Blob | QueryResult.T<UnknownRow>> => {
-    // Both belong to this execution, including its nested acquisitions.
-    const runNestedQuery = (nestedOptions: Readonly<RunQetlQueryOptions>) => {
-      return runQuery({
+/** Runs a query with virtual dataset acquisitions scoped to its active path. */
+function _runWithNestedQueries({
+  runnerOptions,
+  queryOptions,
+  activeDatasetIds,
+}: Readonly<{
+  runnerOptions: QetlRunnerOptions;
+  queryOptions: RunQetlQueryOptions;
+  activeDatasetIds: readonly Dataset.Id[];
+}>): Promise<Blob | QueryResult.T<UnknownRow>> {
+  const runNestedQuery = (nestedOptions: Readonly<RunQetlQueryOptions>) => {
+    const datasetId = nestedOptions.derivedDatasetId;
+    if (datasetId !== undefined && activeDatasetIds.includes(datasetId)) {
+      throw new Error(
+        `Virtual dataset '${datasetId}' has a circular dependency`,
+      );
+    }
+    return _runWithNestedQueries({
+      runnerOptions,
+      activeDatasetIds:
+        datasetId === undefined
+          ? activeDatasetIds
+          : [...activeDatasetIds, datasetId],
+      queryOptions: {
         ...nestedOptions,
         isNestedQuery: true,
         derivedDatasetId:
@@ -271,12 +285,25 @@ export function createQetlQueryRunner(
         ...(queryOptions.assertQueryRelations
           ? { assertQueryRelations: queryOptions.assertQueryRelations }
           : {}),
-      });
-    };
-    return _runQuery({
+      },
+    });
+  };
+  return _runQuery({
+    runnerOptions,
+    queryOptions,
+    runQuery: runNestedQuery as QetlRunQuery,
+  });
+}
+
+/** Builds the `runQuery` a Qetl client exposes from its runner policy. */
+export function createQetlQueryRunner(
+  runnerOptions: Readonly<QetlRunnerOptions>,
+): QetlRunQuery {
+  const runQuery = (queryOptions: Readonly<RunQetlQueryOptions>) => {
+    return _runWithNestedQueries({
       runnerOptions,
       queryOptions,
-      runQuery: runNestedQuery as QetlRunQuery,
+      activeDatasetIds: [],
     });
   };
   return runQuery as QetlRunQuery;

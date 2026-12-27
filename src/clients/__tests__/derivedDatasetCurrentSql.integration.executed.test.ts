@@ -29,6 +29,7 @@ import {
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { WarmNativeRun } from "./dashboardVirtualChartCache.helpers";
+import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 
 const primary = createMapPublicationFixture({ name: "Collection A" });
 const secondary = createMapPublicationFixture({ name: "Collection B" });
@@ -124,16 +125,45 @@ async function _cacheSqlThenInvalidate({
 }
 
 async function _readNotes(
-  options: Readonly<{ rebuildVirtualDatasets?: boolean }> = {},
+  options: Readonly<{
+    datasetId?: Dataset.Id;
+    rebuildVirtualDatasets?: boolean;
+    assertQueryRelations?: QueryRelationAssertion;
+  }> = {},
 ): Promise<unknown[]> {
+  const { datasetId = root.dataset.id, ...query } = options;
   const result = await WorkspaceQuerySession.runQuery({
-    ...options,
-    rawSql: `SELECT notes FROM "${root.dataset.id}"`,
+    ...query,
+    rawSql: `SELECT notes FROM "${datasetId}"`,
     workspaceId: root.dataset.workspaceId,
   });
   return result.data.map((row) => {
     return row.notes;
   });
+}
+
+async function _readAllRows(datasetId: Dataset.Id): Promise<unknown[]> {
+  const result = await WorkspaceQuerySession.runQuery({
+    rawSql: `SELECT * FROM "${datasetId}"`,
+    workspaceId: root.dataset.workspaceId,
+  });
+  return result.data;
+}
+
+/** Caps catalog reads while a test follows circular virtual dataset SQL. */
+function _limitDatasetReads(): () => void {
+  const getAll = mocks.datasets.getMockImplementation()!;
+  let reads = 0;
+  mocks.datasets.mockImplementation(async (...args) => {
+    reads += 1;
+    if (reads > 20) {
+      throw new Error("Dataset catalog read limit reached");
+    }
+    return await getAll(...args);
+  });
+  return () => {
+    mocks.datasets.mockImplementation(getAll);
+  };
 }
 
 describe.each(["queryable", "storage"] as const)(
@@ -157,6 +187,86 @@ describe.each(["queryable", "storage"] as const)(
         });
       },
     );
+
+    it.each(["self", "nested"] as const)(
+      "rejects a %s circular dependency and releases its lease",
+      async (level) => {
+        await _withWarmNative({
+          tier,
+          run: async () => {
+            expect(await _readNotes()).toEqual(["B note"]);
+            const id =
+              level === "self" ? root.dataset.id : intermediate.dataset.id;
+            await _cacheSqlThenInvalidate({
+              id,
+              nextSql: `SELECT lat, lon, notes FROM "${root.dataset.id}"`,
+            });
+            await forgetVirtualDatasetRecords(AvaQueryClient);
+            const restoreDatasetReads = _limitDatasetReads();
+            try {
+              await expect(
+                _readNotes({ rebuildVirtualDatasets: true }),
+              ).rejects.toThrow("circular dependency");
+            } finally {
+              restoreDatasetReads();
+            }
+            expect(await _readNotes()).toEqual(["B note"]);
+            sqlById.set(root.dataset.id, rootSql);
+            sqlById.set(intermediate.dataset.id, conceptSql);
+            await forgetVirtualDatasetRecords(AvaQueryClient);
+            expect(await _readNotes({ rebuildVirtualDatasets: true })).toEqual([
+              "A note",
+            ]);
+          },
+        });
+      },
+    );
+
+    it.each(["explicit", "asserted"] as const)(
+      "keeps every rebuilt column for ordinary reads after an %s query",
+      async (mode) => {
+        await _withWarmNative({
+          tier,
+          run: async () => {
+            const datasetId = intermediate.dataset.id;
+            expect(await _readAllRows(datasetId)).toEqual([
+              { lat: 40, lon: -73, notes: "B note" },
+            ]);
+            expect(
+              await _readNotes({
+                datasetId,
+                rebuildVirtualDatasets: mode === "explicit",
+                ...(mode === "asserted"
+                  ? { assertQueryRelations: () => {} }
+                  : {}),
+              }),
+            ).toEqual(["A note"]);
+            expect(await _readAllRows(datasetId)).toEqual([
+              { lat: 40, lon: -73, notes: "A note" },
+            ]);
+            await mocks.dropTableViewAndFile({ tableOrViewName: datasetId });
+            QueryableRelationColumns.forget(datasetId);
+            expect(await _readAllRows(datasetId)).toEqual([
+              { lat: 40, lon: -73, notes: "A note" },
+            ]);
+          },
+        });
+      },
+    );
+
+    it("rebuilds a shared virtual source in separate branches", async () => {
+      await _withWarmNative({
+        tier,
+        run: async () => {
+          const result = await WorkspaceQuerySession.runQuery({
+            rawSql: `SELECT a.notes FROM "${root.dataset.id}" a JOIN "${intermediate.dataset.id}" b ON a.lat = b.lat`,
+            workspaceId: root.dataset.workspaceId,
+            rebuildVirtualDatasets: true,
+          });
+          expect(result.data).toEqual([{ notes: "A note" }]);
+        },
+      });
+    });
   },
 );
 

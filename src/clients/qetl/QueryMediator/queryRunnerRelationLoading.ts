@@ -1,6 +1,7 @@
 import {
   makeBucketRecord,
   makeIdLookupMap,
+  makeObject,
   prop,
   propEq,
   where,
@@ -261,7 +262,11 @@ async function _acquireRelations(
   const fetchedRelationBytes = await RelationLoading.fetchRelationBytes({
     datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
     growFromColumnsByDatasetId,
-    neededByDatasetId: options.neededByDatasetId,
+    // Rebuilt virtual datasets keep every column from their defining SQL.
+    neededByDatasetId: {
+      ...options.neededByDatasetId,
+      ...makeObject([...guardedIds], { defaultValue: "all" as const }),
+    },
     relationSources: relationSources.concat(options.guardedVirtualSources),
     runQuery: options.runQuery,
     onRelationFetched: options.queryOptions.onRelationFetched,
