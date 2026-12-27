@@ -54,6 +54,10 @@
   touch-action: none;
 }
 
+[aria-readonly="true"] .gadgetHeightHandle {
+  display: none;
+}
+
 .gadgetHeightHandle::after {
   background: var(--ava-border-strong);
   block-size: 4px;

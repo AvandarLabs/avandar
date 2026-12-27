@@ -8,6 +8,10 @@
   touch-action: none;
 }
 
+[aria-readonly="true"] .columnGap {
+  display: none;
+}
+
 .columnGap::after {
   background: var(--ava-border-strong);
   content: "";

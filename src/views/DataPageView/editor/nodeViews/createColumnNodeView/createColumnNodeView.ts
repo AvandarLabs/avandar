@@ -1,5 +1,6 @@
 import { t } from "@lingui/core/macro";
 import rowCss from "@/views/DataPageView/blocks/RowBlock.module.css";
+import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
 import { ColumnGap } from "@/views/DataPageView/editor/interactions/ColumnGap";
 import css from "@/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView.module.css";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
@@ -8,6 +9,15 @@ import type { NodeViewRenderer, NodeViewRendererProps } from "@tiptap/core";
 
 type GapHandleOptions = Pick<NodeViewRendererProps, "view" | "getPos"> &
   Pick<DataPageNodeViewContext, "interactions">;
+
+function _syncGapEditable(options: {
+  gap: HTMLElement;
+  isEditable: boolean;
+}): void {
+  const { gap, isEditable } = options;
+  gap.hidden = !isEditable;
+  gap.tabIndex = isEditable ? 0 : -1;
+}
 
 /** Tells assistive technology where the gap is. */
 function _describeGap(options: GapHandleOptions & { gap: HTMLElement }): void {
@@ -29,7 +39,7 @@ function _createGap(options: GapHandleOptions): HTMLElement {
   const gap = document.createElement("div");
   gap.className = css.columnGap ?? "";
   gap.contentEditable = "false";
-  gap.tabIndex = 0;
+  _syncGapEditable({ gap, isEditable: view.editable });
   gap.setAttribute("role", "separator");
   gap.setAttribute("aria-orientation", "vertical");
   gap.setAttribute(
@@ -40,12 +50,18 @@ function _createGap(options: GapHandleOptions): HTMLElement {
     _describeGap({ ...options, gap });
   });
   gap.addEventListener("pointerdown", (event) => {
+    if (!view.editable) {
+      return;
+    }
     const columnPosition = getPos();
     if (event.button === 0 && columnPosition !== undefined) {
       ColumnGap.startDrag({ view, interactions, columnPosition, gap, event });
     }
   });
   gap.addEventListener("keydown", (event) => {
+    if (!view.editable) {
+      return;
+    }
     const columnPosition = getPos();
     if (columnPosition === undefined) {
       return;
@@ -85,6 +101,12 @@ export function createColumnNodeView(
       interactions: context.interactions,
     });
     dom.append(gap, contentDOM);
+    const stopWatching = DataPageEditability.subscribe({
+      view,
+      onChange: (isEditable) => {
+        _syncGapEditable({ gap, isEditable });
+      },
+    });
     return {
       dom,
       contentDOM,
@@ -93,6 +115,7 @@ export function createColumnNodeView(
           return false;
         }
         dom.dataset.tileId = updated.attrs.id;
+        _syncGapEditable({ gap, isEditable: view.editable });
         return true;
       },
       stopEvent: ({ target }) => {
@@ -101,6 +124,7 @@ export function createColumnNodeView(
       ignoreMutation: ({ target, type }) => {
         return type !== "selection" && !contentDOM.contains(target);
       },
+      destroy: stopWatching,
     };
   };
 }

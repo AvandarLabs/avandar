@@ -7,6 +7,7 @@ import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards
 import { createArrangeKeys } from "@/views/DataPageView/editor/createArrangeKeys/createArrangeKeys";
 import { createBlockSelectionKeys } from "@/views/DataPageView/editor/createBlockSelectionKeys";
 import { createTitleKeys } from "@/views/DataPageView/editor/createTitleKeys";
+import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles";
@@ -189,6 +190,7 @@ export function createDataPageExtensions(
   const { interactions, onEnterGadget, onEnterTitle } = context;
   return [
     ...createDataPageNodes(createDataPageNodeViews(context)),
+    DataPageEditability.extension,
     DataPageUpkeep,
     BlockGuards,
     KeptSelection,

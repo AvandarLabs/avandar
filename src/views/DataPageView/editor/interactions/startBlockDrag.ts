@@ -78,7 +78,7 @@ function _dropBlock(options: {
   target: BlockDropTarget;
 }): void {
   const { view, position, target } = options;
-  if (view.isDestroyed) {
+  if (view.isDestroyed || !view.editable) {
     return;
   }
   const { tr } = view.state;
@@ -104,9 +104,12 @@ function _hasMoved(options: { event: PointerEvent; pointer: Point }): boolean {
  */
 export function startBlockDrag(options: Readonly<StartBlockDragOptions>): void {
   const { view, position, event, onClick, onPreview } = options;
+  if (view.isDestroyed || !view.editable) {
+    return;
+  }
   const startDoc = view.state.doc;
   const isStale = () => {
-    return view.isDestroyed || view.state.doc !== startDoc;
+    return view.isDestroyed || !view.editable || view.state.doc !== startDoc;
   };
   let pointer = { x: event.clientX, y: event.clientY };
   let target: BlockDropTarget | undefined;

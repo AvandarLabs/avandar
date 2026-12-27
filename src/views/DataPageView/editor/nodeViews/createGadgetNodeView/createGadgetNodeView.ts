@@ -1,4 +1,5 @@
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
+import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
 import { startHeightDrag } from "@/views/DataPageView/editor/interactions/startHeightDrag";
 import { createDragHandle } from "@/views/DataPageView/editor/nodeViews/createDragHandle";
 import css from "@/views/DataPageView/editor/nodeViews/createGadgetNodeView/createGadgetNodeView.module.css";
@@ -21,6 +22,7 @@ type GadgetNodeViewProps = Parameters<NodeViewRenderer>[0];
 
 type GadgetElements = {
   dom: HTMLElement;
+  heightHandle: HTMLElement;
 
   /** Holds the gadget's live widget. */
   slot: HTMLElement;
@@ -63,14 +65,18 @@ function _createElements(
   const heightHandle = createDragHandle({
     className: css.gadgetHeightHandle,
     onPress: (event) => {
+      if (!view.editable) {
+        return;
+      }
       const position = getPos();
       if (position !== undefined) {
         startHeightDrag({ view, position, event });
       }
     },
   });
+  heightHandle.hidden = !view.editable;
   dom.append(border, slot, heightHandle);
-  return { dom, slot };
+  return { dom, slot, heightHandle };
 }
 
 /**
@@ -103,7 +109,13 @@ function _createNodeView(
     Pick<DataPageNodeViewContext, "widgetHosts">,
 ): NodeView {
   const { node, view, getPos, widgetHosts } = options;
-  const { dom, slot } = _createElements({ view, getPos });
+  const { dom, slot, heightHandle } = _createElements({ view, getPos });
+  const stopWatching = DataPageEditability.subscribe({
+    view,
+    onChange: (isEditable) => {
+      heightHandle.hidden = !isEditable;
+    },
+  });
   const block = _getBlock(node);
   const { id } = block;
   dom.dataset.tileId = id;
@@ -120,6 +132,7 @@ function _createNodeView(
       if (updated.type !== node.type || updated.attrs.id !== id) {
         return false;
       }
+      heightHandle.hidden = !view.editable;
       widgetHosts.update(_getBlock(updated));
       return true;
     },
@@ -131,6 +144,7 @@ function _createNodeView(
       return true;
     },
     destroy: () => {
+      stopWatching();
       widgetHosts.detach({ id, parent: slot });
     },
   };

@@ -36,10 +36,13 @@ export function startLayoutDrag(
   options: Readonly<StartLayoutDragOptions>,
 ): void {
   const { view, event, cursor, getChanges, onEnd } = options;
+  if (view.isDestroyed || !view.editable) {
+    return;
+  }
   commitFocusedBoxTitle(view);
   const startDoc = view.state.doc;
   const isStale = () => {
-    return view.isDestroyed || view.state.doc !== startDoc;
+    return view.isDestroyed || !view.editable || view.state.doc !== startDoc;
   };
   let changes: readonly LayoutChange[] = [];
   event.preventDefault();
@@ -63,7 +66,7 @@ export function startLayoutDrag(
       if (view.isDestroyed) {
         return;
       }
-      if (isCanceled || view.state.doc !== startDoc || changes.length === 0) {
+      if (isCanceled || isStale() || changes.length === 0) {
         LayoutStyles.preview(view, []);
         return;
       }

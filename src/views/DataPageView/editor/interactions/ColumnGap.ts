@@ -151,6 +151,9 @@ function _startDrag(
     }>,
 ): void {
   const { view, interactions, event } = options;
+  if (!view.editable) {
+    return;
+  }
   const { doc } = view.state;
   const gap = _measureGap(options);
   if (!gap) {
@@ -183,6 +186,9 @@ function _startDrag(
 
 function _moveByKey(options: GapOptions & { event: KeyboardEvent }): boolean {
   const { view, event } = options;
+  if (!view.editable) {
+    return false;
+  }
   if (!["ArrowLeft", "ArrowRight"].includes(event.key)) {
     return false;
   }

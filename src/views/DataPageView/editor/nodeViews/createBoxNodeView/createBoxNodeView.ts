@@ -2,6 +2,7 @@ import { t } from "@lingui/core/macro";
 import { closeHistory } from "@tiptap/pm/history";
 import boxCss from "@/views/DataPageView/blocks/ContainerBlock.module.css";
 import rowCss from "@/views/DataPageView/blocks/RowBlock.module.css";
+import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
 import css from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView.module.css";
 import { createSelectionMark } from "@/views/DataPageView/editor/nodeViews/createSelectionMark";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
@@ -24,7 +25,7 @@ function _createTitle(
   title.contentEditable = "false";
   title.setAttribute("aria-label", t`Title of the box`);
   const onCommit = () => {
-    if (view.isDestroyed) {
+    if (view.isDestroyed || !view.editable) {
       return;
     }
     const position = getPos();
@@ -51,13 +52,15 @@ function _showBox(options: {
   dom: HTMLElement;
   title: HTMLInputElement;
   node: ProseMirrorNode;
+  isEditable: boolean;
 }): void {
-  const { dom, title, node } = options;
+  const { dom, title, node, isEditable } = options;
   const { id, surface, maxWidth } = node.attrs;
   dom.dataset.tileId = id;
   dom.dataset.surface = surface;
   dom.dataset.maxWidth = maxWidth ?? "";
   title.hidden = node.attrs.title === null;
+  title.readOnly = !isEditable;
   title.value = node.attrs.title ?? "";
 }
 
@@ -79,7 +82,13 @@ export function createBoxNodeView(): NodeViewRenderer {
     const contentDOM = document.createElement("div");
     contentDOM.className = rowCss.stack ?? "";
     dom.append(title, contentDOM);
-    _showBox({ dom, title, node });
+    _showBox({ dom, title, node, isEditable: view.editable });
+    const stopWatching = DataPageEditability.subscribe({
+      view,
+      onChange: (isEditable) => {
+        title.readOnly = !isEditable;
+      },
+    });
     return {
       dom,
       contentDOM,
@@ -88,7 +97,7 @@ export function createBoxNodeView(): NodeViewRenderer {
         if (updated.type !== node.type) {
           return false;
         }
-        _showBox({ dom, title, node: updated });
+        _showBox({ dom, title, node: updated, isEditable: view.editable });
         return true;
       },
       stopEvent: ({ target }) => {
@@ -97,6 +106,7 @@ export function createBoxNodeView(): NodeViewRenderer {
       ignoreMutation: ({ target, type }) => {
         return type !== "selection" && !contentDOM.contains(target);
       },
+      destroy: stopWatching,
     };
   };
 }
