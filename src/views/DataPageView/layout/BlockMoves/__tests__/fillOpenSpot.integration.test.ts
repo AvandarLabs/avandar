@@ -9,11 +9,22 @@ import type { EditorState } from "@tiptap/pm/state";
 const { MAP, CHART } = SizedGadgets;
 
 /** Adds a new gadget at the block `at`. Its kind is also its id. */
-function _add(options: { state: EditorState; kind: string; at: string }) {
-  const { state, kind, at } = options;
+function _add(options: {
+  state: EditorState;
+  kind: string;
+  at: string;
+  height?: number;
+}) {
+  const { state, kind, at, height } = options;
   const { tr } = state;
   insertDataPageBlock(tr, {
-    block: { type: "gadget", id: kind, kind, settings: {} },
+    block: {
+      type: "gadget",
+      id: kind,
+      kind,
+      settings: {},
+      ...(height === undefined ? {} : { height }),
+    },
     position: LayoutPages.find(tr.doc, at),
   });
   return state.apply(closeHistory(tr));
@@ -50,6 +61,38 @@ describe("a new block in an empty column", () => {
       state = state.apply(undoing);
     });
     expect(state.doc.toJSON()).toEqual(half.doc.toJSON());
+  });
+
+  it("keeps a new gadget's chosen height beside a taller gadget", () => {
+    const state = SizedGadgets.open({
+      page: [{ row: [["#map"], [""]] }],
+      sizes: { "#map": MAP },
+    });
+
+    const { doc } = _add({
+      state,
+      kind: "chart",
+      at: "blank-page-0-1-0",
+      height: 200,
+    });
+
+    expect(SizedGadgets.getHeights(doc)).toEqual({ "#map": null, chart: 200 });
+  });
+
+  it("grows an unsized neighbor to a taller new gadget's chosen height", () => {
+    const state = SizedGadgets.open({
+      page: [{ row: [["#chart"], [""]] }],
+      sizes: { "#chart": CHART },
+    });
+
+    const { doc } = _add({
+      state,
+      kind: "map",
+      at: "blank-page-0-1-0",
+      height: 500,
+    });
+
+    expect(SizedGadgets.getHeights(doc)).toEqual({ "#chart": 500, map: 500 });
   });
 
   it.each<{ name: string; row: LayoutPart[][]; at: string }>([

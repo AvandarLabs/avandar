@@ -138,7 +138,7 @@ export function insertDataPageBlock(
     return undefined;
   }
   if (PageRows.isOpenSpot($position.parent)) {
-    fillOpenSpot(tr, { position, node });
+    fillOpenSpot(tr, { position, node, preserveHeight: true });
   } else {
     tr.replaceWith(start, end, node);
   }
