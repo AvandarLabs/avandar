@@ -23,7 +23,7 @@ import { joinAdjacentListItem } from "@/views/DataPageView/editor/joinAdjacentLi
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
-import type { Slice } from "@tiptap/pm/model";
+import type { Node as ProseMirrorNode, ResolvedPos, Slice } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
@@ -49,10 +49,48 @@ function _getPositionBelow(options: {
     : $to.after(1);
 }
 
+function _findIsolatingAncestor(
+  $position: ResolvedPos,
+): ProseMirrorNode | undefined {
+  const depth = Array.from({ length: $position.depth }, (_, index) => {
+    return $position.depth - index;
+  }).find((candidate) => {
+    return $position.node(candidate).type.spec.isolating === true;
+  });
+  return depth === undefined ? undefined : $position.node(depth);
+}
+
+/** Whether `_pasteBelow` must place the paste outside the selection's cell. */
+function _isTooWideForCell(options: {
+  doc: ProseMirrorNode;
+  selection: Selection;
+  slice: Slice;
+}): boolean {
+  const { doc, selection, slice } = options;
+  const cells = [
+    _findIsolatingAncestor(selection.$from),
+    _findIsolatingAncestor(selection.$to),
+  ].filter((cell) => {
+    return cell !== undefined;
+  });
+  return slice.content.content.some(({ type }) => {
+    return (
+      !type.isInline &&
+      doc.type.contentMatch.matchType(type) !== null &&
+      cells.some((cell) => {
+        return cell.type.contentMatch.matchType(type) === null;
+      })
+    );
+  });
+}
+
 function _pasteBelow(options: { view: EditorView; slice: Slice }): boolean {
   const { view, slice } = options;
   const { selection } = view.state;
-  if (!isGuardedSelection(view.state)) {
+  if (
+    !isGuardedSelection(view.state) &&
+    !_isTooWideForCell({ doc: view.state.doc, selection, slice })
+  ) {
     return false;
   }
   if (slice.size === 0) {
