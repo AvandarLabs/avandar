@@ -200,6 +200,11 @@ function _isWithin({ line, pointer }: LineOptions): boolean {
   );
 }
 
+function _isInsideRect(options: { rect: BoxRect; pointer: { x: number; y: number } }): boolean {
+  const { rect, pointer } = options;
+  return pointer.x >= rect.left && pointer.x <= rect.left + rect.width && pointer.y >= rect.top && pointer.y <= rect.top + rect.height;
+}
+
 function _findInLine(options: LineOptions): Found {
   const { line, index, pointer } = options;
   const inner =
@@ -210,14 +215,20 @@ function _findInLine(options: LineOptions): Found {
   const isLower = pointer.y > line.rect.top + line.rect.height / 2;
   // In a row the sides of a column come before what is in it. A box is one
   // block to its neighbors, so what is in it comes first.
-  return (
+  const inside =
     (line.kind === "box" || (line.kind === "row" && !isWithin)
       ? undefined
       : _findBeside(options)) ??
     (isWithin ? _findInStack({ ...options, stack: inner }) : undefined) ??
-    (line.kind === "box" ? _findBeside(options) : undefined) ??
-    _findBetween({ ...options, index: isLower ? index + 1 : index })
-  );
+    (line.kind === "box" ? _findBeside(options) : undefined);
+  if (inside !== undefined) {
+    return inside;
+  }
+  const edge = _findBetween({ ...options, index: isLower ? index + 1 : index });
+  if (edge === "stay" && !isWithin && line.kind === "row" && inner !== undefined && _isInsideRect({ rect: line.rect, pointer })) {
+    return _findInStack({ ...options, stack: inner }) ?? edge;
+  }
+  return edge;
 }
 
 function _findInStack(options: StackOptions): Found {

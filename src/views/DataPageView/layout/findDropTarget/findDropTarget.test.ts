@@ -118,6 +118,13 @@ describe("findDropTarget", () => {
     expect(_drag({ page: PAGE, id: "z", x, y }).result).toEqual(result);
   });
 
+  it("stacks an adjacent block on the inner row edge", () => {
+    const drag = _drag({ page: PAGE, id: "z", x: 610, y: 332 });
+    expect(drag.result).toEqual(["a", { row: [["b", "c"], ["d", "z"]] }]);
+    expect(drag.drop?.indicator.width).toBe(380);
+    expect(_drag({ page: PAGE, id: "z", x: 610, y: 350 }).result).toBe("nothing");
+  });
+
   it("mirrors the sides in a page that reads from right to left", () => {
     const drag = _drag({ page: PAGE, id: "z", x: 40, y: 50, direction: "rtl" });
 
