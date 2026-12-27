@@ -75,6 +75,7 @@ export function createColumnNodeView(
     const dom = document.createElement("div");
     dom.className = rowCss.column ?? "";
     dom.dataset.pageColumn = "";
+    dom.dataset.tileId = node.attrs.id;
     const contentDOM = document.createElement("div");
     contentDOM.className = rowCss.stack ?? "";
     const gap = _createGap({
@@ -87,7 +88,11 @@ export function createColumnNodeView(
       dom,
       contentDOM,
       update: (updated) => {
-        return updated.type === node.type;
+        if (updated.type !== node.type) {
+          return false;
+        }
+        dom.dataset.tileId = updated.attrs.id;
+        return true;
       },
       stopEvent: ({ target }) => {
         return target === gap;
