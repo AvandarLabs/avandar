@@ -57,7 +57,7 @@ describe("derived dataset source choices", () => {
       expected: [{ datasetId: SOURCE_ID, datasetName: "Records" }],
     },
   ])(
-    "checks precise, unknown and hidden source reads: $columnNames",
+    "reports unknown or hidden source reads as limited and allows covered custom columns: $columnNames",
     ({ columnNames, availableColumns, expected }) => {
       expect(
         getLimitedDerivedDatasetSources({
@@ -127,7 +127,7 @@ describe("derived dataset source choices", () => {
     );
   });
 
-  it("checks a direct source use independently of the derived choice", () => {
+  it("blocks with map_shows_held_back_data when a map reads a limited source directly even if the derived dataset uses all_columns", () => {
     const plan = planPublishDatasets({
       settings: {
         ...SETTINGS,

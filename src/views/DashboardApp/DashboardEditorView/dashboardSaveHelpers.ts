@@ -6,7 +6,8 @@ import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { QueryClient } from "@tanstack/react-query";
 import type { RefObject } from "react";
 
-type DashboardUpdateMutationResult = ReturnType<
+/** Result tuple returned by `DashboardClient.useUpdate`. */
+export type DashboardUpdateMutationResult = ReturnType<
   typeof DashboardClient.useUpdate
 >;
 
@@ -98,8 +99,7 @@ async function _prepareDocumentForSave(
   }
 }
 
-/** Prepares column bindings and persists a save in per-dashboard order. */
-export async function prepareAndSaveDashboard(
+async function _prepareAndSaveDashboard(
   options: Readonly<SavePreparedDashboardOptions>,
 ): Promise<void> {
   const { dashboardId, sequence, saveOrder } = options;
@@ -148,5 +148,5 @@ export function enqueueDashboardSave(
     options.dashboardId,
     sequence,
   );
-  void prepareAndSaveDashboard({ ...options, sequence });
+  void _prepareAndSaveDashboard({ ...options, sequence });
 }

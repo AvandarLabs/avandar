@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import {
   formatPublishNameList,
-  getPublishChartName,
+  publishChartName,
 } from "./publishPlanMessageHelpers";
 import type { PublishWarning } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { ReactNode } from "react";
@@ -16,7 +16,7 @@ export function HeldBackColumnsMessage({
 }: Readonly<Props>): ReactNode {
   const { i18n, t } = useLingui();
   const { datasetName, columnNames } = warning;
-  const chartName = getPublishChartName(warning.chartName, i18n);
+  const chartName = publishChartName(warning.chartName, i18n);
   if (columnNames === "unknown") {
     return t`We couldn't check which columns "${chartName}" uses from "${datasetName}". Look at the published dashboard to make sure it works.`;
   }

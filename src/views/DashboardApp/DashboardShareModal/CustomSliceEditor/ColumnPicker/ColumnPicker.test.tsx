@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { fireEvent, render, screen } from "@/test-utils";
-import { CustomSliceEditor } from "./CustomSliceEditor";
+import { CustomSliceEditor } from "../CustomSliceEditor";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { PublishSliceDataset } from "../PublishSliceSection/PublishSliceSection.types";
+import type { PublishSliceDataset } from "../../PublishSliceSection/PublishSliceSection.types";
 
 const DATASET_ID = "00000000-0000-4000-8000-000000000001" as Dataset.Id;
 const DATASET: PublishSliceDataset = {

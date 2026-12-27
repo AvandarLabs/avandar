@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withDuckDb } from "../../../../../tests/integration/queries/executedDuckDb";
 import {
-  buildSingleValueSliceSql,
+  makeSingleValueSliceSql,
   createApplicationDuckDb,
   runApplicationSliceSql,
   runNativeSliceSql,
@@ -169,7 +169,7 @@ describe("Values on application and native DuckDB", () => {
     )(
       "matches $expression Values input $input exactly",
       async ({ expression, projection, input, expected }) => {
-        const sql = buildSingleValueSliceSql({
+        const sql = makeSingleValueSliceSql({
           baseSelectExpr: `SELECT ${expression} AS value`,
           rowFilter: { kind: "enum", columnName: "value", values: [input] },
         });
@@ -190,7 +190,7 @@ describe("Values on application and native DuckDB", () => {
     ])(
       "matches $collation text Values byte-for-byte",
       async ({ collation, source, input }) => {
-        const sql = buildSingleValueSliceSql({
+        const sql = makeSingleValueSliceSql({
           baseSelectExpr: `SELECT status COLLATE ${collation} AS value FROM (VALUES ${source}) t(status)`,
           rowFilter: { kind: "enum", columnName: "value", values: [input] },
         });
@@ -222,7 +222,7 @@ describe("Values on application and native DuckDB", () => {
     ])(
       "matches $expression Values input $input by type",
       async ({ expression, input, expected }) => {
-        const sql = buildSingleValueSliceSql({
+        const sql = makeSingleValueSliceSql({
           baseSelectExpr: `SELECT ${expression} AS value`,
           rowFilter: { kind: "enum", columnName: "value", values: [input] },
         });
@@ -262,7 +262,7 @@ describe("Values in published Parquet files", () => {
     async ({ source, input, projection, expected }) => {
       const directory = await mkdtemp(join(tmpdir(), "slice-values-"));
       const file = join(directory, "published.parquet").replace(/'/gu, "''");
-      const sql = buildSingleValueSliceSql({
+      const sql = makeSingleValueSliceSql({
         baseSelectExpr: source,
         rowFilter: { kind: "enum", columnName: "value", values: [input] },
       });

@@ -1,6 +1,6 @@
 import { vi, describe, expect, it } from "vitest";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
 import { getSentSql } from "@/clients/maps/MapSnapshot/compileMapSnapshot/__tests__/compileMapSnapshot.testHelpers";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
 import {
@@ -151,7 +151,7 @@ describe("map publication reads", () => {
     },
   );
 
-  it("checks a nonprojected filter using its hydrated column ID and current name", async () => {
+  it("reads a renamed nonprojected filter column by hydrated ID and blocks publication when it is held back", async () => {
     const columns = datasetColumns.map(QueryColumn.makeFromDatasetColumn);
     const layer = {
       ...fixture.layer,

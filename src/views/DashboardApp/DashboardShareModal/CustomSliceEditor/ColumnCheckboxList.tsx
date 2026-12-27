@@ -15,15 +15,14 @@ type Props = {
 };
 
 /** Renders the scrollable list of missing and available column checkboxes. */
-export function ColumnCheckboxList(props: Readonly<Props>): ReactNode {
-  const {
-    dataset,
-    missingColumns,
-    queriedColumnNames,
-    selectedColumnNames,
-    setColumns,
-    slice,
-  } = props;
+export function ColumnCheckboxList({
+  dataset,
+  missingColumns,
+  queriedColumnNames,
+  selectedColumnNames,
+  setColumns,
+  slice,
+}: Readonly<Props>): ReactNode {
   return (
     <ScrollArea.Autosize mah={200}>
       <Stack gap={2}>

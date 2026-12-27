@@ -11,7 +11,7 @@ import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSli
 import type { DuckDBBindings } from "@duckdb/duckdb-wasm/blocking";
 
 /** Builds slice SQL for a single `value` column with one row filter. */
-export function buildSingleValueSliceSql({
+export function makeSingleValueSliceSql({
   baseSelectExpr,
   rowFilter,
 }: Readonly<{

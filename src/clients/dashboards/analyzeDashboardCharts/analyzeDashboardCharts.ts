@@ -9,7 +9,7 @@ export type AnalyzedDashboardChart = {
   name: string | undefined;
   rawSql: string;
   analysis:
-    | { status: "ok"; datasetIds: readonly Dataset.Id[] }
+    | { status: "ok"; datasetIds: Dataset.Id[] }
     | { status: "error"; reason: string; error: Error };
 };
 

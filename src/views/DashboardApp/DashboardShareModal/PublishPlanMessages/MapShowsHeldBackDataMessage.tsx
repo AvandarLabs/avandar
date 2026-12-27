@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Stack } from "@mantine/core";
-import { getPublishBlockerMessages } from "./publishPlanMessageHelpers";
+import { publishBlockerMessages } from "./publishPlanMessageHelpers";
 import type { PublishBlocker } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { ReactNode } from "react";
 
@@ -13,7 +13,7 @@ export function MapShowsHeldBackDataMessage({
   blocker,
 }: Readonly<Props>): ReactNode {
   const { i18n } = useLingui();
-  const [reason, action] = getPublishBlockerMessages(blocker, i18n);
+  const [reason, action] = publishBlockerMessages(blocker, i18n);
   return (
     <Stack gap={4}>
       <div>{reason}</div>

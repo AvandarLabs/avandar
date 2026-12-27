@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import {
-  buildSingleValueSliceSql,
+  makeSingleValueSliceSql,
   createApplicationDuckDb,
   runApplicationSliceSql,
   runNativeSliceSql,
@@ -313,7 +313,7 @@ describe("slice SQL on application and native DuckDB", () => {
     );
 
     it("matches a bare day to timestamp midnight", async () => {
-      const sql = buildSingleValueSliceSql({
+      const sql = makeSingleValueSliceSql({
         baseSelectExpr:
           "SELECT * FROM (VALUES (TIMESTAMP '2025-01-31 00:00:00'), (TIMESTAMP '2025-01-31 15:00:00')) t(value)",
         rowFilter: {
@@ -331,7 +331,7 @@ describe("slice SQL on application and native DuckDB", () => {
     it.each(["DATE", "TIMESTAMP", "TIMESTAMPTZ", "VARCHAR"])(
       "includes the entire final day for a %s range",
       async (type) => {
-        const sql = buildSingleValueSliceSql({
+        const sql = makeSingleValueSliceSql({
           baseSelectExpr: `SELECT CAST(raw_value AS ${type}) AS value FROM (VALUES ('2025-01-31'), ('2025-01-31 15:00:00'), ('2025-02-01 00:00:00')) t(raw_value)`,
           rowFilter: {
             kind: "range_date",
@@ -355,7 +355,7 @@ describe("slice SQL on application and native DuckDB", () => {
     it.each(["DATE", "TIMESTAMP", "VARCHAR"])(
       "keeps a %s row before the last four-digit calendar end date",
       async (type) => {
-        const sql = buildSingleValueSliceSql({
+        const sql = makeSingleValueSliceSql({
           baseSelectExpr: `SELECT CAST('2025-01-31' AS ${type}) AS value`,
           rowFilter: {
             kind: "range_date",
@@ -368,7 +368,7 @@ describe("slice SQL on application and native DuckDB", () => {
     );
 
     it("includes an explicit timestamp end without extending its precision", async () => {
-      const sql = buildSingleValueSliceSql({
+      const sql = makeSingleValueSliceSql({
         baseSelectExpr:
           "SELECT * FROM (VALUES (TIMESTAMP '2025-01-31 12:00:00'), (TIMESTAMP '2025-01-31 12:00:01')) t(value)",
         rowFilter: {
@@ -384,7 +384,7 @@ describe("slice SQL on application and native DuckDB", () => {
     });
 
     it("requires a valid calendar end date for a timestamp range", async () => {
-      const sql = buildSingleValueSliceSql({
+      const sql = makeSingleValueSliceSql({
         baseSelectExpr: "SELECT TIMESTAMP '2025-01-31 12:00:00' AS value",
         rowFilter: {
           kind: "range_date",

@@ -172,12 +172,14 @@ describe("PublishPlanMessages", () => {
           availableColumns: ["county", "cases"],
         },
       ],
-      charts: DashboardSliceBuilder.getPublishCharts({
+      charts: DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
         dashboardConfig,
         allDatasetIds: [DATASET_ID],
       }),
       pageFilterColumns:
-        DashboardSliceBuilder.getPageFilterColumns(dashboardConfig),
+        DashboardSliceBuilder.getPageFilterColumnsFromDashboardConfig(
+          dashboardConfig,
+        ),
       maps: [],
     });
     render(<PublishPlanMessages plan={plan} />);

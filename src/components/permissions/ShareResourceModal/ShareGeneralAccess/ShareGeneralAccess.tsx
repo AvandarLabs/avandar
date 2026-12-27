@@ -8,7 +8,7 @@ import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import { usePublishNuxGeneralAccessFact } from "@/components/Nux/NuxTour/usePublishNuxGeneralAccessFact/usePublishNuxGeneralAccessFact";
 import { GeneralAccessModule } from "../GeneralAccessModule/GeneralAccessModule";
 import { getAppTypeFromResourceType } from "../getAppTypeFromResourceType/getAppTypeFromResourceType";
-import { GeneralAccessSelect } from "./GeneralAccessSelect";
+import { GeneralAccessSelect } from "./GeneralAccessSelect/GeneralAccessSelect";
 import { ShareWorkspaceRoleSelect } from "./ShareWorkspaceRoleSelect";
 import type { RoleLevel } from "$/models/Permissions/Permissions.types";
 import type { GeneralAccessValue } from "../GeneralAccessModule/GeneralAccessModule";

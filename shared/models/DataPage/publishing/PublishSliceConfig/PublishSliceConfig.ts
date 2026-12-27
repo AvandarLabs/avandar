@@ -14,7 +14,7 @@ export namespace PublishSliceConfig {
 
   /** Default dataset publication behavior for newly configured slices. */
   export const DEFAULT: T = {
-    /** Mode exposed by `DEFAULT`. */
+    /** Exposes only columns queried by charts on the page. */
     mode: "queried",
   };
 }

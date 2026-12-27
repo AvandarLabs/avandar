@@ -1,6 +1,6 @@
 import { Stack } from "@mantine/core";
 import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
-import { ColumnPicker } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPicker";
+import { ColumnPicker } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPicker/ColumnPicker";
 import { RowFilterEditor } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/RowFilterEditor";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type {

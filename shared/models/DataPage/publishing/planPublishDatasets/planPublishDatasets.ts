@@ -1,4 +1,4 @@
-import { isDefined, prop } from "@avandar/utils";
+import { isDefined, prop, propIsInArray } from "@avandar/utils";
 import { match } from "ts-pattern";
 import {
   findColumn,
@@ -10,6 +10,7 @@ import {
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers.ts";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 import type {
+  DatasetRef,
   PlanPublishDatasetsOptions,
   PublishBlocker,
   PublishChart,
@@ -19,10 +20,7 @@ import type {
   PublishMap,
   PublishWarning,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types.ts";
-import type {
-  CustomSlice,
-  DatasetRef,
-} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers.ts";
+import type { CustomSlice } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers.ts";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
 
@@ -118,12 +116,8 @@ function _readsOnlyMissingColumns({
     sourcePreferredColumns = [],
   } = chart.reads;
   const chartColumns = datasets
-    .filter(({ id }) => {
-      return chart.datasetIds.includes(id);
-    })
-    .flatMap(({ availableColumns }) => {
-      return availableColumns;
-    });
+    .filter(propIsInArray("id", chart.datasetIds))
+    .flatMap(prop("availableColumns"));
   const ownColumns =
     sourceColumns === undefined
       ? columns.filter((columnName) => {
@@ -266,9 +260,7 @@ function _planOneDataset(options: Readonly<PlanOneDatasetOptions>) {
   return {
     ...plan,
     datasetId: dataset.id,
-    usedBy: datasetCharts.map(({ blockId }) => {
-      return blockId;
-    }),
+    usedBy: datasetCharts.map(prop("blockId")),
   };
 }
 
@@ -285,21 +277,17 @@ function _getMapOnlyCustomBlockers({
     Dataset.Id,
     { datasetName: string; availableColumns: readonly string[] }
   >();
-  maps
-    .flatMap((map) => {
-      return map.reads;
-    })
-    .forEach((read) => {
-      if (
-        !chartDatasetIds.has(read.datasetId) &&
-        read.availableColumns !== undefined
-      ) {
-        datasetsById.set(read.datasetId, {
-          datasetName: read.datasetName,
-          availableColumns: read.availableColumns,
-        });
-      }
-    });
+  maps.flatMap(prop("reads")).forEach((read) => {
+    if (
+      !chartDatasetIds.has(read.datasetId) &&
+      read.availableColumns !== undefined
+    ) {
+      datasetsById.set(read.datasetId, {
+        datasetName: read.datasetName,
+        availableColumns: read.availableColumns,
+      });
+    }
+  });
   return Array.from(datasetsById).flatMap(
     ([datasetId, { datasetName, availableColumns }]) => {
       const slice = settings.slices[datasetId];

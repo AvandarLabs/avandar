@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useRouter } from "@tanstack/react-router";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
@@ -8,9 +9,9 @@ import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { isShareableDashboardLimitError } from "@/utils/isShareableDashboardLimitError/isShareableDashboardLimitError";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
-import { getMapPublishErrorMessage } from "@/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage";
 import { makeDashboardPublishAnalyticsEventFromDashboards } from "@/views/DashboardApp/DashboardShareModal/makeDashboardPublishAnalyticsEventFromDashboards/makeDashboardPublishAnalyticsEventFromDashboards";
-import { getPublishBlockerMessages } from "@/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers";
+import { mapPublishErrorMessage } from "@/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage";
+import { publishBlockerMessages } from "@/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishDashboardParams } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 
@@ -32,15 +33,15 @@ function usePublishErrorMessage(
     if (error instanceof PublishBlockedError) {
       const guidance = error.blockers
         .flatMap((blocker) => {
-          return getPublishBlockerMessages(blocker, i18n);
+          return publishBlockerMessages(blocker, i18n);
         })
         .join(" ");
-      const hasMapBlocker = error.blockers.some((blocker) => {
-        return blocker.kind === "map_shows_held_back_data";
-      });
+      const hasMapBlocker = error.blockers.some(
+        propEq("kind", "map_shows_held_back_data"),
+      );
       return hasMapBlocker && assurance ? `${guidance} ${assurance}` : guidance;
     }
-    const mapMessage = getMapPublishErrorMessage(error, i18n);
+    const mapMessage = mapPublishErrorMessage(error, i18n);
     if (mapMessage !== undefined) {
       return assurance ? `${mapMessage} ${assurance}` : mapMessage;
     }

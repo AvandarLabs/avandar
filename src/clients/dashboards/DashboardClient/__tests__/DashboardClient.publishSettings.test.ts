@@ -193,7 +193,7 @@ describe("DashboardClient publish settings", () => {
         },
       ];
       const chartReads = vi
-        .spyOn(DashboardSliceBuilder, "getPublishCharts")
+        .spyOn(DashboardSliceBuilder, "getPublishChartsFromDashboardConfig")
         .mockReturnValue(charts);
       getDatasetColumnsMock.mockResolvedValue(
         DATASET_IDS.flatMap((datasetId) => {

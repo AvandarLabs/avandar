@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { createQueryResult } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
-import { runMapLayerQuery } from "@/views/GisApp/layers/useMapLayersData/runMapLayerQuery";
+import { runMapLayerQuery } from "@/views/GisApp/layers/useMapLayersData/runMapLayerQuery/runMapLayerQuery";
 import {
   createQueryableLayer,
   createSpatialLayer,

@@ -4,20 +4,20 @@ import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifie
 import {
   getColumnRefNames,
   getQuerySourceColumns,
-} from "$/models/DataPage/publishing/getQueryReads/getQuerySourceColumns.ts";
+} from "$/models/DataPage/publishing/getQueryReads/querySourceColumnHelpers.ts";
 import { rewriteDoubledQuotedIdentifiers } from "$/models/DataPage/publishing/getQueryReads/rewriteDoubledQuotedIdentifiers.ts";
 
 /** What a query reads from its tables. */
 export type QueryReads =
   | {
       kind: "columns";
-      columns: readonly string[];
+      columns: string[];
       /** Names the query gives to its results, as `n` in `COUNT(*) AS n`. */
-      aliases: readonly string[];
+      aliases: string[];
       /** Source dependencies when column names may also refer to results. */
-      sourceColumns?: readonly string[];
+      sourceColumns?: string[];
       /** Names that bind to source columns when present, else results. */
-      sourcePreferredColumns?: readonly string[];
+      sourcePreferredColumns?: string[];
     }
   /** The query selects every column. */
   | { kind: "all" }

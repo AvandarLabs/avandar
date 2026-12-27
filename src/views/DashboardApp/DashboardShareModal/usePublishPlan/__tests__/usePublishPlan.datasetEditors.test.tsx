@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { fireEvent, render, screen, within } from "@/test-utils";
-import { PublishingAdvancedOptions } from "../../PublishingAdvancedOptions";
+import { PublishingAdvancedOptions } from "../../PublishingAdvancedOptions/PublishingAdvancedOptions";
 import { usePublishPlan } from "../usePublishPlan";
 import {
   mockMapReads,

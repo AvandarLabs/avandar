@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
-import { Accordion, Button, Group, Stack, Text } from "@mantine/core";
+import { Accordion, Stack } from "@mantine/core";
 import { PublishMapLayersPreview } from "@/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview";
+import { MapColumnsError } from "@/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError";
 import { PublishSliceSection } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection";
 import type { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
 import type { ReactNode } from "react";
@@ -8,21 +9,6 @@ import type { ReactNode } from "react";
 type Props = {
   publishing: ReturnType<typeof useDashboardPublishingControl>;
 };
-
-function _MapColumnsError({
-  onRetry,
-}: Readonly<{ onRetry: () => void }>): ReactNode {
-  return (
-    <Group>
-      <Text size="sm" c="danger" role="alert">
-        <Trans>We couldn't load the columns for datasets used by maps.</Trans>
-      </Text>
-      <Button variant="light" size="xs" onClick={onRetry}>
-        <Trans>Try again</Trans>
-      </Button>
-    </Group>
-  );
-}
 
 /** Collapsible data-scope and map-layer preview options for publishing. */
 export function PublishingAdvancedOptions({
@@ -51,7 +37,7 @@ export function PublishingAdvancedOptions({
               />
             ) : null}
             {mapColumnsFailed ? (
-              <_MapColumnsError onRetry={publishing.onRetryMapEditorColumns} />
+              <MapColumnsError onRetry={publishing.onRetryMapEditorColumns} />
             ) : null}
             {publishing.targetVisibility === "public" ? (
               <PublishMapLayersPreview

@@ -1,3 +1,4 @@
+import { makeObject } from "@avandar/utils";
 import type {
   PublishDatasetsPlan,
   PublishWarning,
@@ -69,17 +70,15 @@ export function hasMatchingEffectivePlan({
   reviewed: PublishDatasetsPlan;
 }>): boolean {
   const effectiveDatasets = (plan: PublishDatasetsPlan) => {
-    return Object.fromEntries(
-      plan.datasets.map(({ datasetId, columns, rowFilters }) => {
-        return [
-          datasetId,
-          {
-            columns: columns === "all" ? columns : columns.toSorted(),
-            rowFilters,
-          },
-        ];
-      }),
-    );
+    return makeObject(plan.datasets, {
+      key: "datasetId",
+      valueFn: ({ columns, rowFilters }) => {
+        return {
+          columns: columns === "all" ? columns : columns.toSorted(),
+          rowFilters,
+        };
+      },
+    });
   };
   const normalizedWarnings = (warnings: readonly PublishWarning[]) => {
     return warnings.map(_normalizeWarning).toSorted((left, right) => {

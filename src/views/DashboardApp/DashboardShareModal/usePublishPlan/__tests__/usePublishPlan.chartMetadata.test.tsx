@@ -138,7 +138,7 @@ describe("usePublishPlan", () => {
     expect(result.current.issue).toBeUndefined();
   });
 
-  it("verifies cached chart metadata when the share dialog opens", async () => {
+  it("refetches cached datasets and columns when the share dialog opens and keeps publish disabled until both settle", async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     });

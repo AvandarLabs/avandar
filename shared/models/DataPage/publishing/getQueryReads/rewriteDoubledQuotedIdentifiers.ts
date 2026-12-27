@@ -3,7 +3,7 @@ import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifie
 /** SQL rewritten with parser-safe placeholders and their original names. */
 export type RewrittenSqlIdentifiers = {
   sql: string;
-  originalNameByPlaceholder: ReadonlyMap<string, string>;
+  originalNameByPlaceholder: Map<string, string>;
 };
 
 /**
@@ -45,8 +45,7 @@ export function rewriteDoubledQuotedIdentifiers(
     }
     return `"${placeholder}"`;
   }).join("");
-  if (!isComplete || previousEnd !== sqlQuery.length) {
-    return undefined;
-  }
-  return { sql, originalNameByPlaceholder };
+  return isComplete && previousEnd === sqlQuery.length
+    ? { sql, originalNameByPlaceholder }
+    : undefined;
 }

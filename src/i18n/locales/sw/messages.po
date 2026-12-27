@@ -1288,8 +1288,8 @@ msgstr "Acha zisizopangiwa"
 msgid "← Back"
 msgstr "← Nyuma"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/createPublishQueryAssertion.ts
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers.ts
 #: src/clients/dashboards/getDerivedDatasetReads/getDerivedDatasetReads.ts
 msgid "a dataset hidden from you"
 msgstr "seti ya data iliyofichwa usiione"
@@ -1863,7 +1863,7 @@ msgid "Nothing is applied to this column. Pick a match in the table to apply "
 msgstr "Hakuna kilichotumika kwenye safu hii. Chagua ulinganifu katika jedwali "
 "ili kuutumia."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Choose how much of each dataset to publish. The default: \"Only what's "
 "queried\": uploads just the columns your visualizations read. Widen the "
 "scope if you've added viewer-editable filters and want viewers to be "
@@ -1989,7 +1989,7 @@ msgstr "Ingia"
 msgid "Save as new dataset"
 msgstr "Hifadhi kama seti mpya ya data"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "We couldn't load what the map \"{mapName}\" needs to publish. Open it in "
 "Maps to check its layers."
 msgstr "Hatukuweza kupakia kile ambacho ramani \"{mapName}\" inahitaji ili "
@@ -2910,7 +2910,7 @@ msgid "Let's save your results now"
 msgstr "Hebu tuhifadhi matokeo yako sasa"
 
 #: src/components/caseStatuses/StatusColorPicker/StatusColorPicker.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Custom"
 msgstr "Kawaida"
@@ -3089,7 +3089,7 @@ msgstr " Imechapishwa kwenye "
 msgid "{0} suppressed"
 msgstr "{0} zimezuiwa"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "All columns"
 msgstr "Safu zote"
 
@@ -4363,7 +4363,7 @@ msgid "Its features are removed from this workspace."
 msgstr "Vipengele vyake vimeondolewa kwenye workspace hii."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 msgid "This dashboard can't be published yet"
 msgstr "Dashibodi hii bado haiwezi kuchapishwa"
 
@@ -4948,7 +4948,7 @@ msgstr "Jina la dataset linahitajika"
 msgid "Main"
 msgstr "Kuu"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts
 msgid "Unable to publish dashboard"
 msgstr "Imeshindikana kuchapisha dashibodi"
 
@@ -5009,7 +5009,7 @@ msgstr "Avandar haiwezi kufungua Google Sheet hii. Huenda imefutwa, au huenda "
 msgid "Password updated successfully"
 msgstr "Nenosiri limeboreshwa kwa mafanikio"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "Narrowest"
 msgstr "Nyembamba zaidi"
 
@@ -5199,7 +5199,7 @@ msgstr "Seti za data zilizo na safu wima zilezile hupangiliwa mara moja, "
 "pamoja."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
 msgstr "Muktadha wa data"
 
@@ -5646,7 +5646,7 @@ msgstr "Kila nukta husogea kwa kiasi kilekile kila wakati ramani hii "
 "inapofunguliwa, kwa hivyo msomaji hawezi kukadiria wastani wa mionekano "
 "kadhaa ili kupata tena eneo halisi."
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "Only someone who can edit the map \"{mapName}\" can publish it. Ask an "
 "editor of the map to publish this dashboard."
 msgstr "Ni mtu anayeweza kuhariri ramani ya \"{mapName}\" pekee ndiye anayeweza "
@@ -6217,7 +6217,7 @@ msgstr "Iache jinsi ilivyo"
 msgid "Register"
 msgstr "Jisajili"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "Hatukuweza kupakia data inayohitajika kuangalia kile dashibodi hii "
@@ -6543,7 +6543,7 @@ msgstr "Thamani sawa"
 msgid "Some coordinates are 0, 0."
 msgstr "Baadhi ya viwianishi ni 0, 0."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 msgid "We couldn't load the columns for datasets used by maps."
 msgstr "Hatukuweza kupakia safu wima za seti za data zinazotumiwa na ramani."
 
@@ -6708,7 +6708,7 @@ msgstr "{maxAllowed, plural, one {Mpango wako unaruhusu dashibodi # "
 msgid "You are offline"
 msgstr "Uko bila mtandao"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "A map could not be prepared for publishing. Open it in Maps to check its "
 "layers."
@@ -7678,7 +7678,7 @@ msgid "No datasets match your search and filters. Try fewer filters or "
 msgstr "Hakuna seti za data zinazolingana na utafutaji na vichujio vyako. "
 "Jaribu kutumia vichujio vichache au maneno tofauti."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
 msgid "A dataset used by {charts} is unavailable. Open each affected chart and "
 "choose a dataset you can access."
 msgstr "Seti ya data inayotumiwa na {charts} haipatikani. Fungua kila chati "
@@ -8792,8 +8792,8 @@ msgstr "Unda Mahali pa Kazi"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9947,7 +9947,7 @@ msgstr "Kwa chaguo-msingi tunatumia kiungo cha moja kwa moja kinachotegemea "
 msgid "Make internal"
 msgstr "Fanya iwe ya ndani"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" has filters that no longer match its data. Open "
 "the map and fix them before publishing."
 msgstr "Ramani ya \"{mapName}\" ina vichujio ambavyo havilingani tena na data "
@@ -10500,7 +10500,7 @@ msgstr "Ni baadhi tu ya watu wanaoweza kufungua kesi hii. Wenzako wa timu "
 msgid "Categories"
 msgstr "Aina"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts
 msgid "Some datasets are not synced online yet or failed to publish. "
 "{errorMessage}"
 msgstr "Baadhi ya seti za data bado hazijasawazishwa mtandaoni au zimeshindwa "
@@ -10617,7 +10617,7 @@ msgstr "Inapakia kigae cha dashibodi"
 msgid "Email"
 msgstr "Barua pepe"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
@@ -11766,7 +11766,7 @@ msgstr "Seti mpya ya data inayosoma {datasetName} na kubadilisha thamani zake "
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/config/AppLinks/AppLinks.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/GisApp/MapListView/MapListView.tsx
 msgid "Maps"
 msgstr "Ramani"
@@ -14320,7 +14320,7 @@ msgstr "Kwa kila mkusanyiko wa data, chagua safu inayotambulisha kwa njia ya "
 "kipekee {conceptName}. Tunatumia safu hizo kuunganisha mistari kuwa "
 "rekodi moja."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
 msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
 "that chart before publishing."
 msgstr "Hoja ya utafutaji katika {chartName} haiwezi kukaguliwa ili ichapishwe. "
@@ -15366,7 +15366,7 @@ msgstr "Tafadhali wasiliana na timu ya usaidizi ili upate msaada."
 msgid "No columns have been added yet."
 msgstr "Hakuna safu zilizoongezwa bado."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/PublishingAdvancedOptions.tsx
 msgid "Advanced options"
 msgstr "Chaguo za kina"
 
@@ -15447,7 +15447,7 @@ msgstr "Hakuna safu wima iliyowekewa tiki, kwa hivyo kamusi itakuwa tupu. Rudi "
 msgid "Bin into a grid"
 msgstr "Panga katika gridi"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "but the popup leaves that column out, so publishing would reveal its "
 "values. Before publishing, open the map and use different columns for "

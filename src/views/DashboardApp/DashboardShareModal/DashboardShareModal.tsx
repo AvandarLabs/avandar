@@ -1,3 +1,4 @@
+import { isDefined } from "@avandar/utils";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useState } from "react";
@@ -106,9 +107,7 @@ function _getPublishBlockedReason(
     publishing.normalisedSlug && publishing.isSlugRejected
       ? copy.slugRejected
       : undefined,
-  ].find((reason) => {
-    return reason !== undefined;
-  });
+  ].find(isDefined);
 
   const isBlockedByPlan = otherBlockedReason === undefined && isBlockedByLimit;
 

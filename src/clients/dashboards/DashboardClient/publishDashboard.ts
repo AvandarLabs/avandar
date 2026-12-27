@@ -1,6 +1,6 @@
 import { assertIsDefined } from "@avandar/utils";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { loadPublishDatasetInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
 import {
   prepareMapSnapshots,
   uploadMapSnapshots,
@@ -8,7 +8,7 @@ import {
 import {
   preparePublishSnapshot,
   uploadPreparedSnapshots,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots";
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots";
 import {
   abortPublishTransition,
   CLEAR_SNAPSHOT_TRANSITION,
@@ -21,7 +21,7 @@ import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/Publis
 import {
   hasMatchingEffectivePlan,
   isDeepEqual,
-} from "@/clients/dashboards/DashboardClient/publishPlanComparison";
+} from "@/clients/dashboards/DashboardClient/publishPlanComparisonHelpers";
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
@@ -119,7 +119,7 @@ async function _savePublishSettingsIfProvided({
   });
   onSaved?.(saved);
 }
-async function _resolvePublishSettings({
+async function _getPublishSettings({
   context,
   params,
 }: Readonly<{
@@ -218,7 +218,7 @@ async function _prepareDashboardForPublish({
   });
   _assertFreshReviewedConfig({ dashboard, params });
   await _validatePublishSlug({ context, dashboard, params });
-  const settings = await _resolvePublishSettings({ context, params });
+  const settings = await _getPublishSettings({ context, params });
   const { prepared, mapSnapshots } = await _prepareDashboardSnapshots({
     dashboard,
     settings,

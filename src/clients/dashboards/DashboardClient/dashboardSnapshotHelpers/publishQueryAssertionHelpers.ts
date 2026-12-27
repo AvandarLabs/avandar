@@ -1,4 +1,4 @@
-import { makeBucketRecord } from "@avandar/utils";
+import { makeBucketRecord, makeIdLookupMap, makeMap } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources";
@@ -74,11 +74,12 @@ function _getAssertionSourceReads({
   datasetId: Dataset.Id;
   columnNames: readonly string[] | "unknown";
 }> {
-  const conceptDatasetIds = new Map(
-    check.conceptRelations.map((plan) => {
-      return [plan.ref.id, plan.contributingDatasetIds];
-    }),
-  );
+  const conceptDatasetIds = makeMap(check.conceptRelations, {
+    keyFn: (plan) => {
+      return plan.ref.id;
+    },
+    valueKey: "contributingDatasetIds",
+  });
   if (check.derivedDatasetId !== undefined) {
     return getDatasetReadsFromSql({
       rawSql: check.rawSql,
@@ -101,20 +102,17 @@ function _buildAssertionLookup(
     >
   >,
 ) {
-  const datasets = new Map(
-    options.datasets.map((dataset) => {
-      return [dataset.id, dataset];
-    }),
-  );
+  const datasets = makeIdLookupMap(options.datasets);
   const columnsByDataset = makeBucketRecord(options.datasetColumns, {
     key: "datasetId",
     valueKey: "name",
   });
-  const availableColumnsByDatasetId = new Map(
-    options.datasets.map((dataset) => {
-      return [dataset.id, columnsByDataset[dataset.id] ?? []];
-    }),
-  );
+  const availableColumnsByDatasetId = makeMap(options.datasets, {
+    key: "id",
+    valueFn: (dataset) => {
+      return columnsByDataset[dataset.id] ?? [];
+    },
+  });
   const getDataset = (datasetId: Dataset.Id): Dataset.T | undefined => {
     const dataset = datasets.get(datasetId);
     return dataset?.workspaceId === options.workspaceId ? dataset : undefined;

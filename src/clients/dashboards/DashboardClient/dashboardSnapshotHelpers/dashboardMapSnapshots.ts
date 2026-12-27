@@ -1,12 +1,12 @@
 import { assertIsDefined, propEq } from "@avandar/utils";
-import { createPublishQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/createPublishQueryAssertion";
+import { createPublishQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
 import { PublicMapSnapshotStorageClient } from "@/clients/storage/PublicMapSnapshotStorageClient/PublicMapSnapshotStorageClient";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
-import type { LoadedMapQueryInputs } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
+import type { LoadedMapQueryInputs } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 import type {
   PublishedVisibility,

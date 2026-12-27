@@ -15,8 +15,7 @@ type SourceColumnCollector = {
   sourcePreferredColumns: Set<string>;
 };
 
-/** Extracts an identifier string from a parser node or string token. */
-export function getIdentifierName(value: unknown): string | undefined {
+function _getIdentifierName(value: unknown): string | undefined {
   if (isString(value)) {
     return value;
   }
@@ -25,22 +24,21 @@ export function getIdentifierName(value: unknown): string | undefined {
     : undefined;
 }
 
-/** Extracts the column name from a `column_ref` AST node. */
-export function getColumnRefName(node: unknown): string | undefined {
+function _getColumnRefName(node: unknown): string | undefined {
   if (!isPlainObject(node) || node["type"] !== "column_ref") {
     return undefined;
   }
   const column = node["column"];
   return isPlainObject(column)
-    ? getIdentifierName(column["expr"])
-    : getIdentifierName(column);
+    ? _getIdentifierName(column["expr"])
+    : _getIdentifierName(column);
 }
 
 /** The names in a list of columns the parser made. */
 export function getColumnRefNames(columnRefs: unknown): string[] {
   const names: string[] = [];
   traverse(columnRefs, (node) => {
-    const name = getColumnRefName(node);
+    const name = _getColumnRefName(node);
     if (name !== undefined) {
       names.push(name);
     }
@@ -57,7 +55,7 @@ function _getResultNames(node: unknown): string[] {
       return [];
     }
     const name =
-      getIdentifierName(column["as"]) ?? getColumnRefName(column["expr"]);
+      _getIdentifierName(column["as"]) ?? _getColumnRefName(column["expr"]);
     return name === undefined ? [] : [name];
   });
 }
@@ -78,8 +76,8 @@ function _collectFromRelations({
     if (!isPlainObject(relation)) {
       return;
     }
-    const table = getIdentifierName(relation["table"]);
-    const name = getIdentifierName(relation["as"]) ?? table;
+    const table = _getIdentifierName(relation["table"]);
+    const name = _getIdentifierName(relation["as"]) ?? table;
     const expression = relation["expr"];
     const derivedColumns =
       isPlainObject(expression) && expression["ast"]
@@ -124,7 +122,7 @@ function _recordColumnRef({
   aliasPrecedence,
   collector,
 }: Readonly<RecordColumnRefOptions>): void {
-  const table = getIdentifierName(node["table"]);
+  const table = _getIdentifierName(node["table"]);
   const foldedName = foldSqlIdentifier(name);
   const isDerived =
     table !== undefined
@@ -172,7 +170,7 @@ function _collectSelectCtes({
       scope: { ...scope, ctes },
       collector,
     });
-    const name = getIdentifierName(cte["name"]);
+    const name = _getIdentifierName(cte["name"]);
     if (name !== undefined) {
       ctes.set(
         foldSqlIdentifier(name),
@@ -201,7 +199,7 @@ function _visitOrderByClause({
         node: expression,
         scope: selectScope,
         aliasPrecedence:
-          getColumnRefName(expression) === undefined ? "source" : "result",
+          _getColumnRefName(expression) === undefined ? "source" : "result",
         collector,
       });
     }
@@ -298,7 +296,7 @@ function _visitSourceNode({
     _visitSelectNode({ node, scope, collector });
     return;
   }
-  const name = getColumnRefName(node);
+  const name = _getColumnRefName(node);
   if (name !== undefined) {
     _recordColumnRef({ node, name, scope, aliasPrecedence, collector });
     return;

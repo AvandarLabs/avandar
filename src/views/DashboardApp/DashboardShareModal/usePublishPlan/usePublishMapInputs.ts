@@ -1,8 +1,9 @@
 import { useQuery } from "@avandar/query-hooks";
+import { prop, propEq } from "@avandar/utils";
 import { useMemo } from "react";
 import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources";
-import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
-import { usePublishDatasetColumns } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishChartMetadata";
+import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
+import { usePublishDatasetColumns } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishDatasetColumns";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   PublishDerivedDataset,
@@ -10,7 +11,7 @@ import type {
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { WorkspaceMapQueryMetadata } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
+import type { WorkspaceMapQueryMetadata } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 
 const EMPTY_MAPS: readonly PublishMap[] = [];
 const EMPTY_DERIVED: readonly PublishDerivedDataset[] = [];
@@ -29,15 +30,11 @@ function _getMapOnlyDatasets({
   settings,
   savedSettings,
   derivedDatasets,
-}: Readonly<GetMapOnlyDatasetsOptions>): ReadonlyMap<Dataset.Id, string> {
+}: Readonly<GetMapOnlyDatasetsOptions>): Map<Dataset.Id, string> {
   return maps
-    .flatMap((map) => {
-      return map.reads;
-    })
+    .flatMap(prop("reads"))
     .reduce((mapOnlyDatasets, { datasetId, datasetName }) => {
-      const derived = derivedDatasets.find((item) => {
-        return item.datasetId === datasetId;
-      });
+      const derived = derivedDatasets.find(propEq("datasetId", datasetId));
       const needsChoice =
         derived !== undefined &&
         [settings, savedSettings].some((current) => {
@@ -69,22 +66,6 @@ type UsePublishMapReadsOptions = {
   isCheckingMetadata: boolean;
 };
 
-function _makeMapReadsQueryFn({
-  dashboard,
-  metadata,
-}: Readonly<{
-  dashboard: Dashboard.T;
-  metadata: WorkspaceMapQueryMetadata | undefined;
-}>) {
-  return async () => {
-    return loadPublishMapInputs({
-      dashboard,
-      visibility: "public",
-      metadata,
-    });
-  };
-}
-
 function usePublishMapReads({
   dashboard,
   areMapsNeeded,
@@ -92,10 +73,15 @@ function usePublishMapReads({
   metadataVersion,
   isCheckingMetadata,
 }: Readonly<UsePublishMapReadsOptions>) {
-  const queryFn = _makeMapReadsQueryFn({ dashboard, metadata });
   const [inputs, , mapsQuery] = useQuery({
-    queryKey: ["publish-map-reads", dashboard, metadataVersion],
-    queryFn,
+    queryKey: ["publish-map-reads", dashboard, metadataVersion, metadata],
+    queryFn: async () => {
+      return loadPublishMapInputs({
+        dashboard,
+        visibility: "public",
+        metadata,
+      });
+    },
     enabled: areMapsNeeded && metadata !== undefined,
     refetchOnMount: "always",
     staleTime: 0,
@@ -135,19 +121,19 @@ function _getMapEditorColumnsStatus({
   isError: boolean;
   mapColumns: unknown;
 }>): "loading" | "failed" | "ready" {
-  if (mapDatasetIds.length > 0 && isError) {
-    return "failed";
-  }
-  if (mapDatasetIds.length > 0 && mapColumns === undefined) {
-    return "loading";
-  }
-  return "ready";
+  return mapDatasetIds.length === 0
+    ? "ready"
+    : isError
+      ? "failed"
+      : mapColumns === undefined
+        ? "loading"
+        : "ready";
 }
 
 /** Return value of `usePublishMapInputs`. */
 export type PublishMapInputsState = ReturnType<typeof usePublishMapReads> & {
   failedMaps: boolean;
-  mapOnlyDatasets: ReadonlyMap<Dataset.Id, string>;
+  mapOnlyDatasets: Map<Dataset.Id, string>;
   mapColumns: ReturnType<typeof usePublishDatasetColumns>[0];
   mapColumnsQuery: ReturnType<typeof usePublishDatasetColumns>[2];
   mapEditorColumnsStatus: "loading" | "failed" | "ready";
@@ -174,9 +160,7 @@ export function usePublishMapInputs(
     savedSettings,
     mapReads.inputs,
   ]);
-  const mapDatasetIds = useMemo(() => {
-    return [...mapOnlyDatasets.keys()];
-  }, [mapOnlyDatasets]);
+  const mapDatasetIds = [...mapOnlyDatasets.keys()];
   const [mapColumns, , mapColumnsQuery] = usePublishDatasetColumns({
     workspaceId: options.dashboard.workspaceId,
     datasetIds: mapDatasetIds,

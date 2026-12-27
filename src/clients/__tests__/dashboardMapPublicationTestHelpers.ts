@@ -22,15 +22,15 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { DashboardMutationContext } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 
-/** Shared values and setup for publication tests. */
+/** Fixture value for fixture. */
 export const fixture = createMapPublicationFixture();
-/** Shared values and setup for publication tests. */
+/** Destructured test fixtures (dataset, dashboard). */
 export const { dataset, dashboard } = fixture;
-/** Shared values and setup for publication tests. */
+/** Fixture value for columns. */
 export const columns = fixture.datasetColumns.map(
   QueryColumn.makeFromDatasetColumn,
 );
-/** Shared values and setup for publication tests. */
+/** Fixture value for saved map. */
 export const savedMap: AvaMap.T = {
   ...fixture.map,
   config: {
@@ -66,7 +66,7 @@ export const savedMap: AvaMap.T = {
     ],
   },
 };
-/** Shared values and setup for publication tests. */
+/** Fixture value for settings. */
 export const settings: PublishSettings.T = {
   version: 1,
   slices: {
@@ -77,12 +77,12 @@ export const settings: PublishSettings.T = {
     },
   },
 };
-/** Shared values and setup for publication tests. */
+/** Fixture value for revision. */
 export const revision = "88888888-8888-4888-8888-888888888888";
-/** Shared values and setup for publication tests. */
+/** Fixture value for save settings. */
 export const saveSettings =
   vi.fn<DashboardMutationContext["savePublishSettings"]>();
-/** Shared values and setup for publication tests. */
+/** Fixture value for context. */
 export const context: DashboardMutationContext = {
   clientLogger: createWebLogger({ enabled: false }),
   dbClient: AvaSupabase.db(),

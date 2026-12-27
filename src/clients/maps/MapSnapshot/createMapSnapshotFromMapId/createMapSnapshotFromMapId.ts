@@ -1,12 +1,9 @@
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
 import { compileMapSnapshot } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot";
-import {
-  getMapForPublish,
-  loadMapQueryInputs,
-} from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
+import { MapQueryInputsLoader } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import { MapSnapshotPublishError } from "@/clients/maps/MapSnapshot/MapSnapshotPublishError";
-import { isSpatialMapLayerBinding } from "@/views/GisApp/layers/useMapLayersData/runMapLayerQuery";
+import { isSpatialMapLayerBinding } from "@/views/GisApp/layers/useMapLayersData/runMapLayerQuery/runMapLayerQuery";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -15,7 +12,7 @@ import type { MapSnapshotQueryContext } from "@/clients/maps/MapSnapshot/compile
 import type {
   LoadedMapQueryInputs,
   MapQueryInputs,
-} from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
+} from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 
@@ -112,7 +109,9 @@ export async function createMapSnapshotFromMapId(
     assertQueryRelations?: QueryRelationAssertion;
   }>,
 ): Promise<MapSnapshot> {
-  const avaMap = options.loadedMap?.avaMap ?? (await getMapForPublish(options));
+  const avaMap =
+    options.loadedMap?.avaMap ??
+    (await MapQueryInputsLoader.getMapForPublish(options));
   if (
     avaMap.id !== options.mapId ||
     avaMap.workspaceId !== options.workspaceId
@@ -123,7 +122,8 @@ export async function createMapSnapshotFromMapId(
   }
   const jitterSalt = await _getJitterSaltForPublish(avaMap);
   const inputs =
-    options.loadedMap?.inputs ?? (await loadMapQueryInputs(avaMap));
+    options.loadedMap?.inputs ??
+    (await MapQueryInputsLoader.loadMapQueryInputs(avaMap));
   await _assertSpatialAvailable(inputs.config);
   return await compileMapSnapshot({
     mapId: avaMap.id,

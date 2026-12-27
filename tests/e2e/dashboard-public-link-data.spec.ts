@@ -1,6 +1,7 @@
 import { chromium } from "@playwright/test";
 import {
-  expectMissingColumnBlocksRepublish,
+  deletePublishedDashboard,
+  expectMissingColumnBlocksPublish,
   expectPublishedCountySlice,
 } from "./dashboard-public-link-data.helpers";
 import {
@@ -17,14 +18,12 @@ import {
 import { createDashboardWithDataVizBlock } from "./helpers/createDashboardWithDataVizBlock";
 import { deleteDatasetFixture } from "./helpers/deleteDatasetFixture";
 import { importDatasetViaUi } from "./helpers/importDatasetViaUi";
-import { deleteDashboardsByIds } from "./helpers/seedDashboard";
 import { openShareModal } from "./helpers/shareModalFlow";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
-import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { Page } from "@playwright/test";
 
 /*
@@ -42,7 +41,6 @@ import type { Page } from "@playwright/test";
 
 const ORIGINAL_COLUMN_NAME = "Admin2";
 const RENAMED_COLUMN_NAME = "County";
-const PUBLIC_SNAPSHOT_BUCKET = "published";
 /** The first three counties of the sample, in name order. */
 const EXPECTED_COUNTIES = ["Alameda", "Alpine", "Amador"] as const;
 const SELECTED_COUNTY = "Alameda";
@@ -87,40 +85,6 @@ async function _publishWholeDatasetPublicly(
   await expect(dialog).toContainText("This dashboard is public", {
     timeout: LONG_WAIT,
   });
-}
-
-/**
- * Removes a dashboard and the snapshot objects its public publish uploaded.
- * Deleting the row does not remove Storage objects.
- */
-async function _deletePublishedDashboard(
-  options: Readonly<{
-    admin: AvaSupabaseDBClient;
-    dashboardId: string | undefined;
-  }>,
-): Promise<void> {
-  const { admin, dashboardId } = options;
-  if (dashboardId === undefined) {
-    return;
-  }
-  const { data: dashboard } = await admin
-    .from("dashboards")
-    .select("snapshot_revision")
-    .eq("id", dashboardId)
-    .maybeSingle();
-  if (dashboard?.snapshot_revision) {
-    const datasetsFolder = `dashboards/${dashboardId}/revisions/${dashboard.snapshot_revision}/datasets`;
-    const { data: objects } = await admin.storage
-      .from(PUBLIC_SNAPSHOT_BUCKET)
-      .list(datasetsFolder);
-    const objectPaths = (objects ?? []).map((object) => {
-      return `${datasetsFolder}/${object.name}`;
-    });
-    if (objectPaths.length > 0) {
-      await admin.storage.from(PUBLIC_SNAPSHOT_BUCKET).remove(objectPaths);
-    }
-  }
-  await deleteDashboardsByIds({ admin, dashboardIds: [dashboardId] });
 }
 
 test.describe("public dashboard link", () => {
@@ -255,7 +219,7 @@ test.describe("public dashboard link", () => {
         },
       });
     } finally {
-      await _deletePublishedDashboard({ admin, dashboardId });
+      await deletePublishedDashboard({ admin, dashboardId });
     }
   });
 
@@ -352,45 +316,66 @@ test.describe("public dashboard link", () => {
       const secondRevisionPath =
         await expectPublishedCountySlice(visitorOptions);
       expect(secondRevisionPath).not.toBe(firstRevisionPath);
-
-      await page.close();
-      // Prepare the renamed dataset before loading a new editor session.
-      const { data: column } = await admin
-        .from("dataset_columns")
-        .update({ name: "County name" })
-        .eq("dataset_id", datasetId)
-        .eq("name", RENAMED_COLUMN_NAME)
-        .select("id")
-        .single()
-        .throwOnError();
-      try {
-        await withDashboardContext({
-          browser,
-          baseURL,
-          run: async (editor) => {
-            const reopenedPage = await editor.newPage();
-            await signInAtPath({
-              page: reopenedPage,
-              path: editorPath,
-              user: primaryUser,
-            });
-            await openShareModal(reopenedPage);
-            await expectMissingColumnBlocksRepublish({
-              dialog: reopenedPage.getByRole("dialog", { name: /^Share / }),
-              datasetName: dataset.name,
-              columnName: RENAMED_COLUMN_NAME,
-            });
-          },
-        });
-      } finally {
-        await admin
-          .from("dataset_columns")
-          .update({ name: RENAMED_COLUMN_NAME })
-          .eq("id", column.id)
-          .throwOnError();
-      }
     } finally {
-      await _deletePublishedDashboard({ admin, dashboardId });
+      await deletePublishedDashboard({ admin, dashboardId });
+    }
+  });
+
+  test("a missing chosen column blocks publishing until the author chooses again", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const admin = createSupabaseAdminClient();
+    const { workspaceSlug, primaryUser } = e2eWorkerDb;
+    const { datasetId, workspaceId } = seededWorld;
+    if (!datasetId || !workspaceId) {
+      throw new Error("beforeAll did not import the dataset.");
+    }
+    const { data: dataset } = await admin
+      .from("datasets")
+      .select("name")
+      .eq("id", datasetId)
+      .single()
+      .throwOnError();
+    const dashboardId = await createDashboardWithDataVizBlock({
+      admin,
+      workspaceId,
+      ownerEmail: primaryUser.email,
+      name: "E2E missing column dashboard",
+      rawSql: `SELECT * FROM "${datasetId}"`,
+      vizConfig: { vizType: "table" },
+    });
+    const missingColumnName = "Retired county";
+    try {
+      await admin
+        .from("data_pages__publish_settings")
+        .insert({
+          data_page_id: dashboardId,
+          settings: {
+            version: 1,
+            slices: {
+              [datasetId]: {
+                mode: "custom",
+                columns: [missingColumnName],
+                rowFilters: [],
+              },
+            },
+          },
+        })
+        .throwOnError();
+      await signInAtPath({
+        page,
+        path: `/${workspaceSlug}/dashboards/edit/${dashboardId}`,
+        user: primaryUser,
+      });
+      const dialog = await openPublicShareModal(page);
+      await expectMissingColumnBlocksPublish({
+        dialog,
+        datasetName: dataset.name,
+        columnName: missingColumnName,
+      });
+    } finally {
+      await deletePublishedDashboard({ admin, dashboardId });
     }
   });
 });

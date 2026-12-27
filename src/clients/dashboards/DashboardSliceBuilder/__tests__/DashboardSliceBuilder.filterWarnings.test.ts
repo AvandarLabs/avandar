@@ -99,12 +99,14 @@ function _plan(content: unknown[]): ReturnType<typeof planPublishDatasets> {
         availableColumns: ["county", "population"],
       },
     ],
-    charts: DashboardSliceBuilder.getPublishCharts({
+    charts: DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
       dashboardConfig,
       allDatasetIds: [CASES_ID, POPULATION_ID],
     }),
     pageFilterColumns:
-      DashboardSliceBuilder.getPageFilterColumns(dashboardConfig),
+      DashboardSliceBuilder.getPageFilterColumnsFromDashboardConfig(
+        dashboardConfig,
+      ),
     maps: [],
   });
 }

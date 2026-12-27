@@ -2,7 +2,7 @@ import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { getMapDatasetReads } from "@/clients/maps/MapSnapshot/getMapDatasetReads/getMapDatasetReads";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 
-/** Shared values and setup for publication tests. */
+/** Helper to get map reads in tests. */
 export function getMapReads(
   layers: readonly MapLayer.T[],
 ): ReturnType<typeof getMapDatasetReads> {
@@ -13,7 +13,7 @@ export function getMapReads(
   });
 }
 
-/** Shared values and setup for publication tests. */
+/** Helper to get map reads with metadata in tests. */
 export function getMapReadsWithMetadata(
   options: Readonly<
     { layers: readonly MapLayer.T[] } & Partial<

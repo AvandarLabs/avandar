@@ -12,7 +12,7 @@ import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettin
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
-type BuildDashboardPublishPlanOptions = {
+type PlanDashboardPublishDatasetsOptions = {
   dashboard: Dashboard.T;
   settings: PublishSettings.T;
   maps: readonly PublishMap[];
@@ -23,8 +23,8 @@ type BuildDashboardPublishPlanOptions = {
 };
 
 /** Computes and validates the publish dataset plan, throwing on blockers. */
-export function buildDashboardPublishPlan(
-  options: Readonly<BuildDashboardPublishPlanOptions>,
+export function planDashboardPublishDatasets(
+  options: Readonly<PlanDashboardPublishDatasetsOptions>,
 ): PublishDatasetsPlan {
   const { dashboard, settings, maps, datasets, datasetIds, columns } = options;
   const columnsByDataset = makeBucketRecord(columns, {
@@ -42,13 +42,14 @@ export function buildDashboardPublishPlan(
         availableColumns: columnsByDataset[dataset.id] ?? [],
       };
     }),
-    charts: DashboardSliceBuilder.getPublishCharts({
+    charts: DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
       dashboardConfig: dashboard.config,
       allDatasetIds: datasetIds,
     }),
-    pageFilterColumns: DashboardSliceBuilder.getPageFilterColumns(
-      dashboard.config,
-    ),
+    pageFilterColumns:
+      DashboardSliceBuilder.getPageFilterColumnsFromDashboardConfig(
+        dashboard.config,
+      ),
   });
   if (plan.blockers.length > 0) {
     throw new PublishBlockedError(plan.blockers);

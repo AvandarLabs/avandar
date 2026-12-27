@@ -88,7 +88,7 @@ export function makeReorderedPublishScenario(mode: "queried" | "custom"): {
     .spyOn(DashboardDatasetReads, "getDatasetIdsFromDashboardConfig")
     .mockReturnValue(datasetIds);
   const chartReads = vi
-    .spyOn(DashboardSliceBuilder, "getPublishCharts")
+    .spyOn(DashboardSliceBuilder, "getPublishChartsFromDashboardConfig")
     .mockReturnValue(charts);
   const datasets = _mockReorderedDatasetFixtures(datasetIds);
   return {

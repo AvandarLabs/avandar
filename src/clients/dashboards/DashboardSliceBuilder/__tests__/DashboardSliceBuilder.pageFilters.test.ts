@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 
-describe("getPageFilterColumns", () => {
+describe("getPageFilterColumnsFromDashboardConfig", () => {
   it("reads Filter block column names in nested content and zones", () => {
     expect(
-      DashboardSliceBuilder.getPageFilterColumns({
+      DashboardSliceBuilder.getPageFilterColumnsFromDashboardConfig({
         root: { props: {} },
         content: [
           {
@@ -45,7 +45,7 @@ describe("getPageFilterColumns", () => {
 
   it("reads only nonempty string column names from Filter blocks", () => {
     expect(
-      DashboardSliceBuilder.getPageFilterColumns({
+      DashboardSliceBuilder.getPageFilterColumnsFromDashboardConfig({
         content: [
           { type: "Filter", props: { columnName: "" } },
           { type: "Filter", props: { columnName: 4 } },
@@ -70,7 +70,9 @@ describe("getPageFilterColumns", () => {
     "returns no page filter columns for an empty config %j",
     (dashboardConfig) => {
       expect(
-        DashboardSliceBuilder.getPageFilterColumns(dashboardConfig),
+        DashboardSliceBuilder.getPageFilterColumnsFromDashboardConfig(
+          dashboardConfig,
+        ),
       ).toEqual([]);
     },
   );

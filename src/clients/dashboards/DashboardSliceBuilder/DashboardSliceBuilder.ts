@@ -18,8 +18,7 @@ const HUGEINT_DOUBLE_BOUND = "170141183460469231731687303715884105728.0";
 const INTEGER_SQL_TYPES =
   "'TINYINT', 'SMALLINT', 'INTEGER', 'BIGINT', 'HUGEINT', 'UTINYINT', 'USMALLINT', 'UINTEGER', 'UBIGINT', 'UHUGEINT'";
 
-/** Builds publish chart inputs from analyzed chart queries. */
-export function getPublishChartsFromAnalysis(
+function _getPublishChartsFromAnalysis(
   options: Readonly<{
     analyzedCharts: readonly AnalyzedDashboardChart[];
     allDatasetIds: readonly Dataset.Id[];
@@ -38,18 +37,6 @@ export function getPublishChartsFromAnalysis(
       }),
       reads: getQueryReads(chart.rawSql),
     };
-  });
-}
-
-function _getPublishCharts(
-  options: Readonly<{
-    dashboardConfig: unknown;
-    allDatasetIds: readonly Dataset.Id[];
-  }>,
-): PublishChart[] {
-  return getPublishChartsFromAnalysis({
-    analyzedCharts: analyzeDashboardCharts(options.dashboardConfig),
-    allDatasetIds: options.allDatasetIds,
   });
 }
 
@@ -351,10 +338,22 @@ function _buildSliceSql(
  * publish plan, for example when preparing files for dashboard publication.
  */
 export const DashboardSliceBuilder = {
+  /** Builds publish chart inputs from analyzed chart queries. */
+  getPublishChartsFromAnalysis: _getPublishChartsFromAnalysis,
   /** Returns each chart's identity, question, datasets and query reads. */
-  getPublishCharts: _getPublishCharts,
+  getPublishChartsFromDashboardConfig: (
+    options: Readonly<{
+      dashboardConfig: unknown;
+      allDatasetIds: readonly Dataset.Id[];
+    }>,
+  ): PublishChart[] => {
+    return _getPublishChartsFromAnalysis({
+      analyzedCharts: analyzeDashboardCharts(options.dashboardConfig),
+      allDatasetIds: options.allDatasetIds,
+    });
+  },
   /** Returns the column names targeted by page Filter blocks at any depth. */
-  getPageFilterColumns: _getPageFilterColumns,
+  getPageFilterColumnsFromDashboardConfig: _getPageFilterColumns,
   /** Returns publication SQL for the planned columns and row filters. */
   buildSliceSql: _buildSliceSql,
 };

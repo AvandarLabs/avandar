@@ -1,4 +1,5 @@
 /* oxlint-disable typescript/no-namespace */
+import { propEq } from "@avandar/utils";
 import { z } from "zod";
 import type {
   PublishSettingsRead,
@@ -83,9 +84,7 @@ export namespace PublishSettings {
 
   /** Whether the author chose columns or rows for any dataset. */
   export function hasLimits(settings: Readonly<T>): boolean {
-    return Object.values(settings.slices).some(({ mode }) => {
-      return mode === "custom";
-    });
+    return Object.values(settings.slices).some(propEq("mode", "custom"));
   }
 
   /** The same settings with another choice for one dataset. */

@@ -1,9 +1,9 @@
 import { Divider, Stack } from "@mantine/core";
 import { DashboardMapAudienceAlert } from "@/views/DashboardApp/DashboardShareModal/DashboardMapAudienceAlert/DashboardMapAudienceAlert";
 import { PublishDashboardStatus } from "@/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus";
-import { PublishingAdvancedOptions } from "@/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions";
+import { PublishingAdvancedOptions } from "@/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/PublishingAdvancedOptions";
 import { PublishPlanMessages } from "@/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages";
-import { PublishPreviewFailure } from "@/views/DashboardApp/DashboardShareModal/PublishPreviewFailure";
+import { PublishPreviewFailure } from "@/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure";
 import { VanitySlugField } from "@/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugField";
 import type { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
 import type { VanitySlugFieldProps } from "@/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugField";

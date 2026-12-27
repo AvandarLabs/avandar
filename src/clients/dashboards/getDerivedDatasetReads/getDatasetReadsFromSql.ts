@@ -7,7 +7,7 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 /** Dataset source read extracted from a SQL query. */
 export type DatasetSqlRead = {
   datasetId: Dataset.Id;
-  columnNames: readonly string[] | "unknown";
+  columnNames: string[] | "unknown";
 };
 
 /** Names dataset sources of a query for derived publication checks. */

@@ -1,14 +1,12 @@
 import { useMemo } from "react";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
-import { useComputePublishPlanResult } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/computePublishPlanResult";
+import { useComputePublishPlanResult } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/useComputePublishPlanResult";
+import { usePublishChartAnalysis } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishChartAnalysis";
+import { usePublishChartInputs } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishChartInputs";
 import { usePublishChartMetadata } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishChartMetadata";
-import {
-  usePublishChartAnalysis,
-  usePublishChartInputs,
-  usePublishWorkspaceMetadata,
-} from "./usePublishChartInputs";
-import { usePublishMapInputs } from "./usePublishMapInputs";
+import { usePublishMapInputs } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishMapInputs";
+import { usePublishWorkspaceMetadata } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishWorkspaceMetadata";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   PublishDatasetsPlan,
@@ -19,9 +17,9 @@ import type { PreviewChart } from "@/views/DashboardApp/DashboardShareModal/useP
 
 /** Identifies inputs needing attention before a dashboard can be published. */
 export type PublishPreviewIssue =
-  | { kind: "unsafe_chart_queries"; charts: readonly PreviewChart[] }
+  | { kind: "unsafe_chart_queries"; charts: PreviewChart[] }
   | { kind: "chart_data" }
-  | { kind: "missing_chart_datasets"; charts: readonly PreviewChart[] }
+  | { kind: "missing_chart_datasets"; charts: PreviewChart[] }
   | { kind: "map_data"; error: unknown };
 
 type PublishPlanPreview = {
@@ -29,7 +27,7 @@ type PublishPlanPreview = {
   plan: PublishDatasetsPlan | undefined;
   /** Chart messages available while required map inputs are unverified. */
   chartPlan: PublishDatasetsPlan | undefined;
-  sliceDatasets: readonly PublishSliceDataset[];
+  sliceDatasets: PublishSliceDataset[];
   hasConfiguredDatasets: boolean;
   isLoading: boolean;
   issue: PublishPreviewIssue | undefined;
@@ -53,12 +51,15 @@ function _getPublishPreviewIssue(
   options: Readonly<GetPublishPreviewIssueOptions>,
 ): PublishPreviewIssue | undefined {
   if (options.unsafeCharts.length > 0) {
-    return { kind: "unsafe_chart_queries", charts: options.unsafeCharts };
+    return {
+      kind: "unsafe_chart_queries",
+      charts: [...options.unsafeCharts],
+    };
   }
   if (options.chartsWithMissingDatasets.length > 0) {
     return {
       kind: "missing_chart_datasets",
-      charts: options.chartsWithMissingDatasets,
+      charts: [...options.chartsWithMissingDatasets],
     };
   }
   if (options.failedDatasets || options.failedChartColumns) {

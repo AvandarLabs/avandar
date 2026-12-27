@@ -1,4 +1,4 @@
-import { makeBucketRecord, prop } from "@avandar/utils";
+import { makeBucketRecord, prop, propEq } from "@avandar/utils";
 import { useMemo } from "react";
 import { planPublishDatasets } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
@@ -51,9 +51,9 @@ function _buildSliceDatasets(
   } = options;
   const chartSliceDatasets = (chartColumnsLoaded ? datasets : []).map(
     ({ id, name }): PublishSliceDataset => {
-      const defaultColumns = defaultPlan.datasets.find(({ datasetId }) => {
-        return id === datasetId;
-      })?.columns;
+      const defaultColumns = defaultPlan.datasets.find(
+        propEq("datasetId", id),
+      )?.columns;
       return {
         id,
         name,

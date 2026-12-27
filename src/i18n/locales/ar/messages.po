@@ -1264,8 +1264,8 @@ msgstr "تركها دون مطابقة"
 msgid "← Back"
 msgstr "← العودة"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/createPublishQueryAssertion.ts
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers.ts
 #: src/clients/dashboards/getDerivedDatasetReads/getDerivedDatasetReads.ts
 msgid "a dataset hidden from you"
 msgstr "مجموعة بيانات مخفية عنك"
@@ -1830,7 +1830,7 @@ msgid "Nothing is applied to this column. Pick a match in the table to apply "
 "it."
 msgstr "لم يُطبَّق أي شيء على هذا العمود. اختر تطابقًا في الجدول لتطبيقه."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Choose how much of each dataset to publish. The default: \"Only what's "
 "queried\": uploads just the columns your visualizations read. Widen the "
 "scope if you've added viewer-editable filters and want viewers to be "
@@ -1953,7 +1953,7 @@ msgstr "تسجيل الدخول"
 msgid "Save as new dataset"
 msgstr "احفظ كمجموعة بيانات جديدة"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "We couldn't load what the map \"{mapName}\" needs to publish. Open it in "
 "Maps to check its layers."
 msgstr "تعذّر تحميل ما تحتاج إليه الخريطة \"{mapName}\" للنشر. افتحها في Maps "
@@ -2863,7 +2863,7 @@ msgid "Let's save your results now"
 msgstr "لنحفظ نتائجك الآن"
 
 #: src/components/caseStatuses/StatusColorPicker/StatusColorPicker.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Custom"
 msgstr "مخصص"
@@ -3042,7 +3042,7 @@ msgstr " تم النشر في "
 msgid "{0} suppressed"
 msgstr "تم حجب {0}"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "All columns"
 msgstr "جميع الأعمدة"
 
@@ -4293,7 +4293,7 @@ msgid "Its features are removed from this workspace."
 msgstr "تمت إزالة ميزاته من مساحة العمل هذه."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 msgid "This dashboard can't be published yet"
 msgstr "لا يمكن نشر لوحة المعلومات هذه بعد"
 
@@ -4871,7 +4871,7 @@ msgstr "اسم مجموعة البيانات مطلوب"
 msgid "Main"
 msgstr "رئيسي"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts
 msgid "Unable to publish dashboard"
 msgstr "تعذّر نشر لوحة المعلومات"
 
@@ -4930,7 +4930,7 @@ msgstr "لا يستطيع Avandar فتح Google Sheet هذا. ربما تم حذ
 msgid "Password updated successfully"
 msgstr "تم تحديث كلمة المرور بنجاح"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "Narrowest"
 msgstr "الأضيق"
 
@@ -5117,7 +5117,7 @@ msgid "Datasets with the same columns are mapped once, together."
 msgstr "تُعيَّن مجموعات البيانات ذات الأعمدة نفسها مرة واحدة معًا."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
 msgstr "نطاق البيانات"
 
@@ -5556,7 +5556,7 @@ msgid "Each point moves by the same amount every time this map is opened, so a "
 msgstr "تتحرك كل نقطة بالمقدار نفسه في كل مرة تُفتح فيها هذه الخريطة، لذلك لا "
 "يستطيع القارئ حساب متوسط عدة مشاهدات لاستعادة الموقع الحقيقي."
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "Only someone who can edit the map \"{mapName}\" can publish it. Ask an "
 "editor of the map to publish this dashboard."
 msgstr "يمكن فقط لشخص لديه صلاحية تعديل الخريطة \"{mapName}\" نشرها. اطلب من "
@@ -6124,7 +6124,7 @@ msgstr "الإبقاء كما هو"
 msgid "Register"
 msgstr "تسجيل"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "تعذّر تحميل البيانات اللازمة للتحقق مما ستنشره لوحة المعلومات هذه."
@@ -6445,7 +6445,7 @@ msgstr "القيم نفسها"
 msgid "Some coordinates are 0, 0."
 msgstr "بعض الإحداثيات هي 0، 0."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 msgid "We couldn't load the columns for datasets used by maps."
 msgstr "تعذّر تحميل الأعمدة لمجموعات البيانات المستخدمة في الخرائط."
 
@@ -6606,7 +6606,7 @@ msgstr "{maxAllowed, plural, one {تسمح خطتك بمشاركة لوحة مع
 msgid "You are offline"
 msgstr "أنت غير متصل"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "A map could not be prepared for publishing. Open it in Maps to check its "
 "layers."
@@ -7570,7 +7570,7 @@ msgid "No datasets match your search and filters. Try fewer filters or "
 msgstr "لا تتطابق أي مجموعات بيانات مع بحثك وعوامل التصفية. جرّب استخدام عوامل "
 "تصفية أقل أو كلمات مختلفة."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
 msgid "A dataset used by {charts} is unavailable. Open each affected chart and "
 "choose a dataset you can access."
 msgstr "إحدى مجموعات البيانات المستخدمة بواسطة {charts} غير متاحة. افتح كل مخطط "
@@ -8670,8 +8670,8 @@ msgstr "إنشاء مساحة عمل"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9813,7 +9813,7 @@ msgstr "نستخدم تلقائيًا رابطًا مباشرًا يستند إ�
 msgid "Make internal"
 msgstr "جعله داخليًا"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" has filters that no longer match its data. Open "
 "the map and fix them before publishing."
 msgstr "تحتوي الخريطة \"{mapName}\" على فلاتر لم تعد متوافقة مع بياناتها. افتح "
@@ -10358,7 +10358,7 @@ msgstr "يمكن لبعض الأشخاص فقط فتح هذه الحالة. سي
 msgid "Categories"
 msgstr "الفئات"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts
 msgid "Some datasets are not synced online yet or failed to publish. "
 "{errorMessage}"
 msgstr "لم تتم مزامنة بعض مجموعات البيانات عبر الإنترنت بعد أو فشل نشرها. "
@@ -10475,7 +10475,7 @@ msgstr "جارٍ تحميل مربع لوحة المعلومات"
 msgid "Email"
 msgstr "البريد الإلكتروني"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
@@ -11603,7 +11603,7 @@ msgstr "مجموعة بيانات جديدة تقرأ {datasetName} وتحول �
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/config/AppLinks/AppLinks.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/GisApp/MapListView/MapListView.tsx
 msgid "Maps"
 msgstr "الخرائط"
@@ -14124,7 +14124,7 @@ msgid "For each dataset, pick the column that uniquely identifies a "
 msgstr "لكل مجموعة بيانات، اختر العمود الذي يعرّف {conceptName} بشكل فريد. "
 "نستخدم هذه الأعمدة لدمج الصفوف في سجل واحد."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
 msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
 "that chart before publishing."
 msgstr "تعذّر التحقق من الاستعلام في {chartName} للنشر. عدّل هذا المخطط أو أزله "
@@ -15164,7 +15164,7 @@ msgstr "يرجى التواصل مع الدعم للحصول على المساع
 msgid "No columns have been added yet."
 msgstr "لم يتم إضافة أي أعمدة بعد."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/PublishingAdvancedOptions.tsx
 msgid "Advanced options"
 msgstr "الخيارات المتقدمة"
 
@@ -15242,7 +15242,7 @@ msgstr "لم يتم تحديد أي أعمدة، لذا سيكون القامو�
 msgid "Bin into a grid"
 msgstr "التجميع في شبكة"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "but the popup leaves that column out, so publishing would reveal its "
 "values. Before publishing, open the map and use different columns for "

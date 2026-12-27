@@ -1,7 +1,7 @@
 import { vi, describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema";
-import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+import { loadPublishMapInputs } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
 import {
   getSentSql,
   mockDuckDb,

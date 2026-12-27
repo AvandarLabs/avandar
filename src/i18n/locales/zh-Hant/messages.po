@@ -1231,8 +1231,8 @@ msgstr "保留未對應的值"
 msgid "← Back"
 msgstr "← 返回"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/createPublishQueryAssertion.ts
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers.ts
 #: src/clients/dashboards/getDerivedDatasetReads/getDerivedDatasetReads.ts
 msgid "a dataset hidden from you"
 msgstr "您無法查看的資料集"
@@ -1779,7 +1779,7 @@ msgid "Nothing is applied to this column. Pick a match in the table to apply "
 "it."
 msgstr "此欄未套用任何內容。請在表格中選擇相符項目以套用。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Choose how much of each dataset to publish. The default: \"Only what's "
 "queried\": uploads just the columns your visualizations read. Widen the "
 "scope if you've added viewer-editable filters and want viewers to be "
@@ -1896,7 +1896,7 @@ msgstr "登入"
 msgid "Save as new dataset"
 msgstr "另存為新數據集"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "We couldn't load what the map \"{mapName}\" needs to publish. Open it in "
 "Maps to check its layers."
 msgstr "我們無法載入地圖「{mapName}」發布所需的內容。請在 Maps 中開啟地圖，查看其圖層。"
@@ -2779,7 +2779,7 @@ msgid "Let's save your results now"
 msgstr "現在來儲存您的結果"
 
 #: src/components/caseStatuses/StatusColorPicker/StatusColorPicker.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Custom"
 msgstr "自定義"
@@ -2951,7 +2951,7 @@ msgstr " 已發布至 "
 msgid "{0} suppressed"
 msgstr "已隱藏 {0} 筆"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "All columns"
 msgstr "所有列"
 
@@ -4171,7 +4171,7 @@ msgid "Its features are removed from this workspace."
 msgstr "其功能已從此工作區移除。"
 
 #: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 msgid "This dashboard can't be published yet"
 msgstr "此儀表板尚未準備好發布"
 
@@ -4730,7 +4730,7 @@ msgstr "數據集名稱為必填項"
 msgid "Main"
 msgstr "主要"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts
 msgid "Unable to publish dashboard"
 msgstr "無法發佈儀表板"
 
@@ -4786,7 +4786,7 @@ msgstr "Avandar 無法開啟此 Google Sheet。它可能已被刪除，或您可
 msgid "Password updated successfully"
 msgstr "密碼更新成功"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "Narrowest"
 msgstr "最窄"
 
@@ -4970,7 +4970,7 @@ msgid "Datasets with the same columns are mapped once, together."
 msgstr "具有相同欄位的資料集會一起對應一次。"
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
 msgstr "數據範圍"
 
@@ -5391,7 +5391,7 @@ msgid "Each point moves by the same amount every time this map is opened, so a "
 "reader cannot average several views back to the real location."
 msgstr "每個點在每次開啟此地圖時都會以相同的幅度移動，因此讀者無法透過平均多個檢視畫面還原真實位置。"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "Only someone who can edit the map \"{mapName}\" can publish it. Ask an "
 "editor of the map to publish this dashboard."
 msgstr "只有能編輯地圖「{mapName}」的人員才能發布此地圖。請要求地圖編輯者發布此儀表板。"
@@ -5942,7 +5942,7 @@ msgstr "維持原樣"
 msgid "Register"
 msgstr "註冊"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "我們無法載入檢查此儀表板將發布內容所需的資料。"
@@ -6254,7 +6254,7 @@ msgstr "相同值"
 msgid "Some coordinates are 0, 0."
 msgstr "部分座標為 0, 0。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 msgid "We couldn't load the columns for datasets used by maps."
 msgstr "我們無法載入地圖所使用資料集的欄位。"
 
@@ -6410,7 +6410,7 @@ msgstr "{maxAllowed, plural, one {您的方案允許 # 個已分享或公開的�
 msgid "You are offline"
 msgstr "您目前處於離線狀態"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "A map could not be prepared for publishing. Open it in Maps to check its "
 "layers."
@@ -7348,7 +7348,7 @@ msgid "No datasets match your search and filters. Try fewer filters or "
 "different words."
 msgstr "沒有資料集符合您的搜尋和篩選條件。請嘗試減少篩選條件或使用不同的關鍵字。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
 msgid "A dataset used by {charts} is unavailable. Open each affected chart and "
 "choose a dataset you can access."
 msgstr "{charts} 所使用的資料集無法使用。請開啟每個受影響的圖表，然後選擇您有權存取的資料集。"
@@ -8411,8 +8411,8 @@ msgstr "創建工作區"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9523,7 +9523,7 @@ msgstr "根據預設，我們會使用直接的 UUID 連結。請在下方新增
 msgid "Make internal"
 msgstr "設為內部"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" has filters that no longer match its data. Open "
 "the map and fix them before publishing."
 msgstr "地圖「{mapName}」的篩選條件已不再符合其資料。請開啟地圖並修正篩選條件後再發布。"
@@ -10054,7 +10054,7 @@ msgstr "只有部分人員可以開啟此案件。無權限的此案件協作者
 msgid "Categories"
 msgstr "類別"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts
 msgid "Some datasets are not synced online yet or failed to publish. "
 "{errorMessage}"
 msgstr "部分資料集尚未同步至線上，或發布失敗。{errorMessage}"
@@ -10167,7 +10167,7 @@ msgstr "正在載入儀表板圖塊"
 msgid "Email"
 msgstr "電子郵件"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
@@ -11268,7 +11268,7 @@ msgstr "這是一個會讀取 {datasetName} 並在載入時轉換其值的新資
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/config/AppLinks/AppLinks.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/GisApp/MapListView/MapListView.tsx
 msgid "Maps"
 msgstr "地圖"
@@ -13716,7 +13716,7 @@ msgid "For each dataset, pick the column that uniquely identifies a "
 "{conceptName}. We use those columns to merge rows into one record."
 msgstr "針對每個資料集，選取可唯一識別 {conceptName} 的欄位。我們會使用這些欄位，將資料列合併為一筆記錄。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
 msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
 "that chart before publishing."
 msgstr "無法檢查 {chartName} 中的查詢是否可發布。請在發布前編輯或移除該圖表。"
@@ -14724,7 +14724,7 @@ msgstr "請聯絡支援團隊以取得協助。"
 msgid "No columns have been added yet."
 msgstr "尚未添加任何欄位。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/PublishingAdvancedOptions.tsx
 msgid "Advanced options"
 msgstr "進階選項"
 
@@ -14799,7 +14799,7 @@ msgstr "未勾選任何欄，因此字典會是空的。請返回並勾選字典
 msgid "Bin into a grid"
 msgstr "分箱至網格"
 
-#: src/views/DashboardApp/DashboardShareModal/getMapPublishErrorMessage.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "but the popup leaves that column out, so publishing would reveal its "
 "values. Before publishing, open the map and use different columns for "

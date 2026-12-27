@@ -3,7 +3,7 @@ import {
   createConceptPublicationFixture,
   createMapPublicationFixture,
 } from "@/clients/__tests__/mapPublication.fixtures";
-import { loadMapQueryInputs } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
+import { MapQueryInputsLoader } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 
 const {
   getDatasetsMock,
@@ -35,7 +35,7 @@ vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
   return { ConceptAttributeClient: { getAll: getConceptAttributesMock } };
 });
 
-describe("loadMapQueryInputs", () => {
+describe("MapQueryInputsLoader", () => {
   const fixture = createMapPublicationFixture();
   const concept = createConceptPublicationFixture(fixture);
 
@@ -51,7 +51,7 @@ describe("loadMapQueryInputs", () => {
   });
 
   it("provides current source columns and metadata for publication queries", async () => {
-    const inputs = await loadMapQueryInputs(fixture.map);
+    const inputs = await MapQueryInputsLoader.loadMapQueryInputs(fixture.map);
 
     expect(inputs.datasets).toEqual([fixture.dataset]);
     expect(inputs.datasetColumns).toEqual(fixture.datasetColumns);
@@ -72,7 +72,7 @@ describe("loadMapQueryInputs", () => {
   });
 
   it("scopes every metadata read to the map workspace", async () => {
-    await loadMapQueryInputs(fixture.map);
+    await MapQueryInputsLoader.loadMapQueryInputs(fixture.map);
 
     const workspaceFilter = {
       where: { workspace_id: { eq: fixture.map.workspaceId } },

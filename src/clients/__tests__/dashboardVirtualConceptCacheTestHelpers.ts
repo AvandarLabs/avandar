@@ -35,9 +35,9 @@ import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettin
 import type { DashboardMutationContext } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 
 const primary = createMapPublicationFixture({ name: "Collection A" });
-/** Shared values and setup for publication tests. */
+/** Fixture value for secondary. */
 export const secondary = createMapPublicationFixture({ name: "Collection B" });
-/** Shared values and setup for publication tests. */
+/** Fixture value for virtual. */
 export const virtual = createMapPublicationFixture({ name: "Collection V" });
 const virtualDataset = { ...virtual.dataset, sourceType: "virtual" as const };
 const concept = createConceptPublicationFixture(primary);
@@ -45,7 +45,7 @@ const conceptId = concept.conceptAttributes[0]!.conceptId;
 const attributes = concept.conceptAttributes.map((attribute) => {
   return { ...attribute, isIdentifier: attribute.name === "lat" };
 });
-/** Shared values and setup for publication tests. */
+/** Fixture value for mappings to secondary. */
 export const mappingsToSecondary = concept.datasetColumnMappings.map(
   (mapping, index) => {
     return {
@@ -55,7 +55,7 @@ export const mappingsToSecondary = concept.datasetColumnMappings.map(
     };
   },
 );
-/** Shared values and setup for publication tests. */
+/** Fixture value for virtual sql. */
 export const virtualSql = `SELECT lat, lon, notes FROM "concept_${conceptId}"`;
 const principal = `w:${virtual.dataset.workspaceId}:${virtual.dataset.ownerId}`;
 const allDatasets = [primary.dataset, secondary.dataset, virtualDataset];
@@ -64,7 +64,7 @@ const allColumns = [
   ...secondary.datasetColumns,
   ...virtual.datasetColumns,
 ];
-/** Shared values and setup for publication tests. */
+/** Fixture value for saved map. */
 export const savedMap = {
   ...virtual.map,
   /** Map display name. */
@@ -81,9 +81,9 @@ export const savedMap = {
     ],
   },
 };
-/** Shared values and setup for publication tests. */
+/** Destructured test fixtures (dashboard). */
 export const { dashboard } = virtual;
-/** Shared values and setup for publication tests. */
+/** Fixture value for settings. */
 export const settings: PublishSettings.T = {
   version: 1,
   slices: {
@@ -94,7 +94,7 @@ export const settings: PublishSettings.T = {
     },
   },
 };
-/** Shared values and setup for publication tests. */
+/** Fixture value for save settings. */
 export const saveSettings =
   vi.fn<DashboardMutationContext["savePublishSettings"]>();
 const context: DashboardMutationContext = {
@@ -207,7 +207,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Shared values and setup for publication tests. */
+/** Helper to with warm virtual in tests. */
 export async function withWarmVirtual(
   options: Readonly<{
     tier: "queryable" | "storage";
@@ -220,7 +220,7 @@ export async function withWarmVirtual(
   });
 }
 
-/** Shared values and setup for publication tests. */
+/** Helper to publish in tests. */
 export async function publish(
   selectedSettings: PublishSettings.T = settings,
   visibility: "public" | "workspace" = "public",

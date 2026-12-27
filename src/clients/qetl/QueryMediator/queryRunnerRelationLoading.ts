@@ -1,4 +1,10 @@
-import { makeBucketRecord, prop, where } from "@avandar/utils";
+import {
+  makeBucketRecord,
+  makeIdLookupMap,
+  prop,
+  propEq,
+  where,
+} from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { getNeededColumnsFromQuery } from "@/clients/qetl/QueryMediator/getNeededColumnsFromQuery/getNeededColumnsFromQuery";
 import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/getParquetColumnNamesFromNeeded/getParquetColumnNamesFromNeeded";
@@ -177,14 +183,10 @@ async function _getGuardedRelationSources(
     throw new Error("Cannot validate sources for every query dataset");
   }
   return {
-    guardedVirtualSources: sources.filter((source) => {
-      return source.sourceType === "virtual";
+    guardedVirtualSources: sources.filter(propEq("sourceType", "virtual")),
+    prefetchedSourcesByDatasetId: makeIdLookupMap(sources, {
+      key: "dataset.id",
     }),
-    prefetchedSourcesByDatasetId: new Map(
-      sources.map((source) => {
-        return [source.dataset.id, source];
-      }),
-    ),
   };
 }
 
@@ -199,7 +201,7 @@ type AcquireRelationsOptions = {
   runnerOptions: QetlRunnerOptions;
 };
 
-async function _resolveUncachedRelationSources({
+async function _getUncachedRelationSources({
   uncachedDatasetIds,
   prefetchedSourcesByDatasetId,
 }: Readonly<{
@@ -251,7 +253,7 @@ async function _acquireRelations(
     datasetIds: cachedRelations.map(prop("datasetId")),
     onRelationFetched: options.queryOptions.onRelationFetched,
   });
-  const relationSources = await _resolveUncachedRelationSources({
+  const relationSources = await _getUncachedRelationSources({
     uncachedDatasetIds,
     prefetchedSourcesByDatasetId: options.prefetchedSourcesByDatasetId,
   });

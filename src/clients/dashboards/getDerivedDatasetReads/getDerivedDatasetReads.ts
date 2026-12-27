@@ -1,4 +1,10 @@
-import { makeBucketRecord } from "@avandar/utils";
+import {
+  makeBucketRecord,
+  makeIdLookupMap,
+  makeMap,
+  prop,
+  propEq,
+} from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { getDatasetReadsFromSql } from "@/clients/dashboards/getDerivedDatasetReads/getDatasetReadsFromSql";
@@ -10,7 +16,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumnMapping } from "$/models/ontology/AttributeMapping/DatasetColumnMapping/DatasetColumnMapping";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { DatasetSqlRead } from "@/clients/dashboards/getDerivedDatasetReads/getDatasetReadsFromSql";
-import type { WorkspaceMapQueryMetadata } from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
+import type { WorkspaceMapQueryMetadata } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 
 type DerivedReadContext = {
   metadata: WorkspaceMapQueryMetadata;
@@ -104,25 +110,18 @@ function _buildDerivedReadContext({
     key: "datasetId",
     valueKey: "name",
   });
-  const availableColumnsByDatasetId = new Map(
-    metadata.datasets.map((entry) => {
-      return [entry.id, columnsByDataset[entry.id] ?? []];
-    }),
-  );
-  const datasets = new Map(
-    metadata.datasets.map((dataset) => {
-      return [dataset.id, dataset];
-    }),
-  );
+  const availableColumnsByDatasetId = makeMap(metadata.datasets, {
+    key: "id",
+    valueFn: (entry) => {
+      return columnsByDataset[entry.id] ?? [];
+    },
+  });
+  const datasets = makeIdLookupMap(metadata.datasets);
   const concepts = new Map<Concept.Id, Dataset.Id[]>();
   metadata.conceptAttributes.forEach((attribute) => {
     const ids = datasetColumnMappings
-      .filter((mapping) => {
-        return mapping.conceptAttributeId === attribute.id;
-      })
-      .map((mapping) => {
-        return mapping.datasetId;
-      });
+      .filter(propEq("conceptAttributeId", attribute.id))
+      .map(prop("datasetId"));
     concepts.set(attribute.conceptId, [
       ...new Set([...(concepts.get(attribute.conceptId) ?? []), ...ids]),
     ]);

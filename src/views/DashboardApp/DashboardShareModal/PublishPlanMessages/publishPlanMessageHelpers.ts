@@ -1,12 +1,11 @@
+import { prop } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
+import { match } from "ts-pattern";
 import type { PublishBlocker } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { I18n } from "@lingui/core";
 
 /** The chart's question or the localized name of a chart without a question. */
-export function getPublishChartName(
-  name: string | undefined,
-  i18n: I18n,
-): string {
+export function publishChartName(name: string | undefined, i18n: I18n): string {
   return name ?? i18n._(msg`Untitled chart`);
 }
 
@@ -26,28 +25,26 @@ function _getMapHeldBackMessages({
     Extract<PublishBlocker, { kind: "map_shows_held_back_data" }>
   >;
   i18n: I18n;
-}>): readonly string[] {
+}>): string[] {
   const { datasetName, mapName } = blocker;
-  let reason: string;
-  switch (blocker.reason) {
-    case "rows":
-      reason = i18n._(
+  const reason = match(blocker)
+    .with({ reason: "rows" }, () => {
+      return i18n._(
         msg`The map "${mapName}" reads "${datasetName}", and maps don't use the filters you added to it.`,
       );
-      break;
-    case "columns": {
-      const columns = formatPublishNameList(blocker.columnNames, i18n.locale);
-      reason = i18n._(
+    })
+    .with({ reason: "columns" }, ({ columnNames }) => {
+      const columns = formatPublishNameList(columnNames, i18n.locale);
+      return i18n._(
         msg`The map "${mapName}" shows ${columns} from "${datasetName}", which you chose not to publish.`,
       );
-      break;
-    }
-    case "unknown":
-      reason = i18n._(
+    })
+    .with({ reason: "unknown" }, () => {
+      return i18n._(
         msg`We couldn't check what the map "${mapName}" shows from "${datasetName}".`,
       );
-      break;
-  }
+    })
+    .exhaustive();
   return [
     reason,
     i18n._(
@@ -62,12 +59,10 @@ function _getDerivedDatasetBlockerMessage({
 }: Readonly<{
   blocker: Extract<PublishBlocker, { kind: "derived_dataset_needs_choice" }>;
   i18n: I18n;
-}>): readonly string[] {
+}>): string[] {
   const { datasetName } = blocker;
   const sources = formatPublishNameList(
-    blocker.limitedSources.map((source) => {
-      return source.datasetName;
-    }),
+    blocker.limitedSources.map(prop("datasetName")),
     i18n.locale,
   );
   return [
@@ -78,44 +73,47 @@ function _getDerivedDatasetBlockerMessage({
 }
 
 /** Sentences explaining a restriction for the dialog or a publish error. */
-export function getPublishBlockerMessages(
+export function publishBlockerMessages(
   blocker: Readonly<PublishBlocker>,
   i18n: I18n,
-): readonly string[] {
+): string[] {
   const { datasetName } = blocker;
-  switch (blocker.kind) {
-    case "derived_dataset_needs_choice":
-      return _getDerivedDatasetBlockerMessage({ blocker, i18n });
-    case "missing_columns": {
-      const columns = formatPublishNameList(blocker.columnNames, i18n.locale);
+  return match(blocker)
+    .with({ kind: "derived_dataset_needs_choice" }, (value) => {
+      return _getDerivedDatasetBlockerMessage({ blocker: value, i18n });
+    })
+    .with({ kind: "missing_columns" }, ({ columnNames }) => {
+      const columns = formatPublishNameList(columnNames, i18n.locale);
       return [
         i18n._(
           msg`"${datasetName}" no longer has ${columns}. Under "Advanced options", choose again what to publish.`,
         ),
       ];
-    }
-    case "no_columns_selected":
+    })
+    .with({ kind: "no_columns_selected" }, () => {
       return [
         i18n._(
           msg`Choose at least one column to publish from "${datasetName}".`,
         ),
       ];
-    case "incomplete_row_filter": {
-      const { columnName } = blocker;
+    })
+    .with({ kind: "incomplete_row_filter" }, ({ columnName }) => {
       return [
         i18n._(
           msg`Finish or remove the filter on "${columnName}" in "${datasetName}".`,
         ),
       ];
-    }
-    case "missing_chart_columns":
-      return blocker.chartNames.map((name) => {
-        const chartName = getPublishChartName(name, i18n);
+    })
+    .with({ kind: "missing_chart_columns" }, ({ chartNames }) => {
+      return chartNames.map((name) => {
+        const chartName = publishChartName(name, i18n);
         return i18n._(
           msg`"${chartName}" reads columns that "${datasetName}" no longer has. Fix the chart or remove it.`,
         );
       });
-    case "map_shows_held_back_data":
-      return _getMapHeldBackMessages({ blocker, i18n });
-  }
+    })
+    .with({ kind: "map_shows_held_back_data" }, (value) => {
+      return _getMapHeldBackMessages({ blocker: value, i18n });
+    })
+    .exhaustive();
 }

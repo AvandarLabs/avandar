@@ -23,7 +23,7 @@ const POPULATION_MAP = {
 };
 
 describe("planPublishDatasets, maps", () => {
-  it("validates a map-only custom column selection without a dataset file", () => {
+  it("blocks a map-only custom selection with missing_columns and plans no dataset file", () => {
     const plan = makeDatasetPlan({
       slices: {
         [POPULATION.id]: makeCustomSlice({ columns: ["fips", "missing"] }),
@@ -45,7 +45,7 @@ describe("planPublishDatasets, maps", () => {
     ).toEqual([CASES.id]);
   });
 
-  it("validates a shared map-only custom selection once", () => {
+  it("reports one missing_columns blocker when two maps share a map-only custom selection", () => {
     const plan = makeDatasetPlan({
       slices: {
         [POPULATION.id]: makeCustomSlice({ columns: ["fips", "missing"] }),
@@ -62,7 +62,7 @@ describe("planPublishDatasets, maps", () => {
     ]);
   });
 
-  it("validates a chart and map dataset's custom selection once", () => {
+  it("reports one missing_columns blocker when a chart and map share a custom selection", () => {
     const plan = makeDatasetPlan({
       slice: makeCustomSlice({ columns: ["county", "missing"] }),
       maps: [
@@ -102,7 +102,7 @@ describe("planPublishDatasets, maps", () => {
     ).toEqual([CASES.id]);
   });
 
-  it("checks no map-only custom selection for a workspace publication", () => {
+  it("reports no blockers for a map-only custom selection when no maps are published", () => {
     const plan = makeDatasetPlan({
       slices: {
         [POPULATION.id]: makeCustomSlice({ columns: ["fips", "missing"] }),
@@ -130,7 +130,7 @@ describe("planPublishDatasets, maps", () => {
       },
     },
   ])(
-    "validates a map-only custom selection with $blocker.kind",
+    "blocks a map-only custom selection with $blocker.kind",
     ({ slice, blocker }) => {
       const plan = makeDatasetPlan({
         slices: { [POPULATION.id]: slice },
@@ -205,7 +205,7 @@ describe("planPublishDatasets, maps", () => {
     ).toMatchObject([{ kind: "map_shows_held_back_data", reason: "unknown" }]);
   });
 
-  it("checks a dataset that only a map reads, and plans no file for it", () => {
+  it("blocks a map-only dataset with map_shows_held_back_data and plans no dataset file", () => {
     const plan = makeDatasetPlan({
       slices: { [POPULATION.id]: makeCustomSlice({ columns: ["fips"] }) },
       maps: [

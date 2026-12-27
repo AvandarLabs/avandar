@@ -6,7 +6,7 @@ import {
   loadPublishDatasetInputs,
   loadPublishMapInputs,
   loadPublishWorkspaceMetadata,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
 import { fireEvent, screen, within } from "@/test-utils";
 import { usePublishPlan } from "../usePublishPlan";
 import {

@@ -1,17 +1,15 @@
+import { makeIdLookupMap, prop } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier.ts";
 import { getLimitedDerivedDatasetSources } from "$/models/DataPage/publishing/getLimitedDerivedDatasetSources/getLimitedDerivedDatasetSources.ts";
 import type {
+  DatasetRef,
   PlanPublishDatasetsOptions,
   PublishBlocker,
   PublishChart,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types.ts";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings.ts";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
-
-/** Identifies a dataset in publish blockers and warnings. */
-export type DatasetRef = { datasetId: Dataset.Id; datasetName: string };
 
 /** Custom slice configuration narrowed to `mode: "custom"`. */
 export type CustomSlice = Extract<PublishSliceConfig.T, { mode: "custom" }>;
@@ -50,7 +48,7 @@ export function hasColumn({
 /** Names that read physical columns, including schema-dependent bindings. */
 export function getReadColumns(
   reads: Readonly<Extract<PublishChart["reads"], { kind: "columns" }>>,
-): readonly string[] {
+): string[] {
   return [
     ...(reads.sourceColumns ?? reads.columns),
     ...(reads.sourcePreferredColumns ?? []),
@@ -80,7 +78,7 @@ export function getHeldBackColumnsOfChart({
 }: Readonly<{
   chart: PublishChart;
   heldBackColumns: readonly string[];
-}>): readonly string[] | "unknown" {
+}>): string[] | "unknown" {
   if (heldBackColumns.length === 0) {
     return [];
   }
@@ -89,7 +87,7 @@ export function getHeldBackColumnsOfChart({
       return "unknown" as const;
     })
     .with({ kind: "all" }, () => {
-      return heldBackColumns;
+      return [...heldBackColumns];
     })
     .with({ kind: "columns" }, (reads) => {
       const columns = getReadColumns(reads);
@@ -111,9 +109,7 @@ export function getCustomBlockers(
   const { availableColumns, datasetRef, slice } = options;
   const namedColumns = [
     ...slice.columns,
-    ...slice.rowFilters.map((filter) => {
-      return filter.columnName;
-    }),
+    ...slice.rowFilters.map(prop("columnName")),
   ];
   const columnNames = Array.from(new Set(namedColumns)).filter((name) => {
     return !hasColumn({ columnNames: availableColumns, columnName: name });
@@ -150,11 +146,7 @@ export function getDerivedDatasetBlockers({
   settings: PublishSettings.T;
 }>): PublishBlocker[] {
   return Array.from(
-    new Map(
-      (derivedDatasets ?? []).map((derived) => {
-        return [derived.datasetId, derived];
-      }),
-    ),
+    makeIdLookupMap(derivedDatasets ?? [], { key: "datasetId" }),
   ).flatMap(([, derived]): PublishBlocker[] => {
     const slice = settings.slices[derived.datasetId];
     const limitedSources = getLimitedDerivedDatasetSources({

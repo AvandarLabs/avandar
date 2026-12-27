@@ -98,7 +98,7 @@ function _planCasesSlice(
   }>,
 ) {
   const dashboardConfig = _makeDashboardConfig(options.rawSql);
-  const charts = DashboardSliceBuilder.getPublishCharts({
+  const charts = DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
     dashboardConfig,
     allDatasetIds: [CASES_ID, POPULATION_ID],
   });
@@ -123,7 +123,9 @@ function _planCasesSlice(
     charts,
     maps: [],
     pageFilterColumns:
-      DashboardSliceBuilder.getPageFilterColumns(dashboardConfig),
+      DashboardSliceBuilder.getPageFilterColumnsFromDashboardConfig(
+        dashboardConfig,
+      ),
   });
   expect(plan.blockers).toEqual([]);
   const datasetPlan = plan.datasets.find(({ datasetId }) => {

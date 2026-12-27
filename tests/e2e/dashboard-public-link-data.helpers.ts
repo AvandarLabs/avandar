@@ -3,8 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { expect } from "./fixtures/e2e.fixture";
+import { deleteDashboardsByIds } from "./helpers/seedDashboard";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
+import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { Browser, BrowserContext, Page, Request } from "@playwright/test";
+
+const PUBLIC_SNAPSHOT_BUCKET = "published";
 
 async function _readParquetSlice(
   parquet: Buffer,
@@ -131,8 +135,8 @@ export async function expectPublishedCountySlice(
   });
 }
 
-/** Checks that a missing chosen column blocks republishing in the modal. */
-export async function expectMissingColumnBlocksRepublish(
+/** Checks that a missing chosen column blocks publishing in the modal. */
+export async function expectMissingColumnBlocksPublish(
   options: Readonly<{
     dialog: ReturnType<Page["getByRole"]>;
     datasetName: string;
@@ -150,6 +154,40 @@ export async function expectMissingColumnBlocksRepublish(
     ),
   ).toBeVisible();
   await expect(
-    dialog.getByRole("button", { name: "Update & republish" }),
+    dialog.getByRole("button", { name: "Publish publicly" }),
   ).toBeDisabled();
+}
+
+/**
+ * Removes a dashboard and the snapshot objects its public publish uploaded.
+ * Deleting the row does not remove Storage objects.
+ */
+export async function deletePublishedDashboard(
+  options: Readonly<{
+    admin: AvaSupabaseDBClient;
+    dashboardId: string | undefined;
+  }>,
+): Promise<void> {
+  const { admin, dashboardId } = options;
+  if (dashboardId === undefined) {
+    return;
+  }
+  const { data: dashboard } = await admin
+    .from("dashboards")
+    .select("snapshot_revision")
+    .eq("id", dashboardId)
+    .maybeSingle();
+  if (dashboard?.snapshot_revision) {
+    const datasetsFolder = `dashboards/${dashboardId}/revisions/${dashboard.snapshot_revision}/datasets`;
+    const { data: objects } = await admin.storage
+      .from(PUBLIC_SNAPSHOT_BUCKET)
+      .list(datasetsFolder);
+    const objectPaths = (objects ?? []).map((object) => {
+      return `${datasetsFolder}/${object.name}`;
+    });
+    if (objectPaths.length > 0) {
+      await admin.storage.from(PUBLIC_SNAPSHOT_BUCKET).remove(objectPaths);
+    }
+  }
+  await deleteDashboardsByIds({ admin, dashboardIds: [dashboardId] });
 }

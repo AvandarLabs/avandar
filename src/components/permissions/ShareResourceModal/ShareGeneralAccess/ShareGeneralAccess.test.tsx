@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NuxStepFactsStore } from "@/components/Nux/NuxTour/NuxStepFactsStore/NuxStepFactsStore";
 import { ShareGeneralAccess } from "@/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess";
 import { render, screen } from "@/test-utils";
-import css from "./GeneralAccessSelect.module.css";
+import css from "./GeneralAccessSelect/GeneralAccessSelect.module.css";
 
 function findComboboxByAriaLabel(label: string): HTMLElement | undefined {
   return screen.getAllByRole("combobox").find((el) => {
@@ -37,10 +37,10 @@ describe("ShareGeneralAccess", () => {
           onWorkspaceRoleChange={vi.fn()}
         />,
       );
-      expect(css.input).toBeDefined();
+      expect(css.generalAccessSelectInput).toBeDefined();
       expect(
         screen.getByRole("combobox", { name: "General access" }),
-      ).toHaveClass(css.input ?? "");
+      ).toHaveClass(css.generalAccessSelectInput ?? "");
     },
   );
 

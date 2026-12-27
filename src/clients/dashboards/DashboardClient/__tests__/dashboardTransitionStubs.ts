@@ -26,10 +26,10 @@ vi.mock(
     return {
       DashboardSliceBuilder: {
         ...actual.DashboardSliceBuilder,
-        getPublishCharts: () => {
+        getPublishChartsFromDashboardConfig: () => {
           return [];
         },
-        getPageFilterColumns: () => {
+        getPageFilterColumnsFromDashboardConfig: () => {
           return [];
         },
       },

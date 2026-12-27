@@ -1,18 +1,11 @@
 import { Trans } from "@lingui/react/macro";
-import { Accordion, Badge, Group, Text } from "@mantine/core";
-import { IconDatabase } from "@tabler/icons-react";
-import { SliceModeEditor } from "@/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor";
+import { Badge } from "@mantine/core";
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type { PublishSliceDataset } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.types";
 import type { ReactNode } from "react";
 
-type Props = {
-  dataset: PublishSliceDataset;
-  slice: PublishSliceConfig.T;
-  onChange: (updatedSlice: PublishSliceConfig.T) => void;
-};
-
-function _SliceBadge({
+/** Status badge summarizing the active publication slice mode for a dataset. */
+export function PublishSliceBadge({
   dataset,
   slice,
 }: Readonly<{
@@ -46,27 +39,5 @@ function _SliceBadge({
         <Trans>Narrowest</Trans>
       )}
     </Badge>
-  );
-}
-
-/** Accordion item configuring the published data slice for one dataset. */
-export function PublishSliceDatasetAccordionItem(
-  props: Readonly<Props>,
-): ReactNode {
-  const { dataset, slice, onChange } = props;
-  return (
-    <Accordion.Item value={dataset.id}>
-      <Accordion.Control icon={<IconDatabase size={16} />}>
-        <Group gap="sm" wrap="nowrap">
-          <Text fw={500} size="sm">
-            {dataset.name}
-          </Text>
-          <_SliceBadge dataset={dataset} slice={slice} />
-        </Group>
-      </Accordion.Control>
-      <Accordion.Panel>
-        <SliceModeEditor dataset={dataset} slice={slice} onChange={onChange} />
-      </Accordion.Panel>
-    </Accordion.Item>
   );
 }

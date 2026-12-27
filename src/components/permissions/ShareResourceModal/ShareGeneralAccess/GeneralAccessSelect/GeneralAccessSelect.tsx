@@ -1,9 +1,9 @@
 import { Tooltip } from "@avandar/ui";
 import { Select } from "@mantine/core";
 import { IconBuilding } from "@tabler/icons-react";
-import { GeneralAccessModule } from "../GeneralAccessModule/GeneralAccessModule";
+import { GeneralAccessModule } from "../../GeneralAccessModule/GeneralAccessModule";
 import css from "./GeneralAccessSelect.module.css";
-import type { GeneralAccessValue } from "../GeneralAccessModule/GeneralAccessModule";
+import type { GeneralAccessValue } from "../../GeneralAccessModule/GeneralAccessModule";
 import type { ComboboxData } from "@mantine/core";
 import type { ReactNode } from "react";
 
@@ -30,7 +30,7 @@ export function GeneralAccessSelect({
   return (
     <Tooltip label={tooltip} multiline w={320}>
       <Select
-        classNames={{ input: css.input }}
+        classNames={{ input: css.generalAccessSelectInput }}
         flex={1}
         disabled={isBusy}
         leftSection={<IconBuilding size={16} aria-hidden />}

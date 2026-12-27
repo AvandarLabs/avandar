@@ -201,11 +201,11 @@ describe("buildSliceSql", () => {
   });
 });
 
-describe("getPublishCharts", () => {
+describe("getPublishChartsFromDashboardConfig", () => {
   it("lists each known dataset once for a chart joining several datasets", () => {
     const rawSql = `SELECT a.county, b.pop FROM "${DS_A}" a JOIN "${DS_B}" b ON a.county = b.name JOIN "${DS_C}" c ON c.county = a.county JOIN "${DS_A}" d ON d.county = a.county`;
     expect(
-      DashboardSliceBuilder.getPublishCharts({
+      DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
         dashboardConfig: {
           content: [
             _makeChart({
@@ -238,7 +238,7 @@ describe("getPublishCharts", () => {
     `SELECT * EXCLUDE (notes) FROM "${DS_A}"`,
   ])("returns the query reads for %s", (rawSql) => {
     expect(
-      DashboardSliceBuilder.getPublishCharts({
+      DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
         dashboardConfig: {
           content: [_makeChart({ id: "chart", rawSql: ` \n${rawSql}\n ` })],
         },
@@ -258,7 +258,7 @@ describe("getPublishCharts", () => {
     "returns an unnamed chart when its question is %j",
     (prompt) => {
       expect(
-        DashboardSliceBuilder.getPublishCharts({
+        DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
           dashboardConfig: {
             content: [
               _makeChart({
@@ -282,7 +282,7 @@ describe("getPublishCharts", () => {
   );
 
   it("associates charts only with datasets read by their queries", () => {
-    const charts = DashboardSliceBuilder.getPublishCharts({
+    const charts = DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
       dashboardConfig: {
         content: [
           {
@@ -309,7 +309,7 @@ describe("getPublishCharts", () => {
 
   it("returns charts with a nonempty query", () => {
     expect(
-      DashboardSliceBuilder.getPublishCharts({
+      DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
         dashboardConfig: {
           content: [
             _makeChart({ id: "empty", rawSql: " \n " }),
@@ -333,7 +333,7 @@ describe("getPublishCharts", () => {
   it("finds charts inside Cards, Sections and zones in page order", () => {
     const rawSql = `SELECT county FROM "${DS_A}"`;
     expect(
-      DashboardSliceBuilder.getPublishCharts({
+      DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
         dashboardConfig: {
           content: [
             {
@@ -365,7 +365,7 @@ describe("getPublishCharts", () => {
     { content: [{ type: "DataViz", props: null }] },
   ])("returns no charts from an empty config %j", (dashboardConfig) => {
     expect(
-      DashboardSliceBuilder.getPublishCharts({
+      DashboardSliceBuilder.getPublishChartsFromDashboardConfig({
         dashboardConfig,
         allDatasetIds: [DS_A],
       }),

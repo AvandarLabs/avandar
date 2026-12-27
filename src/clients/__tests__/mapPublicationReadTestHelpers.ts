@@ -5,7 +5,7 @@ import { createMapPublicationFixture } from "./mapPublication.fixtures";
 import type { PublishMap } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 
-/** Shared values and setup for publication tests. */
+/** Helper to get publication blockers in tests. */
 export function getPublicationBlockers(
   options: Readonly<{
     maps: readonly PublishMap[];
@@ -32,7 +32,7 @@ const fixtureMocks0 = vi.hoisted(() => {
   };
 });
 
-/** Shared values and setup for publication tests. */
+/** Test fixture export. */
 export const {
   getMapByIdMock,
   getDatasetsMock,
@@ -81,11 +81,11 @@ vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
   return { WorkspaceQuerySession: { runQuery: fixtureMocks0.runQueryMock } };
 });
 
-/** Shared values and setup for publication tests. */
+/** Fixture value for fixture. */
 export const fixture = createMapPublicationFixture();
-/** Shared values and setup for publication tests. */
+/** Destructured test fixtures (dashboard, map, dataset, datasetColumns). */
 export const { dashboard, map, dataset, datasetColumns } = fixture;
-/** Shared values and setup for publication tests. */
+/** Fixture value for dynamic map. */
 export const dynamicMap: typeof map = {
   ...map,
   config: {

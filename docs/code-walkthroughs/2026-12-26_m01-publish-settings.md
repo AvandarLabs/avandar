@@ -6,7 +6,7 @@ public revision.
 
 ## Where the choices live
 
-[`data_pages__publish_settings`](../../supabase/schemas/18.data_pages__publish_settings.sql)
+[`data_pages__publish_settings`](../../supabase/schemas/17.data_pages__publish_settings.sql)
 has one row per dashboard. Its JSON has a format version and a `slices` map
 keyed by dataset ID. The keys and values retain the spelling written by the
 app. With no row, the app uses the default mode for each dataset.

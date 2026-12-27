@@ -16,7 +16,7 @@ import type { StructuredQuery } from "$/models/queries/StructuredQuery/Structure
 export type MapDatasetRead = {
   datasetId: Dataset.Id;
   /** `"unknown"` when the layer's source cannot supply a column list. */
-  columnNames: readonly string[] | "unknown";
+  columnNames: string[] | "unknown";
 };
 
 type MapReadsOptions = {

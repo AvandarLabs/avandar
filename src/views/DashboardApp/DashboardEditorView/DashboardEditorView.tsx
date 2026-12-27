@@ -12,12 +12,15 @@ import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView
 import {
   createDashboardSaveOrderState,
   enqueueDashboardSave,
-} from "@/views/DashboardApp/DashboardEditorView/prepareAndSaveDashboard";
+} from "@/views/DashboardApp/DashboardEditorView/dashboardSaveHelpers";
 import { useDashboardPuckConfig } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
 import "@puckeditor/core/puck.css";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
-import type { PendingSaveSnapshot } from "@/views/DashboardApp/DashboardEditorView/prepareAndSaveDashboard";
+import type {
+  DashboardUpdateMutationResult,
+  PendingSaveSnapshot,
+} from "@/views/DashboardApp/DashboardEditorView/dashboardSaveHelpers";
 import type { ReactElement } from "react";
 
 type Props = {
@@ -82,10 +85,6 @@ type UseDashboardSaveMutationOptions = {
   onDashboardSaved: (dashboard: Dashboard.T) => void;
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
 };
-
-type DashboardUpdateMutationResult = ReturnType<
-  typeof DashboardClient.useUpdate
->;
 
 /**
  * The dashboard update, which marks the editor saved and refreshes its

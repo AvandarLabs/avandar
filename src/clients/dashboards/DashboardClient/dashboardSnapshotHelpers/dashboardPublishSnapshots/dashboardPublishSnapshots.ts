@@ -1,11 +1,11 @@
-import { assertIsDefined, prop, where } from "@avandar/utils";
+import { assertIsDefined, makeIdLookupMap, prop, where } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
-import { buildDashboardPublishPlan } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/buildDashboardPublishPlan";
-import { createDerivedDatasetQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/createPublishQueryAssertion";
+import { planDashboardPublishDatasets } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/planDashboardPublishDatasets";
+import { createDerivedDatasetQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
@@ -268,7 +268,7 @@ export async function preparePublishSnapshot(
     datasetIds,
     workspaceId: dashboard.workspaceId,
   });
-  const plan = buildDashboardPublishPlan({
+  const plan = planDashboardPublishDatasets({
     dashboard,
     settings,
     maps,
@@ -290,11 +290,7 @@ export async function preparePublishSnapshot(
     datasets,
     datasetIds,
     slices: settings.slices,
-    plansByDataset: new Map(
-      plan.datasets.map((dataset) => {
-        return [dataset.datasetId, dataset];
-      }),
-    ),
+    plansByDataset: makeIdLookupMap(plan.datasets, { key: "datasetId" }),
     derivedSnapshotAssertionContext: PublishSettings.hasLimits(settings)
       ? {
           settings,

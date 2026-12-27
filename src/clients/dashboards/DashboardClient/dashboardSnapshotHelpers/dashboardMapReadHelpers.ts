@@ -1,16 +1,19 @@
 import { Model } from "@avandar/models";
-import { makeBucketRecord, propEq, where } from "@avandar/utils";
+import {
+  makeBucketRecord,
+  makeIdLookupMap,
+  promiseMap,
+  prop,
+  propEq,
+  where,
+} from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
 import { getDerivedDatasetReads } from "@/clients/dashboards/getDerivedDatasetReads/getDerivedDatasetReads";
 import { getMapDatasetReads } from "@/clients/maps/MapSnapshot/getMapDatasetReads/getMapDatasetReads";
-import {
-  getMapForPublish,
-  hydrateMapQueryInputs,
-  loadWorkspaceMapQueryMetadata,
-} from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
+import { MapQueryInputsLoader } from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import { MapPublishInputError } from "@/clients/maps/MapSnapshot/MapPublishInputError";
 import { DatasetColumnMappingClient } from "@/clients/ontology/DatasetColumnMappingClient";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
@@ -25,7 +28,7 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type {
   LoadedMapQueryInputs,
   WorkspaceMapQueryMetadata,
-} from "@/clients/maps/MapSnapshot/loadMapQueryInputs/loadMapQueryInputs";
+} from "@/clients/maps/MapSnapshot/MapQueryInputsLoader/MapQueryInputsLoader";
 import type { PublishedVisibility } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 
 /** Captured publication dependencies and current metadata for editable rows. */
@@ -34,7 +37,7 @@ export type PublishDatasetInputs = {
   derivedDatasets: PublishDerivedDataset[];
   datasets: Dataset.T[];
   datasetColumns: DatasetColumn.T[];
-  inputsByMapId: ReadonlyMap<AvaMap.Id, LoadedMapQueryInputs>;
+  inputsByMapId: Map<AvaMap.Id, LoadedMapQueryInputs>;
 };
 
 function _hasConceptSource({
@@ -86,12 +89,7 @@ function _needsColumnMappings({
     });
   });
   const datasetIds = [
-    ...new Set([
-      ...chartIds,
-      ...directReads.map((read) => {
-        return read.datasetId;
-      }),
-    ]),
+    ...new Set([...chartIds, ...directReads.map(prop("datasetId"))]),
   ];
   return (
     loadedMaps.some(({ inputs }) => {
@@ -163,11 +161,9 @@ async function _loadPublishMapMetadata({
   loadedMaps: LoadedMapQueryInputs[];
   onInputError: (cause: unknown) => never;
 }> {
-  const avaMaps = await Promise.all(
-    mapIds.map((mapId) => {
-      return getMapForPublish({ mapId, workspaceId });
-    }),
-  );
+  const avaMaps = await promiseMap(mapIds, (mapId) => {
+    return MapQueryInputsLoader.getMapForPublish({ mapId, workspaceId });
+  });
   const onInputError = (cause: unknown): never => {
     const avaMap = avaMaps[0];
     if (!avaMap) {
@@ -181,11 +177,13 @@ async function _loadPublishMapMetadata({
   };
   const metadata =
     suppliedMetadata ??
-    (await loadWorkspaceMapQueryMetadata(workspaceId).catch(onInputError));
+    (await MapQueryInputsLoader.loadWorkspaceMapQueryMetadata(
+      workspaceId,
+    ).catch(onInputError));
   const loadedMaps = avaMaps.map((avaMap) => {
     return {
       avaMap,
-      inputs: hydrateMapQueryInputs({ avaMap, metadata }),
+      inputs: MapQueryInputsLoader.hydrateMapQueryInputs({ avaMap, metadata }),
     };
   });
   return { metadata, loadedMaps, onInputError };
@@ -213,9 +211,7 @@ function _buildPublishDatasetInputs({
     ...new Set([
       ...chartIds,
       ...maps.flatMap((map) => {
-        return map.reads.map((read) => {
-          return read.datasetId;
-        });
+        return map.reads.map(prop("datasetId"));
       }),
     ]),
   ];
@@ -228,11 +224,7 @@ function _buildPublishDatasetInputs({
     }),
     datasets: metadata.datasets,
     datasetColumns: metadata.datasetColumns,
-    inputsByMapId: new Map(
-      loadedMaps.map((loadedMap) => {
-        return [loadedMap.avaMap.id, loadedMap];
-      }),
-    ),
+    inputsByMapId: makeIdLookupMap(loadedMaps, { key: "avaMap.id" }),
   };
 }
 
@@ -262,7 +254,7 @@ async function _loadPublishInputs({
       ? DashboardMapBlocks.getMapIds(dashboard.config)
       : [];
   const chartIds = includeCharts
-    ? (getDatasetIdsFromDashboardConfig(dashboard.config) as Dataset.Id[])
+    ? getDatasetIdsFromDashboardConfig(dashboard.config)
     : [];
   if (mapIds.length === 0 && chartIds.length === 0) {
     return _makeEmptyPublishInputs();
@@ -317,5 +309,5 @@ export async function loadPublishDatasetInputs(
 export async function loadPublishWorkspaceMetadata(
   workspaceId: Dashboard.T["workspaceId"],
 ): Promise<WorkspaceMapQueryMetadata> {
-  return loadWorkspaceMapQueryMetadata(workspaceId);
+  return MapQueryInputsLoader.loadWorkspaceMapQueryMetadata(workspaceId);
 }

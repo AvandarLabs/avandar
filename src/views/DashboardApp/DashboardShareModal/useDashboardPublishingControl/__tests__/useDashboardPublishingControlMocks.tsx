@@ -30,7 +30,7 @@ type PublishingControlTestState = {
   deferredSlugResponses: Array<() => void>;
   isDeferringSlugResponses: boolean;
 };
-/** Shared values and setup for publication tests. */
+/** Fixture value for control state. */
 export const controlState: PublishingControlTestState = {
   /** Stored publish settings row returned by the mock query. */
   settingsRow: undefined,
@@ -54,11 +54,11 @@ export const controlState: PublishingControlTestState = {
   isDeferringSlugResponses: false,
 };
 
-/** Shared values and setup for publication tests. */
+/** Fixture value for publish. */
 export const publish = vi.fn<(params: PublishDashboardParams) => void>();
 const SETTINGS_DATASET_ID =
   "00000000-0000-4000-8000-000000000001" as Dataset.Id;
-/** Shared values and setup for publication tests. */
+/** Fixture value for s t o r e d  s e t t i n g s. */
 export const STORED_SETTINGS: PublishSettings.T = {
   version: 1,
   slices: {
@@ -69,15 +69,15 @@ export const STORED_SETTINGS: PublishSettings.T = {
     },
   },
 };
-/** Shared values and setup for publication tests. */
+/** Fixture value for e d i t e d  s e t t i n g s. */
 export const EDITED_SETTINGS = PublishSettings.withSlice({
   settings: STORED_SETTINGS,
   datasetId: SETTINGS_DATASET_ID,
   slice: { mode: "all_columns" },
 });
-/** Shared values and setup for publication tests. */
+/** Fixture value for o p e n e d  a t. */
 export const OPENED_AT = "2026-12-26T14:00:00Z";
-/** Shared values and setup for publication tests. */
+/** Fixture value for s a v e d  a t. */
 export const SAVED_AT = "2026-12-26T14:01:00Z";
 
 vi.mock(
@@ -116,7 +116,7 @@ vi.mock(
     };
   },
 );
-/** Shared values and setup for publication tests. */
+/** Mock spy for `unpublish`. */
 export const unpublish = vi.fn();
 /**
  * Hoisted because `vi.mock`'s factory runs before the module body: a plain
@@ -126,35 +126,16 @@ const fixtureMocks0 = vi.hoisted(() => {
   return { notifyError: vi.fn() };
 });
 
-/** Shared values and setup for publication tests. */
+/** Destructured test fixtures (notifyError). */
 export const { notifyError } = fixtureMocks0;
-/** Shared values and setup for publication tests. */
+/** Mock spy for `onShareableLimitReached`. */
 export const onShareableLimitReached = vi.fn();
-
-/**
- * The publish mutation's `onError`, captured from the mocked client so the
- * failure branch can be driven directly. The real path to it runs through
- * PostgREST and a snapshot transition, neither of which this hook owns.
- */
-
-/**
- * The verdict the mocked server returns for the next slug check. Tests that
- * exercise the accepted/rejected flags set this before advancing the timers.
- */
-
-/**
- * Withheld responses, in dispatch order, when `isDeferringSlugResponses` is
- * on. Calling them in another order is the only way to reproduce a network
- * that answers two in-flight checks out of order, which is what the
- * superseded-answer guard exists for.
- */
 
 /**
  * Resolves synchronously so a test can observe the derived slug flags. The
  * real hook resolves asynchronously, but the flags under test depend only on
  * which slug and namespace the answer was given for, not on the timing.
  */
-/** Shared values and setup for publication tests. */
 export const validateSlug = vi.fn((variables: SlugValidationVariables) => {
   const verdict = controlState.nextSlugVerdict;
   const respond = (): void => {
@@ -213,8 +194,7 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   };
 });
 
-/** The hook needs a Lingui context for its notification copy. */
-/** Shared values and setup for publication tests. */
+/** Renders `useDashboardPublishingControl` inside a Lingui test provider. */
 export function renderControl({
   visibility,
   isRestricted,

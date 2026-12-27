@@ -159,7 +159,7 @@ describe("concept publication execution plans", () => {
     expect(getMapMock).toHaveBeenCalledOnce();
   });
 
-  it("validates the row query when mappings change after the point audit", async () => {
+  it("rejects with map_shows_held_back_data when concept mappings change after the point audit", async () => {
     resolveMappingsMock
       .mockResolvedValueOnce(concept.datasetColumnMappings)
       .mockResolvedValue(mappingsToSecondary);

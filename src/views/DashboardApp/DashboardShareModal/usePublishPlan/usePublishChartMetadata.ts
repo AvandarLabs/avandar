@@ -1,12 +1,10 @@
 import { prop } from "@avandar/utils";
 import { useMemo } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { usePublishDatasetColumns } from "@/views/DashboardApp/DashboardShareModal/usePublishPlan/usePublishDatasetColumns";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { AnalyzedDashboardChart } from "@/clients/dashboards/analyzeDashboardCharts/analyzeDashboardCharts";
-import type { UseQueryResultTuple } from "@avandar/query-hooks";
 
 /** A chart referenced by a publish preview issue. */
 export type PreviewChart = {
@@ -18,28 +16,6 @@ const CHART_METADATA_FRESHNESS = {
   refetchOnMount: "always",
   staleTime: 0,
 } as const;
-
-/** Queries dataset columns for publish planning. */
-export function usePublishDatasetColumns({
-  workspaceId,
-  datasetIds,
-  verifyOnMount = false,
-}: Readonly<{
-  workspaceId: Dashboard.T["workspaceId"];
-  datasetIds: Dataset.Id[];
-  verifyOnMount?: boolean;
-}>): UseQueryResultTuple<DatasetColumn.T[]> {
-  return DatasetColumnClient.useGetAll({
-    where: {
-      dataset_id: { in: datasetIds },
-      workspace_id: { eq: workspaceId },
-    },
-    useQueryOptions: {
-      enabled: datasetIds.length > 0,
-      ...(verifyOnMount ? CHART_METADATA_FRESHNESS : {}),
-    },
-  });
-}
 
 function _getChartsWithMissingDatasets({
   analyzedCharts,
@@ -85,7 +61,7 @@ type ChartMetadataResultOptions = {
   isCheckingChartMetadata: boolean;
   hasVerifiedMissingDatasets: boolean;
   missingDatasetIds: ReadonlySet<Dataset.Id>;
-  chartsWithMissingDatasets: readonly PreviewChart[];
+  chartsWithMissingDatasets: PreviewChart[];
 };
 
 function _buildChartMetadataResult(

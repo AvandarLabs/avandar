@@ -11,7 +11,7 @@ import {
   loadPublishDatasetInputs,
   loadPublishMapInputs,
   loadPublishWorkspaceMetadata,
-} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads";
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers";
 import { render } from "@/test-utils";
 import { DashboardShareModal } from "../../DashboardShareModal";
 import { createTestDashboard } from "../../useDashboardPublishingControl/__tests__/useDashboardPublishingControl.testFixtures";
@@ -25,29 +25,29 @@ import type { ShareResourcePublishing } from "@/components/permissions/ShareReso
 /** Mocked map reads for publication preview tests. */
 export const mockMapReads = vi.fn();
 
-/** Shared values and setup for publication tests. */
+/** Fixture value for d a t a s e t  i d. */
 export const DATASET_ID = "00000000-0000-4000-8000-000000000001" as Dataset.Id;
-/** Shared values and setup for publication tests. */
+/** Fixture value for m a p  d a t a s e t  i d. */
 export const MAP_DATASET_ID =
   "00000000-0000-4000-8000-000000000003" as Dataset.Id;
-/** Shared values and setup for publication tests. */
+/** Fixture value for m i s s i n g  d a t a s e t  i d. */
 export const MISSING_DATASET_ID =
   "00000000-0000-4000-8000-000000000004" as Dataset.Id;
-/** Shared values and setup for publication tests. */
+/** Fixture value for m a p  i d. */
 export const MAP_ID = "00000000-0000-4000-8000-000000000002" as AvaMap.Id;
-/** Shared values and setup for publication tests. */
+/** Fixture value for w h o l e  d a t a s e t. */
 export const WHOLE_DATASET = PublishSettings.withSlice({
   settings: PublishSettings.makeEmpty(),
   datasetId: DATASET_ID,
   slice: { mode: "all_columns" },
 });
-/** Shared values and setup for publication tests. */
+/** Fixture value for c u s t o m. */
 export const CUSTOM = PublishSettings.withSlice({
   settings: PublishSettings.makeEmpty(),
   datasetId: DATASET_ID,
   slice: { mode: "custom", columns: ["cases"], rowFilters: [] },
 });
-/** Shared values and setup for publication tests. */
+/** Fixture value for m a p s. */
 export const MAPS = [
   {
     mapId: MAP_ID,
@@ -57,25 +57,25 @@ export const MAPS = [
     ],
   },
 ];
-/** Shared values and setup for publication tests. */
+/** Fixture value for read datasets. */
 export const readDatasets = vi.fn<(ids: Dataset.Id[]) => Promise<void>>();
-/** Shared values and setup for publication tests. */
+/** Fixture value for read columns. */
 export const readColumns = vi.fn<(ids: Dataset.Id[]) => Promise<void>>();
-/** Shared values and setup for publication tests. */
+/** Mock spy for `publish`. */
 export const publish = vi.fn();
-/** Shared values and setup for publication tests. */
+/** Mock spy for `unpublish`. */
 export const unpublish = vi.fn();
-/** Shared values and setup for publication tests. */
+/** Fixture value for settings state. */
 export const settingsState = {
   /** Current publish settings used by the test harness. */
-  current: CUSTOM as PublishSettings.T,
+  current: CUSTOM,
 };
-/** Shared values and setup for publication tests. */
+/** Fixture value for d a t a s e t. */
 export const DATASET = createPartialDoubleForTest<Dataset.T>({
   id: DATASET_ID,
   name: "Cases",
 });
-/** Shared values and setup for publication tests. */
+/** Fixture value for c o l u m n s. */
 export const COLUMNS = ["county", "cases"].map((name) => {
   return createPartialDoubleForTest<DatasetColumn.T>({
     id: name,
@@ -92,7 +92,7 @@ type MetadataQueryOptions = {
 };
 
 vi.mock(
-  "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads",
+  "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers",
   () => {
     return {
       loadPublishMapInputs: vi.fn(),
@@ -290,7 +290,7 @@ vi.mock("../../useShareableDashboardLimit/useShareableDashboardLimit", () => {
     },
   };
 });
-/** Shared values and setup for publication tests. */
+/** Helper to make dashboard in tests. */
 export function makeDashboard(withChart: boolean): Dashboard.T {
   const dashboard = createTestDashboard("public");
   const chartBlock = {
@@ -314,7 +314,7 @@ export function makeDashboard(withChart: boolean): Dashboard.T {
     },
   };
 }
-/** Shared values and setup for publication tests. */
+/** Helper to render plan in tests. */
 export function renderPlan(
   options: Partial<Parameters<typeof usePublishPlan>[0]> = {},
 ): ReturnType<
@@ -343,7 +343,7 @@ export function renderPlan(
     },
   });
 }
-/** Shared values and setup for publication tests. */
+/** Helper to render share dialog in tests. */
 export function renderShareDialog({
   dashboard,
   staleTime = Infinity,

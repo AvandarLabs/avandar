@@ -1,4 +1,4 @@
-import { prop, where } from "@avandar/utils";
+import { prop, propEq, where } from "@avandar/utils";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
@@ -19,8 +19,8 @@ export type WorkspaceMapQueryMetadata = {
   datasets: Dataset.T[];
   datasetColumns: DatasetColumn.T[];
   conceptAttributes: ConceptAttribute.T[];
-  placesDatasetIds: ReadonlySet<Dataset.Id>;
-  virtualSqlByDatasetId: ReadonlyMap<Dataset.Id, string>;
+  placesDatasetIds: Set<Dataset.Id>;
+  virtualSqlByDatasetId: Map<Dataset.Id, string>;
 };
 
 /** Hydrated map configuration and shared workspace metadata for queries. */
@@ -75,12 +75,7 @@ function _hydrateMapConfig(
   return config;
 }
 
-/**
- * The readable map in the requested workspace for publication planning or
- * snapshot creation. Throws when the map is unavailable or in another
- * workspace.
- */
-export async function getMapForPublish(
+async function _getMapForPublish(
   options: Readonly<{ mapId: AvaMap.Id; workspaceId: Workspace.Id }>,
 ): Promise<AvaMap.T> {
   const { mapId, workspaceId } = options;
@@ -95,16 +90,10 @@ export async function getMapForPublish(
   return avaMap;
 }
 
-/**
- * The map's saved settings matched to current workspace metadata for
- * publication planning and snapshot creation. Uses GIS source hydration
- * and requires every saved filter to apply. Places' editing-only `place_id`
- * column is not added to the settings.
- */
-export async function loadMapQueryInputs(
+async function _loadMapQueryInputs(
   avaMap: Readonly<AvaMap.T>,
 ): Promise<MapQueryInputs> {
-  const metadata = await loadWorkspaceMapQueryMetadata(
+  const metadata = await _loadWorkspaceMapQueryMetadata(
     avaMap.workspaceId,
   ).catch((cause: unknown) => {
     throw new MapPublishInputError({
@@ -113,13 +102,10 @@ export async function loadMapQueryInputs(
       cause,
     });
   });
-  return hydrateMapQueryInputs({ avaMap, metadata });
+  return _hydrateMapQueryInputs({ avaMap, metadata });
 }
 
-/**
- * Reads reusable workspace metadata for publication planning and map queries.
- */
-export async function loadWorkspaceMapQueryMetadata(
+async function _loadWorkspaceMapQueryMetadata(
   workspaceId: Workspace.Id,
 ): Promise<WorkspaceMapQueryMetadata> {
   const inWorkspace = where("workspace_id", "eq", workspaceId);
@@ -135,11 +121,7 @@ export async function loadWorkspaceMapQueryMetadata(
     datasetColumns,
     conceptAttributes,
     placesDatasetIds: new Set(
-      virtualDatasets
-        .filter((dataset) => {
-          return dataset.isPlaces;
-        })
-        .map(prop("datasetId")),
+      virtualDatasets.filter(propEq("isPlaces", true)).map(prop("datasetId")),
     ),
     virtualSqlByDatasetId: new Map(
       virtualDatasets.flatMap((dataset) => {
@@ -151,8 +133,7 @@ export async function loadWorkspaceMapQueryMetadata(
   };
 }
 
-/** Hydrates one captured map against the metadata shared by a publication. */
-export function hydrateMapQueryInputs({
+function _hydrateMapQueryInputs({
   avaMap,
   metadata,
 }: Readonly<{
@@ -161,3 +142,25 @@ export function hydrateMapQueryInputs({
 }>): MapQueryInputs {
   return { ...metadata, config: _hydrateMapConfig({ avaMap, metadata }) };
 }
+
+/** Loads and hydrates map query inputs and shared workspace metadata. */
+export const MapQueryInputsLoader = {
+  /**
+   * The readable map in the requested workspace for publication planning or
+   * snapshot creation. Throws when the map is unavailable or in another
+   * workspace.
+   */
+  getMapForPublish: _getMapForPublish,
+  /**
+   * The map's saved settings matched to current workspace metadata for
+   * publication planning and snapshot creation.
+   */
+  loadMapQueryInputs: _loadMapQueryInputs,
+  /**
+   * Reads reusable workspace metadata for publication planning and map
+   * queries.
+   */
+  loadWorkspaceMapQueryMetadata: _loadWorkspaceMapQueryMetadata,
+  /** Hydrates one captured map against the metadata shared by a publish. */
+  hydrateMapQueryInputs: _hydrateMapQueryInputs,
+};

@@ -47,26 +47,27 @@ export type PublishDataset = {
 /** Exactly what one dataset's published file holds. */
 export type PublishDatasetPlan = {
   datasetId: Dataset.Id;
-  columns: readonly string[] | "all";
-  rowFilters: readonly PublishSliceConfig.RowFilter[];
+  columns: string[] | "all";
+  rowFilters: PublishSliceConfig.RowFilter[];
   /** Block ids of the charts that read the dataset, in page order. */
-  usedBy: readonly string[];
+  usedBy: string[];
 };
 
-type DatasetRef = { datasetId: Dataset.Id; datasetName: string };
+/** Identifies a dataset in publish blockers and warnings. */
+export type DatasetRef = { datasetId: Dataset.Id; datasetName: string };
 
 /** A reason the page cannot be published until someone changes something. */
 export type PublishBlocker =
   | (DatasetRef & {
       kind: "derived_dataset_needs_choice";
-      limitedSources: readonly DatasetRef[];
+      limitedSources: DatasetRef[];
     })
-  | (DatasetRef & { kind: "missing_columns"; columnNames: readonly string[] })
+  | (DatasetRef & { kind: "missing_columns"; columnNames: string[] })
   | (DatasetRef & { kind: "no_columns_selected" })
   | (DatasetRef & { kind: "incomplete_row_filter"; columnName: string })
   | (DatasetRef & {
       kind: "missing_chart_columns";
-      chartNames: ReadonlyArray<string | undefined>;
+      chartNames: Array<string | undefined>;
     })
   | (DatasetRef & {
       kind: "map_shows_held_back_data";
@@ -77,7 +78,7 @@ export type PublishBlocker =
       kind: "map_shows_held_back_data";
       mapName: string;
       reason: "columns";
-      columnNames: readonly string[];
+      columnNames: string[];
     });
 
 /** Something the author should know before publishing. */
@@ -86,7 +87,7 @@ export type PublishWarning =
       kind: "held_back_columns";
       blockId: string;
       chartName: string | undefined;
-      columnNames: readonly string[] | "unknown";
+      columnNames: string[] | "unknown";
     })
   | (DatasetRef & { kind: "publishes_every_column" });
 

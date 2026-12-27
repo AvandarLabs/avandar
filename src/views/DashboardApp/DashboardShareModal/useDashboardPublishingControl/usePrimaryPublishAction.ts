@@ -30,13 +30,11 @@ function _buildSlugUpdate({
   normalisedSlug: string;
   currentSlug: string | undefined;
 }>): { action: "set"; value: string } | { action: "clear" } | undefined {
-  if (normalisedSlug) {
-    return { action: "set", value: normalisedSlug };
-  }
-  if (currentSlug) {
-    return { action: "clear" };
-  }
-  return undefined;
+  return normalisedSlug
+    ? { action: "set", value: normalisedSlug }
+    : currentSlug
+      ? { action: "clear" }
+      : undefined;
 }
 
 function _canPublishDashboard(

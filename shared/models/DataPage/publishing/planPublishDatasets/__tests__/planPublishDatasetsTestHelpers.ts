@@ -8,7 +8,7 @@ import type {
 import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
 
-/** Publication settings and source fixtures for planner tests. */
+/** Cases dataset fixture for publish planner tests. */
 export const CASES = {
   /** Cases dataset identifier. */
   id: "a1b2c3d4-e5f6-4711-8abc-def012345678" as Dataset.Id,
@@ -17,7 +17,7 @@ export const CASES = {
   /** Columns available in the cases dataset. */
   availableColumns: ["county", "cases", "onset", "notes"],
 };
-/** Publication settings and source fixtures for planner tests. */
+/** Population dataset fixture for publish planner tests. */
 export const POPULATION = {
   /** Population dataset identifier. */
   id: "b1b2c3d4-e5f6-4711-8abc-def012345678" as Dataset.Id,
@@ -26,28 +26,28 @@ export const POPULATION = {
   /** Columns available in the population dataset. */
   availableColumns: ["fips", "pop"],
 };
-/** Publication settings and source fixtures for planner tests. */
+/** Dataset reference fixture for the cases dataset. */
 export const CASES_REF = {
   /** Referenced cases dataset identifier. */
   datasetId: CASES.id,
   /** Referenced cases dataset name. */
   datasetName: "Cases",
 };
-/** Publication settings and source fixtures for planner tests. */
+/** Dataset reference fixture for the population dataset. */
 export const POPULATION_REF = {
   /** Referenced population dataset identifier. */
   datasetId: POPULATION.id,
   /** Referenced population dataset name. */
   datasetName: "Population",
 };
-/** Publication settings and source fixtures for planner tests. */
+/** Expected warning when the cases dataset publishes every column. */
 export const EVERY_COLUMN = {
   /** Warning kind when a dataset publishes every column. */
   kind: "publishes_every_column",
   ...CASES_REF,
 };
 
-/** Publication settings and source fixtures for planner tests. */
+/** Creates a custom slice fixture with the given columns and row filters. */
 export function makeCustomSlice({
   columns,
   rowFilters = [],
@@ -58,7 +58,7 @@ export function makeCustomSlice({
   return { mode: "custom", columns, rowFilters };
 }
 
-/** Publication settings and source fixtures for planner tests. */
+/** Creates a single-value enum row filter fixture for a column. */
 export function makeRowFilter(
   columnName: string,
 ): PublishSliceConfig.RowFilter {
@@ -66,7 +66,6 @@ export function makeRowFilter(
 }
 
 /** A chart that names columns, unless `reads` says otherwise. */
-/** Publication settings and source fixtures for planner tests. */
 export function makePublishChart({
   reads,
   ...options
@@ -82,11 +81,15 @@ export function makePublishChart({
     reads:
       "kind" in reads
         ? reads
-        : { kind: "columns", columns: reads, aliases: options.aliases ?? [] },
+        : {
+            kind: "columns",
+            columns: [...reads],
+            aliases: options.aliases ?? [],
+          },
   };
 }
 
-/** Publication settings and source fixtures for planner tests. */
+/** Creates a publish map fixture referencing the given dataset columns. */
 export function makePublishMap({
   columnNames,
   datasetRef = CASES_REF,
@@ -110,7 +113,7 @@ type PlanOptions = {
   pageFilterColumns?: string[];
 };
 
-/** Publication settings and source fixtures for planner tests. */
+/** Plans publish datasets for the cases fixture using optional overrides. */
 export function makeDatasetPlan(options: PlanOptions): PublishDatasetsPlan {
   return planPublishDatasets({
     settings: {

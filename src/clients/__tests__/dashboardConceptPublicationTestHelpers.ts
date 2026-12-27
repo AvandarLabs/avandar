@@ -40,18 +40,18 @@ import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettin
 import type { DashboardMutationContext } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 
-/** Shared values and setup for publication tests. */
+/** Fixture value for primary. */
 export const primary = createMapPublicationFixture({ name: "Collection A" });
-/** Shared values and setup for publication tests. */
+/** Fixture value for secondary. */
 export const secondary = createMapPublicationFixture({ name: "Collection B" });
-/** Shared values and setup for publication tests. */
+/** Fixture value for concept. */
 export const concept = createConceptPublicationFixture(primary);
-/** Shared values and setup for publication tests. */
+/** Fixture value for concept id. */
 export const conceptId = concept.conceptAttributes[0]!.conceptId;
 const attributes = concept.conceptAttributes.map((attribute) => {
   return { ...attribute, isIdentifier: attribute.name === "lat" };
 });
-/** Shared values and setup for publication tests. */
+/** Fixture value for mappings to secondary. */
 export const mappingsToSecondary = concept.datasetColumnMappings.map(
   (mapping, index) => {
     return {
@@ -61,7 +61,7 @@ export const mappingsToSecondary = concept.datasetColumnMappings.map(
     };
   },
 );
-/** Shared values and setup for publication tests. */
+/** Fixture value for saved map. */
 export const savedMap = {
   ...primary.map,
   /** Map display name. */
@@ -84,9 +84,9 @@ export const savedMap = {
     ],
   },
 };
-/** Shared values and setup for publication tests. */
+/** Destructured test fixtures (dashboard). */
 export const { dashboard } = primary;
-/** Shared values and setup for publication tests. */
+/** Fixture value for settings. */
 export const settings: PublishSettings.T = {
   version: 1,
   slices: {
@@ -97,7 +97,7 @@ export const settings: PublishSettings.T = {
     },
   },
 };
-/** Shared values and setup for publication tests. */
+/** Fixture value for save settings. */
 export const saveSettings =
   vi.fn<DashboardMutationContext["savePublishSettings"]>();
 const context: DashboardMutationContext = {
@@ -206,7 +206,7 @@ function _configureConceptCsv({
   );
 }
 
-/** Shared values and setup for publication tests. */
+/** Helper to with sources in tests. */
 export async function withSources(run: () => Promise<void>): Promise<void> {
   const directory = await mkdtemp(join(tmpdir(), "concept-publication-"));
   try {
@@ -239,7 +239,7 @@ export async function withSources(run: () => Promise<void>): Promise<void> {
   }
 }
 
-/** Shared values and setup for publication tests. */
+/** Helper to publish in tests. */
 export async function publish(
   selectedSettings: PublishSettings.T = settings,
 ): Promise<Dashboard.T> {

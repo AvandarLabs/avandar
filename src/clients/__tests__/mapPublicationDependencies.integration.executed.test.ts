@@ -206,7 +206,7 @@ describe("map publication dependencies with executed queries", () => {
     },
   );
 
-  it("checks a hydrated nonprojected filter that selects snapshot rows", async () => {
+  it("filters snapshot rows by a renamed nonprojected column and blocks publication when that column is held back", async () => {
     const columns = primary.datasetColumns.map(
       QueryColumn.makeFromDatasetColumn,
     );

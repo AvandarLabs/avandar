@@ -331,7 +331,7 @@ vi.mock(
 );
 
 vi.mock(
-  "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReads",
+  "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers",
   () => {
     return {
       loadPublishDatasetInputs: async (

@@ -120,10 +120,18 @@ describe("PublishSettings.withSlice", () => {
 
 describe("PublishSettings.hasLimits", () => {
   it.each([
-    ["chosen columns", CUSTOM, true],
-    ["the whole dataset", { mode: "all_columns" as const }, false],
-    ["the default", { mode: "queried" as const }, false],
-  ])("for %s", (_name, slice, expected) => {
+    { name: "chosen columns", slice: CUSTOM, expected: true },
+    {
+      name: "the whole dataset",
+      slice: { mode: "all_columns" as const },
+      expected: false,
+    },
+    {
+      name: "the default",
+      slice: { mode: "queried" as const },
+      expected: false,
+    },
+  ])("returns $expected for $name", ({ expected, slice }) => {
     expect(
       PublishSettings.hasLimits({
         version: 1,
