@@ -44,6 +44,8 @@ export const Route = createFileRoute(
   },
   // The editor seeds its canvas once from the loaded dashboard.
   gcTime: 0,
+  // Hovering a link would load a copy that opening the editor then starts from.
+  preload: false,
   component: DashboardEditorPage,
 });
 

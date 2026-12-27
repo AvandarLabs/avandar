@@ -184,6 +184,7 @@ function _createRealEditRouteTree() {
       return _runEditLoader(ctx);
     },
     gcTime: Route.options.gcTime,
+    preload: Route.options.preload,
     component: function SeedOnceEditorProbe() {
       const { dashboard } = edit.useLoaderData() as {
         dashboard: { config: { content: unknown[] } };
@@ -254,3 +255,23 @@ it.each([false, true])(
     });
   },
 );
+
+it("opens with the blocks stored now after a link to it was hovered", async () => {
+  freshCanAccessResourceMock.mockResolvedValue(true);
+  let storedDashboard = { config: { content: [] as Array<{ id: string }> } };
+  getByIdMock.mockImplementation(async () => {
+    return storedDashboard;
+  });
+  const router = _renderRealEditRoute(true);
+  const link = {
+    to: "/$workspaceSlug/dashboards/edit/$dashboardId",
+    params: { workspaceSlug: WORKSPACE_SLUG, dashboardId: DASHBOARD_ID },
+  };
+  await screen.findByText("List");
+  await router.preloadRoute(link);
+  storedDashboard = { config: { content: [{ id: "a" }] } };
+  await router.navigate(link);
+  expect(await screen.findByTestId("seeded-block-count")).toHaveTextContent(
+    "1",
+  );
+});
