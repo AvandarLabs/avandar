@@ -211,9 +211,9 @@ its defining SQL, bypasses both cache tiers for those reads, and stores the
 result. The outer query leases every workspace concept so a nested query can
 read concepts outside the outer query's plan. Queries with
 `assertQueryRelations` also rebuild. Dashboard publishing calls
-`forgetVirtualDatasetRecords` and sets `rebuildVirtualDatasets` for chart data
-and map layers. Online, the next read of each virtual dataset record fetches
-its `raw_sql` from the server.
+`forgetVirtualDatasetRecords` and sets `rebuildVirtualDatasets` when building
+chart snapshots and compiling public map snapshots. Online, the next read of
+an evicted virtual dataset record fetches its `raw_sql` from the server.
 
 **Progress.** A caller may pass `onRelationFetched` to `runQuery`. It is
 called at least once for each dataset the query loads, as soon as its
@@ -289,12 +289,13 @@ reaches a wrapper._
 
 **Queryable tier.** Presence in `information_schema.tables` plus the sidecar.
 It has no principal; it is protected by authorization (step 1), the lease check
-(step 14), and ownership (section 7). A tab reload empties it. The sidecar also
-records the projection key each view was built with (`getProjectionKey` over
-the dataset's renames, casts, and dictionary conversions, read by
-`loadColumnReplacements`). A workspace query whose key differs treats the
-table as a miss, so the storage tier serves the same bytes and the view is
-rebuilt: a relabeled code list reaches the next query without a cache clear.
+(step 14), and ownership (section 7). A tab reload empties it. The sidecar keys
+loaded DuckDB rows by dataset ID alone. It also records the projection key
+each view was built with (`getProjectionKey` over the dataset's renames,
+casts, and dictionary conversions, read by `loadColumnReplacements`). A
+workspace query whose key differs treats the table as a miss. The storage
+tier serves the same bytes and the query rebuilds the view. A relabeled
+code list reaches the next query without a cache clear.
 A table the sidecar never recorded, such as one an upload's transcode loaded,
 holds the dataset as stored, so it is current only while the key asks for no
 renames, casts, or conversions.
@@ -322,16 +323,17 @@ rows are. A source's Refresh also evicts the linked datasets that read it.
 | definition token | `d0`, or `d1.` plus a truncated SHA-256 of kind and text | exact |
 | columns | sorted, de-duplicated names, or `"all"` | coverage (`coversColumns`) |
 
-A virtual dataset is probed and stored under the definition `virtual_sql`
-with its defining SQL, read from the same cached virtual record acquisition
-reads, so an edited definition is a miss. Every other dataset has no
-definition.
+For a virtual dataset, the storage key's `virtual_sql` definition contains
+the dataset's own SQL. Both the storage probe and acquisition read that SQL
+from the same cached virtual record, so an edited definition is a miss. Every
+other dataset has no definition.
 
 Saving a virtual dataset calls
 [`clearVirtualDatasetCaches`](../../src/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches.ts).
 It evicts rows from both tiers for that dataset and the virtual datasets found
 by `getDatasetIdsBuiltFrom`, then invalidates the queries for dataset rows
-and map layers in the saving browser.
+and map layers in the saving browser. Case-type column mapping saves retain
+cached dataset rows in both tiers.
 
 The identity key is `principal|tableName|versionToken|definitionToken`. The
 reuse predicate is `serves`. Column names compare case-sensitively.
@@ -700,7 +702,7 @@ pnpm vitest run src/clients/qetl src/clients/DuckDbClient src/lib/sql src/client
 | Source-row reads per source type | `QueryMediator/__tests__/getRelationSources.test.ts` |
 | Lease reuse for nested virtual queries | `QueryMediator/QueryMediator.coordination.test.ts` |
 | Query rebuilds across virtual dataset levels and cache tiers, plus row refresh after a save | `src/clients/__tests__/derivedDatasetCurrentSql.integration.executed.test.ts` |
-| Current SQL for chart and map snapshots | `src/clients/__tests__/derivedDatasetCurrentSql.publication.integration.executed.test.ts` |
+| Current SQL for chart snapshots and public map snapshots | `src/clients/__tests__/derivedDatasetCurrentSql.publication.integration.executed.test.ts` |
 | Concepts load after their datasets | `QueryMediator/__tests__/QueryMediator.concepts.test.ts` |
 | Column inference shapes | `getNeededColumnsFromQuery.test.ts` |
 | Membership before every query; public-owned tables dropped first | `WorkspaceQuerySession.*.test.ts` |
@@ -726,7 +728,7 @@ means traced through the source but not run.
 
 | Gap | Status | Where |
 | --- | --- | --- |
-| No version token: `sourceVersion` is always `undefined` in the storage key, the acquired `sourceVersion` is dropped, and `readFreshness` has no caller. Live sources (Sheets, Postgres) are re-acquired once their max age passes, and a virtual dataset is keyed by its SQL and goes stale with its dependencies, but a CKAN republish is never seen, and ordinary queries read virtual SQL from the persisted query cache | by reading | `relationLoading/RelationLoading.ts`, `getVirtualRelationDefinitions.ts` |
+| No version token: `sourceVersion` is always `undefined` in the storage key, the acquired `sourceVersion` is dropped, and `readFreshness` has no caller. Live sources (Sheets, Postgres) are re-acquired once their max age passes. A virtual dataset's persisted rows are keyed by its own SQL and go stale with its dependencies. A CKAN republish is never seen, and ordinary queries read virtual SQL from the persisted query cache | by reading | `relationLoading/RelationLoading.ts`, `getVirtualRelationDefinitions.ts` |
 | No pushdown and no capability-driven planning | by reading | `QueryMediator.ts` TODO |
 | Eviction only on `QuotaExceededError`; no byte budget | by reading | both cache adapters |
 | Every workspace query locks every workspace dataset, so top-level queries in one workspace serialize across tabs | by reading | `WorkspaceQuerySession.ts`, `queryRunner.ts` |

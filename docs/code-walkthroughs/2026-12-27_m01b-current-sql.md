@@ -16,14 +16,16 @@ SQL. The query cache holds the virtual dataset record separately.
 [`WorkspaceQuerySession.runQuery`](../../src/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession.ts)
 accepts `rebuildVirtualDatasets`. With this option, the query evaluates the
 defining SQL of every derived dataset it reads, including nested sources, and
-stores the rebuilt rows. Dashboard publishing sets the option for
-[chart data](../../src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts)
-and [map layers](../../src/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId.ts).
+stores the rebuilt rows. Dashboard publishing sets the option when building
+[chart snapshots](../../src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts)
+and compiling
+[public map snapshots](../../src/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId.ts).
 
 [`forgetVirtualDatasetRecords`](../../src/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords.ts)
 waits for in-flight reads and removes cached virtual dataset records online.
-The next read fetches the SQL from the server. Offline, the helper retains
-cached records.
+The next read of an evicted record fetches its SQL from the server. Offline,
+the helper retains cached records. A failed chart dataset build or public map
+compilation aborts publication before it commits a snapshot revision.
 
 ## Saving
 
@@ -46,18 +48,24 @@ saves for each dashboard in
 When the editor opens, its
 [route](../../src/routes/_auth/$workspaceSlug/dashboards/edit/$dashboardId.tsx)
 waits up to ten seconds for queued saves, then reads the dashboard. Later
-saves remain queued until the preceding save settles. Dashboard links load the
-dashboard when opened, so hovering first cannot give the route an earlier copy.
+saves remain queued until the preceding save settles. The editor route
+disables hover preloading.
 
 ## Try it locally
 
-1. Import a small CSV. In Data Explorer save a query of the CSV as **One**,
-   then save a query of **One** as **Two**. Add a table chart of **Two** to a
-   dashboard.
-2. Open **One** in Data Explorer, add a filter, and save. Return to the
-   dashboard through the app's links and inspect the chart.
-3. Open the dashboard in a second browser. Edit **One** again in the first
-   browser and publish from the second. Open the published link to inspect the
-   snapshot.
-4. On a slow connection, add a dashboard block, save, select **View**, and go
-   back to the editor while the save is still running.
+1. Import a CSV with an `id` column and three rows containing `1`, `2`, and `3`.
+   In Data Explorer, save a query that selects `id` from the CSV as **One**.
+   Save `SELECT *` from **One** as **Two**. Add a table chart of **Two** to a
+   dashboard and confirm that the chart shows all three IDs.
+2. In the same browser, open **One** in Data Explorer, add `WHERE id <= 2`,
+   and save. Use the app's links to return to the dashboard without reloading.
+   Confirm that the chart shows IDs `1` and `2`.
+3. Open the dashboard in a separate signed-in browser session. In the first
+   session, change the filter on **One** to `WHERE id = 1` and save. In the
+   second session, publish for anyone with the link without reloading. Open
+   the published link while signed out and confirm that the chart shows ID `1`
+   as its only row.
+4. Delay the dashboard save request by a few seconds. Add a block, select
+   **Save**, then select **View** and immediately choose **Back to editor**.
+   If the save succeeds within the editor's ten-second wait, confirm that
+   the reopened editor contains the added block.
