@@ -23,12 +23,15 @@ export function BlockGrip({ position }: Props): ReactNode {
   const { view } = editor;
   const block = view.state.doc.nodeAt(position);
   const isCallout = block !== null && isBox(block);
+  const isRow = block?.type.name === "row";
   return (
     <Tooltip
       label={
         isCallout
           ? t`Drag the callout to move it, or click to change its look`
-          : t`Drag to move, or click for options`
+          : isRow
+            ? t`Drag the row to move it, or click for options`
+            : t`Drag to move, or click for options`
       }
       disabled={isMenuOpen}
     >
@@ -39,7 +42,11 @@ export function BlockGrip({ position }: Props): ReactNode {
         tabIndex={-1}
         className={css.blockHandlesGrip}
         aria-label={
-          isCallout ? t`Move callout or change its look` : t`Move and options`
+          isCallout
+            ? t`Move callout or change its look`
+            : isRow
+              ? t`Move row and options`
+              : t`Move and options`
         }
         aria-haspopup="menu"
         onPointerDown={(event) => {
