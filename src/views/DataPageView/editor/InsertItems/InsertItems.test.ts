@@ -27,6 +27,12 @@ describe("InsertItems", () => {
     expect(DataPageDocument.getStorageProblems(document)).toEqual([]);
   });
 
+  it("offers distinct warning and info callouts", () => {
+    expect(_find("warning")).toEqual(["warning"]);
+    expect(_find("callout")[0]).toBe("callout");
+    expect(InsertItems.all.find(({ id }) => id === "warning")!.makeBlock()).toMatchObject({ type: "container", surface: "warning" });
+  });
+
   it("offers everything before someone types", () => {
     expect(_find("")).toHaveLength(InsertItems.all.length);
   });

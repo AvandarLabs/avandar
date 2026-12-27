@@ -1,5 +1,5 @@
 import { msg } from "@lingui/core/macro";
-import { IconInfoCircle } from "@tabler/icons-react";
+import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
 import { uuid } from "$/lib/uuid";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
 
@@ -10,12 +10,27 @@ export const LayoutInsertItems: readonly InsertItem[] = [
     group: "layout",
     label: msg`Callout`,
     icon: IconInfoCircle,
-    keywords: msg`box note info warning highlight container`,
+    keywords: msg`box note info highlight container`,
     makeBlock: () => {
       return {
         type: "container",
         id: uuid(),
         surface: "info",
+        blocks: [{ type: "paragraph", id: uuid(), content: [] }],
+      };
+    },
+  },
+  {
+    id: "warning",
+    group: "layout",
+    label: msg`Warning`,
+    icon: IconAlertTriangle,
+    keywords: msg`alert caution callout box note`,
+    makeBlock: () => {
+      return {
+        type: "container",
+        id: uuid(),
+        surface: "warning",
         blocks: [{ type: "paragraph", id: uuid(), content: [] }],
       };
     },

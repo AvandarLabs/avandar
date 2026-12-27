@@ -136,7 +136,7 @@ describe("getBlockLabel", () => {
     expect(_getLabel(_makeText("word ".repeat(500))).text).toHaveLength(80);
   });
 
-  it.each(["text", "heading1", "heading3", "numberedList", "code", "callout"])(
+  it.each(["text", "heading1", "heading3", "numberedList", "code", "callout", "warning"])(
     "has the icon and the name of the add menu: %s",
     (itemId) => {
       const { icon, label, makeBlock } = InsertItems.all.find(({ id }) => {
