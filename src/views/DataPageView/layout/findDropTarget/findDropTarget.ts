@@ -57,7 +57,7 @@ function _toFound(
 
 /** A drop above the line at `index` of a stack, or below the last one. */
 function _findBetween(options: StackOptions & { index: number }): Found {
-  const { stack, index } = options;
+  const { stack, index, pointer } = options;
   const above = stack.lines[index - 1];
   const below = stack.lines[index];
   const y =
@@ -66,6 +66,7 @@ function _findBetween(options: StackOptions & { index: number }): Found {
       : below
         ? below.rect.top - LINE_GAP_PX
         : _bottom(above!.rect) + LINE_GAP_PX;
+  const { rect } = above && (!below || pointer.y < y) ? above : below!;
   return _toFound({
     ...options,
     target: {
@@ -73,9 +74,9 @@ function _findBetween(options: StackOptions & { index: number }): Found {
       position: below ? below.position : above!.position + above!.nodeSize,
     },
     indicator: {
-      left: stack.rect.left,
+      left: rect.left,
       top: y - LINE_WIDTH_PX / 2,
-      width: stack.rect.width,
+      width: rect.width,
       height: LINE_WIDTH_PX,
     },
   });

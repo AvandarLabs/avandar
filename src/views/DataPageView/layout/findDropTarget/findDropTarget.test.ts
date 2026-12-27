@@ -214,6 +214,23 @@ describe("findDropTarget", () => {
       height: 3,
     });
   });
+
+  it.each([0, 150])("matches a narrow block at the page edge y=%i", (y) => {
+    const rect = { left: 50, top: 20, width: 480, height: 100 };
+    const drop = findDropTarget({
+      page: {
+        rect: { ...rect, left: 0, width: 800 },
+        lines: [{ kind: "block", position: 0, nodeSize: 3, rect, stacks: [] }],
+        canHoldRows: true,
+      },
+      pointer: { x: 200, y },
+      direction: "ltr",
+      checkMove: () => "ok",
+    });
+
+    expect(drop?.indicator).toMatchObject({ left: 50, width: 480 });
+  });
+
   it("returns no target for an empty stack", () => {
     expect(
       findDropTarget({
