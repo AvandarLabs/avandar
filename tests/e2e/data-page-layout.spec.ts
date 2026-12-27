@@ -364,7 +364,13 @@ test.describe("Data page: arranging blocks", () => {
     });
     const layout = _createLayoutPage({ page, devPage });
 
-    await layout.dropAt("b", { on: "a", x: 0.03, y: 0.5 });
+    await dragBlock(page, {
+      block: layout.getBlock("b"),
+      gripName: "تحريك وخيارات",
+      getTarget: () => {
+        return getPointIn(layout.getBlock("a"), { x: 0.03, y: 0.5 });
+      },
+    });
 
     await layout.expectLayout([{ row: [["a"], ["b"]] }, "c", "d"]);
     const first = await getPointIn(layout.getBlock("a"), { x: 0, y: 0 });

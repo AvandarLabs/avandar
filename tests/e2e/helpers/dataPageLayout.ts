@@ -103,14 +103,15 @@ export async function dragBlock(
   page: Page,
   options: Readonly<{
     block: Locator;
+    gripName?: string;
 
     /** Asked once the block is in view, because that may scroll the page. */
     getTarget: () => Promise<Point>;
   }>,
 ): Promise<void> {
-  const { block, getTarget } = options;
+  const { block, gripName = "Move and options", getTarget } = options;
   await block.hover();
-  const grip = page.getByRole("button", { name: "Move and options" }).last();
+  const grip = page.getByRole("button", { name: gripName }).last();
   const from = await getPointIn(grip, { x: 0.5, y: 0.5 });
   await dragMouse(page, { from, to: await getTarget() });
 }
