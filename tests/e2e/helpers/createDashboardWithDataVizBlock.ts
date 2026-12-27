@@ -1,4 +1,5 @@
 import { DashboardSeedHelpers } from "./DashboardSeedHelpers";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
@@ -48,14 +49,21 @@ export type SeededVizConfig =
       sizeKey: string;
     };
 
-type CreateDashboardWithDataVizBlockOptions = {
+type CreateDashboardWithDataVizBlockOptions = Readonly<{
   admin: SupabaseClient;
   workspaceId: string;
   ownerEmail: string;
   rawSql: string;
   vizConfig: SeededVizConfig;
   name?: string;
-};
+}> &
+  (
+    | Readonly<{ visibility?: "draft"; snapshotRevision?: undefined }>
+    | Readonly<{
+        visibility: Exclude<Dashboard.Visibility, "draft">;
+        snapshotRevision: string;
+      }>
+  );
 
 function _makeDataVizContent(
   options: Readonly<{
@@ -89,7 +97,7 @@ function _makeDataVizContent(
  * straight to its editor.
  */
 export async function createDashboardWithDataVizBlock(
-  options: Readonly<CreateDashboardWithDataVizBlockOptions>,
+  options: CreateDashboardWithDataVizBlockOptions,
 ): Promise<string> {
   const { admin, workspaceId, ownerEmail, rawSql, vizConfig } = options;
   const dashboardName = options.name ?? `E2E DataViz ${vizConfig.vizType}`;
@@ -103,7 +111,7 @@ export async function createDashboardWithDataVizBlock(
     title: dashboardName,
     content: _makeDataVizContent({ blockId, rawSql, vizConfig }),
   });
-  return DashboardSeedHelpers.insertDashboard({
+  const dashboardSeed = {
     admin,
     config,
     failureMessage: "Failed to insert dashboard",
@@ -112,7 +120,21 @@ export async function createDashboardWithDataVizBlock(
     name: dashboardName,
     owner,
     slug: `e2e-dataviz-${vizConfig.vizType}-${blockId.slice(0, 8)}`,
-    visibility: "draft",
     workspaceId,
+  };
+  if (
+    options.visibility === undefined ||
+    options.visibility === "draft" ||
+    options.snapshotRevision === undefined
+  ) {
+    return DashboardSeedHelpers.insertDashboard({
+      ...dashboardSeed,
+      visibility: "draft",
+    });
+  }
+  return DashboardSeedHelpers.insertDashboard({
+    ...dashboardSeed,
+    snapshotRevision: options.snapshotRevision,
+    visibility: options.visibility,
   });
 }

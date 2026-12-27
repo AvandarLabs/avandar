@@ -1,7 +1,7 @@
 import { chromium } from "@playwright/test";
 import {
   deletePublishedDashboard,
-  expectMissingColumnBlocksPublish,
+  expectMissingColumnBlocksRepublish,
   expectPublishedCountySlice,
 } from "./dashboard-public-link-data.helpers";
 import {
@@ -321,7 +321,7 @@ test.describe("public dashboard link", () => {
     }
   });
 
-  test("a missing chosen column blocks publishing until the author chooses again", async ({
+  test("a missing chosen column blocks republishing until the author chooses again", async ({
     page,
     e2eWorkerDb,
   }) => {
@@ -344,6 +344,8 @@ test.describe("public dashboard link", () => {
       name: "E2E missing column dashboard",
       rawSql: `SELECT * FROM "${datasetId}"`,
       vizConfig: { vizType: "table" },
+      visibility: "public",
+      snapshotRevision: crypto.randomUUID(),
     });
     const missingColumnName = "Retired county";
     try {
@@ -368,9 +370,9 @@ test.describe("public dashboard link", () => {
         path: `/${workspaceSlug}/dashboards/edit/${dashboardId}`,
         user: primaryUser,
       });
-      const dialog = await openPublicShareModal(page);
-      await expectMissingColumnBlocksPublish({
-        dialog,
+      await openShareModal(page);
+      await expectMissingColumnBlocksRepublish({
+        dialog: page.getByRole("dialog", { name: /^Share / }),
         datasetName: dataset.name,
         columnName: missingColumnName,
       });

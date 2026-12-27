@@ -1,5 +1,8 @@
 import { MapLayerData } from "@/views/GisApp/layers/MapLayerData/MapLayerData";
-import { isSpatialMapLayerBinding, runMapLayerQuery } from "./runMapLayerQuery/runMapLayerQuery";
+import {
+  isSpatialMapLayerBinding,
+  runMapLayerQuery,
+} from "./runMapLayerQuery/runMapLayerQuery";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";

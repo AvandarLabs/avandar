@@ -32,9 +32,13 @@ export function PublishPreviewFailure({
     .with({ kind: "chart_data" }, () => {
       return t`We couldn't load the data needed to check what this dashboard will publish.`;
     })
-    .with({ kind: "missing_chart_datasets" }, { kind: "unsafe_chart_queries" }, () => {
-      return undefined;
-    })
+    .with(
+      { kind: "missing_chart_datasets" },
+      { kind: "unsafe_chart_queries" },
+      () => {
+        return undefined;
+      },
+    )
     .exhaustive();
   return (
     <Callout

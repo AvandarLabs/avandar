@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Accordion, Stack } from "@mantine/core";
-import { PublishMapLayersPreview } from "@/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview";
 import { MapColumnsError } from "@/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError";
+import { PublishMapLayersPreview } from "@/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview";
 import { PublishSliceSection } from "@/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection";
 import type { useDashboardPublishingControl } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useDashboardPublishingControl";
 import type { ReactNode } from "react";

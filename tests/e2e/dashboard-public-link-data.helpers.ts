@@ -135,8 +135,8 @@ export async function expectPublishedCountySlice(
   });
 }
 
-/** Checks that a missing chosen column blocks publishing in the modal. */
-export async function expectMissingColumnBlocksPublish(
+/** Checks that a missing chosen column blocks republishing in the modal. */
+export async function expectMissingColumnBlocksRepublish(
   options: Readonly<{
     dialog: ReturnType<Page["getByRole"]>;
     datasetName: string;
@@ -154,7 +154,7 @@ export async function expectMissingColumnBlocksPublish(
     ),
   ).toBeVisible();
   await expect(
-    dialog.getByRole("button", { name: "Publish publicly" }),
+    dialog.getByRole("button", { name: "Update & republish" }),
   ).toBeDisabled();
 }
 
