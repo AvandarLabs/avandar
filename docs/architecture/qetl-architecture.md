@@ -289,13 +289,15 @@ reaches a wrapper._
 
 **Queryable tier.** Presence in `information_schema.tables` plus the sidecar.
 It has no principal; it is protected by authorization (step 1), the lease check
-(step 14), and ownership (section 7). A tab reload empties it. The sidecar keys
-loaded DuckDB rows by dataset ID alone. It also records the projection key
-each view was built with (`getProjectionKey` over the dataset's renames,
-casts, and dictionary conversions, read by `loadColumnReplacements`). A
-workspace query whose key differs treats the table as a miss. The storage
-tier serves the same bytes and the query rebuilds the view. A relabeled
-code list reaches the next query without a cache clear.
+(step 14), and ownership (section 7). A tab reload empties it. DuckDB stores
+rows in a table named for the dataset ID. The loaded table's key consists
+solely of that ID, independent of any defining SQL. The sidecar indexes
+metadata by dataset ID, including the projection key each view was built
+with (`getProjectionKey` over the dataset's renames, casts, and dictionary
+conversions, read by `loadColumnReplacements`). A workspace query whose
+projection key differs treats the table as a miss. The storage tier serves
+the same bytes and the query rebuilds the view. A relabeled code list reaches
+the next query without a cache clear.
 A table the sidecar never recorded, such as one an upload's transcode loaded,
 holds the dataset as stored, so it is current only while the key asks for no
 renames, casts, or conversions.
