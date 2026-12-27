@@ -749,6 +749,10 @@ msgstr "{0, plural, one {# endereço encontrado} other {# endereços "
 msgid "Avandar"
 msgstr "Avandar"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "alert caution callout box note"
+msgstr "caixa de alerta, aviso, chamada, nota"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can't download from a private or local address."
 msgstr "O Avandar não pode baixar de um endereço privado ou local."
@@ -4069,6 +4073,10 @@ msgstr "A cláusula FROM não é uma referência simples de tabela."
 msgid "Sign Out"
 msgstr "Sair"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag the row to move it, or click for options"
+msgstr "Arraste a linha para movê-la ou clique para ver as opções"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
 msgid "Section"
 msgstr "Seção"
@@ -4140,6 +4148,10 @@ msgstr "Grupo desconhecido"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Paragraph"
 msgstr "Parágrafo"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move row and options"
+msgstr "Mover linha e opções"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalFooter.tsx
 msgid "Payment Methods"
@@ -5503,6 +5515,10 @@ msgid "\"{0}\" is being prepared. Large datasets can take a few minutes to open 
 "the first time."
 msgstr "\"{0}\" está sendo preparado. Conjuntos de dados grandes podem levar "
 "alguns minutos para abrir pela primeira vez."
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "box note info highlight container"
+msgstr "caixa, nota, informação, destaque, contêiner"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListsToLabelNav.tsx
 msgid "Code lists to map"
@@ -11201,6 +11217,10 @@ msgstr "A sincronização de {0} registros foi concluída"
 msgid "No dashboards match “{searchQuery}”."
 msgstr "Nenhum painel corresponde a “{searchQuery}”."
 
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Write above the first block"
+msgstr "Escreva acima do primeiro bloco"
+
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendPositionSelect.tsx
 msgid "Position"
 msgstr "Posição"
@@ -12262,6 +12282,7 @@ msgstr "Seu plano não permite compartilhar mais dashboards."
 #: src/utils/notifications/notify.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "Warning"
 msgstr "Aviso"
 
@@ -12433,10 +12454,6 @@ msgstr "Redefinir senha"
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 msgid "Boundary match report"
 msgstr "Relatório de correspondência de limites"
-
-#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
-#~ msgid "Select"
-#~ msgstr "Selecionar"
 
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset Name"
@@ -15247,10 +15264,6 @@ msgid "This list is ordered, lowest level first. Reorder it on the dictionary "
 "after saving if the order is wrong."
 msgstr "Esta lista está ordenada, com o nível mais baixo primeiro. Se a ordem "
 "estiver incorreta, reorganize-a no dicionário após salvar."
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "box note info warning highlight container"
-msgstr "caixa nota informação aviso destaque recipiente"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Only what's queried (recommended)"

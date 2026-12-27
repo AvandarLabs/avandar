@@ -4,29 +4,70 @@ import { dragBlock, dragMouse, getPointIn } from "./helpers/dataPageLayout";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 
 test.describe("Data page: column gaps, callouts, and menus", () => {
-  test("adds visible space above the first block of a callout", async ({ page, e2eWorkerDb }) => {
+  test("adds visible space above the first block of a callout", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
     const devPage = await openDevDataPage(page, {
       e2eWorkerDb,
       blocks: [
-        { type: "container", id: "box", title: "Note", surface: "info", blocks: [
-          { type: "paragraph", id: "inside", content: [{ type: "text", text: "Inside" }] },
-        ] },
-        { type: "row", id: "row", columns: [
-          { id: "one", width: 600, blocks: [{ type: "paragraph", id: "left", content: [{ type: "text", text: "Left" }] }] },
-          { id: "two", width: 600, blocks: [{ type: "paragraph", id: "right", content: [{ type: "text", text: "Right" }] }] },
-        ] },
+        {
+          type: "container",
+          id: "box",
+          title: "Note",
+          surface: "info",
+          blocks: [
+            {
+              type: "paragraph",
+              id: "inside",
+              content: [{ type: "text", text: "Inside" }],
+            },
+          ],
+        },
+        {
+          type: "row",
+          id: "row",
+          columns: [
+            {
+              id: "one",
+              width: 600,
+              blocks: [
+                {
+                  type: "paragraph",
+                  id: "left",
+                  content: [{ type: "text", text: "Left" }],
+                },
+              ],
+            },
+            {
+              id: "two",
+              width: 600,
+              blocks: [
+                {
+                  type: "paragraph",
+                  id: "right",
+                  content: [{ type: "text", text: "Right" }],
+                },
+              ],
+            },
+          ],
+        },
       ],
     });
     const layout = createLayoutPage({ page, devPage });
     const inside = layout.getBlock("inside");
     const title = page.getByRole("textbox", { name: "Title of the box" });
-    const distance = async () => (await inside.boundingBox())!.y - (await title.boundingBox())!.y;
+    const distance = async () => {
+      return (await inside.boundingBox())!.y - (await title.boundingBox())!.y;
+    };
     const before = await distance();
     await inside.click();
     await page.keyboard.press("Escape");
     await layout.choose("More space above");
     await expect.poll(distance).toBeCloseTo(before + 8, 1);
-    expect((await devPage.read()).blocks[0]).toMatchObject({ blocks: [{ spaceAbove: 8 }] });
+    expect((await devPage.read()).blocks[0]).toMatchObject({
+      blocks: [{ spaceAbove: 8 }],
+    });
     await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+z");
     await expect.poll(distance).toBeCloseTo(before, 1);
@@ -44,13 +85,20 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
     await expect(async () => {
       await layout.getBlock("left").click();
       await page.keyboard.press("Escape");
-      await expect(layout.getBlock("left")).toHaveClass(/ProseMirror-selectednode/, { timeout: 500 });
+      await expect(layout.getBlock("left")).toHaveClass(
+        /ProseMirror-selectednode/,
+        { timeout: 500 },
+      );
     }).toPass();
     await layout.choose("More space above");
     const left = await layout.getBlock("left").boundingBox();
     const right = await layout.getBlock("right").boundingBox();
     expect(left!.y).toBeCloseTo(right!.y, 1);
-    await expect.poll(async () => (await devPage.read()).blocks[1]).toMatchObject({ spaceAbove: 8 });
+    await expect
+      .poll(async () => {
+        return (await devPage.read()).blocks[1];
+      })
+      .toMatchObject({ spaceAbove: 8 });
     const row = (await devPage.read()).blocks[1];
     expect(row?.type).toBe("row");
     if (row?.type !== "row") {

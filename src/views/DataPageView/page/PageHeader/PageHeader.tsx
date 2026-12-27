@@ -17,11 +17,8 @@ function _hasEmptyFirstParagraph(editor: Editor): boolean {
   return first?.type.name === "paragraph" && first.content.size === 0;
 }
 
-/** Everything over the first block of a page, in reading order. */
-export function PageHeader(): ReactNode {
-  const { editor, isReadOnly } = useDataPageEditorSession();
-  const { t } = useLingui();
-  const title = useRef<HTMLTextAreaElement>(null);
+function useOpeningLine(options: { editor: Editor; isReadOnly: boolean }) {
+  const { editor, isReadOnly } = options;
   const [isOpeningLine, setIsOpeningLine] = useState(false);
   const enterBody = () => {
     const start = Selection.atStart(editor.state.doc);
@@ -44,6 +41,18 @@ export function PageHeader(): ReactNode {
   const onClose = () => {
     setIsOpeningLine(false);
   };
+  return { isOpeningLine, enterBody, onSpaceClick, onClose };
+}
+
+/** Everything over the first block of a page, in reading order. */
+export function PageHeader(): ReactNode {
+  const { editor, isReadOnly } = useDataPageEditorSession();
+  const { t } = useLingui();
+  const title = useRef<HTMLTextAreaElement>(null);
+  const { isOpeningLine, enterBody, onSpaceClick, onClose } = useOpeningLine({
+    editor,
+    isReadOnly,
+  });
   return (
     <header className={css.pageHeader}>
       <PageCover />
@@ -51,8 +60,15 @@ export function PageHeader(): ReactNode {
       <PageTitle input={title} onEnterBody={enterBody} />
       <PageByline />
       {!isReadOnly && !isOpeningLine ? (
-        <button type="button" className={css.pageHeaderSpace} data-writable="" onClick={onSpaceClick}>
-          <span className={css.pageHeaderSpaceHint}>{t`Write above the first block`}</span>
+        <button
+          type="button"
+          className={css.pageHeaderSpace}
+          data-writable=""
+          onClick={onSpaceClick}
+        >
+          <span
+            className={css.pageHeaderSpaceHint}
+          >{t`Write above the first block`}</span>
         </button>
       ) : (
         <div aria-hidden className={css.pageHeaderSpace} />

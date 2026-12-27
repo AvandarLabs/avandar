@@ -200,9 +200,17 @@ function _isWithin({ line, pointer }: LineOptions): boolean {
   );
 }
 
-function _isInsideRect(options: { rect: BoxRect; pointer: { x: number; y: number } }): boolean {
+function _isInsideRect(options: {
+  rect: BoxRect;
+  pointer: { x: number; y: number };
+}): boolean {
   const { rect, pointer } = options;
-  return pointer.x >= rect.left && pointer.x <= rect.left + rect.width && pointer.y >= rect.top && pointer.y <= rect.top + rect.height;
+  return (
+    pointer.x >= rect.left &&
+    pointer.x <= rect.left + rect.width &&
+    pointer.y >= rect.top &&
+    pointer.y <= rect.top + rect.height
+  );
 }
 
 function _findInLine(options: LineOptions): Found {
@@ -225,7 +233,13 @@ function _findInLine(options: LineOptions): Found {
     return inside;
   }
   const edge = _findBetween({ ...options, index: isLower ? index + 1 : index });
-  if (edge === "stay" && !isWithin && line.kind === "row" && inner !== undefined && _isInsideRect({ rect: line.rect, pointer })) {
+  if (
+    edge === "stay" &&
+    !isWithin &&
+    line.kind === "row" &&
+    inner !== undefined &&
+    _isInsideRect({ rect: line.rect, pointer })
+  ) {
     return _findInStack({ ...options, stack: inner }) ?? edge;
   }
   return edge;

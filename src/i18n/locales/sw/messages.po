@@ -745,6 +745,10 @@ msgstr "{0, plural, one {Anwani # imepatikana} other {Anwani # zimepatikana}}"
 msgid "Avandar"
 msgstr "Avandar"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "alert caution callout box note"
+msgstr "kisanduku cha arifa, tahadhari, au dokezo"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can't download from a private or local address."
 msgstr "Avandar haiwezi kupakua kutoka kwenye anwani ya faragha au ya ndani."
@@ -4058,6 +4062,10 @@ msgstr "Kifungu cha FROM si rejeleo la jedwali tambarare."
 msgid "Sign Out"
 msgstr "Toka"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag the row to move it, or click for options"
+msgstr "Buruta safu ili kuisogeza, au ubofye kwa chaguo"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
 msgid "Section"
 msgstr "Sehemu"
@@ -4127,6 +4135,10 @@ msgstr "Kikundi kisichojulikana"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Paragraph"
 msgstr "Aya"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move row and options"
+msgstr "Sogeza safu na chaguo"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalFooter.tsx
 msgid "Payment Methods"
@@ -5487,6 +5499,10 @@ msgid "\"{0}\" is being prepared. Large datasets can take a few minutes to open 
 "the first time."
 msgstr "\"{0}\" inatayarishwa. Seti kubwa za data zinaweza kuchukua dakika "
 "chache kufunguka mara ya kwanza."
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "box note info highlight container"
+msgstr "kisanduku cha dokezo, maelezo, uangaziaji, au kontena"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListsToLabelNav.tsx
 msgid "Code lists to map"
@@ -11172,6 +11188,10 @@ msgstr "Imemaliza kusawazisha rekodi {0}"
 msgid "No dashboards match “{searchQuery}”."
 msgstr "Hakuna dashibodi zinazolingana na “{searchQuery}”."
 
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Write above the first block"
+msgstr "Andika juu ya kizuizi cha kwanza"
+
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendPositionSelect.tsx
 msgid "Position"
 msgstr "Nafasi"
@@ -12229,6 +12249,7 @@ msgstr "Mpango wako hauruhusu kushiriki dashibodi zaidi."
 #: src/utils/notifications/notify.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "Warning"
 msgstr "Onyo"
 
@@ -12398,10 +12419,6 @@ msgstr "Rekebisha nenosiri"
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 msgid "Boundary match report"
 msgstr "Ripoti ya ulinganishaji wa mipaka"
-
-#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
-#~ msgid "Select"
-#~ msgstr "Chagua"
 
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset Name"
@@ -15198,10 +15215,6 @@ msgid "This list is ordered, lowest level first. Reorder it on the dictionary "
 "after saving if the order is wrong."
 msgstr "Orodha hii imepangwa, ikianza na kiwango cha chini. Ibadilishe "
 "mpangilio kwenye kamusi baada ya kuhifadhi ikiwa mpangilio si sahihi."
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "box note info warning highlight container"
-msgstr "kisanduku dokezo taarifa onyo angazia chombo"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Only what's queried (recommended)"

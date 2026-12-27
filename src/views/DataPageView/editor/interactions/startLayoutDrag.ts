@@ -1,6 +1,6 @@
-import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
 import { trackPointer } from "@/views/DataPageView/editor/interactions/trackPointer";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles";
+import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
 import type { LayoutChange } from "@/views/DataPageView/layout/LayoutChange.types";
 import type { EditorView } from "@tiptap/pm/view";
 

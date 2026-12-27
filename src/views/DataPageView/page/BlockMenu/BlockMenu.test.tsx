@@ -38,14 +38,24 @@ function _open(parts: LayoutPart[]) {
     content: LayoutPages.make(parts).toJSON(),
     extensions: createDataPageExtensions({
       interactions,
-      onEnterGadget: () => false,
+      onEnterGadget: () => {
+        return false;
+      },
       onEnterTitle: () => {},
       widgetHosts: createWidgetHostRegistry(),
     }),
   });
   editors.push(editor);
   const session = { editor, interactions } as DataPageEditorSession;
-  const view = render(<I18nProvider i18n={i18n}><MantineProvider><DataPageEditorSessionContext.Provider value={session}><BlockMenu /></DataPageEditorSessionContext.Provider></MantineProvider></I18nProvider>);
+  const view = render(
+    <I18nProvider i18n={i18n}>
+      <MantineProvider>
+        <DataPageEditorSessionContext.Provider value={session}>
+          <BlockMenu />
+        </DataPageEditorSessionContext.Provider>
+      </MantineProvider>
+    </I18nProvider>,
+  );
   const select = (id: string) => {
     act(() => {
       editor.commands.setNodeSelection(LayoutPages.find(editor.state.doc, id));
@@ -55,33 +65,54 @@ function _open(parts: LayoutPart[]) {
   return { editor, interactions, view, select };
 }
 
-it.each([{ direction: "ltr", label: "Move left" }, { direction: "rtl", label: "Move right" }])("closes and focuses after a move out of a row in $direction", async ({ direction, label }) => {
-  document.documentElement.dir = direction;
-  const { editor, interactions, view, select } = _open([{ row: [["A"], ["B"]] }, "C"]);
-  select("B");
-  fireEvent.click(await view.findByRole("menuitem", { name: label }));
-  expect(LayoutPages.describe(editor.state.doc)).toEqual(["A", "B", "C"]);
-  expect(interactions.getSnapshot().isMenuOpen).toBe(false);
-  expect(editor.state.selection).toBeInstanceOf(NodeSelection);
-  expect(LayoutPages.getSelected(editor.state.selection)).toBe("B");
-  expect(document.activeElement).toBe(editor.view.dom);
-  if (direction === "ltr") {
-    fireEvent.keyDown(editor.view.dom, { key: "ArrowDown", altKey: true, shiftKey: true });
-    expect(LayoutPages.describe(editor.state.doc)).toEqual(["A", "C", "B"]);
-    act(() => { editor.commands.undo(); });
+it.each([
+  { direction: "ltr", label: "Move left" },
+  { direction: "rtl", label: "Move right" },
+])(
+  "closes and focuses after a move out of a row in $direction",
+  async ({ direction, label }) => {
+    document.documentElement.dir = direction;
+    const { editor, interactions, view, select } = _open([
+      { row: [["A"], ["B"]] },
+      "C",
+    ]);
+    select("B");
+    fireEvent.click(await view.findByRole("menuitem", { name: label }));
     expect(LayoutPages.describe(editor.state.doc)).toEqual(["A", "B", "C"]);
-  }
-});
+    expect(interactions.getSnapshot().isMenuOpen).toBe(false);
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection);
+    expect(LayoutPages.getSelected(editor.state.selection)).toBe("B");
+    expect(document.activeElement).toBe(editor.view.dom);
+    if (direction === "ltr") {
+      fireEvent.keyDown(editor.view.dom, {
+        key: "ArrowDown",
+        altKey: true,
+        shiftKey: true,
+      });
+      expect(LayoutPages.describe(editor.state.doc)).toEqual(["A", "C", "B"]);
+      act(() => {
+        editor.commands.undo();
+      });
+      expect(LayoutPages.describe(editor.state.doc)).toEqual(["A", "B", "C"]);
+    }
+  },
+);
 
 it("keeps the menu open when the repeatable move remains available", async () => {
-  const { editor, interactions, view, select } = _open([{ row: [["A"], ["B"], ["C"]] }]);
+  const { editor, interactions, view, select } = _open([
+    { row: [["A"], ["B"], ["C"]] },
+  ]);
   select("C");
   fireEvent.click(await view.findByRole("menuitem", { name: "Move left" }));
-  expect(LayoutPages.describe(editor.state.doc)).toEqual([{ row: [["A"], ["B", "C"]] }]);
+  expect(LayoutPages.describe(editor.state.doc)).toEqual([
+    { row: [["A"], ["B", "C"]] },
+  ]);
   expect(interactions.getSnapshot().isMenuOpen).toBe(true);
-  const action = BlockActions.all.find(({ id }) => id === "moveLeft")!;
+  const action = BlockActions.all.find(({ id }) => {
+    return id === "moveLeft";
+  })!;
   expect(action.getState(getBlockActionContext(editor.state)!)).toBe("enabled");
-  expect(view.container.querySelector('[data-block-menu-open]')).not.toBeNull();
+  expect(view.container.querySelector("[data-block-menu-open]")).not.toBeNull();
 });
 
 it("closes on escape or a selection change but keeps temporary add lines", () => {
@@ -91,10 +122,14 @@ it("closes on escape or a selection change but keeps temporary add lines", () =>
   expect(interactions.getSnapshot().isMenuOpen).toBe(false);
   expect(LayoutPages.getSelected(editor.state.selection)).toBe("Charlie");
   select("Charlie");
-  act(() => { editor.commands.setTextSelection(2); });
+  act(() => {
+    editor.commands.setTextSelection(2);
+  });
   expect(interactions.getSnapshot().isMenuOpen).toBe(false);
   select("Charlie");
-  act(() => { AddLine.open(editor.view, LayoutPages.find(editor.state.doc, "Charlie")); });
+  act(() => {
+    AddLine.open(editor.view, LayoutPages.find(editor.state.doc, "Charlie"));
+  });
   expect(interactions.getSnapshot().isMenuOpen).toBe(true);
 });
 
@@ -102,24 +137,46 @@ it("closes the menu as soon as a grip is pressed", () => {
   const { editor, interactions, select } = _open(["Alpha", "Bravo", "Charlie"]);
   select("Charlie");
   act(() => {
-    interactions.pressGrip({ view: editor.view, position: LayoutPages.find(editor.state.doc, "Charlie"), event: new PointerEvent("pointerdown", { pointerId: 1, button: 0 }) });
+    interactions.pressGrip({
+      view: editor.view,
+      position: LayoutPages.find(editor.state.doc, "Charlie"),
+      event: new PointerEvent("pointerdown", { pointerId: 1, button: 0 }),
+    });
   });
   expect(interactions.getSnapshot().isMenuOpen).toBe(false);
-  act(() => { window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 })); });
+  act(() => {
+    window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 }));
+  });
 });
 
-it.each(["column gap", "gadget height"])("closes the menu when a %s resize starts", (handle) => {
-  const { editor, interactions, select } = _open([{ row: [["#a"], ["#b"]] }]);
-  select("#a");
-  const target = handle === "column gap"
-    ? editor.view.dom.querySelectorAll<HTMLElement>('[role="separator"]')[1]!
-    : editor.view.dom.querySelector<HTMLElement>('[data-tile-id="#a"]')!.lastElementChild!;
-  act(() => {
-    target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 3, cancelable: true }));
-  });
-  expect(interactions.getSnapshot().isMenuOpen).toBe(false);
-  act(() => { window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 3 })); });
-});
+it.each(["column gap", "gadget height"])(
+  "closes the menu when a %s resize starts",
+  (handle) => {
+    const { editor, interactions, select } = _open([{ row: [["#a"], ["#b"]] }]);
+    select("#a");
+    const target =
+      handle === "column gap"
+        ? editor.view.dom.querySelectorAll<HTMLElement>(
+            '[role="separator"]',
+          )[1]!
+        : editor.view.dom.querySelector<HTMLElement>('[data-tile-id="#a"]')!
+            .lastElementChild!;
+    act(() => {
+      target.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          button: 0,
+          pointerId: 3,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(interactions.getSnapshot().isMenuOpen).toBe(false);
+    act(() => {
+      window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 3 }));
+    });
+  },
+);
 
 it("keeps the menu open when a repeatable action becomes disabled", async () => {
   const { editor, interactions, view, select } = _open(["A", "B"]);
@@ -127,16 +184,42 @@ it("keeps the menu open when a repeatable action becomes disabled", async () => 
   fireEvent.click(await view.findByRole("menuitem", { name: "Move up" }));
   expect(LayoutPages.describe(editor.state.doc)).toEqual(["B", "A"]);
   expect(interactions.getSnapshot().isMenuOpen).toBe(true);
-  const action = BlockActions.all.find(({ id }) => id === "moveUp")!;
-  expect(action.getState(getBlockActionContext(editor.state)!)).toBe("disabled");
+  const action = BlockActions.all.find(({ id }) => {
+    return id === "moveUp";
+  })!;
+  expect(action.getState(getBlockActionContext(editor.state)!)).toBe(
+    "disabled",
+  );
 });
 
 it("closes the menu when the space handle is pressed", () => {
   const { editor, interactions, select } = _open(["A", "B"]);
   select("B");
   const session = { editor, interactions } as DataPageEditorSession;
-  const handle = render(<I18nProvider i18n={i18n}><MantineProvider><DataPageEditorSessionContext.Provider value={session}><SpaceHandle block={{ position: LayoutPages.find(editor.state.doc, "B"), top: 0, inlineStart: 0, lineHeight: 26, gripWidth: undefined, hasBlocksInside: false }} /></DataPageEditorSessionContext.Provider></MantineProvider></I18nProvider>);
-  fireEvent.pointerDown(handle.container.querySelector("[data-space-handle]")!, { button: 0, pointerId: 8 });
+  const handle = render(
+    <I18nProvider i18n={i18n}>
+      <MantineProvider>
+        <DataPageEditorSessionContext.Provider value={session}>
+          <SpaceHandle
+            block={{
+              position: LayoutPages.find(editor.state.doc, "B"),
+              top: 0,
+              inlineStart: 0,
+              lineHeight: 26,
+              gripWidth: undefined,
+              hasBlocksInside: false,
+            }}
+          />
+        </DataPageEditorSessionContext.Provider>
+      </MantineProvider>
+    </I18nProvider>,
+  );
+  fireEvent.pointerDown(
+    handle.container.querySelector("[data-space-handle]")!,
+    { button: 0, pointerId: 8 },
+  );
   expect(interactions.getSnapshot().isMenuOpen).toBe(false);
-  act(() => { window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 8 })); });
+  act(() => {
+    window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 8 }));
+  });
 });

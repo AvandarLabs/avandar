@@ -48,22 +48,40 @@ it("identifies a row grip separately from its first block", () => {
   const editor = new Editor({
     element: document.createElement("div"),
     extensions: createDataPageNodes(),
-    content: { type: "doc", content: [{ type: "row", content: [
-      { type: "column", content: [{ type: "paragraph" }] },
-      { type: "column", content: [{ type: "paragraph" }] },
-    ] }] },
+    content: {
+      type: "doc",
+      content: [
+        {
+          type: "row",
+          content: [
+            { type: "column", content: [{ type: "paragraph" }] },
+            { type: "column", content: [{ type: "paragraph" }] },
+          ],
+        },
+      ],
+    },
   });
-  const session = { editor, interactions: createPageInteractions() } as DataPageEditorSession;
+  const session = {
+    editor,
+    interactions: createPageInteractions(),
+  } as DataPageEditorSession;
   const view = render(
-    <I18nProvider i18n={i18n}><MantineProvider>
-      <DataPageEditorSessionContext.Provider value={session}>
-        <BlockGrip position={0} /><BlockGrip position={2} />
-      </DataPageEditorSessionContext.Provider>
-    </MantineProvider></I18nProvider>,
+    <I18nProvider i18n={i18n}>
+      <MantineProvider>
+        <DataPageEditorSessionContext.Provider value={session}>
+          <BlockGrip position={0} />
+          <BlockGrip position={2} />
+        </DataPageEditorSessionContext.Provider>
+      </MantineProvider>
+    </I18nProvider>,
   );
   try {
-    expect(view.getByRole("button", { name: "Move row and options" })).toBeDefined();
-    expect(view.getByRole("button", { name: "Move and options" })).toBeDefined();
+    expect(
+      view.getByRole("button", { name: "Move row and options" }),
+    ).toBeDefined();
+    expect(
+      view.getByRole("button", { name: "Move and options" }),
+    ).toBeDefined();
   } finally {
     cleanup();
     editor.destroy();

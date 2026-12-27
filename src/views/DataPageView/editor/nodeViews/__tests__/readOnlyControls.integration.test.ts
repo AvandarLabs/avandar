@@ -87,11 +87,13 @@ function _measure(editor: Editor): void {
       new DOMRect(100, 100 + index * 300, 600, 200),
     );
   });
-  dom.querySelectorAll<HTMLElement>("[data-page-column]").forEach((column, index) => {
-    vi.spyOn(column, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(100 + index * 300, 100, 300, 200),
-    );
-  });
+  dom
+    .querySelectorAll<HTMLElement>("[data-page-column]")
+    .forEach((column, index) => {
+      vi.spyOn(column, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(100 + index * 300, 100, 300, 200),
+      );
+    });
   vi.spyOn(_controls(editor).gap, "getBoundingClientRect").mockReturnValue(
     new DOMRect(394, 100, 12, 200),
   );
@@ -134,16 +136,78 @@ function _open(editable: boolean): Fixture {
   return fixture;
 }
 
+function _runBlockDragHelper(options: {
+  view: Editor["view"];
+  event: PointerEvent;
+}): void {
+  const { view, event } = options;
+  const onClick = vi.fn();
+  const onPreview = vi.fn();
+  const position = view.state.doc.firstChild!.nodeSize;
+  startBlockDrag({ view, event, position, onClick, onPreview });
+  window.dispatchEvent(_pointer({ type: "pointerup" }));
+  expect(onClick).not.toHaveBeenCalled();
+  expect(onPreview).not.toHaveBeenCalled();
+  startBlockDrag({ view, event, position, onClick, onPreview });
+  window.dispatchEvent(_pointer({ type: "pointermove", y: 80 }));
+  window.dispatchEvent(_pointer({ type: "pointerup", y: 80 }));
+  expect(onPreview).not.toHaveBeenCalled();
+}
+
+function _runHelperAction(options: {
+  fixture: Fixture;
+  action: (typeof CONTROL_ACTIONS)[number];
+  event: PointerEvent;
+}): void {
+  const { editor, interactions } = options.fixture;
+  const { view } = editor;
+  const { gap, title } = _controls(editor);
+  const columnPosition = LayoutPages.find(editor.state.doc, "#b") - 1;
+  const { action, event } = options;
+  if (action === "layout drag helper") {
+    title.focus();
+    title.value = "Changed";
+    startLayoutDrag({
+      view,
+      event,
+      cursor: "row-resize",
+      getChanges: () => {
+        return [
+          {
+            position: LayoutPages.find(view.state.doc, "#a"),
+            attributes: { height: 320 },
+          },
+        ];
+      },
+    });
+    _dragWindow();
+    expect(event.defaultPrevented).toBe(false);
+  } else if (action === "block drag helper") {
+    _runBlockDragHelper({ view, event });
+  } else if (action === "column drag helper") {
+    ColumnGap.startDrag({ view, interactions, columnPosition, gap, event });
+    _dragWindow();
+  } else if (action === "column key helper") {
+    expect(
+      ColumnGap.moveByKey({
+        view,
+        columnPosition,
+        event: new KeyboardEvent("keydown", { key: "ArrowRight" }),
+      }),
+    ).toBe(false);
+  }
+}
+
 function _runAction(options: {
   fixture: Fixture;
   action: (typeof CONTROL_ACTIONS)[number];
 }): void {
-  const { editor, interactions } = options.fixture;
-  const { view } = editor;
+  const { editor } = options.fixture;
   const { gap, heightHandle, title } = _controls(editor);
-  const columnPosition = LayoutPages.find(editor.state.doc, "#b") - 1;
   const event = _pointer({ type: "pointerdown" });
-  const actions: Record<(typeof CONTROL_ACTIONS)[number], () => void> = {
+  const domActions: Partial<
+    Record<(typeof CONTROL_ACTIONS)[number], () => void>
+  > = {
     "gap key": () => {
       gap.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
     },
@@ -162,62 +226,26 @@ function _runAction(options: {
     "focused title commit": () => {
       title.focus();
       title.value = "Changed";
-      commitFocusedBoxTitle(view);
-    },
-    "layout drag helper": () => {
-      title.focus();
-      title.value = "Changed";
-      startLayoutDrag({
-        view,
-        event,
-        cursor: "row-resize",
-        getChanges: () => {
-          return [{
-            position: LayoutPages.find(view.state.doc, "#a"),
-            attributes: { height: 320 },
-          }];
-        },
-      });
-      _dragWindow();
-      expect(event.defaultPrevented).toBe(false);
-    },
-    "block drag helper": () => {
-      const onClick = vi.fn();
-      const onPreview = vi.fn();
-      startBlockDrag({
-        view,
-        event,
-        position: editor.state.doc.firstChild!.nodeSize,
-        onClick,
-        onPreview,
-      });
-      window.dispatchEvent(_pointer({ type: "pointerup" }));
-      expect(onClick).not.toHaveBeenCalled();
-      expect(onPreview).not.toHaveBeenCalled();
-      startBlockDrag({
-        view,
-        event,
-        position: editor.state.doc.firstChild!.nodeSize,
-        onClick,
-        onPreview,
-      });
-      window.dispatchEvent(_pointer({ type: "pointermove", y: 80 }));
-      window.dispatchEvent(_pointer({ type: "pointerup", y: 80 }));
-      expect(onPreview).not.toHaveBeenCalled();
-    },
-    "column drag helper": () => {
-      ColumnGap.startDrag({ view, interactions, columnPosition, gap, event });
-      _dragWindow();
-    },
-    "column key helper": () => {
-      expect(ColumnGap.moveByKey({
-        view,
-        columnPosition,
-        event: new KeyboardEvent("keydown", { key: "ArrowRight" }),
-      })).toBe(false);
+      commitFocusedBoxTitle(editor.view);
     },
   };
-  actions[options.action]();
+  const runDom = domActions[options.action];
+  if (runDom) {
+    runDom();
+  } else {
+    _runHelperAction({ ...options, event });
+  }
+}
+
+function _expectControlsReadOnly(options: {
+  editor: Editor;
+  isReadOnly: boolean;
+}): void {
+  const { gap, heightHandle, title } = _controls(options.editor);
+  expect(gap.hidden).toBe(options.isReadOnly);
+  expect(gap.tabIndex).toBe(options.isReadOnly ? -1 : 0);
+  expect(heightHandle.hidden).toBe(options.isReadOnly);
+  expect(title.readOnly).toBe(options.isReadOnly);
 }
 
 describe.each(["initially", "after being editable"] as const)(
@@ -228,31 +256,29 @@ describe.each(["initially", "after being editable"] as const)(
       if (mode === "after being editable") {
         editor.setEditable(false);
       }
-      const { gap, heightHandle, title } = _controls(editor);
-
       expect(editor.view.dom.hasAttribute("aria-readonly")).toBe(false);
-      expect(gap.hidden).toBe(true);
-      expect(gap.tabIndex).toBe(-1);
-      expect(heightHandle.hidden).toBe(true);
-      expect(title.readOnly).toBe(true);
+      _expectControlsReadOnly({ editor, isReadOnly: true });
       expect(undoDepth(editor.state)).toBe(0);
     });
 
-    it.each(CONTROL_ACTIONS)("leaves the document and history untouched for %s", (action) => {
-      const fixture = _open(mode === "after being editable");
-      if (mode === "after being editable") {
-        fixture.editor.setEditable(false);
-      }
-      const { editor, interactions } = fixture;
-      const initialDoc = editor.state.doc;
-      const bodyChildren = document.body.childElementCount;
-      _runAction({ fixture, action });
+    it.each(CONTROL_ACTIONS)(
+      "leaves the document and history untouched for %s",
+      (action) => {
+        const fixture = _open(mode === "after being editable");
+        if (mode === "after being editable") {
+          fixture.editor.setEditable(false);
+        }
+        const { editor, interactions } = fixture;
+        const initialDoc = editor.state.doc;
+        const bodyChildren = document.body.childElementCount;
+        _runAction({ fixture, action });
 
-      expect(editor.state.doc).toBe(initialDoc);
-      expect(undoDepth(editor.state)).toBe(0);
-      expect(document.body.childElementCount).toBe(bodyChildren);
-      expect(interactions.getSnapshot().resize).toBeUndefined();
-    });
+        expect(editor.state.doc).toBe(initialDoc);
+        expect(undoDepth(editor.state)).toBe(0);
+        expect(document.body.childElementCount).toBe(bodyChildren);
+        expect(interactions.getSnapshot().resize).toBeUndefined();
+      },
+    );
   },
 );
 
@@ -265,12 +291,7 @@ describe.each(["initially", "after being read-only"] as const)(
       if (mode === "after being read-only") {
         editor.setEditable(true);
       }
-      const { gap, heightHandle, title } = _controls(editor);
-
-      expect(gap.hidden).toBe(false);
-      expect(gap.tabIndex).toBe(0);
-      expect(heightHandle.hidden).toBe(false);
-      expect(title.readOnly).toBe(false);
+      _expectControlsReadOnly({ editor, isReadOnly: false });
       expect(editor.state.doc).toBe(initialDoc);
       expect(undoDepth(editor.state)).toBe(0);
     });
@@ -286,7 +307,9 @@ describe.each(["initially", "after being read-only"] as const)(
         const initialDoc = editor.getJSON();
         _runAction({ fixture, action });
         if (action === "gap key" || action === "gap drag") {
-          expect(PageRows.getColumnWidths(editor.state.doc.firstChild!)).toEqual([800, 400]);
+          expect(
+            PageRows.getColumnWidths(editor.state.doc.firstChild!),
+          ).toEqual([800, 400]);
         } else if (action === "height drag") {
           const position = LayoutPages.find(editor.state.doc, "#a");
           expect(editor.state.doc.nodeAt(position)!.attrs.height).toBe(250);
@@ -304,19 +327,19 @@ describe.each(["initially", "after being read-only"] as const)(
 it("syncs control visibility when only the editor view's editable prop changes", () => {
   const { editor } = _open(true);
   const initialDoc = editor.state.doc;
-  const { gap, heightHandle, title } = _controls(editor);
-  editor.view.setProps({ editable: () => false });
+  editor.view.setProps({
+    editable: () => {
+      return false;
+    },
+  });
+  _expectControlsReadOnly({ editor, isReadOnly: true });
 
-  expect(gap.hidden).toBe(true);
-  expect(gap.tabIndex).toBe(-1);
-  expect(heightHandle.hidden).toBe(true);
-  expect(title.readOnly).toBe(true);
-
-  editor.view.setProps({ editable: () => true });
-  expect(gap.hidden).toBe(false);
-  expect(gap.tabIndex).toBe(0);
-  expect(heightHandle.hidden).toBe(false);
-  expect(title.readOnly).toBe(false);
+  editor.view.setProps({
+    editable: () => {
+      return true;
+    },
+  });
+  _expectControlsReadOnly({ editor, isReadOnly: false });
   expect(editor.state.doc).toBe(initialDoc);
   expect(undoDepth(editor.state)).toBe(0);
 });
@@ -324,14 +347,10 @@ it("syncs control visibility when only the editor view's editable prop changes",
 it("keeps controls subscribed when the editor adds a plugin", () => {
   const { editor } = _open(true);
   const initialDoc = editor.state.doc;
-  const { gap, heightHandle, title } = _controls(editor);
   editor.registerPlugin(new Plugin({}));
   editor.setEditable(false);
 
-  expect(gap.hidden).toBe(true);
-  expect(gap.tabIndex).toBe(-1);
-  expect(heightHandle.hidden).toBe(true);
-  expect(title.readOnly).toBe(true);
+  _expectControlsReadOnly({ editor, isReadOnly: true });
   expect(editor.state.doc).toBe(initialDoc);
   expect(undoDepth(editor.state)).toBe(0);
 });
@@ -349,72 +368,3 @@ it("unsubscribes controls when their blocks leave the document", () => {
   expect(heightHandle.hidden).toBe(false);
   expect(title.readOnly).toBe(false);
 });
-
-it("does not open block options when editing is disabled before the drag threshold", () => {
-  const { editor } = _open(true);
-  const initialDoc = editor.state.doc;
-  const onClick = vi.fn();
-  startBlockDrag({
-    view: editor.view,
-    position: initialDoc.firstChild!.nodeSize,
-    event: _pointer({ type: "pointerdown" }),
-    onClick,
-    onPreview: () => {},
-  });
-  const shield = document.body.lastElementChild!;
-  window.dispatchEvent(_pointer({ type: "pointermove", y: 302 }));
-  editor.setEditable(false);
-  window.dispatchEvent(_pointer({ type: "pointerup", y: 302 }));
-
-  expect(onClick).not.toHaveBeenCalled();
-  expect(shield.isConnected).toBe(false);
-  expect(editor.state.doc).toBe(initialDoc);
-  expect(undoDepth(editor.state)).toBe(0);
-});
-
-it.each([
-  { gesture: "block", movesAgain: false },
-  { gesture: "block", movesAgain: true },
-  { gesture: "height", movesAgain: false },
-  { gesture: "height", movesAgain: true },
-] as const)(
-  "cancels a $gesture gesture when editing is disabled, extra move=$movesAgain",
-  ({ gesture, movesAgain }) => {
-    const { editor } = _open(true);
-    const initialDoc = editor.state.doc;
-    const onPreview = vi.fn();
-    const onClick = vi.fn();
-    const event = _pointer({ type: "pointerdown" });
-    if (gesture === "block") {
-      startBlockDrag({
-        view: editor.view,
-        position: initialDoc.firstChild!.nodeSize,
-        event,
-        onPreview,
-        onClick,
-      });
-      window.dispatchEvent(_pointer({ type: "pointermove", y: 80 }));
-    } else {
-      _controls(editor).heightHandle.dispatchEvent(event);
-      window.dispatchEvent(_pointer({ type: "pointermove", y: 350 }));
-    }
-    const shield = document.body.lastElementChild!;
-    editor.setEditable(false);
-    if (movesAgain) {
-      window.dispatchEvent(_pointer({ type: "pointermove", y: 80 }));
-      expect(shield.isConnected).toBe(false);
-    }
-    window.dispatchEvent(_pointer({ type: "pointerup", y: 80 }));
-
-    expect(editor.state.doc).toBe(initialDoc);
-    expect(undoDepth(editor.state)).toBe(0);
-    expect(shield.isConnected).toBe(false);
-    expect(onClick).not.toHaveBeenCalled();
-    if (gesture === "block") {
-      expect(onPreview).toHaveBeenLastCalledWith(undefined);
-    } else {
-      const gadget = editor.view.nodeDOM(LayoutPages.find(editor.state.doc, "#a")) as HTMLElement;
-      expect(gadget.style.getPropertyValue("--block-height")).toBe("");
-    }
-  },
-);

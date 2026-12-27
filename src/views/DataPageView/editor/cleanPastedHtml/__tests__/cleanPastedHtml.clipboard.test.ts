@@ -81,8 +81,8 @@ function _copyText(options: {
     from: _textPosition({ editor, text: first }),
     to: _textPosition({ editor, text: last }) + last.length,
   });
-  return editor.view.serializeForClipboard(editor.state.selection.content())
-    .dom.innerHTML;
+  return editor.view.serializeForClipboard(editor.state.selection.content()).dom
+    .innerHTML;
 }
 
 function _paste(html: string) {
@@ -131,12 +131,16 @@ describe("clipboard HTML", () => {
     editor.view.pasteHTML(html);
 
     const row = editor.state.doc.firstChild!;
-    expect(row.children.map((column) => {
-      return column.attrs.width;
-    })).toEqual([600, 600]);
-    expect(row.child(options.columnIndex).children.map((block) => {
-      return block.textContent;
-    })).toEqual(options.text);
+    expect(
+      row.children.map((column) => {
+        return column.attrs.width;
+      }),
+    ).toEqual([600, 600]);
+    expect(
+      row.child(options.columnIndex).children.map((block) => {
+        return block.textContent;
+      }),
+    ).toEqual(options.text);
     expect(editor.state.doc.childCount).toBe(4);
   });
 
@@ -154,20 +158,27 @@ describe("clipboard HTML", () => {
 
     const { doc } = editor.state;
     const target = doc.child(options.blockIndex);
-    const paragraphs = options.target === "end"
-      ? doc.children.slice(3)
-      : options.target === "d"
-        ? target.child(1).children
-        : target.children;
-    expect(paragraphs.map((node) => {
-      return node.type.name;
-    })).toEqual(["paragraph", "paragraph"]);
-    expect(paragraphs.map((node) => {
-      return node.textContent;
-    })).toEqual(options.text);
-    expect(doc.children.filter((node) => {
-      return node.type.name === "container";
-    })).toHaveLength(2);
+    const paragraphs =
+      options.target === "end"
+        ? doc.children.slice(3)
+        : options.target === "d"
+          ? target.child(1).children
+          : target.children;
+    expect(
+      paragraphs.map((node) => {
+        return node.type.name;
+      }),
+    ).toEqual(["paragraph", "paragraph"]);
+    expect(
+      paragraphs.map((node) => {
+        return node.textContent;
+      }),
+    ).toEqual(options.text);
+    expect(
+      doc.children.filter((node) => {
+        return node.type.name === "container";
+      }),
+    ).toHaveLength(2);
     expect(doc.firstChild!.childCount).toBe(2);
   });
 
@@ -185,9 +196,11 @@ describe("clipboard HTML", () => {
       return node.type.name === "container";
     });
     expect(boxes).toHaveLength(3);
-    expect(boxes[2]!.children.map((node) => {
-      return node.textContent;
-    })).toEqual(["none", "ntwo"]);
+    expect(
+      boxes[2]!.children.map((node) => {
+        return node.textContent;
+      }),
+    ).toEqual(["none", "ntwo"]);
   });
 
   it("unwraps multiple opened layout levels around copied paragraphs", () => {

@@ -120,14 +120,38 @@ describe("findDropTarget", () => {
 
   it("stacks an adjacent block on the inner row edge", () => {
     const drag = _drag({ page: PAGE, id: "z", x: 610, y: 332 });
-    expect(drag.result).toEqual(["a", { row: [["b", "c"], ["d", "z"]] }]);
+    expect(drag.result).toEqual([
+      "a",
+      {
+        row: [
+          ["b", "c"],
+          ["d", "z"],
+        ],
+      },
+    ]);
     expect(drag.drop?.indicator.width).toBe(380);
-    expect(_drag({ page: PAGE, id: "z", x: 610, y: 350 }).result).toBe("nothing");
+    expect(_drag({ page: PAGE, id: "z", x: 610, y: 350 }).result).toBe(
+      "nothing",
+    );
   });
 
   it("stacks at the mirrored row edge and preserves a full-width top edge", () => {
-    const mirrored = _drag({ page: PAGE, id: "z", x: 610, y: 332, direction: "rtl" });
-    expect(mirrored.result).toEqual(["a", { row: [["b", "c"], ["d", "z"]] }]);
+    const mirrored = _drag({
+      page: PAGE,
+      id: "z",
+      x: 610,
+      y: 332,
+      direction: "rtl",
+    });
+    expect(mirrored.result).toEqual([
+      "a",
+      {
+        row: [
+          ["b", "c"],
+          ["d", "z"],
+        ],
+      },
+    ]);
     expect(mirrored.drop?.indicator.width).toBe(380);
     const top = _drag({ page: PAGE, id: "z", x: 190, y: 125 });
     expect(top.drop?.indicator.width).toBe(800);

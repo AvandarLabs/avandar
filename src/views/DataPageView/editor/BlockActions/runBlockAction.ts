@@ -24,7 +24,11 @@ export function getBlockActionContext(
 ): BlockActionContext | undefined {
   const position = getDataPageBlockPosition(state.selection);
   const node = position === undefined ? null : state.doc.nodeAt(position);
-  if (position === undefined || !node || state.selection.to > position + node.nodeSize) {
+  if (
+    position === undefined ||
+    !node ||
+    state.selection.to > position + node.nodeSize
+  ) {
     return undefined;
   }
   return { state, position, node };
@@ -43,6 +47,57 @@ export type RunBlockActionOptions = Readonly<{
   getTargetPosition?: (context: BlockActionContext) => number;
   keepMenuOpen?: boolean;
 }>;
+
+function _restoreTextSelection(options: {
+  tr: Transaction;
+  action: BlockAction;
+  context: BlockActionContext;
+  priorSelection: EditorState["selection"];
+}): number | undefined {
+  const { tr, action, context, priorSelection } = options;
+  const movedTo =
+    tr.selection instanceof NodeSelection ? tr.selection.from : undefined;
+  const shouldRestore =
+    action.group === "move" &&
+    movedTo !== undefined &&
+    priorSelection instanceof TextSelection;
+  if (!shouldRestore) {
+    return undefined;
+  }
+  const shift = movedTo - context.position;
+  tr.setSelection(
+    TextSelection.create(
+      tr.doc,
+      priorSelection.anchor + shift,
+      priorSelection.head + shift,
+    ),
+  );
+  return movedTo;
+}
+
+type AnnounceActionOptions = {
+  view: EditorView;
+  interactions: PageInteractions;
+  action: BlockAction;
+  context: BlockActionContext;
+  restoredAt: number | undefined;
+};
+
+function _announceAction(options: AnnounceActionOptions): void {
+  const { view, interactions, action, context, restoredAt } = options;
+  if (!action.announce) {
+    return;
+  }
+  const movedNode =
+    restoredAt !== undefined ? view.state.doc.nodeAt(restoredAt) : null;
+  const after =
+    movedNode && movedNode.attrs.id === context.node.attrs.id
+      ? { state: view.state, position: restoredAt!, node: movedNode }
+      : getBlockActionContext(view.state);
+  if (after) {
+    interactions.announce(action.announce(after));
+  }
+}
 
 /** Applies a block action and announces its result. */
 export function runBlockAction(options: RunBlockActionOptions): boolean {
@@ -64,12 +119,12 @@ export function runBlockAction(options: RunBlockActionOptions): boolean {
   if (!action.apply(tr, context)) {
     return false;
   }
-  const movedTo = tr.selection instanceof NodeSelection ? tr.selection.from : undefined;
-  const restoreText = action.group === "move" && movedTo !== undefined && priorSelection instanceof TextSelection;
-  if (restoreText) {
-    const shift = movedTo - context.position;
-    tr.setSelection(TextSelection.create(tr.doc, priorSelection.anchor + shift, priorSelection.head + shift));
-  }
+  const restoredAt = _restoreTextSelection({
+    tr,
+    action,
+    context,
+    priorSelection,
+  });
   if (options.keepMenuOpen) {
     tr.setMeta(BLOCK_MENU_META, true);
   }
@@ -80,12 +135,6 @@ export function runBlockAction(options: RunBlockActionOptions): boolean {
       : closeHistory(tr)
     ).scrollIntoView(),
   );
-  const movedNode = restoreText ? view.state.doc.nodeAt(movedTo) : null;
-  const after = movedNode && movedNode.attrs.id === context.node.attrs.id
-    ? { state: view.state, position: movedTo!, node: movedNode }
-    : getBlockActionContext(view.state);
-  if (action.announce && after) {
-    interactions.announce(action.announce(after));
-  }
+  _announceAction({ view, interactions, action, context, restoredAt });
   return true;
 }

@@ -28,15 +28,38 @@ type GadgetElements = {
   slot: HTMLElement;
 };
 
+function _createHeightHandle(
+  options: Pick<GadgetNodeViewProps, "view" | "getPos"> &
+    Pick<DataPageNodeViewContext, "interactions">,
+): HTMLElement {
+  const { view, getPos, interactions } = options;
+  const heightHandle = createDragHandle({
+    className: css.gadgetHeightHandle,
+    onPress: (event) => {
+      if (!view.editable) {
+        return;
+      }
+      const position = getPos();
+      if (position !== undefined) {
+        interactions.closeMenu();
+        startHeightDrag({ view, position, event });
+      }
+    },
+  });
+  heightHandle.hidden = !view.editable;
+  return heightHandle;
+}
+
 /**
  * Builds the frame around a gadget, with a handle at the bottom that changes
  * its height. Pressing its border selects the block, and so does Escape inside
  * the gadget.
  */
 function _createElements(
-  options: Pick<GadgetNodeViewProps, "view" | "getPos"> & Pick<DataPageNodeViewContext, "interactions">,
+  options: Pick<GadgetNodeViewProps, "view" | "getPos"> &
+    Pick<DataPageNodeViewContext, "interactions">,
 ): GadgetElements {
-  const { view, getPos, interactions } = options;
+  const { view, getPos } = options;
   const onSelect = () => {
     const position = getPos();
     if (position !== undefined) {
@@ -62,22 +85,23 @@ function _createElements(
       onSelect();
     }
   });
-  const heightHandle = createDragHandle({
-    className: css.gadgetHeightHandle,
-    onPress: (event) => {
-      if (!view.editable) {
-        return;
-      }
-      const position = getPos();
-      if (position !== undefined) {
-        interactions.closeMenu();
-        startHeightDrag({ view, position, event });
-      }
-    },
-  });
-  heightHandle.hidden = !view.editable;
+  const heightHandle = _createHeightHandle(options);
   dom.append(border, slot, heightHandle);
   return { dom, slot, heightHandle };
+}
+
+function _applyGadgetDomMetadata(options: {
+  dom: HTMLElement;
+  block: DataPageDocument.GadgetBlock;
+}): void {
+  const { dom, block } = options;
+  dom.dataset.tileId = block.id;
+  dom.dataset.pageGadget = block.kind;
+  // `LayoutStyles` draws a height that someone has set.
+  const { defaultHeight } = GadgetViews.get(block.kind) ?? {};
+  if (defaultHeight !== undefined) {
+    dom.style.setProperty("--usual-height", `${defaultHeight}px`);
+  }
 }
 
 /**
@@ -110,7 +134,11 @@ function _createNodeView(
     Pick<DataPageNodeViewContext, "widgetHosts" | "interactions">,
 ): NodeView {
   const { node, view, getPos, widgetHosts, interactions } = options;
-  const { dom, slot, heightHandle } = _createElements({ view, getPos, interactions });
+  const { dom, slot, heightHandle } = _createElements({
+    view,
+    getPos,
+    interactions,
+  });
   const stopWatching = DataPageEditability.subscribe({
     view,
     onChange: (isEditable) => {
@@ -119,13 +147,7 @@ function _createNodeView(
   });
   const block = _getBlock(node);
   const { id } = block;
-  dom.dataset.tileId = id;
-  dom.dataset.pageGadget = block.kind;
-  // `LayoutStyles` draws a height that someone has set.
-  const { defaultHeight } = GadgetViews.get(block.kind) ?? {};
-  if (defaultHeight !== undefined) {
-    dom.style.setProperty("--usual-height", `${defaultHeight}px`);
-  }
+  _applyGadgetDomMetadata({ dom, block });
   widgetHosts.attach({ block, parent: slot });
   return {
     dom,
@@ -153,7 +175,9 @@ function _createNodeView(
 
 /** How the editor draws gadgets. `createDataPageNodeViews` installs it. */
 export function createGadgetNodeView(
-  context: Readonly<Pick<DataPageNodeViewContext, "widgetHosts" | "interactions">>,
+  context: Readonly<
+    Pick<DataPageNodeViewContext, "widgetHosts" | "interactions">
+  >,
 ): NodeViewRenderer {
   const { widgetHosts, interactions } = context;
   return ({ node, view, getPos }) => {

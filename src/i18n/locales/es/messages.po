@@ -752,6 +752,10 @@ msgstr "{0, plural, one {# dirección encontrada} other {# direcciones "
 msgid "Avandar"
 msgstr "Avandar"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "alert caution callout box note"
+msgstr "cuadro de aviso de precaución"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can't download from a private or local address."
 msgstr "Avandar no puede descargar desde una dirección privada o local."
@@ -4076,6 +4080,10 @@ msgstr "La cláusula FROM no es una referencia simple a una tabla."
 msgid "Sign Out"
 msgstr "Cerrar sesión"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag the row to move it, or click for options"
+msgstr "Arrastre la fila para moverla o haga clic para ver las opciones"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
 msgid "Section"
 msgstr "Sección"
@@ -4145,6 +4153,10 @@ msgstr "Grupo desconocido"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Paragraph"
 msgstr "Párrafo"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move row and options"
+msgstr "Mover fila y opciones"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalFooter.tsx
 msgid "Payment Methods"
@@ -5509,6 +5521,10 @@ msgid "\"{0}\" is being prepared. Large datasets can take a few minutes to open 
 "the first time."
 msgstr "\"{0}\" se está preparando. Los conjuntos de datos grandes pueden "
 "tardar unos minutos en abrirse la primera vez."
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "box note info highlight container"
+msgstr "contenedor destacado de información"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListsToLabelNav.tsx
 msgid "Code lists to map"
@@ -11219,6 +11235,10 @@ msgstr "Se terminó de sincronizar {0} registros"
 msgid "No dashboards match “{searchQuery}”."
 msgstr "No hay tableros que coincidan con “{searchQuery}”."
 
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Write above the first block"
+msgstr "Escriba encima del primer bloque"
+
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendPositionSelect.tsx
 msgid "Position"
 msgstr "Posición"
@@ -12284,6 +12304,7 @@ msgstr "Su plan no permite compartir más dashboards."
 #: src/utils/notifications/notify.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "Warning"
 msgstr "Advertencia"
 
@@ -12455,10 +12476,6 @@ msgstr "Restablecer contraseña"
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 msgid "Boundary match report"
 msgstr "Informe de coincidencias de límites"
-
-#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
-#~ msgid "Select"
-#~ msgstr "Seleccionar"
 
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset Name"
@@ -15280,10 +15297,6 @@ msgid "This list is ordered, lowest level first. Reorder it on the dictionary "
 "after saving if the order is wrong."
 msgstr "Esta lista está ordenada, con el nivel más bajo primero. Si el orden es "
 "incorrecto, vuelva a ordenarla en el diccionario después de guardar."
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "box note info warning highlight container"
-msgstr "caja nota información advertencia destacado contenedor"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Only what's queried (recommended)"

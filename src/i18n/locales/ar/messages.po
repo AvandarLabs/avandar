@@ -732,6 +732,10 @@ msgstr "{0, plural, zero {لم يتم العثور على عناوين} one {ت�
 msgid "Avandar"
 msgstr "أفاندار"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "alert caution callout box note"
+msgstr "تنبيه تحذير مربع استدعاء ملاحظة"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can't download from a private or local address."
 msgstr "لا يمكن لـ Avandar التنزيل من عنوان خاص أو محلي."
@@ -3996,6 +4000,10 @@ msgstr "عبارة FROM ليست مرجعًا لجدول عادي."
 msgid "Sign Out"
 msgstr "تسجيل الخروج"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag the row to move it, or click for options"
+msgstr "اسحب الصف لنقله، أو انقر لعرض الخيارات"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
 msgid "Section"
 msgstr "قسم"
@@ -4065,6 +4073,10 @@ msgstr "مجموعة غير معروفة"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Paragraph"
 msgstr "فقرة"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move row and options"
+msgstr "نقل الصف والخيارات"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalFooter.tsx
 msgid "Payment Methods"
@@ -5407,6 +5419,10 @@ msgid "\"{0}\" is being prepared. Large datasets can take a few minutes to open 
 "the first time."
 msgstr "جارٍ تجهيز \"{0}\". قد تستغرق مجموعات البيانات الكبيرة بضع دقائق لفتحها "
 "في المرة الأولى."
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "box note info highlight container"
+msgstr "مربع ملاحظة معلومات تمييز حاوية"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListsToLabelNav.tsx
 msgid "Code lists to map"
@@ -11029,6 +11045,10 @@ msgstr "اكتملت مزامنة {0} سجلًا"
 msgid "No dashboards match “{searchQuery}”."
 msgstr "لا توجد لوحات تحكم تطابق “{searchQuery}”."
 
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Write above the first block"
+msgstr "اكتب فوق الكتلة الأولى"
+
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendPositionSelect.tsx
 msgid "Position"
 msgstr "الموضع"
@@ -12066,6 +12086,7 @@ msgstr "لا تسمح خطتك بمشاركة المزيد من لوحات ال�
 #: src/utils/notifications/notify.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "Warning"
 msgstr "تحذير"
 
@@ -12234,10 +12255,6 @@ msgstr "إعادة تعيين كلمة المرور"
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 msgid "Boundary match report"
 msgstr "تقرير مطابقة الحدود"
-
-#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
-#~ msgid "Select"
-#~ msgstr "تحديد"
 
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset Name"
@@ -15003,10 +15020,6 @@ msgid "This list is ordered, lowest level first. Reorder it on the dictionary "
 "after saving if the order is wrong."
 msgstr "هذه القائمة مرتبة، بدءًا من أدنى مستوى. أعد ترتيبها في القاموس بعد "
 "الحفظ إذا كان الترتيب غير صحيح."
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "box note info warning highlight container"
-msgstr "مربع ملاحظة معلومات تحذير تمييز حاوية"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Only what's queried (recommended)"

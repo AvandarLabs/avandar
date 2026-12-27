@@ -253,7 +253,9 @@ export const PageRows = {
     return position + 1;
   },
 
-  /** Moves a whole column within its row and returns its first block position. */
+  /**
+   * Moves a whole column within its row and returns its first block position.
+   */
   moveColumn: (
     tr: Transaction,
     options: Readonly<{
@@ -267,7 +269,11 @@ export const PageRows = {
     const column = tr.doc.nodeAt(from)!;
     const row = tr.doc.nodeAt(rowPosition)!;
     const firstMap = tr.mapping.maps.length;
-    const insertAt = _getColumnPosition({ row, rowPosition, index: columnIndex });
+    const insertAt = _getColumnPosition({
+      row,
+      rowPosition,
+      index: columnIndex,
+    });
     tr.insert(insertAt, column);
     const insertedMap = tr.mapping.maps.length;
     const deleteFrom = tr.mapping.slice(firstMap).map(from);

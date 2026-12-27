@@ -26,37 +26,16 @@ function _addShield(cursor: string): HTMLElement {
   return shield;
 }
 
-/**
- * Follows a pointer from the press that starts a drag until it is released,
- * wherever it goes, showing `cursor` all the way. Escape and losing the
- * window cancel. Use it for anything dragged on a page, such as a block, a
- * column edge, or a canvas item. Returns a function that cancels the gesture.
- */
-export function trackPointer(
-  options: Readonly<{
-    event: PointerEvent;
-    cursor: string;
-    onMove: (event: PointerEvent) => void;
-    onEnd: (options: { isCanceled: boolean }) => void;
-  }>,
-): () => void {
-  const { event, cursor, onMove, onEnd } = options;
-  const controller = new AbortController();
-  const shield = _addShield(cursor);
-  let isEnded = false;
-  const end = (isCanceled: boolean) => {
-    if (isEnded) {
-      return;
-    }
-    isEnded = true;
-    controller.abort();
-    shield.remove();
-    onEnd({ isCanceled });
-  };
+function _createWindowListeners(options: {
+  pointerId: number;
+  onMove: (event: PointerEvent) => void;
+  end: (isCanceled: boolean) => void;
+}): WindowListeners {
+  const { pointerId, onMove, end } = options;
   const isSamePointer = (pointerEvent: PointerEvent) => {
-    return pointerEvent.pointerId === event.pointerId;
+    return pointerEvent.pointerId === pointerId;
   };
-  const listeners: WindowListeners = {
+  return {
     pointermove: (moveEvent) => {
       if (isSamePointer(moveEvent)) {
         onMove(moveEvent);
@@ -86,6 +65,40 @@ export function trackPointer(
       }
     },
   };
+}
+
+/**
+ * Follows a pointer from the press that starts a drag until it is released,
+ * wherever it goes, showing `cursor` all the way. Escape and losing the
+ * window cancel. Use it for anything dragged on a page, such as a block, a
+ * column edge, or a canvas item. Returns a function that cancels the gesture.
+ */
+export function trackPointer(
+  options: Readonly<{
+    event: PointerEvent;
+    cursor: string;
+    onMove: (event: PointerEvent) => void;
+    onEnd: (options: { isCanceled: boolean }) => void;
+  }>,
+): () => void {
+  const { event, cursor, onMove, onEnd } = options;
+  const controller = new AbortController();
+  const shield = _addShield(cursor);
+  let isEnded = false;
+  const end = (isCanceled: boolean) => {
+    if (isEnded) {
+      return;
+    }
+    isEnded = true;
+    controller.abort();
+    shield.remove();
+    onEnd({ isCanceled });
+  };
+  const listeners = _createWindowListeners({
+    pointerId: event.pointerId,
+    onMove,
+    end,
+  });
   _listen({ listeners, signal: controller.signal });
   return () => {
     end(true);

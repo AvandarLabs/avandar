@@ -33,13 +33,16 @@ function _createTitle(
       return;
     }
     const current = view.state.doc.nodeAt(position)?.attrs.title ?? null;
-    const next = title.value.trim() || null;
-    if (next === current) {
+    const nextTitle = title.value.trim() || null;
+    if (nextTitle === current) {
       return;
     }
     view.dispatch(
       closeHistory(
-        setBlockAttributes(view.state.tr, { position, attributes: { title: next } }),
+        setBlockAttributes(view.state.tr, {
+          position,
+          attributes: { title: nextTitle },
+        }),
       ),
     );
   };

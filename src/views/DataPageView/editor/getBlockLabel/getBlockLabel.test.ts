@@ -133,22 +133,36 @@ describe("getBlockLabel", () => {
   });
 
   it("uses the callout label for an empty card", () => {
-    const callout = InsertItems.all.find(({ id }) => id === "callout")!;
-    expect(_getLabel({ type: "container", id: "card", surface: "card", blocks: [_makeText("")] })).toEqual({ icon: callout.icon, text: i18n._(callout.label) });
+    const callout = InsertItems.all.find(({ id }) => {
+      return id === "callout";
+    })!;
+    expect(
+      _getLabel({
+        type: "container",
+        id: "card",
+        surface: "card",
+        blocks: [_makeText("")],
+      }),
+    ).toEqual({ icon: callout.icon, text: i18n._(callout.label) });
   });
 
   it("cuts long texts, which would be laid out on every move", () => {
     expect(_getLabel(_makeText("word ".repeat(500))).text).toHaveLength(80);
   });
 
-  it.each(["text", "heading1", "heading3", "numberedList", "code", "callout", "warning"])(
-    "has the icon and the name of the add menu: %s",
-    (itemId) => {
-      const { icon, label, makeBlock } = InsertItems.all.find(({ id }) => {
-        return id === itemId;
-      })!;
+  it.each([
+    "text",
+    "heading1",
+    "heading3",
+    "numberedList",
+    "code",
+    "callout",
+    "warning",
+  ])("has the icon and the name of the add menu: %s", (itemId) => {
+    const { icon, label, makeBlock } = InsertItems.all.find(({ id }) => {
+      return id === itemId;
+    })!;
 
-      expect(_getLabel(makeBlock())).toEqual({ icon, text: i18n._(label) });
-    },
-  );
+    expect(_getLabel(makeBlock())).toEqual({ icon, text: i18n._(label) });
+  });
 });

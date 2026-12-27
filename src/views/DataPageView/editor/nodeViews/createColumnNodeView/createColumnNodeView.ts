@@ -33,21 +33,12 @@ function _describeGap(options: GapHandleOptions & { gap: HTMLElement }): void {
   }
 }
 
-/** Creates the part of a column that moves the gap before it. */
-function _createGap(options: GapHandleOptions): HTMLElement {
-  const { view, getPos, interactions } = options;
-  const gap = document.createElement("div");
-  gap.className = css.columnGap ?? "";
-  gap.contentEditable = "false";
-  _syncGapEditable({ gap, isEditable: view.editable });
-  gap.setAttribute("role", "separator");
-  gap.setAttribute("aria-orientation", "vertical");
-  gap.setAttribute(
-    "aria-label",
-    t`Column width. Arrow keys go to the next stop, and Shift with an arrow key moves 1%.`,
-  );
+function _bindGapEvents(
+  options: GapHandleOptions & { gap: HTMLElement },
+): void {
+  const { view, getPos, interactions, gap } = options;
   gap.addEventListener("focus", () => {
-    _describeGap({ ...options, gap });
+    _describeGap(options);
   });
   gap.addEventListener("pointerdown", (event) => {
     if (!view.editable) {
@@ -75,10 +66,116 @@ function _createGap(options: GapHandleOptions): HTMLElement {
     }
     if (ColumnGap.moveByKey({ view, columnPosition, event })) {
       event.preventDefault();
-      _describeGap({ ...options, gap });
+      _describeGap(options);
     }
   });
+}
+
+/** Creates the part of a column that moves the gap before it. */
+function _createGap(options: GapHandleOptions): HTMLElement {
+  const { view } = options;
+  const gap = document.createElement("div");
+  gap.className = css.columnGap ?? "";
+  gap.contentEditable = "false";
+  _syncGapEditable({ gap, isEditable: view.editable });
+  gap.setAttribute("role", "separator");
+  gap.setAttribute("aria-orientation", "vertical");
+  gap.setAttribute(
+    "aria-label",
+    t`Column width. Arrow keys go to the next stop, and Shift with an arrow key moves 1%.`,
+  );
+  _bindGapEvents({ ...options, gap });
   return gap;
+}
+
+function _createColumnDom(options: { tileId: string; gap: HTMLElement }): {
+  dom: HTMLElement;
+  contentDOM: HTMLElement;
+} {
+  const { tileId, gap } = options;
+  const dom = document.createElement("div");
+  dom.className = rowCss.column ?? "";
+  dom.dataset.pageColumn = "";
+  dom.dataset.tileId = tileId;
+  const contentDOM = document.createElement("div");
+  contentDOM.className = rowCss.stack ?? "";
+  contentDOM.dataset.pageColumnContent = "";
+  dom.append(gap, contentDOM);
+  return { dom, contentDOM };
+}
+
+function _createGapDescriber(
+  options: GapHandleOptions & { gap: HTMLElement; isDestroyed: () => boolean },
+): () => void {
+  const { view, getPos, interactions, gap, isDestroyed } = options;
+  return () => {
+    queueMicrotask(() => {
+      if (!isDestroyed() && !view.isDestroyed && view.state && view.editable) {
+        _describeGap({ view, getPos, interactions, gap });
+      }
+    });
+  };
+}
+
+function _watchColumnEditability(options: {
+  view: NodeViewRendererProps["view"];
+  gap: HTMLElement;
+  describe: () => void;
+}): () => void {
+  const { view, gap, describe } = options;
+  return DataPageEditability.subscribe({
+    view,
+    onChange: (isEditable) => {
+      _syncGapEditable({ gap, isEditable });
+      if (isEditable) {
+        describe();
+      }
+    },
+  });
+}
+
+function _createColumnView(
+  options: Pick<NodeViewRendererProps, "node" | "view" | "getPos"> &
+    Pick<DataPageNodeViewContext, "interactions">,
+) {
+  const { node, view, getPos, interactions } = options;
+  const gap = _createGap({ view, getPos, interactions });
+  const { dom, contentDOM } = _createColumnDom({ tileId: node.attrs.id, gap });
+  let isDestroyed = false;
+  const describe = _createGapDescriber({
+    view,
+    getPos,
+    interactions,
+    gap,
+    isDestroyed: () => {
+      return isDestroyed;
+    },
+  });
+  describe();
+  const stopWatching = _watchColumnEditability({ view, gap, describe });
+  return {
+    dom,
+    contentDOM,
+    update: (updated: typeof node) => {
+      if (updated.type !== node.type) {
+        return false;
+      }
+      dom.dataset.tileId = updated.attrs.id;
+      _syncGapEditable({ gap, isEditable: view.editable });
+      describe();
+      return true;
+    },
+    stopEvent: ({ target }: Event) => {
+      return target === gap;
+    },
+    ignoreMutation: ({ target, type }: { target: Node; type: string }) => {
+      return type !== "selection" && !contentDOM.contains(target);
+    },
+    destroy: () => {
+      isDestroyed = true;
+      stopWatching();
+    },
+  };
 }
 
 /**
@@ -89,59 +186,11 @@ export function createColumnNodeView(
   context: Readonly<Pick<DataPageNodeViewContext, "interactions">>,
 ): NodeViewRenderer {
   return ({ node, view, getPos }) => {
-    const dom = document.createElement("div");
-    dom.className = rowCss.column ?? "";
-    dom.dataset.pageColumn = "";
-    dom.dataset.tileId = node.attrs.id;
-    const contentDOM = document.createElement("div");
-    contentDOM.className = rowCss.stack ?? "";
-    contentDOM.dataset.pageColumnContent = "";
-    const gap = _createGap({
+    return _createColumnView({
+      node,
       view,
       getPos,
       interactions: context.interactions,
     });
-    dom.append(gap, contentDOM);
-    let isDestroyed = false;
-    const describe = () => {
-      queueMicrotask(() => {
-        if (!isDestroyed && !view.isDestroyed && view.state && view.editable) {
-          _describeGap({ view, getPos, interactions: context.interactions, gap });
-        }
-      });
-    };
-    describe();
-    const stopWatching = DataPageEditability.subscribe({
-      view,
-      onChange: (isEditable) => {
-        _syncGapEditable({ gap, isEditable });
-        if (isEditable) {
-          describe();
-        }
-      },
-    });
-    return {
-      dom,
-      contentDOM,
-      update: (updated) => {
-        if (updated.type !== node.type) {
-          return false;
-        }
-        dom.dataset.tileId = updated.attrs.id;
-        _syncGapEditable({ gap, isEditable: view.editable });
-        describe();
-        return true;
-      },
-      stopEvent: ({ target }) => {
-        return target === gap;
-      },
-      ignoreMutation: ({ target, type }) => {
-        return type !== "selection" && !contentDOM.contains(target);
-      },
-      destroy: () => {
-        isDestroyed = true;
-        stopWatching();
-      },
-    };
   };
 }

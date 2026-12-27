@@ -1,6 +1,11 @@
 import { NodeSelection } from "@tiptap/pm/state";
-import type { Fragment } from "@tiptap/pm/model";
-import type { EditorState } from "@tiptap/pm/state";
+import type {
+  Fragment,
+  Node as ProseMirrorNode,
+  ResolvedPos,
+  Slice,
+} from "@tiptap/pm/model";
+import type { EditorState, Selection } from "@tiptap/pm/state";
 
 const KEPT_NODE_NAMES = ["gadget", "lockedBlock"];
 
@@ -41,4 +46,39 @@ export function hasLockedBlock(content: Fragment): boolean {
     }
   });
   return found;
+}
+
+function _findIsolatingAncestor(
+  $position: ResolvedPos,
+): ProseMirrorNode | undefined {
+  const depth = Array.from({ length: $position.depth }, (_, index) => {
+    return $position.depth - index;
+  }).find((candidate) => {
+    return $position.node(candidate).type.spec.isolating === true;
+  });
+  return depth === undefined ? undefined : $position.node(depth);
+}
+
+/** Whether a pasted slice must be placed outside the selection's cell. */
+export function isTooWideForCell(options: {
+  doc: ProseMirrorNode;
+  selection: Selection;
+  slice: Slice;
+}): boolean {
+  const { doc, selection, slice } = options;
+  const cells = [
+    _findIsolatingAncestor(selection.$from),
+    _findIsolatingAncestor(selection.$to),
+  ].filter((cell) => {
+    return cell !== undefined;
+  });
+  return slice.content.content.some(({ type }) => {
+    return (
+      !type.isInline &&
+      doc.type.contentMatch.matchType(type) !== null &&
+      cells.some((cell) => {
+        return cell.type.contentMatch.matchType(type) === null;
+      })
+    );
+  });
 }

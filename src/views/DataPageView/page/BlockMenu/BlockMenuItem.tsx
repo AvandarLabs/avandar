@@ -1,11 +1,16 @@
 import { useLingui } from "@lingui/react/macro";
 import { Menu } from "@mantine/core";
-import { getBlockActionContext, runBlockAction } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
+import {
+  getBlockActionContext,
+  runBlockAction,
+} from "@/views/DataPageView/editor/BlockActions/runBlockAction";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type {
   BlockAction,
   BlockActionContext,
 } from "@/views/DataPageView/editor/BlockActions/BlockAction.types";
+import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
+import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -17,6 +22,31 @@ type Props = {
   rightSection: ReactNode;
 };
 
+function _selectBlockMenuItem(options: {
+  editor: Editor;
+  interactions: PageInteractions;
+  action: BlockAction;
+  isDisabled: boolean;
+}): void {
+  const { editor, interactions, action, isDisabled } = options;
+  if (isDisabled) {
+    return;
+  }
+  const didRun = runBlockAction({
+    view: editor.view,
+    interactions,
+    action,
+    keepMenuOpen: true,
+  });
+  if (action.isRepeatable && didRun) {
+    const after = getBlockActionContext(editor.state);
+    if (!after || action.getState(after) === undefined) {
+      interactions.closeMenu();
+      editor.view.focus();
+    }
+  }
+}
+
 /** One entry of the block menu, with a check when it can be on. */
 export function BlockMenuItem(props: Props): ReactNode {
   const { action, context, isDisabled, rightSection } = props;
@@ -24,17 +54,7 @@ export function BlockMenuItem(props: Props): ReactNode {
   const { editor, interactions } = useDataPageEditorSession();
   const { id, icon: ActionIcon, label, isOn, isChoice, isRepeatable } = action;
   const onSelect = () => {
-    if (isDisabled) {
-      return;
-    }
-    const didRun = runBlockAction({ view: editor.view, interactions, action, keepMenuOpen: true });
-    if (isRepeatable && didRun) {
-      const after = getBlockActionContext(editor.state);
-      if (!after || action.getState(after) === undefined) {
-        interactions.closeMenu();
-        editor.view.focus();
-      }
-    }
+    _selectBlockMenuItem({ editor, interactions, action, isDisabled });
   };
   if (isOn) {
     const CheckableItem = isChoice ? Menu.RadioItem : Menu.CheckboxItem;

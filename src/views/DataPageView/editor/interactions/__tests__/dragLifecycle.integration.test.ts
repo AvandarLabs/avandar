@@ -227,9 +227,10 @@ describe("pointer lifecycle", () => {
       onEnd,
     });
     const shield = document.body.lastElementChild!;
-    const cancelEvent = event === "Escape"
-      ? new KeyboardEvent("keydown", { key: "Escape" })
-      : new Event("blur");
+    const cancelEvent =
+      event === "Escape"
+        ? new KeyboardEvent("keydown", { key: "Escape" })
+        : new Event("blur");
     if (event === "blur") {
       // The test window proxy differs from its dispatched event target.
       Object.defineProperty(cancelEvent, "target", { value: window });
@@ -249,8 +250,8 @@ describe("block drag lifecycle", () => {
       let preview: BlockDragPreview | undefined;
       const shield = _startBlock({
         editor,
-        onPreview: (next) => {
-          preview = next;
+        onPreview: (nextPreview) => {
+          preview = nextPreview;
         },
       });
       window.dispatchEvent(_pointer({ type: "pointermove", y: 80 }));
@@ -266,7 +267,6 @@ describe("block drag lifecycle", () => {
       expect(editor.getJSON()).toEqual(changed);
       expect(preview).toBeUndefined();
       expect(shield.isConnected).toBe(false);
-
       _measure(editor);
       _startBlock({ editor, onPreview: () => {} });
       window.dispatchEvent(_pointer({ type: "pointermove", y: 80 }));
@@ -293,13 +293,11 @@ describe("block drag lifecycle", () => {
       changeDocument();
       const changed = editor.getJSON();
       window.dispatchEvent(_pointer({ type: "pointerup", y: 342 }));
-
       expect(onClick).not.toHaveBeenCalled();
       expect(editor.getJSON()).toEqual(changed);
       expect(shield.isConnected).toBe(false);
     },
   );
-
   it("clears the drag and stops scrolling when a scroll refresh finds a changed document", async () => {
     const editor = _createEditor();
     const scrollParent = editor.view.dom.parentElement!;
@@ -311,8 +309,8 @@ describe("block drag lifecycle", () => {
     let preview: BlockDragPreview | undefined;
     const shield = _startBlock({
       editor,
-      onPreview: (next) => {
-        preview = next;
+      onPreview: (nextPreview) => {
+        preview = nextPreview;
       },
     });
     window.dispatchEvent(_pointer({ type: "pointermove", y: 80 }));
@@ -322,19 +320,17 @@ describe("block drag lifecycle", () => {
       expect(shield.isConnected).toBe(false);
     });
     const scrollTop = scrollParent.scrollTop;
-    await new Promise<void>((done) => {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          done();
-        });
+    const frame = () => {
+      return new Promise((done) => {
+        requestAnimationFrame(done);
       });
-    });
-
+    };
+    await frame();
+    await frame();
     expect(scrollParent.scrollTop).toBe(scrollTop);
     expect(preview).toBeUndefined();
     expect(editor.getJSON()).toEqual(changed);
   });
-
   it.each([false, true])(
     "releases its shield after view destruction, crossed threshold=%s",
     (hasMoved) => {
@@ -345,8 +341,8 @@ describe("block drag lifecycle", () => {
       const shield = _startBlock({
         editor,
         onClick,
-        onPreview: (next) => {
-          preview = next;
+        onPreview: (nextPreview) => {
+          preview = nextPreview;
         },
       });
       if (hasMoved) {
@@ -357,7 +353,6 @@ describe("block drag lifecycle", () => {
       expect(() => {
         window.dispatchEvent(_pointer({ type: "pointerup", y: 80 }));
       }).not.toThrow();
-
       expect(shield.isConnected).toBe(false);
       expect(preview).toBeUndefined();
       expect(onClick).not.toHaveBeenCalled();
@@ -383,7 +378,6 @@ describe("height drag lifecycle", () => {
         expect(_heightStyles(editor)).toEqual(["200px", "200px"]);
       }
       window.dispatchEvent(_pointer({ type: "pointerup", y: 470 }));
-
       expect(editor.getJSON()).toEqual(changed);
       expect(_heightStyles(editor)).toEqual(["200px", "200px"]);
       expect(shield.isConnected).toBe(false);
@@ -398,9 +392,8 @@ describe("height drag lifecycle", () => {
     const doc = view.state.doc;
     editor.destroy();
     expect(() => {
-      window.dispatchEvent(_pointer({ type: "pointerup", y: 460 }));
+      return window.dispatchEvent(_pointer({ type: "pointerup", y: 460 }));
     }).not.toThrow();
-
     expect(shield.isConnected).toBe(false);
     expect(view.state.doc).toBe(doc);
   });

@@ -47,7 +47,10 @@ describe("createWidgetHostRegistry", () => {
     const gadgets = ["a", "b", "c", "d", "e", "f"].map((id) => {
       const oldParent = document.createElement("div");
       const newParent = document.createElement("div");
-      const element = hosts.attach({ block: _makeBlock(id), parent: oldParent });
+      const element = hosts.attach({
+        block: _makeBlock(id),
+        parent: oldParent,
+      });
       const input = element.appendChild(document.createElement("input"));
       input.value = `Selected ${id}`;
       return { id, oldParent, newParent, element };
@@ -65,9 +68,11 @@ describe("createWidgetHostRegistry", () => {
       expect(element.parentElement).toBe(newParent);
       expect(element.querySelector("input")?.value).toBe(`Selected ${id}`);
     });
-    expect(hosts.getSnapshot().map(({ block }) => {
-      return block.id;
-    })).toEqual(["a", "b", "c", "d", "e", "f"]);
+    expect(
+      hosts.getSnapshot().map(({ block }) => {
+        return block.id;
+      }),
+    ).toEqual(["a", "b", "c", "d", "e", "f"]);
   });
 
   it("notifies subscribers with the trimmed snapshot after genuine deletions", async () => {
@@ -79,9 +84,11 @@ describe("createWidgetHostRegistry", () => {
     await Promise.resolve();
     const snapshots: string[][] = [];
     hosts.subscribe(() => {
-      snapshots.push(hosts.getSnapshot().map(({ block }) => {
-        return block.id;
-      }));
+      snapshots.push(
+        hosts.getSnapshot().map(({ block }) => {
+          return block.id;
+        }),
+      );
     });
     ["a", "b"].forEach((id) => {
       hosts.detach({ id, parent });

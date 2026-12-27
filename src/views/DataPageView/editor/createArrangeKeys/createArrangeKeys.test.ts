@@ -90,7 +90,9 @@ describe("arranging from the keyboard", () => {
     page.putCaretIn("note");
     page.press("ArrowUp", { altKey: true, shiftKey: true });
     expect(page.describe()).toEqual(["a", { box: ["note"] }, "b", "z"]);
-    expect(page.interactions.getSnapshot().announcement.text).toBe("Block 2 of 4");
+    expect(page.interactions.getSnapshot().announcement.text).toBe(
+      "Block 2 of 4",
+    );
     page.editor.commands.insertContent("!");
     expect(page.describe()).toEqual(["a", { box: ["!note"] }, "b", "z"]);
   });
@@ -101,10 +103,14 @@ describe("arranging from the keyboard", () => {
     page.press("ArrowUp", { altKey: true, shiftKey: true });
     page.editor.commands.insertContent("!");
     expect(page.describe()).toEqual(["one", "!three", "two"]);
-    expect(page.interactions.getSnapshot().announcement.text).toBe("Block 2 of 3");
+    expect(page.interactions.getSnapshot().announcement.text).toBe(
+      "Block 2 of 3",
+    );
     page.press("ArrowUp", { altKey: true, shiftKey: true });
     expect(page.describe()).toEqual(["!three", "one", "two"]);
-    expect(page.interactions.getSnapshot().announcement.text).toBe("Block 1 of 3");
+    expect(page.interactions.getSnapshot().announcement.text).toBe(
+      "Block 1 of 3",
+    );
   });
 
   it("moves an inner block in a multi-child box", () => {

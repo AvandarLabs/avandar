@@ -1,5 +1,5 @@
-import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
 import { startBlockDrag } from "@/views/DataPageView/editor/interactions/startBlockDrag";
+import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import type { BlockDragPreview } from "@/views/DataPageView/editor/interactions/startBlockDrag";

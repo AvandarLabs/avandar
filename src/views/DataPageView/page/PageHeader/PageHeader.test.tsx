@@ -10,10 +10,12 @@ import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards
 import { cleanPastedHtml } from "@/views/DataPageView/editor/cleanPastedHtml/cleanPastedHtml";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { PageHeader } from "@/views/DataPageView/page/PageHeader/PageHeader";
-import type { JSONContent } from "@tiptap/core";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
+import type { JSONContent } from "@tiptap/core";
 
-function _renderHeader(options: { content?: JSONContent[]; isReadOnly?: boolean } = {}) {
+function _renderHeader(
+  options: { content?: JSONContent[]; isReadOnly?: boolean } = {},
+) {
   const editor = new Editor({
     element: document.createElement("div"),
     extensions: [...createDataPageNodes(), BlockGuards],
@@ -28,7 +30,10 @@ function _renderHeader(options: { content?: JSONContent[]; isReadOnly?: boolean 
       ],
     },
   });
-  const session = { editor, isReadOnly: options.isReadOnly ?? false } as DataPageEditorSession;
+  const session = {
+    editor,
+    isReadOnly: options.isReadOnly ?? false,
+  } as DataPageEditorSession;
   const view = render(
     <I18nProvider i18n={i18n}>
       <MantineProvider>
@@ -163,7 +168,9 @@ it("pastes plain text into new paragraphs above the first gadget", () => {
 it("offers a keyboard-focusable opening line button", () => {
   const { editor, view, openingLine } = _renderHeader();
   try {
-    const button = view.getByRole("button", { name: "Write above the first block" });
+    const button = view.getByRole("button", {
+      name: "Write above the first block",
+    });
     button.focus();
     expect(document.activeElement).toBe(button);
     fireEvent.click(button);
@@ -177,20 +184,44 @@ it("offers a keyboard-focusable opening line button", () => {
 });
 
 it.each([
-  { type: "row", attrs: { id: "row" }, content: [
-    { type: "column", content: [{ type: "paragraph", content: [{ type: "text", text: "Left" }] }] },
-    { type: "column", content: [{ type: "paragraph", content: [{ type: "text", text: "Right" }] }] },
-  ] },
-  { type: "container", attrs: { id: "box", title: "Note", surface: "info" }, content: [{ type: "paragraph", content: [{ type: "text", text: "Intro" }] }] },
+  {
+    type: "row",
+    attrs: { id: "row" },
+    content: [
+      {
+        type: "column",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Left" }] },
+        ],
+      },
+      {
+        type: "column",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Right" }] },
+        ],
+      },
+    ],
+  },
+  {
+    type: "container",
+    attrs: { id: "box", title: "Note", surface: "info" },
+    content: [
+      { type: "paragraph", content: [{ type: "text", text: "Intro" }] },
+    ],
+  },
 ])("opens above a first $type without changing it", (first) => {
   const { editor, view, openingLine } = _renderHeader({ content: [first] });
   try {
     const original = editor.state.doc.firstChild!.toJSON();
-    fireEvent.click(view.getByRole("button", { name: "Write above the first block" }));
+    fireEvent.click(
+      view.getByRole("button", { name: "Write above the first block" }),
+    );
     fireEvent.keyDown(openingLine(), { key: "Escape" });
     expect(editor.state.doc.childCount).toBe(1);
     expect(editor.state.doc.firstChild!.toJSON()).toEqual(original);
-    fireEvent.click(view.getByRole("button", { name: "Write above the first block" }));
+    fireEvent.click(
+      view.getByRole("button", { name: "Write above the first block" }),
+    );
     fireEvent.change(openingLine(), { target: { value: "Hello" } });
     expect(editor.state.doc.child(0).textContent).toBe("Hello");
     expect(editor.state.doc.child(1).toJSON()).toEqual(original);
@@ -203,7 +234,9 @@ it.each([
 it("focuses an empty first paragraph instead of creating an opening input", () => {
   const { editor, view } = _renderHeader({ content: [{ type: "paragraph" }] });
   try {
-    fireEvent.click(view.getByRole("button", { name: "Write above the first block" }));
+    fireEvent.click(
+      view.getByRole("button", { name: "Write above the first block" }),
+    );
     expect(view.queryByRole("textbox", { name: "Opening line" })).toBeNull();
     expect(editor.state.doc.childCount).toBe(1);
   } finally {
@@ -215,7 +248,9 @@ it("focuses an empty first paragraph instead of creating an opening input", () =
 it("does not expose the opening trigger on a read-only page", () => {
   const { editor, view } = _renderHeader({ isReadOnly: true });
   try {
-    expect(view.queryByRole("button", { name: "Write above the first block" })).toBeNull();
+    expect(
+      view.queryByRole("button", { name: "Write above the first block" }),
+    ).toBeNull();
   } finally {
     cleanup();
     editor.destroy();

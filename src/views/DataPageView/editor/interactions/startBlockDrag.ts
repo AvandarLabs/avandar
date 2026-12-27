@@ -97,6 +97,109 @@ function _hasMoved(options: { event: PointerEvent; pointer: Point }): boolean {
   return distance >= DRAG_THRESHOLD_PX;
 }
 
+type FinishBlockDragOptions = {
+  view: EditorView;
+  position: number;
+  target: BlockDropTarget | undefined;
+  didDrag: boolean;
+  isCanceled: boolean;
+  isStale: boolean;
+  onClick: () => void;
+};
+
+function _finishBlockDrag(options: FinishBlockDragOptions): void {
+  const { view, position, target, didDrag, isCanceled, isStale, onClick } =
+    options;
+  if (isCanceled || isStale) {
+    return;
+  }
+  if (!didDrag) {
+    onClick();
+  }
+  if (didDrag && target) {
+    _dropBlock({ view, position, target });
+  }
+}
+
+type TrackBlockDragOptions = StartBlockDragOptions & {
+  isStale: () => boolean;
+};
+
+type DragSession = {
+  pointer: Point;
+  target: BlockDropTarget | undefined;
+  stopScrolling: (() => void) | undefined;
+  cancel: () => void;
+};
+
+function _onDragMove(options: {
+  drag: TrackBlockDragOptions;
+  session: DragSession;
+  refresh: () => void;
+  moveEvent: PointerEvent;
+}): void {
+  const { drag, session, refresh, moveEvent } = options;
+  if (drag.isStale()) {
+    session.cancel();
+    return;
+  }
+  session.pointer = { x: moveEvent.clientX, y: moveEvent.clientY };
+  if (
+    !session.stopScrolling &&
+    !_hasMoved({ event: drag.event, pointer: session.pointer })
+  ) {
+    return;
+  }
+  session.stopScrolling ??= scrollNearEdges({
+    element: drag.view.dom,
+    getPointerY: () => {
+      return session.pointer.y;
+    },
+    onScroll: refresh,
+  });
+  refresh();
+}
+
+function _trackBlockDrag(options: TrackBlockDragOptions): void {
+  const { view, position, event, onClick, onPreview, isStale } = options;
+  const session: DragSession = {
+    pointer: { x: event.clientX, y: event.clientY },
+    target: undefined,
+    stopScrolling: undefined,
+    cancel: () => {},
+  };
+  const label = getBlockLabel(view.state.doc.nodeAt(position)!);
+  const refresh = () => {
+    if (isStale()) {
+      session.cancel();
+      return;
+    }
+    const drop = _findDrop({ view, position, pointer: session.pointer });
+    session.target = drop.target;
+    onPreview({ ...drop.preview, label });
+  };
+  session.cancel = trackPointer({
+    event,
+    cursor: "grabbing",
+    onMove: (moveEvent) => {
+      _onDragMove({ drag: options, session, refresh, moveEvent });
+    },
+    onEnd: ({ isCanceled }) => {
+      onPreview(undefined);
+      session.stopScrolling?.();
+      _finishBlockDrag({
+        view,
+        position,
+        target: session.target,
+        didDrag: Boolean(session.stopScrolling),
+        isCanceled,
+        isStale: isStale(),
+        onClick,
+      });
+    },
+  });
+}
+
 /**
  * Moves a block with the pointer. The page scrolls when the pointer is near
  * its top or bottom. Dropping the block is one undo step, and Escape leaves it
@@ -108,55 +211,14 @@ export function startBlockDrag(options: Readonly<StartBlockDragOptions>): void {
     return;
   }
   const startDoc = view.state.doc;
-  const isStale = () => {
-    return view.isDestroyed || !view.editable || view.state.doc !== startDoc;
-  };
-  let pointer = { x: event.clientX, y: event.clientY };
-  let target: BlockDropTarget | undefined;
-  let stopScrolling: (() => void) | undefined;
-  const label = getBlockLabel(view.state.doc.nodeAt(position)!);
-  const refresh = () => {
-    if (isStale()) {
-      cancel();
-      return;
-    }
-    const drop = _findDrop({ view, position, pointer });
-    target = drop.target;
-    onPreview({ ...drop.preview, label });
-  };
-  const cancel = trackPointer({
+  _trackBlockDrag({
+    view,
+    position,
     event,
-    cursor: "grabbing",
-    onMove: ({ clientX, clientY }) => {
-      if (isStale()) {
-        cancel();
-        return;
-      }
-      pointer = { x: clientX, y: clientY };
-      if (!stopScrolling && !_hasMoved({ event, pointer })) {
-        return;
-      }
-      stopScrolling ??= scrollNearEdges({
-        element: view.dom,
-        getPointerY: () => {
-          return pointer.y;
-        },
-        onScroll: refresh,
-      });
-      refresh();
-    },
-    onEnd: ({ isCanceled }) => {
-      onPreview(undefined);
-      stopScrolling?.();
-      if (isCanceled || isStale()) {
-        return;
-      }
-      if (!stopScrolling) {
-        onClick();
-      }
-      if (stopScrolling && target) {
-        _dropBlock({ view, position, target });
-      }
+    onClick,
+    onPreview,
+    isStale: () => {
+      return view.isDestroyed || !view.editable || view.state.doc !== startDoc;
     },
   });
 }

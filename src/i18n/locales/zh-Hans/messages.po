@@ -709,6 +709,10 @@ msgstr "{0, plural, other {找到 # 个地址}}"
 msgid "Avandar"
 msgstr "Avandar"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "alert caution callout box note"
+msgstr "警告、注意事项、提示框、备注"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can't download from a private or local address."
 msgstr "Avandar 无法从私人或本地地址下载。"
@@ -3885,6 +3889,10 @@ msgstr "FROM 子句不是简单表引用。"
 msgid "Sign Out"
 msgstr "注销"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag the row to move it, or click for options"
+msgstr "拖动行以移动，或点击查看选项"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
 msgid "Section"
 msgstr "分区"
@@ -3951,6 +3959,10 @@ msgstr "未知组"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Paragraph"
 msgstr "段落"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move row and options"
+msgstr "移动行和选项"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalFooter.tsx
 msgid "Payment Methods"
@@ -5252,6 +5264,10 @@ msgstr "适用于传单、报告和二维码的简短易记 URL。"
 msgid "\"{0}\" is being prepared. Large datasets can take a few minutes to open "
 "the first time."
 msgstr "正在准备“{0}”。大型数据集首次打开可能需要几分钟。"
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "box note info highlight container"
+msgstr "框、备注、信息、高亮、容器"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListsToLabelNav.tsx
 msgid "Code lists to map"
@@ -10720,6 +10736,10 @@ msgstr "已完成同步 {0} 条记录"
 msgid "No dashboards match “{searchQuery}”."
 msgstr "没有仪表板匹配 “{searchQuery}”。"
 
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Write above the first block"
+msgstr "在第一个块上方书写"
+
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendPositionSelect.tsx
 msgid "Position"
 msgstr "位置"
@@ -11732,6 +11752,7 @@ msgstr "您的套餐不允许再分享更多仪表板。"
 #: src/utils/notifications/notify.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 #: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "Warning"
 msgstr "警告"
 
@@ -11889,10 +11910,6 @@ msgstr "重置密码"
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 msgid "Boundary match report"
 msgstr "边界匹配报告"
-
-#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
-#~ msgid "Select"
-#~ msgstr "选择"
 
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset Name"
@@ -14588,10 +14605,6 @@ msgstr "正在此设备上读取 {datasetName}"
 msgid "This list is ordered, lowest level first. Reorder it on the dictionary "
 "after saving if the order is wrong."
 msgstr "此列表已排序，最低级别在前。如果顺序不正确，请保存后在词典中重新排序。"
-
-#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
-msgid "box note info warning highlight container"
-msgstr "框 笔记 信息 警告 高亮 容器"
 
 #: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Only what's queried (recommended)"

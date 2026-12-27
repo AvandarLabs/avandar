@@ -17,7 +17,11 @@ export type BlockLabel = { icon: Icon; text: string };
 const MAX_TEXT_LENGTH = 80;
 
 /** What tells the add menu's items apart in the editor. */
-function _getKey(node: { type: string; level?: unknown; surface?: unknown }): string {
+function _getKey(node: {
+  type: string;
+  level?: unknown;
+  surface?: unknown;
+}): string {
   return `${node.type} ${node.level ?? ""} ${node.surface ?? ""}`;
 }
 
@@ -25,7 +29,14 @@ const ITEMS: ReadonlyMap<string, InsertItem> = new Map(
   InsertItems.all.map((item) => {
     const block = item.makeBlock();
     const { type, attrs } = DataPageEditorAdapter.toEditorBlock(block, "page");
-    return [_getKey({ type: String(type), level: attrs?.level, surface: attrs?.surface }), item];
+    return [
+      _getKey({
+        type: String(type),
+        level: attrs?.level,
+        surface: attrs?.surface,
+      }),
+      item,
+    ];
   }),
 );
 
@@ -34,8 +45,14 @@ function _getItem(node: ProseMirrorNode): InsertItem | undefined {
   const plainText = _getKey({ type: "paragraph" });
   const defaultBox = _getKey({ type: "container", surface: "info" });
   return (
-    ITEMS.get(_getKey({ type, level: node.attrs.level, surface: node.attrs.surface })) ??
-    (isBox(node) ? ITEMS.get(defaultBox) : node.isTextblock ? ITEMS.get(plainText) : undefined)
+    ITEMS.get(
+      _getKey({ type, level: node.attrs.level, surface: node.attrs.surface }),
+    ) ??
+    (isBox(node)
+      ? ITEMS.get(defaultBox)
+      : node.isTextblock
+        ? ITEMS.get(plainText)
+        : undefined)
   );
 }
 
