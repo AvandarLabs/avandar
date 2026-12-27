@@ -49,7 +49,7 @@ function _open(parts: LayoutPart[]) {
   const session = { editor, interactions } as DataPageEditorSession;
   const view = render(
     <I18nProvider i18n={i18n}>
-      <MantineProvider>
+      <MantineProvider env="test">
         <DataPageEditorSessionContext.Provider value={session}>
           <BlockMenu />
         </DataPageEditorSessionContext.Provider>
