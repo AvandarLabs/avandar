@@ -3,7 +3,7 @@ import css from "@/views/DataPageView/page/BlockHandles/BlockHandles.module.css"
 import { LineHandles } from "@/views/DataPageView/page/BlockHandles/LineHandles";
 import { SpaceHandle } from "@/views/DataPageView/page/BlockHandles/SpaceHandle";
 import type { HandledBlock } from "@/views/DataPageView/page/BlockHandles/measureHandledBlock";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 type Props = {
   /** The block across the page, which has its handles in the margin. */
@@ -41,11 +41,15 @@ export function BlockHandles({ line, inner, onFocusChange }: Props): ReactNode {
         <div
           data-block-handles="inner"
           className={css.blockHandlesInner}
-          style={{
-            top: inner.top,
-            height: inner.lineHeight,
-            insetInlineStart: inner.inlineStart,
-          }}
+          style={
+            {
+              top: inner.top,
+              height: inner.lineHeight,
+              insetInlineStart: inner.inlineStart,
+              "--block-grip-inline-size":
+                inner.gripWidth && `${inner.gripWidth}px`,
+            } as CSSProperties
+          }
         >
           <BlockGrip position={inner.position} />
         </div>

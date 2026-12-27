@@ -58,7 +58,7 @@ function _findLine(options: {
 }
 
 function _findInner(options: FindOptions): LineBox | undefined {
-  // The gap between side-by-side columns belongs to the one after it.
+  // A later grip's hover range can reach into a column that already contains the point.
   const stacks = options.line.stacks.filter(({ rect }) => {
     return _isInside({ ...options, rect });
   });
@@ -69,7 +69,7 @@ function _findInner(options: FindOptions): LineBox | undefined {
     ? (stacks.find(({ rect }) => {
         return options.point.y <= rect.top + rect.height;
       }) ?? stacks.at(-1))
-    : stacks.at(-1);
+    : stacks[0];
   const inner = stack && _findLine({ stack, point: options.point });
   return inner && (_findInner({ ...options, line: inner }) ?? inner);
 }

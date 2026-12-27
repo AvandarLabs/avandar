@@ -14,6 +14,7 @@ export type DevDataPage = {
 
 /** Names and values for the browser's storage. No value takes a name away. */
 type StorageItems = Array<[name: string, value: string | undefined]>;
+type PageWidth = DataPageDocument.T["style"]["width"];
 
 async function _getWorkspaceId(workspaceSlug: string): Promise<string> {
   const { data } = await createSupabaseAdminClient()
@@ -26,14 +27,17 @@ async function _getWorkspaceId(workspaceSlug: string): Promise<string> {
 }
 
 /** A stored page with these blocks, or nothing when there are none. */
-function _makeStoredPage(blocks?: readonly object[]): string | undefined {
+function _makeStoredPage(
+  blocks: readonly object[] | undefined,
+  width: PageWidth = "standard",
+): string | undefined {
   return blocks?.length
     ? JSON.stringify({
         revision: 1,
         document: {
           version: 1,
           header: { title: "Test page" },
-          style: { width: "standard", theme: "default", typography: "system" },
+          style: { width, theme: "default", typography: "system" },
           filters: [],
           fieldLinks: [],
           blocks,
@@ -68,9 +72,10 @@ export async function openDevDataPage(
     e2eWorkerDb: E2EWorkerDb;
     blocks?: readonly object[];
     language?: "ar";
+    width?: PageWidth;
   }>,
 ): Promise<DevDataPage> {
-  const { e2eWorkerDb, blocks, language } = options;
+  const { e2eWorkerDb, blocks, language, width } = options;
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
   const workspaceId = await _getWorkspaceId(workspaceSlug);
   const key = `avandar:dev-data-page:${workspaceId}`;
@@ -81,7 +86,7 @@ export async function openDevDataPage(
   await _store({
     page,
     items: [
-      [key, _makeStoredPage(blocks)],
+      [key, _makeStoredPage(blocks, width)],
       [`avandar:workspace-language:${workspaceId}`, language],
     ],
   });

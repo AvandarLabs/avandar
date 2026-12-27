@@ -87,13 +87,18 @@ function _getRange({ widths, index }: Gap): GapRange {
   const nextWidth = widths[index + 1] ?? 0;
   const start = _sum(widths.slice(0, index));
   const end = start + width + nextWidth;
+  // Keep both neighbors adjustable when imported columns start below a tenth.
+  const minimum =
+    widths.length > MAX_ROW_COLUMNS
+      ? Math.max(1, Math.floor(FULL_ROW / (2 * widths.length)))
+      : MIN_COLUMN_WIDTH;
   return {
     start,
     boundary: start + width,
     end,
     // A column that is already narrower stays as it is.
-    min: start + Math.min(MIN_COLUMN_WIDTH, width),
-    max: end - Math.min(MIN_COLUMN_WIDTH, nextWidth),
+    min: start + Math.min(minimum, width),
+    max: end - Math.min(minimum, nextWidth),
   };
 }
 

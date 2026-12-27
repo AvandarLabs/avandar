@@ -16,13 +16,18 @@
 
 /* Beside the block, in the margin, the gap between columns or a box's edge. */
 .blockHandlesInner {
-  margin-inline-start: calc(-1 * var(--block-grip-size));
+  margin-inline-start: calc(-1 * var(--block-grip-inline-size, var(--block-grip-size)));
   z-index: 1;
 }
 
 .blockHandlesGrip {
   cursor: grab;
+  min-block-size: var(--block-grip-size);
   touch-action: none;
+}
+
+.blockHandlesGrip svg {
+  max-inline-size: 100%;
 }
 
 /* Taller than the bar it shows, so that it can be hit. */

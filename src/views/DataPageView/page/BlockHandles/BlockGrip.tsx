@@ -28,7 +28,7 @@ export function BlockGrip({ position }: Props): ReactNode {
       <ActionIcon
         variant="subtle"
         color="neutral"
-        size="var(--block-grip-size)"
+        size="var(--block-grip-inline-size, var(--block-grip-size))"
         tabIndex={-1}
         className={css.blockHandlesGrip}
         aria-label={t`Move and options`}

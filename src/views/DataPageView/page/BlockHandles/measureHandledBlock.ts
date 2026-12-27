@@ -18,6 +18,9 @@ export type HandledBlock = {
 
   /** The height of its first line, which the handles are centered on. */
   lineHeight: number;
+
+  /** The width of the grip lane beside a block in a later column. */
+  gripWidth: number | undefined;
 };
 
 /** The height of the handles beside a block without lines of text. */
@@ -38,6 +41,10 @@ export function measureHandledBlock(
   const lineHeight = node.isTextblock
     ? parseFloat(getComputedStyle(element).lineHeight)
     : Number.NaN;
+  const column = element.parentElement?.parentElement;
+  const gripWidth = column?.matches("[data-page-column]:not(:first-child)")
+    ? parseFloat(getComputedStyle(column).getPropertyValue("--column-gap-inset"))
+    : 0;
   return {
     position,
     inlineStart:
@@ -45,5 +52,6 @@ export function measureHandledBlock(
     top: top - page.top,
     hasBlocksInside: node.type.name === "row" || isBox(node),
     lineHeight: Number.isNaN(lineHeight) ? USUAL_LINE_HEIGHT_PX : lineHeight,
+    gripWidth: gripWidth > 0 ? gripWidth : undefined,
   };
 }
