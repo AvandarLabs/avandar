@@ -15,6 +15,7 @@ import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 
 const mocks = vi.hoisted(() => {
   return {
+    online: true,
     datasets: vi.fn(),
     columns: vi.fn(),
     virtualDatasets: vi.fn(),
@@ -54,7 +55,7 @@ vi.mock("@avandar/browser-utils", async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import("@avandar/browser-utils")>()),
     getIsOnline: () => {
-      return true;
+      return virtualChartCacheMocks.online;
     },
   };
 });
@@ -103,43 +104,26 @@ vi.mock("@lingui/core/macro", () => {
 vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: virtualChartCacheMocks.notify };
 });
-vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", async (importOriginal) => {
+  const { DatasetClient: client } =
+    await importOriginal<typeof import("@/clients/datasets/DatasetClient/DatasetClient")>();
+  const { withQueryHooks } = await import("@avandar/query-hooks");
   return {
-    DatasetClient: {
-      getAll: virtualChartCacheMocks.datasets,
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: virtualChartCacheMocks.datasets };
-          },
-          withFetchQuery: () => {
-            return { getAll: virtualChartCacheMocks.datasets };
-          },
-        };
-      },
-    },
+    DatasetClient: withQueryHooks(
+      { ...client, getAll: virtualChartCacheMocks.datasets },
+      { queryFns: ["getAll"] },
+    ),
   };
 });
-vi.mock("@/clients/datasets/DatasetColumnClient", () => {
+vi.mock("@/clients/datasets/DatasetColumnClient", async (importOriginal) => {
+  const { DatasetColumnClient: client } =
+    await importOriginal<typeof import("@/clients/datasets/DatasetColumnClient")>();
+  const { withQueryHooks } = await import("@avandar/query-hooks");
   return {
-    DatasetColumnClient: {
-      getAll: virtualChartCacheMocks.columns,
-      QueryKeys: {
-        getAll: () => {
-          return ["DatasetColumnClient", "getAll"];
-        },
-      },
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: virtualChartCacheMocks.columns };
-          },
-          withFetchQuery: () => {
-            return { getAll: virtualChartCacheMocks.columns };
-          },
-        };
-      },
-    },
+    DatasetColumnClient: withQueryHooks(
+      { ...client, getAll: virtualChartCacheMocks.columns },
+      { queryFns: ["getAll"] },
+    ),
   };
 });
 vi.mock(
@@ -184,17 +168,15 @@ vi.mock("@/clients/crosswalks/CrosswalkDatasetClient", () => {
     },
   };
 });
-vi.mock("@/clients/ontology/ConceptClient", () => {
+vi.mock("@/clients/ontology/ConceptClient", async (importOriginal) => {
+  const { ConceptClient: client } =
+    await importOriginal<typeof import("@/clients/ontology/ConceptClient")>();
+  const { withQueryHooks } = await import("@avandar/query-hooks");
   return {
-    ConceptClient: {
-      withCache: () => {
-        return {
-          withEnsureQueryData: () => {
-            return { getAll: virtualChartCacheMocks.concepts };
-          },
-        };
-      },
-    },
+    ConceptClient: withQueryHooks(
+      { ...client, getAll: virtualChartCacheMocks.concepts },
+      { queryFns: ["getAll"] },
+    ),
   };
 });
 vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
@@ -222,6 +204,7 @@ vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
   return {
     DictionaryBindingClient: {
       ...NO_DICTIONARY_BINDINGS_CLIENT_MODULE.DictionaryBindingClient,
+      getClientName: () => "DictionaryBindingClient",
       getAll: async () => {
         return [];
       },
@@ -374,6 +357,7 @@ export function resetVirtualChartCacheMocks({
   rootDataset,
   claim,
 }: Readonly<ResetVirtualChartCacheMocksOptions>): void {
+  virtualChartCacheMocks.online = true;
   _resetDatasetAndVirtualMocks({ allDatasets, allColumns, sqlById });
   _resetPublishTransitionMocks(claim);
   const chartMocks = virtualChartCacheMocks;

@@ -205,15 +205,28 @@ same `runQuery` with the outer lease (`runParquetQuery` in
 taking locks, and without the outer statement's `conceptSpineRestrictions`,
 because its parquet bytes are cached without them.
 
+**Ordinary nested concept reads.** Warm ordinary queries skip the workspace
+concept lease lookup. An ordinary query without a caller-supplied lease retries
+once when a nested plan names an uncovered concept spine. Its first attempt
+releases the dataset lease and Web Locks. The retry includes the workspace
+concept leases. Queries with a caller-supplied lease retain that lease.
+
 **Rebuilding virtual datasets.** A caller can set `rebuildVirtualDatasets` on
-`runQuery`. The query builds every virtual dataset it reads at every level from
-its defining SQL, bypasses both cache tiers for those reads, and stores the
-result. The outer query leases every workspace concept so a nested query can
-read concepts outside the outer query's plan. Queries with
-`assertQueryRelations` also rebuild. Dashboard publishing calls
-`forgetVirtualDatasetRecords` and sets `rebuildVirtualDatasets` when building
-chart snapshots and compiling public map snapshots. Online, the next read of
-an evicted virtual dataset record fetches its `raw_sql` from the server.
+`runQuery`. Queries with `assertQueryRelations` also rebuild. Each execution
+fetches the virtual records it needs directly from `VirtualDatasetClient`,
+shares them with nested queries, and updates matching query-cache entries.
+Unrelated virtual records remain cached. The query builds and stores rows from
+those definitions, and holds workspace concept leases for its nested plans.
+
+Rebuilds share one Parquet promise per virtual dataset within an execution.
+Queries with assertions scope this reuse to each root derived dataset. Cycle
+checks examine the active dataset path. Dashboard publishing sets
+`rebuildVirtualDatasets` for chart snapshots and public map snapshots. Online
+snapshot queries invalidate the publishing workspace's dataset and concept
+lists and the column and dictionary catalogs without refetching them eagerly.
+Map-free dashboards skip map catalog work. Whole physical-file copies skip
+snapshot-query catalog invalidation. Offline invalidation retains every catalog
+entry.
 
 **Progress.** A caller may pass `onRelationFetched` to `runQuery`. It is
 called at least once for each dataset the query loads, as soon as its
@@ -327,12 +340,14 @@ rows are. A source's Refresh also evicts the linked datasets that read it.
 
 For a virtual dataset, the storage key's `virtual_sql` definition contains
 the dataset's own SQL. Both the storage probe and acquisition read that SQL
-from the same cached virtual record, so an edited definition is a miss. Every
-other dataset has no definition.
+from the cached virtual record for ordinary queries. Rebuilding queries read
+the required virtual records directly and store the definition with the rows.
+Every other dataset has no definition.
 
 Saving a virtual dataset calls
 [`clearVirtualDatasetCaches`](../../src/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches.ts).
-It evicts rows from both tiers for that dataset and the virtual datasets found
+It forgets cached virtual records matching the saved dataset or workspace,
+evicts rows from both tiers for that dataset and the virtual datasets found
 by `getDatasetIdsBuiltFrom`, then invalidates the queries for dataset rows
 and map layers in the saving browser. Case-type column mapping saves retain
 cached dataset rows in both tiers.
@@ -735,7 +750,6 @@ means traced through the source but not run.
 | Eviction only on `QuotaExceededError`; no byte budget | by reading | both cache adapters |
 | Every workspace query locks every workspace dataset, so top-level queries in one workspace serialize across tabs | by reading | `WorkspaceQuerySession.ts`, `queryRunner.ts` |
 | Public sessions cannot plan or build concepts, so `concept_<uuid>` fails as a missing table unless a workspace query in the same tab left that view behind (step 14's public checks cover dataset relations only); they depend on the out-of-band preload in `useEnsurePublishedDashboardDatasets` and cannot acquire | by reading | `PublicQuerySession.ts`, `duckDbRawQuery.ts` |
-| An ordinary nested virtual-dataset query can only read concepts the outer query leased | documented in code | `_getLeaseNames` in `queryRunner.ts` |
 | In a single-dataset statement, column inference collects a table alias written without `AS` and a typed literal's keyword (`TIMESTAMP`, `DATE`, `INTERVAL`) as column names. The load keeps only requested names that are real columns of the Parquet file, matched without regard to case, so such a name no longer fails the query. When it equals a real column's name (`DATE` over a `date` column), that column is loaded too: wider than needed, but correct | by reading | `getNeededColumnsFromQuery.ts`, `projectParquetBlob.ts` |
 | A statement that names two or more datasets and uses any name not qualified by a dataset id (a bare column, a table alias, a CTE name, a struct field chain, a dataset id used as a whole row), or any statement with a `NATURAL` join, loads every column of every dataset it names. Correct, but wider than needed | verified | `getNeededColumnsFromQuery.ts` |
 | The analyzer refuses `EXTRACT(part FROM column)` as `uninspectable-source` | verified | `duckDbSqlSources.ts` |

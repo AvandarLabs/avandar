@@ -1,3 +1,7 @@
+import { where } from "@avandar/utils";
+import { uuid } from "$/lib/uuid";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
@@ -140,4 +144,45 @@ describe("forgetVirtualDatasetRecords", () => {
     pending.resolve("SQL");
     await read;
   });
+});
+
+it("waits on and removes only queries matching the requested dataset IDs and workspace", async () => {
+  const queryClient = new QueryClient();
+  const datasetId = uuid<Dataset.Id>();
+  const otherId = uuid<Dataset.Id>();
+  const workspaceId = uuid<Workspace.Id>();
+  const otherWorkspaceId = uuid<Workspace.Id>();
+  const savedKey = [...KEY, where("dataset_id", "in", [datasetId])];
+  const workspaceKey = [...KEY, where("workspace_id", "eq", workspaceId)];
+  const otherKey = [...KEY, where("dataset_id", "eq", otherId)];
+  const pendingKey = [...KEY, where("workspace_id", "eq", otherWorkspaceId)];
+  queryClient.setQueryData(workspaceKey, []);
+  queryClient.setQueryData(otherKey, [{ datasetId: otherId }]);
+  const saved = Promise.withResolvers<unknown[]>();
+  const unrelated = Promise.withResolvers<unknown[]>();
+  const reads = [
+    queryClient.fetchQuery({ queryKey: savedKey, queryFn: () => saved.promise }),
+    queryClient.fetchQuery({ queryKey: pendingKey, queryFn: () => unrelated.promise }),
+  ];
+  let finished = false;
+  const forgetting = forgetVirtualDatasetRecords(queryClient, { datasetIds: [datasetId], workspaceId })
+    .then(() => { finished = true; return "done"; });
+  await Promise.resolve();
+  expect(finished).toBe(false);
+  saved.resolve([{ datasetId }]);
+  try {
+    expect(await Promise.race([
+      forgetting,
+      new Promise<string>((resolve) => setTimeout(() => resolve("timeout"), 100)),
+    ])).toBe("done");
+    expect(queryClient.getQueryData(savedKey)).toBeUndefined();
+    expect(queryClient.getQueryData(workspaceKey)).toBeUndefined();
+    expect(queryClient.getQueryData(otherKey)).toEqual([{ datasetId: otherId }]);
+    expect(queryClient.getQueryState(pendingKey)?.fetchStatus).toBe("fetching");
+  } finally {
+    unrelated.resolve([]);
+    await Promise.all(reads);
+    await forgetting;
+    queryClient.clear();
+  }
 });

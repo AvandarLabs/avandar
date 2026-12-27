@@ -24,7 +24,11 @@ export async function clearVirtualDatasetCaches(
   }>,
 ): Promise<void> {
   const { queryClient, datasetId, userId, workspaceId } = options;
-  await forgetVirtualDatasetRecords(queryClient, { localRecords: isDesktop() });
+  await forgetVirtualDatasetRecords(queryClient, {
+    datasetIds: [datasetId],
+    workspaceId,
+    localRecords: isDesktop(),
+  });
   const virtualDatasets = VirtualDatasetClient.getAll(
     where("workspace_id", "eq", workspaceId),
   );

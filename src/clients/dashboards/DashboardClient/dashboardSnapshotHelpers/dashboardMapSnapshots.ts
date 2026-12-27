@@ -1,10 +1,9 @@
 import { assertIsDefined, propEq } from "@avandar/utils";
 import { createPublishQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
-import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
+import { invalidatePublishCatalog } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/invalidatePublishCatalog/invalidatePublishCatalog";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
 import { PublicMapSnapshotStorageClient } from "@/clients/storage/PublicMapSnapshotStorageClient/PublicMapSnapshotStorageClient";
-import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
@@ -32,10 +31,14 @@ export async function prepareMapSnapshots(
   if (options.visibility !== "public") {
     return [];
   }
+  const mapIds = DashboardMapBlocks.getMapIds(options.dashboard.config);
+  if (mapIds.length === 0) {
+    return [];
+  }
   const { publishSettings } = options;
-  await forgetVirtualDatasetRecords(AvaQueryClient);
+  await invalidatePublishCatalog(options.dashboard.workspaceId);
   const snapshots: MapSnapshot[] = [];
-  for (const mapId of DashboardMapBlocks.getMapIds(options.dashboard.config)) {
+  for (const mapId of mapIds) {
     const loadedMap = options.inputsByMapId?.get(mapId);
     if (options.inputsByMapId) {
       assertIsDefined(loadedMap, { name: `validated inputs for map ${mapId}` });

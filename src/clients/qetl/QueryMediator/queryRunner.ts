@@ -6,6 +6,7 @@ import { getConceptSpineTableNameFromRef } from "@/clients/qetl/QueryMediator/co
 import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationRefs/expandRelationRefs";
 import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
 import { loadQueryRelations } from "@/clients/qetl/QueryMediator/queryRunnerRelationLoading";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -20,6 +21,7 @@ import type {
 import type { UnknownObject } from "@avandar/utils";
 
 type NestedQueryContext = {
+  freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
   rebuiltBlobs: Map<string, Promise<Blob | QueryResult.T<UnknownRow>>>;
   includeNestedConceptLeases: boolean;
   canRetryWithConceptLeases: boolean;
@@ -135,14 +137,17 @@ async function _getConceptRelationPlans(
   });
 }
 
+type ToLeasedQueryOptions = {
+  context: NestedQueryContext;
+  queryOptions: RunQetlQueryOptions;
+  datasetDuckDbLease: DatasetDuckDbLease;
+  queryDependencies: readonly Dataset.Id[];
+  conceptRelations: readonly ConceptRelationPlan[];
+};
+
 /** The options the leased part of one query runs with. */
 function _toLeasedQueryOptions(
-  options: Readonly<{
-    queryOptions: RunQetlQueryOptions;
-    datasetDuckDbLease: DatasetDuckDbLease;
-    queryDependencies: readonly Dataset.Id[];
-    conceptRelations: readonly ConceptRelationPlan[];
-  }>,
+  options: Readonly<ToLeasedQueryOptions>,
 ): RunLeasedQueryOptions {
   const { queryOptions } = options;
   return {
@@ -158,6 +163,8 @@ function _toLeasedQueryOptions(
     assertQueryRelations: queryOptions.assertQueryRelations,
     derivedDatasetId: queryOptions.derivedDatasetId,
     isNestedQuery: queryOptions.isNestedQuery,
+    freshVirtualRecordsByDatasetId:
+      options.context.freshVirtualRecordsByDatasetId,
   };
 }
 
@@ -242,10 +249,12 @@ async function _runQuery<RowObject extends UnknownObject = UnknownRow>(
     queryOptions,
     queryDependencies,
     conceptRelations,
+    context: options.context,
   });
 }
 
 type RunCoordinatedLeasedQueryOptions = {
+  context: NestedQueryContext;
   datasetIds: readonly string[];
   runnerOptions: QetlRunnerOptions;
   runQuery: QetlRunQuery;
@@ -267,6 +276,7 @@ function _runCoordinatedLeasedQuery<
         runnerOptions: options.runnerOptions,
         runQuery: options.runQuery,
         queryOptions: _toLeasedQueryOptions({
+          context: options.context,
           queryOptions: options.queryOptions,
           datasetDuckDbLease,
           queryDependencies: options.queryDependencies,
@@ -352,6 +362,8 @@ export function createQetlQueryRunner(
       queryOptions.datasetDuckDbLease === undefined &&
       runnerOptions.getDuckDbLeaseConceptIds !== undefined;
     const context: NestedQueryContext = {
+      freshVirtualRecordsByDatasetId:
+        includeNestedConceptLeases ? new Map() : undefined,
       rebuiltBlobs: new Map(),
       includeNestedConceptLeases,
       canRetryWithConceptLeases,

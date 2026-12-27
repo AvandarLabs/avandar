@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { DASHBOARD } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import {
@@ -140,4 +142,16 @@ describe("dashboardMapSnapshots", () => {
     await expect(uploadPromise).rejects.toBe(uploadFailure);
     expect(hasSlowUploadSettled).toBe(true);
   });
+});
+
+it("returns an empty list without invalidating catalog queries when a dashboard has no maps", async () => {
+  const invalidation = vi.spyOn(AvaQueryClient, "invalidateQueries");
+  const reads = vi.spyOn(VirtualDatasetClient, "getAll");
+  try {
+    expect(await prepareMapSnapshots({
+      dashboard: { ...DASHBOARD, config: { content: [] } }, visibility: "public",
+    })).toEqual([]);
+    expect(invalidation).not.toHaveBeenCalled();
+    expect(reads).not.toHaveBeenCalled();
+  } finally { vi.restoreAllMocks(); }
 });

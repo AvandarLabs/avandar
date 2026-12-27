@@ -73,14 +73,18 @@ type WorkspaceQetlClientOptions = {
   workspaceId: Workspace.Id;
 };
 
+async function _getWorkspaceDatasets(
+  workspaceId: Workspace.Id,
+): Promise<Dataset.T[]> {
+  return DatasetClient.withCache(AvaQueryClient)
+    .withFetchQuery()
+    .getAll(where("workspace_id", "eq", workspaceId));
+}
+
 async function _getAllWorkspaceDatasetIds(
   workspaceId: Workspace.Id,
 ): Promise<Dataset.Id[]> {
-  return (
-    await DatasetClient.withCache(AvaQueryClient)
-      .withEnsureQueryData()
-      .getAll(where("workspace_id", "eq", workspaceId))
-  ).map(prop("id"));
+  return (await _getWorkspaceDatasets(workspaceId)).map(prop("id"));
 }
 
 /**
@@ -93,7 +97,7 @@ async function _getAllWorkspaceConceptIds(
 ): Promise<Concept.Id[]> {
   return (
     await ConceptClient.withCache(AvaQueryClient)
-      .withEnsureQueryData()
+      .withFetchQuery()
       .getAll(where("workspace_id", "eq", workspaceId))
   ).map(prop("id"));
 }
@@ -126,9 +130,7 @@ async function _getWorkspaceDuckDbLeaseConceptIds({
   workspaceId: Workspace.Id;
   queryDependencies: readonly Dataset.Id[];
 }>): Promise<Concept.Id[]> {
-  const datasets = await DatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("workspace_id", "eq", workspaceId));
+  const datasets = await _getWorkspaceDatasets(workspaceId);
   return datasets.some((dataset) => {
     return (
       dataset.sourceType === "virtual" && queryDependencies.includes(dataset.id)

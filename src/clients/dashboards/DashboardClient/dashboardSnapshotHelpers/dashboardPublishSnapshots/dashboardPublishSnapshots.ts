@@ -13,7 +13,8 @@ import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBi
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
+import { invalidatePublishCatalog } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/invalidatePublishCatalog/invalidatePublishCatalog";
+import { syncCachedVirtualDatasetRecords } from "@/clients/datasets/source-datasets/syncCachedVirtualDatasetRecords/syncCachedVirtualDatasetRecords";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { CircularVirtualDatasetDependencyError } from "@/clients/qetl/QueryMediator/CircularVirtualDatasetDependencyError";
@@ -84,6 +85,7 @@ async function _getVirtualDatasetSnapshotBlob(
     where("dataset_id", "eq", options.dataset.id),
   );
   assertIsDefined(virtualDataset, { name: "virtualDataset" });
+  syncCachedVirtualDatasetRecords(AvaQueryClient, [virtualDataset]);
   return await _runWorkspaceSnapshotQuery({
     ...options,
     baseSelectExpr: virtualDataset.rawSql,
@@ -369,6 +371,21 @@ async function _uploadDashboardSnapshots(
   }
 }
 
+function _hasQueriedSnapshotDataset(
+  prepared: Readonly<PreparedPublishSnapshot>,
+): boolean {
+  return prepared.datasets.some((dataset) => {
+    return (
+      dataset.sourceType === "virtual" ||
+      dataset.sourceType === "google_sheets" ||
+      dataset.sourceType === "postgres_table" ||
+      (prepared.slices[dataset.id] ?? PublishSliceConfig.DEFAULT).mode !==
+        "all_columns" ||
+      prepared.datasetIdsWithColumnReplacements.has(dataset.id)
+    );
+  });
+}
+
 /** Copies each dependent dataset's parquet into the target snapshot bucket. */
 export async function uploadPreparedSnapshots(
   options: Readonly<StagePublishSnapshotOptions & { snapshotRevision: string }>,
@@ -376,8 +393,9 @@ export async function uploadPreparedSnapshots(
   if (options.prepared.datasetIds.length === 0) {
     return;
   }
-  // Before the uploads start: they read the SQL concurrently.
-  await forgetVirtualDatasetRecords(AvaQueryClient);
+  if (_hasQueriedSnapshotDataset(options.prepared)) {
+    await invalidatePublishCatalog(options.dashboard.workspaceId);
+  }
   options.logger.log("Copying dataset parquet blobs to the snapshot bucket", {
     dashboardId: options.dashboard.id,
     dependentDatasetIds: options.prepared.datasetIds,

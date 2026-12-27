@@ -22,7 +22,10 @@ export async function refreshPlacesDatasetCaches(
 ): Promise<void> {
   const { queryClient, datasetId, userId, workspaceId } = options;
   await clearCachedDatasetRows({ datasetId, userId, workspaceId });
-  await forgetVirtualDatasetRecords(queryClient);
+  await forgetVirtualDatasetRecords(queryClient, {
+    datasetIds: [datasetId],
+    workspaceId,
+  });
   await invalidateDatasetRowQueries(queryClient);
   await invalidateMapLayerDataQueries(queryClient);
 }

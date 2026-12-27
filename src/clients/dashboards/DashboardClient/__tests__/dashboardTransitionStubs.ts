@@ -60,7 +60,12 @@ vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
       getClientName: () => {
         return "VirtualDatasetClient";
       },
-      getOne: vi.fn().mockResolvedValue({ rawSql: "SELECT 1" }),
+      QueryKeys: {
+        getAll: (filters: unknown) => ["VirtualDatasetClient", "getAll", filters],
+      },
+      getOne: vi.fn(async (filters: { where: { dataset_id: { eq: string } } }) => ({
+        datasetId: filters.where.dataset_id.eq, rawSql: "SELECT 1",
+      })),
     },
   };
 });

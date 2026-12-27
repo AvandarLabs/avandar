@@ -13,6 +13,7 @@ import { GoogleSheetsDatasetClient } from "@/clients/datasets/source-datasets/Go
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { PdfFileDatasetClient } from "@/clients/datasets/source-datasets/PdfFileDatasetClient";
 import { PostgresTableDatasetClient } from "@/clients/datasets/source-datasets/PostgresTableDatasetClient";
+import { syncCachedVirtualDatasetRecords } from "@/clients/datasets/source-datasets/syncCachedVirtualDatasetRecords/syncCachedVirtualDatasetRecords";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { XlsxFileDatasetClient } from "@/clients/datasets/source-datasets/XlsxFileDatasetClient";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
@@ -20,6 +21,7 @@ import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/Queryable
 import { getRelationFreshnessNow } from "@/clients/qetl/RelationCache/getRelationFreshnessNow/getRelationFreshnessNow";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type {
   DatasetsById,
   DatasetsBySourceType,
@@ -27,6 +29,7 @@ import type {
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
 type SourceRecordReaderOptions = {
+  freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
   ids: readonly Dataset.Id[];
   datasetsById: DatasetsById;
 };
@@ -135,9 +138,28 @@ async function _getPdfExtractors(
 async function _getVirtualExtractors(
   options: Readonly<SourceRecordReaderOptions>,
 ): Promise<RelationSource[]> {
-  const sources = await VirtualDatasetClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("dataset_id", "in", options.ids));
+  const fresh = options.freshVirtualRecordsByDatasetId;
+  let sources: VirtualDataset.T[];
+  if (fresh !== undefined) {
+    const missingIds = options.ids.filter((id) => !fresh.has(id));
+    if (missingIds.length > 0) {
+      const fetched = await VirtualDatasetClient.getAll(
+        where("dataset_id", "in", missingIds),
+      );
+      fetched.forEach((record) => {
+        fresh.set(record.datasetId, record);
+      });
+      syncCachedVirtualDatasetRecords(AvaQueryClient, fetched);
+    }
+    sources = options.ids.flatMap((id) => {
+      const record = fresh.get(id);
+      return record ? [record] : [];
+    });
+  } else {
+    sources = await VirtualDatasetClient.withCache(AvaQueryClient)
+      .withEnsureQueryData()
+      .getAll(where("dataset_id", "in", options.ids));
+  }
   return sources.map((sourceDataset) => {
     return {
       dataset: options.datasetsById[sourceDataset.datasetId]!,
@@ -228,17 +250,22 @@ async function _getExtractorsForSourceType(
     sourceType: Dataset.T["sourceType"];
     datasetsBySourceType: DatasetsBySourceType;
     datasetsById: DatasetsById;
+    freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
   }>,
 ): Promise<RelationSource[]> {
   return await _EXTRACTOR_READER_BY_SOURCE_TYPE[options.sourceType]({
     ids: options.datasetsBySourceType[options.sourceType].map(prop("id")),
     datasetsById: options.datasetsById,
+    freshVirtualRecordsByDatasetId: options.freshVirtualRecordsByDatasetId,
   });
 }
 
 /** Resolves each relation to the source record that says how to fetch it. */
 export async function getRelationSources(
   relation: readonly Dataset.Id[],
+  options: Readonly<{
+    freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
+  }> = {},
 ): Promise<RelationSource[]> {
   const datasets = await DatasetClient.withCache(AvaQueryClient)
     .withEnsureQueryData()
@@ -252,6 +279,7 @@ export async function getRelationSources(
       sourceType,
       datasetsBySourceType,
       datasetsById,
+      freshVirtualRecordsByDatasetId: options.freshVirtualRecordsByDatasetId,
     });
   });
 }

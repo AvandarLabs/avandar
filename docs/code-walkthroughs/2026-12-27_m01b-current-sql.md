@@ -21,11 +21,17 @@ stores the rebuilt rows. Dashboard publishing sets the option when building
 and compiling
 [public map snapshots](../../src/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId.ts).
 
-[`forgetVirtualDatasetRecords`](../../src/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords.ts)
-waits for in-flight reads and removes cached virtual dataset records online.
-The next read of an evicted record fetches its SQL from the server. Offline,
-the helper retains cached records. A failed chart dataset build or public map
-compilation aborts publication before it commits a snapshot revision.
+Each rebuilding query reads its required virtual records directly from the
+server and updates matching query-cache entries. Unrelated cached SQL remains
+available. Shared dependencies reuse a Parquet promise within the execution.
+Queries with assertions keep separate promises for each root derived dataset.
+
+[`invalidatePublishCatalog`](../../src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/invalidatePublishCatalog/invalidatePublishCatalog.ts)
+marks the publishing workspace's dataset and case-type lists, and the column
+and dictionary catalogs, stale online. Snapshot queries fetch these catalogs.
+Map-free dashboards skip map catalog work, and whole physical-file copies skip
+snapshot-query invalidation. Offline calls retain the catalogs. A failed chart
+build or public map compilation aborts publication without a snapshot commit.
 
 ## Saving
 
@@ -35,10 +41,18 @@ combined dataset. It clears cached rows for the saved dataset and its derived
 dependents in the saving browser. It invalidates queries for chart data,
 dataset previews, and map layers.
 
+[`forgetVirtualDatasetRecords`](../../src/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords.ts)
+waits for active reads matching the saved dataset or workspace and removes their
+cached records. Unrelated and paused records remain cached. Offline calls retain
+records unless the caller supplies local records.
+
+A cold ordinary read over a case type retries once with the required concept
+leases when its nested plan names an uncovered spine. The first attempt releases
+its lease and Web Locks. Warm ordinary reads skip the extra lease lookup.
+
 [`getDatasetIdsBuiltFrom`](../../src/lib/datasets/getDatasetIdsBuiltFrom/getDatasetIdsBuiltFrom.ts)
 finds dependents by following the SQL of the workspace's derived datasets.
-It includes definitions that reference a case type because the case type's
-source datasets are resolved separately.
+It also includes definitions that reference a case type.
 
 ## Returning to the dashboard editor
 

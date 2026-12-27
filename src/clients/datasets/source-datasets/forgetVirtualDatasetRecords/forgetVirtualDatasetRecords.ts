@@ -1,20 +1,73 @@
 import { getIsOnline } from "@avandar/browser-utils";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
-import type { QueryClient } from "@tanstack/react-query";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { Query, QueryClient } from "@tanstack/react-query";
+
+type ForgetVirtualDatasetRecordsOptions = {
+  localRecords?: boolean;
+  datasetIds?: readonly Dataset.Id[];
+  workspaceId?: Workspace.Id;
+};
+
+type VirtualDatasetQueryFilters = {
+  where?: {
+    dataset_id?: { eq?: Dataset.Id; in?: readonly Dataset.Id[] };
+    workspace_id?: { eq?: Workspace.Id };
+    linked_source_dataset_id?: { eq?: Dataset.Id };
+  };
+};
+
+function _matchesVirtualDatasetQuery(
+  query: Query,
+  options: Readonly<ForgetVirtualDatasetRecordsOptions>,
+): boolean {
+  if (options.datasetIds === undefined) {
+    return true;
+  }
+  const targetIds = new Set(options.datasetIds);
+  const data = query.state.data;
+  const records = Array.isArray(data) ? data : [data];
+  if (
+    records.some((record: unknown) => {
+      return (
+        record !== null &&
+        typeof record === "object" &&
+        "datasetId" in record &&
+        targetIds.has(record.datasetId as Dataset.Id)
+      );
+    })
+  ) {
+    return true;
+  }
+  const filters = query.queryKey[2] as VirtualDatasetQueryFilters | undefined;
+  const where = filters?.where;
+  if (where?.dataset_id?.eq !== undefined) {
+    return targetIds.has(where.dataset_id.eq);
+  }
+  if (Array.isArray(where?.dataset_id?.in)) {
+    return where.dataset_id.in.some((id) => targetIds.has(id));
+  }
+  if (where?.workspace_id?.eq !== undefined) {
+    return (
+      options.workspaceId !== undefined &&
+      where.workspace_id.eq === options.workspaceId
+    );
+  }
+  if (where?.linked_source_dataset_id?.eq !== undefined) {
+    return false;
+  }
+  return true;
+}
 
 /**
- * Forgets every cached `VirtualDataset` record, so the next read of a virtual
- * dataset's SQL asks the server. Invalidating them is not enough: QETL reads
- * them with `ensureQueryData`, which serves cached data after an invalidation.
- *
- * Reads that are still running finish first, because removing one fails
- * everything that waits for it. Paused reads and reads that start later are
- * left alone. While offline, cached records stay available unless the caller
- * supplies local records.
+ * Forgets matching virtual SQL records for dataset and places saves.
+ * Active matching reads settle first. Paused reads and unrelated records stay
+ * cached. Offline calls retain records unless local records are supplied.
  */
 export async function forgetVirtualDatasetRecords(
   queryClient: QueryClient,
-  options: Readonly<{ localRecords?: boolean }> = {},
+  options: Readonly<ForgetVirtualDatasetRecordsOptions> = {},
 ): Promise<void> {
   if (!options.localRecords && !getIsOnline()) {
     return;
@@ -22,7 +75,13 @@ export async function forgetVirtualDatasetRecords(
   const queryKey = [VirtualDatasetClient.getClientName()];
   const runningReads = queryClient
     .getQueryCache()
-    .findAll({ queryKey, fetchStatus: "fetching" });
+    .findAll({
+      queryKey,
+      fetchStatus: "fetching",
+      predicate: (query) => {
+        return _matchesVirtualDatasetQuery(query, options);
+      },
+    });
   const pausedReads = new Set<(typeof runningReads)[number]>();
   await Promise.all(
     runningReads.map((query) => {
@@ -48,7 +107,10 @@ export async function forgetVirtualDatasetRecords(
     queryKey,
     fetchStatus: "idle",
     predicate: (query) => {
-      return !pausedReads.has(query);
+      return (
+        !pausedReads.has(query) &&
+        _matchesVirtualDatasetQuery(query, options)
+      );
     },
   });
 }

@@ -1,5 +1,10 @@
 /** Derived datasets show rows built from the current SQL of every level. */
 import "fake-indexeddb/auto";
+import { where } from "@avandar/utils";
+import { uuid } from "$/lib/uuid";
+import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import { i18n } from "@lingui/core";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { createWebLogger } from "@avandar/logger";
@@ -300,4 +305,30 @@ describe.each(["queryable", "storage"] as const)(
 
 await vi.hoisted(async () => {
   await import("./dashboardVirtualChartCache.mocks");
+});
+
+it("completes a map-free physical dataset publish while an unrelated virtual read is pending", async () => {
+  dashboard = { ...dashboard, config: { content: [{
+    type: "DataViz", props: { id: "notes", nlQuery: { rawSql: `SELECT notes FROM "${primary.dataset.id}"` } },
+  }] } };
+  settings = { version: 1, slices: { [primary.dataset.id]: { mode: "all_columns" } } };
+  vi.spyOn(DatasetParquetStorageClient, "downloadDataset")
+    .mockResolvedValue(new Blob(["physical snapshot"]));
+  const unrelated = Promise.withResolvers<never[]>();
+  const read = AvaQueryClient.fetchQuery({
+    queryKey: VirtualDatasetClient.QueryKeys.getAll(where("workspace_id", "eq", uuid<Workspace.Id>())),
+    queryFn: () => unrelated.promise,
+  });
+  const published = _publish().then(() => "published");
+  try {
+    expect(await Promise.race([
+      published,
+      new Promise<string>((resolve) => setTimeout(() => resolve("timeout"), 100)),
+    ])).toBe("published");
+    expect(mocks.commit).toHaveBeenCalledOnce();
+  } finally {
+    unrelated.resolve([]);
+    await read;
+    await published;
+  }
 });

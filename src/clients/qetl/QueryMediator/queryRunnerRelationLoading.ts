@@ -75,7 +75,7 @@ async function _getParquetNeededByDatasetId(
     return options.neededByDatasetId;
   }
   const columns = await DatasetColumnClient.withCache(AvaQueryClient)
-    .withEnsureQueryData()
+    .withFetchQuery()
     .getAll(where("dataset_id", "in", options.datasetIds));
   const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
   return Object.fromEntries(
@@ -122,6 +122,7 @@ async function _readQueryCatalog(
   options: Readonly<{
     datasetColumnSource: DatasetColumnSource;
     queryDependencies: readonly Dataset.Id[];
+    skipsVirtualDefinitions: boolean;
   }>,
 ): Promise<QueryCatalog> {
   if (
@@ -132,7 +133,9 @@ async function _readQueryCatalog(
   }
   const [columnReplacements, definitionByDatasetId] = await Promise.all([
     loadColumnReplacements(options.queryDependencies),
-    getVirtualRelationDefinitions(options.queryDependencies),
+    options.skipsVirtualDefinitions
+      ? {}
+      : getVirtualRelationDefinitions(options.queryDependencies),
   ]);
   return { columnReplacements, definitionByDatasetId };
 }
@@ -176,7 +179,9 @@ async function _getGuardedRelationSources(
       prefetchedSourcesByDatasetId: new Map(),
     };
   }
-  const sources = await getRelationSources(queryOptions.queryDependencies);
+  const sources = await getRelationSources(queryOptions.queryDependencies, {
+    freshVirtualRecordsByDatasetId: queryOptions.freshVirtualRecordsByDatasetId,
+  });
   const sourceIds = new Set(sources.map(prop("dataset.id")));
   const hasUnavailableSource = queryOptions.queryDependencies.some((id) => {
     return !sourceIds.has(id);
@@ -206,8 +211,10 @@ type AcquireRelationsOptions = {
 async function _getUncachedRelationSources({
   uncachedDatasetIds,
   prefetchedSourcesByDatasetId,
+  queryOptions,
 }: Readonly<{
   uncachedDatasetIds: readonly Dataset.Id[];
+  queryOptions: RunLeasedQueryOptions;
   prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource>;
 }>): Promise<RelationSource[]> {
   const missingSourceIds = uncachedDatasetIds.filter((id) => {
@@ -215,7 +222,10 @@ async function _getUncachedRelationSources({
   });
   const additionalSources =
     missingSourceIds.length > 0
-      ? await getRelationSources(missingSourceIds)
+      ? await getRelationSources(missingSourceIds, {
+          freshVirtualRecordsByDatasetId:
+            queryOptions.freshVirtualRecordsByDatasetId,
+        })
       : [];
   const sourcesById = new Map(prefetchedSourcesByDatasetId);
   additionalSources.forEach((source) => {
@@ -256,6 +266,7 @@ async function _acquireRelations(
     onRelationFetched: options.queryOptions.onRelationFetched,
   });
   const relationSources = await _getUncachedRelationSources({
+    queryOptions: options.queryOptions,
     uncachedDatasetIds,
     prefetchedSourcesByDatasetId: options.prefetchedSourcesByDatasetId,
   });
@@ -351,6 +362,7 @@ export async function loadQueryRelations(
     queryOptions,
   });
   const catalog = await _readQueryCatalog({
+    skipsVirtualDefinitions: isRebuildingVirtualDatasets(queryOptions),
     datasetColumnSource,
     queryDependencies: queryOptions.queryDependencies,
   });

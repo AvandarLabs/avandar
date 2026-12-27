@@ -236,10 +236,9 @@ export type RunQetlQueryOptions = {
    */
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
   /**
-   * Builds every virtual dataset this query reads, at every level, from its
-   * defining SQL instead of serving rows loaded or stored earlier. The rows
-   * it builds replace the earlier ones. Forget the cached `VirtualDataset`
-   * records first, or the SQL itself may be an earlier version.
+   * Builds every virtual dataset this query reads from its current SQL.
+   * Each execution reads required virtual records directly and stores its
+   * rebuilt rows in the queryable and storage tiers.
    */
   rebuildVirtualDatasets?: boolean;
   /** Checks this query's resolved plans and those of its nested queries. */
@@ -262,6 +261,8 @@ export type QetlRunQuery = {
 
 /** Options for the part of a Qetl query that runs under a held lease. */
 export type RunLeasedQueryOptions = {
+  /** Current SQL records shared by every nested rebuild in this execution. */
+  freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
   datasetDuckDbLease: DatasetDuckDbLease;
   queryDependencies: readonly Dataset.Id[];
   /** Concept relations to register once the datasets they read are loaded. */
