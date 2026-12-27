@@ -8,6 +8,8 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 const mocks = vi.hoisted(() => {
   return {
     getAll: vi.fn(),
+    online: true,
+    desktop: false,
     clearCachedDatasetRows: vi.fn(),
     invalidateDatasetRowQueries: vi.fn(),
   };
@@ -17,10 +19,11 @@ vi.mock("@avandar/browser-utils", async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import("@avandar/browser-utils")>()),
     getIsOnline: () => {
-      return true;
+      return mocks.online;
     },
   };
 });
+vi.mock("$/platform/isDesktop", () => ({ isDesktop: () => mocks.desktop }));
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
@@ -61,6 +64,8 @@ function _seedQueryClient(): QueryClient {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.online = true;
+  mocks.desktop = false;
   mocks.getAll.mockResolvedValue([
     { datasetId: SAVED, rawSql: "SELECT 1 AS n" },
     { datasetId: BUILT, rawSql: `SELECT * FROM "${SAVED}"` },
@@ -80,6 +85,24 @@ describe("clearVirtualDatasetCaches", () => {
       ...OPTIONS,
       derivedDatasetIds: [BUILT],
     });
+  });
+
+  it("refreshes cached SQL after a desktop save while offline", async () => {
+    mocks.online = false;
+    mocks.desktop = true;
+    const queryClient = _seedQueryClient();
+    await clearVirtualDatasetCaches({ queryClient, ...OPTIONS });
+    expect(await queryClient.ensureQueryData({
+      queryKey: VIRTUAL_KEY,
+      queryFn: async () => [{ rawSql: "saved" }],
+    })).toEqual([{ rawSql: "saved" }]);
+  });
+
+  it("keeps cached SQL after a browser save while offline", async () => {
+    mocks.online = false;
+    const queryClient = _seedQueryClient();
+    await clearVirtualDatasetCaches({ queryClient, ...OPTIONS });
+    expect(queryClient.getQueryData(VIRTUAL_KEY)).toEqual([{ rawSql: "old" }]);
   });
 
   it("forgets the cached SQL before it clears any rows", async () => {

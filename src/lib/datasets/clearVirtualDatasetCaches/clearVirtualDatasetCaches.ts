@@ -1,4 +1,5 @@
 import { where } from "@avandar/utils";
+import { isDesktop } from "$/platform/isDesktop";
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { getDatasetIdsBuiltFrom } from "@/lib/datasets/getDatasetIdsBuiltFrom/getDatasetIdsBuiltFrom";
@@ -23,7 +24,7 @@ export async function clearVirtualDatasetCaches(
   }>,
 ): Promise<void> {
   const { queryClient, datasetId, userId, workspaceId } = options;
-  await forgetVirtualDatasetRecords(queryClient);
+  await forgetVirtualDatasetRecords(queryClient, { localRecords: isDesktop() });
   const virtualDatasets = VirtualDatasetClient.getAll(
     where("workspace_id", "eq", workspaceId),
   );
