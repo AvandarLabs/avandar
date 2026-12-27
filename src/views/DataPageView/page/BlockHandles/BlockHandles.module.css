@@ -20,6 +20,10 @@
   z-index: 1;
 }
 
+.blockHandlesInner[data-inside-column] {
+  margin-inline-start: 0;
+}
+
 .blockHandlesGrip {
   cursor: grab;
   touch-action: none;

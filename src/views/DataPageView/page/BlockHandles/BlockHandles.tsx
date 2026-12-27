@@ -40,6 +40,7 @@ export function BlockHandles({ line, inner, onFocusChange }: Props): ReactNode {
       {inner ? (
         <div
           data-block-handles="inner"
+          data-inside-column={inner.insideColumn || undefined}
           className={css.blockHandlesInner}
           style={{
             top: inner.top,

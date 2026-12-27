@@ -248,6 +248,62 @@ test.describe("Data page: arranging blocks", () => {
     ).toHaveText(["Pressed 0 times", "Pressed 1 times", "Pressed 0 times"]);
   });
 
+  test("a short row keeps its column gap and inner grip reachable", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          type: "row",
+          id: "row",
+          columns: [
+            {
+              id: "left",
+              width: 600,
+              blocks: [
+                {
+                  type: "paragraph",
+                  id: "left-text",
+                  content: [{ type: "text", text: "Left" }],
+                },
+              ],
+            },
+            {
+              id: "right",
+              width: 600,
+              blocks: [
+                {
+                  type: "paragraph",
+                  id: "right-text",
+                  content: [{ type: "text", text: "Right" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const gap = page.getByRole("separator", { name: /Column width/ });
+    for (const x of [0.05, 0.25, 0.5, 0.75, 0.95]) {
+      const point = await getPointIn(gap, { x, y: 0.5 });
+      await page.mouse.move(point.x, point.y);
+      expect(
+        await page.evaluate(({ x, y }) => {
+          return document.elementFromPoint(x, y)?.getAttribute("role");
+        }, point),
+      ).toBe("separator");
+    }
+    await page.locator('[data-tile-id="right-text"]').hover();
+    const innerGrip = page
+      .locator('[data-block-handles="inner"]')
+      .getByRole("button", { name: "Move and options" });
+    await expect(innerGrip).toBeVisible();
+    await innerGrip.click();
+    await expect(page.getByRole("menu", { name: "Block options" })).toBeVisible();
+  });
+
   test("a gap stops at common splits, by mouse and by arrow key", async ({
     page,
     e2eWorkerDb,

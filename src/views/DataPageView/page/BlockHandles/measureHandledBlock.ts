@@ -18,6 +18,9 @@ export type HandledBlock = {
 
   /** The height of its first line, which the handles are centered on. */
   lineHeight: number;
+
+  /** Whether the grip must stay inside a column to leave the gap clear. */
+  insideColumn: boolean;
 };
 
 /** The height of the handles beside a block without lines of text. */
@@ -40,6 +43,7 @@ export function measureHandledBlock(
     : Number.NaN;
   return {
     position,
+    insideColumn: Boolean(element.closest("[data-page-column]:not(:first-child)")),
     inlineStart:
       getPageDirection(view) === "rtl" ? page.right - right : left - page.left,
     top: top - page.top,
