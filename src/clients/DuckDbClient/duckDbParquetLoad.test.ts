@@ -17,8 +17,11 @@ const SPINE_TABLE_NAME =
 function _createFakeClient(fileColumnName = "SES"): {
   client: DuckDbClientOperations;
   runRawQuery: ReturnType<typeof vi.fn>;
+  statements: string[];
 } {
+  const statements: string[] = [];
   const runRawQuery = vi.fn(async (queryString: string) => {
+    statements.push(queryString);
     if (queryString.startsWith("SELECT DISTINCT kept_value")) {
       return { data: [{ kept_value: "7" }] };
     }
@@ -35,7 +38,11 @@ function _createFakeClient(fileColumnName = "SES"): {
   });
   const client = createPartialDoubleForTest<DuckDbClientOperations>({
     connect: vi.fn(async () => {
-      return { query: vi.fn(async () => {}) };
+      return {
+        query: vi.fn(async (sql: string) => {
+          statements.push(sql);
+        }),
+      };
     }),
     closeConnection: vi.fn(async () => {}),
     dropTableViewAndFile: vi.fn(async () => {}),
@@ -44,7 +51,7 @@ function _createFakeClient(fileColumnName = "SES"): {
     }),
     runRawQuery,
   });
-  return { client, runRawQuery };
+  return { client, runRawQuery, statements };
 }
 
 describe("loadParquetIntoDuckDb", () => {
@@ -104,6 +111,53 @@ describe("loadParquetIntoDuckDb", () => {
     ).toEqual([]);
   });
 
+  it("disables the external file cache ahead of Parquet header inspection", async () => {
+    const { client, statements } = _createFakeClient("amount");
+    await loadParquetIntoDuckDb({
+      client,
+      datasetDuckDbLease: {} as DatasetDuckDbLease,
+      tableName: "22222222-2222-4222-8222-222222222222",
+      blob: new Blob(),
+      filtersColumnReplacementsToFile: true,
+      columnReplacements: { amount: { alias: "total", dataType: "BIGINT" } },
+    });
+    const disableIdx = statements.indexOf(
+      "SET enable_external_file_cache = false",
+    );
+    const firstRead = statements.findIndex((sql) => {
+      return sql.includes("read_parquet");
+    });
+    const enableIdx = statements.lastIndexOf(
+      "SET enable_external_file_cache = true",
+    );
+    const lastView = statements.findLastIndex((sql) => {
+      return sql.includes("CREATE VIEW");
+    });
+    expect(disableIdx).toBeGreaterThanOrEqual(0);
+    expect(disableIdx).toBeLessThan(firstRead);
+    expect(enableIdx).toBeGreaterThan(lastView);
+  });
+
+  it("re-enables the external file cache when view creation throws", async () => {
+    const { client, runRawQuery, statements } = _createFakeClient("amount");
+    runRawQuery.mockImplementationOnce(async (sql: string) => {
+      statements.push(sql);
+      throw new Error("read failed");
+    });
+    await expect(
+      loadParquetIntoDuckDb({
+        client,
+        datasetDuckDbLease: {} as DatasetDuckDbLease,
+        tableName: "22222222-2222-4222-8222-222222222222",
+        blob: new Blob(),
+        filtersColumnReplacementsToFile: true,
+        columnReplacements: { amount: { alias: "total", dataType: "BIGINT" } },
+      }),
+    ).rejects.toThrow("read failed");
+    expect(statements).toContain("SET enable_external_file_cache = false");
+    expect(statements).toContain("SET enable_external_file_cache = true");
+  });
+
   describe("a dataset with an ordered conversion", () => {
     const DATASET_ID = "22222222-2222-4222-8222-222222222222";
     const SES_CONVERSION: ColumnConversion.T = {
@@ -119,6 +173,27 @@ describe("loadParquetIntoDuckDb", () => {
       outputDataType: "varchar",
       inputDataType: undefined,
     };
+
+    it("disables the external file cache ahead of kept enum value reads", async () => {
+      const { client, statements } = _createFakeClient();
+      await loadParquetIntoDuckDb({
+        client,
+        datasetDuckDbLease: {} as DatasetDuckDbLease,
+        tableName: DATASET_ID,
+        blob: new Blob(),
+        columnReplacements: {
+          SES: { alias: "ses_level", valueMapping: SES_CONVERSION },
+        },
+      });
+      const disableIdx = statements.indexOf(
+        "SET enable_external_file_cache = false",
+      );
+      const keptIdx = statements.findIndex((sql) => {
+        return sql.startsWith("SELECT DISTINCT kept_value");
+      });
+      expect(disableIdx).toBeGreaterThanOrEqual(0);
+      expect(disableIdx).toBeLessThan(keptIdx);
+    });
 
     async function _load(): Promise<ReturnType<typeof vi.fn>> {
       const { client, runRawQuery } = _createFakeClient();

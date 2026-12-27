@@ -37,26 +37,21 @@ type ProjectionClauses = Readonly<{
 async function _createParquetView(
   options: ViewLoadContext & ProjectionClauses,
 ): Promise<void> {
-  await options.conn.query("SET enable_external_file_cache = false");
-  try {
-    await options.client.runRawQuery(
-      `CREATE VIEW IF NOT EXISTS "$tableName$" AS
+  await options.client.runRawQuery(
+    `CREATE VIEW IF NOT EXISTS "$tableName$" AS
     SELECT * $excludeClause$ $replaceClause$
     FROM read_parquet("$tableName$")`,
-      {
-        conn: options.conn,
-        datasetDuckDbLease: options.datasetDuckDbLease,
-        [TRUSTED_INTERNAL_SQL]: true,
-        params: {
-          tableName: options.tableName,
-          replaceClause: options.replaceClause,
-          excludeClause: options.excludeClause,
-        },
+    {
+      conn: options.conn,
+      datasetDuckDbLease: options.datasetDuckDbLease,
+      [TRUSTED_INTERNAL_SQL]: true,
+      params: {
+        tableName: options.tableName,
+        replaceClause: options.replaceClause,
+        excludeClause: options.excludeClause,
       },
-    );
-  } finally {
-    await options.conn.query("SET enable_external_file_cache = true");
-  }
+    },
+  );
 }
 
 /**
@@ -269,14 +264,19 @@ export async function loadParquetIntoDuckDb(
 
   const conn = await client.connect();
   try {
-    await _createRelationViews({
-      client,
-      conn,
-      datasetDuckDbLease: options.datasetDuckDbLease,
-      tableName,
-      columnReplacements,
-      filtersColumnReplacementsToFile: options.filtersColumnReplacementsToFile,
-    });
+    await conn.query("SET enable_external_file_cache = false");
+    try {
+      await _createRelationViews({
+        client,
+        conn,
+        datasetDuckDbLease: options.datasetDuckDbLease,
+        tableName,
+        columnReplacements,
+        filtersColumnReplacementsToFile: options.filtersColumnReplacementsToFile,
+      });
+    } finally {
+      await conn.query("SET enable_external_file_cache = true");
+    }
     return await _getParquetLoadResult({
       client,
       tableName,
