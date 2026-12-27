@@ -334,4 +334,21 @@ describe("returning to the dashboard editor", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(server.getById).toHaveBeenCalledOnce();
   });
+
+  it("reopens without starting a wait timer after a save has settled", async () => {
+    const { leave } = _renderEditor(dashboard);
+    await _addAndSave();
+    leave();
+
+    const setTimeout = vi.spyOn(globalThis, "setTimeout");
+    try {
+      const loaded = await _openRoute(dashboard.id);
+      expect(loaded.dashboard.config).toEqual(
+        (server.stored as Dashboard.T).config,
+      );
+      expect(setTimeout).not.toHaveBeenCalled();
+    } finally {
+      setTimeout.mockRestore();
+    }
+  });
 });
