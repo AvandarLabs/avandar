@@ -3,7 +3,9 @@ import { useLingui } from "@lingui/react/macro";
 import { Anchor } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { DashboardSaveOrder } from "@/clients/dashboards/DashboardSaveOrder/DashboardSaveOrder";
 import { useCurrentUserProfile } from "@/hooks/users/useCurrentUserProfile";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifyError } from "@/utils/notifications/notify";
@@ -87,11 +89,51 @@ function useInsertMapDashboard(options: Options) {
   });
 }
 
+async function _writeMapAppend(options: {
+  dashboard: Dashboard.T;
+  mapId: Options["mapId"];
+  onUpdateError: (error: Error) => void;
+  updateDashboard: ReturnType<typeof DashboardClient.useUpdate>[0];
+}): Promise<void> {
+  const { dashboard, mapId, onUpdateError, updateDashboard } = options;
+  let latestDashboard: Dashboard.T;
+  try {
+    latestDashboard =
+      (await DashboardClient.getById({ id: dashboard.id })) ?? dashboard;
+  } catch (error: unknown) {
+    onUpdateError(error instanceof Error ? error : new Error(String(error)));
+    return;
+  }
+  const pageData = MapPBlockDashboardConfigs.appendToPageData({
+    pageData: upgradeAvaPageData(latestDashboard.config as AvaPageGenericData),
+    mapId,
+  });
+  const variables = {
+    id: dashboard.id,
+    data: { config: _pageDataToDashboardConfig(pageData) },
+  };
+  try {
+    if (updateDashboard.async) {
+      await updateDashboard.async(variables);
+    } else {
+      await updateDashboard(variables);
+    }
+  } catch {
+    // Mutation errors are handled by onUpdateError.
+  }
+}
+
 /** The mutation that saves a dashboard, closing the modal on success. */
-function useUpdateMapDashboard(options: Options) {
+function useUpdateMapDashboard(
+  options: Options,
+): Pick<AddMapToDashboardActions, "addToDashboard" | "isAdding"> {
   const { t } = useLingui();
   const showMapAddedToast = useMapAddedToast(options.workspaceSlug);
-  return DashboardClient.useUpdate({
+  const [isQueueingAdd, setIsQueueingAdd] = useState(false);
+  const onUpdateError = (error: Error): void => {
+    notifyError(t`Could not add the map: ${error.message}`);
+  };
+  const [updateDashboard, isUpdating] = DashboardClient.useUpdate({
     queriesToInvalidate: [DashboardClient.QueryKeys.getAll()],
     onSuccess: (dashboard) => {
       showMapAddedToast({
@@ -100,10 +142,27 @@ function useUpdateMapDashboard(options: Options) {
       });
       options.onClose();
     },
-    onError: (error) => {
-      notifyError(t`Could not add the map: ${error.message}`);
-    },
+    onError: onUpdateError,
   });
+  const addToDashboard = (dashboard: Dashboard.T): void => {
+    setIsQueueingAdd(true);
+    void DashboardSaveOrder.enqueueWrite({
+      dashboardId: dashboard.id,
+      write: () => {
+        return _writeMapAppend({
+          dashboard,
+          mapId: options.mapId,
+          onUpdateError,
+          updateDashboard,
+        });
+      },
+    })
+      .finally(() => {
+        setIsQueueingAdd(false);
+      })
+      .catch(() => {});
+  };
+  return { addToDashboard, isAdding: isUpdating || isQueueingAdd };
 }
 
 /**
@@ -151,21 +210,11 @@ function useCreateMapDashboard(
 export function useAddMapToDashboard(
   options: Options,
 ): AddMapToDashboardActions {
-  const [updateDashboard, isAdding] = useUpdateMapDashboard(options);
+  const updateActions = useUpdateMapDashboard(options);
   const [createDashboard, isCreating] = useCreateMapDashboard(options);
   return {
-    addToDashboard: (dashboard) => {
-      const pageData = MapPBlockDashboardConfigs.appendToPageData({
-        pageData: upgradeAvaPageData(dashboard.config as AvaPageGenericData),
-        mapId: options.mapId,
-      });
-      updateDashboard({
-        id: dashboard.id,
-        data: { config: _pageDataToDashboardConfig(pageData) },
-      });
-    },
+    ...updateActions,
     createDashboard,
-    isAdding,
     isCreating,
   };
 }

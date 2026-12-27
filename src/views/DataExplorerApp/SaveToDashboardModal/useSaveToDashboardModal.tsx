@@ -6,6 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { DashboardConfigs } from "$/models/Dashboard/DashboardConfig/DashboardConfigs";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { DashboardSaveOrder } from "@/clients/dashboards/DashboardSaveOrder/DashboardSaveOrder";
 import { getNuxWorkspaceArtifactsQueryKey } from "@/clients/NuxProgressClient/NuxProgressClient";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
 import { useCurrentUserProfile } from "@/hooks/users/useCurrentUserProfile";
@@ -92,10 +93,17 @@ type OpenDashboardToastFn = (
   action: "added" | "created",
 ) => void;
 
+type SaveToExistingDashboard = (
+  params: Readonly<{
+    targetDashboard: Dashboard.T;
+    newBlock: ReturnType<typeof createDataVizBlock>;
+  }>,
+) => void;
+
 type SaveToDashboardMutations = {
   insertDashboard: ReturnType<typeof DashboardClient.useInsert>[0];
   isInsertingDashboard: boolean;
-  updateDashboard: ReturnType<typeof DashboardClient.useUpdate>[0];
+  saveToExistingDashboard: SaveToExistingDashboard;
   isUpdatingDashboard: boolean;
 };
 
@@ -132,6 +140,36 @@ function useOpenDashboardToast(workspaceSlug: string): OpenDashboardToastFn {
   };
 }
 
+async function _writeDashboardAppend(options: {
+  targetDashboard: Dashboard.T;
+  newBlock: ReturnType<typeof createDataVizBlock>;
+  onUpdateError: (error: Error) => void;
+  updateDashboard: ReturnType<typeof DashboardClient.useUpdate>[0];
+}): Promise<void> {
+  const { targetDashboard, newBlock, onUpdateError, updateDashboard } = options;
+  let latestDashboard: Dashboard.T;
+  try {
+    latestDashboard =
+      (await DashboardClient.getById({ id: targetDashboard.id })) ??
+      targetDashboard;
+  } catch (error: unknown) {
+    onUpdateError(error instanceof Error ? error : new Error(String(error)));
+    return;
+  }
+  const config = _buildAppendedDashboardConfig({
+    targetDashboard: latestDashboard,
+    newBlock,
+  });
+  const variables = { id: targetDashboard.id, data: { config } };
+  try {
+    await (updateDashboard.async
+      ? updateDashboard.async(variables)
+      : updateDashboard(variables));
+  } catch {
+    // Mutation errors are handled by onUpdateError.
+  }
+}
+
 /** Saves changes to an existing dashboard, then opens it. */
 function useUpdateDashboardMutation({
   showOpenDashboardToast,
@@ -139,23 +177,44 @@ function useUpdateDashboardMutation({
 }: {
   showOpenDashboardToast: OpenDashboardToastFn;
   onClose: () => void;
-}): Pick<SaveToDashboardMutations, "updateDashboard" | "isUpdatingDashboard"> {
+}): Pick<
+  SaveToDashboardMutations,
+  "saveToExistingDashboard" | "isUpdatingDashboard"
+> {
   const { t } = useLingui();
+  const [isQueueingUpdate, setIsQueueingUpdate] = useState(false);
+  const onUpdateError = (error: Error): void => {
+    notifyError(t`Failed to save to dashboard: ${error.message}`);
+  };
   const [updateDashboard, isUpdatingDashboard] = DashboardClient.useUpdate({
     queriesToInvalidate: [DashboardClient.QueryKeys.getAll()],
-    onSuccess: (updatedDashboard) => {
-      showOpenDashboardToast(
-        updatedDashboard.id,
-        updatedDashboard.name,
-        "added",
-      );
+    onSuccess: (updated) => {
+      showOpenDashboardToast(updated.id, updated.name, "added");
       onClose();
     },
-    onError: (error) => {
-      notifyError(t`Failed to save to dashboard: ${error.message}`);
-    },
+    onError: onUpdateError,
   });
-  return { updateDashboard, isUpdatingDashboard };
+  const saveToExistingDashboard: SaveToExistingDashboard = (params) => {
+    setIsQueueingUpdate(true);
+    void DashboardSaveOrder.enqueueWrite({
+      dashboardId: params.targetDashboard.id,
+      write: () => {
+        return _writeDashboardAppend({
+          ...params,
+          onUpdateError,
+          updateDashboard,
+        });
+      },
+    })
+      .finally(() => {
+        setIsQueueingUpdate(false);
+      })
+      .catch(() => {});
+  };
+  return {
+    saveToExistingDashboard,
+    isUpdatingDashboard: isUpdatingDashboard || isQueueingUpdate,
+  };
 }
 
 function useSaveToDashboardMutations({
@@ -167,7 +226,6 @@ function useSaveToDashboardMutations({
 }): SaveToDashboardMutations {
   const { t } = useLingui();
   const showOpenDashboardToast = useOpenDashboardToast(workspaceSlug);
-
   const [insertDashboard, isInsertingDashboard] = DashboardClient.useInsert({
     queriesToInvalidate: [
       DashboardClient.QueryKeys.getAll(),
@@ -179,8 +237,6 @@ function useSaveToDashboardMutations({
         createdDashboard.name,
         "created",
       );
-      // Advances the onboarding tutorial's `build_dashboard` milestone and
-      // passes the new id to the `share_dashboard` step.
       NuxEvents.emit("dashboard.created", { dashboardId: createdDashboard.id });
       onClose();
     },
@@ -188,19 +244,12 @@ function useSaveToDashboardMutations({
       notifyError(t`Failed to create dashboard: ${error.message}`);
     },
   });
-
-  const updateMutation = useUpdateDashboardMutation({
-    showOpenDashboardToast,
-    onClose,
-  });
-
   return {
     insertDashboard,
     isInsertingDashboard,
-    ...updateMutation,
+    ...useUpdateDashboardMutation({ showOpenDashboardToast, onClose }),
   };
 }
-
 function useSaveToDashboardMode({
   forceCreateMode,
   isInitialLoading,
@@ -213,15 +262,10 @@ function useSaveToDashboardMode({
   SaveToDashboardModalState,
   "mode" | "enteredFromList" | "onSwitchToCreate" | "onBackToList"
 > {
-  // Default mode: "create" when the user has zero dashboards (or while
-  // loading), otherwise show the list first. `forceCreateMode` always wins.
   const [mode, setMode] = useState<Mode>(
     forceCreateMode || !hasDashboards ? "create" : "list",
   );
   const [enteredFromList, setEnteredFromList] = useState(false);
-
-  // Auto-switch to list mode the first render after dashboards finish loading
-  // if we initialized assuming empty while the query was in-flight.
   if (
     !forceCreateMode &&
     !isInitialLoading &&
@@ -231,7 +275,6 @@ function useSaveToDashboardMode({
   ) {
     setMode("list");
   }
-
   return {
     mode,
     enteredFromList,
@@ -248,29 +291,6 @@ function useSaveToDashboardMode({
         : undefined,
   };
 }
-
-/** Appends the new block to the existing dashboard the user picked. */
-function _buildOnSaveToExisting({
-  options,
-  mutations,
-}: {
-  options: SaveToDashboardOptions;
-  mutations: SaveToDashboardMutations;
-}): (targetDashboard: Dashboard.T) => void {
-  return (targetDashboard) => {
-    if (!options.columnBindings) {
-      return;
-    }
-    const newBlock = createDataVizBlock(options);
-    mutations.updateDashboard({
-      id: targetDashboard.id,
-      data: {
-        config: _buildAppendedDashboardConfig({ targetDashboard, newBlock }),
-      },
-    });
-  };
-}
-
 function useSaveToDashboardHandlers({
   options,
   userProfile,
@@ -282,8 +302,14 @@ function useSaveToDashboardHandlers({
 }): Pick<SaveToDashboardModalState, "onSaveToExisting" | "onCreateAndSave"> {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
-
-  const onSaveToExisting = _buildOnSaveToExisting({ options, mutations });
+  const onSaveToExisting = (targetDashboard: Dashboard.T): void => {
+    if (options.columnBindings) {
+      mutations.saveToExistingDashboard({
+        targetDashboard,
+        newBlock: createDataVizBlock(options),
+      });
+    }
+  };
 
   const onCreateAndSave = (trimmedName: string) => {
     if (!userProfile) {

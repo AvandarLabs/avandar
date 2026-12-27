@@ -1,211 +1,54 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+/** Dashboard creation and appending charts to existing dashboards. */
+import { beforeEach, describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
-import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
-import { SaveToDashboardModal } from "@/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal";
+import { DashboardSaveOrder } from "@/clients/dashboards/DashboardSaveOrder/DashboardSaveOrder";
+import { act, fireEvent, screen, waitFor, within } from "@/test-utils";
+import { saveToDashboardMocks } from "./SaveToDashboardModal.mocks";
+import { SaveToDashboardModalTestFixtures } from "./SaveToDashboardModalTestFixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { DashboardId } from "$/models/Dashboard/Dashboard.types";
-import type { UserId } from "$/models/User/User.types";
-import type { UserProfileId } from "$/models/User/UserProfile.types";
-import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ReactElement } from "react";
 
+const { _makeDashboard, renderModal } = SaveToDashboardModalTestFixtures;
 const {
   insertMock,
   updateMock,
+  getByIdMock,
   useGetAllMock,
   useInsertConfigSpy,
   useUpdateConfigSpy,
-  runMockUpdate,
-} = vi.hoisted(() => {
-  const update = vi.fn();
-  const getAll = vi.fn();
-  return {
-    insertMock: vi.fn(),
-    updateMock: update,
-    useGetAllMock: getAll,
-    useInsertConfigSpy: vi.fn(),
-    useUpdateConfigSpy: vi.fn(),
-    runMockUpdate: (
-      args: { id: DashboardId; data: Partial<Dashboard.T> },
-      onSuccess?: (dashboard: Dashboard.T) => void,
-    ) => {
-      update(args);
-      const dashboards: Dashboard.T[] =
-        getAll.mock.results[0]?.value?.[0] ?? [];
-      const matched = dashboards.find((dashboard) => {
-        return dashboard.id === args.id;
-      });
-      if (matched && onSuccess) {
-        onSuccess({ ...matched, ...args.data });
-      }
-    },
-  };
-});
+  notifyError,
+} = saveToDashboardMocks;
 
-vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
-  return {
-    useCurrentWorkspace: () => {
-      return {
-        id: "00000000-0000-4000-8000-0000000000aa" as Workspace.Id,
-        slug: "test-ws",
-      };
-    },
-  };
-});
-
-vi.mock("@/hooks/users/useCurrentUserProfile", () => {
-  return {
-    useCurrentUserProfile: (): [
-      { userId: UserId; profileId: UserProfileId },
-      boolean,
-    ] => {
-      return [
-        {
-          userId: "00000000-0000-4000-8000-0000000000bb" as UserId,
-          profileId: "00000000-0000-4000-8000-0000000000cc" as UserProfileId,
-        },
-        false,
-      ];
-    },
-  };
-});
-
-vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
-  return {
-    DashboardClient: {
-      QueryKeys: {
-        getAll: (): string[] => {
-          return ["dashboards"];
-        },
-        getById: (): string[] => {
-          return ["dashboards", "id"];
-        },
-      },
-      useGetAll: (...args: unknown[]): [Dashboard.T[] | undefined, boolean] => {
-        return useGetAllMock(...args);
-      },
-      useInsert: (config: {
-        onSuccess?: (dashboard: Dashboard.T) => void;
-      }): [(args: { data: Dashboard.T }) => void, boolean] => {
-        useInsertConfigSpy(config);
-        return [
-          (args) => {
-            insertMock(args);
-            config.onSuccess?.(args.data);
-          },
-          false,
-        ];
-      },
-      useUpdate: (config: {
-        onSuccess?: (dashboard: Dashboard.T) => void;
-      }): [
-        (args: { id: DashboardId; data: Partial<Dashboard.T> }) => void,
-        boolean,
-      ] => {
-        useUpdateConfigSpy(config);
-        return [
-          (args) => {
-            runMockUpdate(args, config.onSuccess);
-          },
-          false,
-        ];
-      },
-    },
-  };
-});
-
-vi.mock("@tanstack/react-router", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@tanstack/react-router")>();
-  return {
-    ...actual,
-    useNavigate: (): ReturnType<typeof vi.fn> => {
-      return vi.fn();
-    },
-  };
-});
-
-vi.mock("@mantine/notifications", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@mantine/notifications")>();
-  return {
-    ...actual,
-    notifications: {
-      ...actual.notifications,
-      show: vi.fn(),
-    },
-  };
-});
-
-function _makeDashboard(overrides: Partial<Dashboard.T> = {}): Dashboard.T {
-  const id = (overrides.id ??
-    "00000000-0000-4000-8000-000000000001") as DashboardId;
-  return {
-    __type: "Dashboard",
-    id,
-    name: "Existing Dashboard",
-    slug: undefined,
-    description: undefined,
-    isPublic: false,
-    visibility: "draft",
-    isRestricted: false,
-    ownerId: "00000000-0000-4000-8000-0000000000bb" as UserId,
-    ownerProfileId: "00000000-0000-4000-8000-0000000000cc" as UserProfileId,
-    workspaceId: "00000000-0000-4000-8000-0000000000aa" as Workspace.Id,
-    config: createPartialDoubleForTest<Dashboard.T["config"]>({
-      root: { props: { title: "Existing" } },
-      content: [{ type: "HeadingBlock", props: { id: "h-1", text: "Pre" } }],
-    }),
-    createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-02T00:00:00.000Z",
-    ...overrides,
-  };
-}
-
-type ModalProps = Parameters<typeof SaveToDashboardModal>[0];
-
-function renderModal(props: Partial<ModalProps> = {}): {
-  onClose: ReturnType<typeof vi.fn>;
-} {
-  const onClose = vi.fn();
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+function _deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve = (): void => {};
+  const promise = new Promise<void>((finish) => {
+    resolve = finish;
   });
-  render(
-    (
-      <QueryClientProvider client={queryClient}>
-        <AvandarAppProvider>
-          <SaveToDashboardModal
-            columnBindings={{
-              version: 1,
-              scopeKey: "explorer",
-              sqlKey: "SELECT 1",
-              columns: [],
-            }}
-            rawSql="SELECT 1"
-            prompt="Show one"
-            vizType="table"
-            vizConfig={{ vizType: "table" }}
-            workspaceSlug="test-ws"
-            onClose={onClose}
-            {...props}
-          />
-        </AvandarAppProvider>
-      </QueryClientProvider>
-    ) as ReactElement,
-  );
-  return { onClose };
+  return { promise, resolve };
 }
 
 describe("SaveToDashboardModal", () => {
   beforeEach(() => {
     insertMock.mockClear();
-    updateMock.mockClear();
+    updateMock.mockReset().mockImplementation(async ({ id, data }) => {
+      const dashboards: Dashboard.T[] = useGetAllMock()[0] ?? [];
+      const matched = dashboards.find((dashboard) => {
+        return dashboard.id === id;
+      });
+      if (!matched) {
+        throw new Error("Dashboard unavailable");
+      }
+      return { ...matched, ...data };
+    });
+    getByIdMock.mockReset().mockImplementation(async ({ id }) => {
+      const dashboards: Dashboard.T[] = useGetAllMock()[0] ?? [];
+      return dashboards.find((dashboard) => {
+        return dashboard.id === id;
+      });
+    });
     useGetAllMock.mockReset();
     useInsertConfigSpy.mockClear();
     useUpdateConfigSpy.mockClear();
+    notifyError.mockClear();
   });
 
   describe("when the user has no dashboards", () => {
@@ -268,11 +111,11 @@ describe("SaveToDashboardModal", () => {
 
   describe("when the user has dashboards", () => {
     const dashboardA = _makeDashboard({
-      id: "00000000-0000-4000-8000-000000000010" as DashboardId,
+      id: "00000000-0000-4000-8000-000000000010" as Dashboard.Id,
       name: "Alpha board",
     });
     const dashboardB = _makeDashboard({
-      id: "00000000-0000-4000-8000-000000000011" as DashboardId,
+      id: "00000000-0000-4000-8000-000000000011" as Dashboard.Id,
       name: "Beta board",
     });
 
@@ -350,6 +193,133 @@ describe("SaveToDashboardModal", () => {
         screen.getByRole("button", { name: /back to dashboards/i }),
       ).toBeInTheDocument();
     });
+
+    it("waits for a pending editor save, reads the latest dashboard, and keeps both blocks", async () => {
+      const editor = _deferred();
+      const update = _deferred();
+      let stored = dashboardB;
+      DashboardSaveOrder.enqueueLatestSave({
+        dashboardId: dashboardB.id,
+        prepare: async () => {
+          return dashboardB;
+        },
+        commit: async () => {
+          await editor.promise;
+          stored = _makeDashboard({
+            ...dashboardB,
+            config: createPartialDoubleForTest<Dashboard.T["config"]>({
+              ...(dashboardB.config as object),
+              content: [
+                { type: "HeadingBlock", props: { id: "h-1", text: "Pre" } },
+                { type: "HeadingBlock", props: { id: "h-2", text: "Editor" } },
+              ],
+            }),
+          });
+        },
+      });
+      getByIdMock.mockImplementation(async () => {
+        return stored;
+      });
+      updateMock.mockImplementation(async ({ data }) => {
+        await update.promise;
+        stored = { ...stored, ...data };
+        return stored;
+      });
+      try {
+        const { onClose } = renderModal();
+        fireEvent.click(
+          within(screen.getByRole("listbox")).getAllByRole("option")[1]!,
+        );
+        const saveButton = screen.getByRole("button", {
+          name: /save to dashboard/i,
+        });
+        await act(async () => {
+          fireEvent.click(saveButton);
+        });
+        expect(getByIdMock).not.toHaveBeenCalled();
+        expect(updateMock).not.toHaveBeenCalled();
+        expect(saveButton).toBeDisabled();
+        let hasOpened = false;
+        const opening = DashboardSaveOrder.waitForSaves(dashboardB.id).then(
+          () => {
+            hasOpened = true;
+          },
+        );
+
+        await act(async () => {
+          editor.resolve();
+        });
+        await waitFor(() => {
+          expect(updateMock).toHaveBeenCalledOnce();
+        });
+        expect(getByIdMock).toHaveBeenCalledWith({ id: dashboardB.id });
+        expect(hasOpened).toBe(false);
+        expect(onClose).not.toHaveBeenCalled();
+        await act(async () => {
+          update.resolve();
+          await opening;
+        });
+        await waitFor(() => {
+          expect(onClose).toHaveBeenCalledOnce();
+        });
+        const { content } = stored.config as {
+          content: Array<{ type: string }>;
+        };
+        expect(
+          content.map((block) => {
+            return block.type;
+          }),
+        ).toEqual(["HeadingBlock", "HeadingBlock", "DataViz"]);
+        expect(stored.config).toMatchObject({
+          root: { props: { title: "Existing" } },
+        });
+        expect(notifyError).not.toHaveBeenCalled();
+      } finally {
+        editor.resolve();
+        update.resolve();
+        await DashboardSaveOrder.waitForSaves(dashboardB.id);
+      }
+    });
+
+    it.each(["read", "update"] as const)(
+      "reports one %s failure and allows another append without closing",
+      async (failure) => {
+        if (failure === "read") {
+          getByIdMock.mockRejectedValueOnce("Read failed");
+        } else {
+          updateMock.mockRejectedValueOnce(new Error("Update failed"));
+        }
+        const { onClose } = renderModal();
+        fireEvent.click(
+          within(screen.getByRole("listbox")).getAllByRole("option")[1]!,
+        );
+        const saveButton = screen.getByRole("button", {
+          name: /save to dashboard/i,
+        });
+        fireEvent.click(saveButton);
+        await waitFor(() => {
+          expect(notifyError).toHaveBeenCalledOnce();
+        });
+        expect(notifyError).toHaveBeenCalledWith(
+          failure === "read"
+            ? "Failed to save to dashboard: Read failed"
+            : "Failed to save to dashboard: Update failed",
+        );
+        expect(onClose).not.toHaveBeenCalled();
+        if (failure === "read") {
+          expect(updateMock).not.toHaveBeenCalled();
+        }
+        await waitFor(() => {
+          expect(saveButton).not.toBeDisabled();
+        });
+        fireEvent.click(saveButton);
+        await waitFor(() => {
+          expect(onClose).toHaveBeenCalledOnce();
+        });
+        await DashboardSaveOrder.waitForSaves(dashboardB.id);
+        expect(notifyError).toHaveBeenCalledOnce();
+      },
+    );
 
     it("returns to list mode when Back is clicked", () => {
       renderModal();

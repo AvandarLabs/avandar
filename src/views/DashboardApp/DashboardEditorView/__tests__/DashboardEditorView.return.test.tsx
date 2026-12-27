@@ -2,7 +2,9 @@
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
+import { DashboardSaveOrder } from "@/clients/dashboards/DashboardSaveOrder/DashboardSaveOrder";
 import { act, fireEvent, screen, waitFor } from "@/test-utils";
+import { openDashboardEditorRoute as _openRoute } from "./DashboardEditorReturnRoute";
 import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactElement } from "react";
@@ -137,22 +139,6 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
 
 const { DashboardEditorView } =
   await import("@/views/DashboardApp/DashboardEditorView/DashboardEditorView");
-const { Route } =
-  await import("@/routes/_auth/$workspaceSlug/dashboards/edit/$dashboardId");
-
-/** Reads the dashboard as opening its editor does. */
-async function _openRoute(
-  dashboardId: Dashboard.Id,
-): Promise<{ dashboard: Dashboard.T }> {
-  const { loader } = Route.options;
-  if (typeof loader !== "function") {
-    throw new Error("The dashboard editor route must define a loader.");
-  }
-  const context: unknown = { params: { workspaceSlug: "test", dashboardId } };
-  return (await loader(context as Parameters<typeof loader>[0])) as {
-    dashboard: Dashboard.T;
-  };
-}
 
 function _renderEditor(dashboard: Dashboard.T): { leave: () => void } {
   const { unmount } = DashboardEditorTestFixtures.renderWithProviders(
@@ -350,5 +336,55 @@ describe("returning to the dashboard editor", () => {
     } finally {
       setTimeout.mockRestore();
     }
+  });
+
+  it("keeps a chart append and an editor save when returning while the append is pending", async () => {
+    server.isHoldingWrites = true;
+    const { leave } = _renderEditor(dashboard);
+    await _addAndSave();
+    leave();
+    const append = DashboardSaveOrder.enqueueWrite({
+      dashboardId: dashboard.id,
+      write: async () => {
+        const stored = server.stored as Dashboard.T;
+        const config = stored.config as { content: unknown[] };
+        server.stored = {
+          ...stored,
+          config: {
+            ...config,
+            content: [
+              ...config.content,
+              { type: "DataViz", props: { id: "chart" } },
+            ],
+          },
+        };
+        await new Promise<void>((resolve) => {
+          server.heldAnswers.push(resolve);
+        });
+      },
+    });
+    const opening = _openRoute(dashboard.id);
+    await _openRoute(uuid<Dashboard.Id>());
+    expect(server.getById).toHaveBeenCalledOnce();
+    server.getById.mockClear();
+    await act(async () => {
+      server.heldWrites.shift()?.();
+    });
+    expect(server.heldAnswers).toHaveLength(1);
+    expect(server.getById).not.toHaveBeenCalled();
+
+    await _releaseServer();
+    await append;
+    const loaded = await opening;
+    _renderEditor(loaded.dashboard);
+    expect(screen.getByTestId("puck-content-count")).toHaveTextContent("2");
+    const { content } = loaded.dashboard.config as {
+      content: Array<{ type: string }>;
+    };
+    expect(
+      content.map((block) => {
+        return block.type;
+      }),
+    ).toEqual(["HeadingBlock", "DataViz"]);
   });
 });
