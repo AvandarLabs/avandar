@@ -15,8 +15,8 @@ import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/g
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
-import { clearVirtualDatasetCaches } from "@/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches";
 import * as ColumnReplacementReads from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
+import { clearVirtualDatasetCaches } from "@/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches";
 import {
   cacheSqlThenInvalidate,
   withWarmNative,
@@ -197,22 +197,21 @@ function _limitDatasetReads(): () => void {
 
 function _setRootColumnReplacements(): void {
   const read = ColumnReplacementReads.loadColumnReplacements;
-  vi.spyOn(
-    ColumnReplacementReads,
-    "loadColumnReplacements",
-  ).mockImplementation(async (datasetIds) => {
-    const loaded = await read(datasetIds);
-    return {
-      replacementsByDatasetId: {
-        ...loaded.replacementsByDatasetId,
-        [root.dataset.id]: ROOT_COLUMN_REPLACEMENTS,
-      },
-      projectionKeyByDatasetId: {
-        ...loaded.projectionKeyByDatasetId,
-        [root.dataset.id]: getProjectionKey(ROOT_COLUMN_REPLACEMENTS),
-      },
-    };
-  });
+  vi.spyOn(ColumnReplacementReads, "loadColumnReplacements").mockImplementation(
+    async (datasetIds) => {
+      const loaded = await read(datasetIds);
+      return {
+        replacementsByDatasetId: {
+          ...loaded.replacementsByDatasetId,
+          [root.dataset.id]: ROOT_COLUMN_REPLACEMENTS,
+        },
+        projectionKeyByDatasetId: {
+          ...loaded.projectionKeyByDatasetId,
+          [root.dataset.id]: getProjectionKey(ROOT_COLUMN_REPLACEMENTS),
+        },
+      };
+    },
+  );
 }
 
 describe.each(["queryable", "storage"] as const)(
@@ -340,7 +339,9 @@ describe.each(["queryable", "storage"] as const)(
             },
           ];
           expect(await _readAllRows(root.dataset.id)).toEqual(rows);
-          await mocks.dropTableViewAndFile({ tableOrViewName: root.dataset.id });
+          await mocks.dropTableViewAndFile({
+            tableOrViewName: root.dataset.id,
+          });
           QueryableRelationColumns.forget(root.dataset.id);
           expect(await _readAllRows(root.dataset.id)).toEqual(rows);
         },

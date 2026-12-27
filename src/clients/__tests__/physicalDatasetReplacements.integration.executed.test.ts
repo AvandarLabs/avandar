@@ -52,9 +52,7 @@ async function _loadPhysicalRelation(
         datasetDuckDbLease,
         principalKey: "w:workspace:user",
         relationCache: createInMemoryRelationCache(),
-        relations: [
-          { ...options, datasetId: DATASET_ID, staleAt: undefined },
-        ],
+        relations: [{ ...options, datasetId: DATASET_ID, staleAt: undefined }],
         relationsToStore: [],
         columnReplacements: {
           replacementsByDatasetId: {
@@ -97,9 +95,7 @@ it.each([
         await expect(
           _loadPhysicalRelation({ columns, parquetBlob }),
         ).rejects.toThrow('Column "raw_amount" in EXCLUDE list not found');
-        expect(
-          QueryableRelationColumns.getColumns(DATASET_ID),
-        ).toBeUndefined();
+        expect(QueryableRelationColumns.getColumns(DATASET_ID)).toBeUndefined();
       });
     } finally {
       await rm(directory, { recursive: true, force: true });

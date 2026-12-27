@@ -23,7 +23,13 @@ vi.mock("@avandar/browser-utils", async (importOriginal) => {
     },
   };
 });
-vi.mock("$/platform/isDesktop", () => ({ isDesktop: () => mocks.desktop }));
+vi.mock("$/platform/isDesktop", () => {
+  return {
+    isDesktop: () => {
+      return mocks.desktop;
+    },
+  };
+});
 vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
@@ -92,10 +98,14 @@ describe("clearVirtualDatasetCaches", () => {
     mocks.desktop = true;
     const queryClient = _seedQueryClient();
     await clearVirtualDatasetCaches({ queryClient, ...OPTIONS });
-    expect(await queryClient.ensureQueryData({
-      queryKey: VIRTUAL_KEY,
-      queryFn: async () => [{ rawSql: "saved" }],
-    })).toEqual([{ rawSql: "saved" }]);
+    expect(
+      await queryClient.ensureQueryData({
+        queryKey: VIRTUAL_KEY,
+        queryFn: async () => {
+          return [{ rawSql: "saved" }];
+        },
+      }),
+    ).toEqual([{ rawSql: "saved" }]);
   });
 
   it("keeps cached SQL after a browser save while offline", async () => {

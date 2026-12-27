@@ -12,7 +12,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { QueryClient } from "@tanstack/react-query";
 
 /**
- * Clears cached rows for a saved virtual dataset and the datasets built from it,
+ * Clears cached rows for a saved virtual dataset and datasets built from it,
  * then invalidates row queries. Throws if the virtual datasets cannot be read.
  */
 export async function clearVirtualDatasetCaches(
