@@ -44,6 +44,10 @@
   margin-block-start: var(--block-space-above);
 }
 
+.textBlocks [data-page-row] + p[data-tile-id] {
+  --block-gap: 24px;
+}
+
 /* A line reads in the direction of its own language. */
 .textBlocks :is(p, blockquote, [data-heading]) {
   max-inline-size: var(--page-text-width);

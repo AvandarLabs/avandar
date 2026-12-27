@@ -248,6 +248,51 @@ test.describe("Data page: arranging blocks", () => {
     ).toHaveText(["Pressed 0 times", "Pressed 1 times", "Pressed 0 times"]);
   });
 
+  test("a paragraph between a row and a box has even spacing", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const paragraph = (id: string, spaceAbove?: number) => ({
+      type: "paragraph" as const,
+      id,
+      content: [{ type: "text" as const, text: id }],
+      ...(spaceAbove === undefined ? {} : { spaceAbove }),
+    });
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          type: "row",
+          id: "row",
+          columns: Array.from({ length: 6 }, (_, index) => ({
+            id: `column-${index}`,
+            width: 200,
+            blocks: [paragraph(`column-text-${index}`)],
+          })),
+        },
+        paragraph("between", 12),
+        {
+          type: "container",
+          id: "box",
+          surface: "info",
+          blocks: [paragraph("box-text")],
+        },
+      ],
+    });
+    const bounds = await Promise.all(
+      ["row", "between", "box"].map((id) =>
+        page.locator(`[contenteditable] [data-tile-id="${id}"]`).boundingBox(),
+      ),
+    );
+    const [row, between, box] = bounds;
+    expect(row).not.toBeNull();
+    expect(between).not.toBeNull();
+    expect(box).not.toBeNull();
+    const afterRow = between!.y - (row!.y + row!.height);
+    const beforeBox = box!.y - (between!.y + between!.height);
+    expect(afterRow - 12).toBeCloseTo(beforeBox, 1);
+  });
+
   test("a short row keeps its column gap and inner grip reachable", async ({
     page,
     e2eWorkerDb,
