@@ -219,9 +219,11 @@ function _copyInsteadOfCut(options: {
 }): boolean {
   const { view, event } = options;
   const selected = getSelectedBlock(view.state);
-  // A row or a box is taken away with the gadgets in it, and undo returns it.
+  // A row or a box with only supported blocks is cut as usual, and undo
+  // returns it. Locked blocks cannot round-trip through HTML, so any container
+  // holding one stays in place.
   const staysInPlace = selected
-    ? selected.node.isAtom
+    ? selected.node.isAtom || hasLockedBlock(selected.node.content)
     : hasKeptBlock(view.state);
   if (!staysInPlace) {
     return false;
