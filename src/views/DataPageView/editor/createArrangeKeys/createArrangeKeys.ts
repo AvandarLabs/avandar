@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
-import { getBlockActionContext, runBlockAction } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
+import { getBlockActionContext, isBlockMenuTransaction, runBlockAction } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
 import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
@@ -100,11 +100,30 @@ export function createArrangeKeys(
       };
     },
     addProseMirrorPlugins: () => {
+      const pluginKey = new PluginKey<boolean>("arrangeKeys");
       return [
         new Plugin({
-          key: new PluginKey("arrangeKeys"),
+          key: pluginKey,
+          state: {
+            init: () => false,
+            apply: (tr) => {
+              const original = tr.getMeta("appendedTransaction") ?? tr;
+              return (tr.docChanged || tr.selectionSet) && !isBlockMenuTransaction(original) && !AddLine.isTemporaryTransaction(original);
+            },
+          },
+          view: () => ({
+            update: (view, previous) => {
+              if (view.state !== previous && pluginKey.getState(view.state) && interactions.getSnapshot().isMenuOpen) {
+                interactions.closeMenu();
+              }
+            },
+          }),
           props: {
             handleKeyDown: (view, event) => {
+              if (event.key === "Escape" && interactions.getSnapshot().isMenuOpen) {
+                interactions.closeMenu();
+                return true;
+              }
               return (
                 _isMenuKey({ view, event }) && _openMenu({ view, interactions })
               );

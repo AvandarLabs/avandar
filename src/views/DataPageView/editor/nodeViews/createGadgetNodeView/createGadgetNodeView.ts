@@ -34,9 +34,9 @@ type GadgetElements = {
  * the gadget.
  */
 function _createElements(
-  options: Pick<GadgetNodeViewProps, "view" | "getPos">,
+  options: Pick<GadgetNodeViewProps, "view" | "getPos"> & Pick<DataPageNodeViewContext, "interactions">,
 ): GadgetElements {
-  const { view, getPos } = options;
+  const { view, getPos, interactions } = options;
   const onSelect = () => {
     const position = getPos();
     if (position !== undefined) {
@@ -70,6 +70,7 @@ function _createElements(
       }
       const position = getPos();
       if (position !== undefined) {
+        interactions.closeMenu();
         startHeightDrag({ view, position, event });
       }
     },
@@ -106,10 +107,10 @@ function _isForPage(options: {
  */
 function _createNodeView(
   options: Pick<GadgetNodeViewProps, "node" | "view" | "getPos"> &
-    Pick<DataPageNodeViewContext, "widgetHosts">,
+    Pick<DataPageNodeViewContext, "widgetHosts" | "interactions">,
 ): NodeView {
-  const { node, view, getPos, widgetHosts } = options;
-  const { dom, slot, heightHandle } = _createElements({ view, getPos });
+  const { node, view, getPos, widgetHosts, interactions } = options;
+  const { dom, slot, heightHandle } = _createElements({ view, getPos, interactions });
   const stopWatching = DataPageEditability.subscribe({
     view,
     onChange: (isEditable) => {
@@ -152,10 +153,10 @@ function _createNodeView(
 
 /** How the editor draws gadgets. `createDataPageNodeViews` installs it. */
 export function createGadgetNodeView(
-  context: Readonly<Pick<DataPageNodeViewContext, "widgetHosts">>,
+  context: Readonly<Pick<DataPageNodeViewContext, "widgetHosts" | "interactions">>,
 ): NodeViewRenderer {
-  const { widgetHosts } = context;
+  const { widgetHosts, interactions } = context;
   return ({ node, view, getPos }) => {
-    return _createNodeView({ node, view, getPos, widgetHosts });
+    return _createNodeView({ node, view, getPos, widgetHosts, interactions });
   };
 }

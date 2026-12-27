@@ -55,6 +55,7 @@ function _createGap(options: GapHandleOptions): HTMLElement {
     }
     const columnPosition = getPos();
     if (event.button === 0 && columnPosition !== undefined) {
+      interactions.closeMenu();
       ColumnGap.startDrag({ view, interactions, columnPosition, gap, event });
     }
   });

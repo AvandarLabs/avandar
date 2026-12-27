@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Menu } from "@mantine/core";
-import { runBlockAction } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
+import { getBlockActionContext, runBlockAction } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type {
   BlockAction,
@@ -24,8 +24,16 @@ export function BlockMenuItem(props: Props): ReactNode {
   const { editor, interactions } = useDataPageEditorSession();
   const { id, icon: ActionIcon, label, isOn, isChoice, isRepeatable } = action;
   const onSelect = () => {
-    if (!isDisabled) {
-      runBlockAction({ view: editor.view, interactions, action });
+    if (isDisabled) {
+      return;
+    }
+    const didRun = runBlockAction({ view: editor.view, interactions, action, keepMenuOpen: true });
+    if (isRepeatable && didRun) {
+      const after = getBlockActionContext(editor.state);
+      if (!after || action.getState(after) === undefined) {
+        interactions.closeMenu();
+        editor.view.focus();
+      }
     }
   };
   if (isOn) {

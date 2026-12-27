@@ -8,8 +8,15 @@ import type {
   BlockActionContext,
 } from "@/views/DataPageView/editor/BlockActions/BlockAction.types";
 import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
-import type { EditorState } from "@tiptap/pm/state";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+
+const BLOCK_MENU_META = "dataPageBlockMenuAction";
+
+/** Whether this transaction belongs to an open block menu action. */
+export function isBlockMenuTransaction(tr: Transaction): boolean {
+  return tr.getMeta(BLOCK_MENU_META) === true;
+}
 
 /** The block that actions apply to: the one selected, or around the caret. */
 export function getBlockActionContext(
@@ -34,6 +41,7 @@ export type RunBlockActionOptions = Readonly<{
   interactions: PageInteractions;
   action: BlockAction;
   getTargetPosition?: (context: BlockActionContext) => number;
+  keepMenuOpen?: boolean;
 }>;
 
 /** Applies a block action and announces its result. */
@@ -61,6 +69,9 @@ export function runBlockAction(options: RunBlockActionOptions): boolean {
   if (restoreText) {
     const shift = movedTo - context.position;
     tr.setSelection(TextSelection.create(tr.doc, priorSelection.anchor + shift, priorSelection.head + shift));
+  }
+  if (options.keepMenuOpen) {
+    tr.setMeta(BLOCK_MENU_META, true);
   }
   const name = `${action.id}-${context.node.attrs.id}`;
   view.dispatch(

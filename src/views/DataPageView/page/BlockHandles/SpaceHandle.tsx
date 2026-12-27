@@ -13,7 +13,7 @@ type Props = { block: HandledBlock };
  * there, and dragging it up takes that space away again.
  */
 export function SpaceHandle({ block }: Props): ReactNode {
-  const { editor } = useDataPageEditorSession();
+  const { editor, interactions } = useDataPageEditorSession();
   const [isDragging, setIsDragging] = useState(false);
   const { view, state } = editor;
   const { position, top } = block;
@@ -25,6 +25,7 @@ export function SpaceHandle({ block }: Props): ReactNode {
     if (event.button !== 0) {
       return;
     }
+    interactions.closeMenu();
     setIsDragging(true);
     startLayoutDrag({
       view,

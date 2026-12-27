@@ -91,6 +91,7 @@ function _pressGrip(options: PressGripOptions): void {
   if (position === undefined) {
     return;
   }
+  update({ isMenuOpen: false });
   startBlockDrag({
     view,
     position,
@@ -132,7 +133,7 @@ export function createPageInteractions(): PageInteractions {
       update({ isMenuOpen: false });
     },
     showResize: (resize) => {
-      update({ resize });
+      update(resize === undefined ? { resize } : { resize, isMenuOpen: false });
     },
     announce: (text) => {
       update({ announcement: { id: state.announcement.id + 1, text } });

@@ -52,7 +52,7 @@ export function BlockMenu(): ReactNode {
       middlewares={{ shift: { crossAxis: true, padding: 8 } }}
       width={260}
       returnFocus={false}
-      clickOutsideEvents={["mousedown", "touchstart"]}
+      clickOutsideEvents={["pointerdown", "mousedown", "touchstart"]}
       // Opened again while it is still fading, it would stay closed.
       transitionProps={{ exitDuration: 0 }}
       onClose={() => {
