@@ -123,25 +123,36 @@ type UpdateVariables = {
   data: { name: string; config: Dashboard.T["config"] };
 };
 
-const control = vi.hoisted(() => ({
-  sent: [] as number[],
-  preparations: [] as Array<() => void>,
-  mutations: [] as Array<{ resolve: () => void; reject: () => void }>,
-  deferPreparation: false,
-  deferMutation: false,
-}));
+const control = vi.hoisted(() => {
+  return {
+    sent: [] as number[],
+    preparations: [] as Array<() => void>,
+    mutations: [] as Array<{ resolve: () => void; reject: () => void }>,
+    deferPreparation: false,
+    deferMutation: false,
+  };
+});
 
-vi.mock("@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation", () => ({
-  DashboardColumnBindingPreparation: {
-    prepareDocument: ({ data }: { data: unknown }) => {
-      if (control.deferPreparation) {
-        control.deferPreparation = false;
-        return new Promise((resolve) => { control.preparations.push(() => resolve(data)); });
-      }
-      return Promise.resolve(data);
-    },
+vi.mock(
+  "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation",
+  () => {
+    return {
+      DashboardColumnBindingPreparation: {
+        prepareDocument: ({ data }: { data: unknown }) => {
+          if (control.deferPreparation) {
+            control.deferPreparation = false;
+            return new Promise((resolve) => {
+              control.preparations.push(() => {
+                return resolve(data);
+              });
+            });
+          }
+          return Promise.resolve(data);
+        },
+      },
+    };
   },
-}));
+);
 
 beforeEach(() => {
   control.sent = [];
@@ -152,27 +163,74 @@ beforeEach(() => {
   getById.mockReset();
 });
 
-vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => ({
-  DashboardClient: {
-    getById,
-    useUpdate: (config: { onSuccess?: (dashboard: Dashboard.T, variables: UpdateVariables) => void }) => {
-      const latestConfig = useRef(config);
-      latestConfig.current = config;
-      const save = async (variables: UpdateVariables) => {
-        control.sent.push(variables.data.config.content.length);
-        if (control.deferMutation) {
-          await new Promise<void>((resolve, reject) => {
-            control.mutations.push({ resolve, reject: () => reject(new Error("network failed")) });
-          });
-        }
-        latestConfig.current.onSuccess?.({ ...DashboardEditorTestFixtures._makeDashboard(), id: variables.id, ...variables.data }, variables);
-      };
-      return [Object.assign(save, { async: save }), false];
+function _getSavedContentLength(variables: UpdateVariables): number {
+  const updateConfig = variables.data.config;
+  if (
+    updateConfig &&
+    typeof updateConfig === "object" &&
+    "content" in updateConfig &&
+    Array.isArray(updateConfig.content)
+  ) {
+    return updateConfig.content.length;
+  }
+  return 0;
+}
+
+function useMockDashboardUpdate(config: {
+  onSuccess?: (dashboard: Dashboard.T, variables: UpdateVariables) => void;
+}) {
+  const latestConfig = useRef(config);
+  latestConfig.current = config;
+  const save = async (variables: UpdateVariables) => {
+    control.sent.push(_getSavedContentLength(variables));
+    if (control.deferMutation) {
+      await new Promise<void>((resolve, reject) => {
+        control.mutations.push({
+          resolve,
+          reject: () => {
+            return reject(new Error("network failed"));
+          },
+        });
+      });
+    }
+    latestConfig.current.onSuccess?.(
+      {
+        ...DashboardEditorTestFixtures._makeDashboard(),
+        id: variables.id,
+        ...variables.data,
+      },
+      variables,
+    );
+  };
+  return [Object.assign(save, { async: save }), false];
+}
+
+vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
+  return {
+    DashboardClient: {
+      getById,
+      useUpdate: (config: {
+        onSuccess?: (
+          dashboard: Dashboard.T,
+          variables: UpdateVariables,
+        ) => void;
+      }) => {
+        return useMockDashboardUpdate(config);
+      },
+      useFullDelete: () => {
+        return [vi.fn(), false];
+      },
+      QueryKeys: {
+        getAll: () => {
+          return ["dashboards"];
+        },
+        getById: () => {
+          return ["dashboards", "id"];
+        },
+      },
     },
-    useFullDelete: () => [vi.fn(), false],
-    QueryKeys: { getAll: () => ["dashboards"], getById: () => ["dashboards", "id"] },
-  },
-}));
+  };
+});
 
 const { renderWithProviders, _makeDashboard } = DashboardEditorTestFixtures;
 
@@ -198,38 +256,79 @@ function _add() {
 describe("dashboard save ordering", () => {
   it("sends only the newest completed preparation", async () => {
     control.deferPreparation = true;
-    renderWithProviders(<DashboardEditorView dashboard={_makeDashboard()} workspaceSlug="test" />);
-    _add(); _save();
-    await waitFor(() => expect(control.preparations).toHaveLength(1));
-    _add(); _save();
-    await waitFor(() => expect(control.sent).toEqual([2]));
-    await act(async () => control.preparations[0]?.());
+    renderWithProviders(
+      <DashboardEditorView dashboard={_makeDashboard()} workspaceSlug="test" />,
+    );
+    _add();
+    _save();
+    await waitFor(() => {
+      return expect(control.preparations).toHaveLength(1);
+    });
+    _add();
+    _save();
+    await waitFor(() => {
+      return expect(control.sent).toEqual([2]);
+    });
+    await act(async () => {
+      return control.preparations[0]?.();
+    });
     expect(control.sent).toEqual([2]);
     expect(savedConfig().content).toHaveLength(2);
     expect(_share()).toHaveAttribute("data-has-unsaved-changes", "false");
   });
 
-  it.each([false, true])("serializes saves and retains the last successful snapshot (second fails: %s)", async (failSecond) => {
-    control.deferMutation = true;
-    renderWithProviders(<DashboardEditorView dashboard={_makeDashboard()} workspaceSlug="test" />);
-    _add(); _save();
-    await waitFor(() => expect(control.sent).toEqual([1]));
-    _add(); _save();
-    await act(async () => { await Promise.resolve(); });
-    expect(control.sent).toEqual([1]);
-    await act(async () => control.mutations[0]?.resolve());
-    await waitFor(() => expect(control.sent).toEqual([1, 2]));
-    expect(savedConfig().content).toHaveLength(1);
-    expect(_share()).toHaveAttribute("data-has-unsaved-changes", "true");
-    await act(async () => failSecond ? control.mutations[1]?.reject() : control.mutations[1]?.resolve());
-    if (failSecond) {
+  it.each([false, true])(
+    "serializes saves and retains the last successful snapshot (second fails: %s)",
+    async (failSecond) => {
+      control.deferMutation = true;
+      renderWithProviders(
+        <DashboardEditorView
+          dashboard={_makeDashboard()}
+          workspaceSlug="test"
+        />,
+      );
+      _add();
+      _save();
+      await waitFor(() => {
+        return expect(control.sent).toEqual([1]);
+      });
+      _add();
+      _save();
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(control.sent).toEqual([1]);
+      await act(async () => {
+        return control.mutations[0]?.resolve();
+      });
+      await waitFor(() => {
+        return expect(control.sent).toEqual([1, 2]);
+      });
       expect(savedConfig().content).toHaveLength(1);
       expect(_share()).toHaveAttribute("data-has-unsaved-changes", "true");
-      _save();
-      await waitFor(() => expect(control.sent).toEqual([1, 2, 2]));
-      await act(async () => control.mutations[2]?.resolve());
-    }
-    await waitFor(() => expect(_share()).toHaveAttribute("data-has-unsaved-changes", "false"));
-    expect(savedConfig().content).toHaveLength(2);
-  });
+      await act(async () => {
+        return failSecond
+          ? control.mutations[1]?.reject()
+          : control.mutations[1]?.resolve();
+      });
+      if (failSecond) {
+        expect(savedConfig().content).toHaveLength(1);
+        expect(_share()).toHaveAttribute("data-has-unsaved-changes", "true");
+        _save();
+        await waitFor(() => {
+          return expect(control.sent).toEqual([1, 2, 2]);
+        });
+        await act(async () => {
+          return control.mutations[2]?.resolve();
+        });
+      }
+      await waitFor(() => {
+        return expect(_share()).toHaveAttribute(
+          "data-has-unsaved-changes",
+          "false",
+        );
+      });
+      expect(savedConfig().content).toHaveLength(2);
+    },
+  );
 });

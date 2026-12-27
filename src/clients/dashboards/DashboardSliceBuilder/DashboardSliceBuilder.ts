@@ -174,13 +174,17 @@ function _isInAsSql({
   });
 }
 
-function _getValueFilterSql({
+function _getFloatValueFilterSql({
   columnName,
-  values,
-}: Readonly<{ columnName: string; values: readonly string[] }>): string {
-  const text = `CAST(${columnName} AS VARCHAR)`;
-  const type = `typeof(${columnName})`;
-  const decimals = values.map(_toPlainDecimal).filter(isDefined);
+  text,
+  decimals,
+  encodedValues,
+}: Readonly<{
+  columnName: string;
+  text: string;
+  decimals: readonly string[];
+  encodedValues: readonly string[];
+}>): string {
   const hugeIntDecimals = decimals.filter(_isHugeIntDecimal);
   const largeFloatIntegers = decimals.filter((value) => {
     return !_isHugeIntDecimal(value) && _isExactLargeFloat64Integer(value);
@@ -188,11 +192,39 @@ function _getValueFilterSql({
   const fractionalDoubles = decimals.filter((value) => {
     return value.includes(".") && _isExactDouble(value);
   });
-  const encodedValues = values.map((value) => {
-    return `encode(${_formatLiteral(value)})`;
-  });
   const asDouble = `TRY_CAST(${columnName} AS DOUBLE)`;
   const inHugeIntRange = `isfinite(${asDouble}) AND trunc(${asDouble}) = ${asDouble} AND abs(${asDouble}) < ${HUGEINT_DOUBLE_BOUND}`;
+  return `CASE
+      WHEN ${inHugeIntRange} THEN ${_isInSql({
+        expression: `CAST(TRY_CAST(${columnName} AS HUGEINT) AS VARCHAR)`,
+        literals: hugeIntDecimals.map(_formatLiteral),
+      })}
+      WHEN isfinite(${asDouble}) AND trunc(${asDouble}) = ${asDouble} THEN ${_isInSql(
+        {
+          expression: asDouble,
+          literals: largeFloatIntegers.map((value) => {
+            return `TRY_CAST(${_formatLiteral(value)} AS DOUBLE)`;
+          }),
+        },
+      )}
+      WHEN isfinite(${asDouble}) THEN ${_isInAsSql({
+        text,
+        sqlType: "DOUBLE",
+        typed: fractionalDoubles,
+      })}
+      ELSE ${_isInSql({ expression: `encode(${text})`, literals: encodedValues })}
+    END`;
+}
+
+function _getTemporalValueFilterClauses({
+  text,
+  type,
+  values,
+}: Readonly<{
+  text: string;
+  type: string;
+  values: readonly string[];
+}>): string {
   const microseconds = values.filter((value) => {
     return !/\.\d{6}\d*[1-9]/u.test(value);
   });
@@ -202,6 +234,33 @@ function _getValueFilterSql({
   const timeValues = microseconds.filter((value) => {
     return /^\s*\d{1,2}:\d{2}/u.test(value);
   });
+  return `WHEN ${type} IN ('DATE', 'TIMESTAMP', 'TIMESTAMP_S', 'TIMESTAMP_MS') THEN ${_isInAsSql({ text, sqlType: "TIMESTAMP", typed: microseconds })}
+    WHEN ${type} = 'TIMESTAMP_NS' THEN ${_isInAsSql({ text, sqlType: "TIMESTAMP_NS", typed: nanoseconds })}
+    WHEN ${type} = 'TIMESTAMP WITH TIME ZONE' THEN ${_isInAsSql({ text, sqlType: "TIMESTAMPTZ", typed: microseconds })}
+    WHEN ${type} = 'TIME' THEN ${_isInAsSql({ text, sqlType: "TIME", typed: timeValues })}`;
+}
+
+function _getValueFilterSql({
+  columnName,
+  values,
+}: Readonly<{ columnName: string; values: readonly string[] }>): string {
+  const text = `CAST(${columnName} AS VARCHAR)`;
+  const type = `typeof(${columnName})`;
+  const decimals = values.map(_toPlainDecimal).filter(isDefined);
+  const encodedValues = values.map((value) => {
+    return `encode(${_formatLiteral(value)})`;
+  });
+  const floatFilterSql = _getFloatValueFilterSql({
+    columnName,
+    text,
+    decimals,
+    encodedValues,
+  });
+  const temporalClauses = _getTemporalValueFilterClauses({
+    text,
+    type,
+    values,
+  });
   return `CASE
     WHEN ${type} = 'BOOLEAN' THEN ${_isInSql({
       expression: text,
@@ -209,34 +268,14 @@ function _getValueFilterSql({
         return _formatLiteral(value.trim().toLowerCase());
       }),
     })}
-    WHEN ${type} IN ('FLOAT', 'DOUBLE') THEN CASE
-      WHEN ${inHugeIntRange} THEN ${_isInSql({
-        expression: `CAST(TRY_CAST(${columnName} AS HUGEINT) AS VARCHAR)`,
-        literals: hugeIntDecimals.map(_formatLiteral),
-      })}
-      WHEN isfinite(${asDouble}) AND trunc(${asDouble}) = ${asDouble} THEN ${_isInSql({
-        expression: asDouble,
-        literals: largeFloatIntegers.map((value) => {
-          return `TRY_CAST(${_formatLiteral(value)} AS DOUBLE)`;
-        }),
-      })}
-      WHEN isfinite(${asDouble}) THEN ${_isInAsSql({
-        text,
-        sqlType: "DOUBLE",
-        typed: fractionalDoubles,
-      })}
-      ELSE ${_isInSql({ expression: `encode(${text})`, literals: encodedValues })}
-    END
+    WHEN ${type} IN ('FLOAT', 'DOUBLE') THEN ${floatFilterSql}
     WHEN ${type} IN (${INTEGER_SQL_TYPES}) OR starts_with(${type}, 'DECIMAL(') THEN ${_isInSql(
       {
         expression: `regexp_replace(regexp_replace(${text}, '^(-?)\\.', '\\10.'), '\\.0*$|(\\.[0-9]*[1-9])0+$', '\\1')`,
         literals: decimals.map(_formatLiteral),
       },
     )}
-    WHEN ${type} IN ('DATE', 'TIMESTAMP', 'TIMESTAMP_S', 'TIMESTAMP_MS') THEN ${_isInAsSql({ text, sqlType: "TIMESTAMP", typed: microseconds })}
-    WHEN ${type} = 'TIMESTAMP_NS' THEN ${_isInAsSql({ text, sqlType: "TIMESTAMP_NS", typed: nanoseconds })}
-    WHEN ${type} = 'TIMESTAMP WITH TIME ZONE' THEN ${_isInAsSql({ text, sqlType: "TIMESTAMPTZ", typed: microseconds })}
-    WHEN ${type} = 'TIME' THEN ${_isInAsSql({ text, sqlType: "TIME", typed: timeValues })}
+    ${temporalClauses}
     ELSE ${_isInSql({ expression: `encode(${text})`, literals: encodedValues })}
   END`;
 }

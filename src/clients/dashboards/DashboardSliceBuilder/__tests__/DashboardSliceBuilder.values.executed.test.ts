@@ -154,24 +154,31 @@ describe("Values on application and native DuckDB", () => {
     },
   ])("$engine engine", ({ runSql }) => {
     it.each(
-      NUMERIC_CASES.flatMap(({ expression, projection, expected, matching, excluded }) => {
-        return [
-          ...matching.map((input) => {
-            return { expression, projection, input, expected: [expected] };
-          }),
-          ...excluded.map((input) => {
-            return { expression, projection, input, expected: [] };
-          }),
-        ];
-      }),
-    )("matches $expression Values input $input exactly", async ({ expression, projection, input, expected }) => {
-      const sql = buildSingleValueSliceSql({
-        baseSelectExpr: `SELECT ${expression} AS value`,
-        rowFilter: { kind: "enum", columnName: "value", values: [input] },
-      });
-      const result = await runSql(`SELECT ${projection} AS value FROM (${sql})`);
-      expect(result.rows.flat()).toEqual(expected);
-    });
+      NUMERIC_CASES.flatMap(
+        ({ expression, projection, expected, matching, excluded }) => {
+          return [
+            ...matching.map((input) => {
+              return { expression, projection, input, expected: [expected] };
+            }),
+            ...excluded.map((input) => {
+              return { expression, projection, input, expected: [] };
+            }),
+          ];
+        },
+      ),
+    )(
+      "matches $expression Values input $input exactly",
+      async ({ expression, projection, input, expected }) => {
+        const sql = buildSingleValueSliceSql({
+          baseSelectExpr: `SELECT ${expression} AS value`,
+          rowFilter: { kind: "enum", columnName: "value", values: [input] },
+        });
+        const result = await runSql(
+          `SELECT ${projection} AS value FROM (${sql})`,
+        );
+        expect(result.rows.flat()).toEqual(expected);
+      },
+    );
 
     it.each([
       {
@@ -180,13 +187,16 @@ describe("Values on application and native DuckDB", () => {
         input: "Open",
       },
       { collation: "NOACCENT", source: "('cafe'), ('café')", input: "cafe" },
-    ])("matches $collation text Values byte-for-byte", async ({ collation, source, input }) => {
-      const sql = buildSingleValueSliceSql({
-        baseSelectExpr: `SELECT status COLLATE ${collation} AS value FROM (VALUES ${source}) t(status)`,
-        rowFilter: { kind: "enum", columnName: "value", values: [input] },
-      });
-      expect((await runSql(sql)).rows.flat()).toEqual([input]);
-    });
+    ])(
+      "matches $collation text Values byte-for-byte",
+      async ({ collation, source, input }) => {
+        const sql = buildSingleValueSliceSql({
+          baseSelectExpr: `SELECT status COLLATE ${collation} AS value FROM (VALUES ${source}) t(status)`,
+          rowFilter: { kind: "enum", columnName: "value", values: [input] },
+        });
+        expect((await runSql(sql)).rows.flat()).toEqual([input]);
+      },
+    );
 
     it.each([
       { expression: "'007'", input: "007", expected: ["007"] },
@@ -209,13 +219,20 @@ describe("Values on application and native DuckDB", () => {
         input: "Open",
         expected: ["Open"],
       },
-    ])("matches $expression Values input $input by type", async ({ expression, input, expected }) => {
-      const sql = buildSingleValueSliceSql({
-        baseSelectExpr: `SELECT ${expression} AS value`,
-        rowFilter: { kind: "enum", columnName: "value", values: [input] },
-      });
-      expect((await runSql(`SELECT CAST(value AS VARCHAR) FROM (${sql})`)).rows.flat()).toEqual(expected);
-    });
+    ])(
+      "matches $expression Values input $input by type",
+      async ({ expression, input, expected }) => {
+        const sql = buildSingleValueSliceSql({
+          baseSelectExpr: `SELECT ${expression} AS value`,
+          rowFilter: { kind: "enum", columnName: "value", values: [input] },
+        });
+        expect(
+          (
+            await runSql(`SELECT CAST(value AS VARCHAR) FROM (${sql})`)
+          ).rows.flat(),
+        ).toEqual(expected);
+      },
+    );
   });
 });
 
@@ -234,26 +251,32 @@ describe("Values in published Parquet files", () => {
       expected: [],
     },
     {
-      source: "SELECT status COLLATE NOCASE AS value FROM (VALUES ('Open'), ('OPEN'), ('open')) t(status)",
+      source:
+        "SELECT status COLLATE NOCASE AS value FROM (VALUES ('Open'), ('OPEN'), ('open')) t(status)",
       input: "Open",
       projection: "value",
       expected: [["Open"]],
     },
-  ])("writes exact rows for $source and Values input $input", async ({ source, input, projection, expected }) => {
-    const directory = await mkdtemp(join(tmpdir(), "slice-values-"));
-    const file = join(directory, "published.parquet").replace(/'/gu, "''");
-    const sql = buildSingleValueSliceSql({
-      baseSelectExpr: source,
-      rowFilter: { kind: "enum", columnName: "value", values: [input] },
-    });
-    try {
-      const result = await withDuckDb(async (connection) => {
-        await connection.run(`COPY (${sql}) TO '${file}' (FORMAT PARQUET)`);
-        return connection.runAndReadAll(`SELECT ${projection} FROM read_parquet('${file}')`);
+  ])(
+    "writes exact rows for $source and Values input $input",
+    async ({ source, input, projection, expected }) => {
+      const directory = await mkdtemp(join(tmpdir(), "slice-values-"));
+      const file = join(directory, "published.parquet").replace(/'/gu, "''");
+      const sql = buildSingleValueSliceSql({
+        baseSelectExpr: source,
+        rowFilter: { kind: "enum", columnName: "value", values: [input] },
       });
-      expect(result.getRows()).toEqual(expected);
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
-  });
+      try {
+        const result = await withDuckDb(async (connection) => {
+          await connection.run(`COPY (${sql}) TO '${file}' (FORMAT PARQUET)`);
+          return connection.runAndReadAll(
+            `SELECT ${projection} FROM read_parquet('${file}')`,
+          );
+        });
+        expect(result.getRows()).toEqual(expected);
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    },
+  );
 });

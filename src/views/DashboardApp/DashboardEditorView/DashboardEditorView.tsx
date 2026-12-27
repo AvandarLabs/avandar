@@ -5,24 +5,20 @@ import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardC
 import { useUserAppRoles } from "@/hooks/permissions/useUserAppRoles/useUserAppRoles";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
 import { getVersionFromAvaPageData } from "@/views/DashboardApp/AvaPage/migrations/getVersionFromAvaPageData";
-import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/utils/getAvaPageMetadataFromDashboard/getAvaPageMetadataFromDashboard";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
 import {
-  getDashboardTitleFromPuckData,
-  useDashboardPuckConfig,
-} from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
+  createDashboardSaveOrderState,
+  enqueueDashboardSave,
+} from "@/views/DashboardApp/DashboardEditorView/prepareAndSaveDashboard";
+import { useDashboardPuckConfig } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
 import "@puckeditor/core/puck.css";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
+import type { PendingSaveSnapshot } from "@/views/DashboardApp/DashboardEditorView/prepareAndSaveDashboard";
 import type { ReactElement } from "react";
-
-type PendingSaveSnapshot = {
-  editorData: AvaPageData | undefined;
-  sequence: number;
-};
 
 type Props = {
   dashboard: Dashboard.T;
@@ -141,75 +137,6 @@ type UseSaveDashboardOptions = {
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
 };
 
-type SavePreparedDashboardOptions = {
-  savedData: AvaPageData;
-  dashboardId: Dashboard.Id;
-  dashboardTitle: string;
-  workspaceId: Dashboard.T["workspaceId"];
-  queryClient: ReturnType<typeof useQueryClient>;
-  pendingSavesRef: React.RefObject<WeakMap<object, PendingSaveSnapshot>>;
-  editorSnapshot: AvaPageData | undefined;
-  sequence: number;
-  saveDashboard: DashboardUpdateMutationResult[0];
-  notifySaveFailure: (error: unknown) => void;
-  latestSequenceByDashboard: Map<Dashboard.Id, number>;
-  saveTailByDashboard: Map<Dashboard.Id, Promise<void>>;
-};
-
-async function _prepareAndSaveDashboard(
-  options: Readonly<SavePreparedDashboardOptions>,
-): Promise<void> {
-  const { dashboardId, sequence, latestSequenceByDashboard, saveTailByDashboard } = options;
-  const tail = saveTailByDashboard.get(dashboardId);
-  if (tail) {
-    await tail;
-  }
-  if (latestSequenceByDashboard.get(dashboardId) !== sequence) {
-    return;
-  }
-  let preparedData: Awaited<ReturnType<typeof DashboardColumnBindingPreparation.prepareDocument>>;
-  try {
-    preparedData = await DashboardColumnBindingPreparation.prepareDocument({
-      data: options.savedData,
-      auth: { auth: "workspace", workspaceId: options.workspaceId },
-      queryClient: options.queryClient,
-    });
-  } catch (error: unknown) {
-    options.notifySaveFailure(error);
-    return;
-  }
-  if (latestSequenceByDashboard.get(dashboardId) !== sequence) {
-    return;
-  }
-  const variables = {
-    id: dashboardId,
-    data: {
-      name: getDashboardTitleFromPuckData(options.savedData) ?? options.dashboardTitle,
-      config: preparedData as Dashboard.T["config"],
-    },
-  };
-  options.pendingSavesRef.current.set(variables, {
-    editorData: options.editorSnapshot,
-    sequence,
-  });
-  const mutation = (async () => {
-    try {
-      if (options.saveDashboard.async) {
-        await options.saveDashboard.async(variables);
-      } else {
-        await options.saveDashboard(variables);
-      }
-    } catch {
-      // Mutation errors are handled by the mutation hook.
-    }
-  })();
-  saveTailByDashboard.set(dashboardId, mutation);
-  await mutation;
-  if (saveTailByDashboard.get(dashboardId) === mutation) {
-    saveTailByDashboard.delete(dashboardId);
-  }
-}
-
 function useNotifySaveFailure(): (error: unknown) => void {
   const { t } = useLingui();
   return useCallback(
@@ -227,14 +154,13 @@ function useSaveDashboard(
 ): (savedData: AvaPageData) => void {
   const queryClient = useQueryClient();
   const notifySaveFailure = useNotifySaveFailure();
-  const workspaceId = options.dashboard.workspaceId;
+  const { dashboard, dashboardTitle, editorData } = options;
+  const { id: dashboardId, workspaceId } = dashboard;
   const pendingSavesRef = useRef(new WeakMap<object, PendingSaveSnapshot>());
-  const nextSaveSequenceRef = useRef(0);
-  const latestSequenceByDashboardRef = useRef(new Map<Dashboard.Id, number>());
-  const saveTailByDashboardRef = useRef(new Map<Dashboard.Id, Promise<void>>());
+  const saveOrderRef = useRef(createDashboardSaveOrderState());
   const appliedSaveSequenceRef = useRef(0);
   const [saveDashboard] = useDashboardSaveMutation({
-    dashboard: options.dashboard,
+    dashboard,
     savedMessage: options.savedMessage,
     dispatch: options.dispatch,
     pendingSavesRef,
@@ -244,13 +170,9 @@ function useSaveDashboard(
   // Depends on the primitives, not on `options`: the caller builds that object
   // inline, so a new identity arrives on every render and the callback would
   // memoize nothing.
-  const dashboardId = options.dashboard.id;
-  const { dashboardTitle, editorData } = options;
   return useCallback(
     (savedData: AvaPageData): void => {
-      const sequence = ++nextSaveSequenceRef.current;
-      latestSequenceByDashboardRef.current.set(dashboardId, sequence);
-      void _prepareAndSaveDashboard({
+      enqueueDashboardSave({
         savedData,
         dashboardId,
         dashboardTitle,
@@ -258,9 +180,7 @@ function useSaveDashboard(
         queryClient,
         pendingSavesRef,
         editorSnapshot: editorData,
-        sequence,
-        latestSequenceByDashboard: latestSequenceByDashboardRef.current,
-        saveTailByDashboard: saveTailByDashboardRef.current,
+        saveOrder: saveOrderRef.current,
         saveDashboard,
         notifySaveFailure,
       });

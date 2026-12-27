@@ -17,11 +17,11 @@ import {
   recoverTransition,
   updateDashboardModelIfUnchanged,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardSnapshotTransitions";
+import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import {
   hasMatchingEffectivePlan,
   isDeepEqual,
 } from "@/clients/dashboards/DashboardClient/publishPlanComparison";
-import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
 import { PublishPreviewStaleError } from "@/clients/dashboards/DashboardClient/PublishPreviewStaleError";
 import { DashboardSnapshotTransition } from "@/clients/dashboards/DashboardSnapshotTransition/DashboardSnapshotTransition";
 import { PublishSettingsUnreadableError } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsUnreadableError";
@@ -66,33 +66,32 @@ async function _getDashboardForPublish(
   if (dashboard.snapshotTransitionKind === undefined) {
     return dashboard;
   }
-  const recoveredDashboard = await recoverTransition({
-    ...options,
-    dashboard,
-  });
+  const recoveredDashboard = await recoverTransition({ ...options, dashboard });
   assertIsDefined(recoveredDashboard, { name: "dashboard" });
   return recoveredDashboard;
 }
-async function _validatePublishSlug(
-  options: Readonly<{
-    context: DashboardMutationContext;
-    dashboard: Dashboard.T;
-    params: PublishDashboardParams;
-  }>,
-): Promise<void> {
+async function _validatePublishSlug({
+  context,
+  dashboard,
+  params,
+}: Readonly<{
+  context: DashboardMutationContext;
+  dashboard: Dashboard.T;
+  params: PublishDashboardParams;
+}>): Promise<void> {
   const slugToValidate =
-    options.params.slug?.action === "set"
-      ? options.params.slug.value
-      : options.params.slug?.action === "clear"
+    params.slug?.action === "set"
+      ? params.slug.value
+      : params.slug?.action === "clear"
         ? undefined
-        : options.dashboard.slug;
+        : dashboard.slug;
   if (slugToValidate === undefined) {
     return;
   }
-  const slugCheck = await options.context.validateDashboardSlug({
+  const slugCheck = await context.validateDashboardSlug({
     slug: slugToValidate,
-    visibility: options.params.visibility,
-    dashboardId: options.params.dashboardId,
+    visibility: params.visibility,
+    dashboardId: params.dashboardId,
   });
   if (!slugCheck.isValid) {
     throw new Error(
@@ -100,20 +99,22 @@ async function _validatePublishSlug(
     );
   }
 }
-async function _savePublishSettingsIfProvided(
-  options: Readonly<{
-    context: DashboardMutationContext;
-    params: PublishDashboardParams;
-    settings: PublishSettings.T;
-  }>,
-): Promise<void> {
-  if (!options.params.publishSettings) {
+async function _savePublishSettingsIfProvided({
+  context,
+  params,
+  settings,
+}: Readonly<{
+  context: DashboardMutationContext;
+  params: PublishDashboardParams;
+  settings: PublishSettings.T;
+}>): Promise<void> {
+  if (!params.publishSettings) {
     return;
   }
-  const { expectedUpdatedAt, onSaved } = options.params.publishSettings;
-  const saved = await options.context.savePublishSettings({
-    dashboardId: options.params.dashboardId,
-    settings: options.settings,
+  const { expectedUpdatedAt, onSaved } = params.publishSettings;
+  const saved = await context.savePublishSettings({
+    dashboardId: params.dashboardId,
+    settings,
     expectedUpdatedAt,
   });
   onSaved?.(saved);
@@ -196,48 +197,64 @@ function _assertFreshReviewedConfig({
     throw new PublishPreviewStaleError(params.dashboardId);
   }
 }
-async function _prepareDashboardForPublish(
-  options: Readonly<{
-    context: DashboardMutationContext;
-    logger: ILogger;
-    params: PublishDashboardParams;
-  }>,
-): Promise<{
+async function _prepareDashboardForPublish({
+  context,
+  logger,
+  params,
+}: Readonly<{
+  context: DashboardMutationContext;
+  logger: ILogger;
+  params: PublishDashboardParams;
+}>): Promise<{
   dashboard: Dashboard.T;
   prepared: PreparedPublishSnapshot;
   uploadBucket: SnapshotBucketName;
   mapSnapshots: MapSnapshot[];
 }> {
   const dashboard = await _getDashboardForPublish({
-    ...options,
-    dashboardId: options.params.dashboardId,
+    context,
+    dashboardId: params.dashboardId,
+    logger,
   });
-  _assertFreshReviewedConfig({ dashboard, params: options.params });
-  await _validatePublishSlug({
-    context: options.context,
-    dashboard,
-    params: options.params,
-  });
-  const settings = await _resolvePublishSettings({
-    context: options.context,
-    params: options.params,
-  });
+  _assertFreshReviewedConfig({ dashboard, params });
+  await _validatePublishSlug({ context, dashboard, params });
+  const settings = await _resolvePublishSettings({ context, params });
   const { prepared, mapSnapshots } = await _prepareDashboardSnapshots({
     dashboard,
     settings,
-    visibility: options.params.visibility,
-    reviewedPublish: options.params.reviewedPublish,
+    visibility: params.visibility,
+    reviewedPublish: params.reviewedPublish,
   });
-  await _savePublishSettingsIfProvided({
-    context: options.context,
-    params: options.params,
-    settings,
-  });
+  await _savePublishSettingsIfProvided({ context, params, settings });
   const { uploadBucket } =
     DashboardSnapshotTransition.makeSnapshotTransitionPlanFromVisibility(
-      options.params.visibility,
+      params.visibility,
     );
   return { dashboard, prepared, uploadBucket, mapSnapshots };
+}
+async function _abortStagedPublishSnapshot(
+  options: Readonly<{
+    context: DashboardMutationContext;
+    dashboard: Dashboard.T;
+    error: unknown;
+    logger: ILogger;
+  }>,
+): Promise<void> {
+  try {
+    await abortPublishTransition(options);
+  } catch (abortError: unknown) {
+    if (!(options.error instanceof PublishBlockedError)) {
+      throw abortError;
+    }
+    options.logger.warn(
+      "Staged snapshot rollback failed after publication stopped",
+      {
+        dashboardId: options.dashboard.id,
+        snapshotRevision: options.dashboard.snapshotTransitionRevision,
+        error: abortError,
+      },
+    );
+  }
 }
 async function _stagePublishSnapshot(
   options: Readonly<
@@ -247,9 +264,11 @@ async function _stagePublishSnapshot(
     }
   >,
 ): Promise<{ claimedDashboard: Dashboard.T; snapshotRevision: string }> {
+  const { bucket, context, dashboard, logger, mapSnapshots, prepared } =
+    options;
   const claimedDashboard = await createTransitionClaim({
-    context: options.context,
-    dashboard: options.dashboard,
+    context,
+    dashboard,
     kind: "publish",
     targetVisibility: options.visibility,
   });
@@ -260,34 +279,24 @@ async function _stagePublishSnapshot(
   try {
     await uploadPreparedSnapshots({ ...options, snapshotRevision });
     await uploadMapSnapshots({
-      bucket: options.bucket,
-      dashboardId: options.dashboard.id,
+      bucket,
+      dashboardId: dashboard.id,
       snapshotRevision,
-      mapSnapshots: options.mapSnapshots,
+      mapSnapshots,
     });
     await PublicDatasetParquetStorageClient.reconcileDatasetsForDashboard({
-      bucket: options.bucket,
-      dashboardId: options.dashboard.id,
+      bucket,
+      dashboardId: dashboard.id,
       snapshotRevision,
-      datasetIds: options.prepared.datasetIds,
+      datasetIds: prepared.datasetIds,
     });
   } catch (error: unknown) {
-    try {
-      await abortPublishTransition({
-        context: options.context,
-        dashboard: claimedDashboard,
-        logger: options.logger,
-      });
-    } catch (abortError: unknown) {
-      if (!(error instanceof PublishBlockedError)) {
-        throw abortError;
-      }
-      options.logger.warn("Staged snapshot rollback failed after publication stopped", {
-        dashboardId: claimedDashboard.id,
-        snapshotRevision: claimedDashboard.snapshotTransitionRevision,
-        error: abortError,
-      });
-    }
+    await _abortStagedPublishSnapshot({
+      context,
+      dashboard: claimedDashboard,
+      error,
+      logger,
+    });
     throw error;
   }
   return { claimedDashboard, snapshotRevision };
@@ -336,11 +345,12 @@ async function _commitPublishTransition(
     PublishCommitOptions & { context: DashboardMutationContext }
   >,
 ): Promise<Dashboard.T> {
+  const { claimedDashboard: dashboard, context, logger, updateModel } = options;
   try {
     const updatedDashboard = await updateDashboardModelIfUnchanged({
-      context: options.context,
-      dashboard: options.claimedDashboard,
-      updateModel: options.updateModel,
+      context,
+      dashboard,
+      updateModel,
     });
     if (updatedDashboard !== undefined) {
       return updatedDashboard;
@@ -348,11 +358,7 @@ async function _commitPublishTransition(
   } catch (error: unknown) {
     return await _getPublishOutcomeAfterError({ ...options, error });
   }
-  await abortPublishTransition({
-    context: options.context,
-    dashboard: options.claimedDashboard,
-    logger: options.logger,
-  });
+  await abortPublishTransition({ context, dashboard, logger });
   throw new Error(
     "Dashboard changed while this publication was being prepared.",
   );
@@ -365,34 +371,28 @@ export async function publishDashboard(
     params: PublishDashboardParams;
   }>,
 ): Promise<Dashboard.T> {
-  const logger = options.context.clientLogger.appendName("publishDashboard");
+  const { context, params } = options;
+  const logger = context.clientLogger.appendName("publishDashboard");
   const { dashboard, prepared, uploadBucket, mapSnapshots } =
-    await _prepareDashboardForPublish({
-      context: options.context,
-      logger,
-      params: options.params,
-    });
+    await _prepareDashboardForPublish({ context, logger, params });
   const { claimedDashboard, snapshotRevision } = await _stagePublishSnapshot({
     bucket: uploadBucket,
-    context: options.context,
+    context,
     dashboard,
     logger,
     mapSnapshots,
     prepared,
-    visibility: options.params.visibility,
+    visibility: params.visibility,
   });
-  const updateModel = _getPublishUpdateModel({
-    params: options.params,
-    snapshotRevision,
-  });
+  const updateModel = _getPublishUpdateModel({ params, snapshotRevision });
   const updatedDashboard = await _commitPublishTransition({
     claimedDashboard,
-    context: options.context,
-    dashboardId: options.params.dashboardId,
+    context,
+    dashboardId: params.dashboardId,
     logger,
     snapshotRevision,
     updateModel,
-    visibility: options.params.visibility,
+    visibility: params.visibility,
   });
   await deletePriorSnapshotBestEffort({ dashboard, logger });
   return updatedDashboard;

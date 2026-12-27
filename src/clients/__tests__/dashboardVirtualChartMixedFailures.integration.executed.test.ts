@@ -308,7 +308,9 @@ describe("staged publication rollback", () => {
 
   it("reports rollback failure after an upload failure", async () => {
     mocks.uploadDataset.mockRejectedValue(new Error("storage unavailable"));
-    mocks.abort.mockRejectedValueOnce(new Error("Staged snapshot cleanup failed."));
+    mocks.abort.mockRejectedValueOnce(
+      new Error("Staged snapshot cleanup failed."),
+    );
     await expect(_withWarmNative("queryable")).rejects.toThrow(
       "Staged snapshot cleanup failed.",
     );
