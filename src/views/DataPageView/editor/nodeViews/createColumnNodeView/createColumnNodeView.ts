@@ -101,10 +101,22 @@ export function createColumnNodeView(
       interactions: context.interactions,
     });
     dom.append(gap, contentDOM);
+    let isDestroyed = false;
+    const describe = () => {
+      queueMicrotask(() => {
+        if (!isDestroyed && !view.isDestroyed && view.state && view.editable) {
+          _describeGap({ view, getPos, interactions: context.interactions, gap });
+        }
+      });
+    };
+    describe();
     const stopWatching = DataPageEditability.subscribe({
       view,
       onChange: (isEditable) => {
         _syncGapEditable({ gap, isEditable });
+        if (isEditable) {
+          describe();
+        }
       },
     });
     return {
@@ -116,6 +128,7 @@ export function createColumnNodeView(
         }
         dom.dataset.tileId = updated.attrs.id;
         _syncGapEditable({ gap, isEditable: view.editable });
+        describe();
         return true;
       },
       stopEvent: ({ target }) => {
@@ -124,7 +137,10 @@ export function createColumnNodeView(
       ignoreMutation: ({ target, type }) => {
         return type !== "selection" && !contentDOM.contains(target);
       },
-      destroy: stopWatching,
+      destroy: () => {
+        isDestroyed = true;
+        stopWatching();
+      },
     };
   };
 }

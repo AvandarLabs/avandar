@@ -29,3 +29,51 @@ it("keeps the column identity in its DOM as the node changes", () => {
   result.update?.({ type, attrs: { id: null } } as never, [], {} as never);
   expect(dom.dataset.tileId).toBe("null");
 });
+
+it("updates gap values on mount, undo, equal widths, and becoming editable", async () => {
+  const { Editor } = await import("@tiptap/core");
+  const { createDataPageExtensions } = await import("@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions");
+  const { LayoutStyles } = await import("@/views/DataPageView/editor/LayoutStyles");
+  const { LayoutPages } = await import("@/views/DataPageView/layout/fixtures/LayoutPages");
+  const { BlockSizes } = await import("@/views/DataPageView/layout/BlockSizes/BlockSizes");
+  const { createWidgetHostRegistry } = await import("@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry");
+  const element = document.createElement("div");
+  document.body.append(element);
+  const editor = new Editor({
+    element,
+    content: LayoutPages.make([{ row: [["a"], ["b"]] }]).toJSON(),
+    extensions: createDataPageExtensions({
+      interactions: createPageInteractions(),
+      onEnterGadget: () => false,
+      onEnterTitle: () => {},
+      widgetHosts: createWidgetHostRegistry(),
+    }),
+  });
+  try {
+    const gap = element.querySelectorAll('[role="separator"]')[1]!;
+    const check = (now: string, text: string) => {
+      expect(gap.getAttribute("aria-valuenow")).toBe(now);
+      expect(gap.getAttribute("aria-valuetext")).toBe(text);
+    };
+    await Promise.resolve();
+    check("50", "1/2 and 1/2");
+    gap.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    check("67", "2/3 and 1/3");
+    editor.commands.undo();
+    await Promise.resolve();
+    check("50", "1/2 and 1/2");
+    gap.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    LayoutStyles.commit(editor.view, { changes: BlockSizes.getEqualWidthChanges(editor.state.doc, 0) });
+    await Promise.resolve();
+    check("50", "1/2 and 1/2");
+    editor.setEditable(false);
+    gap.removeAttribute("aria-valuenow");
+    gap.removeAttribute("aria-valuetext");
+    editor.setEditable(true);
+    await Promise.resolve();
+    check("50", "1/2 and 1/2");
+  } finally {
+    editor.destroy();
+    element.remove();
+  }
+});
