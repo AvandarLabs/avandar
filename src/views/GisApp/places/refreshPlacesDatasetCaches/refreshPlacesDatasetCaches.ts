@@ -1,4 +1,4 @@
-import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
 import { clearCachedDatasetRows } from "@/views/DataManagerApp/DatasetMetaView/clearCachedDatasetRows";
 import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -25,11 +25,7 @@ export async function refreshPlacesDatasetCaches(
 ): Promise<void> {
   const { queryClient, datasetId, userId, workspaceId } = options;
   await clearCachedDatasetRows({ datasetId, userId, workspaceId });
-  // Removed, not invalidated: QETL reads `raw_sql` with `ensureQueryData`,
-  // which serves cached data even after an invalidation.
-  queryClient.removeQueries({
-    queryKey: [VirtualDatasetClient.getClientName()],
-  });
+  await forgetVirtualDatasetRecords(queryClient);
   await invalidateDatasetRowQueries(queryClient);
   await queryClient.invalidateQueries({
     predicate: (query) => {
