@@ -42,11 +42,13 @@ function _buildDecorations(options: {
   preview: readonly LayoutChange[];
 }): DecorationSet {
   const { doc, preview } = options;
-  const previewByPosition = new Map(
-    preview.map(({ position, attributes }) => {
-      return [position, attributes];
-    }),
-  );
+  const previewByPosition = new Map<number, LayoutChange["attributes"]>();
+  preview.forEach(({ position, attributes }) => {
+    previewByPosition.set(position, {
+      ...previewByPosition.get(position),
+      ...attributes,
+    });
+  });
   const decorations: Decoration[] = [];
   doc.descendants((node, position) => {
     if (node.isInline) {
