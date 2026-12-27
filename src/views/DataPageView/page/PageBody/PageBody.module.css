@@ -20,35 +20,54 @@
   initial-value: 0px;
 }
 
+@property --column-gutter {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 @container page (width >= 600px) {
   .pageBodyEditor [aria-readonly="false"] [data-page-row] {
-    --column-gap-inset: var(--block-grip-size);
+    --column-gap-inset: 0px;
 
-    column-gap: calc(var(--column-gap) + var(--column-gap-inset));
-  }
-
-  /* Share the content width in proportion. */
-  .pageBodyEditor [aria-readonly="false"] [data-page-row] > [data-page-column] {
-    flex: var(--column-width) 0 calc(100px * var(--column-width) / 1200);
-  }
-
-  .pageBodyEditor [aria-readonly="false"] [data-page-dense-row] {
     column-gap: 0;
     container-type: inline-size;
   }
 
-  .pageBodyEditor [aria-readonly="false"] [data-page-dense-row] > [data-page-column] {
-    flex-basis: 0px;
+  .pageBodyEditor [aria-readonly="false"] [data-page-row] > [data-page-column] {
+    container: editor-column / inline-size;
+    flex: var(--column-width) 0 0px;
   }
 
-  /* Leave at least a quarter of an imported row for the column contents. */
-  .pageBodyEditor [aria-readonly="false"] [data-page-dense-row]
+  /* Leave at least a quarter of the actual row width for the column contents. */
+  .pageBodyEditor [aria-readonly="false"] [data-page-row]
     > [data-page-column] + [data-page-column] {
     --column-gutter: min(56px, calc(75cqi / var(--column-gap-count)));
     --column-gap-inset: min(var(--block-grip-size), calc(var(--column-gutter) / 2));
     --column-gap: calc(var(--column-gutter) - var(--column-gap-inset));
 
     margin-inline-start: var(--column-gutter);
+  }
+}
+
+@container editor-column (width < 96px) {
+  /* Keep wide glyphs and other content inside the track's hit bounds. */
+  .pageBodyEditor [aria-readonly="false"] [data-page-column-content] {
+    overflow-x: auto;
+  }
+
+  .pageBodyEditor [aria-readonly="false"] [data-page-column-content]
+    [data-page-box]:is([data-surface="card"], [data-surface="info"], [data-surface="warning"]) {
+    padding-inline: 0;
+  }
+
+  /* In tight columns the callout icon sits above the text. */
+  .pageBodyEditor [aria-readonly="false"] [data-page-column-content]
+    [data-page-box]:is([data-surface="info"], [data-surface="warning"])::before {
+    display: block;
+    inline-size: min(20px, 100%);
+    margin-block-end: 4px;
+    position: static;
   }
 }
 

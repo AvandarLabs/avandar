@@ -78,6 +78,7 @@ export function createColumnNodeView(
     dom.dataset.tileId = node.attrs.id;
     const contentDOM = document.createElement("div");
     contentDOM.className = rowCss.stack ?? "";
+    contentDOM.dataset.pageColumnContent = "";
     const gap = _createGap({
       view,
       getPos,

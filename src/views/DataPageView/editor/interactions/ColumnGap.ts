@@ -164,6 +164,8 @@ function _startDrag(
     cursor: "col-resize",
     getChanges: ({ delta, isAltPressed }) => {
       const { boundary, snap } = ColumnWidths.getSnappedBoundary({
+        widths: gap.widths,
+        index: gap.index,
         boundary:
           gap.boundary + delta.x * gap.inlineDirection * gap.unitsPerPixel,
         snapPoints,

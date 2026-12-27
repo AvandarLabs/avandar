@@ -38,6 +38,7 @@ describe("ColumnWidths", () => {
 
     expect(
       ColumnWidths.getSnappedBoundary({
+        ...HALVES,
         boundary: 790.4,
         snapPoints,
         snapDistance: 16,
@@ -45,11 +46,34 @@ describe("ColumnWidths", () => {
     ).toEqual({ boundary: 800, snap: { boundary: 800, source: "fraction" } });
     expect(
       ColumnWidths.getSnappedBoundary({
+        ...HALVES,
         boundary: 790.4,
         snapPoints,
         snapDistance: 0,
       }),
     ).toEqual({ boundary: 790, snap: undefined });
+  });
+
+  it("leaves room to resize narrow neighbors between an equal stop and the limits", () => {
+    const gap = { widths: Array.from({ length: 20 }, () => 60), index: 18 };
+    const snapPoints = ColumnWidths.getSnapPoints(gap);
+
+    expect(
+      ColumnWidths.getSnappedBoundary({
+        ...gap,
+        boundary: 1144,
+        snapPoints,
+        snapDistance: 55,
+      }),
+    ).toEqual({ boundary: 1140, snap: { boundary: 1140, source: "fraction" } });
+    expect(
+      ColumnWidths.getSnappedBoundary({
+        ...gap,
+        boundary: 1156,
+        snapPoints,
+        snapDistance: 55,
+      }),
+    ).toEqual({ boundary: 1156, snap: undefined });
   });
 
   it("finds the next stop on either side of a gap", () => {

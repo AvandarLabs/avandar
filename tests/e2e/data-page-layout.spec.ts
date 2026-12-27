@@ -466,6 +466,128 @@ test.describe("Data page: arranging blocks", () => {
     expect(Math.abs(firstAfter.width - 2 * secondAfter.width)).toBeLessThan(1);
   });
 
+  test("six columns fit inside nested callouts on a desktop page", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const columns = Array.from({ length: 6 }, (_, index) => ({
+      id: `column-${index}`,
+      width: 200,
+      blocks: [
+        {
+          type: "paragraph",
+          id: `text-${index}`,
+          content: [{ type: "text", text: "Word" }],
+        },
+      ],
+    }));
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          type: "container",
+          id: "outer",
+          surface: "info",
+          maxWidth: "narrow",
+          blocks: [
+            {
+              type: "container",
+              id: "inner",
+              surface: "info",
+              blocks: [{ type: "row", id: "nested", columns }],
+            },
+          ],
+        },
+      ],
+    });
+    const layout = _createLayoutPage({ page, devPage });
+    const row = layout.getBlock("nested");
+    const rowBounds = (await row.boundingBox())!;
+    expect(rowBounds.width).toBeLessThan(380);
+    const blocks = row.locator("[data-page-column] p");
+    await expect(blocks).toHaveCount(6);
+    const first = (await blocks.first().boundingBox())!;
+    for (const block of await blocks.all()) {
+      const bounds = (await block.boundingBox())!;
+      expect(bounds.y).toBe(rowBounds.y);
+      expect(bounds.width).toBeGreaterThan(0);
+      expect(bounds.width).toBeCloseTo(first.width, 0);
+      expect(bounds.x + bounds.width - rowBounds.x - rowBounds.width)
+        .toBeLessThan(1);
+    }
+    const gaps = row.getByRole("separator", { name: /Column width/ });
+    await expect(gaps).toHaveCount(5);
+    await gaps.last().focus();
+    await page.keyboard.press("Shift+ArrowLeft");
+    const stored = (await devPage.read()).blocks[0];
+    const adjusted = [200, 200, 200, 200, 188, 212];
+    expect(stored).toMatchObject({
+      blocks: [{ blocks: [{ columns: adjusted.map((width) => ({ width })) }] }],
+    });
+  });
+
+  test("padded callouts fit in dense columns and leave neighboring controls reachable", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const columns = Array.from({ length: 20 }, (_, index) => {
+      const paragraph = {
+        type: "paragraph",
+        id: `text-${index}`,
+        content: [{ type: "text", text: index === 17 ? "Keep this note" : "i" }],
+      };
+      const block = index === 17 || index === 19
+        ? { type: "container", id: `box-${index}`, surface: "info", blocks: [paragraph] }
+        : paragraph;
+      return { id: `column-${index}`, width: 60, blocks: [block] };
+    });
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [{ type: "row", id: "padded-row", columns }],
+    });
+    const layout = _createLayoutPage({ page, devPage });
+    const row = layout.getBlock("padded-row");
+    const track = (index: number) => layout.getBlock(`column-${index}`);
+    for (const index of [17, 19]) {
+      const column = (await track(index).boundingBox())!;
+      for (const id of [`box-${index}`, `text-${index}`]) {
+        const child = (await layout.getBlock(id).boundingBox())!;
+        expect(child.width).toBeGreaterThan(0);
+        expect(child.x).toBeGreaterThanOrEqual(column.x);
+        expect(child.x + child.width - column.x - column.width).toBeLessThan(0.5);
+      }
+    }
+
+    await layout.getBlock("text-19").hover();
+    const grip = page
+      .locator('[data-block-handles="inner"]')
+      .getByRole("button", { name: "Move and options" });
+    const gap = track(19).getByRole("separator");
+    const [gripBounds, gapBounds] = await Promise.all([
+      grip.boundingBox(), gap.boundingBox(),
+    ]);
+    expect(gapBounds!.x + gapBounds!.width - gripBounds!.x).toBeLessThan(0.5);
+    for (const index of [18, 19]) {
+      const separator = track(index).getByRole("separator");
+      const point = await getPointIn(separator, { x: 0.5, y: 0.5 });
+      expect(
+        await page.evaluate(({ x, y }) => {
+          return document.elementFromPoint(x, y)?.getAttribute("role");
+        }, point),
+      ).toBe("separator");
+    }
+    await grip.click();
+    await expect(page.getByRole("menu", { name: "Block options" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await layout.getBlock("box-19").hover({ position: { x: 5, y: 20 } });
+    await grip.click();
+    await expect(page.getByRole("menuitemradio", { name: "Info" })).toBeVisible();
+    await expect(row.locator(":scope > [data-page-column]")).toHaveCount(20);
+    expect(await layout.getWidths()).toEqual([Array.from({ length: 20 }, () => 60)]);
+  });
+
   for (const { count, width, rowWidth, language } of [
     { count: 12, width: "narrow", rowWidth: 680, language: undefined },
     { count: 20, width: "standard", rowWidth: 880, language: "ar" },
@@ -579,9 +701,18 @@ test.describe("Data page: arranging blocks", () => {
       expect(await layout.getWidths()).toEqual([ids.map(() => share)]);
 
       const from = await getPointIn(gap, { x: 0.5, y: 0.5 });
-      await page.keyboard.down("Alt");
-      await dragMouse(page, { from, to: { x: from.x + 3, y: from.y } });
-      await page.keyboard.up("Alt");
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      for (const dx of [3, 4]) {
+        await page.mouse.move(from.x + dx, from.y);
+        await expect
+          .poll(async () => {
+            const current = await getPointIn(gap, { x: 0.5, y: 0.5 });
+            return Math.abs(current.x - from.x - dx);
+          })
+          .toBeLessThan(0.65);
+      }
+      await page.mouse.up();
       const widthsAfterDrag = (await layout.getWidths())[0]!;
       expect(widthsAfterDrag.slice(0, -2)).toEqual(ids.slice(0, -2).map(() => share));
       expect((widthsAfterDrag[count - 2]! - share) * (rtl ? -1 : 1)).toBeGreaterThan(0);

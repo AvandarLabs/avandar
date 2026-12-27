@@ -41,17 +41,25 @@ export function measureHandledBlock(
   const lineHeight = node.isTextblock
     ? parseFloat(getComputedStyle(element).lineHeight)
     : Number.NaN;
-  const column = element.parentElement?.parentElement;
-  const gripWidth = column?.matches("[data-page-column]:not(:first-child)")
-    ? parseFloat(getComputedStyle(column).getPropertyValue("--column-gap-inset"))
-    : 0;
+  const isRtl = getPageDirection(view) === "rtl";
+  const column = element.closest("[data-page-column]");
+  let gripWidth: number | undefined;
+  if (column?.matches(":not(:first-child)")) {
+    const columnStyle = getComputedStyle(column);
+    const lane = parseFloat(columnStyle.getPropertyValue("--column-gap-inset"));
+    if (lane > 0) {
+      const bounds = column.getBoundingClientRect();
+      const inset = isRtl ? bounds.right - right : left - bounds.left;
+      const usualWidth = parseFloat(columnStyle.getPropertyValue("--block-grip-size"));
+      gripWidth = Math.min(usualWidth, lane + Math.max(0, inset));
+    }
+  }
   return {
     position,
-    inlineStart:
-      getPageDirection(view) === "rtl" ? page.right - right : left - page.left,
+    inlineStart: isRtl ? page.right - right : left - page.left,
     top: top - page.top,
     hasBlocksInside: node.type.name === "row" || isBox(node),
     lineHeight: Number.isNaN(lineHeight) ? USUAL_LINE_HEIGHT_PX : lineHeight,
-    gripWidth: gripWidth > 0 ? gripWidth : undefined,
+    gripWidth,
   };
 }

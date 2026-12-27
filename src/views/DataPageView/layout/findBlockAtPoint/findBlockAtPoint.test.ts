@@ -54,6 +54,12 @@ describe("findBlockAtPoint", () => {
     },
     { place: "a block in a box", x: 400, y: 440, ids: ["box-page-2", "e"] },
     {
+      place: "above a box's contents",
+      x: 400,
+      y: 370,
+      ids: ["box-page-2", undefined],
+    },
+    {
       place: "the edge of a box, past the grips in it",
       x: 2,
       y: 440,

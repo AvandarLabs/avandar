@@ -70,7 +70,10 @@ function _findInner(options: FindOptions): LineBox | undefined {
         return options.point.y <= rect.top + rect.height;
       }) ?? stacks.at(-1))
     : stacks[0];
-  const inner = stack && _findLine({ stack, point: options.point });
+  if (!stack || (options.line.kind === "box" && options.point.y < stack.rect.top)) {
+    return undefined;
+  }
+  const inner = _findLine({ stack, point: options.point });
   return inner && (_findInner({ ...options, line: inner }) ?? inner);
 }
 

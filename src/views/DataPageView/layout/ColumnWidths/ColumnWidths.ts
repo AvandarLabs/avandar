@@ -104,7 +104,7 @@ function _getRange({ widths, index }: Gap): GapRange {
 
 /** The nearest stop to a dragged gap, if it is close enough to one. */
 function _getSnappedBoundary(
-  options: Readonly<{
+  options: Readonly<Gap & {
     boundary: number;
     snapPoints: readonly SnapPoint[];
 
@@ -113,9 +113,12 @@ function _getSnappedBoundary(
   }>,
 ): { boundary: number; snap: SnapPoint | undefined } {
   const { boundary, snapPoints, snapDistance } = options;
+  const { min, max } = _getRange(options);
+  // Leave room for continuous movement even when the whole range is only a few pixels.
+  const distance = Math.min(snapDistance, (max - min) / 8);
   const snap = snapPoints
     .filter((point) => {
-      return Math.abs(point.boundary - boundary) < snapDistance;
+      return Math.abs(point.boundary - boundary) < distance;
     })
     .sort((first, second) => {
       return (
