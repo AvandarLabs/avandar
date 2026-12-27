@@ -12,6 +12,7 @@ import { createDataPageExtensions } from "@/views/DataPageView/editor/createData
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
+import { SpaceHandle } from "@/views/DataPageView/page/BlockHandles/SpaceHandle";
 import { BlockMenu } from "@/views/DataPageView/page/BlockMenu/BlockMenu";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
@@ -118,4 +119,24 @@ it.each(["column gap", "gadget height"])("closes the menu when a %s resize start
   });
   expect(interactions.getSnapshot().isMenuOpen).toBe(false);
   window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 3 }));
+});
+
+it("keeps the menu open when a repeatable action becomes disabled", async () => {
+  const { editor, interactions, view, select } = _open(["A", "B"]);
+  select("B");
+  fireEvent.click(await view.findByRole("menuitem", { name: "Move up" }));
+  expect(LayoutPages.describe(editor.state.doc)).toEqual(["B", "A"]);
+  expect(interactions.getSnapshot().isMenuOpen).toBe(true);
+  const action = BlockActions.all.find(({ id }) => id === "moveUp")!;
+  expect(action.getState(getBlockActionContext(editor.state)!)).toBe("disabled");
+});
+
+it("closes the menu when the space handle is pressed", () => {
+  const { editor, interactions, select } = _open(["A", "B"]);
+  select("B");
+  const session = { editor, interactions } as DataPageEditorSession;
+  const handle = render(<I18nProvider i18n={i18n}><MantineProvider><DataPageEditorSessionContext.Provider value={session}><SpaceHandle block={{ position: LayoutPages.find(editor.state.doc, "B"), top: 0, inlineStart: 0, lineHeight: 26, gripWidth: undefined, hasBlocksInside: false }} /></DataPageEditorSessionContext.Provider></MantineProvider></I18nProvider>);
+  fireEvent.pointerDown(handle.container.querySelector("[data-space-handle]")!, { button: 0, pointerId: 8 });
+  expect(interactions.getSnapshot().isMenuOpen).toBe(false);
+  window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 8 }));
 });
