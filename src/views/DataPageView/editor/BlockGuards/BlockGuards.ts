@@ -17,6 +17,7 @@ import {
 import { joinAdjacentListItem } from "@/views/DataPageView/editor/joinAdjacentListItem/joinAdjacentListItem";
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
+import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
 import type { Slice } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
@@ -98,14 +99,20 @@ function _startTextBelow(options: {
   return true;
 }
 
-/** Puts the caret at the end of a selected block that holds text. */
+/**
+ * Puts the caret at the end of a selected block that holds text. A row or a
+ * box holds blocks instead, and Enter starts a line below it, which is the
+ * way out of one at the end of a page.
+ */
 function _editText(options: {
   state: EditorState;
   dispatch: Dispatch;
 }): boolean {
   const { state, dispatch } = options;
   const selected = getSelectedBlock(state);
-  if (!selected || selected.node.isAtom) {
+  const isLayout =
+    selected?.node.type.name === "row" || (selected && isBox(selected.node));
+  if (!selected || selected.node.isAtom || isLayout) {
     return false;
   }
   const inside = Selection.findFrom(
@@ -205,7 +212,11 @@ function _copyInsteadOfCut(options: {
 }): boolean {
   const { view, event } = options;
   const selected = getSelectedBlock(view.state);
-  if (!selected?.node.isAtom && !hasKeptBlock(view.state)) {
+  // A row or a box is taken away with the gadgets in it, and undo returns it.
+  const staysInPlace = selected
+    ? selected.node.isAtom
+    : hasKeptBlock(view.state);
+  if (!staysInPlace) {
     return false;
   }
   event.preventDefault();
@@ -276,8 +287,8 @@ function _refuseComposition(view: EditorView): boolean {
  * Keeps blocks from being lost by accident. While a whole block is selected,
  * typing does nothing and pasting adds below it. Backspace and Delete remove
  * it, but only select a gadget that is next to the caret. Cutting a gadget
- * copies it. Enter goes into a selected text block, or starts a line below a
- * gadget.
+ * copies it. Enter goes into a selected text block, or starts a line below
+ * anything else.
  */
 export const BlockGuards = Extension.create({
   name: "blockGuards",

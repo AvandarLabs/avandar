@@ -1,0 +1,91 @@
+import { Extension } from "@tiptap/core";
+import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
+import { runBlockAction } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
+import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
+import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
+import type { EditorView } from "@tiptap/pm/view";
+
+/** Before the browser's own text shortcuts, which the editor falls back to. */
+const PRIORITY = 900;
+
+/** Whether a key asks for the menu of the thing that is selected. */
+function _isMenuKey(options: {
+  view: EditorView;
+  event: KeyboardEvent;
+}): boolean {
+  const { view, event } = options;
+  const { key, shiftKey, altKey, ctrlKey, metaKey } = event;
+  // Where "/" needs Shift, these keys together are the numbered list.
+  const isModSlash =
+    key === "/" && (ctrlKey || metaKey) && !shiftKey && !altKey;
+  // In text both of these open the browser's menu, with its spelling fixes.
+  return (
+    isModSlash ||
+    (view.state.selection instanceof NodeSelection &&
+      (key === "ContextMenu" || (key === "F10" && shiftKey)))
+  );
+}
+
+/** Opens the menu of the selected block, or the one around the caret. */
+function _openMenu(options: {
+  view: EditorView;
+  interactions: PageInteractions;
+}): boolean {
+  const { view, interactions } = options;
+  AddLine.close({ view });
+  const position = getDataPageBlockPosition(view.state.selection);
+  if (position === undefined) {
+    return false;
+  }
+  selectDataPageBlock(view, position);
+  interactions.openMenu();
+  return true;
+}
+
+/**
+ * Arranges blocks from the keyboard. Alt and Shift with an arrow move the
+ * block up or down, and the menu keys open the block menu for the rest.
+ */
+export function createArrangeKeys(
+  options: Readonly<{ interactions: PageInteractions }>,
+): Extension {
+  const { interactions } = options;
+  return Extension.create({
+    name: "arrangeKeys",
+    priority: PRIORITY,
+    addKeyboardShortcuts() {
+      const { view } = this.editor;
+      const run = (id: string) => {
+        return () => {
+          const action = BlockActions.all.find((candidate) => {
+            return candidate.id === id;
+          })!;
+          runBlockAction({ view, interactions, action });
+          // At the end of the page the keys must not select text instead.
+          return true;
+        };
+      };
+      return {
+        "Alt-Shift-ArrowUp": run("moveUp"),
+        "Alt-Shift-ArrowDown": run("moveDown"),
+      };
+    },
+    addProseMirrorPlugins: () => {
+      return [
+        new Plugin({
+          key: new PluginKey("arrangeKeys"),
+          props: {
+            handleKeyDown: (view, event) => {
+              return (
+                _isMenuKey({ view, event }) && _openMenu({ view, interactions })
+              );
+            },
+          },
+        }),
+      ];
+    },
+  });
+}

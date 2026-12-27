@@ -1,4 +1,5 @@
 import { uuid } from "$/lib/uuid";
+import { LayoutInsertItems } from "@/views/DataPageView/editor/InsertItems/LayoutInsertItems";
 import { TextInsertItems } from "@/views/DataPageView/editor/InsertItems/TextInsertItems";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
@@ -33,6 +34,7 @@ const GROUPS: ReadonlyArray<InsertItem["group"]> = [
 const ALL_ITEMS: readonly InsertItem[] = [
   ...TextInsertItems,
   ...GADGET_ITEMS,
+  ...LayoutInsertItems,
 ].toSorted((a, b) => {
   return GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group);
 });

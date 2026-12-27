@@ -196,6 +196,25 @@ describe("BlockGuards when something is cut", () => {
     expect(editor.getJSON()).toEqual(before);
   });
 
+  it("takes a row away as usual, with the gadget in it", () => {
+    const row: JSONContent = {
+      type: "row",
+      content: [
+        { type: "column", attrs: { width: 600 }, content: [MAP] },
+        { type: "column", attrs: { width: 600 }, content: [_text("Fresno")] },
+      ],
+    };
+    const editor = _createEditor([row, _text("end")]);
+    editor.commands.setNodeSelection(0);
+
+    expect(_cut(editor)).toContain("data-page-gadget");
+    expect(_outline(editor)).toEqual(["end"]);
+    expect(notifySuccess).not.toHaveBeenCalled();
+
+    editor.commands.undo();
+    expect(_outline(editor)).toEqual(["row", "end"]);
+  });
+
   it("takes a text block away as usual", () => {
     const editor = _createEditor([_text("Fresno"), _text("end")]);
     editor.commands.setNodeSelection(0);
