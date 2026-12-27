@@ -24,7 +24,9 @@ export function BlockMenuItem(props: Props): ReactNode {
   const { editor, interactions } = useDataPageEditorSession();
   const { id, icon: ActionIcon, label, isOn, isChoice, isRepeatable } = action;
   const onSelect = () => {
-    runBlockAction({ view: editor.view, interactions, action });
+    if (!isDisabled) {
+      runBlockAction({ view: editor.view, interactions, action });
+    }
   };
   if (isOn) {
     const CheckableItem = isChoice ? Menu.RadioItem : Menu.CheckboxItem;

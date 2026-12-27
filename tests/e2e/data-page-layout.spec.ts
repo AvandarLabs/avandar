@@ -410,6 +410,42 @@ test.describe("Data page: arranging blocks", () => {
     expect(characterPositions.modifier).toBeLessThan(characterPositions.arrow);
   });
 
+  test("a disabled menu activation leaves a temporary add line in place", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: FOUR_GADGETS,
+    });
+    const layout = _createLayoutPage({ page, devPage });
+    await layout.select("a");
+    await page.keyboard.press("Shift+F10");
+    await expect(layout.menu.locator(":focus")).toHaveCount(1);
+
+    await layout.getBlock("a").hover();
+    const add = page.getByRole("button", { name: "Add below" });
+    // A semantic button activation can arrive without a pointer press.
+    await add.evaluate((button) => {
+      button.click();
+    });
+    const temporary = page.getByLabel("Page content").getByText("/", {
+      exact: true,
+    });
+    await expect(temporary).toBeVisible();
+    const disabled = layout.menu.getByRole("menuitem", {
+      name: "Less space above",
+    });
+    await expect(disabled).toBeDisabled();
+
+    await disabled.evaluate((button) => {
+      button.click();
+    });
+    await expect(temporary).toBeVisible();
+    await expect(layout.menu).toBeVisible();
+  });
+
   test("columns stack on a narrow page and keep their widths", async ({
     page,
     e2eWorkerDb,
