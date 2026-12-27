@@ -1,4 +1,6 @@
-import { EditorState } from "@tiptap/pm/state";
+import { Fragment } from "@tiptap/pm/model";
+import { history, undo } from "@tiptap/pm/history";
+import { EditorState, NodeSelection } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
@@ -143,6 +145,34 @@ describe("BlockMoves.moveBlock", () => {
     expect(LayoutPages.getSelected(tr.selection)).toBe("?a");
     BlockMoves.removeBlock(tr, tr.selection.from);
     expect(_describe(tr)).toContain("?other");
+  });
+
+  it.each([0, 2])("keeps the selected locked block distinct from later list items from column %i", (index) => {
+    const columns = index === 0 ? [["?a"], ["b"], ["c"]] : [["b"], ["c"], ["?a"]];
+    const initial = LayoutPages.make([{ row: columns }, "?other"]);
+    const { schema } = initial.type;
+    const list = schema.nodes.bulletList!.create(null, [
+      schema.nodes.listItem!.create(null, [schema.nodes.paragraph!.create(null, schema.text("list"))]),
+    ]);
+    let state = EditorState.create({ doc: initial.type.create(null, initial.content.append(Fragment.from(list))), plugins: [history()] });
+    const tr = state.tr;
+    BlockMoves.moveBlock(tr, {
+      from: find(tr.doc, "?a"),
+      target: _asColumn({ rowId: "row-page-0", columnIndex: index === 0 ? 3 : 0 })(tr),
+    });
+    expect(tr.selection).toBeInstanceOf(NodeSelection);
+    expect(LayoutPages.getSelected(tr.selection)).toBe("?a");
+    state = state.apply(tr);
+    const removal = state.tr;
+    BlockMoves.removeBlock(removal, removal.selection.from);
+    expect(find(removal.doc, "?a")).toBe(-1);
+    expect(find(removal.doc, "?other")).toBeGreaterThan(-1);
+    expect(removal.doc.lastChild?.type.name).toBe("bulletList");
+    state = state.apply(removal);
+    expect(undo(state, (transaction) => { state = state.apply(transaction); })).toBe(true);
+    expect(find(state.doc, "?a")).toBeGreaterThan(-1);
+    expect(find(state.doc, "?other")).toBeGreaterThan(-1);
+    expect(state.doc.lastChild?.type.name).toBe("bulletList");
   });
 
   it("splits a block out of a column into a column of its own", () => {
