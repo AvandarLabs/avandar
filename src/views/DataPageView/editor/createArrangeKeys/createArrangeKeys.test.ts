@@ -40,6 +40,7 @@ function _open(parts: readonly LayoutPart[]) {
   });
   editors.push(editor);
   return {
+    editor,
     interactions,
     press: (key: string, modifiers: KeyboardEventInit = {}) => {
       editor.view.dom.dispatchEvent(
@@ -71,6 +72,25 @@ describe("arranging from the keyboard", () => {
     expect(page.interactions.getSnapshot().announcement.text).toBe(
       "Block 3 of 3",
     );
+  });
+
+  it("leaves multiple selected blocks unchanged and closes the menu", () => {
+    const page = _open(["one", "two", "three"]);
+    page.editor.commands.setTextSelection({ from: 2, to: 7 });
+    page.press("ArrowDown", { altKey: true, shiftKey: true });
+    page.press("/", { ctrlKey: true });
+    expect(page.describe()).toEqual(["one", "two", "three"]);
+    expect(page.interactions.getSnapshot().isMenuOpen).toBe(false);
+  });
+
+  it("moves a single-child box and keeps the caret in its text", () => {
+    const page = _open(["a", "b", { box: ["note"] }, "z"]);
+    page.putCaretIn("note");
+    page.press("ArrowUp", { altKey: true, shiftKey: true });
+    expect(page.describe()).toEqual(["a", { box: ["note"] }, "b", "z"]);
+    expect(page.interactions.getSnapshot().announcement.text).toBe("Block 2 of 4");
+    page.editor.commands.insertContent("!");
+    expect(page.describe()).toEqual(["a", { box: ["!note"] }, "b", "z"]);
   });
 
   it("opens the menu with Shift+F10 only while a block is selected", () => {

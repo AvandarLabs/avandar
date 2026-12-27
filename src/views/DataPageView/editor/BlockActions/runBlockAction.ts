@@ -1,4 +1,5 @@
 import { closeHistory } from "@tiptap/pm/history";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
 import { joinUndoBurst } from "@/views/DataPageView/editor/joinUndoBurst/joinUndoBurst";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
@@ -16,9 +17,10 @@ export function getBlockActionContext(
 ): BlockActionContext | undefined {
   const position = getDataPageBlockPosition(state.selection);
   const node = position === undefined ? null : state.doc.nodeAt(position);
-  return position === undefined || !node
-    ? undefined
-    : { state, position, node };
+  if (position === undefined || !node || state.selection.to > position + node.nodeSize) {
+    return undefined;
+  }
+  return { state, position, node };
 }
 
 /**
@@ -27,24 +29,38 @@ export function getBlockActionContext(
  * menu and the shortcuts both use it. A line that the plus beside a block has
  * open goes away first, because it is not in the undo history.
  */
-export function runBlockAction(
-  options: Readonly<{
-    view: EditorView;
-    interactions: PageInteractions;
-    action: BlockAction;
-  }>,
-): boolean {
-  const { view, interactions, action } = options;
+export type RunBlockActionOptions = Readonly<{
+  view: EditorView;
+  interactions: PageInteractions;
+  action: BlockAction;
+  getTargetPosition?: (context: BlockActionContext) => number;
+}>;
+
+/** Applies a block action and announces its result. */
+export function runBlockAction(options: RunBlockActionOptions): boolean {
+  const { view, interactions, action, getTargetPosition } = options;
   const asked = getBlockActionContext(view.state);
   AddLine.close({ view });
-  const context = getBlockActionContext(view.state);
-  const { tr } = view.state;
-  if (
-    !context ||
-    context.node.attrs.id !== asked?.node.attrs.id ||
-    !action.apply(tr, context)
-  ) {
+  const baseContext = getBlockActionContext(view.state);
+  if (!baseContext || baseContext.node.attrs.id !== asked?.node.attrs.id) {
     return false;
+  }
+  const position = getTargetPosition?.(baseContext) ?? baseContext.position;
+  const node = view.state.doc.nodeAt(position);
+  if (!node) {
+    return false;
+  }
+  const context = { state: view.state, position, node };
+  const priorSelection = view.state.selection;
+  const { tr } = view.state;
+  if (!action.apply(tr, context)) {
+    return false;
+  }
+  const movedTo = tr.selection instanceof NodeSelection ? tr.selection.from : undefined;
+  const restoreText = action.group === "move" && movedTo !== undefined && priorSelection instanceof TextSelection;
+  if (restoreText) {
+    const shift = movedTo - context.position;
+    tr.setSelection(TextSelection.create(tr.doc, priorSelection.anchor + shift, priorSelection.head + shift));
   }
   const name = `${action.id}-${context.node.attrs.id}`;
   view.dispatch(
@@ -53,7 +69,10 @@ export function runBlockAction(
       : closeHistory(tr)
     ).scrollIntoView(),
   );
-  const after = getBlockActionContext(view.state);
+  const movedNode = restoreText ? view.state.doc.nodeAt(movedTo) : null;
+  const after = movedNode && movedNode.attrs.id === context.node.attrs.id
+    ? { state: view.state, position: movedTo!, node: movedNode }
+    : getBlockActionContext(view.state);
   if (action.announce && after) {
     interactions.announce(action.announce(after));
   }

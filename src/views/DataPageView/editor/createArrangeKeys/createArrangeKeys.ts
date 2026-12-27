@@ -1,8 +1,9 @@
 import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
-import { runBlockAction } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
-import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
+import { getBlockActionContext, runBlockAction } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
+import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
@@ -29,13 +30,23 @@ function _isMenuKey(options: {
   );
 }
 
+function _getOutermostSingleBox(options: { doc: ProseMirrorNode; position: number }): number | undefined {
+  const { doc, position } = options;
+  const $position = doc.resolve(position);
+  if (!isBox($position.parent) || $position.parent.childCount !== 1) {
+    return undefined;
+  }
+  const box = $position.before();
+  return _getOutermostSingleBox({ doc, position: box }) ?? box;
+}
+
 /** Opens the menu of the selected block, or the one around the caret. */
 function _openMenu(options: {
   view: EditorView;
   interactions: PageInteractions;
 }): boolean {
   const { view, interactions } = options;
-  const original = getDataPageBlockPosition(view.state.selection);
+  const original = getBlockActionContext(view.state)?.position;
   const mapping = AddLine.close({ view });
   if (original === undefined) {
     return false;
@@ -71,7 +82,14 @@ export function createArrangeKeys(
           const action = BlockActions.all.find((candidate) => {
             return candidate.id === id;
           })!;
-          runBlockAction({ view, interactions, action });
+          runBlockAction({
+            view, interactions, action,
+            getTargetPosition: ({ state, position }) => {
+              return state.selection instanceof NodeSelection
+                ? position
+                : (_getOutermostSingleBox({ doc: state.doc, position }) ?? position);
+            },
+          });
           // At the end of the page the keys must not select text instead.
           return true;
         };
