@@ -89,7 +89,10 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 vi.mock("@lingui/core/macro", () => {
   return {
     msg: (strings: TemplateStringsArray, ...values: unknown[]) => {
-      if (strings[0] === "Some datasets are not synced online yet or failed to publish. ") {
+      if (
+        strings[0] ===
+        "Some datasets are not synced online yet or failed to publish. "
+      ) {
         return {
           id: "Some datasets are not synced online yet or failed to publish. {errorMessage}",
           values: { errorMessage: values[0] },
@@ -104,20 +107,27 @@ vi.mock("@lingui/core/macro", () => {
 vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: virtualChartCacheMocks.notify };
 });
-vi.mock("@/clients/datasets/DatasetClient/DatasetClient", async (importOriginal) => {
-  const { DatasetClient: client } =
-    await importOriginal<typeof import("@/clients/datasets/DatasetClient/DatasetClient")>();
-  const { withQueryHooks } = await import("@avandar/query-hooks");
-  return {
-    DatasetClient: withQueryHooks(
-      { ...client, getAll: virtualChartCacheMocks.datasets },
-      { queryFns: ["getAll"] },
-    ),
-  };
-});
+vi.mock(
+  "@/clients/datasets/DatasetClient/DatasetClient",
+  async (importOriginal) => {
+    const { DatasetClient: client } =
+      await importOriginal<
+        typeof import("@/clients/datasets/DatasetClient/DatasetClient")
+      >();
+    const { withQueryHooks } = await import("@avandar/query-hooks");
+    return {
+      DatasetClient: withQueryHooks(
+        { ...client, getAll: virtualChartCacheMocks.datasets },
+        { queryFns: ["getAll"] },
+      ),
+    };
+  },
+);
 vi.mock("@/clients/datasets/DatasetColumnClient", async (importOriginal) => {
   const { DatasetColumnClient: client } =
-    await importOriginal<typeof import("@/clients/datasets/DatasetColumnClient")>();
+    await importOriginal<
+      typeof import("@/clients/datasets/DatasetColumnClient")
+    >();
   const { withQueryHooks } = await import("@avandar/query-hooks");
   return {
     DatasetColumnClient: withQueryHooks(
@@ -204,7 +214,9 @@ vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
   return {
     DictionaryBindingClient: {
       ...NO_DICTIONARY_BINDINGS_CLIENT_MODULE.DictionaryBindingClient,
-      getClientName: () => "DictionaryBindingClient",
+      getClientName: () => {
+        return "DictionaryBindingClient";
+      },
       getAll: async () => {
         return [];
       },
@@ -347,19 +359,13 @@ function _resetPublishTransitionMocks(
 }
 
 /** Resets all virtual chart cache publication mocks for one test run. */
-export function resetVirtualChartCacheMocks({
-  allDatasets,
-  allColumns,
-  sqlById,
-  concept,
-  conceptId,
-  root,
-  rootDataset,
-  claim,
-}: Readonly<ResetVirtualChartCacheMocksOptions>): void {
+export function resetVirtualChartCacheMocks(
+  options: Readonly<ResetVirtualChartCacheMocksOptions>,
+): void {
+  const { concept, conceptId, root, rootDataset } = options;
   virtualChartCacheMocks.online = true;
-  _resetDatasetAndVirtualMocks({ allDatasets, allColumns, sqlById });
-  _resetPublishTransitionMocks(claim);
+  _resetDatasetAndVirtualMocks(options);
+  _resetPublishTransitionMocks(options.claim);
   const chartMocks = virtualChartCacheMocks;
   chartMocks.attributes.mockResolvedValue(
     concept.conceptAttributes.map((attribute) => {

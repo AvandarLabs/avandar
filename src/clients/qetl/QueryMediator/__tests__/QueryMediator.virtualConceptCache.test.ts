@@ -288,7 +288,6 @@ it("holds the virtual relation lease while its asynchronous concept assertion se
   expect(competing).toHaveBeenCalledOnce();
 });
 
-
 it("acquires concept spine leases on a cold ordinary virtual query", async () => {
   const query = await createCachedQuery("storage");
   await query.relationCache.evict(
@@ -304,8 +303,16 @@ it("acquires concept spine leases on a cold ordinary virtual query", async () =>
       { value: await CURRENT_BYTES.text() },
     ]);
     expect(query.getDuckDbLeaseConceptIds).toHaveBeenCalledOnce();
-    expect(lease.mock.calls.filter(([options]) => !options.lease)).toHaveLength(2);
-    expect(lease.mock.calls.filter(([options]) => options.lease)).toHaveLength(1);
+    expect(
+      lease.mock.calls.filter(([options]) => {
+        return !options.lease;
+      }),
+    ).toHaveLength(2);
+    expect(
+      lease.mock.calls.filter(([options]) => {
+        return options.lease;
+      }),
+    ).toHaveLength(1);
   } finally {
     lease.mockRestore();
   }
@@ -314,16 +321,18 @@ it("acquires concept spine leases on a cold ordinary virtual query", async () =>
 it("runs assertions for each root dataset sharing a nested virtual source", async () => {
   const query = await createSharedRootQuery();
   const checkedRoots: unknown[] = [];
-  await expect(query.runQuery({
-    rawSql: query.outerSql,
-    assertQueryRelations: ({ rawSql, derivedDatasetId }) => {
-      if (rawSql === query.sharedSql) {
-        checkedRoots.push(derivedDatasetId);
-        if (derivedDatasetId === query.rightId) {
-          throw new Error("Shared source is limited");
+  await expect(
+    query.runQuery({
+      rawSql: query.outerSql,
+      assertQueryRelations: ({ rawSql, derivedDatasetId }) => {
+        if (rawSql === query.sharedSql) {
+          checkedRoots.push(derivedDatasetId);
+          if (derivedDatasetId === query.rightId) {
+            throw new Error("Shared source is limited");
+          }
         }
-      }
-    },
-  })).rejects.toThrow("Shared source is limited");
+      },
+    }),
+  ).rejects.toThrow("Shared source is limited");
   expect(checkedRoots).toEqual([query.leftId, query.rightId]);
 });

@@ -16,10 +16,11 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { QueryClient } from "@tanstack/react-query";
 
-async function _getWorkspaceVirtualDatasetIds(
-  queryClient: QueryClient,
-  workspaceId: Workspace.Id,
-): Promise<{ ids: Dataset.Id[]; isAvailable: boolean }> {
+async function _getWorkspaceVirtualDatasetIds(options: {
+  queryClient: QueryClient;
+  workspaceId: Workspace.Id;
+}): Promise<{ ids: Dataset.Id[]; isAvailable: boolean }> {
+  const { queryClient, workspaceId } = options;
   const inWorkspace = where("workspace_id", "eq", workspaceId);
   const queryKey = DatasetClient.QueryKeys.getAll(inWorkspace);
   try {
@@ -50,10 +51,11 @@ async function _getWorkspaceVirtualDatasetIds(
   }
 }
 
-async function _getPersistedVirtualDatasetIds(
-  workspaceId: Workspace.Id,
-  userId: User.Id,
-): Promise<{ ids: Dataset.Id[]; isAvailable: boolean }> {
+async function _getPersistedVirtualDatasetIds(options: {
+  workspaceId: Workspace.Id;
+  userId: User.Id;
+}): Promise<{ ids: Dataset.Id[]; isAvailable: boolean }> {
+  const { workspaceId, userId } = options;
   try {
     const ids =
       await DexieRelationCacheEviction.getVirtualDatasetIdsFromPrincipal(
@@ -65,9 +67,45 @@ async function _getPersistedVirtualDatasetIds(
   }
 }
 
+async function _resolveDerivedDatasetIds(options: {
+  queryClient: QueryClient;
+  datasetId: Dataset.Id;
+  userId: User.Id;
+  workspaceId: Workspace.Id;
+}): Promise<{
+  derivedDatasetIds: Dataset.Id[];
+  rethrowError?: unknown;
+  shouldRethrow: boolean;
+}> {
+  const { queryClient, datasetId, userId, workspaceId } = options;
+  try {
+    const virtualDatasets = await VirtualDatasetClient.getAll(
+      where("workspace_id", "eq", workspaceId),
+    );
+    return {
+      derivedDatasetIds: getDatasetIdsBuiltFrom({ datasetId, virtualDatasets }),
+      shouldRethrow: false,
+    };
+  } catch (error) {
+    Logger.error(error);
+    const [workspace, persisted] = await Promise.all([
+      _getWorkspaceVirtualDatasetIds({ queryClient, workspaceId }),
+      _getPersistedVirtualDatasetIds({ workspaceId, userId }),
+    ]);
+    const derivedDatasetIds = [
+      ...new Set([...workspace.ids, ...persisted.ids]),
+    ].filter((id) => {
+      return id !== datasetId;
+    });
+    const shouldRethrow = !workspace.isAvailable || !persisted.isAvailable;
+    return { derivedDatasetIds, rethrowError: error, shouldRethrow };
+  }
+}
+
 /**
  * Clears cached rows for a saved virtual dataset and datasets built from it,
- * then invalidates row queries. Throws if a required cache source is unavailable.
+ * then invalidates row queries. Throws if a required cache source is
+ * unavailable.
  */
 export async function clearVirtualDatasetCaches(
   options: Readonly<{
@@ -83,30 +121,13 @@ export async function clearVirtualDatasetCaches(
     workspaceId,
     localRecords: isDesktop(),
   });
-  let derivedDatasetIds: Dataset.Id[];
-  let rethrowError: unknown;
-  let shouldRethrow = false;
-  try {
-    const virtualDatasets = await VirtualDatasetClient.getAll(
-      where("workspace_id", "eq", workspaceId),
-    );
-    derivedDatasetIds = getDatasetIdsBuiltFrom({ datasetId, virtualDatasets });
-  } catch (error) {
-    Logger.error(error);
-    const [workspace, persisted] = await Promise.all([
-      _getWorkspaceVirtualDatasetIds(queryClient, workspaceId),
-      _getPersistedVirtualDatasetIds(workspaceId, userId),
-    ]);
-    derivedDatasetIds = [...new Set([...workspace.ids, ...persisted.ids])].filter(
-      (id) => {
-        return id !== datasetId;
-      },
-    );
-    if (!workspace.isAvailable || !persisted.isAvailable) {
-      rethrowError = error;
-      shouldRethrow = true;
-    }
-  }
+  const { derivedDatasetIds, rethrowError, shouldRethrow } =
+    await _resolveDerivedDatasetIds({
+      queryClient,
+      datasetId,
+      userId,
+      workspaceId,
+    });
   await clearCachedDatasetRows({
     datasetId,
     userId,

@@ -116,8 +116,14 @@ vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
   return {
     VirtualDatasetClient: {
       getAll: virtualSourceDatasetGetAllMock,
-      getClientName: () => "VirtualDataset",
-      QueryKeys: { getAll: (filters: unknown) => ["VirtualDataset", "getAll", filters] },
+      getClientName: () => {
+        return "VirtualDataset";
+      },
+      QueryKeys: {
+        getAll: (filters: unknown) => {
+          return ["VirtualDataset", "getAll", filters];
+        },
+      },
       withCache: () => {
         return {
           withEnsureQueryData: () => {

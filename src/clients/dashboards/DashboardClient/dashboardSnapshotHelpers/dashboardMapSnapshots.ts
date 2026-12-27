@@ -1,7 +1,7 @@
 import { assertIsDefined, propEq } from "@avandar/utils";
+import { invalidatePublishCatalog } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/invalidatePublishCatalog/invalidatePublishCatalog";
 import { createPublishQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
-import { invalidatePublishCatalog } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/invalidatePublishCatalog/invalidatePublishCatalog";
 import { createMapSnapshotFromMapId } from "@/clients/maps/MapSnapshot/createMapSnapshotFromMapId/createMapSnapshotFromMapId";
 import { PublicMapSnapshotStorageClient } from "@/clients/storage/PublicMapSnapshotStorageClient/PublicMapSnapshotStorageClient";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
@@ -13,6 +13,34 @@ import type {
   PublishedVisibility,
   SnapshotBucketName,
 } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
+
+function _compileMapSnapshot(options: {
+  mapId: AvaMap.Id;
+  workspaceId: Dashboard.T["workspaceId"];
+  loadedMap: LoadedMapQueryInputs | undefined;
+  publishSettings: PublishSettings.T | undefined;
+}): Promise<MapSnapshot> {
+  const { mapId, workspaceId, loadedMap, publishSettings } = options;
+  return createMapSnapshotFromMapId({
+    mapId,
+    workspaceId,
+    ...(loadedMap ? { loadedMap } : {}),
+    ...(loadedMap && publishSettings
+      ? {
+          assertQueryRelations: createPublishQueryAssertion({
+            settings: publishSettings,
+            workspaceId: loadedMap.avaMap.workspaceId,
+            datasets: loadedMap.inputs.datasets,
+            datasetColumns: loadedMap.inputs.datasetColumns,
+            map: {
+              mapId: loadedMap.avaMap.id,
+              name: loadedMap.avaMap.name,
+            },
+          }),
+        }
+      : {}),
+  });
+}
 
 /**
  * Compiles every map a dashboard shows, but only for a public publish. A
@@ -46,24 +74,11 @@ export async function prepareMapSnapshots(
     // Maps compile one at a time so DuckDB holds one map's layers at once.
     // react-doctor-disable-next-line
     snapshots.push(
-      await createMapSnapshotFromMapId({
+      await _compileMapSnapshot({
         mapId,
         workspaceId: options.dashboard.workspaceId,
-        ...(loadedMap ? { loadedMap } : {}),
-        ...(loadedMap && publishSettings
-          ? {
-              assertQueryRelations: createPublishQueryAssertion({
-                settings: publishSettings,
-                workspaceId: loadedMap.avaMap.workspaceId,
-                datasets: loadedMap.inputs.datasets,
-                datasetColumns: loadedMap.inputs.datasetColumns,
-                map: {
-                  mapId: loadedMap.avaMap.id,
-                  name: loadedMap.avaMap.name,
-                },
-              }),
-            }
-          : {}),
+        loadedMap,
+        publishSettings,
       }),
     );
   }

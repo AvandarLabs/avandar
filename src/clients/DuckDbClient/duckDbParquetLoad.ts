@@ -272,7 +272,8 @@ export async function loadParquetIntoDuckDb(
         datasetDuckDbLease: options.datasetDuckDbLease,
         tableName,
         columnReplacements,
-        filtersColumnReplacementsToFile: options.filtersColumnReplacementsToFile,
+        filtersColumnReplacementsToFile:
+          options.filtersColumnReplacementsToFile,
       });
     } finally {
       await conn.query("SET enable_external_file_cache = true");

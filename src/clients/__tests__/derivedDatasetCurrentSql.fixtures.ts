@@ -6,43 +6,77 @@ import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/Work
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import * as ColumnReplacementReads from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
-import { cacheSqlThenInvalidate as cacheSql, withWarmNative as warmNative } from "./dashboardVirtualChartCache.helpers";
-import { resetVirtualChartCacheMocks, virtualChartCacheMocks as mocks } from "./dashboardVirtualChartCache.mocks";
-import { createConceptPublicationFixture, createMapPublicationFixture } from "./mapPublication.fixtures";
+import {
+  cacheSqlThenInvalidate as cacheSql,
+  withWarmNative as warmNative,
+} from "./dashboardVirtualChartCache.helpers";
+import {
+  resetVirtualChartCacheMocks,
+  virtualChartCacheMocks as mocks,
+} from "./dashboardVirtualChartCache.mocks";
+import {
+  createConceptPublicationFixture,
+  createMapPublicationFixture,
+} from "./mapPublication.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { WarmNativeRun } from "./dashboardVirtualChartCache.helpers";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { ColumnReplacement } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
+/** Primary physical dataset fixture. */
 export const primary = createMapPublicationFixture({ name: "Collection A" });
+/** Secondary physical dataset fixture. */
 export const secondary = createMapPublicationFixture({ name: "Collection B" });
-export const intermediate = createMapPublicationFixture({ name: "Collection V1" });
+/** Intermediate virtual dataset fixture. */
+export const intermediate = createMapPublicationFixture({
+  name: "Collection V1",
+});
+/** Unrelated virtual dataset fixture. */
 export const other = createMapPublicationFixture({ name: "Collection Other" });
+/** Root virtual dataset fixture. */
 export const root = createMapPublicationFixture({ name: "Collection V2" });
-export const rootDataset = { ...root.dataset, sourceType: "virtual" as const };
-export const intermediateDataset = {
-  ...intermediate.dataset,
-  sourceType: "virtual" as const,
+/** Root dataset record marked as virtual. */
+export const rootDataset: Dataset.T = {
+  ...root.dataset,
+  sourceType: "virtual",
 };
+/** Intermediate dataset record marked as virtual. */
+export const intermediateDataset: Dataset.T = {
+  ...intermediate.dataset,
+  sourceType: "virtual",
+};
+/** Concept publication fixture for the primary dataset. */
 export const concept = createConceptPublicationFixture(primary);
+/** Concept identifier used by concept-backed SQL fixtures. */
 export const conceptId = concept.conceptAttributes[0]!.conceptId;
+/** Concept SQL query for the primary concept. */
 export const conceptSql = `SELECT lat, lon, notes FROM "concept_${conceptId}"`;
+/** Root virtual dataset SQL selecting from the intermediate dataset. */
 export const rootSql = `SELECT lat, lon, notes FROM "${intermediate.dataset.id}"`;
+/** Current SQL for the intermediate virtual dataset. */
 export const currentSql = `SELECT lat, lon, 'Current SQL' AS notes FROM "${primary.dataset.id}"`;
+/** Workspace principal key for the root dataset fixture. */
 export const principal = `w:${root.dataset.workspaceId}:${root.dataset.ownerId}`;
-export const allDatasets = [
+/** All dataset records exposed by the fixture catalog. */
+export const allDatasets: Dataset.T[] = [
   primary.dataset,
   secondary.dataset,
   intermediateDataset,
   rootDataset,
-  { ...other.dataset, sourceType: "virtual" as const },
+  { ...other.dataset, sourceType: "virtual" },
 ];
-export const allColumns = [primary, secondary, intermediate, root, other].flatMap(
-  (fixture) => {
-    return fixture.datasetColumns;
-  },
-);
+/** All dataset column records exposed by the fixture catalog. */
+export const allColumns = [
+  primary,
+  secondary,
+  intermediate,
+  root,
+  other,
+].flatMap((fixture) => {
+  return fixture.datasetColumns;
+});
+/** Mutable map of current SQL strings keyed by virtual dataset ID. */
 export const sqlById = new Map<Dataset.Id, string>();
 
 const ROOT_COLUMN_REPLACEMENTS: ColumnReplacement[] = [
@@ -176,6 +210,42 @@ export function limitDatasetReads(): () => void {
   };
 }
 
+/** Adds a 7-node shared derived dataset graph and returns root ID and SQL. */
+export function seedSharedDiamondGraph(): {
+  rootId: Dataset.Id;
+  statements: string[];
+} {
+  const nodes = Array.from({ length: 7 }, (_, index) => {
+    return createMapPublicationFixture({ name: `Shared ${index}` });
+  });
+  allDatasets.push(
+    ...nodes.map(({ dataset }) => {
+      return { ...dataset, sourceType: "virtual" as const };
+    }),
+  );
+  allColumns.push(
+    ...nodes.flatMap((node) => {
+      return node.datasetColumns;
+    }),
+  );
+  const [s, a, b, c, d, e, f] = nodes.map((node) => {
+    return node.dataset.id;
+  });
+  const statements = [
+    `SELECT lat, lon, notes FROM "${primary.dataset.id}"`,
+    `SELECT lat, lon, notes FROM "${s}"`,
+    `SELECT lat, lon, notes FROM "${s}" WHERE lat > 0`,
+    `SELECT x.* FROM "${a}" x JOIN "${b}" y USING (lat)`,
+    `SELECT lat, lon, notes FROM "${c}"`,
+    `SELECT lat, lon, notes FROM "${c}" WHERE lat > 0`,
+    `SELECT x.* FROM "${d}" x JOIN "${e}" y USING (lat)`,
+  ];
+  nodes.forEach((node, index) => {
+    sqlById.set(node.dataset.id, statements[index]!);
+  });
+  return { rootId: f!, statements };
+}
+
 /** Supplies root dataset renames, casts, and dictionary mappings. */
 export function setRootColumnReplacements(): void {
   const read = ColumnReplacementReads.loadColumnReplacements;
@@ -195,4 +265,3 @@ export function setRootColumnReplacements(): void {
     },
   );
 }
-

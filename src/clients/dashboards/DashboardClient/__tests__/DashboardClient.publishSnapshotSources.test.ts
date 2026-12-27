@@ -102,34 +102,67 @@ vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
       getClientName: () => {
         return "VirtualDataset";
       },
-      QueryKeys: { getAll: (filters: unknown) => ["VirtualDataset", "getAll", filters] },
-      getOne: vi.fn(async () => ({ datasetId: DATASET_ID, rawSql: "SELECT 1 AS one" })),
+      QueryKeys: {
+        getAll: (filters: unknown) => {
+          return ["VirtualDataset", "getAll", filters];
+        },
+      },
+      getOne: vi.fn(async () => {
+        return {
+          datasetId: DATASET_ID,
+          rawSql: "SELECT 1 AS one",
+        };
+      }),
     },
   };
 });
 
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
-  return { DatasetClient: {
-    getAll: datasetGetAllMock,
-    getClientName: () => "DatasetClient",
-    QueryKeys: { getAll: (filters: unknown) => ["DatasetClient", "getAll", filters] },
-  } };
+  return {
+    DatasetClient: {
+      getAll: datasetGetAllMock,
+      getClientName: () => {
+        return "DatasetClient";
+      },
+      QueryKeys: {
+        getAll: (filters: unknown) => {
+          return ["DatasetClient", "getAll", filters];
+        },
+      },
+    },
+  };
 });
 
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return { DatasetColumnClient: {
-    getAll: datasetColumnGetAllMock,
-    getClientName: () => "DatasetColumnClient",
-    QueryKeys: { getAll: (filters: unknown) => ["DatasetColumnClient", "getAll", filters] },
-  } };
+  return {
+    DatasetColumnClient: {
+      getAll: datasetColumnGetAllMock,
+      getClientName: () => {
+        return "DatasetColumnClient";
+      },
+      QueryKeys: {
+        getAll: (filters: unknown) => {
+          return ["DatasetColumnClient", "getAll", filters];
+        },
+      },
+    },
+  };
 });
 
 vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", () => {
-  return { DictionaryBindingClient: {
-    getAll: bindingGetAllMock,
-    getClientName: () => "DictionaryBindingClient",
-    QueryKeys: { getAll: (filters: unknown) => ["DictionaryBindingClient", "getAll", filters] },
-  } };
+  return {
+    DictionaryBindingClient: {
+      getAll: bindingGetAllMock,
+      getClientName: () => {
+        return "DictionaryBindingClient";
+      },
+      QueryKeys: {
+        getAll: (filters: unknown) => {
+          return ["DictionaryBindingClient", "getAll", filters];
+        },
+      },
+    },
+  };
 });
 
 vi.mock("@/utils/notifications/notify", () => {

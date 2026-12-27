@@ -18,10 +18,11 @@ type VirtualDatasetQueryFilters = {
   };
 };
 
-function _matchesVirtualDatasetQuery(
-  query: Query,
-  options: Readonly<ForgetVirtualDatasetRecordsOptions>,
-): boolean {
+function _matchesVirtualDatasetQuery(params: {
+  query: Query;
+  options: Readonly<ForgetVirtualDatasetRecordsOptions>;
+}): boolean {
+  const { query, options } = params;
   if (options.datasetIds === undefined) {
     return true;
   }
@@ -46,7 +47,9 @@ function _matchesVirtualDatasetQuery(
     return targetIds.has(where.dataset_id.eq);
   }
   if (Array.isArray(where?.dataset_id?.in)) {
-    return where.dataset_id.in.some((id) => targetIds.has(id));
+    return where.dataset_id.in.some((id) => {
+      return targetIds.has(id);
+    });
   }
   if (where?.workspace_id?.eq !== undefined) {
     return (
@@ -60,29 +63,12 @@ function _matchesVirtualDatasetQuery(
   return true;
 }
 
-/**
- * Forgets matching virtual SQL records for dataset and places saves.
- * Active matching reads settle first. Paused reads and unrelated records stay
- * cached. Offline calls retain records unless local records are supplied.
- */
-export async function forgetVirtualDatasetRecords(
-  queryClient: QueryClient,
-  options: Readonly<ForgetVirtualDatasetRecordsOptions> = {},
-): Promise<void> {
-  if (!options.localRecords && !getIsOnline()) {
-    return;
-  }
-  const queryKey = [VirtualDatasetClient.getClientName()];
-  const runningReads = queryClient
-    .getQueryCache()
-    .findAll({
-      queryKey,
-      fetchStatus: "fetching",
-      predicate: (query) => {
-        return _matchesVirtualDatasetQuery(query, options);
-      },
-    });
-  const pausedReads = new Set<(typeof runningReads)[number]>();
+async function _waitForRunningReads(params: {
+  queryClient: QueryClient;
+  runningReads: readonly Query[];
+}): Promise<Set<Query>> {
+  const { queryClient, runningReads } = params;
+  const pausedReads = new Set<Query>();
   await Promise.all(
     runningReads.map((query) => {
       return new Promise<void>((resolve) => {
@@ -100,6 +86,30 @@ export async function forgetVirtualDatasetRecords(
       });
     }),
   );
+  return pausedReads;
+}
+
+/**
+ * Forgets matching virtual SQL records for dataset and places saves.
+ * Active matching reads settle first. Paused reads and unrelated records stay
+ * cached. Offline calls retain records unless local records are supplied.
+ */
+export async function forgetVirtualDatasetRecords(
+  queryClient: QueryClient,
+  options: Readonly<ForgetVirtualDatasetRecordsOptions> = {},
+): Promise<void> {
+  if (!options.localRecords && !getIsOnline()) {
+    return;
+  }
+  const queryKey = [VirtualDatasetClient.getClientName()];
+  const runningReads = queryClient.getQueryCache().findAll({
+    queryKey,
+    fetchStatus: "fetching",
+    predicate: (query) => {
+      return _matchesVirtualDatasetQuery({ query, options });
+    },
+  });
+  const pausedReads = await _waitForRunningReads({ queryClient, runningReads });
   if (!options.localRecords && !getIsOnline()) {
     return;
   }
@@ -109,7 +119,7 @@ export async function forgetVirtualDatasetRecords(
     predicate: (query) => {
       return (
         !pausedReads.has(query) &&
-        _matchesVirtualDatasetQuery(query, options)
+        _matchesVirtualDatasetQuery({ query, options })
       );
     },
   });

@@ -9,7 +9,9 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 /** Marks workspace lists and column catalogs stale for snapshot queries. */
-export async function invalidatePublishCatalog(workspaceId: Workspace.Id): Promise<void> {
+export async function invalidatePublishCatalog(
+  workspaceId: Workspace.Id,
+): Promise<void> {
   if (!getIsOnline()) {
     return;
   }
@@ -25,7 +27,11 @@ export async function invalidatePublishCatalog(workspaceId: Workspace.Id): Promi
       exact: true,
       refetchType: "none",
     }),
-    ...[DatasetColumnClient, DictionaryBindingClient, DataDictionaryCodeListClient].map((client) => {
+    ...[
+      DatasetColumnClient,
+      DictionaryBindingClient,
+      DataDictionaryCodeListClient,
+    ].map((client) => {
       return AvaQueryClient.invalidateQueries({
         queryKey: [client.getClientName()],
         refetchType: "none",

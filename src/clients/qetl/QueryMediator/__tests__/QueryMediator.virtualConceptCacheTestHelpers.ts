@@ -15,8 +15,9 @@ import {
   virtualSourceDatasetGetAllMock,
 } from "./QueryMediator.concepts.fixtures";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DatasetIdFilter } from "./QueryMediator.concepts.fixtures";
+import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import type { MockInstance } from "vitest";
 
 /** SQL selecting from the concept backed by the virtual dataset. */
 export const CONCEPT_SQL = `SELECT * FROM "concept_${CONCEPT_ID}"`;
@@ -71,7 +72,9 @@ export function configureCachedDatasetMocks(): void {
   ]);
 }
 
+/** Outer SQL query selecting from the cached virtual dataset. */
 export const OUTER_SQL = `SELECT * FROM "${VIRTUAL_DATASET_ID}"`;
+/** Current Parquet payload returned when the virtual concept query runs. */
 export const CURRENT_BYTES = new Blob(["current collection"]);
 
 function _configureCachedQueryMocks(loaded: Map<string, Blob>): void {
@@ -111,8 +114,24 @@ function _configureCachedQueryMocks(loaded: Map<string, Blob>): void {
   );
 }
 
+type CreateCachedQueryResult = {
+  loaded: Map<string, Blob>;
+  relationCache: Awaited<ReturnType<typeof seedRelationCache>>;
+  runQuery: ReturnType<
+    typeof import("@/clients/qetl/QueryMediator/queryRunner").createQetlQueryRunner
+  >;
+  planConceptRelations: ReturnType<typeof vi.fn>;
+  getDuckDbLeaseConceptIds: ReturnType<typeof vi.fn>;
+  readPayload: MockInstance<
+    Awaited<ReturnType<typeof seedRelationCache>>["readPayload"]
+  >;
+  write: MockInstance<Awaited<ReturnType<typeof seedRelationCache>>["write"]>;
+};
+
 /** Creates a query runner with virtual and physical relation cache entries. */
-export async function createCachedQuery(tier: "queryable" | "storage") {
+export async function createCachedQuery(
+  tier: "queryable" | "storage",
+): Promise<CreateCachedQueryResult> {
   const { createQetlQueryRunner } =
     await import("@/clients/qetl/QueryMediator/queryRunner");
   const relationCache = await seedRelationCache();
@@ -155,9 +174,46 @@ export async function createCachedQuery(tier: "queryable" | "storage") {
   };
 }
 
+type SharedRootQuery = {
+  runQuery: ReturnType<
+    typeof import("@/clients/qetl/QueryMediator/queryRunner").createQetlQueryRunner
+  >;
+  outerSql: string;
+  sharedSql: string;
+  leftId: Dataset.Id;
+  rightId: Dataset.Id;
+};
+
+function _configureSharedRootMocks(options: {
+  sharedId: Dataset.Id;
+  sharedSql: string;
+  rootSql: string;
+}): void {
+  const { sharedId, sharedSql, rootSql } = options;
+  configureCachedDatasetMocks();
+  datasetGetAllMock.mockImplementation(async (filters?: DatasetIdFilter) => {
+    return (filters?.where?.id?.in ?? []).map((id) => {
+      return {
+        id,
+        sourceType: id === DATASET_ID ? "csv_file" : "virtual",
+      };
+    });
+  });
+  virtualSourceDatasetGetAllMock.mockImplementation(
+    async (filters: { where: { dataset_id: { in: Dataset.Id[] } } }) => {
+      return filters.where.dataset_id.in.map((datasetId) => {
+        return {
+          datasetId,
+          rawSql: datasetId === sharedId ? sharedSql : rootSql,
+        };
+      });
+    },
+  );
+  runRawQueryMock.mockResolvedValue(CURRENT_BYTES);
+}
 
 /** Creates two virtual roots sharing the same nested virtual source. */
-export async function createSharedRootQuery() {
+export async function createSharedRootQuery(): Promise<SharedRootQuery> {
   const { createQetlQueryRunner } =
     await import("@/clients/qetl/QueryMediator/queryRunner");
   const leftId = "dddddddd-4444-4444-8444-dddddddddddd" as Dataset.Id;
@@ -167,33 +223,26 @@ export async function createSharedRootQuery() {
   const sharedSql = `SELECT * FROM "${DATASET_ID}"`;
   const rootSql = `SELECT * FROM "${sharedId}"`;
   const ids = [leftId, rightId, sharedId, DATASET_ID];
-  configureCachedDatasetMocks();
-  datasetGetAllMock.mockImplementation(async (filters?: DatasetIdFilter) => {
-    return (filters?.where?.id?.in ?? []).map((id) => ({
-      id,
-      sourceType: id === DATASET_ID ? "csv_file" : "virtual",
-    }));
-  });
-  virtualSourceDatasetGetAllMock.mockImplementation(async (
-    filters: { where: { dataset_id: { in: Dataset.Id[] } } },
-  ) => {
-    return filters.where.dataset_id.in.map((datasetId) => ({
-      datasetId,
-      rawSql: datasetId === sharedId ? sharedSql : rootSql,
-    }));
-  });
-  runRawQueryMock.mockResolvedValue(CURRENT_BYTES);
+  _configureSharedRootMocks({ sharedId, sharedSql, rootSql });
   const runQuery = createQetlQueryRunner({
     relationCache: await seedRelationCache(),
     principalKey: PRINCIPAL_KEY,
     getQueryDependencies: async (rawSql) => {
       return rawSql === outerSql
         ? [leftId, rightId]
-        : rawSql === sharedSql ? [DATASET_ID] : [sharedId];
+        : rawSql === sharedSql
+          ? [DATASET_ID]
+          : [sharedId];
     },
-    planConceptRelations: async () => [],
-    getDuckDbLeaseDatasetIds: async () => ids,
-    getDuckDbLeaseConceptIds: async () => [],
+    planConceptRelations: async () => {
+      return [];
+    },
+    getDuckDbLeaseDatasetIds: async () => {
+      return ids;
+    },
+    getDuckDbLeaseConceptIds: async () => {
+      return [];
+    },
   });
   return { runQuery, outerSql, sharedSql, leftId, rightId };
 }

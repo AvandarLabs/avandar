@@ -1,9 +1,17 @@
 /** Derived dataset queries read rows from their defining SQL. */
 import "fake-indexeddb/auto";
 import { where } from "@avandar/utils";
-import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
@@ -12,19 +20,32 @@ import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { clearVirtualDatasetCaches } from "@/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches";
 import { virtualChartCacheMocks as mocks } from "./dashboardVirtualChartCache.mocks";
 import {
-  allColumns, allDatasets, primary, intermediate, root, other,
-  conceptId, conceptSql, rootSql, currentSql, sqlById, principal,
-  resetCurrentSqlFixture, withWarmNative as _withWarmNative,
   cacheSqlThenInvalidate as _cacheSqlThenInvalidate,
-  readNotes as _readNotes, readAllRows as _readAllRows,
+  conceptId,
+  conceptSql,
+  currentSql,
+  intermediate,
   limitDatasetReads as _limitDatasetReads,
+  other,
+  primary,
+  principal,
+  readAllRows as _readAllRows,
+  readNotes as _readNotes,
+  resetCurrentSqlFixture,
+  root,
+  rootSql,
+  seedSharedDiamondGraph as _seedSharedDiamondGraph,
   setRootColumnReplacements as _setRootColumnReplacements,
+  sqlById,
+  withWarmNative as _withWarmNative,
 } from "./derivedDatasetCurrentSql.fixtures";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetFilterShape } from "./createVirtualDatasetReads";
-import { createMapPublicationFixture } from "./mapPublication.fixtures";
 
 beforeEach(resetCurrentSqlFixture);
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 afterAll(async () => {
   AvaQueryClient.clear();
   await AvaDexie.DB.delete();
@@ -108,8 +129,7 @@ describe.each(["queryable", "storage"] as const)(
             expect(await _readAllRows(datasetId)).toEqual([
               { lat: 40, lon: -73, notes: "A note" },
             ]);
-            await mocks.dropTableViewAndFile({ tableOrViewName: datasetId });
-            QueryableRelationColumns.forget(datasetId);
+            await _dropQueryable(datasetId);
             expect(await _readAllRows(datasetId)).toEqual([
               { lat: 40, lon: -73, notes: "A note" },
             ]);
@@ -118,77 +138,107 @@ describe.each(["queryable", "storage"] as const)(
       },
     );
 
-    it.each([true, false])("reads a paused query's current server SQL with availability=%s", async (isAvailable) => {
-      await _withWarmNative({ tier, run: async () => {
-        const filters = where("dataset_id", "in", [intermediate.dataset.id]);
-        await VirtualDatasetClient.withCache(AvaQueryClient).withEnsureQueryData().getAll(filters);
-        const key = VirtualDatasetClient.QueryKeys.getAll(filters);
-        AvaQueryClient.getQueryCache().find({ queryKey: key, exact: true })!
-          .setState({ fetchStatus: "paused" });
-        sqlById.set(intermediate.dataset.id, currentSql);
-        if (isAvailable) {
-          expect(await _readNotes({ rebuildVirtualDatasets: true })).toEqual(["Current SQL"]);
-        } else {
-          const read = mocks.virtualDatasets.getMockImplementation()!;
-          mocks.virtualDatasets.mockImplementation(async (filters?: DatasetFilterShape) => {
-            if (filters?.where?.dataset_id?.in?.includes(intermediate.dataset.id)) {
-              throw new Error("SQL unavailable");
+    it.each([true, false])(
+      "reads a paused query's current server SQL with availability=%s",
+      async (isAvailable) => {
+        await _withWarmNative({
+          tier,
+          run: async () => {
+            const filters = where("dataset_id", "in", [
+              intermediate.dataset.id,
+            ]);
+            await VirtualDatasetClient.withCache(AvaQueryClient)
+              .withEnsureQueryData()
+              .getAll(filters);
+            const key = VirtualDatasetClient.QueryKeys.getAll(filters);
+            AvaQueryClient.getQueryCache()
+              .find({ queryKey: key, exact: true })!
+              .setState({ fetchStatus: "paused" });
+            sqlById.set(intermediate.dataset.id, currentSql);
+            if (isAvailable) {
+              expect(
+                await _readNotes({ rebuildVirtualDatasets: true }),
+              ).toEqual(["Current SQL"]);
+            } else {
+              const read = mocks.virtualDatasets.getMockImplementation()!;
+              mocks.virtualDatasets.mockImplementation(
+                async (virtualFilters?: DatasetFilterShape) => {
+                  if (
+                    virtualFilters?.where?.dataset_id?.in?.includes(
+                      intermediate.dataset.id,
+                    )
+                  ) {
+                    throw new Error("SQL unavailable");
+                  }
+                  return read(virtualFilters);
+                },
+              );
+              await expect(
+                _readNotes({ rebuildVirtualDatasets: true }),
+              ).rejects.toThrow("SQL unavailable");
+              expect(
+                mocks.query.mock.calls.filter(([, options]) => {
+                  return options?.returnType === "parquet";
+                }),
+              ).toEqual([]);
             }
-            return read(filters);
-          });
-          await expect(_readNotes({ rebuildVirtualDatasets: true })).rejects.toThrow("SQL unavailable");
-          expect(mocks.query.mock.calls.filter(([, options]) => options?.returnType === "parquet")).toEqual([]);
-        }
-      }});
-    });
+          },
+        });
+      },
+    );
 
     it("keeps unrelated cached virtual SQL available for offline reads after a rebuild", async () => {
-      await _withWarmNative({ tier, run: async () => {
-        expect(await _readNotes({ datasetId: other.dataset.id, rebuildVirtualDatasets: true })).toEqual(["A note"]);
-        await _readNotes({ rebuildVirtualDatasets: true });
-        await mocks.dropTableViewAndFile({ tableOrViewName: other.dataset.id });
-        QueryableRelationColumns.forget(other.dataset.id);
-        mocks.online = false;
-        mocks.virtualDatasets.mockRejectedValue(new Error("offline"));
-        expect(await _readNotes({ datasetId: other.dataset.id })).toEqual(["A note"]);
-      }});
+      await _withWarmNative({
+        tier,
+        run: async () => {
+          expect(
+            await _readNotes({
+              datasetId: other.dataset.id,
+              rebuildVirtualDatasets: true,
+            }),
+          ).toEqual(["A note"]);
+          await _readNotes({ rebuildVirtualDatasets: true });
+          await _dropQueryable(other.dataset.id);
+          mocks.online = false;
+          mocks.virtualDatasets.mockRejectedValue(new Error("offline"));
+          expect(await _readNotes({ datasetId: other.dataset.id })).toEqual([
+            "A note",
+          ]);
+        },
+      });
     });
 
     it("builds each shared derived dataset once per rebuilding query", async () => {
-      const nodes = Array.from({ length: 7 }, (_, index) => {
-        return createMapPublicationFixture({ name: `Shared ${index}` });
+      const { rootId, statements } = _seedSharedDiamondGraph();
+      await _withWarmNative({
+        tier,
+        run: async () => {
+          mocks.query.mockClear();
+          await _readNotes({ datasetId: rootId, rebuildVirtualDatasets: true });
+          const builds = () => {
+            return mocks.query.mock.calls.filter(([, options]) => {
+              return options?.returnType === "parquet";
+            });
+          };
+          expect(builds()).toHaveLength(7);
+          statements.forEach((sql) => {
+            expect(
+              builds().filter(([rawSql]) => {
+                return rawSql === sql;
+              }),
+            ).toHaveLength(1);
+          });
+          await _readNotes({ datasetId: rootId, rebuildVirtualDatasets: true });
+          expect(builds()).toHaveLength(14);
+          statements.forEach((sql) => {
+            expect(
+              builds().filter(([rawSql]) => {
+                return rawSql === sql;
+              }),
+            ).toHaveLength(2);
+          });
+        },
       });
-      allDatasets.push(...nodes.map(({ dataset }) => ({
-        ...dataset, sourceType: "virtual" as const,
-      })));
-      allColumns.push(...nodes.flatMap((node) => node.datasetColumns));
-      const [s, a, b, c, d, e, f] = nodes.map((node) => node.dataset.id);
-      const statements = [
-        `SELECT lat, lon, notes FROM "${primary.dataset.id}"`,
-        `SELECT lat, lon, notes FROM "${s}"`,
-        `SELECT lat, lon, notes FROM "${s}" WHERE lat > 0`,
-        `SELECT x.* FROM "${a}" x JOIN "${b}" y USING (lat)`,
-        `SELECT lat, lon, notes FROM "${c}"`,
-        `SELECT lat, lon, notes FROM "${c}" WHERE lat > 0`,
-        `SELECT x.* FROM "${d}" x JOIN "${e}" y USING (lat)`,
-      ];
-      nodes.forEach((node, index) => sqlById.set(node.dataset.id, statements[index]!));
-      await _withWarmNative({ tier, run: async () => {
-        mocks.query.mockClear();
-        await _readNotes({ datasetId: f!, rebuildVirtualDatasets: true });
-        const builds = () => mocks.query.mock.calls.filter(([, options]) => {
-          return options?.returnType === "parquet";
-        });
-        expect(builds()).toHaveLength(7);
-        statements.forEach((sql) => {
-          expect(builds().filter(([rawSql]) => rawSql === sql)).toHaveLength(1);
-        });
-        await _readNotes({ datasetId: f!, rebuildVirtualDatasets: true });
-        expect(builds()).toHaveLength(14);
-        statements.forEach((sql) => {
-          expect(builds().filter(([rawSql]) => rawSql === sql)).toHaveLength(2);
-        });
-      }});
     });
 
     it("rebuilds a shared virtual source in separate branches", async () => {
@@ -228,10 +278,7 @@ describe.each(["queryable", "storage"] as const)(
             },
           ];
           expect(await _readAllRows(root.dataset.id)).toEqual(rows);
-          await mocks.dropTableViewAndFile({
-            tableOrViewName: root.dataset.id,
-          });
-          QueryableRelationColumns.forget(root.dataset.id);
+          await _dropQueryable(root.dataset.id);
           expect(await _readAllRows(root.dataset.id)).toEqual(rows);
         },
       });
@@ -239,65 +286,94 @@ describe.each(["queryable", "storage"] as const)(
   },
 );
 
+async function _dropQueryable(datasetId: Dataset.Id): Promise<void> {
+  await mocks.dropTableViewAndFile({ tableOrViewName: datasetId });
+  QueryableRelationColumns.forget(datasetId);
+}
+function _clearVirtualCaches(datasetId: Dataset.Id): Promise<void> {
+  return clearVirtualDatasetCaches({
+    queryClient: AvaQueryClient,
+    datasetId,
+    userId: root.dataset.ownerId,
+    workspaceId: root.dataset.workspaceId,
+  });
+}
+
 it("refreshes dependent virtual datasets across a reload when workspace SQL reads fail", async () => {
-  await _withWarmNative({ tier: "queryable", run: async () => {
-    expect(await _readNotes()).toEqual(["B note"]);
-    await DexieRelationCache.write({
-      identity: { principal, relation: { kind: "dataset", id: primary.dataset.id }, definition: undefined, sourceVersion: undefined },
-      columns: "all", payload: new Blob(["physical"]), staleAt: undefined,
-    });
-    sqlById.set(intermediate.dataset.id, currentSql);
-    const read = mocks.virtualDatasets.getMockImplementation()!;
-    mocks.virtualDatasets.mockImplementation(async (filters) => {
-      if (filters?.where?.workspace_id) {
-        throw new Error("workspace SQL failed");
-      }
-      return await read(filters);
-    });
-    await clearVirtualDatasetCaches({
-      queryClient: AvaQueryClient, datasetId: intermediate.dataset.id,
-      userId: root.dataset.ownerId, workspaceId: root.dataset.workspaceId,
-    });
-    mocks.virtualDatasets.mockImplementation(read);
-    expect(await _readNotes()).toEqual(["Current SQL"]);
-    await mocks.dropTableViewAndFile({ tableOrViewName: root.dataset.id });
-    await mocks.dropTableViewAndFile({ tableOrViewName: intermediate.dataset.id });
-    QueryableRelationColumns.forget(root.dataset.id);
-    QueryableRelationColumns.forget(intermediate.dataset.id);
-    AvaQueryClient.clear();
-    expect(await _readNotes()).toEqual(["Current SQL"]);
-    const entries = await AvaDexie.DB.RelationCacheEntry.toArray();
-    expect(entries.some((entry) => entry.tableName === primary.dataset.id && entry.definitionKind === undefined)).toBe(true);
-  }});
+  await _withWarmNative({
+    tier: "queryable",
+    run: async () => {
+      expect(await _readNotes()).toEqual(["B note"]);
+      await DexieRelationCache.write({
+        identity: {
+          principal,
+          relation: { kind: "dataset", id: primary.dataset.id },
+          definition: undefined,
+          sourceVersion: undefined,
+        },
+        columns: "all",
+        payload: new Blob(["physical"]),
+        staleAt: undefined,
+      });
+      sqlById.set(intermediate.dataset.id, currentSql);
+      const read = mocks.virtualDatasets.getMockImplementation()!;
+      mocks.virtualDatasets.mockImplementation(async (filters) => {
+        if (filters?.where?.workspace_id) {
+          throw new Error("workspace SQL failed");
+        }
+        return await read(filters);
+      });
+      await _clearVirtualCaches(intermediate.dataset.id);
+      mocks.virtualDatasets.mockImplementation(read);
+      expect(await _readNotes()).toEqual(["Current SQL"]);
+      await _dropQueryable(root.dataset.id);
+      await _dropQueryable(intermediate.dataset.id);
+      AvaQueryClient.clear();
+      expect(await _readNotes()).toEqual(["Current SQL"]);
+      const entries = await AvaDexie.DB.RelationCacheEntry.toArray();
+      expect(
+        entries.some((entry) => {
+          return (
+            entry.tableName === primary.dataset.id &&
+            entry.definitionKind === undefined
+          );
+        }),
+      ).toBe(true);
+    },
+  });
 });
 
 describe.each(["queryable", "storage"] as const)(
   "queries after a derived dataset is saved, with a warm %s tier",
   (tier) => {
     it("reads updated rows from a saved derived dataset over a concept", async () => {
-      await _withWarmNative({ tier, run: async () => {
-        expect(await _readNotes({ rebuildVirtualDatasets: true })).toEqual(["A note"]);
-        sqlById.set(intermediate.dataset.id,
-          `SELECT lat, lon, 'Concept updated' AS notes FROM "concept_${conceptId}"`);
-        await clearVirtualDatasetCaches({
-          queryClient: AvaQueryClient, datasetId: intermediate.dataset.id,
-          userId: root.dataset.ownerId, workspaceId: root.dataset.workspaceId,
-        });
-        expect(await _readNotes()).toEqual(["Concept updated"]);
-      }});
+      await _withWarmNative({
+        tier,
+        run: async () => {
+          expect(await _readNotes({ rebuildVirtualDatasets: true })).toEqual([
+            "A note",
+          ]);
+          sqlById.set(
+            intermediate.dataset.id,
+            `SELECT lat, lon, 'Concept updated' AS notes FROM "concept_${conceptId}"`,
+          );
+          await _clearVirtualCaches(intermediate.dataset.id);
+          expect(await _readNotes()).toEqual(["Concept updated"]);
+        },
+      });
     });
-
     it("reads a derived dataset over a concept after an unrelated virtual save", async () => {
-      await _withWarmNative({ tier, run: async () => {
-        expect(await _readNotes({ rebuildVirtualDatasets: true })).toEqual(["A note"]);
-        await clearVirtualDatasetCaches({
-          queryClient: AvaQueryClient, datasetId: other.dataset.id,
-          userId: root.dataset.ownerId, workspaceId: root.dataset.workspaceId,
-        });
-        expect(await _readNotes()).toEqual(["A note"]);
-      }});
+      await _withWarmNative({
+        tier,
+        run: async () => {
+          expect(await _readNotes({ rebuildVirtualDatasets: true })).toEqual([
+            "A note",
+          ]);
+          await _clearVirtualCaches(other.dataset.id);
+          expect(await _readNotes()).toEqual(["A note"]);
+        },
+      });
     });
-
     it("shows rows built from the saved SQL in the datasets above it", async () => {
       await _withWarmNative({
         tier,
@@ -307,12 +383,7 @@ describe.each(["queryable", "storage"] as const)(
             nextSql: currentSql,
           });
           expect(await _readNotes()).toEqual(["B note"]);
-          await clearVirtualDatasetCaches({
-            queryClient: AvaQueryClient,
-            datasetId: intermediate.dataset.id,
-            userId: root.dataset.ownerId,
-            workspaceId: root.dataset.workspaceId,
-          });
+          await _clearVirtualCaches(intermediate.dataset.id);
           expect(await _readNotes()).toEqual(["Current SQL"]);
         },
       });

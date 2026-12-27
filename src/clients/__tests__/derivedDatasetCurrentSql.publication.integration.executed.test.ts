@@ -1,13 +1,8 @@
 /** Derived datasets show rows built from the current SQL of every level. */
 import "fake-indexeddb/auto";
-import { where } from "@avandar/utils";
-import { uuid } from "$/lib/uuid";
-import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
-import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
-import type { Workspace } from "$/models/Workspace/Workspace";
-import { i18n } from "@lingui/core";
-import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { createWebLogger } from "@avandar/logger";
+import { where } from "@avandar/utils";
+import { i18n } from "@lingui/core";
 import {
   afterAll,
   afterEach,
@@ -18,10 +13,14 @@ import {
   vi,
 } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import { uuid } from "$/lib/uuid";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
+import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import {
@@ -40,6 +39,7 @@ import {
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { WarmNativeRun } from "./dashboardVirtualChartCache.helpers";
 
 const primary = createMapPublicationFixture({ name: "Collection A" });
@@ -229,35 +229,43 @@ describe.each(["queryable", "storage"] as const)(
 
     it("shows the localized publish failure notice for a circular derived dataset", async () => {
       const locale = i18n.locale || "en";
-      i18n.loadAndActivate({ locale: "es", messages: {
-        "Unable to publish dashboard": "No se puede publicar el panel",
-        "Some datasets are not synced online yet or failed to publish. {errorMessage}":
-          "No se publicaron algunos conjuntos de datos. {errorMessage}",
-      }});
+      i18n.loadAndActivate({
+        locale: "es",
+        messages: {
+          "Unable to publish dashboard": "No se puede publicar el panel",
+          "Some datasets are not synced online yet or failed to publish. {errorMessage}":
+            "No se publicaron algunos conjuntos de datos. {errorMessage}",
+        },
+      });
       try {
-        await _withWarmNative({ tier, run: async () => {
-          sqlById.set(intermediate.dataset.id,
-            `SELECT lat, lon, notes FROM "${root.dataset.id}"`);
-          await expect(_publish()).rejects.toThrow("circular dependency");
-          expect(mocks.commit).not.toHaveBeenCalled();
-          expect(mocks.abort).toHaveBeenCalledOnce();
-          expect(mocks.notify).toHaveBeenCalledWith({
-            title: "No se puede publicar el panel",
-            message: "No se publicaron algunos conjuntos de datos.",
-          });
-          const notice = mocks.notify.mock.calls[0]![0].message;
-          expect(notice).not.toContain(root.dataset.id);
-          expect(notice).not.toContain(intermediate.dataset.id);
-          expect(notice).not.toContain("circular dependency");
-          sqlById.set(intermediate.dataset.id, conceptSql);
-          await forgetVirtualDatasetRecords(AvaQueryClient);
-          const result = await WorkspaceQuerySession.runQuery({
-            rawSql: `SELECT notes FROM "${root.dataset.id}"`,
-            workspaceId: root.dataset.workspaceId,
-            rebuildVirtualDatasets: true,
-          });
-          expect(result.data).toEqual([{ notes: "A note" }]);
-        }});
+        await _withWarmNative({
+          tier,
+          run: async () => {
+            sqlById.set(
+              intermediate.dataset.id,
+              `SELECT lat, lon, notes FROM "${root.dataset.id}"`,
+            );
+            await expect(_publish()).rejects.toThrow("circular dependency");
+            expect(mocks.commit).not.toHaveBeenCalled();
+            expect(mocks.abort).toHaveBeenCalledOnce();
+            expect(mocks.notify).toHaveBeenCalledWith({
+              title: "No se puede publicar el panel",
+              message: "No se publicaron algunos conjuntos de datos.",
+            });
+            const notice = mocks.notify.mock.calls[0]![0].message;
+            expect(notice).not.toContain(root.dataset.id);
+            expect(notice).not.toContain(intermediate.dataset.id);
+            expect(notice).not.toContain("circular dependency");
+            sqlById.set(intermediate.dataset.id, conceptSql);
+            await forgetVirtualDatasetRecords(AvaQueryClient);
+            const result = await WorkspaceQuerySession.runQuery({
+              rawSql: `SELECT notes FROM "${root.dataset.id}"`,
+              workspaceId: root.dataset.workspaceId,
+              rebuildVirtualDatasets: true,
+            });
+            expect(result.data).toEqual([{ notes: "A note" }]);
+          },
+        });
       } finally {
         i18n.loadAndActivate({ locale, messages: {} });
       }
@@ -308,23 +316,51 @@ await vi.hoisted(async () => {
 });
 
 it("completes a map-free physical dataset publish while an unrelated virtual read is pending", async () => {
-  dashboard = { ...dashboard, config: { content: [{
-    type: "DataViz", props: { id: "notes", nlQuery: { rawSql: `SELECT notes FROM "${primary.dataset.id}"` } },
-  }] } };
-  settings = { version: 1, slices: { [primary.dataset.id]: { mode: "all_columns" } } };
-  vi.spyOn(DatasetParquetStorageClient, "downloadDataset")
-    .mockResolvedValue(new Blob(["physical snapshot"]));
+  dashboard = {
+    ...dashboard,
+    config: {
+      content: [
+        {
+          type: "DataViz",
+          props: {
+            id: "notes",
+            nlQuery: { rawSql: `SELECT notes FROM "${primary.dataset.id}"` },
+          },
+        },
+      ],
+    },
+  };
+  settings = {
+    version: 1,
+    slices: { [primary.dataset.id]: { mode: "all_columns" } },
+  };
+  vi.spyOn(DatasetParquetStorageClient, "downloadDataset").mockResolvedValue(
+    new Blob(["physical snapshot"]),
+  );
   const unrelated = Promise.withResolvers<never[]>();
+  const fetchUnrelated = (): Promise<never[]> => {
+    return unrelated.promise;
+  };
   const read = AvaQueryClient.fetchQuery({
-    queryKey: VirtualDatasetClient.QueryKeys.getAll(where("workspace_id", "eq", uuid<Workspace.Id>())),
-    queryFn: () => unrelated.promise,
+    queryKey: VirtualDatasetClient.QueryKeys.getAll(
+      where("workspace_id", "eq", uuid<Workspace.Id>()),
+    ),
+    queryFn: fetchUnrelated,
   });
-  const published = _publish().then(() => "published");
+  const published = _publish().then(() => {
+    return "published";
+  });
   try {
-    expect(await Promise.race([
-      published,
-      new Promise<string>((resolve) => setTimeout(() => resolve("timeout"), 100)),
-    ])).toBe("published");
+    expect(
+      await Promise.race([
+        published,
+        new Promise<string>((resolve) => {
+          return setTimeout(() => {
+            return resolve("timeout");
+          }, 100);
+        }),
+      ]),
+    ).toBe("published");
     expect(mocks.commit).toHaveBeenCalledOnce();
   } finally {
     unrelated.resolve([]);

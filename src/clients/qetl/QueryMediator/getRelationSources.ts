@@ -141,7 +141,9 @@ async function _getVirtualExtractors(
   const fresh = options.freshVirtualRecordsByDatasetId;
   let sources: VirtualDataset.T[];
   if (fresh !== undefined) {
-    const missingIds = options.ids.filter((id) => !fresh.has(id));
+    const missingIds = options.ids.filter((id) => {
+      return !fresh.has(id);
+    });
     if (missingIds.length > 0) {
       const fetched = await VirtualDatasetClient.getAll(
         where("dataset_id", "in", missingIds),

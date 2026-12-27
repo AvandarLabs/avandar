@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { DASHBOARD } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import {
   prepareMapSnapshots,
   uploadMapSnapshots,
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
+import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 
@@ -148,10 +148,15 @@ it("returns an empty list without invalidating catalog queries when a dashboard 
   const invalidation = vi.spyOn(AvaQueryClient, "invalidateQueries");
   const reads = vi.spyOn(VirtualDatasetClient, "getAll");
   try {
-    expect(await prepareMapSnapshots({
-      dashboard: { ...DASHBOARD, config: { content: [] } }, visibility: "public",
-    })).toEqual([]);
+    expect(
+      await prepareMapSnapshots({
+        dashboard: { ...DASHBOARD, config: { content: [] } },
+        visibility: "public",
+      }),
+    ).toEqual([]);
     expect(invalidation).not.toHaveBeenCalled();
     expect(reads).not.toHaveBeenCalled();
-  } finally { vi.restoreAllMocks(); }
+  } finally {
+    vi.restoreAllMocks();
+  }
 });

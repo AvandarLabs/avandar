@@ -4,6 +4,7 @@ import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
 import { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
+import { invalidatePublishCatalog } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/invalidatePublishCatalog/invalidatePublishCatalog";
 import { planDashboardPublishDatasets } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/planDashboardPublishDatasets";
 import { createDerivedDatasetQueryAssertion } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers";
 import { PublishBlockedError } from "@/clients/dashboards/DashboardClient/PublishBlockedError";
@@ -13,9 +14,8 @@ import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBi
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import { invalidatePublishCatalog } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/invalidatePublishCatalog/invalidatePublishCatalog";
-import { syncCachedVirtualDatasetRecords } from "@/clients/datasets/source-datasets/syncCachedVirtualDatasetRecords/syncCachedVirtualDatasetRecords";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
+import { syncCachedVirtualDatasetRecords } from "@/clients/datasets/source-datasets/syncCachedVirtualDatasetRecords/syncCachedVirtualDatasetRecords";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { CircularVirtualDatasetDependencyError } from "@/clients/qetl/QueryMediator/CircularVirtualDatasetDependencyError";
 import { getColumnReplacementsFromColumns } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
@@ -136,13 +136,9 @@ async function _getSnapshotDatasetBlob(
       return _getVirtualDatasetSnapshotBlob(options);
     })
     .with("google_sheets", "postgres_table", () => {
-      // Acquired live at query time, so there is no parquet in Storage to
-      // copy: every slice is read through the workspace query.
       return _queryDatasetSnapshotBlob(options);
     })
     .with("csv_file", "xlsx_file", "pdf_file", () => {
-      // A whole-dataset slice with no renamed or cast column is copied from
-      // the parquet already stored for the upload; anything else is queried.
       return canCopyStoredParquet
         ? DatasetParquetStorageClient.downloadDataset({
             workspaceId: options.workspaceId,
@@ -156,20 +152,17 @@ async function _getSnapshotDatasetBlob(
         ? _downloadOpenDataSnapshot(dataset)
         : _queryDatasetSnapshotBlob(options);
     })
-    // Exhaustive, so a new source type has to choose where its rows come from.
     .exhaustive();
 }
-
 async function _uploadDatasetSnapshot(
   options: Readonly<UploadDatasetSnapshotOptions>,
 ): Promise<void> {
-  const parquetBlob = await _getSnapshotDatasetBlob(options);
   await PublicDatasetParquetStorageClient.uploadDataset({
     bucket: options.bucket,
     dashboardId: options.dashboardId,
     snapshotRevision: options.snapshotRevision,
     datasetId: options.dataset.id,
-    parquetBlob,
+    parquetBlob: await _getSnapshotDatasetBlob(options),
   });
 }
 
@@ -375,12 +368,12 @@ function _hasQueriedSnapshotDataset(
   prepared: Readonly<PreparedPublishSnapshot>,
 ): boolean {
   return prepared.datasets.some((dataset) => {
+    const slice = prepared.slices[dataset.id] ?? PublishSliceConfig.DEFAULT;
     return (
       dataset.sourceType === "virtual" ||
       dataset.sourceType === "google_sheets" ||
       dataset.sourceType === "postgres_table" ||
-      (prepared.slices[dataset.id] ?? PublishSliceConfig.DEFAULT).mode !==
-        "all_columns" ||
+      slice.mode !== "all_columns" ||
       prepared.datasetIdsWithColumnReplacements.has(dataset.id)
     );
   });
@@ -390,28 +383,17 @@ function _hasQueriedSnapshotDataset(
 export async function uploadPreparedSnapshots(
   options: Readonly<StagePublishSnapshotOptions & { snapshotRevision: string }>,
 ): Promise<void> {
-  if (options.prepared.datasetIds.length === 0) {
+  const { prepared } = options;
+  if (prepared.datasetIds.length === 0) {
     return;
   }
-  if (_hasQueriedSnapshotDataset(options.prepared)) {
+  if (_hasQueriedSnapshotDataset(prepared)) {
     await invalidatePublishCatalog(options.dashboard.workspaceId);
   }
   options.logger.log("Copying dataset parquet blobs to the snapshot bucket", {
     dashboardId: options.dashboard.id,
-    dependentDatasetIds: options.prepared.datasetIds,
+    dependentDatasetIds: prepared.datasetIds,
     uploadBucket: options.bucket,
   });
-  await _uploadDashboardSnapshots({
-    bucket: options.bucket,
-    dashboard: options.dashboard,
-    datasetIdsWithColumnReplacements:
-      options.prepared.datasetIdsWithColumnReplacements,
-    datasets: options.prepared.datasets,
-    logger: options.logger,
-    slices: options.prepared.slices,
-    plansByDataset: options.prepared.plansByDataset,
-    snapshotRevision: options.snapshotRevision,
-    derivedSnapshotAssertionContext:
-      options.prepared.derivedSnapshotAssertionContext,
-  });
+  await _uploadDashboardSnapshots({ ...options, ...prepared });
 }

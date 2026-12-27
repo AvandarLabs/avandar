@@ -1,10 +1,10 @@
 import { where } from "@avandar/utils";
-import { uuid } from "$/lib/uuid";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { Workspace } from "$/models/Workspace/Workspace";
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { uuid } from "$/lib/uuid";
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 const { getIsOnline, readRecords } = vi.hoisted(() => {
   return {
@@ -160,24 +160,49 @@ it("waits on and removes only queries matching the requested dataset IDs and wor
   queryClient.setQueryData(otherKey, [{ datasetId: otherId }]);
   const saved = Promise.withResolvers<unknown[]>();
   const unrelated = Promise.withResolvers<unknown[]>();
+  const fetchSaved = (): Promise<unknown[]> => {
+    return saved.promise;
+  };
+  const fetchUnrelated = (): Promise<unknown[]> => {
+    return unrelated.promise;
+  };
   const reads = [
-    queryClient.fetchQuery({ queryKey: savedKey, queryFn: () => saved.promise }),
-    queryClient.fetchQuery({ queryKey: pendingKey, queryFn: () => unrelated.promise }),
+    queryClient.fetchQuery({
+      queryKey: savedKey,
+      queryFn: fetchSaved,
+    }),
+    queryClient.fetchQuery({
+      queryKey: pendingKey,
+      queryFn: fetchUnrelated,
+    }),
   ];
   let finished = false;
-  const forgetting = forgetVirtualDatasetRecords(queryClient, { datasetIds: [datasetId], workspaceId })
-    .then(() => { finished = true; return "done"; });
+  const forgetting = forgetVirtualDatasetRecords(queryClient, {
+    datasetIds: [datasetId],
+    workspaceId,
+  }).then(() => {
+    finished = true;
+    return "done";
+  });
   await Promise.resolve();
   expect(finished).toBe(false);
   saved.resolve([{ datasetId }]);
   try {
-    expect(await Promise.race([
-      forgetting,
-      new Promise<string>((resolve) => setTimeout(() => resolve("timeout"), 100)),
-    ])).toBe("done");
+    expect(
+      await Promise.race([
+        forgetting,
+        new Promise<string>((resolve) => {
+          return setTimeout(() => {
+            return resolve("timeout");
+          }, 100);
+        }),
+      ]),
+    ).toBe("done");
     expect(queryClient.getQueryData(savedKey)).toBeUndefined();
     expect(queryClient.getQueryData(workspaceKey)).toBeUndefined();
-    expect(queryClient.getQueryData(otherKey)).toEqual([{ datasetId: otherId }]);
+    expect(queryClient.getQueryData(otherKey)).toEqual([
+      { datasetId: otherId },
+    ]);
     expect(queryClient.getQueryState(pendingKey)?.fetchStatus).toBe("fetching");
   } finally {
     unrelated.resolve([]);
