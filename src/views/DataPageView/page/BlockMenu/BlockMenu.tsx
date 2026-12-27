@@ -49,6 +49,7 @@ export function BlockMenu(): ReactNode {
     <Menu
       opened={block !== undefined}
       position="bottom-start"
+      middlewares={{ shift: { crossAxis: true, padding: 8 } }}
       width={260}
       returnFocus={false}
       clickOutsideEvents={["mousedown", "touchstart"]}

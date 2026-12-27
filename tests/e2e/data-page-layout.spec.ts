@@ -248,6 +248,30 @@ test.describe("Data page: arranging blocks", () => {
     ).toHaveText(["Pressed 0 times", "Pressed 1 times", "Pressed 0 times"]);
   });
 
+  test("a keyboard menu stays on screen after a viewport change", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const [first, second, third] = makeSampleGadgets(["first", "second", "third"]);
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [first, second, third],
+    });
+    await page.setViewportSize({ width: 400, height: 480 });
+    const block = page.locator('[contenteditable] [data-tile-id="third"]');
+    const menu = page.getByRole("menu", { name: "Block options" });
+    await expect(async () => {
+      await block.getByRole("button").focus();
+      await page.keyboard.press("Escape");
+      await expect(block).toHaveClass(/ProseMirror-selectednode/);
+      await page.keyboard.press("Shift+F10");
+      await expect(menu).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10000 });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await expect(menu.locator(":focus")).toHaveCount(1);
+  });
+
   test("a paragraph between a row and a box has even spacing", async ({
     page,
     e2eWorkerDb,
