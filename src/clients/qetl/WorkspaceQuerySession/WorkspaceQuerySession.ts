@@ -44,6 +44,7 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+          rebuildVirtualDatasets?: boolean;
           assertQueryRelations?: QueryRelationAssertion;
           derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
@@ -57,6 +58,7 @@ export type IWorkspaceQetlClient = Module<
           signal?: AbortSignal;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+          rebuildVirtualDatasets?: boolean;
           assertQueryRelations?: QueryRelationAssertion;
           derivedDatasetId?: Dataset.Id;
           onRelationFetched?: RelationFetchedListener;
@@ -212,6 +214,7 @@ type RunQueryOptions = {
   signal?: AbortSignal;
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+  rebuildVirtualDatasets?: boolean;
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
   onRelationFetched?: RelationFetchedListener;
@@ -224,15 +227,11 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
 
     return {
       runQuery: async <RowObject extends UnknownRow = UnknownRow>({
-        rawSql,
         workspaceId,
         returnType = "js",
-        signal,
-        neededColumnsByDatasetId,
-        conceptSpineRestrictions,
         assertQueryRelations,
         derivedDatasetId,
-        onRelationFetched,
+        ...query
       }: Readonly<RunQueryOptions>): Promise<
         QueryResult.T<RowObject> | Blob
       > => {
@@ -244,31 +243,15 @@ export const WorkspaceQuerySession = createModule("WorkspaceQuerySession", {
 
         const client = await getClient({ workspaceId, userId });
 
-        if (returnType === "parquet") {
-          return await client.runQuery({
-            rawSql,
-            returnType: "parquet",
-            signal,
-            neededColumnsByDatasetId,
-            conceptSpineRestrictions,
-            ...(assertQueryRelations
-              ? { assertQueryRelations, derivedDatasetId }
-              : {}),
-            onRelationFetched,
-          });
-        }
-
-        return await client.runQuery<RowObject>({
-          rawSql,
-          returnType: "js",
-          signal,
-          neededColumnsByDatasetId,
-          conceptSpineRestrictions,
+        const queryOptions = {
+          ...query,
           ...(assertQueryRelations
             ? { assertQueryRelations, derivedDatasetId }
             : {}),
-          onRelationFetched,
-        });
+        };
+        return returnType === "parquet"
+          ? await client.runQuery({ ...queryOptions, returnType })
+          : await client.runQuery<RowObject>({ ...queryOptions, returnType });
       },
     };
   },

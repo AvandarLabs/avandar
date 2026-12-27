@@ -72,6 +72,7 @@ export type IQueryMediator = Module<
         signal?: AbortSignal;
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+        rebuildVirtualDatasets?: boolean;
         assertQueryRelations?: QueryRelationAssertion;
         onRelationFetched?: RelationFetchedListener;
       }): Promise<QueryResult.T<RowObject>>;
@@ -81,6 +82,7 @@ export type IQueryMediator = Module<
         signal?: AbortSignal;
         neededColumnsByDatasetId?: NeededColumnsByDatasetId;
         conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+        rebuildVirtualDatasets?: boolean;
         assertQueryRelations?: QueryRelationAssertion;
         onRelationFetched?: RelationFetchedListener;
       }): Promise<Blob>;

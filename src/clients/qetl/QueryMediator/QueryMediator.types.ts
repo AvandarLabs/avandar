@@ -235,6 +235,13 @@ export type RunQetlQueryOptions = {
    * data to the concept planner, never into the SQL.
    */
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+  /**
+   * Builds every virtual dataset this query reads, at every level, from its
+   * defining SQL instead of serving rows loaded or stored earlier. The rows
+   * it builds replace the earlier ones. Forget the cached `VirtualDataset`
+   * records first, or the SQL itself may be an earlier version.
+   */
+  rebuildVirtualDatasets?: boolean;
   /** Checks this query's resolved plans and those of its nested queries. */
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;
@@ -264,6 +271,8 @@ export type RunLeasedQueryOptions = {
   signal?: AbortSignal;
   /** The caller's stated column sets, overriding inference per dataset. */
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
+  /** Builds virtual datasets from their SQL, never from earlier rows. */
+  rebuildVirtualDatasets?: boolean;
   /** Requires virtual sources to execute under this query's assertion. */
   assertQueryRelations?: QueryRelationAssertion;
   derivedDatasetId?: Dataset.Id;

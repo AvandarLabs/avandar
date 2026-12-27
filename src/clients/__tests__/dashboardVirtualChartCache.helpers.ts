@@ -29,6 +29,7 @@ type WarmNativeMocks = {
   tables: Mock;
   query: Mock;
   loadCsv: Mock;
+  dropTableViewAndFile: Mock;
   uploadDataset: Mock;
 };
 
@@ -164,6 +165,29 @@ function _wireLoadCsvMock({
   );
 }
 
+/** Takes the dataset's lease when the caller has none, as the real client. */
+function _wireDropMock({
+  client,
+  dropTableViewAndFile,
+}: Readonly<{
+  client: ReturnType<typeof createVirtualConceptNativeClient>["client"];
+  dropTableViewAndFile: Mock;
+}>): void {
+  dropTableViewAndFile.mockImplementation(
+    async ({ tableOrViewName }: { tableOrViewName: string }) => {
+      await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+        datasetIds: [tableOrViewName],
+        operation: async (datasetDuckDbLease) => {
+          await client.dropTableViewAndFile({
+            tableOrViewName,
+            datasetDuckDbLease,
+          });
+        },
+      });
+    },
+  );
+}
+
 function _wireWarmNativeMocks({
   connection,
   directory,
@@ -176,6 +200,7 @@ function _wireWarmNativeMocks({
       return await loadParquetIntoDuckDb({ ...options, client });
     },
   );
+  _wireDropMock({ client, dropTableViewAndFile: mocks.dropTableViewAndFile });
   mocks.tables.mockImplementation(async () => {
     return (
       await connection.runAndReadAll(

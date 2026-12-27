@@ -12,6 +12,7 @@ import {
   getRelationSources,
   probeRelationCache,
 } from "@/clients/qetl/QueryMediator/getRelationSources";
+import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
 import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelationFetched/notifyRelationFetched";
 import { getVirtualRelationDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
@@ -158,7 +159,7 @@ function _reportRelationsInHand(
   });
 }
 
-/** Resolves guarded sources once before cached relations can be served. */
+/** Resolves rebuilt sources once before cached relations can be served. */
 async function _getGuardedRelationSources(
   queryOptions: Readonly<RunLeasedQueryOptions>,
 ): Promise<{
@@ -166,7 +167,7 @@ async function _getGuardedRelationSources(
   prefetchedSourcesByDatasetId: ReadonlyMap<Dataset.Id, RelationSource>;
 }> {
   if (
-    !queryOptions.assertQueryRelations ||
+    !isRebuildingVirtualDatasets(queryOptions) ||
     queryOptions.queryDependencies.length === 0
   ) {
     return {
@@ -279,7 +280,7 @@ async function _getDatasetIdsMissingFromQueryableTier(
   const guardedIds = new Set(
     options.guardedVirtualSources.map(prop("dataset.id")),
   );
-  // Cached virtual bytes carry no resolved concept plan to validate.
+  // Rows loaded for a virtual dataset are not keyed by the SQL under it.
   return [
     ...guardedIds,
     ...(await probeRelationCache(

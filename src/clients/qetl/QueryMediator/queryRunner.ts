@@ -3,6 +3,7 @@ import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations";
 import { getConceptSpineTableNameFromRef } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine";
 import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationRefs/expandRelationRefs";
+import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
 import { loadQueryRelations } from "@/clients/qetl/QueryMediator/queryRunnerRelationLoading";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -144,6 +145,7 @@ function _toLeasedQueryOptions(
     signal: queryOptions.signal,
     neededColumnsByDatasetId: queryOptions.neededColumnsByDatasetId,
     onRelationFetched: queryOptions.onRelationFetched,
+    rebuildVirtualDatasets: queryOptions.rebuildVirtualDatasets,
     assertQueryRelations: queryOptions.assertQueryRelations,
     derivedDatasetId: queryOptions.derivedDatasetId,
     isNestedQuery: queryOptions.isNestedQuery,
@@ -166,7 +168,8 @@ async function _getCoordinatedLeaseIds(
       queryDependencies);
   // Nested virtual queries reuse this lease and may name any workspace concept.
   const nestedConceptIds =
-    queryOptions.assertQueryRelations && !queryOptions.datasetDuckDbLease
+    isRebuildingVirtualDatasets(queryOptions) &&
+    !queryOptions.datasetDuckDbLease
       ? ((await runnerOptions.getDuckDbLeaseConceptIds?.(queryDependencies)) ??
         [])
       : [];
@@ -257,13 +260,14 @@ export function createQetlQueryRunner(
   const runQuery = (
     queryOptions: Readonly<RunQetlQueryOptions>,
   ): Promise<Blob | QueryResult.T<UnknownRow>> => {
-    // The assertion belongs to this execution, including nested acquisitions.
+    // Both belong to this execution, including its nested acquisitions.
     const runNestedQuery = (nestedOptions: Readonly<RunQetlQueryOptions>) => {
       return runQuery({
         ...nestedOptions,
         isNestedQuery: true,
         derivedDatasetId:
           queryOptions.derivedDatasetId ?? nestedOptions.derivedDatasetId,
+        rebuildVirtualDatasets: queryOptions.rebuildVirtualDatasets,
         ...(queryOptions.assertQueryRelations
           ? { assertQueryRelations: queryOptions.assertQueryRelations }
           : {}),
