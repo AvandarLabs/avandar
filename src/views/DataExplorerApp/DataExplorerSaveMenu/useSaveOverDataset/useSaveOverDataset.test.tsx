@@ -1,0 +1,130 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { act, renderHook, TestProviders, waitFor } from "@/test-utils";
+import { useSaveOverDataset } from "@/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset";
+import type { SaveOverDatasetOptions } from "@/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset";
+import type { ReactNode } from "react";
+
+const mocks = vi.hoisted(() => {
+  return {
+    update: vi.fn(),
+    clearVirtualDatasetCaches: vi.fn(),
+    notifyError: vi.fn(),
+    notifySuccess: vi.fn(),
+  };
+});
+
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
+  return {
+    DatasetClient: {
+      QueryKeys: {
+        getAll: () => {
+          return ["DatasetClient", "getAll"];
+        },
+      },
+    },
+  };
+});
+vi.mock("@/clients/datasets/source-datasets/VirtualDatasetClient", () => {
+  return { VirtualDatasetClient: { update: mocks.update } };
+});
+vi.mock(
+  "@/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches",
+  () => {
+    return { clearVirtualDatasetCaches: mocks.clearVirtualDatasetCaches };
+  },
+);
+vi.mock("@/hooks/users/useCurrentUser", () => {
+  return {
+    useCurrentUser: () => {
+      return { id: "user-1" };
+    },
+  };
+});
+vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
+  return {
+    useCurrentWorkspace: () => {
+      return { id: "workspace-1" };
+    },
+  };
+});
+vi.mock("@/utils/notifications/notify", () => {
+  return { notifyError: mocks.notifyError, notifySuccess: mocks.notifySuccess };
+});
+
+const OPTIONS = {
+  datasetId: "dataset-1",
+  datasetName: "Clinics by county",
+  virtualDatasetId: "virtual-1",
+  rawSql: "SELECT 1 AS n",
+} as SaveOverDatasetOptions;
+
+function _Providers({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <QueryClientProvider client={AvaQueryClient}>
+      <TestProviders>{children}</TestProviders>
+    </QueryClientProvider>
+  );
+}
+
+function _save(): void {
+  const { result } = renderHook(useSaveOverDataset, { wrapper: _Providers });
+  act(() => {
+    result.current[0](OPTIONS);
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.update.mockResolvedValue({ id: "virtual-1" });
+  mocks.clearVirtualDatasetCaches.mockResolvedValue(undefined);
+});
+
+describe("useSaveOverDataset", () => {
+  it("saves the SQL, then clears the cached rows", async () => {
+    _save();
+    await waitFor(() => {
+      expect(mocks.notifySuccess).toHaveBeenCalledWith("Dataset saved.");
+    });
+    expect(mocks.update).toHaveBeenCalledWith({
+      id: "virtual-1",
+      data: { rawSql: "SELECT 1 AS n" },
+    });
+    const [clearOptions] = mocks.clearVirtualDatasetCaches.mock.calls[0]!;
+    expect(clearOptions).toMatchObject({
+      datasetId: "dataset-1",
+      userId: "user-1",
+      workspaceId: "workspace-1",
+    });
+    // Identity, not equality: any two query clients compare as deeply equal.
+    expect(clearOptions.queryClient).toBe(AvaQueryClient);
+    expect(mocks.update.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.clearVirtualDatasetCaches.mock.invocationCallOrder[0]!,
+    );
+    expect(mocks.notifyError).not.toHaveBeenCalled();
+  });
+
+  it("reports a save as done when only the clearing fails", async () => {
+    mocks.clearVirtualDatasetCaches.mockRejectedValue(new Error("offline"));
+    _save();
+    await waitFor(() => {
+      expect(mocks.notifySuccess).toHaveBeenCalledWith("Dataset saved.");
+    });
+    expect(mocks.notifyError).toHaveBeenCalledWith(
+      "Clinics by county was saved, but this device may still show its old rows. Reload the page to refresh them.",
+    );
+  });
+
+  it("clears nothing when the save itself fails", async () => {
+    mocks.update.mockRejectedValue(new Error("no access"));
+    _save();
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith(
+        "Failed to save dataset: no access",
+      );
+    });
+    expect(mocks.clearVirtualDatasetCaches).not.toHaveBeenCalled();
+    expect(mocks.notifySuccess).not.toHaveBeenCalled();
+  });
+});

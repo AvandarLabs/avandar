@@ -9,9 +9,8 @@ import type { QueryClient } from "@tanstack/react-query";
 
 /**
  * Drops every copy of a places dataset's rows this tab holds, so the map,
- * Data Explorer, and charts re-read the places just written. Called by the
- * place tool after each save or delete, and once per places dataset when a
- * map opens.
+ * Data Explorer, and charts re-read them. Called once per places dataset
+ * when a map opens. A save clears more, through `clearVirtualDatasetCaches`.
  */
 export async function refreshPlacesDatasetCaches(
   options: Readonly<{

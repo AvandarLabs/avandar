@@ -395,6 +395,7 @@ msgstr "Fica vazio"
 msgid "\"{value}\" is not a number."
 msgstr "\"{value}\" não é um número."
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but this device may still show its old rows. "
 "Reload the page to refresh them."
@@ -2101,7 +2102,7 @@ msgstr "Alguns links nesta atualização não são permitidos. Use links da web 
 msgid "Oops!"
 msgstr "Ops!"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Dataset saved."
 msgstr "Conjunto de dados salvo."
 
@@ -4699,7 +4700,7 @@ msgid "Nothing was added."
 msgstr "Nada foi adicionado."
 
 #. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Failed to save dataset: {0}"
 msgstr "Falha ao salvar o conjunto de dados: {0}"
 

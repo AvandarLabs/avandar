@@ -385,6 +385,7 @@ msgstr "Becomes empty"
 msgid "\"{value}\" is not a number."
 msgstr "\"{value}\" is not a number."
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but this device may still show its old rows. "
 "Reload the page to refresh them."
@@ -2062,7 +2063,7 @@ msgstr "Some links in this update are not allowed. Use web or email links."
 msgid "Oops!"
 msgstr "Oops!"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Dataset saved."
 msgstr "Dataset saved."
 
@@ -4618,7 +4619,7 @@ msgid "Nothing was added."
 msgstr "Nothing was added."
 
 #. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Failed to save dataset: {0}"
 msgstr "Failed to save dataset: {0}"
 

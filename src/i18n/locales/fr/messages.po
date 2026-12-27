@@ -399,6 +399,7 @@ msgstr "Devient vide"
 msgid "\"{value}\" is not a number."
 msgstr "« {value} » n'est pas un nombre."
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but this device may still show its old rows. "
 "Reload the page to refresh them."
@@ -2120,7 +2121,7 @@ msgstr "Certains liens de cette mise à jour ne sont pas autorisés. Utilisez de
 msgid "Oops!"
 msgstr "Oups !"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Dataset saved."
 msgstr "Ensemble de données sauvegardé."
 
@@ -4746,7 +4747,7 @@ msgid "Nothing was added."
 msgstr "Aucun élément n’a été ajouté."
 
 #. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Failed to save dataset: {0}"
 msgstr "Échec de l'enregistrement du jeu de données : {0}"
 

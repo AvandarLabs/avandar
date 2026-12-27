@@ -391,6 +391,7 @@ msgstr "Inakuwa tupu"
 msgid "\"{value}\" is not a number."
 msgstr "\"{value}\" si nambari."
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but this device may still show its old rows. "
 "Reload the page to refresh them."
@@ -2094,7 +2095,7 @@ msgstr "Baadhi ya viungo katika sasisho hili haviruhusiwi. Tumia viungo vya "
 msgid "Oops!"
 msgstr "Samahani!"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Dataset saved."
 msgstr "Seti ya data imehifadhiwa."
 
@@ -4689,7 +4690,7 @@ msgid "Nothing was added."
 msgstr "Hakuna kilichoongezwa."
 
 #. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Failed to save dataset: {0}"
 msgstr "Imeshindikana kuhifadhi dataset: {0}"
 

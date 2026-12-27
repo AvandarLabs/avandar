@@ -371,6 +371,7 @@ msgstr "變成空白"
 msgid "\"{value}\" is not a number."
 msgstr "「{value}」不是數字。"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but this device may still show its old rows. "
 "Reload the page to refresh them."
@@ -1998,7 +1999,7 @@ msgstr "此更新中的部分連結不受允許。請使用網頁或電子郵件
 msgid "Oops!"
 msgstr "哎呀！"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Dataset saved."
 msgstr "數據集已保存。"
 
@@ -4479,7 +4480,7 @@ msgid "Nothing was added."
 msgstr "未新增任何內容。"
 
 #. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Failed to save dataset: {0}"
 msgstr "無法保存數據集：{0}"
 

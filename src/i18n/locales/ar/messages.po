@@ -381,6 +381,7 @@ msgstr "يصبح فارغًا"
 msgid "\"{value}\" is not a number."
 msgstr "\"{value}\" ليس رقمًا."
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/useSaveCombinedDataset/useSaveCombinedDataset.ts
 msgid "{datasetName} was saved, but this device may still show its old rows. "
 "Reload the page to refresh them."
@@ -2057,7 +2058,7 @@ msgstr "بعض الروابط في هذا التحديث غير مسموح به�
 msgid "Oops!"
 msgstr "عذرًا!"
 
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Dataset saved."
 msgstr "تم حفظ مجموعة البيانات."
 
@@ -4612,7 +4613,7 @@ msgid "Nothing was added."
 msgstr "لم تتم إضافة أي شيء."
 
 #. placeholder {0}: error.message
-#: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Failed to save dataset: {0}"
 msgstr "فشل في حفظ مجموعة البيانات: {0}"
 
