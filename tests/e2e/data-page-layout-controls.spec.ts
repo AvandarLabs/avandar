@@ -30,7 +30,17 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
     await page.keyboard.press("Escape");
     await page.keyboard.press("ControlOrMeta+z");
     await expect.poll(distance).toBeCloseTo(before, 1);
-    expect((await devPage.read()).blocks[0]).toMatchObject({ blocks: [{ id: "inside" }] });
+    const restored = (await devPage.read()).blocks[0];
+    expect(restored?.type).toBe("container");
+    if (restored?.type !== "container") {
+      throw new Error("Expected a callout");
+    }
+    const restoredInside = restored.blocks[0];
+    expect(restoredInside?.type).toBe("paragraph");
+    if (restoredInside?.type !== "paragraph") {
+      throw new Error("Expected a paragraph");
+    }
+    expect(restoredInside.spaceAbove).toBeUndefined();
     await expect(async () => {
       await layout.getBlock("left").click();
       await page.keyboard.press("Escape");
@@ -41,6 +51,17 @@ test.describe("Data page: column gaps, callouts, and menus", () => {
     const right = await layout.getBlock("right").boundingBox();
     expect(left!.y).toBeCloseTo(right!.y, 1);
     await expect.poll(async () => (await devPage.read()).blocks[1]).toMatchObject({ spaceAbove: 8 });
+    const row = (await devPage.read()).blocks[1];
+    expect(row?.type).toBe("row");
+    if (row?.type !== "row") {
+      throw new Error("Expected a row");
+    }
+    const leftBlock = row.columns[0]?.blocks[0];
+    expect(leftBlock?.type).toBe("paragraph");
+    if (leftBlock?.type !== "paragraph") {
+      throw new Error("Expected a paragraph");
+    }
+    expect(leftBlock.spaceAbove).toBeUndefined();
   });
 
   test("a gap stops at common splits, by mouse and by arrow key", async ({
