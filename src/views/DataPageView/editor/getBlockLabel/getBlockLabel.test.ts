@@ -65,6 +65,16 @@ describe("getBlockLabel", () => {
       text: "Cases by county",
     },
     {
+      name: "the configured label of a sample without a name",
+      block: {
+        type: "gadget",
+        id: "sample-0",
+        kind: "sample",
+        settings: { label: "Cases" },
+      },
+      text: "Cases",
+    },
+    {
       name: "the kind of a gadget without a name",
       block: { type: "gadget", id: "map", kind: "sample", settings: {} },
       text: "Sample",

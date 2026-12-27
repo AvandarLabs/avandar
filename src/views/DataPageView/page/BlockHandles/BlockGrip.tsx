@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { ActionIcon, Tooltip } from "@mantine/core";
 import { IconGripVertical } from "@tabler/icons-react";
 import { useSyncExternalStore } from "react";
+import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
 import css from "@/views/DataPageView/page/BlockHandles/BlockHandles.module.css";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { ReactNode } from "react";
@@ -20,9 +21,15 @@ export function BlockGrip({ position }: Props): ReactNode {
     interactions.getSnapshot,
   );
   const { view } = editor;
+  const block = view.state.doc.nodeAt(position);
+  const isCallout = block !== null && isBox(block);
   return (
     <Tooltip
-      label={t`Drag to move, or click for options`}
+      label={
+        isCallout
+          ? t`Drag the callout to move it, or click to change its look`
+          : t`Drag to move, or click for options`
+      }
       disabled={isMenuOpen}
     >
       <ActionIcon
@@ -31,7 +38,9 @@ export function BlockGrip({ position }: Props): ReactNode {
         size="var(--block-grip-inline-size, var(--block-grip-size))"
         tabIndex={-1}
         className={css.blockHandlesGrip}
-        aria-label={t`Move and options`}
+        aria-label={
+          isCallout ? t`Move callout or change its look` : t`Move and options`
+        }
         aria-haspopup="menu"
         onPointerDown={(event) => {
           if (event.button === 0) {

@@ -1,3 +1,11 @@
 .pageHeader {
-  padding-block: 40px var(--mantine-spacing-md);
+  padding-block-start: 40px;
+}
+
+.pageHeaderSpace {
+  block-size: var(--mantine-spacing-md);
+}
+
+.pageHeaderSpace[data-writable] {
+  cursor: text;
 }

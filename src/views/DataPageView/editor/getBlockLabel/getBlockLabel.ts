@@ -4,6 +4,7 @@ import { IconColumns2, IconLock } from "@tabler/icons-react";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { InsertItems } from "@/views/DataPageView/editor/InsertItems/InsertItems";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
+import { getSampleGadgetLabel } from "@/views/DataPageView/gadgets/SampleGadget/getSampleGadgetLabel";
 import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
 import type { Icon } from "@tabler/icons-react";
@@ -57,7 +58,11 @@ export function getBlockLabel(node: ProseMirrorNode): BlockLabel {
   }
   const kind =
     type.name === "gadget" ? GadgetViews.get(attrs.kind) : _getItem(node);
-  const text = attrs.name || attrs.title || _getFirstWords(node);
+  const sampleLabel =
+    type.name === "gadget" && attrs.kind === "sample"
+      ? getSampleGadgetLabel(attrs.settings)
+      : undefined;
+  const text = attrs.name || sampleLabel || attrs.title || _getFirstWords(node);
   return kind
     ? { icon: kind.icon, text: text || i18n._(kind.label) }
     : { icon: IconLock, text: text || t`Part that can't be changed` };
