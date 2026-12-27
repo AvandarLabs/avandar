@@ -3729,6 +3729,11 @@ msgstr "Adresse e-mail"
 msgid "Smooth"
 msgstr "Lissé"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag the callout to move it, or click to change its look"
+msgstr "Faites glisser l’encadré pour le déplacer ou cliquez pour changer son "
+"apparence"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
 msgstr "Entrez un nom pour le champ"
@@ -4024,6 +4029,10 @@ msgstr "{datasetName} (valeurs cibles)"
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 msgid "Map deleted"
 msgstr "Carte supprimée"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move callout or change its look"
+msgstr "Déplacer l’encadré ou changer son apparence"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Another value in this list already uses this target value or spelling."
@@ -11867,6 +11876,7 @@ msgid "Mean"
 msgstr "Moyenne"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
 msgid "Write, or press / to add something"
 msgstr "Écrivez ou appuyez sur / pour ajouter un élément"
 
@@ -16965,6 +16975,10 @@ msgstr "Les cartes sont publiées telles qu’elles sont affichées : les formes
 "chaque calque et les colonnes des fenêtres contextuelles, les calques "
 "déplacés et agrégés étant déjà protégés. Les données sous-jacentes ne "
 "sont pas publiées."
+
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Opening line"
+msgstr "Ligne d’ouverture"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 msgid "Click a labelled tick on the y-axis."

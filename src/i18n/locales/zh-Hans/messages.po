@@ -3529,6 +3529,10 @@ msgstr "电子邮件地址"
 msgid "Smooth"
 msgstr "平滑"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag the callout to move it, or click to change its look"
+msgstr "拖动提示框可移动它，点击可更改其外观"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
 msgstr "为字段输入名称"
@@ -3806,6 +3810,10 @@ msgstr "{datasetName}（目标值）"
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 msgid "Map deleted"
 msgstr "地图已删除"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move callout or change its look"
+msgstr "移动提示框或更改其外观"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Another value in this list already uses this target value or spelling."
@@ -11246,6 +11254,7 @@ msgid "Mean"
 msgstr "均值"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
 msgid "Write, or press / to add something"
 msgstr "输入内容，或按 / 添加内容"
 
@@ -16075,6 +16084,10 @@ msgid "Maps are published as what they show: each layer's shapes and popup "
 "columns, with displaced and aggregated layers already protected. The "
 "data behind them is not published."
 msgstr "地图会按其显示的内容发布：每个图层的形状和弹出窗口列，以及已受到保护的位移图层和聚合图层。其背后的数据不会发布。"
+
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Opening line"
+msgstr "开头一行"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 msgid "Click a labelled tick on the y-axis."

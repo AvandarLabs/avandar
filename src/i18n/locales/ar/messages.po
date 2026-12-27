@@ -3631,6 +3631,10 @@ msgstr "عنوان البريد الإلكتروني"
 msgid "Smooth"
 msgstr "سلس"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag the callout to move it, or click to change its look"
+msgstr "اسحب مربع التنبيه لنقله، أو انقر لتغيير مظهره"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
 msgstr "أدخل اسمًا للحقل"
@@ -3915,6 +3919,10 @@ msgstr "{datasetName} (قيم الهدف)"
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 msgid "Map deleted"
 msgstr "تم حذف الخريطة"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move callout or change its look"
+msgstr "انقل مربع التنبيه أو غيّر مظهره"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Another value in this list already uses this target value or spelling."
@@ -11567,6 +11575,7 @@ msgid "Mean"
 msgstr "المتوسط"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
 msgid "Write, or press / to add something"
 msgstr "اكتب، أو اضغط / لإضافة شيء"
 
@@ -16541,6 +16550,10 @@ msgid "Maps are published as what they show: each layer's shapes and popup "
 msgstr "تُنشر الخرائط كما تظهر: أشكال كل طبقة وأعمدة النوافذ المنبثقة فيها، مع "
 "حماية الطبقات المُزاحة والمجمّعة مسبقًا. ولا تُنشر البيانات التي تستند "
 "إليها."
+
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Opening line"
+msgstr "السطر الافتتاحي"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 msgid "Click a labelled tick on the y-axis."

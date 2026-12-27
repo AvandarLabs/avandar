@@ -3634,6 +3634,10 @@ msgstr "Email address"
 msgid "Smooth"
 msgstr "Smooth"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag the callout to move it, or click to change its look"
+msgstr "Drag the callout to move it, or click to change its look"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
 msgstr "Enter a name for the field"
@@ -3919,6 +3923,10 @@ msgstr "{datasetName} (target values)"
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 msgid "Map deleted"
 msgstr "Map deleted"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move callout or change its look"
+msgstr "Move callout or change its look"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Another value in this list already uses this target value or spelling."
@@ -11580,6 +11588,7 @@ msgid "Mean"
 msgstr "Mean"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
 msgid "Write, or press / to add something"
 msgstr "Write, or press / to add something"
 
@@ -16562,6 +16571,10 @@ msgid "Maps are published as what they show: each layer's shapes and popup "
 msgstr "Maps are published as what they show: each layer's shapes and popup "
 "columns, with displaced and aggregated layers already protected. The "
 "data behind them is not published."
+
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Opening line"
+msgstr "Opening line"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 msgid "Click a labelled tick on the y-axis."

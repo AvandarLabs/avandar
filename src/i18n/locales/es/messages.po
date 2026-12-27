@@ -3702,6 +3702,10 @@ msgstr "Dirección de correo electrónico"
 msgid "Smooth"
 msgstr "Suave"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Drag the callout to move it, or click to change its look"
+msgstr "Arrastra el destacado para moverlo o haz clic para cambiar su aspecto"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
 msgstr "Ingresa un nombre para el campo"
@@ -3994,6 +3998,10 @@ msgstr "{datasetName} (valores de destino)"
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 msgid "Map deleted"
 msgstr "Mapa eliminado"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+msgid "Move callout or change its look"
+msgstr "Mover el destacado o cambiar su aspecto"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Another value in this list already uses this target value or spelling."
@@ -11772,6 +11780,7 @@ msgid "Mean"
 msgstr "Promedio"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
 msgid "Write, or press / to add something"
 msgstr "Escribe o pulsa / para añadir algo"
 
@@ -16844,6 +16853,10 @@ msgid "Maps are published as what they show: each layer's shapes and popup "
 msgstr "Los mapas se publican tal como se muestran: las formas de cada capa y "
 "las columnas de las ventanas emergentes, con las capas desplazadas y "
 "agregadas ya protegidas. Los datos subyacentes no se publican."
+
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Opening line"
+msgstr "Línea de apertura"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 msgid "Click a labelled tick on the y-axis."
