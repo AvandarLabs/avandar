@@ -3,6 +3,7 @@ import { Textarea } from "@mantine/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { Selection, TextSelection } from "@tiptap/pm/state";
 import { useRef, useState } from "react";
+import { pasteAtPageStart } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import { PageByline } from "@/views/DataPageView/page/PageHeader/PageByline";
@@ -85,6 +86,13 @@ export function PageHeader(): ReactNode {
           aria-label={t`Opening line`}
           placeholder={t`Write, or press / to add something`}
           onBlur={closeOpening}
+          onPaste={(event) => {
+            event.preventDefault();
+            if (pasteAtPageStart(editor.view, event.nativeEvent)) {
+              closeOpening();
+              focusDataPage(editor);
+            }
+          }}
           onChange={(event) => {
             if (!composing.current) {
               writeOpening(event.currentTarget.value);
