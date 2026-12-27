@@ -1,6 +1,7 @@
 import { promiseMapSequential } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { uuid } from "$/lib/uuid";
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { registerParquetFile } from "@/clients/DuckDbClient/duckDbFileRegistry";
@@ -116,6 +117,38 @@ async function _dropAuxiliaryView(
   });
 }
 
+/** Keeps replacements for columns present in the registered Parquet file. */
+async function _getColumnReplacementsInFile(
+  options: ViewLoadContext &
+    Readonly<{
+      columnReplacements: DuckDbLoadParquetOptions["columnReplacements"];
+    }>,
+): Promise<DuckDbLoadParquetOptions["columnReplacements"]> {
+  const { columnReplacements } = options;
+  if (!columnReplacements || Object.keys(columnReplacements).length === 0) {
+    return columnReplacements;
+  }
+  const { data } = await options.client.runRawQuery<{ column_name: string }>(
+    `DESCRIBE SELECT * FROM read_parquet("$tableName$")`,
+    {
+      conn: options.conn,
+      datasetDuckDbLease: options.datasetDuckDbLease,
+      params: { tableName: options.tableName },
+      [TRUSTED_INTERNAL_SQL]: true,
+    },
+  );
+  const columnNames = new Set(
+    data.map((row) => {
+      return foldSqlIdentifier(row.column_name);
+    }),
+  );
+  return Object.fromEntries(
+    Object.entries(columnReplacements).filter(([columnName]) => {
+      return columnNames.has(foldSqlIdentifier(columnName));
+    }),
+  );
+}
+
 /**
  * Reads, from the registered file, the values each ordered column's
  * conversion keeps beside its labels, by original column name. They
@@ -161,8 +194,15 @@ async function _createRelationViews(
       columnReplacements: DuckDbLoadParquetOptions["columnReplacements"];
     }>,
 ): Promise<void> {
-  const { columnReplacements, ...context } = options;
-  const keptValuesByColumn = await _readKeptEnumValues(options);
+  const { columnReplacements: requestedReplacements, ...context } = options;
+  const columnReplacements = await _getColumnReplacementsInFile({
+    ...context,
+    columnReplacements: requestedReplacements,
+  });
+  const keptValuesByColumn = await _readKeptEnumValues({
+    ...context,
+    columnReplacements,
+  });
   const projectionClauses = getParquetProjectionClauses(columnReplacements, {
     keptValuesByColumn,
   });

@@ -22,6 +22,9 @@ function _createFakeClient(): {
     if (queryString.startsWith("SELECT DISTINCT kept_value")) {
       return { data: [{ kept_value: "7" }] };
     }
+    if (queryString.startsWith("DESCRIBE SELECT * FROM read_parquet")) {
+      return { data: [{ column_name: "SES", column_type: "VARCHAR" }] };
+    }
     return {
       data: queryString.startsWith("DESCRIBE")
         ? [{ column_name: "external_id", column_type: "VARCHAR" }]

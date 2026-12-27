@@ -11,9 +11,11 @@ import {
 } from "vitest";
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import * as ColumnReplacementReads from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import {
   cacheSqlThenInvalidate,
   withWarmNative,
@@ -30,6 +32,7 @@ import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { WarmNativeRun } from "./dashboardVirtualChartCache.helpers";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { ColumnReplacement } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
 const primary = createMapPublicationFixture({ name: "Collection A" });
 const secondary = createMapPublicationFixture({ name: "Collection B" });
@@ -58,6 +61,31 @@ const allColumns = [primary, secondary, intermediate, root].flatMap(
   },
 );
 const sqlById = new Map<Dataset.Id, string>();
+
+const ROOT_COLUMN_REPLACEMENTS: ColumnReplacement[] = [
+  { originalName: "lat", alias: "latitude" },
+  { originalName: "LON", alias: "longitude", dataType: "BIGINT" },
+  {
+    originalName: "notes",
+    valueMapping: {
+      datasetColumnId: root.datasetColumns[2]!.id,
+      direction: "decode",
+      pairs: [
+        {
+          code: "A note",
+          label: "Mapped note",
+          acceptedSpellings: [],
+          isMissing: false,
+        },
+      ],
+      isOrdered: false,
+      overrides: [],
+      keepsOriginalAs: "notes_original",
+      outputDataType: "varchar",
+      inputDataType: undefined,
+    },
+  },
+];
 
 function _claim(current: Dashboard.T): Dashboard.T {
   return {
@@ -166,6 +194,26 @@ function _limitDatasetReads(): () => void {
   };
 }
 
+function _setRootColumnReplacements(): void {
+  const read = ColumnReplacementReads.loadColumnReplacements;
+  vi.spyOn(
+    ColumnReplacementReads,
+    "loadColumnReplacements",
+  ).mockImplementation(async (datasetIds) => {
+    const loaded = await read(datasetIds);
+    return {
+      replacementsByDatasetId: {
+        ...loaded.replacementsByDatasetId,
+        [root.dataset.id]: ROOT_COLUMN_REPLACEMENTS,
+      },
+      projectionKeyByDatasetId: {
+        ...loaded.projectionKeyByDatasetId,
+        [root.dataset.id]: getProjectionKey(ROOT_COLUMN_REPLACEMENTS),
+      },
+    };
+  });
+}
+
 describe.each(["queryable", "storage"] as const)(
   "a query that rebuilds derived datasets, with a warm %s tier",
   (tier) => {
@@ -264,6 +312,36 @@ describe.each(["queryable", "storage"] as const)(
             rebuildVirtualDatasets: true,
           });
           expect(result.data).toEqual([{ notes: "A note" }]);
+        },
+      });
+    });
+
+    it("applies replacements to the columns in the current SQL", async () => {
+      await _withWarmNative({
+        tier,
+        run: async () => {
+          expect(await _readNotes()).toEqual(["B note"]);
+          _setRootColumnReplacements();
+          await _cacheSqlThenInvalidate({
+            id: root.dataset.id,
+            nextSql: `SELECT '7' AS lon, notes, 'kept' AS extra FROM "${primary.dataset.id}"`,
+          });
+          await forgetVirtualDatasetRecords(AvaQueryClient);
+          expect(await _readNotes({ rebuildVirtualDatasets: true })).toEqual([
+            "Mapped note",
+          ]);
+          const rows = [
+            {
+              longitude: 7,
+              notes: "Mapped note",
+              notes_original: "A note",
+              extra: "kept",
+            },
+          ];
+          expect(await _readAllRows(root.dataset.id)).toEqual(rows);
+          await mocks.dropTableViewAndFile({ tableOrViewName: root.dataset.id });
+          QueryableRelationColumns.forget(root.dataset.id);
+          expect(await _readAllRows(root.dataset.id)).toEqual(rows);
         },
       });
     });
