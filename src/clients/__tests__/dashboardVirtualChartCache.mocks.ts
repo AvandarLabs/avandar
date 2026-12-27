@@ -88,6 +88,12 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 vi.mock("@lingui/core/macro", () => {
   return {
     msg: (strings: TemplateStringsArray, ...values: unknown[]) => {
+      if (strings[0] === "Some datasets are not synced online yet or failed to publish. ") {
+        return {
+          id: "Some datasets are not synced online yet or failed to publish. {errorMessage}",
+          values: { errorMessage: values[0] },
+        };
+      }
       return strings.reduce((acc, part, index) => {
         return `${acc}${part}${String(values[index] ?? "")}`;
       }, "");

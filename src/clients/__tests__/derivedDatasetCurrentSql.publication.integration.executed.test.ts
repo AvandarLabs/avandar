@@ -1,5 +1,7 @@
 /** Derived datasets show rows built from the current SQL of every level. */
 import "fake-indexeddb/auto";
+import { i18n } from "@lingui/core";
+import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { createWebLogger } from "@avandar/logger";
 import {
   afterAll,
@@ -13,6 +15,7 @@ import {
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
+import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
@@ -218,6 +221,42 @@ describe.each(["queryable", "storage"] as const)(
         });
       },
     );
+
+    it("shows the localized publish failure notice for a circular derived dataset", async () => {
+      const locale = i18n.locale || "en";
+      i18n.loadAndActivate({ locale: "es", messages: {
+        "Unable to publish dashboard": "No se puede publicar el panel",
+        "Some datasets are not synced online yet or failed to publish. {errorMessage}":
+          "No se publicaron algunos conjuntos de datos. {errorMessage}",
+      }});
+      try {
+        await _withWarmNative({ tier, run: async () => {
+          sqlById.set(intermediate.dataset.id,
+            `SELECT lat, lon, notes FROM "${root.dataset.id}"`);
+          await expect(_publish()).rejects.toThrow("circular dependency");
+          expect(mocks.commit).not.toHaveBeenCalled();
+          expect(mocks.abort).toHaveBeenCalledOnce();
+          expect(mocks.notify).toHaveBeenCalledWith({
+            title: "No se puede publicar el panel",
+            message: "No se publicaron algunos conjuntos de datos.",
+          });
+          const notice = mocks.notify.mock.calls[0]![0].message;
+          expect(notice).not.toContain(root.dataset.id);
+          expect(notice).not.toContain(intermediate.dataset.id);
+          expect(notice).not.toContain("circular dependency");
+          sqlById.set(intermediate.dataset.id, conceptSql);
+          await forgetVirtualDatasetRecords(AvaQueryClient);
+          const result = await WorkspaceQuerySession.runQuery({
+            rawSql: `SELECT notes FROM "${root.dataset.id}"`,
+            workspaceId: root.dataset.workspaceId,
+            rebuildVirtualDatasets: true,
+          });
+          expect(result.data).toEqual([{ notes: "A note" }]);
+        }});
+      } finally {
+        i18n.loadAndActivate({ locale, messages: {} });
+      }
+    });
 
     it("stops without a new revision when the current SQL cannot run", async () => {
       await _withWarmNative({

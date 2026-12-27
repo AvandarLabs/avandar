@@ -16,6 +16,7 @@ import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalD
 import { forgetVirtualDatasetRecords } from "@/clients/datasets/source-datasets/forgetVirtualDatasetRecords/forgetVirtualDatasetRecords";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
+import { CircularVirtualDatasetDependencyError } from "@/clients/qetl/QueryMediator/CircularVirtualDatasetDependencyError";
 import { getColumnReplacementsFromColumns } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
@@ -329,12 +330,19 @@ async function _uploadOneDashboardSnapshot({
 }
 
 function _notifyUploadFailure(error: unknown): void {
-  const errorMessage = error instanceof Error ? error.message : String(error);
+  const errorMessage =
+    error instanceof CircularVirtualDatasetDependencyError
+      ? ""
+      : error instanceof Error
+        ? error.message
+        : String(error);
   notifyError({
     title: i18n._(msg`Unable to publish dashboard`),
-    message: i18n._(
-      msg`Some datasets are not synced online yet or failed to publish. ${errorMessage}`,
-    ),
+    message: i18n
+      ._(
+        msg`Some datasets are not synced online yet or failed to publish. ${errorMessage}`,
+      )
+      .trim(),
   });
 }
 
