@@ -1,18 +1,22 @@
 import { useLingui } from "@lingui/react/macro";
 import { Textarea } from "@mantine/core";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import {
   getDataPageAttribute,
   setDataPageAttribute,
 } from "@/views/DataPageView/editor/dataPageAttributes";
-import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
 import {
   useDataPageAttribute,
   useDataPageEditorSession,
 } from "@/views/DataPageView/page/DataPageEditorSession";
 import css from "@/views/DataPageView/page/PageHeader/PageTitle/PageTitle.module.css";
 import type { Editor } from "@tiptap/react";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
+
+type Props = {
+  input: RefObject<HTMLTextAreaElement | null>;
+  onEnterBody: () => void;
+};
 
 function _setTitle(options: { editor: Editor; title: string }): void {
   const { editor, title } = options;
@@ -29,9 +33,9 @@ function _setTitle(options: { editor: Editor; title: string }): void {
 
 function _onTitleKeyDown(options: {
   event: KeyboardEvent<HTMLTextAreaElement>;
-  editor: Editor;
+  onEnterBody: () => void;
 }): void {
-  const { event, editor } = options;
+  const { event, onEnterBody } = options;
   const { value, selectionEnd } = event.currentTarget;
   const isLeaving =
     event.key === "Enter" ||
@@ -43,7 +47,7 @@ function _onTitleKeyDown(options: {
     event.nativeEvent.keyCode !== 229
   ) {
     event.preventDefault();
-    focusDataPage(editor, "start");
+    onEnterBody();
   }
 }
 
@@ -51,18 +55,17 @@ function _onTitleKeyDown(options: {
  * The page's title, edited in place. It is part of the page, so undo covers
  * it. Enter and the down arrow go on to the text. A new page starts here.
  */
-export function PageTitle(): ReactNode {
+export function PageTitle({ input, onEnterBody }: Props): ReactNode {
   const { t } = useLingui();
   const { editor, isReadOnly } = useDataPageEditorSession();
   const { title } = useDataPageAttribute("header");
-  const input = useRef<HTMLTextAreaElement>(null);
   useEffect(
     function focusEmptyPageTitle() {
       if (!isReadOnly && editor.isEmpty && !input.current?.value) {
         input.current?.focus({ preventScroll: true });
       }
     },
-    [editor, isReadOnly],
+    [editor, input, isReadOnly],
   );
   return (
     <Textarea
@@ -81,7 +84,7 @@ export function PageTitle(): ReactNode {
         _setTitle({ editor, title: event.currentTarget.value });
       }}
       onKeyDown={(event) => {
-        _onTitleKeyDown({ event, editor });
+        _onTitleKeyDown({ event, onEnterBody });
       }}
     />
   );
