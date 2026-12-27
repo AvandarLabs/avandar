@@ -56,14 +56,20 @@ It also includes definitions that reference a case type.
 
 ## Returning to the dashboard editor
 
-A save can still be running when the author leaves the editor. The app queues
-saves for each dashboard in
+The app stores per-dashboard save order in
+[`DashboardSaveOrder`](../../src/clients/dashboards/DashboardSaveOrder/DashboardSaveOrder.ts).
+The editor delegates through
 [`dashboardSaveHelpers.ts`](../../src/views/DashboardApp/DashboardEditorView/dashboardSaveHelpers.ts).
+Newer editor preparations supersede older preparations. Editor commits, Data
+Explorer chart appends, and GIS map appends run in the same write order. Each
+append reads the current dashboard when its turn starts. Settled entries are
+removed from the queue.
+
 When the editor opens, its
 [route](../../src/routes/_auth/$workspaceSlug/dashboards/edit/$dashboardId.tsx)
-waits up to ten seconds for queued saves, then reads the dashboard. Later
-saves remain queued until the preceding save settles. The editor route
-disables hover preloading.
+waits up to ten seconds for queued writes, then reads the dashboard. An already
+settled dashboard starts no wait timer. The editor route keeps its dynamic helper
+import and disables hover preloading.
 
 ## Try it locally
 
