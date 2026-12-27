@@ -51,20 +51,28 @@ function _normalizeList(list: DataPageDocument.List): void {
   });
 }
 
+function _normalizeBlock(block: DataPageDocument.Block): void {
+  if (
+    block.type === "paragraph" ||
+    block.type === "heading" ||
+    block.type === "quote"
+  ) {
+    block.content = _normalizeInlineContent(block.content);
+  } else if (block.type === "list") {
+    _normalizeList(block.list);
+  } else if (block.type === "row") {
+    block.columns.forEach(({ blocks }) => {
+      blocks.forEach(_normalizeBlock);
+    });
+  } else if (block.type === "container") {
+    block.blocks.forEach(_normalizeBlock);
+  }
+}
+
 /** Normalizes only text the editor can edit, without decoding its output. */
 function _expected(document: DataPageDocument.T): DataPageDocument.T {
   const result = structuredClone(document);
-  result.blocks.forEach((block) => {
-    if (
-      block.type === "paragraph" ||
-      block.type === "heading" ||
-      block.type === "quote"
-    ) {
-      block.content = _normalizeInlineContent(block.content);
-    } else if (block.type === "list") {
-      _normalizeList(block.list);
-    }
-  });
+  result.blocks.forEach(_normalizeBlock);
   return result;
 }
 
@@ -107,19 +115,15 @@ describe("DataPageEditorAdapter", () => {
         settings: { content: "literal" },
       },
       {
-        type: "container",
-        id: "locked",
-        surface: "none",
-        blocks: [
-          {
-            type: "paragraph",
-            id: "nested",
-            content: [
-              { type: "text", text: "a" },
-              { type: "text", text: "b" },
-            ],
-          },
-        ],
+        type: "unknown",
+        raw: {
+          type: "mystery",
+          id: "locked",
+          content: [
+            { type: "text", text: "a" },
+            { type: "text", text: "b" },
+          ],
+        },
       },
     ];
     const expected = structuredClone(document.blocks);
