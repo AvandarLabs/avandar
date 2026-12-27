@@ -95,4 +95,38 @@ describe("forgetVirtualDatasetRecords", () => {
     later.resolve("current SQL");
     await expect(laterRead).resolves.toBe("current SQL");
   });
+  it("keeps cached records when connectivity is lost during a read", async () => {
+    const queryClient = new QueryClient();
+    const pending = Promise.withResolvers<string>();
+    readRecords.mockReturnValue(pending.promise);
+    const read = queryClient.fetchQuery({ queryKey: KEY, queryFn: readRecords });
+    const forgotten = forgetVirtualDatasetRecords(queryClient);
+    getIsOnline.mockReturnValue(false);
+    pending.resolve("SQL");
+    await read;
+    await forgotten;
+    expect(queryClient.getQueryData(KEY)).toBe("SQL");
+  });
+
+  it("keeps a read that pauses while waiting", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(KEY, "SQL");
+    const pending = Promise.withResolvers<string>();
+    readRecords.mockReturnValue(pending.promise);
+    const read = queryClient.fetchQuery({ queryKey: KEY, queryFn: readRecords });
+    const forgotten = forgetVirtualDatasetRecords(queryClient);
+    queryClient.getQueryCache().find({ queryKey: KEY })?.setState({
+      fetchStatus: "paused",
+    });
+    await expect(
+      Promise.race([
+        forgotten.then(() => "done"),
+        new Promise<string>((resolve) => setTimeout(() => resolve("timeout"), 50)),
+      ]),
+    ).resolves.toBe("done");
+    expect(queryClient.getQueryData(KEY)).toBe("SQL");
+    pending.resolve("SQL");
+    await read;
+  });
+
 });

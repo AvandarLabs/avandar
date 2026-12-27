@@ -8,8 +8,8 @@ import type { QueryClient } from "@tanstack/react-query";
  * them with `ensureQueryData`, which serves cached data after an invalidation.
  *
  * Reads that are still running finish first, because removing one fails
- * everything that waits for it. A read that starts later is left alone. While
- * the browser is offline the records stay: they are the only copy of the SQL.
+ * everything that waits for it. Paused reads and reads that start later are
+ * left alone. While offline, cached records stay available.
  */
 export async function forgetVirtualDatasetRecords(
   queryClient: QueryClient,
@@ -21,10 +21,32 @@ export async function forgetVirtualDatasetRecords(
   const runningReads = queryClient
     .getQueryCache()
     .findAll({ queryKey, fetchStatus: "fetching" });
-  await Promise.allSettled(
+  const pausedReads = new Set<(typeof runningReads)[number]>();
+  await Promise.all(
     runningReads.map((query) => {
-      return query.promise;
+      return new Promise<void>((resolve) => {
+        const finish = (): void => {
+          unsubscribe();
+          resolve();
+        };
+        const unsubscribe = queryClient.getQueryCache().subscribe(() => {
+          if (query.state.fetchStatus === "paused") {
+            pausedReads.add(query);
+            finish();
+          }
+        });
+        void Promise.resolve(query.promise).then(finish, finish);
+      });
     }),
   );
-  queryClient.removeQueries({ queryKey, fetchStatus: "idle" });
+  if (!getIsOnline()) {
+    return;
+  }
+  queryClient.removeQueries({
+    queryKey,
+    fetchStatus: "idle",
+    predicate: (query) => {
+      return !pausedReads.has(query);
+    },
+  });
 }
