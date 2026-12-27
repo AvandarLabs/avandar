@@ -37,8 +37,11 @@
   outline-offset: 4px;
 }
 
-/* A page nobody is in has a selection, but should not show it. */
-.pageBody:not(:focus-within)
+/*
+ * A page nobody is in has a selection, but should not show it. The block menu
+ * is outside the page, and its block stays marked.
+ */
+.pageBody:not(:focus-within, :has([data-block-menu-open]))
   .pageBodyEditor
   [class~="ProseMirror-selectednode"] {
   --selected-border: transparent;

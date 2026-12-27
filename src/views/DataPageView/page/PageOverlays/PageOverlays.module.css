@@ -1,0 +1,81 @@
+.pageOverlaysSource,
+.pageOverlaysLine,
+.pageOverlaysBadge,
+.pageOverlaysDragLabel {
+  pointer-events: none;
+  position: fixed;
+  z-index: var(--mantine-z-index-popover);
+}
+
+/* The block being moved fades, but stays in its place. */
+.pageOverlaysSource {
+  background: var(--ava-surface-raised);
+  opacity: 0.6;
+}
+
+.pageOverlaysLine {
+  background: var(--mantine-color-primary-6);
+  border-radius: 2px;
+}
+
+.pageOverlaysBadge,
+.pageOverlaysDragLabel {
+  background: var(--mantine-color-neutral-palette-9);
+  border-radius: var(--mantine-radius-xs);
+  color: var(--mantine-color-white);
+  font-size: var(--mantine-font-size-xs);
+  line-height: 1;
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+
+.pageOverlaysBadge {
+  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -100%);
+}
+
+/* Beside the pointer, on the side away from where the block lands. */
+.pageOverlaysDragLabel {
+  --label-x: 16px;
+  --label-y: 20px;
+
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  left: var(--pointer-x);
+  max-inline-size: 240px;
+  top: var(--pointer-y);
+
+  /* Moves over near an edge of the window. 100% is the label's own width. */
+  transform: translate(
+    clamp(
+      16px - var(--pointer-x),
+      var(--label-x),
+      100vw - 16px - 100% - var(--pointer-x)
+    ),
+    var(--label-y)
+  );
+}
+
+.pageOverlaysDragLabel:dir(rtl),
+.pageOverlaysDragLabel[data-line-side="right"] {
+  --label-x: calc(-100% - 16px);
+}
+
+.pageOverlaysDragLabel[data-line-side="left"] {
+  --label-x: 16px;
+}
+
+.pageOverlaysDragLabel[data-is-above] {
+  --label-y: calc(-100% - 12px);
+}
+
+.pageOverlaysDragLabel > svg {
+  flex-shrink: 0;
+}
+
+.pageOverlaysDragLabel > span {
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -1,9 +1,55 @@
-.blockHandles {
+.blockHandlesLine,
+.blockHandlesInner {
   align-items: center;
   animation: appear 140ms ease-out;
   display: flex;
-  inset-inline-end: calc(100% + 8px);
   position: absolute;
+}
+
+.blockHandlesLine {
+  inset-inline-end: calc(100% + 8px);
+}
+
+.blockHandlesLine[data-outside] {
+  inset-inline-end: calc(100% + 24px);
+}
+
+/* Beside the block, in the margin, the gap between columns or a box's edge. */
+.blockHandlesInner {
+  margin-inline-start: -24px;
+  z-index: 1;
+}
+
+.blockHandlesGrip {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Taller than the bar it shows, so that it can be hit. */
+.blockHandlesSpace {
+  block-size: 12px;
+  cursor: row-resize;
+  inline-size: 40px;
+  inset-inline-start: calc(50% - 20px);
+  margin-block-start: -12px;
+  position: absolute;
+  touch-action: none;
+}
+
+.blockHandlesSpace::after {
+  animation: appear 140ms ease-out;
+  background: var(--ava-border-strong);
+  block-size: 4px;
+  border-radius: 2px;
+  content: "";
+  inset-block-start: 4px;
+  inset-inline: 0;
+  position: absolute;
+}
+
+.blockHandlesSpace:hover::after,
+.blockHandlesSpace[data-dragging]::after {
+  background: var(--ava-border-focus);
 }
 
 @keyframes appear {
@@ -17,10 +63,16 @@
   .blockHandlesAdd {
     display: none;
   }
+
+  .blockHandlesLine[data-outside] {
+    inset-inline-end: calc(100% + 18px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .blockHandles {
+  .blockHandlesLine,
+  .blockHandlesInner,
+  .blockHandlesSpace::after {
     animation: none;
   }
 }

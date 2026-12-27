@@ -1,0 +1,55 @@
+/*
+ * A box around other blocks, for the editor and for published pages. How it
+ * looks comes from `data-surface` and how wide it gets from `data-max-width`.
+ */
+
+.box {
+  --block-gap: 24px;
+}
+
+.box[data-max-width="narrow"] {
+  max-inline-size: 480px;
+}
+
+.box[data-max-width="normal"] {
+  max-inline-size: 720px;
+}
+
+.box[data-surface="card"] {
+  background: var(--ava-surface-raised);
+  border: 1px solid var(--ava-border-default);
+  border-radius: var(--mantine-radius-md);
+  padding: var(--mantine-spacing-md);
+}
+
+/* A state has an icon as well as a color. */
+.box:is([data-surface="info"], [data-surface="warning"]) {
+  --box-color: var(--mantine-color-info-9);
+
+  background: color-mix(in srgb, var(--box-color) 7%, transparent);
+  border-radius: var(--mantine-radius-md);
+  padding: var(--mantine-spacing-md);
+  padding-inline-start: 60px;
+  position: relative;
+}
+
+.box:is([data-surface="info"], [data-surface="warning"])::before {
+  background: var(--box-color);
+  block-size: 20px;
+  content: "";
+  inline-size: 20px;
+  inset-block-start: calc(var(--mantine-spacing-md) + 3px);
+  inset-inline-start: 14px;
+  mask: var(--box-icon) center / contain no-repeat;
+  position: absolute;
+}
+
+/* The outlines of `IconInfoCircle` and `IconAlertTriangle`. */
+.box[data-surface="info"] {
+  --box-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0'/%3E%3Cpath d='M12 9h.01'/%3E%3Cpath d='M11 12h1v4h1'/%3E%3C/svg%3E");
+}
+
+.box[data-surface="warning"] {
+  --box-color: var(--mantine-color-warning-9);
+  --box-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z'/%3E%3Cpath d='M12 16h.01'/%3E%3C/svg%3E");
+}

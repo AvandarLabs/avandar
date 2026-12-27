@@ -1,0 +1,65 @@
+/*
+ * Columns side by side, for the editor and for published pages. Each column
+ * gets its width in `--column-width`, out of 1200 for the whole row.
+ */
+
+/* A width belongs to one column. It must not reach the rows inside one. */
+@property --column-width {
+  inherits: false;
+  initial-value: 1200;
+  syntax: "<number>";
+}
+
+.row {
+  --block-gap: 24px;
+  --column-gap: 32px;
+  --number-line: 1px;
+
+  display: flex;
+  gap: var(--column-gap);
+}
+
+.row > .column {
+  flex: 0 0
+    calc(
+      (100% + var(--column-gap)) * var(--column-width) / 1200 -
+        var(--column-gap)
+    );
+  margin-block: 0;
+  min-inline-size: 0;
+  position: relative;
+}
+
+/* A line between two numbers, which have no frame of their own. */
+.row
+  > .column:has([data-page-gadget="number"]:only-child)
+  + .column:has([data-page-gadget="number"]:only-child)::before {
+  background: var(--ava-border-default);
+  content: "";
+  inline-size: var(--number-line);
+  inset-block: 0;
+  inset-inline-start: calc(var(--column-gap) / -2);
+  position: absolute;
+}
+
+/*
+ * The element right around the blocks of a column or a box. The first has
+ * nothing above it to keep away from.
+ */
+.stack > :first-child {
+  margin-block-start: 0;
+}
+
+/* `DataPageFrame` is the container. Readers on phones get the same. */
+@container page (width < 600px) {
+  .row {
+    --number-line: 0;
+
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .row > .column {
+    flex: none;
+  }
+}

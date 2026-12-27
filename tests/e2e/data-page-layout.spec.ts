@@ -1,0 +1,389 @@
+import { expect, test } from "./fixtures/e2e.fixture";
+import {
+  describeLayout,
+  dragBlock,
+  dragMouse,
+  getColumnWidths,
+  getDistance,
+  getPointIn,
+  makeSampleGadgets,
+} from "./helpers/dataPageLayout";
+import { openDevDataPage } from "./helpers/openDevDataPage";
+import type { LayoutOutline } from "./helpers/dataPageLayout";
+import type { DevDataPage } from "./helpers/openDevDataPage";
+import type { Locator, Page } from "@playwright/test";
+
+const FOUR_GADGETS = makeSampleGadgets(["a", "b", "c", "d"]);
+
+/** The page under test, with what these tests do on it. */
+function _createLayoutPage(options: { page: Page; devPage: DevDataPage }) {
+  const { page, devPage } = options;
+  const menu = page.getByRole("menu", { name: "Block options" });
+  const getBlock = (id: string): Locator => {
+    return page.locator(`[contenteditable] [data-tile-id="${id}"]`);
+  };
+  return {
+    getBlock,
+    menu,
+
+    /** Checks what is stored. */
+    expectLayout: async (outline: LayoutOutline): Promise<void> => {
+      expect(describeLayout((await devPage.read()).blocks)).toEqual(outline);
+    },
+
+    getWidths: async (): Promise<number[][]> => {
+      return getColumnWidths((await devPage.read()).blocks);
+    },
+
+    /** Drops one block at a place on another, in shares of its size. */
+    dropAt: async (
+      id: string,
+      target: { on: string; x: number; y: number },
+    ): Promise<void> => {
+      await dragBlock(page, {
+        block: getBlock(id),
+        getTarget: () => {
+          return getPointIn(getBlock(target.on), target);
+        },
+      });
+    },
+
+    /** Selects a whole block without the mouse. */
+    select: async (id: string): Promise<void> => {
+      await getBlock(id).getByRole("button").focus();
+      await page.keyboard.press("Escape");
+    },
+
+    /** Chooses from the selected block's menu without the mouse. */
+    choose: async (name: string): Promise<void> => {
+      await page.keyboard.press("Shift+F10");
+      // The menu takes the focus a moment after it opens.
+      await expect(menu.locator(":focus")).toHaveCount(1);
+      await menu.getByRole("menuitem", { name }).focus();
+      await page.keyboard.press("Enter");
+    },
+  };
+}
+
+test.describe("Data page: arranging blocks", () => {
+  test("three layouts by mouse, and one undo for one drop", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: FOUR_GADGETS,
+    });
+    const layout = _createLayoutPage({ page, devPage });
+
+    await test.step("a tall block beside two stacked ones", async () => {
+      await layout.dropAt("b", { on: "a", x: 0.97, y: 0.5 });
+      await layout.expectLayout([{ row: [["a"], ["b"]] }, "c", "d"]);
+      await layout.dropAt("c", { on: "b", x: 0.5, y: 0.9 });
+      await layout.expectLayout([{ row: [["a"], ["b", "c"]] }, "d"]);
+    });
+
+    await test.step("one undo takes back one drop", async () => {
+      await page.keyboard.press("ControlOrMeta+z");
+      await layout.expectLayout([{ row: [["a"], ["b"]] }, "c", "d"]);
+    });
+
+    await test.step("two by two", async () => {
+      await layout.dropAt("d", { on: "c", x: 0.97, y: 0.5 });
+      await layout.expectLayout([
+        { row: [["a"], ["b"]] },
+        { row: [["c"], ["d"]] },
+      ]);
+    });
+
+    await test.step("four in a row, and the emptied row goes away", async () => {
+      await layout.dropAt("c", { on: "b", x: 0.97, y: 0.5 });
+      await layout.dropAt("d", { on: "c", x: 0.97, y: 0.5 });
+      await layout.expectLayout([{ row: [["a"], ["b"], ["c"], ["d"]] }]);
+      expect(await layout.getWidths()).toEqual([[300, 300, 300, 300]]);
+    });
+
+    await test.step("the last block out of a column takes it away", async () => {
+      const row = page.locator("[data-page-row]");
+      await dragBlock(page, {
+        block: layout.getBlock("b"),
+        getTarget: async () => {
+          const { x, y } = await getPointIn(row, { x: 0.4, y: 1 });
+          return { x, y: y + 20 };
+        },
+      });
+      await layout.expectLayout([{ row: [["a"], ["c"], ["d"]] }, "b"]);
+    });
+  });
+
+  test("a label says what is being dragged", async ({ page, e2eWorkerDb }) => {
+    const [gadget] = makeSampleGadgets(["a"]);
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        { ...gadget, name: "Cases by county" },
+        {
+          type: "paragraph",
+          id: "words",
+          content: [{ type: "text", text: "Two counties need more beds" }],
+        },
+      ],
+    });
+    const layout = page.getByLabel("Page content");
+    const label = page.locator("[data-drag-label]");
+    const line = page.locator("[data-drop-line]");
+    const drag = async (options: {
+      id: string;
+      text: string;
+      to: { id: string; x: number; y: number };
+    }) => {
+      const { id, text, to } = options;
+      const target = await getPointIn(
+        layout.locator(`[data-tile-id="${to.id}"]`),
+        to,
+      );
+      await layout.locator(`[data-tile-id="${id}"]`).hover();
+      const grip = page.getByRole("button", { name: "Move and options" });
+      await dragMouse(page, {
+        from: await getPointIn(grip.last(), { x: 0.5, y: 0.5 }),
+        to: target,
+        whileDragging: async () => {
+          await expect(label).toHaveText(text);
+          await expect(label).toHaveAttribute("aria-hidden", "true");
+          const point = { ...target, width: 0, height: 0 };
+          expect(await getDistance(label, point)).toBeLessThan(30);
+          // The line shows where the block goes, so nothing may cover it.
+          const lineBox = (await line.boundingBox())!;
+          expect(await getDistance(label, lineBox)).toBeGreaterThan(0);
+          await expect(label).toBeInViewport({ ratio: 1 });
+        },
+      });
+      await expect(label).toHaveCount(0);
+    };
+    const gadgetA = { id: "a", text: "Cases by county" };
+    const words = { id: "words", text: "Two counties need more beds" };
+
+    await drag({ ...gadgetA, to: { id: "words", x: 0.5, y: 0.9 } });
+    await drag({ ...gadgetA, to: { id: "words", x: 0.5, y: 0.2 } });
+    await drag({ ...words, to: { id: "a", x: 0.97, y: 0.5 } });
+    await drag({ ...words, to: { id: "a", x: 0.03, y: 0.5 } });
+    await page.setViewportSize({ width: 640, height: 800 });
+    await drag({ ...words, to: { id: "a", x: 0.7, y: 0.1 } });
+  });
+
+  test("the same three layouts with only the keyboard", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: FOUR_GADGETS,
+    });
+    const layout = _createLayoutPage({ page, devPage });
+    const beside = "Put beside the block above";
+
+    await test.step("a tall block beside two stacked ones", async () => {
+      await layout.select("b");
+      await layout.choose(beside);
+      await layout.select("c");
+      await layout.choose(beside);
+      await layout.choose("Move left");
+      await page.keyboard.press("Escape");
+      await layout.expectLayout([{ row: [["a"], ["b", "c"]] }, "d"]);
+      await expect(
+        page.getByText("Column 2 of 2, block 2 of 2"),
+      ).toBeAttached();
+    });
+
+    await test.step("two by two", async () => {
+      await page.keyboard.press("Alt+Shift+ArrowDown");
+      await layout.select("d");
+      await layout.choose(beside);
+      await layout.expectLayout([
+        { row: [["a"], ["b"]] },
+        { row: [["c"], ["d"]] },
+      ]);
+    });
+
+    await test.step("four in a row", async () => {
+      await layout.select("c");
+      await page.keyboard.press("Alt+Shift+ArrowUp");
+      await layout.choose(beside);
+      await layout.select("d");
+      await layout.choose(beside);
+      await layout.expectLayout([{ row: [["a"], ["b"], ["c"], ["d"]] }]);
+    });
+  });
+
+  test("a gadget that moves keeps what someone did in it", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: FOUR_GADGETS,
+    });
+    const layout = _createLayoutPage({ page, devPage });
+    const button = layout.getBlock("b").getByRole("button");
+    await button.click();
+    await expect(button).toHaveText("Pressed 1 times");
+
+    await layout.dropAt("b", { on: "a", x: 0.97, y: 0.5 });
+    await expect(button).toHaveText("Pressed 1 times");
+    // A copy is a gadget of its own.
+    await page.getByLabel("Page content").focus();
+    await layout.choose("Duplicate");
+    await expect(
+      page.locator("[data-page-row]").getByRole("button"),
+    ).toHaveText(["Pressed 0 times", "Pressed 1 times", "Pressed 0 times"]);
+  });
+
+  test("a gap stops at common splits, by mouse and by arrow key", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const [a, b] = FOUR_GADGETS;
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: [
+        {
+          type: "row",
+          id: "row",
+          columns: [
+            { id: "column-1", width: 600, blocks: [a] },
+            { id: "column-2", width: 600, blocks: [b] },
+          ],
+        },
+      ],
+    });
+    const layout = _createLayoutPage({ page, devPage });
+    const row = page.locator("[data-page-row]");
+    const gap = page.getByRole("separator", { name: /Column width/ });
+    const badge = page.locator("[data-size-badge]");
+
+    await test.step("a drag close to two thirds stops on it", async () => {
+      await dragMouse(page, {
+        from: await getPointIn(gap, { x: 0.5, y: 0.5 }),
+        to: await getPointIn(row, { x: 0.67, y: 0.5 }),
+        whileDragging: async () => {
+          await expect(badge).toHaveText("2/3 and 1/3");
+        },
+      });
+      await expect(badge).toHaveCount(0);
+      expect(await layout.getWidths()).toEqual([[800, 400]]);
+    });
+
+    await test.step("Alt turns the stops off", async () => {
+      await page.keyboard.down("Alt");
+      await dragMouse(page, {
+        from: await getPointIn(gap, { x: 0.5, y: 0.5 }),
+        to: await getPointIn(row, { x: 0.503, y: 0.5 }),
+      });
+      await page.keyboard.up("Alt");
+      const first = (await layout.getWidths())[0]?.[0];
+      expect(first).not.toBe(600);
+      expect(first).toBeGreaterThan(580);
+      expect(first).toBeLessThan(620);
+      await page.keyboard.press("ControlOrMeta+z");
+      expect(await layout.getWidths()).toEqual([[800, 400]]);
+    });
+
+    await test.step("arrow keys go to the next stop, or 1%", async () => {
+      await gap.focus();
+      await page.keyboard.press("ArrowLeft");
+      await expect(gap).toHaveAttribute("aria-valuetext", "1/2 and 1/2");
+      await page.keyboard.press("Shift+ArrowRight");
+      await expect(gap).toHaveAttribute("aria-valuenow", "51");
+      expect(await layout.getWidths()).toEqual([[612, 588]]);
+      await page.keyboard.press("Escape");
+      await layout.choose("Make columns equal");
+      expect(await layout.getWidths()).toEqual([[600, 600]]);
+    });
+  });
+
+  test("a callout takes blocks in, and Enter leaves it", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, { e2eWorkerDb });
+    const layout = _createLayoutPage({ page, devPage });
+    const text = page.getByLabel("Page content");
+
+    await text.click();
+    await page.keyboard.type("Before");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("/callout");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Beds are full");
+    await layout.expectLayout(["Before", { box: ["Beds are full"] }]);
+
+    // The page learns about a click a moment later.
+    await expect(async () => {
+      await text.getByText("Before").click();
+      await page.keyboard.press("Escape");
+      await expect(text.locator(".ProseMirror-selectednode")).toHaveText(
+        "Before",
+        { timeout: 500 },
+      );
+    }).toPass();
+    await page.keyboard.press("Alt+Shift+ArrowDown");
+    await expect(page.getByText("In the callout, block 1 of 2")).toBeAttached();
+
+    // The callout around the block, and then a line below that.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Shift+F10");
+    await page.getByRole("menuitemradio", { name: "Warning" }).click();
+    await expect(
+      page.getByRole("menuitemradio", { name: "Warning" }),
+    ).toBeChecked();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("After");
+
+    await layout.expectLayout([{ box: ["Before", "Beds are full"] }, "After"]);
+    expect((await devPage.read()).blocks[0]).toMatchObject({
+      surface: "warning",
+    });
+  });
+
+  test("Arabic mirrors dropping and moving", async ({ page, e2eWorkerDb }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: FOUR_GADGETS,
+      language: "ar",
+    });
+    const layout = _createLayoutPage({ page, devPage });
+
+    await layout.dropAt("b", { on: "a", x: 0.03, y: 0.5 });
+
+    await layout.expectLayout([{ row: [["a"], ["b"]] }, "c", "d"]);
+    const first = await getPointIn(layout.getBlock("a"), { x: 0, y: 0 });
+    const second = await getPointIn(layout.getBlock("b"), { x: 0, y: 0 });
+    expect(first.x).toBeGreaterThan(second.x);
+  });
+
+  test("columns stack on a narrow page and keep their widths", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    const devPage = await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: FOUR_GADGETS,
+    });
+    const layout = _createLayoutPage({ page, devPage });
+    await layout.dropAt("b", { on: "a", x: 0.97, y: 0.5 });
+
+    await page.setViewportSize({ width: 500, height: 800 });
+
+    const first = await getPointIn(layout.getBlock("a"), { x: 0, y: 1 });
+    const second = await getPointIn(layout.getBlock("b"), { x: 0, y: 0 });
+    expect(second.y).toBeGreaterThan(first.y);
+    await expect(
+      page.getByRole("separator", { name: /Column width/ }),
+    ).toBeHidden();
+    expect(await layout.getWidths()).toEqual([[600, 600]]);
+
+    await layout.dropAt("c", { on: "b", x: 0.5, y: 0.8 });
+    await layout.expectLayout([{ row: [["a"], ["b", "c"]] }, "d"]);
+  });
+});

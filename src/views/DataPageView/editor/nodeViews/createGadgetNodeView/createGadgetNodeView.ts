@@ -1,5 +1,8 @@
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
+import { startHeightDrag } from "@/views/DataPageView/editor/interactions/startHeightDrag";
+import { createDragHandle } from "@/views/DataPageView/editor/nodeViews/createDragHandle";
 import css from "@/views/DataPageView/editor/nodeViews/createGadgetNodeView/createGadgetNodeView.module.css";
+import { createSelectionMark } from "@/views/DataPageView/editor/nodeViews/createSelectionMark";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -14,14 +17,7 @@ function _getBlock(node: ProseMirrorNode): DataPageDocument.GadgetBlock {
   ) as DataPageDocument.GadgetBlock;
 }
 
-function _setHeight(options: {
-  dom: HTMLElement;
-  block: DataPageDocument.GadgetBlock;
-}): void {
-  const { dom, block } = options;
-  const height = block.height ?? GadgetViews.get(block.kind)?.defaultHeight;
-  dom.style.setProperty("--block-height", height ? `${height}px` : "auto");
-}
+type GadgetNodeViewProps = Parameters<NodeViewRenderer>[0];
 
 type GadgetElements = {
   dom: HTMLElement;
@@ -31,13 +27,22 @@ type GadgetElements = {
 };
 
 /**
- * Builds the frame around a gadget. Pressing its border selects the block, and
- * so does Escape inside the gadget.
+ * Builds the frame around a gadget, with a handle at the bottom that changes
+ * its height. Pressing its border selects the block, and so does Escape inside
+ * the gadget.
  */
-function _createElements(onSelect: () => void): GadgetElements {
+function _createElements(
+  options: Pick<GadgetNodeViewProps, "view" | "getPos">,
+): GadgetElements {
+  const { view, getPos } = options;
+  const onSelect = () => {
+    const position = getPos();
+    if (position !== undefined) {
+      selectDataPageBlock(view, position);
+    }
+  };
   const dom = document.createElement("div");
   dom.className = css.gadget ?? "";
-  dom.dataset.pageGadget = "";
   dom.contentEditable = "false";
   const border = document.createElement("div");
   border.className = css.gadgetBorder ?? "";
@@ -55,7 +60,16 @@ function _createElements(onSelect: () => void): GadgetElements {
       onSelect();
     }
   });
-  dom.append(border, slot);
+  const heightHandle = createDragHandle({
+    className: css.gadgetHeightHandle,
+    onPress: (event) => {
+      const position = getPos();
+      if (position !== undefined) {
+        startHeightDrag({ view, position, event });
+      }
+    },
+  });
+  dom.append(border, slot, heightHandle);
   return { dom, slot };
 }
 
@@ -78,8 +92,6 @@ function _isForPage(options: {
   );
 }
 
-type GadgetNodeViewProps = Parameters<NodeViewRenderer>[0];
-
 /**
  * Draws a gadget block. The block itself only has a border. Its chart or map
  * lives in an element the registry keeps for as long as the block exists, so
@@ -88,19 +100,19 @@ type GadgetNodeViewProps = Parameters<NodeViewRenderer>[0];
  */
 function _createNodeView(
   options: Pick<GadgetNodeViewProps, "node" | "view" | "getPos"> &
-    DataPageNodeViewContext,
+    Pick<DataPageNodeViewContext, "widgetHosts">,
 ): NodeView {
   const { node, view, getPos, widgetHosts } = options;
-  const { dom, slot } = _createElements(() => {
-    const position = getPos();
-    if (position !== undefined) {
-      selectDataPageBlock(view, position);
-    }
-  });
+  const { dom, slot } = _createElements({ view, getPos });
   const block = _getBlock(node);
   const { id } = block;
   dom.dataset.tileId = id;
-  _setHeight({ dom, block });
+  dom.dataset.pageGadget = block.kind;
+  // `LayoutStyles` draws a height that someone has set.
+  const { defaultHeight } = GadgetViews.get(block.kind) ?? {};
+  if (defaultHeight !== undefined) {
+    dom.style.setProperty("--usual-height", `${defaultHeight}px`);
+  }
   widgetHosts.attach({ block, parent: slot });
   return {
     dom,
@@ -108,19 +120,10 @@ function _createNodeView(
       if (updated.type !== node.type || updated.attrs.id !== id) {
         return false;
       }
-      const updatedBlock = _getBlock(updated);
-      _setHeight({ dom, block: updatedBlock });
-      widgetHosts.update(updatedBlock);
+      widgetHosts.update(_getBlock(updated));
       return true;
     },
-    // The editor's own version also makes the block draggable by the browser,
-    // which would take over dragging inside a map.
-    selectNode: () => {
-      dom.classList.add("ProseMirror-selectednode");
-    },
-    deselectNode: () => {
-      dom.classList.remove("ProseMirror-selectednode");
-    },
+    ...createSelectionMark(dom),
     stopEvent: (event) => {
       return event.target !== dom && !_isForPage({ event, dom, view });
     },
@@ -135,7 +138,7 @@ function _createNodeView(
 
 /** How the editor draws gadgets. `createDataPageNodeViews` installs it. */
 export function createGadgetNodeView(
-  context: Readonly<DataPageNodeViewContext>,
+  context: Readonly<Pick<DataPageNodeViewContext, "widgetHosts">>,
 ): NodeViewRenderer {
   const { widgetHosts } = context;
   return ({ node, view, getPos }) => {

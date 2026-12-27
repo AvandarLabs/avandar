@@ -1,0 +1,52 @@
+/* The space between two columns, with a line in it to show it can be moved. */
+.columnGap {
+  cursor: col-resize;
+  inline-size: var(--column-gap);
+  inset-block: 0;
+  inset-inline-end: 100%;
+  position: absolute;
+  touch-action: none;
+}
+
+.columnGap::after {
+  background: var(--ava-border-strong);
+  content: "";
+  inline-size: 1px;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  opacity: 0;
+  position: absolute;
+  transition: opacity 140ms ease-out;
+}
+
+.columnGap:hover::after {
+  opacity: 1;
+}
+
+.columnGap:focus-visible {
+  outline: none;
+}
+
+.columnGap:focus-visible::after {
+  background: var(--ava-border-focus);
+  inline-size: 3px;
+  margin-inline-start: -1px;
+  opacity: 1;
+}
+
+/* The first column has none before it, and stacked columns have no widths. */
+[data-page-column]:first-child > .columnGap {
+  display: none;
+}
+
+@container page (width < 600px) {
+  .columnGap {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .columnGap::after {
+    transition: none;
+  }
+}

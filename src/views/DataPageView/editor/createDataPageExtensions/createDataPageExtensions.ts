@@ -4,10 +4,12 @@ import { DOMSerializer } from "@tiptap/pm/model";
 import { Plugin } from "@tiptap/pm/state";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
+import { createArrangeKeys } from "@/views/DataPageView/editor/createArrangeKeys/createArrangeKeys";
 import { createBlockSelectionKeys } from "@/views/DataPageView/editor/createBlockSelectionKeys";
 import { createTitleKeys } from "@/views/DataPageView/editor/createTitleKeys";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection";
+import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles";
 import { createDataPageNodeViews } from "@/views/DataPageView/editor/nodeViews/createDataPageNodeViews";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
@@ -184,12 +186,14 @@ const DataPagePlaceholder = Extension.create({
 export function createDataPageExtensions(
   context: Readonly<DataPageExtensionsContext>,
 ): AnyExtension[] {
-  const { onEnterGadget, onEnterTitle } = context;
+  const { interactions, onEnterGadget, onEnterTitle } = context;
   return [
     ...createDataPageNodes(createDataPageNodeViews(context)),
     DataPageUpkeep,
     BlockGuards,
     KeptSelection,
+    LayoutStyles.extension,
+    createArrangeKeys({ interactions }),
     createBlockSelectionKeys({ onEnterGadget }),
     createTitleKeys({ onEnterTitle }),
     createSlashMenuExtension(),

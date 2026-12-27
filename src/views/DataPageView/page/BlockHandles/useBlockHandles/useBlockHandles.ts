@@ -1,108 +1,82 @@
 import { NodeSelection } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useState } from "react";
+import {
+  getPageDirection,
+  measurePage,
+} from "@/views/DataPageView/editor/interactions/measurePage";
+import { findBlockAtPoint } from "@/views/DataPageView/layout/findBlockAtPoint/findBlockAtPoint";
+import { measureHandledBlock } from "@/views/DataPageView/page/BlockHandles/measureHandledBlock";
+import type { HandledBlock } from "@/views/DataPageView/page/BlockHandles/measureHandledBlock";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Editor } from "@tiptap/react";
 import type { PointerEvent } from "react";
 
-/** Where to draw a block's handles, from the top of the page's blocks. */
-export type HandledBlock = {
-  position: number;
-  top: number;
+/** The blocks that show handles. */
+type HandledPositions = {
+  /** The one across the page: a block, or a whole row or box. */
+  line: number | undefined;
 
-  /** The height of its first line, which the handles are centered on. */
-  lineHeight: number;
+  /** The one inside that, in a column or box. */
+  inner: number | undefined;
 };
 
-/** The block a pointer is level with, on one version of the page. */
-type HoveredBlock = { doc: ProseMirrorNode; position: number };
+const NO_POSITIONS: HandledPositions = { line: undefined, inner: undefined };
 
-/** The height of the handles beside a block without lines of text. */
-const USUAL_LINE_HEIGHT_PX = 26;
+/** What the pointer is at, on one version of the page. */
+type HoveredPlace = HandledPositions & { doc: ProseMirrorNode };
 
-function _getElement(options: {
-  view: EditorView;
-  position: number;
-}): HTMLElement | undefined {
-  const element = options.view.nodeDOM(options.position);
-  return element instanceof HTMLElement ? element : undefined;
-}
-
-/** The block at a height on the screen. The gap above a block is its own. */
-function _findPositionAt(options: {
-  view: EditorView;
-  y: number;
-}): number | undefined {
-  const { view, y } = options;
-  const { doc } = view.state;
-  const positions: number[] = [];
-  doc.forEach((_node, position) => {
-    positions.push(position);
-  });
-  return positions.find((position) => {
-    const rect = _getElement({ view, position })?.getBoundingClientRect();
-    return rect !== undefined && y <= rect.bottom;
-  });
-}
-
-function _measure(options: {
-  view: EditorView;
-  position: number;
-}): HandledBlock | undefined {
-  const { view, position } = options;
-  const element = _getElement(options);
-  const node = view.state.doc.nodeAt(position);
-  if (!element || !node) {
-    return undefined;
-  }
-  const pageTop = view.dom.getBoundingClientRect().top;
-  const line = node.isAtom ? undefined : element;
-  const lineHeight = line
-    ? parseFloat(getComputedStyle(line).lineHeight)
-    : Number.NaN;
-  return {
-    position,
-    top: element.getBoundingClientRect().top - pageTop,
-    lineHeight: Number.isNaN(lineHeight) ? USUAL_LINE_HEIGHT_PX : lineHeight,
-  };
-}
-
-/** A block selected as a whole, when it is directly on the page. */
-function _getSelectedPosition(editor: Editor): number | undefined {
+/** The block selected as a whole, and the one across the page around it. */
+function _getSelectedPositions(editor: Editor): HandledPositions {
   const { selection } = editor.state;
-  return selection instanceof NodeSelection && selection.$from.depth === 0
-    ? selection.from
-    : undefined;
-}
-
-function _nextHoveredBlock(options: {
-  current: HoveredBlock | undefined;
-  doc: Editor["state"]["doc"];
-  hoveredPosition: number | undefined;
-}): HoveredBlock | undefined {
-  const { current, doc, hoveredPosition } = options;
-  if (hoveredPosition === undefined) {
-    return undefined;
+  if (!(selection instanceof NodeSelection) || !selection.node.isBlock) {
+    return NO_POSITIONS;
   }
-  return current?.doc === doc && current.position === hoveredPosition
-    ? current
-    : { doc, position: hoveredPosition };
+  const { $from, from } = selection;
+  return $from.depth === 0
+    ? { line: from, inner: undefined }
+    : { line: undefined, inner: from };
 }
 
-/**
- * Tracks which block the pointer is level with, for `BlockHandles`. Without
- * one it is the selected block. An edit clears it until the pointer moves
- * again, so the handles stay out of the way of typing.
- */
-export function useBlockHandles(editor: Editor): {
-  block: HandledBlock | undefined;
+/** What the pointer is at now. The same object when nothing changed. */
+function _updateHovered(options: {
+  current: HoveredPlace | undefined;
+  view: EditorView;
+  point: { x: number; y: number };
+}): HoveredPlace {
+  const { current, view, point } = options;
+  const { doc } = view.state;
+  const found = findBlockAtPoint({
+    page: measurePage(view),
+    point,
+    direction: getPageDirection(view),
+  });
+  const line = found.line?.position;
+  const inner = found.inner?.position;
+  return current?.doc === doc &&
+    current.line === line &&
+    current.inner === inner
+    ? current
+    : { doc, line, inner };
+}
+
+type BlockHandlesTracking = {
+  line: HandledBlock | undefined;
+  inner: HandledBlock | undefined;
   onPointerMove: (event: PointerEvent) => void;
   onPointerLeave: () => void;
   onHandlesFocusChange: (hasFocus: boolean) => void;
-} {
+};
+
+/**
+ * Tracks which blocks the pointer is at, for `BlockHandles`. Without a pointer
+ * it is the selected block. An edit clears it until the pointer moves again,
+ * so the handles stay out of the way of typing.
+ */
+export function useBlockHandles(editor: Editor): BlockHandlesTracking {
   const [hasHandlesFocus, setHasHandlesFocus] = useState(false);
-  const [hovered, setHovered] = useState<HoveredBlock | undefined>();
+  const [hovered, setHovered] = useState<HoveredPlace | undefined>();
   const { isFocused } = useEditorState({
     editor,
     selector: ({ transactionNumber }) => {
@@ -110,26 +84,22 @@ export function useBlockHandles(editor: Editor): {
     },
   });
   const { view, state } = editor;
-  const position =
-    hovered?.doc === state.doc
-      ? hovered.position
-      : isFocused || hasHandlesFocus
-        ? _getSelectedPosition(editor)
-        : undefined;
+  const selected =
+    isFocused || hasHandlesFocus ? _getSelectedPositions(editor) : NO_POSITIONS;
+  const { line, inner } = hovered?.doc === state.doc ? hovered : selected;
+  const measure = (position: number | undefined) => {
+    return position === undefined || editor.isDestroyed
+      ? undefined
+      : measureHandledBlock({ view, position });
+  };
   return {
-    block:
-      position === undefined || editor.isDestroyed
-        ? undefined
-        : _measure({ view, position }),
-    onPointerMove: ({ clientY, buttons, pointerType }) => {
+    line: measure(line),
+    inner: measure(inner),
+    onPointerMove: ({ clientX, clientY, buttons, pointerType }) => {
       if (buttons === 0 && pointerType === "mouse") {
-        const hoveredPosition = _findPositionAt({ view, y: clientY });
+        const point = { x: clientX, y: clientY };
         setHovered((current) => {
-          return _nextHoveredBlock({
-            current,
-            doc: state.doc,
-            hoveredPosition,
-          });
+          return _updateHovered({ current, view, point });
         });
       }
     },
