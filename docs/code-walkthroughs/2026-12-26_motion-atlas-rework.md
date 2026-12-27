@@ -691,7 +691,7 @@ The video producer is an internal tool, so these are changes to what a video sho
 - A few presets<sup>G16</sup> crowd at their densest inputs, for example attribute guides crossing captions.
 - In the built-in film `film-qetl-motion`, the button labelled "The question" (pictured in §10.3) appears at full strength on the first frame of a wipe<sup>G32</sup>, before the wipe has reached it, and disappears in a single frame when the next beat<sup>G2</sup> starts to slide in.
 - The code review that preceded this document did not read preset<sup>G16</sup> source in full.
-- The full video producer test suite passed, 25,282 of 25,282 tests, on the final source. No image of every changed preset<sup>G16</sup> was compared by eye: earlier checks compared markup and reviewed rendered clips.
+- The full video producer test suite passed, 25,291 of 25,291 tests, on the final source. That source includes a later fix, not described in the sections above, that stops `pnpm showcase` running out of memory: the product script is now built once at startup and kept out of the page bundle. No image of every changed preset<sup>G16</sup> was compared by eye: earlier checks compared markup and reviewed rendered clips.
 
 ![The numbered map badges in the tally preset](2026-12-26_motion-atlas-rework-assets/map-numbered-badges.png)
 
