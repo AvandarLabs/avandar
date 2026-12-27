@@ -90,8 +90,7 @@ motionBeats:
     endFrame: 39
     description:
       id: motionAtlas.stratified-spatial-sample.beat.0
-      message:
-        Divide the map into named parts, each with its texture and its
+      message: Divide the map into named parts, each with its texture and its
         number of sites, while all sites look alike.
   - startFrame: 40
     endFrame: 103

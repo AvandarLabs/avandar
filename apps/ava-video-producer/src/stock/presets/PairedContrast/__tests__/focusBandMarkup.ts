@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
-import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getStockSlotLineBounds } from "../../../primitives/getStockSlotLineBounds";
+import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { PairedContrast } from "../PairedContrast";
 import { DEFAULT_INPUT } from "../PairedContrast.fixtures";
@@ -155,8 +155,16 @@ export function getCriterionInkFromMarkup({
     return { top: first - fontSize * 0.905, bottom: last + fontSize * 0.212 };
   });
   return {
-    top: Math.min(...bounds.map(({ top }) => {return top})),
-    bottom: Math.max(...bounds.map(({ bottom }) => {return bottom})),
+    top: Math.min(
+      ...bounds.map(({ top }) => {
+        return top;
+      }),
+    ),
+    bottom: Math.max(
+      ...bounds.map(({ bottom }) => {
+        return bottom;
+      }),
+    ),
   };
 }
 
@@ -192,7 +200,9 @@ function _getStudioSlotBoxes({
   );
   assert.ok(textMatch, slotId);
   const baselines = [...textMatch[1].matchAll(/<tspan[^>]*\sy="([^"]+)"/g)].map(
-    ([, y]) => {return Number(y)},
+    ([, y]) => {
+      return Number(y);
+    },
   );
   assert.ok(baselines.length > 0, slotId);
   const slot = getWrappedSlotFromHint({
@@ -242,8 +252,16 @@ export function getStudioInkFromMarkup({
   });
   assert.ok(boxes.length > 0, "studio ink boxes");
   return {
-    top: Math.min(...boxes.map(({ yMin }) => {return yMin})),
-    bottom: Math.max(...boxes.map(({ yMax }) => {return yMax})),
+    top: Math.min(
+      ...boxes.map(({ yMin }) => {
+        return yMin;
+      }),
+    ),
+    bottom: Math.max(
+      ...boxes.map(({ yMax }) => {
+        return yMax;
+      }),
+    ),
   };
 }
 

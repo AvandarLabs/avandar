@@ -1,10 +1,6 @@
 {
   "baselineCommit": "d98258ea9",
-  "frames": [
-    36,
-    90,
-    150
-  ],
+  "frames": [36, 90, 150],
   "records": [
     {
       "preset": "network-graph",

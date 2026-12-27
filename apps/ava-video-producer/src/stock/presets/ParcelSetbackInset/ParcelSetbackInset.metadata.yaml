@@ -90,36 +90,30 @@ motionBeats:
     endFrame: 11
     description:
       id: motionAtlas.parcel-setback-inset.beat.0
-      message:
-        Show the headings, the distance and the rows of the table.
+      message: Show the headings, the distance and the rows of the table.
   - startFrame: 12
     endFrame: 38
     description:
       id: motionAtlas.parcel-setback-inset.beat.1
-      message:
-        Draw every plot at one scale, with its number and only its own size.
+      message: Draw every plot at one scale, with its number and only its own size.
   - startFrame: 39
     endFrame: 75
     description:
       id: motionAtlas.parcel-setback-inset.beat.2
-      message:
-        Move the inner lines in by the same distance on all sides, with
+      message: Move the inner lines in by the same distance on all sides, with
         hatch and measure lines in between.
   - startFrame: 76
     endFrame: 102
     description:
       id: motionAtlas.parcel-setback-inset.beat.3
-      message:
-        Say what is left in each plot's own row, one row after the other.
+      message: Say what is left in each plot's own row, one row after the other.
   - startFrame: 103
     endFrame: 122
     description:
       id: motionAtlas.parcel-setback-inset.beat.4
-      message:
-        Draw the building in its place as an outline, then make it solid.
+      message: Draw the building in its place as an outline, then make it solid.
   - startFrame: 123
     endFrame: 179
     description:
       id: motionAtlas.parcel-setback-inset.beat.5
-      message:
-        Hold plots, hatch, sizes and the building together.
+      message: Hold plots, hatch, sizes and the building together.

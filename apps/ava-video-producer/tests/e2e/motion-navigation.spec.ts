@@ -128,13 +128,20 @@ test("the former field grouping link opens the surviving focus study", async ({
   await page.keyboard.press("Escape");
   const cards = page.getByRole("button", { name: /^Explore / });
   await expect(cards).toHaveCount(24);
-  await expect(page.getByRole("button", {
-    name: "Explore Product window entrances", exact: true,
-  })).toBeVisible();
-  await expect(page.getByRole("button", {
-    name: "Explore Typography reveals", exact: true,
-  })).toBeVisible();
-  await page.getByRole("searchbox", { name: "Search compositions" })
+  await expect(
+    page.getByRole("button", {
+      name: "Explore Product window entrances",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Explore Typography reveals",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("searchbox", { name: "Search compositions" })
     .fill("field group");
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toHaveAccessibleName(

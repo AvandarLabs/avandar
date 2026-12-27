@@ -94,22 +94,19 @@ motionBeats:
     endFrame: 35
     description:
       id: motionAtlas.GisLayerIntersectionTally.beat.0
-      message:
-        Show two layer outlines set apart, the key to both, and numbered
+      message: Show two layer outlines set apart, the key to both, and numbered
         homes that all look alike.
   - startFrame: 36
     endFrame: 67
     description:
       id: motionAtlas.GisLayerIntersectionTally.beat.1
-      message:
-        Slide the outlines onto each other until they lie where the data
+      message: Slide the outlines onto each other until they lie where the data
         puts them.
   - startFrame: 68
     endFrame: 79
     description:
       id: motionAtlas.GisLayerIntersectionTally.beat.2
-      message:
-        Hatch the area that the rule picks and draw its border.
+      message: Hatch the area that the rule picks and draw its border.
   - startFrame: 80
     endFrame: 99
     description:
@@ -121,6 +118,5 @@ motionBeats:
     endFrame: 179
     description:
       id: motionAtlas.GisLayerIntersectionTally.beat.4
-      message:
-        Hold the total of the chosen homes beside the total of all homes
+      message: Hold the total of the chosen homes beside the total of all homes
         through the shared fade.

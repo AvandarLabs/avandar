@@ -90,22 +90,19 @@ motionBeats:
     endFrame: 39
     description:
       id: motionAtlas.catchment-union-gaps.beat.0
-      message:
-        Draw the areas one after another in their own lines around homes
+      message: Draw the areas one after another in their own lines around homes
         that all look alike.
   - startFrame: 40
     endFrame: 55
     description:
       id: motionAtlas.catchment-union-gaps.beat.1
-      message:
-        Let every area around one home answer in a ring on its single
+      message: Let every area around one home answer in a ring on its single
         number.
   - startFrame: 56
     endFrame: 71
     description:
       id: motionAtlas.catchment-union-gaps.beat.2
-      message:
-        Fill all areas with one even shade inside one outer edge.
+      message: Fill all areas with one even shade inside one outer edge.
   - startFrame: 72
     endFrame: 105
     description:
@@ -117,5 +114,4 @@ motionBeats:
     endFrame: 179
     description:
       id: motionAtlas.catchment-union-gaps.beat.4
-      message:
-        Hold the homes inside, outside and in total through the shared fade.
+      message: Hold the homes inside, outside and in total through the shared fade.

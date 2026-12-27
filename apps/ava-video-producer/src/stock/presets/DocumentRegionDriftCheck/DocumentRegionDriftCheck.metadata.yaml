@@ -100,29 +100,24 @@ motionBeats:
     endFrame: 50
     description:
       id: motionAtlas.document-region-drift-check.motionBeats.0
-      message:
-        The current page comes in beside the saved one, the region at the same place on both.
+      message: The current page comes in beside the saved one, the region at the same place on both.
   - startFrame: 51
     endFrame: 77
     description:
       id: motionAtlas.document-region-drift-check.motionBeats.1
-      message:
-        The header row is compared using exact authored strings.
+      message: The header row is compared using exact authored strings.
   - startFrame: 78
     endFrame: 101
     description:
       id: motionAtlas.document-region-drift-check.motionBeats.2
-      message:
-        The fingerprint row is compared on its own.
+      message: The fingerprint row is compared on its own.
   - startFrame: 102
     endFrame: 113
     description:
       id: motionAtlas.document-region-drift-check.motionBeats.3
-      message:
-        One verdict in words with one accent, from both rows together.
+      message: One verdict in words with one accent, from both rows together.
   - startFrame: 114
     endFrame: 165
     description:
       id: motionAtlas.document-region-drift-check.motionBeats.4
-      message:
-        Pages, rows and verdict hold. The outer renderer fades at 166..179.
+      message: Pages, rows and verdict hold. The outer renderer fades at 166..179.

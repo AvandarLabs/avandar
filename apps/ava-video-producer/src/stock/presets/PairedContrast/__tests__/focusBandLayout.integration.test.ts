@@ -4,7 +4,10 @@ import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getSt
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { pairedContrastContract } from "../PairedContrast.contract";
-import { DEFAULT_INPUT, textRegressionInputs } from "../PairedContrast.fixtures";
+import {
+  DEFAULT_INPUT,
+  textRegressionInputs,
+} from "../PairedContrast.fixtures";
 import {
   assertBandClearance,
   drawStockThemed,
@@ -185,9 +188,7 @@ test("every pair is fully visible by f83 at the slowest tempo", () => {
     themeId: "figtree-studio",
     motion: { tempo: 0.8 },
   });
-  const groups = [
-    ...markup.matchAll(/<g[^>]*data-criterion="([^"]+)"[^>]*>/g),
-  ];
+  const groups = [...markup.matchAll(/<g[^>]*data-criterion="([^"]+)"[^>]*>/g)];
   assert.equal(groups.length, 3);
   groups.forEach(([tag, id]) => {
     assert.equal(getAttributeFromTag({ tag, name: "opacity" }), "1", id);
@@ -202,7 +203,9 @@ test("paired values share opacity, baseline, fill and size from f83", () => {
     assert.ok(opacity, id);
     assert.equal(opacity[1], "1", id);
     const values = [...group.matchAll(/<text[^>]*font-size="18"[^>]*>/g)].map(
-      ([tag]) => {return tag},
+      ([tag]) => {
+        return tag;
+      },
     );
     assert.equal(values.length, 2, id);
     assert.equal(

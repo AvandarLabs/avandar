@@ -1,14 +1,17 @@
 import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
 import { getStockTextLayoutFromSlot } from "../../contracts/stockTextLayout/getStockTextLayoutFromSlot";
+import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import {
   getSingleLineSlotFromHint,
   getWrappedSlotFromHint,
 } from "../../textFit/textFitSlotHelpers";
-import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { SESSION_GEOMETRY, SESSION_LABEL } from "./sessionGeometry.constants";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
-import type { StockTextLayout, WrappedTextSlot } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type {
+  StockTextLayout,
+  WrappedTextSlot,
+} from "../../contracts/stockTextLayout/stockTextLayout.types";
 
 type TotalOptions = {
   value: number | string;
@@ -138,7 +141,9 @@ function _getCaptionSlot({
   return {
     ...wrapped,
     height:
-      STOCK_TEXT_CANVAS.height - total.baseline - CAPTION_DESCENT +
+      STOCK_TEXT_CANVAS.height -
+      total.baseline -
+      CAPTION_DESCENT +
       (role.lineHeight ?? MIN_LINE_HEIGHT) * wrapped.fontSize,
   };
 }
@@ -148,10 +153,12 @@ function _getLayoutAtSize({
   panelMargin,
   captionRole,
   ...sized
-}: Readonly<SizedTotal & {
-  panelMargin: number;
-  captionRole: ResolvedTypeStyle;
-}>): TotalLayout & { fits: boolean } {
+}: Readonly<
+  SizedTotal & {
+    panelMargin: number;
+    captionRole: ResolvedTypeStyle;
+  }
+>): TotalLayout & { fits: boolean } {
   const { total, fontSize } = sized;
   const valueSize = _getValueSize(sized);
   const captionX =
@@ -178,8 +185,7 @@ function _getLayoutAtSize({
 function _getCompactLineHeight(baseline: number): number {
   const depth = STOCK_TEXT_CANVAS.height - baseline - CAPTION_DESCENT;
   return (
-    Math.floor(depth / (SESSION_LABEL.maxLines - 1)) /
-    SESSION_LABEL.fontSize
+    Math.floor(depth / (SESSION_LABEL.maxLines - 1)) / SESSION_LABEL.fontSize
   );
 }
 
