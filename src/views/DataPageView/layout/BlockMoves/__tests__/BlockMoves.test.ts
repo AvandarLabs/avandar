@@ -133,6 +133,18 @@ describe("BlockMoves.moveBlock", () => {
     expect(LayoutPages.getSelected(tr.selection)).toBe("a");
   });
 
+  it.each([0, 2])("selects the moved locked block from column %i", (index) => {
+    const columns = index === 0 ? [["?a"], ["b"], ["c"]] : [["b"], ["c"], ["?a"]];
+    const tr = _move({
+      page: [{ row: columns }, "?other"],
+      id: "?a",
+      getTarget: _asColumn({ rowId: "row-page-0", columnIndex: index === 0 ? 3 : 0 }),
+    });
+    expect(LayoutPages.getSelected(tr.selection)).toBe("?a");
+    BlockMoves.removeBlock(tr, tr.selection.from);
+    expect(_describe(tr)).toContain("?other");
+  });
+
   it("splits a block out of a column into a column of its own", () => {
     const tr = _move({
       page: [{ row: [["a", "b"], ["c"]] }],

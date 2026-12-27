@@ -133,13 +133,11 @@ function _moveBlock(
     target.type === "besideColumn" &&
     _getOwnColumnIndex(move) !== undefined
   ) {
-    const id = tr.doc.nodeAt(from)!.attrs.id;
-    PageRows.moveColumn(tr, { ...target, from: tr.doc.resolve(from).before() });
-    tr.doc.descendants((node, position) => {
-      if (node.attrs.id === id && node.isBlock) {
-        _select({ tr, position });
-      }
+    const landed = PageRows.moveColumn(tr, {
+      ...target,
+      from: tr.doc.resolve(from).before(),
     });
+    _select({ tr, position: landed });
     return true;
   }
   const landed = placeBlock(tr, { target, node: _getFittedBlock(move)! });
