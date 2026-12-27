@@ -17,12 +17,20 @@ export type PendingSaveSnapshot = {
   sequence: number;
 };
 
-/** Mutable per-dashboard save ordering state shared across queued saves. */
-export type DashboardSaveOrderState = {
-  nextSequence: number;
-  latestSequenceByDashboard: Map<Dashboard.Id, number>;
-  saveTailByDashboard: Map<Dashboard.Id, Promise<void>>;
+/**
+ * The order of every dashboard's saves, kept for as long as the app is open.
+ * A save can outlive the editor that asked for it, so an editor opened later
+ * for the same dashboard has to queue behind it.
+ */
+const DASHBOARD_SAVE_ORDER = {
+  nextSequence: 0,
+  latestSequenceByDashboard: new Map<Dashboard.Id, number>(),
+  latestSaveByDashboard: new Map<Dashboard.Id, Promise<void>>(),
+  saveTailByDashboard: new Map<Dashboard.Id, Promise<void>>(),
 };
+
+/** How long opening an editor waits for a save that does not finish. */
+const MAX_SAVE_WAIT_MS = 10_000;
 
 /** Options for preparing and saving a dashboard document in sequence. */
 export type SavePreparedDashboardOptions = {
@@ -36,22 +44,20 @@ export type SavePreparedDashboardOptions = {
   sequence: number;
   saveDashboard: DashboardUpdateMutationResult[0];
   notifySaveFailure: (error: unknown) => void;
-  saveOrder: DashboardSaveOrderState;
 };
 
 async function _runSaveMutation(
   options: Readonly<{
     dashboardId: Dashboard.Id;
     saveDashboard: DashboardUpdateMutationResult[0];
-    saveTailByDashboard: Map<Dashboard.Id, Promise<void>>;
     variables: {
       id: Dashboard.Id;
       data: { name: string; config: Dashboard.T["config"] };
     };
   }>,
 ): Promise<void> {
-  const { dashboardId, saveDashboard, saveTailByDashboard, variables } =
-    options;
+  const { dashboardId, saveDashboard, variables } = options;
+  const { saveTailByDashboard } = DASHBOARD_SAVE_ORDER;
   const mutation = (async () => {
     try {
       if (saveDashboard.async) {
@@ -68,15 +74,6 @@ async function _runSaveMutation(
   if (saveTailByDashboard.get(dashboardId) === mutation) {
     saveTailByDashboard.delete(dashboardId);
   }
-}
-
-/** Creates initial mutable per-dashboard save ordering state. */
-export function createDashboardSaveOrderState(): DashboardSaveOrderState {
-  return {
-    nextSequence: 0,
-    latestSequenceByDashboard: new Map<Dashboard.Id, number>(),
-    saveTailByDashboard: new Map<Dashboard.Id, Promise<void>>(),
-  };
 }
 
 async function _prepareDocumentForSave(
@@ -102,8 +99,9 @@ async function _prepareDocumentForSave(
 async function _prepareAndSaveDashboard(
   options: Readonly<SavePreparedDashboardOptions>,
 ): Promise<void> {
-  const { dashboardId, sequence, saveOrder } = options;
-  const { latestSequenceByDashboard, saveTailByDashboard } = saveOrder;
+  const { dashboardId, sequence } = options;
+  const { latestSequenceByDashboard, saveTailByDashboard } =
+    DASHBOARD_SAVE_ORDER;
   const tail = saveTailByDashboard.get(dashboardId);
   if (tail) {
     await tail;
@@ -134,7 +132,6 @@ async function _prepareAndSaveDashboard(
   await _runSaveMutation({
     dashboardId,
     saveDashboard: options.saveDashboard,
-    saveTailByDashboard,
     variables,
   });
 }
@@ -143,10 +140,46 @@ async function _prepareAndSaveDashboard(
 export function enqueueDashboardSave(
   options: Readonly<Omit<SavePreparedDashboardOptions, "sequence">>,
 ): void {
-  const sequence = ++options.saveOrder.nextSequence;
-  options.saveOrder.latestSequenceByDashboard.set(
-    options.dashboardId,
-    sequence,
+  const { dashboardId } = options;
+  const sequence = ++DASHBOARD_SAVE_ORDER.nextSequence;
+  DASHBOARD_SAVE_ORDER.latestSequenceByDashboard.set(dashboardId, sequence);
+  DASHBOARD_SAVE_ORDER.latestSaveByDashboard.set(
+    dashboardId,
+    _prepareAndSaveDashboard({ ...options, sequence }),
   );
-  void _prepareAndSaveDashboard({ ...options, sequence });
+}
+
+/**
+ * Waits until no save of the dashboard is running, or for ten seconds. The
+ * latest save is enough: it starts after the one being sent, and an earlier
+ * one that is not being sent yet is dropped.
+ */
+export async function waitForDashboardSaves(
+  dashboardId: Dashboard.Id,
+): Promise<void> {
+  const latestSave =
+    DASHBOARD_SAVE_ORDER.latestSaveByDashboard.get(dashboardId);
+  if (latestSave === undefined) {
+    return;
+  }
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let hasTimedOut = false;
+  const timeout = new Promise<void>((resolve) => {
+    timeoutId = setTimeout(() => {
+      hasTimedOut = true;
+      resolve();
+    }, MAX_SAVE_WAIT_MS);
+  });
+  const waitForLatestSave = async (
+    pendingSave: Promise<void>,
+  ): Promise<void> => {
+    await Promise.race([Promise.allSettled([pendingSave]), timeout]);
+    const nextSave =
+      DASHBOARD_SAVE_ORDER.latestSaveByDashboard.get(dashboardId);
+    if (!hasTimedOut && nextSave !== undefined && nextSave !== pendingSave) {
+      await waitForLatestSave(nextSave);
+    }
+  };
+  await waitForLatestSave(latestSave);
+  clearTimeout(timeoutId);
 }

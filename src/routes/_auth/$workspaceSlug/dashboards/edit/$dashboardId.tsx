@@ -27,9 +27,14 @@ export const Route = createFileRoute(
     }
   },
   loader: async ({ params }) => {
-    const dashboard = await DashboardClient.getById({
-      id: params.dashboardId as Dashboard.Id,
-    });
+    const dashboardId = params.dashboardId as Dashboard.Id;
+    // Imported here, because loaders are in the bundle every page starts with
+    // and this module brings the editor's blocks.
+    const { waitForDashboardSaves } =
+      await import("@/views/DashboardApp/DashboardEditorView/dashboardSaveHelpers");
+    // A save from an earlier visit may still be on its way to the server.
+    await waitForDashboardSaves(dashboardId);
+    const dashboard = await DashboardClient.getById({ id: dashboardId });
 
     if (!dashboard) {
       throw notFound();
