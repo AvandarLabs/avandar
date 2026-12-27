@@ -1,3 +1,4 @@
+import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
 import { trackPointer } from "@/views/DataPageView/editor/interactions/trackPointer";
 import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles";
 import type { LayoutChange } from "@/views/DataPageView/layout/LayoutChange.types";
@@ -35,6 +36,7 @@ export function startLayoutDrag(
   options: Readonly<StartLayoutDragOptions>,
 ): void {
   const { view, event, cursor, getChanges, onEnd } = options;
+  commitFocusedBoxTitle(view);
   const startDoc = view.state.doc;
   const isStale = () => {
     return view.isDestroyed || view.state.doc !== startDoc;

@@ -7,6 +7,9 @@ import { createSelectionMark } from "@/views/DataPageView/editor/nodeViews/creat
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type { NodeViewRenderer, NodeViewRendererProps } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import type { EditorView } from "@tiptap/pm/view";
+
+const titleCommitters = new WeakMap<Element, () => void>();
 
 /**
  * Creates the field for a box's title. A box only has one if it arrived with
@@ -20,17 +23,27 @@ function _createTitle(
   title.className = css.boxTitle ?? "";
   title.contentEditable = "false";
   title.setAttribute("aria-label", t`Title of the box`);
-  title.addEventListener("change", () => {
-    const position = getPos();
-    if (position !== undefined) {
-      const attributes = { title: title.value.trim() || null };
-      view.dispatch(
-        closeHistory(
-          setBlockAttributes(view.state.tr, { position, attributes }),
-        ),
-      );
+  const onCommit = () => {
+    if (view.isDestroyed) {
+      return;
     }
-  });
+    const position = getPos();
+    if (position === undefined) {
+      return;
+    }
+    const current = view.state.doc.nodeAt(position)?.attrs.title ?? null;
+    const next = title.value.trim() || null;
+    if (next === current) {
+      return;
+    }
+    view.dispatch(
+      closeHistory(
+        setBlockAttributes(view.state.tr, { position, attributes: { title: next } }),
+      ),
+    );
+  };
+  titleCommitters.set(title, onCommit);
+  title.addEventListener("change", onCommit);
   return title;
 }
 
@@ -46,6 +59,14 @@ function _showBox(options: {
   dom.dataset.maxWidth = maxWidth ?? "";
   title.hidden = node.attrs.title === null;
   title.value = node.attrs.title ?? "";
+}
+
+/** Saves a focused box title before a drag or resize starts. */
+export function commitFocusedBoxTitle(view: EditorView): void {
+  const active = view.dom.ownerDocument.activeElement;
+  if (active && view.dom.contains(active)) {
+    titleCommitters.get(active)?.();
+  }
 }
 
 /** Draws a box around other blocks, such as a callout. */

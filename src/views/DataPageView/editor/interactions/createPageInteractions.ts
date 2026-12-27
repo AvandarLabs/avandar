@@ -1,3 +1,4 @@
+import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
 import { startBlockDrag } from "@/views/DataPageView/editor/interactions/startBlockDrag";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
@@ -85,6 +86,7 @@ type PressGripOptions = Parameters<PageInteractions["pressGrip"]>[0] & {
 
 function _pressGrip(options: PressGripOptions): void {
   const { view, event, update } = options;
+  commitFocusedBoxTitle(view);
   const position = _closeAddLine(options);
   if (position === undefined) {
     return;
