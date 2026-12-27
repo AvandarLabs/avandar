@@ -6,6 +6,7 @@ import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import { useNuxExplorerSaveMenu } from "@/components/Nux/NuxTour/useNuxExplorerSaveMenu";
 import { DataExplorerOpenDatasetMenuItems } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems";
 import { DataExplorerSaveAsMenuItems } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems";
+import { useSaveOverDataset } from "@/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { ReactNode } from "react";
@@ -27,6 +28,7 @@ type Props = {
 export function DataExplorerSaveMenu(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { shouldHoldOpen, shouldForceCreateMode } = useNuxExplorerSaveMenu();
+  const [saveOverDataset, isSavingOver] = useSaveOverDataset();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isSaveDisabled =
     props.queryResultData.length === 0 || props.savableSql === undefined;
@@ -56,7 +58,10 @@ export function DataExplorerSaveMenu(props: Readonly<Props>): ReactNode {
         </Button>
       </Menu.Target>
       <Menu.Dropdown>
-        <DataExplorerOpenDatasetMenuItems />
+        <DataExplorerOpenDatasetMenuItems
+          saveOverDataset={saveOverDataset}
+          isSavingOver={isSavingOver}
+        />
         <DataExplorerSaveAsMenuItems
           {...props}
           savableSql={props.savableSql ?? ""}
