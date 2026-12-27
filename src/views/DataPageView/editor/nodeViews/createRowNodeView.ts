@@ -1,10 +1,14 @@
 import rowCss from "@/views/DataPageView/blocks/RowBlock.module.css";
 import { createSelectionMark } from "@/views/DataPageView/editor/nodeViews/createSelectionMark";
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { NodeViewRenderer } from "@tiptap/core";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 /** Gives the editor layout the gap count and identity of a row. */
-function _setRowAttributes(dom: HTMLElement, node: ProseMirrorNode): void {
+function _setRowAttributes(options: {
+  dom: HTMLElement;
+  node: ProseMirrorNode;
+}): void {
+  const { dom, node } = options;
   dom.dataset.tileId = node.attrs.id;
   dom.style.setProperty("--column-gap-count", String(node.childCount - 1));
 }
@@ -15,7 +19,7 @@ export function createRowNodeView(): NodeViewRenderer {
     const dom = document.createElement("div");
     dom.className = rowCss.row ?? "";
     dom.dataset.pageRow = "";
-    _setRowAttributes(dom, node);
+    _setRowAttributes({ dom, node });
     return {
       dom,
       contentDOM: dom,
@@ -24,7 +28,7 @@ export function createRowNodeView(): NodeViewRenderer {
         if (updated.type !== node.type) {
           return false;
         }
-        _setRowAttributes(dom, updated);
+        _setRowAttributes({ dom, node: updated });
         return true;
       },
     };

@@ -11588,7 +11588,7 @@ msgid "Mean"
 msgstr "Mean"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "Write, or press / to add something"
 
@@ -16572,7 +16572,7 @@ msgstr "Maps are published as what they show: each layer's shapes and popup "
 "columns, with displaced and aggregated layers already protected. The "
 "data behind them is not published."
 
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "Opening line"
 

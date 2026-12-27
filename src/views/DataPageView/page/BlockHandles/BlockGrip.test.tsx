@@ -35,7 +35,9 @@ it("identifies the grip for the callout itself separately from the text grip", (
   );
   try {
     expect(view.getByRole("button", { name: /callout.*look/i })).toBeDefined();
-    expect(view.getByRole("button", { name: "Move and options" })).toBeDefined();
+    expect(
+      view.getByRole("button", { name: "Move and options" }),
+    ).toBeDefined();
   } finally {
     cleanup();
     editor.destroy();

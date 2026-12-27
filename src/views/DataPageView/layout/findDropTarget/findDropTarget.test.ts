@@ -225,7 +225,9 @@ describe("findDropTarget", () => {
       },
       pointer: { x: 200, y },
       direction: "ltr",
-      checkMove: () => "ok",
+      checkMove: () => {
+        return "ok";
+      },
     });
 
     expect(drop?.indicator).toMatchObject({ left: 50, width: 480 });
@@ -241,7 +243,9 @@ describe("findDropTarget", () => {
         },
         pointer: { x: 400, y: 10 },
         direction: "ltr",
-        checkMove: () => "ok",
+        checkMove: () => {
+          return "ok";
+        },
       }),
     ).toBeUndefined();
   });

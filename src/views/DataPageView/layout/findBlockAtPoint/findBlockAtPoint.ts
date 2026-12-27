@@ -58,7 +58,8 @@ function _findLine(options: {
 }
 
 function _findInner(options: FindOptions): LineBox | undefined {
-  // A later grip's hover range can reach into a column that already contains the point.
+  // A later grip's hover range can reach into a column that already contains
+  // the point.
   const stacks = options.line.stacks.filter(({ rect }) => {
     return _isInside({ ...options, rect });
   });
@@ -70,7 +71,10 @@ function _findInner(options: FindOptions): LineBox | undefined {
         return options.point.y <= rect.top + rect.height;
       }) ?? stacks.at(-1))
     : stacks[0];
-  if (!stack || (options.line.kind === "box" && options.point.y < stack.rect.top)) {
+  if (
+    !stack ||
+    (options.line.kind === "box" && options.point.y < stack.rect.top)
+  ) {
     return undefined;
   }
   const inner = _findLine({ stack, point: options.point });

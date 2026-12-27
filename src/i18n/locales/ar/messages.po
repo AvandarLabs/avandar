@@ -11575,7 +11575,7 @@ msgid "Mean"
 msgstr "المتوسط"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "اكتب، أو اضغط / لإضافة شيء"
 
@@ -16551,7 +16551,7 @@ msgstr "تُنشر الخرائط كما تظهر: أشكال كل طبقة وأ
 "حماية الطبقات المُزاحة والمجمّعة مسبقًا. ولا تُنشر البيانات التي تستند "
 "إليها."
 
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "السطر الافتتاحي"
 

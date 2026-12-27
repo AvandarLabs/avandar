@@ -110,12 +110,18 @@ function _getProblems(options: {
 
 describe("BlockActions", () => {
   it("orders arrangement and look choices", () => {
-    const equal = BlockActions.all.find((action) => action.id === "equalColumns");
-    const looks = BlockActions.all.filter((action) => action.group === "look");
+    const equal = BlockActions.all.find((action) => {
+      return action.id === "equalColumns";
+    });
+    const looks = BlockActions.all.filter((action) => {
+      return action.group === "look";
+    });
     expect(equal?.group).toBe("arrange");
-    expect(looks.slice(0, 4).map((action) => action.id)).toEqual([
-      "look-info", "look-warning", "look-card", "look-none",
-    ]);
+    expect(
+      looks.slice(0, 4).map((action) => {
+        return action.id;
+      }),
+    ).toEqual(["look-info", "look-warning", "look-card", "look-none"]);
   });
 
   it("offers what fits a block, and greys out what would do nothing", () => {

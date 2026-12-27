@@ -99,11 +99,10 @@ function _measureGap(
   if (!row) {
     return undefined;
   }
-  const columns = row.querySelectorAll(":scope > [data-page-column]");
-  let contentWidth = 0;
-  for (const column of columns) {
-    contentWidth += column.getBoundingClientRect().width;
-  }
+  const columns = [...row.querySelectorAll(":scope > [data-page-column]")];
+  const contentWidth = columns.reduce((sum, column) => {
+    return sum + column.getBoundingClientRect().width;
+  }, 0);
   if (contentWidth === 0) {
     return undefined;
   }

@@ -11254,7 +11254,7 @@ msgid "Mean"
 msgstr "均值"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "输入内容，或按 / 添加内容"
 
@@ -16085,7 +16085,7 @@ msgid "Maps are published as what they show: each layer's shapes and popup "
 "data behind them is not published."
 msgstr "地图会按其显示的内容发布：每个图层的形状和弹出窗口列，以及已受到保护的位移图层和聚合图层。其背后的数据不会发布。"
 
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "开头一行"
 

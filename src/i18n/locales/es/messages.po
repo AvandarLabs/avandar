@@ -11780,7 +11780,7 @@ msgid "Mean"
 msgstr "Promedio"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "Escribe o pulsa / para añadir algo"
 
@@ -16854,7 +16854,7 @@ msgstr "Los mapas se publican tal como se muestran: las formas de cada capa y "
 "las columnas de las ventanas emergentes, con las capas desplazadas y "
 "agregadas ya protegidas. Los datos subyacentes no se publican."
 
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "Línea de apertura"
 

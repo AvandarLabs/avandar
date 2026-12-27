@@ -43,7 +43,9 @@ function _renderHeader() {
     openWithPointer: () => {
       fireEvent.click(view.getByRole("banner").lastElementChild!);
     },
-    openingLine: () => view.getByRole("textbox", { name: "Opening line" }),
+    openingLine: () => {
+      return view.getByRole("textbox", { name: "Opening line" });
+    },
   };
 }
 
@@ -118,7 +120,9 @@ it("pastes a heading, link, and list above the first gadget in one undo step", (
     const heading = doc.child(0);
     const list = doc.child(1);
     expect(heading.type.name).toBe("heading");
-    expect(heading.firstChild?.marks[0]?.attrs.href).toBe("https://example.org/");
+    expect(heading.firstChild?.marks[0]?.attrs.href).toBe(
+      "https://example.org/",
+    );
     expect(list.type.name).toBe("bulletList");
     expect(list.firstChild?.firstChild?.firstChild?.marks[0]?.type.name).toBe(
       "bold",

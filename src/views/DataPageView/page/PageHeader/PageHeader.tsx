@@ -1,11 +1,8 @@
-import { useLingui } from "@lingui/react/macro";
-import { Textarea } from "@mantine/core";
-import { closeHistory } from "@tiptap/pm/history";
 import { Selection, TextSelection } from "@tiptap/pm/state";
 import { useRef, useState } from "react";
-import { pasteAtPageStart } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
+import { OpeningLineInput } from "@/views/DataPageView/page/PageHeader/OpeningLineInput";
 import { PageByline } from "@/views/DataPageView/page/PageHeader/PageByline";
 import { PageCover } from "@/views/DataPageView/page/PageHeader/PageCover";
 import css from "@/views/DataPageView/page/PageHeader/PageHeader.module.css";
@@ -14,46 +11,36 @@ import { PageTitle } from "@/views/DataPageView/page/PageHeader/PageTitle/PageTi
 import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
 
-/** Inserts the opening text and its paragraphs in one edit. */
-function _insertOpeningText(editor: Editor, text: string): void {
-  const { view } = editor;
-  const { schema, tr } = view.state;
-  const paragraphs = text.split(/\r\n?|\n/).map((line) => {
-    return schema.nodes.paragraph!.create(null, line ? schema.text(line) : null);
-  });
-  const end = paragraphs.reduce((size, node) => size + node.nodeSize, 0);
-  tr.insert(0, paragraphs);
-  tr.setSelection(TextSelection.create(tr.doc, end - 1));
-  view.dispatch(closeHistory(tr).scrollIntoView());
-  focusDataPage(editor);
+function _hasEmptyFirstParagraph(editor: Editor): boolean {
+  const first = editor.state.doc.firstChild;
+  return first?.type.name === "paragraph" && first.content.size === 0;
 }
 
 /** Everything over the first block of a page, in reading order. */
 export function PageHeader(): ReactNode {
-  const { t } = useLingui();
   const { editor, isReadOnly } = useDataPageEditorSession();
   const title = useRef<HTMLTextAreaElement>(null);
-  const composing = useRef(false);
   const [isOpeningLine, setIsOpeningLine] = useState(false);
   const enterBody = () => {
-    if (
-      isReadOnly ||
-      Selection.atStart(editor.state.doc) instanceof TextSelection
-    ) {
+    const start = Selection.atStart(editor.state.doc);
+    if (isReadOnly || start instanceof TextSelection) {
       focusDataPage(editor, "start");
       return;
     }
     setIsOpeningLine(true);
   };
-  const closeOpening = () => {
-    composing.current = false;
-    setIsOpeningLine(false);
-  };
-  const writeOpening = (text: string) => {
-    if (text) {
-      closeOpening();
-      _insertOpeningText(editor, text);
+  const onSpaceClick = () => {
+    if (isReadOnly) {
+      return;
     }
+    if (_hasEmptyFirstParagraph(editor)) {
+      focusDataPage(editor, "start");
+      return;
+    }
+    setIsOpeningLine(true);
+  };
+  const onClose = () => {
+    setIsOpeningLine(false);
   };
   return (
     <header className={css.pageHeader}>
@@ -65,54 +52,10 @@ export function PageHeader(): ReactNode {
         aria-hidden
         className={css.pageHeaderSpace}
         data-writable={isReadOnly ? undefined : ""}
-        onClick={() => {
-          if (isReadOnly) {
-            return;
-          }
-          const first = editor.state.doc.firstChild;
-          if (first?.type.name === "paragraph" && first.content.size === 0) {
-            focusDataPage(editor, "start");
-          } else {
-            setIsOpeningLine(true);
-          }
-        }}
+        onClick={onSpaceClick}
       />
       {!isReadOnly && isOpeningLine ? (
-        <Textarea
-          autoFocus
-          rows={1}
-          variant="unstyled"
-          classNames={{ input: css.pageOpeningInput }}
-          aria-label={t`Opening line`}
-          placeholder={t`Write, or press / to add something`}
-          onBlur={closeOpening}
-          onPaste={(event) => {
-            event.preventDefault();
-            if (pasteAtPageStart(editor.view, event.nativeEvent)) {
-              closeOpening();
-              focusDataPage(editor);
-            }
-          }}
-          onChange={(event) => {
-            if (!composing.current) {
-              writeOpening(event.currentTarget.value);
-            }
-          }}
-          onCompositionStart={() => {
-            composing.current = true;
-          }}
-          onCompositionEnd={(event) => {
-            composing.current = false;
-            writeOpening(event.currentTarget.value);
-          }}
-          onKeyDown={(event) => {
-            if (!composing.current && ["ArrowUp", "Escape"].includes(event.key)) {
-              event.preventDefault();
-              closeOpening();
-              title.current?.focus();
-            }
-          }}
-        />
+        <OpeningLineInput editor={editor} titleRef={title} onClose={onClose} />
       ) : null}
     </header>
   );

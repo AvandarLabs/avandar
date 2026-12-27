@@ -140,20 +140,27 @@ describe("arranging blocks while the plus has a line open", () => {
     );
   });
 
-  it.each([false, true])("opens the menu only for a surviving target: %s", (survives) => {
-    const { view, interactions, find } = _open();
-    AddLine.open(view, find("b"));
-    if (survives) {
-      selectDataPageBlock(view, find("d"));
-    }
-    view.dom.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "/", ctrlKey: true, cancelable: true }),
-    );
-    expect(interactions.getSnapshot().isMenuOpen).toBe(survives);
-    if (survives) {
-      expect(view.state.selection.from).toBe(find("d"));
-    }
-  });
+  it.each([false, true])(
+    "opens the menu only for a surviving target: %s",
+    (survives) => {
+      const { view, interactions, find } = _open();
+      AddLine.open(view, find("b"));
+      if (survives) {
+        selectDataPageBlock(view, find("d"));
+      }
+      view.dom.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "/",
+          ctrlKey: true,
+          cancelable: true,
+        }),
+      );
+      expect(interactions.getSnapshot().isMenuOpen).toBe(survives);
+      if (survives) {
+        expect(view.state.selection.from).toBe(find("d"));
+      }
+    },
+  );
 
   it("does not drag the line itself", () => {
     const { view, interactions, find, getLines } = _open();

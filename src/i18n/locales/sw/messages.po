@@ -11729,7 +11729,7 @@ msgid "Mean"
 msgstr "Kati"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "Andika, au bonyeza / kuongeza kitu"
 
@@ -16762,7 +16762,7 @@ msgstr "Ramani huchapishwa kama zinavyoonekana: maumbo ya kila tabaka na safu "
 "zilizojumlishwa zikiwa tayari zimelindwa. Data iliyo nyuma yake "
 "haichapishwi."
 
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "Mstari wa mwanzo"
 

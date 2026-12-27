@@ -54,8 +54,13 @@ describe("ColumnWidths", () => {
     ).toEqual({ boundary: 790, snap: undefined });
   });
 
-  it("leaves room to resize narrow neighbors between an equal stop and the limits", () => {
-    const gap = { widths: Array.from({ length: 20 }, () => 60), index: 18 };
+  it("leaves room to resize narrow neighbors between a stop and the limits", () => {
+    const gap = {
+      widths: Array.from({ length: 20 }, () => {
+        return 60;
+      }),
+      index: 18,
+    };
     const snapPoints = ColumnWidths.getSnapPoints(gap);
 
     expect(

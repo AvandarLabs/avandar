@@ -11876,7 +11876,7 @@ msgid "Mean"
 msgstr "Moyenne"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "Écrivez ou appuyez sur / pour ajouter un élément"
 
@@ -16976,7 +16976,7 @@ msgstr "Les cartes sont publiées telles qu’elles sont affichées : les formes
 "déplacés et agrégés étant déjà protégés. Les données sous-jacentes ne "
 "sont pas publiées."
 
-#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "Ligne d’ouverture"
 

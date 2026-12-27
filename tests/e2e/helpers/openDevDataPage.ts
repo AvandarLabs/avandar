@@ -28,9 +28,12 @@ async function _getWorkspaceId(workspaceSlug: string): Promise<string> {
 
 /** A stored page with these blocks, or nothing when there are none. */
 function _makeStoredPage(
-  blocks: readonly object[] | undefined,
-  width: PageWidth = "standard",
+  options: Readonly<{
+    blocks: readonly object[] | undefined;
+    width?: PageWidth;
+  }>,
 ): string | undefined {
+  const { blocks, width = "standard" } = options;
   return blocks?.length
     ? JSON.stringify({
         revision: 1,
@@ -86,7 +89,7 @@ export async function openDevDataPage(
   await _store({
     page,
     items: [
-      [key, _makeStoredPage(blocks, width)],
+      [key, _makeStoredPage({ blocks, width })],
       [`avandar:workspace-language:${workspaceId}`, language],
     ],
   });

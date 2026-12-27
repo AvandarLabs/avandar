@@ -1,6 +1,5 @@
 import { t } from "@lingui/core/macro";
 import { Extension, isMacOS, isiOS } from "@tiptap/core";
-import { closeHistory } from "@tiptap/pm/history";
 import {
   NodeSelection,
   Plugin,
@@ -15,6 +14,11 @@ import {
   hasLockedBlock,
   isGuardedSelection,
 } from "@/views/DataPageView/editor/BlockGuards/blockGuardHelpers";
+import {
+  insertPageStartSlice,
+  isPageStartPaste,
+  pasteAtPageStart,
+} from "@/views/DataPageView/editor/BlockGuards/pasteAtPageStart";
 import { joinAdjacentListItem } from "@/views/DataPageView/editor/joinAdjacentListItem/joinAdjacentListItem";
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
@@ -28,57 +32,7 @@ const PRIORITY = 1000;
 
 type Dispatch = (tr: Transaction) => void;
 
-const pageStartPastes = new WeakSet<ClipboardEvent>();
-
-/** Pastes into a new first block using the editor's clipboard parser and hooks. */
-export function pasteAtPageStart(
-  view: EditorView,
-  event: ClipboardEvent,
-): boolean {
-  const clipboard = event.clipboardData;
-  const html = clipboard?.getData("text/html");
-  const text = clipboard?.getData("text/plain");
-  if (!html && !text) {
-    return false;
-  }
-  const { doc, selection, tr } = view.state;
-  // Parse in the page's context, even if the last caret was in a list or code.
-  view.dispatch(tr.setSelection(NodeSelection.create(doc, 0)));
-  pageStartPastes.add(event);
-  try {
-    if (html) {
-      view.pasteHTML(html, event);
-    }
-    if (text && view.state.doc === doc) {
-      view.pasteText(text, event);
-    }
-  } finally {
-    pageStartPastes.delete(event);
-    if (view.state.doc === doc) {
-      view.dispatch(view.state.tr.setSelection(selection));
-    }
-  }
-  return view.state.doc !== doc;
-}
-
-/** Inserts the parsed clipboard contents before the first block in one step. */
-function _pasteAtPageStart(view: EditorView, slice: Slice): boolean {
-  if (slice.size === 0) {
-    return true;
-  }
-  const tr = view.state.tr.replaceRange(0, 0, slice);
-  if (tr.docChanged) {
-    const end = tr.mapping.map(0, 1);
-    tr.setSelection(Selection.near(tr.doc.resolve(end), -1));
-    view.dispatch(
-      closeHistory(tr)
-        .setMeta("paste", true)
-        .setMeta("uiEvent", "paste")
-        .scrollIntoView(),
-    );
-  }
-  return true;
-}
+export { pasteAtPageStart };
 
 /**
  * Where to add something below a selected block. A block that its column or
@@ -396,8 +350,8 @@ export const BlockGuards = Extension.create({
             return !moved && hasLockedBlock(slice.content);
           },
           handlePaste: (view, event, slice) => {
-            return pageStartPastes.has(event)
-              ? _pasteAtPageStart(view, slice)
+            return isPageStartPaste(event)
+              ? insertPageStartSlice({ view, slice })
               : _pasteBelow({ view, slice });
           },
           handleDOMEvents: {
