@@ -47,7 +47,6 @@ export function BlockMenuItem(props: Props): ReactNode {
       aria-disabled={isDisabled || undefined}
       data-disabled={isDisabled || undefined}
       closeMenuOnClick={!isRepeatable}
-      color={id === "delete" ? "danger" : undefined}
       leftSection={<ActionIcon size={16} aria-hidden />}
       rightSection={rightSection}
       onClick={onSelect}

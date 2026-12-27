@@ -184,6 +184,16 @@ test.describe("Data page: arranging blocks", () => {
 
     await test.step("a tall block beside two stacked ones", async () => {
       await layout.select("b");
+      await page.keyboard.press("Shift+F10");
+      const deleteItem = layout.menu.getByRole("menuitem", { name: "Delete" });
+      const moveItem = layout.menu.getByRole("menuitem", { name: "Move down" });
+      await expect(deleteItem).toBeEnabled();
+      await expect(moveItem).toBeEnabled();
+      const moveColor = await moveItem.evaluate((item) => {
+        return getComputedStyle(item).color;
+      });
+      await expect(deleteItem).toHaveCSS("color", moveColor);
+      await page.keyboard.press("Escape");
       await layout.choose(beside);
       await layout.select("c");
       await layout.choose(beside);
