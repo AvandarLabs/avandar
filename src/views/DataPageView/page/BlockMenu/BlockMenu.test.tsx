@@ -105,7 +105,7 @@ it("closes the menu as soon as a grip is pressed", () => {
     interactions.pressGrip({ view: editor.view, position: LayoutPages.find(editor.state.doc, "Charlie"), event: new PointerEvent("pointerdown", { pointerId: 1, button: 0 }) });
   });
   expect(interactions.getSnapshot().isMenuOpen).toBe(false);
-  window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 }));
+  act(() => { window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 })); });
 });
 
 it.each(["column gap", "gadget height"])("closes the menu when a %s resize starts", (handle) => {
@@ -118,7 +118,7 @@ it.each(["column gap", "gadget height"])("closes the menu when a %s resize start
     target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 3, cancelable: true }));
   });
   expect(interactions.getSnapshot().isMenuOpen).toBe(false);
-  window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 3 }));
+  act(() => { window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 3 })); });
 });
 
 it("keeps the menu open when a repeatable action becomes disabled", async () => {
@@ -138,5 +138,5 @@ it("closes the menu when the space handle is pressed", () => {
   const handle = render(<I18nProvider i18n={i18n}><MantineProvider><DataPageEditorSessionContext.Provider value={session}><SpaceHandle block={{ position: LayoutPages.find(editor.state.doc, "B"), top: 0, inlineStart: 0, lineHeight: 26, gripWidth: undefined, hasBlocksInside: false }} /></DataPageEditorSessionContext.Provider></MantineProvider></I18nProvider>);
   fireEvent.pointerDown(handle.container.querySelector("[data-space-handle]")!, { button: 0, pointerId: 8 });
   expect(interactions.getSnapshot().isMenuOpen).toBe(false);
-  window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 8 }));
+  act(() => { window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 8 })); });
 });
