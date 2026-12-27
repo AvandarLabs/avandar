@@ -378,6 +378,38 @@ test.describe("Data page: arranging blocks", () => {
     expect(first.x).toBeGreaterThan(second.x);
   });
 
+  test("Arabic block menus show shortcut modifiers before the arrow", async ({
+    page,
+    e2eWorkerDb,
+  }) => {
+    await openDevDataPage(page, {
+      e2eWorkerDb,
+      blocks: FOUR_GADGETS,
+      language: "ar",
+    });
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
+    await page.locator('[contenteditable] [data-tile-id="a"]').hover();
+    await page.getByRole("button", { name: "تحريك وخيارات" }).click();
+    const menu = page.getByRole("menu", { name: "خيارات الكتلة" });
+    const shortcut = menu.getByText(/↑$/);
+    await expect(shortcut).toBeVisible();
+
+    const characterPositions = await shortcut.evaluate((element) => {
+      const first = element.firstChild!;
+      const last = element.lastChild!;
+      const length = last.textContent!.length;
+      const range = document.createRange();
+      range.setStart(first, 0);
+      range.setEnd(first, 1);
+      const modifier = range.getBoundingClientRect().left;
+      range.setStart(last, length - 1);
+      range.setEnd(last, length);
+      return { modifier, arrow: range.getBoundingClientRect().left };
+    });
+    expect(characterPositions.modifier).toBeLessThan(characterPositions.arrow);
+  });
+
   test("columns stack on a narrow page and keep their widths", async ({
     page,
     e2eWorkerDb,

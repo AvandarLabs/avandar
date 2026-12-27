@@ -32,7 +32,7 @@ export function BlockMenuItems({ context }: Props): ReactNode {
           isDisabled={state === "disabled"}
           rightSection={
             shortcut ? (
-              <Text size="xs" c="dimmed" aria-hidden>
+              <Text component="bdi" dir="ltr" size="xs" c="dimmed" aria-hidden>
                 {modifiers}
                 {shortcut}
               </Text>
