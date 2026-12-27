@@ -154,9 +154,8 @@ function _attach(options: {
   parent: HTMLElement;
 }): HTMLElement {
   const { state, block, parent } = options;
-  const element =
-    state.hosts.get(block.id)?.element ?? _createHostElement(block.id);
-  state.hosts.set(block.id, { element, block });
+  const host = state.hosts.get(block.id);
+  const element = host?.element ?? _createHostElement(block.id);
   state.parkedIds.delete(block.id);
   _keepScroll({
     element,
@@ -164,7 +163,10 @@ function _attach(options: {
       parent.appendChild(element);
     },
   });
-  _queueEmit(state);
+  if (!host || !_isSameBlock({ before: host.block, after: block })) {
+    state.hosts.set(block.id, { element, block });
+    _queueEmit(state);
+  }
   return element;
 }
 

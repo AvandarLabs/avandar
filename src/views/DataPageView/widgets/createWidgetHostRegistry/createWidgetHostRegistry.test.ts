@@ -56,6 +56,21 @@ describe("createWidgetHostRegistry", () => {
     expect(element.parentElement).toBe(newParent);
   });
 
+  it("publishes no widget update when an unchanged gadget moves", async () => {
+    const hosts = _createRegistry();
+    const oldParent = document.createElement("div");
+    const newParent = document.createElement("div");
+    hosts.attach({ block: _makeBlock("a"), parent: oldParent });
+    await Promise.resolve();
+    const onChange = vi.fn();
+    hosts.subscribe(onChange);
+
+    hosts.attach({ block: _makeBlock("a"), parent: newParent });
+    await Promise.resolve();
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("gives back the same element when a deleted block is restored", () => {
     const hosts = _createRegistry();
     const parent = document.createElement("div");
