@@ -192,33 +192,32 @@ async function _createRelationViews(
   options: ViewLoadContext &
     Readonly<{
       columnReplacements: DuckDbLoadParquetOptions["columnReplacements"];
+      filtersColumnReplacementsToFile?: boolean;
     }>,
 ): Promise<void> {
-  const { columnReplacements: requestedReplacements, ...context } = options;
-  const columnReplacements = await _getColumnReplacementsInFile({
-    ...context,
-    columnReplacements: requestedReplacements,
-  });
+  const columnReplacements = options.filtersColumnReplacementsToFile
+    ? await _getColumnReplacementsInFile(options)
+    : options.columnReplacements;
   const keptValuesByColumn = await _readKeptEnumValues({
-    ...context,
+    ...options,
     columnReplacements,
   });
   const projectionClauses = getParquetProjectionClauses(columnReplacements, {
     keptValuesByColumn,
   });
-  await _createParquetView({ ...context, ...projectionClauses });
-  const rowsViewName = getRowNumberedViewName(context.tableName);
-  await _dropAuxiliaryView({ ...context, viewName: rowsViewName });
+  await _createParquetView({ ...options, ...projectionClauses });
+  const rowsViewName = getRowNumberedViewName(options.tableName);
+  await _dropAuxiliaryView({ ...options, viewName: rowsViewName });
   await _createAuxiliaryView({
-    ...context,
+    ...options,
     ...projectionClauses,
     viewName: rowsViewName,
     readParquetOptions: ", file_row_number = true",
   });
-  const rawViewName = getRawValuesViewName(context.tableName);
-  await _dropAuxiliaryView({ ...context, viewName: rawViewName });
+  const rawViewName = getRawValuesViewName(options.tableName);
+  await _dropAuxiliaryView({ ...options, viewName: rawViewName });
   await _createAuxiliaryView({
-    ...context,
+    ...options,
     ...getParquetProjectionClauses(columnReplacements, {
       omitsValueMappings: true,
     }),
@@ -276,6 +275,7 @@ export async function loadParquetIntoDuckDb(
       datasetDuckDbLease: options.datasetDuckDbLease,
       tableName,
       columnReplacements,
+      filtersColumnReplacementsToFile: options.filtersColumnReplacementsToFile,
     });
     return await _getParquetLoadResult({
       client,

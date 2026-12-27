@@ -14,7 +14,7 @@ vi.mock("@/clients/DuckDbClient/duckDbFileRegistry", () => {
 const SPINE_TABLE_NAME =
   "concept_d6dddc05-d87a-4ee5-9395-ea3ff9ad1227__individuals";
 
-function _createFakeClient(): {
+function _createFakeClient(fileColumnName = "SES"): {
   client: DuckDbClientOperations;
   runRawQuery: ReturnType<typeof vi.fn>;
 } {
@@ -23,7 +23,9 @@ function _createFakeClient(): {
       return { data: [{ kept_value: "7" }] };
     }
     if (queryString.startsWith("DESCRIBE SELECT * FROM read_parquet")) {
-      return { data: [{ column_name: "SES", column_type: "VARCHAR" }] };
+      return {
+        data: [{ column_name: fileColumnName, column_type: "VARCHAR" }],
+      };
     }
     return {
       data: queryString.startsWith("DESCRIBE")
@@ -74,6 +76,32 @@ describe("loadParquetIntoDuckDb", () => {
     expect(result.columns).toEqual([
       { column_name: "external_id", column_type: "VARCHAR" },
     ]);
+  });
+
+  it("uses configured physical replacements without inspecting Parquet headers", async () => {
+    const { client, runRawQuery } = _createFakeClient("amount");
+    await loadParquetIntoDuckDb({
+      client,
+      datasetDuckDbLease: {} as DatasetDuckDbLease,
+      tableName: "22222222-2222-4222-8222-222222222222",
+      blob: new Blob(),
+      columnReplacements: {
+        raw_amount: { alias: "amount", dataType: "BIGINT" },
+      },
+    });
+
+    const publicView = runRawQuery.mock.calls.find((call) => {
+      return call[0].includes('CREATE VIEW IF NOT EXISTS "$tableName$"');
+    });
+    expect(publicView?.[1]?.params).toMatchObject({
+      excludeClause: 'EXCLUDE ("raw_amount")',
+      replaceClause: ', TRY_CAST("raw_amount" AS BIGINT) AS "amount"',
+    });
+    expect(
+      runRawQuery.mock.calls.filter((call) => {
+        return call[0].startsWith("DESCRIBE SELECT * FROM read_parquet");
+      }),
+    ).toEqual([]);
   });
 
   describe("a dataset with an ordered conversion", () => {
