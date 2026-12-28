@@ -248,29 +248,28 @@ describe("agent Try again", () => {
 
   it("keeps a follow-up on the same agent after a newer message stopped a run", async () => {
     const adapter = _createAdapter();
-    askMock.mockImplementation(async (options: {
-      message: string;
-      signal: AbortSignal;
-    }) => {
-      const { message, signal } = options;
-      if (message.endsWith("First?")) {
-        await new Promise<void>((resolve) => {
-          if (signal.aborted) {
-            resolve();
-          } else {
-            signal.addEventListener(
-              "abort",
-              () => {
-                resolve();
-              },
-              { once: true },
-            );
-          }
-        });
-        return { text: "Stopped." };
-      }
-      return { text: "Answered." };
-    });
+    askMock.mockImplementation(
+      async (options: { message: string; signal: AbortSignal }) => {
+        const { message, signal } = options;
+        if (message.endsWith("First?")) {
+          await new Promise<void>((resolve) => {
+            if (signal.aborted) {
+              resolve();
+            } else {
+              signal.addEventListener(
+                "abort",
+                () => {
+                  resolve();
+                },
+                { once: true },
+              );
+            }
+          });
+          return { text: "Stopped." };
+        }
+        return { text: "Answered." };
+      },
+    );
 
     const firstRun = _run({ adapter, messages: [_user("First?")] });
     await vi.waitFor(() => {

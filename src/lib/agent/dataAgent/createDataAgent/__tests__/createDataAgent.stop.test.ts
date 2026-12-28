@@ -98,7 +98,10 @@ describe("stopping a data agent run", () => {
       },
     });
     const controller = new AbortController();
-    const ask = dataAgent.ask({ message: "Deaths?", signal: controller.signal });
+    const ask = dataAgent.ask({
+      message: "Deaths?",
+      signal: controller.signal,
+    });
     let isSettled = false;
     void ask.then(() => {
       isSettled = true;
