@@ -155,19 +155,23 @@ export function makeSuppressedAreaFeatureSql(
       END)`;
 }
 
+type MakeSpatialQueryPlanOptions = {
+  compile: CompileOptions;
+  rawSql: string;
+  family: MapLayerSpatialQueryPlan["family"];
+  sourcePropertyColumnNames: string[];
+  categoryValueName?: string;
+};
+
 /** Completes a compiled plan with the zoom inputs used to generate it. */
 export function makeSpatialQueryPlan(
-  options: Readonly<{
-    compile: CompileOptions;
-    rawSql: string;
-    family: MapLayerSpatialQueryPlan["family"];
-    sourcePropertyColumnNames: string[];
-  }>,
+  options: Readonly<MakeSpatialQueryPlanOptions>,
 ): MapLayerSpatialQueryPlan {
   return {
     rawSql: options.rawSql,
     family: options.family,
     sourcePropertyColumnNames: options.sourcePropertyColumnNames,
+    categoryValueName: options.categoryValueName,
     zoomBand: options.compile.zoomBand,
     simplificationReferenceLatitude:
       options.compile.simplificationReferenceLatitude,

@@ -6,6 +6,7 @@ import type { GoogleAuthCallbackAPI } from "@sbfn/google-auth-callback/GoogleAut
 import type { GoogleAuthAPI } from "@sbfn/google-auth/GoogleAuthRoutes.types";
 import type { GoogleSheetsAPI } from "@sbfn/google-sheets/GoogleSheetsRoutes/GoogleSheetsRoutes.types";
 import type { HealthzAPI } from "@sbfn/healthz/HealthzRoutes.types";
+import type { JobsAPI } from "@sbfn/jobs/JobsRoutes/JobsRoutes.types";
 import type { OpenDataAPI } from "@sbfn/open-data/OpenDataRoutes.types";
 import type { PolarPublicAPI } from "@sbfn/polar-public/PolarPublicRoutes.types";
 import type { QueriesAPI } from "@sbfn/queries/QueriesRoutes.types";
@@ -32,6 +33,7 @@ type FullAPI = SupportAPI &
   GoogleAuthCallbackAPI &
   GoogleSheetsAPI &
   GeocodeAPI &
+  JobsAPI &
   OpenDataAPI &
   PolarPublicAPI &
   SubscriptionsAPI;
@@ -57,14 +59,16 @@ type UnionToIntersection<U> =
 /** Public type for API. */
 export type API = Simplify<UnionToIntersection<FlattenedAPI>>;
 
-/** Public type for API return type. */
+/** Payload returned by APIClient after a successful edge request. */
 export type APIReturnType<
   Route extends keyof API,
   Method extends HTTPMethod,
 > = Method extends keyof API[Route]
-  ? "returnType" extends keyof API[Route][Method]
-    ? API[Route][Method]["returnType"]
-    : never
+  ? "clientReturnType" extends keyof API[Route][Method]
+    ? API[Route][Method]["clientReturnType"]
+    : "returnType" extends keyof API[Route][Method]
+      ? API[Route][Method]["returnType"]
+      : never
   : never;
 
 /** Public type for API route. */

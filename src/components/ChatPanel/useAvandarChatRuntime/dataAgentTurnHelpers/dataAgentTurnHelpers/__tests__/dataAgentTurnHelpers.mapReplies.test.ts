@@ -6,6 +6,7 @@ import { messages as esMessages } from "@/i18n/locales/es/messages";
 import { askConversationDataAgent } from "../dataAgentTurnHelpers";
 import {
   createFakeConversation,
+  DEFAULT_CONVERSATION_KEY,
   keepText,
   makeConversationTurn,
   noName,
@@ -44,7 +45,7 @@ function _askWithReply(options: {
     isOffline: options.isOffline,
   };
   return askConversationDataAgent({
-    conversations: new Map([["workspace-1:0", conversation]]),
+    conversations: new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
     turn,
     buildTurnInputs: () => {
       return {
@@ -288,7 +289,7 @@ describe("askConversationDataAgent map replies", () => {
           maskAssistantText: keepText,
         };
       },
-      createConversation: vi.fn().mockResolvedValue(conversation),
+      createConversation: vi.fn().mockReturnValue(conversation),
     });
 
     expect(askSpy).toHaveBeenCalledTimes(1);
@@ -344,7 +345,7 @@ describe("askConversationDataAgent map replies", () => {
       },
       createConversation: vi
         .fn()
-        .mockResolvedValue(createFakeConversation(askSpyIntervening)),
+        .mockReturnValue(createFakeConversation(askSpyIntervening)),
     });
     expect(askSpyIntervening.mock.calls[0]?.[1]).toEqual({
       latestUserText: "Sí",

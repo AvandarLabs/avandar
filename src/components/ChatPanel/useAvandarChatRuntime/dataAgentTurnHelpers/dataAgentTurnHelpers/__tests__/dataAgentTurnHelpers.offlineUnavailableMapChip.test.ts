@@ -208,7 +208,7 @@ async function _runOfflineTurn(options: {
         privacy: "device",
       });
     },
-    createConversation: vi.fn(async (turnRef) => {
+    createConversation: vi.fn((turnRef) => {
       return _makeOfflineConv({ turnRef, llm: stub.llm, addDashboardBlock });
     }),
   });

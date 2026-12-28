@@ -21,11 +21,12 @@ prompt:
 creativeDirection:
   id: motionAtlas.aquifer-allocation-balance.creativeDirection
   message:
-    Reveal a schematic aquifer at its supplied initial storage and the requested
-    withdrawal beside it. A planner sets the authored approved withdrawal; show recharge
-    entering while pumping and natural outflow leave through distinct paths. Hold the
-    derived remaining storage and any unmet portion of the request, then fade without
-    refilling the aquifer.
+    Show a schematic aquifer at its supplied initial storage and, in a separate pane, the
+    requested withdrawal as a column. A planner sets the approved share of that column;
+    the refused share stays hollow. Recharge enters first, then the approved withdrawal
+    and the natural outflow leave through their own ports, and each amount appears when
+    its flow arrives. Hold the level below its starting line with the derived final
+    storage, then fade without refilling the aquifer.
 intent:
   id: motionAtlas.aquifer-allocation-balance.intent
   message: Make the storage consequence of a human allocation decision visible.
@@ -86,22 +87,35 @@ notFor:
       compliance or equity. Defaults and the cutaway are fictional.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 27
     description:
       id: motionAtlas.aquifer-allocation-balance.motionBeats.0
-      message: Reveal the authored setup.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        Show the aquifer at its initial storage, the names of its flows, and the
+        requested withdrawal in a pane below it.
+  - startFrame: 28
+    endFrame: 51
     description:
       id: motionAtlas.aquifer-allocation-balance.motionBeats.1
       message:
-        Reveal a schematic aquifer at its supplied initial storage and the requested
-        withdrawal beside it. A planner sets the authored approved withdrawal; show
-        recharge entering while pumping and natural outflow leave through distinct
-        paths. Hold the derived remaining storage and any unmet portion of the request,
-        then fade without refilling the aquifer.
-  - startFrame: 108
-    endFrame: 167
+        The planner reaches the request column and sets the approved share. The approved
+        amount and the hollow refused amount appear once the hand rests.
+  - startFrame: 52
+    endFrame: 75
     description:
       id: motionAtlas.aquifer-allocation-balance.motionBeats.2
-      message: Hold the resolved authored state and complete accounting.
+      message:
+        Recharge runs to the tank wall. Its amount appears at contact and the level
+        rises to the initial storage plus recharge.
+  - startFrame: 76
+    endFrame: 111
+    description:
+      id: motionAtlas.aquifer-allocation-balance.motionBeats.3
+      message:
+        Approved withdrawal and natural outflow leave through their own ports. Their
+        amounts appear on arrival while the level falls below its starting line.
+  - startFrame: 112
+    endFrame: 167
+    description:
+      id: motionAtlas.aquifer-allocation-balance.motionBeats.4
+      message: Fill the open slot with the final storage and hold the complete budget.

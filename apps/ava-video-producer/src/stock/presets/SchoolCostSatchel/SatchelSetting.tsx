@@ -33,7 +33,13 @@ export function SatchelSetting({ frame, accent }: Readonly<Props>): ReactNode {
         profile={tokens.sketch.shape}
         stroke={tokens.color.line}
       />
-      <PersonGlyph x={245} y={237} size={70} color={accent} />
+      <PersonGlyph
+        x={245}
+        y={237}
+        size={70}
+        color={accent}
+        omittedArms="right"
+      />
       <SatchelBag opening={opening} accent={accent} />
     </>
   );

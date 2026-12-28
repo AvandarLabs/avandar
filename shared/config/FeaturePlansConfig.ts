@@ -75,6 +75,11 @@ export const FreePlanLimitsConfig = {
   maxDashboardsAllowed: 5,
   /** Max shareable dashboards allowed exposed by `FreePlanLimitsConfig`. */
   maxShareableDashboardsAllowed: 1,
+  /**
+   * Address lookups allowed each month on the free plan. Mirrors
+   * `util__geocoding_monthly_allowance`, which enforces it.
+   */
+  maxGeocodingLookupsPerMonth: 500,
 } as const;
 
 /** Basic plan limits config available to config callers. */
@@ -87,6 +92,11 @@ export const BasicPlanLimitsConfig = {
   maxDashboardsAllowed: null, // unlimited
   /** Max shareable dashboards allowed exposed by `BasicPlanLimitsConfig`. */
   maxShareableDashboardsAllowed: null, // unlimited
+  /**
+   * Address lookups allowed each month on the basic plan. Mirrors
+   * `util__geocoding_monthly_allowance`, which enforces it.
+   */
+  maxGeocodingLookupsPerMonth: 5000,
 } as const;
 
 /** Premium plan limits config available to config callers. */
@@ -99,4 +109,9 @@ export const PremiumPlanLimitsConfig = {
   maxDashboardsAllowed: null, // unlimited
   /** Max shareable dashboards allowed exposed by `PremiumPlanLimitsConfig`. */
   maxShareableDashboardsAllowed: null, // unlimited
+  /**
+   * Address lookups allowed each month on the premium plan. Mirrors
+   * `util__geocoding_monthly_allowance`, which enforces it.
+   */
+  maxGeocodingLookupsPerMonth: 25000,
 } as const;

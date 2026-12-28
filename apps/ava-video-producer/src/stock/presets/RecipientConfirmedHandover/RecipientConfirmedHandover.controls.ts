@@ -253,6 +253,11 @@ export const controls: StockControl[] = [
       id: "motionAtlas.recipient-confirmed-handover.controls.showQuantityList.label",
       message: "showQuantityList",
     },
+    help: {
+      id: "motionAtlas.recipient-confirmed-handover.controls.showQuantityList.help",
+      message:
+        "Show the offered count on each shelf row and subtract each unit when it reaches the basket.",
+    },
     kind: "boolean",
   },
   {

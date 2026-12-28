@@ -11,6 +11,7 @@ import {
   MAX_QUERY_RUNS_PER_ANSWER,
   describeQueryShape,
 } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import { sanitizeQueryError } from "@/lib/agent/dataAgent/sanitizeQueryError/sanitizeQueryError";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
@@ -386,8 +387,13 @@ export function createAddDashboardBlockTool(
   return {
     ...toolSpec,
     executionMode: "sequential",
-    execute: async (_toolCallId, params) => {
-      return _executeAddDashboardBlock({ context, params, supportsMap });
+    execute: async (_toolCallId, params, signal) => {
+      const host = createStoppableHost({ host: context.host, signal });
+      return _executeAddDashboardBlock({
+        context: { ...context, host },
+        params,
+        supportsMap,
+      });
     },
   };
 }

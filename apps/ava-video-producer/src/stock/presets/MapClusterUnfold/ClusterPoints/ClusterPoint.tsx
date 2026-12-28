@@ -1,48 +1,52 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { POINT_MARK } from "../MapClusterUnfold.constants";
+import { PointKey } from "./PointKey";
 import type { Input } from "../MapClusterUnfold.schema";
+import type { ClusterPlace } from "../useClusterScene/getClusterPlaces";
+import type { ClusterScene } from "../useClusterScene/useClusterScene";
 import type { ReactNode } from "react";
 
-type Props = {
+type Props = Pick<ClusterScene, "paint" | "keySize"> & {
   point: Input["points"][number];
   index: number;
-  x: number;
-  y: number;
-  accent: string;
+  place: ClusterPlace;
 };
-/** One point, with its leader to its row in the ledger. */
+
+/** How heavy the outline of a mark may be, as a share of its size. */
+const MOST_OUTLINE = 0.2;
+
+/** One point. Its number stands in it as long as it has the room. */
 export function ClusterPoint({
   point,
   index,
-  x,
-  y,
-  accent,
+  place: { x, y, members, isCounted, markRadius },
+  paint,
+  keySize,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const { color, stroke, alpha, sketch } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const hairline = shapes.stroke(stroke.hairline);
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const hasNumber =
+    !isCounted && members.length === 1 && markRadius >= POINT_MARK.numberRadius;
   return (
     <g>
-      <SketchedShape
-        data-point-leader={point.id}
-        shape={{ kind: "path", d: `M${x} ${y} L584 ${149 + index * 44}` }}
-        profile={sketch.shape}
-        fill="none"
-        stroke={color.inactive}
-        strokeOpacity={alpha.ghost}
-        strokeWidth={hairline}
-      />
-      <SketchedShape
+      <SteadyShape
         data-point={point.id}
         data-cluster-id={point.clusterId}
-        shape={{ kind: "circle", cx: x, cy: y, r: 6 }}
+        shape={{ kind: "circle", cx: x, cy: y, r: markRadius }}
         profile={sketch.shape}
-        fill={accent}
-        fillOpacity={atomic.opacity["50"]}
-        stroke={color.text}
-        strokeWidth={hairline}
+        fill={paint.mark}
+        stroke={paint.mark}
+        strokeWidth={Math.min(paint.lineWidth, markRadius * MOST_OUTLINE)}
       />
+      {hasNumber ? (
+        <PointKey
+          {...{ x, y }}
+          text={String(index + 1)}
+          fontSize={keySize}
+          color={paint.number}
+          fit={{ slotId: `points.${index}.key`, fieldPath: ["points", index] }}
+        />
+      ) : undefined}
     </g>
   );
 }

@@ -1,0 +1,47 @@
+/* A result shows its whole address, wrapping onto as many lines as needed */
+.addressSearchResult {
+  align-items: flex-start;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-text);
+  display: flex;
+  font-size: var(--mantine-font-size-xs);
+  gap: var(--mantine-spacing-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  padding: var(--mantine-spacing-xxs) var(--mantine-spacing-xs);
+  text-align: start;
+  white-space: normal;
+  width: 100%;
+}
+
+.addressSearchResult:hover {
+  background: var(--ava-surface-sunken);
+}
+
+.addressSearchResult:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.addressSearchResultDetails {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.addressSearchEvidence {
+  color: var(--mantine-color-dimmed);
+}
+
+.addressSearchOrdinal {
+  background: var(--mantine-primary-color-filled);
+  block-size: 1.5rem;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-white);
+  display: grid;
+  flex-shrink: 0;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  inline-size: 1.5rem;
+  place-items: center;
+}

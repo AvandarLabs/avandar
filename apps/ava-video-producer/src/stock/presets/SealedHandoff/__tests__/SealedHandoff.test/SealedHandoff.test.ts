@@ -29,9 +29,9 @@ test("both reveal rules show the open setup and opaquely cover the retained brie
       /Example meeting: blue shed/,
     );
     Array.from(
-      { length: Math.max(0, Math.floor((108 - 72) / 1) + 1) },
+      { length: Math.max(0, Math.floor((109 - 70) / 1) + 1) },
       (_, sampleIndex) => {
-        return 72 + sampleIndex * 1;
+        return 70 + sampleIndex * 1;
       },
     ).forEach((frame) => {
       const markup = _render({ frame: frame, input: input });
@@ -48,9 +48,9 @@ test("both reveal rules show the open setup and opaquely cover the retained brie
 
 test("the recipient opens only after arrival while remain-sealed never reopens after closure", () => {
   Array.from(
-    { length: Math.max(0, Math.ceil((180 - 66) / 1)) },
+    { length: Math.max(0, Math.ceil((180 - 70) / 1)) },
     (_, sampleIndex) => {
-      return 66 + sampleIndex * 1;
+      return 70 + sampleIndex * 1;
     },
   ).forEach((frame) => {
     assert.match(
@@ -62,9 +62,9 @@ test("the recipient opens only after arrival while remain-sealed never reopens a
     );
   });
   Array.from(
-    { length: Math.max(0, Math.floor((120 - 66) / 1) + 1) },
+    { length: Math.max(0, Math.floor((124 - 70) / 1) + 1) },
     (_, sampleIndex) => {
-      return 66 + sampleIndex * 1;
+      return 70 + sampleIndex * 1;
     },
   ).forEach((frame) => {
     assert.match(_render({ frame: frame }), /data-cover-progress="1"/);
@@ -87,18 +87,18 @@ registerStockPresetAssertions({
     return [
       input.copy.example,
       input.copy[
-        frame < 66
+        frame < 70
           ? "contents"
-          : frame < 108
+          : frame < 109
             ? "covered"
-            : input.revealRule === "recipient" && frame >= 120
+            : input.revealRule === "recipient" && frame >= 141
               ? "opened"
               : "received"
       ],
-      ...(frame < 36 || (input.revealRule === "recipient" && frame >= 136)
+      ...(frame < 36 || (input.revealRule === "recipient" && frame >= 141)
         ? input.brief.map(prop("line"))
         : []),
-      ...(frame >= 66 && (input.revealRule !== "recipient" || frame <= 120)
+      ...(frame >= 71 && (input.revealRule !== "recipient" || frame <= 124)
         ? [
             input.address.sender,
             input.address.recipient,

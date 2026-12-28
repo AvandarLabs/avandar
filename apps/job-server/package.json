@@ -1,0 +1,25 @@
+{
+  "name": "@avandar/job-server",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/startJobServer.ts",
+    "start": "tsx src/startJobServer.ts",
+    "lint": "oxlint .",
+    "test": "vitest run -c vitest.config.ts"
+  },
+  "dependencies": {
+    "@avandar/clients": "workspace:*",
+    "@avandar/utils": "workspace:*",
+    "@supabase/supabase-js": "catalog:",
+    "fastify": "^5.6.0",
+    "fastify-type-provider-zod": "^7.0.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "tsx": "4.21.0"
+  }
+}

@@ -175,4 +175,133 @@ describe("MapLayerData.getQueryKeyFromMapLayer spatial filters", () => {
       ]),
     ).toEqual(MapLayerData.getQueryKeyFromMapLayer(cases));
   });
+
+  it("changes when the categorical color column changes, but not when only category colors or labels change", () => {
+    const colA = uuid<QueryColumn.Id>();
+    const colB = uuid<QueryColumn.Id>();
+    const base = MapLayer.makeEmpty("Facilities");
+    const layerA: MapLayer.T = {
+      ...base,
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: colA },
+          categories: [{ value: "Clinic", color: "#0072b2", label: "" }],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+    const restyledA: MapLayer.T = {
+      ...layerA,
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: colA },
+          categories: [
+            { value: "Clinic", color: "#d55e00", label: "Health clinic" },
+          ],
+          other: { color: "#486581", label: "Rest" },
+          noData: { color: "#ced4da", label: "Missing" },
+        },
+      },
+    };
+    const layerB: MapLayer.T = {
+      ...layerA,
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: colB },
+          categories: [],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+
+    expect(MapLayerData.getQueryKeyFromMapLayer(layerA)).toEqual(
+      MapLayerData.getQueryKeyFromMapLayer(restyledA),
+    );
+    expect(MapLayerData.getQueryKeyFromMapLayer(layerA)).not.toEqual(
+      MapLayerData.getQueryKeyFromMapLayer(layerB),
+    );
+  });
+
+  it("changes when switching graduated <-> categorical on the same column or changing proportionalSymbol.value", () => {
+    const colA = uuid<QueryColumn.Id>();
+    const colB = uuid<QueryColumn.Id>();
+    const base = MapLayer.makeEmpty("Facilities");
+    const graduatedOnA: MapLayer.T = {
+      ...base,
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "graduated",
+          value: { type: "queryColumn", column: colA },
+          ramp: ["#eff3ff", "#08519c"],
+          classification: { method: "quantile", classCount: 5 },
+          normalization: undefined,
+          noData: { color: "#ced4da", label: "" },
+          classLabels: [],
+        },
+      },
+    };
+    const categoricalOnA: MapLayer.T = {
+      ...base,
+      symbology: {
+        type: "circle",
+        radius: MapLayer.defaultSymbolRadius,
+        stroke: { width: 1, color: "#ffffff" },
+        color: {
+          type: "categorical",
+          value: { type: "queryColumn", column: colA },
+          categories: [],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+      },
+    };
+    const proportionalA: MapLayer.T = {
+      ...base,
+      symbology: {
+        type: "proportionalSymbol",
+        value: colA,
+        minRadius: 4,
+        maxRadius: 24,
+        scale: "sqrt",
+        color: { type: "single", color: "#3b82f6" },
+        stroke: { width: 1, color: "#ffffff" },
+      },
+    };
+    const proportionalB: MapLayer.T = {
+      ...base,
+      symbology: {
+        type: "proportionalSymbol",
+        value: colB,
+        minRadius: 4,
+        maxRadius: 24,
+        scale: "sqrt",
+        color: { type: "single", color: "#3b82f6" },
+        stroke: { width: 1, color: "#ffffff" },
+      },
+    };
+
+    expect(MapLayerData.getQueryKeyFromMapLayer(graduatedOnA)).not.toEqual(
+      MapLayerData.getQueryKeyFromMapLayer(categoricalOnA),
+    );
+    expect(MapLayerData.getQueryKeyFromMapLayer(proportionalA)).not.toEqual(
+      MapLayerData.getQueryKeyFromMapLayer(proportionalB),
+    );
+  });
 });

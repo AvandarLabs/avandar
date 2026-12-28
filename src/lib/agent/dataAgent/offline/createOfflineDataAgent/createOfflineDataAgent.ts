@@ -81,6 +81,7 @@ type AskPreparedOptions = {
   dataAgent: DataAgent;
   message: string;
   askOptions?: DataAgentAskOptions;
+  signal?: AbortSignal;
 };
 
 /**
@@ -96,7 +97,9 @@ async function _askPrepared({
   dataAgent,
   message,
   askOptions,
+  signal,
 }: AskPreparedOptions): Promise<DataAgentReply> {
+  signal?.throwIfAborted();
   const prepared = await prepareOfflineQuestion({
     agentOptions: options,
     session,
@@ -107,6 +110,7 @@ async function _askPrepared({
     previousUserText: askOptions?.previousUserText,
     priorUserTurns: askOptions?.priorUserTurns,
   });
+  signal?.throwIfAborted();
   _replaceSystemPrompt({
     agent: dataAgent.agent,
     systemPrompt: prepared.systemPrompt,
@@ -114,7 +118,7 @@ async function _askPrepared({
   session.dashboardContext = prepared.dashboardContext;
   session.hasProcessedTurn = true;
   session.wasPreviousTurnMapRequest = prepared.isMapRequest;
-  return dataAgent.ask({ message: prepared.messageText });
+  return dataAgent.ask({ message: prepared.messageText, signal });
 }
 
 function _createLocalChoice({
@@ -186,8 +190,8 @@ export function createOfflineDataAgent(
   });
   return {
     agent: dataAgent.agent,
-    ask: async ({ message, askOptions }) => {
-      return _askPrepared({ options, session, dataAgent, message, askOptions });
+    ask: async (request) => {
+      return _askPrepared({ ...request, options, session, dataAgent });
     },
   };
 }

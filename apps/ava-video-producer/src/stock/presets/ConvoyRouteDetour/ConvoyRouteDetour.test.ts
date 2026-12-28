@@ -131,7 +131,7 @@ test("the actual vehicle follows authored edges and never occupies the closed in
       return index * 1;
     }).forEach((frame) => {
       const point = _getVehiclePoint(_render({ frame: frame, input: input }));
-      const route = frame >= 78 ? detour : blocked;
+      const route = frame >= 86 ? detour : blocked;
       assert.ok(
         route.slice(1).some((to, index) => {
           return _distanceToSegment({ point, from: route[index], to }) < 1e-9;
@@ -152,8 +152,8 @@ test("the actual vehicle follows authored edges and never occupies the closed in
         1e-9,
     );
     assert.deepEqual(
-      _getVehiclePoint(_render({ frame: 50, input: input })),
-      _getVehiclePoint(_render({ frame: 59, input: input })),
+      _getVehiclePoint(_render({ frame: 54, input: input })),
+      _getVehiclePoint(_render({ frame: 67, input: input })),
     );
   });
 });
@@ -199,7 +199,7 @@ test("crossings and positive-length overlap are rejected while shared endpoints 
 });
 
 test("vehicle silhouette pivots along the authored detour instead of remaining horizontal", () => {
-  const markup = _render({ frame: 82, input: DEFAULT_INPUT });
+  const markup = _render({ frame: 92, input: DEFAULT_INPUT });
   const vehicle = markup.slice(markup.indexOf('data-vehicle="truck"'));
   const body = vehicle.match(/<path d="M([^ ]+) ([^ ]+) L([^ ]+) ([^ ]+)/);
   assert.ok(body);
@@ -307,7 +307,7 @@ test("Classic convoy routes accept the last canvas baseline and reject the next 
   });
 });
 
-test("Classic Convoy admits and paints unbounded rail and landmark ordinals", () => {
+test("Classic Convoy admits any ordinal size and paints what has room", () => {
   const request = { preset: "convoy-route-detour" } as const;
   const theme = VideoThemeSnapshots.fromLibrary({
     library: BUILT_IN_VIDEO_THEMES,
@@ -333,10 +333,13 @@ test("Classic Convoy admits and paints unbounded rail and landmark ordinals", ()
       children: createElement(StockGraphic, { ...request, frame: 150 }),
     }),
   );
-  assert.match(markup, /<text x="640" y="95"[^>]*font-size="2000">3<\/text>/u);
   assert.match(
     markup,
-    /<text x="800" y="364"[^>]*font-size="2000" text-anchor="middle">2<\/text>/u,
+    /<text x="640" y="95"[^>]*font-size="20\.5\d*">3<\/text>/u,
+  );
+  assert.match(
+    markup,
+    /<text x="800" y="364"[^>]*font-size="20\.5\d*" text-anchor="middle">3<\/text>/u,
   );
   const report = getStockRequestTextFitReport({ request, theme });
   assert.equal(report.ok, true, JSON.stringify(report.issues));

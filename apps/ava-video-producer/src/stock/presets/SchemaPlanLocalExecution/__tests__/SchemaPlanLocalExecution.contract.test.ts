@@ -4,7 +4,6 @@ import { objectValuesMap, prop } from "@avandar/utils";
 import { registerStockDefaultTextAssertions } from "../../../../../tests/helpers/registerStockDefaultTextAssertions";
 import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
-import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -14,12 +13,13 @@ import {
   drawStock,
 } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   DEFAULT_INPUT,
   FIXTURES,
   invalidInputs,
 } from "../SchemaPlanLocalExecution.fixtures";
-import { inputSchema } from "../SchemaPlanLocalExecution.schema";
+import { type Input, inputSchema } from "../SchemaPlanLocalExecution.schema";
 import { assertActualRawRowsRemainShowRows as _assertActualRawRowsRemainShowRows } from "./assertActualRawRowsRemainShowRows";
 import { assertExchangeCardsRetainCompleteInput as _assertExchangeCardsRetainCompleteInput } from "./assertExchangeCardsRetainCompleteInput";
 import {
@@ -45,6 +45,14 @@ test("all authored fixtures are accepted and every rejection fixture fails", () 
   });
 });
 
+/** The words of the sum beside the rows, as they are painted at the hold. */
+function _getSumWords(input: Input) {
+  const [, sum] = render({ frame: 150, input }).split("data-local-result=");
+  return getWordsFromMarkup(
+    `<svg><g data-sum=${sum.split("</g>")[0]}</g></svg>`,
+  );
+}
+
 test("only supplied schema/question travel while retained rows compute five or ten locally", () => {
   [DEFAULT_INPUT, FIXTURES[3].input].forEach((input, index) => {
     const travelling = render({ frame: 55, input: input }),
@@ -57,14 +65,8 @@ test("only supplied schema/question travel while retained rows compute five or t
     assert.doesNotMatch(outbound, /data-local-row=|data-raw-value=/);
     assert.equal((hold.match(/data-local-row=/g) || []).length, 3);
     assert.ok(hold.includes(`data-local-result="${index === 0 ? 5 : 10}"`));
-    const result = SvgAttributes.fromMarker({
-      markup: hold,
-      marker: "local-result",
-    });
-    assert.ok(
-      SvgAttributes.getNumberFromMarkup({ attributes: result, name: "x" }) <
-        570,
-    );
+    const [sum] = _getSumWords(input);
+    assert.ok(sum.right < 570);
   });
 });
 
@@ -154,9 +156,9 @@ test("maximum supplied question and schema words fit their outbound card without
 test("the complete returning plan avoids every retained header line throughout transit and hold", () => {
   FIXTURES.forEach(({ input }) => {
     Array.from(
-      { length: Math.max(0, Math.floor((167 - 56) / 1) + 1) },
+      { length: Math.max(0, Math.floor((167 - 68) / 1) + 1) },
       (_, sampleIndex) => {
-        return 56 + sampleIndex * 1;
+        return 68 + sampleIndex * 1;
       },
     ).forEach((frame) => {
       const markup = render({ frame: frame, input: input });

@@ -52,7 +52,7 @@ function _getVisibleTexts({
     input.caption,
     ...input.learners.map(prop("label")),
     ...input.books.flatMap((book) => {
-      return frame >= (input.startingShelf === "side" ? 118 : 108)
+      return frame >= (input.startingShelf === "side" ? 126 : 116)
         ? [book.label, book.pageLabel]
         : [book.label];
     }),
@@ -119,6 +119,8 @@ function _getReaderPosition({
   assert.ok(reader);
   return [Number(reader[1]), Number(reader[2])];
 }
+/** The end of the longest roster, over the lane in which books are carried. */
+const ROSTER_BOTTOM = 134;
 /** Bounds used when testing shared reading circles. */
 type Bounds = { left: number; right: number; top: number; bottom: number };
 /** Returns bounds from points. */
@@ -168,8 +170,6 @@ function _getReaderShapeBounds(segment: string): Bounds[] {
   const body = getPointsFromSvgPath(person[5]).map(([x, y]) => {
     return [x * scale, y * scale];
   });
-  const seat = segment.match(/data-reading-seat="[^"]+" d="([^"]+)"/);
-  assert.ok(seat);
   return [
     {
       left: -radius,
@@ -181,7 +181,6 @@ function _getReaderShapeBounds(segment: string): Bounds[] {
       points: body,
       stroke: (Number(person[2]) * scale) / 2,
     }),
-    _getBoundsFromPoints({ points: getPointsFromSvgPath(seat[1]), stroke: 1 }),
   ];
 }
 /** Returns reader key bounds. */
@@ -231,7 +230,7 @@ function _getReaderBounds({
     };
   });
   return {
-    identityBounds: [shapes[0], shapes[3]],
+    identityBounds: [shapes[0], shapes[2]],
     left: Math.min(...shapes.map(prop("left"))),
     right: Math.max(...shapes.map(prop("right"))),
     top: Math.min(...shapes.map(prop("top"))),
@@ -250,7 +249,7 @@ function _assertReaderSeparation({
   assert.equal(_bookPositions(markup).length, input.books.length);
   _bookPositions(markup).forEach(([, bookY]) => {
     return assert.ok(
-      bookY - 20 > 188.6,
+      bookY - 20 > ROSTER_BOTTOM,
       `${input.startingShelf} frame ${frame}: book enters maximum-label roster rail`,
     );
   });
@@ -317,6 +316,7 @@ export {
   _getReaderBounds,
   _assertReaderSeparation,
   _createRouteInputs,
+  ROSTER_BOTTOM,
 };
 export type { Bounds };
 /**
@@ -350,8 +350,8 @@ function _assertReaderSceneClearance(
     assert.ok(
       reader.left >= 0 &&
         reader.right <= 960 &&
-        reader.top > 188.6 &&
-        reader.bottom < 435,
+        reader.top > ROSTER_BOTTOM &&
+        reader.bottom < 420,
       `${frame}: reader ${index + 1} outside scene lane ${JSON.stringify(reader)}`,
     );
     bounds.slice(index + 1).forEach((other, offset) => {

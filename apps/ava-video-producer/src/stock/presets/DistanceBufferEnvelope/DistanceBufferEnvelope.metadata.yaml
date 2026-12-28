@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.distance-buffer-envelope.description
   message:
-    A schematic point emits an equal-distance envelope. Nearby supplied locations
-    are classified by the explicit straight-line radius, while a distance ruler shows
-    that the envelope is not a travel-time boundary.
+    An arm as long as the radius draws a circle around a schematic origin. Only then are
+    the supplied locations judged, all at once and by straight-line distance alone, and
+    those inside are copied into a counted result. The envelope is not a travel-time
+    boundary.
 category:
   id: motionAtlas.distance-buffer-envelope.category
   message: Geometric distance buffering
@@ -17,20 +18,28 @@ prompt:
   id: motionAtlas.distance-buffer-envelope.prompt
   message:
     960x600 React/SVG with shared palette, deterministic 180 frames at 30fps.
-    Reveal at frames 0-12. Frames 13-50 anchor the center and radius ruler. Frames
-    51-105 sweep a compass arm to draw the distance circle. Frames 106-139 compare each
-    location distance with the radius and collect only qualifying IDs in a separate
-    ledger. Hold the resolved state at 140-165; fade to the same opaque ground at
-    166-179. Reset is editorial.
+    Reveal at frames 0-12 with every point drawn the same and an empty result that
+    waits. Frames 13-38 lay out the radius from the origin. Frames 39-89 turn an arm of
+    exactly that length once around the origin, and its end draws the circle. On frame
+    90 the closed circle judges all points at once, a filled disc for inside and an
+    empty square for beyond. Frames 110-142 send a copy of each point inside to the
+    result, one after the other and past every other mark, and the count appears with
+    the last landing. If no point is inside, the count reads zero on frame 143. Hold the
+    resolved state until frame 165; fade to the same opaque ground at 166-179. Reset is
+    editorial.
 creativeDirection:
   id: motionAtlas.distance-buffer-envelope.creativeDirection
   message:
     960x600 React/SVG with shared palette, deterministic 180 frames at 30fps.
-    Reveal at frames 0-12. Frames 13-50 anchor the center and radius ruler. Frames
-    51-105 sweep a compass arm to draw the distance circle. Frames 106-139 compare each
-    location distance with the radius and collect only qualifying IDs in a separate
-    ledger. Hold the resolved state at 140-165; fade to the same opaque ground at
-    166-179. Reset is editorial.
+    Reveal at frames 0-12 with every point drawn the same and an empty result that
+    waits. Frames 13-38 lay out the radius from the origin. Frames 39-89 turn an arm of
+    exactly that length once around the origin, and its end draws the circle. On frame
+    90 the closed circle judges all points at once, a filled disc for inside and an
+    empty square for beyond. Frames 110-142 send a copy of each point inside to the
+    result, one after the other and past every other mark, and the count appears with
+    the last landing. If no point is inside, the count reads zero on frame 143. Hold the
+    resolved state until frame 165; fade to the same opaque ground at 166-179. Reset is
+    editorial.
 intent:
   id: motionAtlas.distance-buffer-envelope.intent
   message: Define straight-line spatial inclusion without implying travel access.
@@ -85,29 +94,34 @@ motionBeats:
     endFrame: 12
     description:
       id: motionAtlas.distance-buffer-envelope.beat.0
-      message: Reveal fixed origin and locations.
+      message: Show the origin, the unjudged locations and an empty result.
   - startFrame: 13
-    endFrame: 50
+    endFrame: 38
     description:
       id: motionAtlas.distance-buffer-envelope.beat.1
-      message: Anchor the center and radius ruler.
-  - startFrame: 51
-    endFrame: 105
+      message: Lay out the radius from the origin.
+  - startFrame: 39
+    endFrame: 89
     description:
       id: motionAtlas.distance-buffer-envelope.beat.2
-      message: Sweep a compass arm and draw the circle.
-  - startFrame: 106
-    endFrame: 139
+      message: Turn an arm of that length and draw the circle.
+  - startFrame: 90
+    endFrame: 109
     description:
       id: motionAtlas.distance-buffer-envelope.beat.3
-      message: Classify supplied locations into the inclusion ledger.
-  - startFrame: 140
-    endFrame: 165
+      message: Judge every location at once, inside or beyond.
+  - startFrame: 110
+    endFrame: 142
     description:
       id: motionAtlas.distance-buffer-envelope.beat.4
+      message: Copy the locations inside to the result one by one and count them.
+  - startFrame: 143
+    endFrame: 165
+    description:
+      id: motionAtlas.distance-buffer-envelope.beat.5
       message: Hold the resolved study.
   - startFrame: 166
     endFrame: 179
     description:
-      id: motionAtlas.distance-buffer-envelope.beat.5
+      id: motionAtlas.distance-buffer-envelope.beat.6
       message: The enclosing StockGraphic fades to opaque ground.

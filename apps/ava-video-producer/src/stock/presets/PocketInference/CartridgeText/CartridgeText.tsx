@@ -1,9 +1,9 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { PocketFitText } from "../PocketFitText";
 import {
   usePocketDeviceContainer,
   usePocketSocketContainer,
-} from "../usePocketEnclosures";
+} from "../pocketEnclosureHelpers";
+import { PocketFitText } from "../PocketFitText";
 import { CartridgePlaceholder } from "./CartridgePlaceholder";
 import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";
@@ -63,6 +63,9 @@ function _createCartridgeLabels({
   ];
 }
 
+/** The part of the cartridge above the pulse that scans it. */
+const WORDS_HEIGHT = 51;
+
 /** Model identity and optional detail sit on the resident cartridge face. */
 export function CartridgeText({ input, y }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
@@ -80,6 +83,7 @@ export function CartridgeText({ input, y }: Readonly<Props>): ReactNode {
             {...label}
             fieldPath={["model", field]}
             containers={containers}
+            bottom={y + WORDS_HEIGHT}
           />
         );
       })}

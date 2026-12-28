@@ -110,17 +110,28 @@ async function _canEditTarget(
     : AgentDashboards.canEditDashboard(options.dashboardId);
 }
 
+function _throwIfRunStopped(
+  options: Readonly<{ turn: DataAgentTurnOptions; signal?: AbortSignal }>,
+): void {
+  options.signal?.throwIfAborted();
+  options.turn.abortSignal?.throwIfAborted();
+}
+
+type ApplyTargetOptions = {
+  turn: DataAgentTurnOptions;
+  signal?: AbortSignal;
+  cards: AgentDashboardBlockData[];
+  block: ChatGeneratedDashboardBlock;
+  target:
+    | { kind: "editor"; dashboardId: string }
+    | { kind: "card"; candidates: readonly AgentDashboardCandidate[] };
+};
+
 function _applyTarget(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    cards: AgentDashboardBlockData[];
-    block: ChatGeneratedDashboardBlock;
-    target:
-      | { kind: "editor"; dashboardId: string }
-      | { kind: "card"; candidates: readonly AgentDashboardCandidate[] };
-  }>,
+  options: Readonly<ApplyTargetOptions>,
 ): DataAgentDashboardBlockOutcome {
   const { turn, cards, block, target } = options;
+  _throwIfRunStopped(options);
   if (target.kind === "editor" && turn.dashboardEditor) {
     _queueIntoEditor({
       turn,
@@ -164,15 +175,18 @@ function _findTarget(
   });
 }
 
+type AddOpenCurrentMapOptions = {
+  turn: DataAgentTurnOptions;
+  cards: AgentDashboardBlockData[];
+  block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
+  openEditorDashboardId: string;
+  signal?: AbortSignal;
+};
+
 async function _addOpenCurrentMap(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    cards: AgentDashboardBlockData[];
-    block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
-    openEditorDashboardId: string;
-  }>,
+  options: Readonly<AddOpenCurrentMapOptions>,
 ): Promise<DataAgentDashboardBlockOutcome> {
-  const { turn, cards, block, openEditorDashboardId } = options;
+  const { turn, block, openEditorDashboardId } = options;
   const loaded = await (async () => {
     try {
       return await Promise.all([
@@ -202,9 +216,7 @@ async function _addOpenCurrentMap(
     return { kind: "no_current" };
   }
   return _applyTarget({
-    turn,
-    cards,
-    block,
+    ...options,
     target: { kind: "editor", dashboardId: openEditorDashboardId },
   });
 }
@@ -218,15 +230,18 @@ function _mapFailureOutcome(
   return mapResult.kind === "ready" ? undefined : { kind: "map_unavailable" };
 }
 
+type AddNamedMapBlockOptions = {
+  turn: DataAgentTurnOptions;
+  cards: AgentDashboardBlockData[];
+  dashboard: string;
+  block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
+  signal?: AbortSignal;
+};
+
 async function _addNamedMapBlock(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    cards: AgentDashboardBlockData[];
-    dashboard: string;
-    block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
-  }>,
+  options: Readonly<AddNamedMapBlockOptions>,
 ): Promise<DataAgentDashboardBlockOutcome> {
-  const { turn, cards, dashboard, block } = options;
+  const { turn, dashboard, block } = options;
   const loaded = await (async () => {
     try {
       return await Promise.all([
@@ -257,16 +272,19 @@ async function _addNamedMapBlock(
   ) {
     return { kind: "no_current" };
   }
-  return _applyTarget({ turn, cards, block, target });
+  return _applyTarget({ ...options, target });
 }
 
+type AddMapBlockOptions = {
+  turn: DataAgentTurnOptions;
+  cards: AgentDashboardBlockData[];
+  dashboard: string;
+  block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
+  signal?: AbortSignal;
+};
+
 async function _addMapBlock(
-  options: Readonly<{
-    turn: DataAgentTurnOptions;
-    cards: AgentDashboardBlockData[];
-    dashboard: string;
-    block: Extract<ChatGeneratedDashboardBlock, { kind: "Map" }>;
-  }>,
+  options: Readonly<AddMapBlockOptions>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   const { turn, cards, dashboard, block } = options;
   if (turn.isOffline) {
@@ -279,6 +297,7 @@ async function _addMapBlock(
       cards,
       block,
       openEditorDashboardId: openEditorId,
+      signal: options.signal,
     });
   }
   return _addNamedMapBlock(options);
@@ -323,6 +342,7 @@ async function _addNonMapBlock(
   }
   return _applyTarget({
     turn: options.turn,
+    signal: options.request.signal,
     cards: options.cards,
     block: options.request.block,
     target,
@@ -331,7 +351,8 @@ async function _addNonMapBlock(
 
 /**
  * Places one dashboard block for the current agent turn and returns the
- * host outcome. Called by `createConversationAgentHost`.
+ * host outcome, or throws an `AbortError` when the run was stopped. Called
+ * by `createConversationAgentHost`.
  */
 export async function addAgentDashboardBlock(
   options: Readonly<{
@@ -341,6 +362,7 @@ export async function addAgentDashboardBlock(
   }>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   const { turn, request } = options;
+  _throwIfRunStopped({ turn, signal: request.signal });
   if (turn.isStale?.()) {
     return { kind: "stale" };
   }
@@ -350,6 +372,7 @@ export async function addAgentDashboardBlock(
       cards: options.cards,
       dashboard: request.dashboard,
       block: request.block,
+      signal: request.signal,
     });
   }
   return _addNonMapBlock(options);

@@ -152,11 +152,10 @@ test("spoons physically contact served food while names and neighboring trays st
           /data-serving-utensil="([^"]*)" transform="translate\(-50 ([-\d.]+)\)"/g,
         ),
       ].forEach(([, id, y]) => {
-        return assert.ok(
-          markup.includes(
-            `data-served-component="${id}" transform="translate(-50 ${y})"`,
-          ),
-        );
+        const index = input.plannedComponents.findIndex(propEq("id", id));
+        const isServing = frame < 48 + 12 * index;
+        const food = `data-served-component="${id}" transform="translate(-50 `;
+        assert.ok(markup.includes(`${food}${isServing ? y : 34})"`));
       });
       assert.ok(
         132 + 2 < 150,
@@ -172,8 +171,10 @@ test("spoons physically contact served food while names and neighboring trays st
 
 function _getCompartmentOutlines(markup: string) {
   return [
-    ...markup.matchAll(/data-compartment="([^"]*)"><rect\b([^>]*)>/g),
-  ].map(([, componentId, attributes]) => {
+    ...markup.matchAll(
+      /data-compartment="([^"]*)"><g( data-missing-slot="true")?><rect\b([^>]*)>/g,
+    ),
+  ].map(([, componentId, missing, attributes]) => {
     const values = Object.fromEntries(
       [...attributes.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => {
         return [name, value];
@@ -181,34 +182,12 @@ function _getCompartmentOutlines(markup: string) {
     );
     return {
       componentId,
+      isAccented: missing !== undefined,
       stroke: values.stroke,
       strokeWidth: Number(values["stroke-width"] ?? 1),
       dash: values["stroke-dasharray"],
     };
   });
-}
-
-function _assertOutlineWidth({
-  strokeWidth,
-  isEmphasis,
-  frame,
-}: Readonly<{ strokeWidth: number; isEmphasis: boolean; frame: number }>) {
-  if (isEmphasis) {
-    assert.ok(
-      strokeWidth > 1 && strokeWidth <= 2,
-      `bounded emphasis width at frame ${frame}`,
-    );
-    if (frame >= 92 && frame <= 100) {
-      assert.equal(strokeWidth, 2);
-    } else {
-      assert.ok(strokeWidth < 2, `transitioning width at frame ${frame}`);
-    }
-    if (frame === 88.001 || frame === 103.999) {
-      assert.ok(strokeWidth < 1.001, `continuous width at frame ${frame}`);
-    }
-  } else {
-    assert.equal(strokeWidth, 1, `ordinary outline at frame ${frame}`);
-  }
 }
 
 function _assertOutlineTreatment({
@@ -222,31 +201,25 @@ function _assertOutlineTreatment({
     outlines.length,
     input.learners.length * input.plannedComponents.length,
   );
+  const { muted, orange } = classicTheme.other.video.atomic.swatch;
   outlines.forEach((outline, index) => {
     const learner =
       input.learners[Math.floor(index / input.plannedComponents.length)];
     const tray = input.trays.find(propEq("learnerId", learner.id))!;
     const isMissing = !tray.componentIds.includes(outline.componentId);
-    const isEmphasis =
-      input.emphasizeMissingComponents &&
-      isMissing &&
-      frame > 88 &&
-      frame < 104;
-    assert.equal(
-      outline.stroke,
-      classicTheme.other.video.atomic.swatch.line,
-      `neutral outline at frame ${frame}`,
+    const isAccented =
+      input.emphasizeMissingComponents && isMissing && frame >= 88;
+    assert.deepEqual(
+      outline,
+      {
+        componentId: outline.componentId,
+        isAccented,
+        stroke: isAccented ? orange : muted,
+        strokeWidth: isAccented ? 3 : 1,
+        dash: undefined,
+      },
+      `outline at frame ${frame}`,
     );
-    assert.equal(
-      outline.dash,
-      undefined,
-      `ordinary solid outline at frame ${frame}`,
-    );
-    _assertOutlineWidth({
-      strokeWidth: outline.strokeWidth,
-      isEmphasis,
-      frame,
-    });
   });
 }
 
@@ -296,7 +269,7 @@ const fullTrays: Array<{ componentIds: string[]; learnerId: string }> =
     },
   },
 ].forEach(({ name, input }) => {
-  test(`missing outlines use one short neutral beat for ${name}`, () => {
+  test(`missing outlines take one accent at f88 and keep it for ${name}`, () => {
     [
       0, 24, 72, 85.999, 86, 87.999, 88, 88.001, 90, 92, 96, 100, 102, 103.999,
       104, 104.001, 108, 150, 179,

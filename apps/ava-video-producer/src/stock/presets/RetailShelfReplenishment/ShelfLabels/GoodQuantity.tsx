@@ -1,6 +1,7 @@
 import { MeasuredSvgText } from "../../../graphics-common/MeasuredSvgText";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { Point } from "../shopMotion/getPointOnPath";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -8,14 +9,19 @@ type Props = {
   index: number;
   quantity: number;
   envelopeTexts: readonly string[];
+  /** The right end of its baseline. */
+  at: Point;
+  color: string;
 };
 
-/** Paints the measured animated count for GoodQuantityLabel. */
+/** How many units of a good stand on the shelf, at the end of its row. */
 export function GoodQuantity({
   goodId,
   index,
   quantity,
   envelopeTexts,
+  at,
+  color,
 }: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.secondary;
   return (
@@ -31,12 +37,13 @@ export function GoodQuantity({
     >
       <text
         data-quantity={goodId}
-        x={42}
-        y={252 + index * 105}
+        x={at.x}
+        y={at.y}
+        textAnchor="end"
         fontSize={role.fontSize}
         fontFamily={role.fontFamily}
         fontWeight={role.fontWeight}
-        fill="currentColor"
+        fill={color}
       >
         {quantity}
       </text>

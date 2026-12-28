@@ -279,6 +279,20 @@ jobs:
           python-version: "3.10"
       - run: bash agent-skills/tests/review-skills/run-tests.sh
 
+  # Video-capture skill: unit tests for markup, placement, timeline math,
+  # gate results, and the overlay script assembly.
+  # Not gated on check-skip: skill edits must still run these tests.
+  video-capture-skill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - run: node --test agent-skills/public-skills/skills/video-capture/scripts/tests/*.test.mjs
+
   # Reports whether the pull request changes the video producer or a file its
   # install, product build or test suite reads, so `test-video-producer` runs
   # only then. Cheap, so it runs on every pull request event.

@@ -4,6 +4,7 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { LedgerCasing } from "./LedgerCasing";
 import { LedgerConnection } from "./LedgerConnection/LedgerConnection";
 import { LedgerCopy } from "./LedgerCopy";
+import { LedgerEmphasis } from "./LedgerEmphasis";
 import { LedgerEntry } from "./LedgerEntry";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./OfflineLedger.schema";
@@ -41,6 +42,11 @@ export function OfflineLedger({
         profile={tokens.sketch.shape}
         fill={tokens.color.ground}
         stroke={tokens.color.line}
+      />
+      <LedgerEmphasis
+        frame={frame}
+        accent={accent}
+        isVisible={input.showStorageImpressions}
       />
       {input.entries.map((entry, index) => {
         return (

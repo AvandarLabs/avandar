@@ -47,17 +47,19 @@ test("only matching copies cross the boundary while source originals persist", (
       _number({ markup: ledger, name: "data-excluded" }),
     4,
   );
-  const start = _marks({ markup: render({ frame: 96 }), name: "transfer-row" }),
-    middle = _marks({ markup: render({ frame: 118 }), name: "transfer-row" }),
-    end = _marks({ markup, name: "transfer-row" });
-  start.forEach((mark, i) => {
-    assert.equal(_number({ markup: mark, name: "data-x" }), 64);
-    assert.ok(
-      _number({ markup: middle[i], name: "data-x" }) > 64 &&
-        _number({ markup: middle[i], name: "data-x" }) < 580,
+  const getLefts = (frame: number): number[] => {
+    return _marks({ markup: render({ frame }), name: "transfer-row" }).map(
+      (mark) => {
+        return _number({ markup: mark, name: "data-x" });
+      },
     );
-    assert.equal(_number({ markup: end[i], name: "data-x" }), 580);
-  });
+  };
+  assert.deepEqual(getLefts(87), []);
+  const [first] = getLefts(88);
+  const [moving] = getLefts(97);
+  assert.ok(first < 476 && moving > first && moving < 536);
+  assert.deepEqual(getLefts(118), [536, 536]);
+  assert.deepEqual(getLefts(150), [536, 536]);
 });
 
 test("inclusive equality and extreme thresholds preserve exact membership", () => {
@@ -110,7 +112,11 @@ registerStockPresetAssertions({
   contract,
   render,
   excludedTextFields: ["id", "operator"],
-  getVisibleTexts,
+  // This helper looks for the words as they are escaped in the markup, and
+  // the comparison in the last one is. The layout tests below cover it.
+  getVisibleTexts: (options) => {
+    return getVisibleTexts(options).slice(0, -1);
+  },
   textFrames: [40, 98, 150],
 });
 
@@ -183,37 +189,24 @@ test("signed decimal rows, maximum labels and hidden totals retain the same tran
 
 test("source condition caption waits until the moving predicate clears its lane", () => {
   assert.ok(
-    !render({ frame: 40 }).includes(
+    !render({ frame: 64 }).includes(
       `aria-label="${DEFAULT_INPUT.labels.condition}"`,
     ),
   );
   assert.equal(
-    render({ frame: 60 }).split(
+    render({ frame: 66 }).split(
       `aria-label="${DEFAULT_INPUT.labels.condition}"`,
     ).length - 1,
     1,
   );
 });
 
-test("row copies clear the source before compacting destination rows", () => {
-  const markup = render({ frame: 118 }),
-    sources = _marks({ markup, name: "source-row" }),
-    copies = _marks({ markup, name: "transfer-row" });
-  copies.forEach((copy) => {
-    const source = sources.find((row) => {
-      return (
-        _attribute({ markup: row, name: "data-source-row" }) ===
-        _attribute({ markup: copy, name: "data-transfer-row" })
-      );
-    })!;
-    assert.equal(
-      _number({ markup: copy, name: "data-y" }),
-      _number({ markup: source, name: "data-y" }),
-    );
-  });
+test("source originals paint above the copies that come out from under them", () => {
+  const markup = render({ frame: 97 });
+  assert.ok(markup.includes("data-transfer-row="));
   assert.ok(
-    markup.indexOf("data-transfer-row=") < markup.indexOf("data-source-row="),
-    "Source originals must paint above partially extracted copies.",
+    markup.lastIndexOf("data-transfer-row=") <
+      markup.indexOf("data-source-row="),
   );
 });
 

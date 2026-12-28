@@ -1,20 +1,12 @@
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
-import type { getCacheSceneFromFrame } from "../getCacheSceneFromFrame";
-import type { Input } from "../QueryColumnCacheGrowth.schema.ts";
+import type { CacheScene } from "../cacheSceneHelpers";
 
-/** Values needed to derive this visual's layout and appearance. */
-type Options = {
-  input: Input;
-  scene: ReturnType<typeof getCacheSceneFromFrame>;
-  frame: number;
-  accent: string;
-};
+/** Top edge of the table in canvas units. */
+export const TABLE_TOP = 260;
 
-/** Layout and appearance values returned for the current frame. */
+/** The table's outline, its theme values and the enclosure of its text. */
 type Presentation = {
-  input: Options["input"];
-  scene: Options["scene"];
   tableFrame: {
     x: number;
     y: number;
@@ -23,69 +15,44 @@ type Presentation = {
     rx: number;
     strokeWidth: number;
   };
+  /** The enclosure text is checked against, which ignores the growth. */
   table: TextFitContainer;
-  accent: Options["accent"];
   style: {
-    readonly tableRadius: number;
-    readonly tableStrokeWidth: number;
     readonly gridStrokeWidth: number;
-    readonly missingDash: readonly number[];
-    readonly missingStrokeWidth: number;
-    readonly cardRadius: number;
-    readonly cardStrokeWidth: number;
     readonly checkWidth: number;
-    readonly routeStrokeWidth: number;
-    readonly portRadius: number;
   };
   scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
   color: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
-  columns: Array<{ id: string; label: string; cells: string[] }>;
 };
 
 /**
- * Returns the visible original or union columns and their theme values for
- * `CachedRelationFrame`, `CachedRelation`.
+ * Returns the table's geometry and theme values for `CachedRelation`,
+ * `CachedRelationFrame` and the columns that wait beside it.
  */
 export function useCachedRelationPresentation({
-  input,
   scene,
-  frame,
-  accent,
-}: Readonly<Options>): Presentation {
+}: Readonly<{ scene: CacheScene }>): Presentation {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "QueryColumnCacheGrowth",
     props: {},
   });
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { color } = GraphicThemeHooks.useGraphicTokens();
-  const hasExpandedColumns = frame >= 106;
-  const columns = hasExpandedColumns ? scene.union : scene.original;
   const tableFrame = {
     x: 60,
-    y: 260,
+    y: TABLE_TOP,
     width: scene.width,
     height: 74 + scene.rowCount * 44,
     rx: scales.corner(style.tableRadius),
     strokeWidth: scales.stroke(style.tableStrokeWidth),
   };
-  // The text holds its position while the backdrop alone widens.
   const table = {
     left: tableFrame.x,
     top: tableFrame.y,
-    width: hasExpandedColumns ? scene.union.length * 168 : tableFrame.width,
+    width: scene.textWidth,
     height: tableFrame.height,
     radius: tableFrame.rx,
     stroke: tableFrame.strokeWidth / 2,
   };
-  return {
-    input,
-    scene,
-    accent,
-    style,
-    scales,
-    color,
-    columns,
-    tableFrame,
-    table,
-  };
+  return { tableFrame, table, style, scales, color };
 }

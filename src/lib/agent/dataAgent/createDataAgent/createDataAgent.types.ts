@@ -98,10 +98,12 @@ export type DataAgentAskOptions = {
 /** A data agent bound to one conversation. */
 export type DataAgent = {
   agent: Agent;
+  /** Asks the agent, stopping the run if the optional signal aborts. */
   ask: (
     options: Readonly<{
       message: string;
       askOptions?: DataAgentAskOptions;
+      signal?: AbortSignal;
     }>,
   ) => Promise<DataAgentReply>;
 };

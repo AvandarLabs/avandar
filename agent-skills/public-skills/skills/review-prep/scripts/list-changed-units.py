@@ -8,7 +8,7 @@ change that touches only imports is not a unit. Tests, generated files, and
 lockfiles are left out unless --all is given, and the summary counts them.
 
 Usage:
-    list-changed-units.py [comparison] [--threads <threads.json>] [--all]
+    list-changed-units.py [comparison] [--threads <threads.json> [--pending-threads <batch.json>]] [--all]
     list-changed-units.py -h | --help
 
 comparison follows the review protocol's comparison semantics:
@@ -25,7 +25,8 @@ print only the units that no explainer thread's line or range anchor overlaps,
 so the explainer round can see what it has not yet covered or exempted. A
 missing threads file means no threads. Only threads with category explainer
 count: a RIGHT anchor covers a unit's new lines and a LEFT anchor its old
-lines, and file and diff anchors cover nothing.
+lines, and file and diff anchors cover nothing. Add --pending-threads to
+validate and count a proposed explainer batch without publishing it.
 
 Examples:
     list-changed-units.py develop
@@ -39,8 +40,11 @@ import argparse
 import json
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 from diff_units import excluded_category, parse_diff
+from review_store_lib import operations, storage
 
 
 def _anchor_overlaps(anchor, start, end):
@@ -95,6 +99,21 @@ def read_threads(path):
         ):
             raise ValueError("expected integer line bounds")
     return document["threads"]
+
+
+def read_pending_threads(path):
+    """Validate a proposed batch through the store in an isolated directory."""
+    with open(path, encoding="utf-8") as handle:
+        batch = json.load(handle)
+    if not isinstance(batch, list) or any(
+        not isinstance(item, dict) or item.get("category") != "explainer"
+        or item.get("authorRole") != "agent" or "messages" in item
+        or "id" in item or "messageId" in item
+        for item in batch
+    ):
+        raise ValueError("expected an array of new agent explainers")
+    with tempfile.TemporaryDirectory() as scratch:
+        return operations.create_threads(Path(scratch), batch)
 
 
 def _git(args, ok_codes=(0,)):
@@ -215,9 +234,12 @@ def main(argv):
     parser = _Parser(prog="list-changed-units.py", allow_abbrev=False)
     parser.add_argument("comparison", nargs="?")
     parser.add_argument("--threads")
+    parser.add_argument("--pending-threads")
     parser.add_argument("--all", action="store_true")
     try:
         args = parser.parse_args(argv[1:])
+        if args.pending_threads and not args.threads:
+            parser.error("--pending-threads requires --threads")
     except ValueError:
         return 2
     comparison = args.comparison or _default_base()
@@ -235,8 +257,10 @@ def main(argv):
     if args.threads:
         try:
             threads = read_threads(args.threads)
-        except (OSError, ValueError) as error:
-            _report_error(f"cannot read threads ({args.threads}): {error}", "Pass a valid threads.json file or omit --threads.")
+            if args.pending_threads:
+                threads.extend(read_pending_threads(args.pending_threads))
+        except (OSError, ValueError, storage.StorageError) as error:
+            _report_error(f"cannot read threads: {error}", "Check the threads file and any pending batch.")
             return 2
         total_units = len(units)
         units = uncovered(units, threads)

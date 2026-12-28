@@ -1,4 +1,5 @@
 import { Motion } from "../../../../motion";
+import { getWindowEntranceStage } from "../../getWindowEntranceStage";
 import { WindowCard } from "../../WindowCard/WindowCard";
 import { WindowMotion } from "../../WindowMotion/WindowMotion";
 import type { Rect } from "../../../layout/SceneGeometry";
@@ -23,6 +24,36 @@ type Props = {
   tilt: ReturnType<typeof useWindowStage>["tilt"];
   props: RaceInput;
 };
+/** Samples one window of a pair that slides in from both sides. */
+function _getSidePose({
+  frame,
+  at,
+  width,
+  stage,
+  side,
+  box,
+  entrance,
+}: Readonly<
+  Omit<RacePoseOptions, "entrance" | "exit"> & {
+    entrance: Extract<RaceInput["enter"], { kind: "from-sides" }>;
+  }
+>): WindowPose {
+  const { durationInFrames, bounded } = entrance;
+  return WindowMotion.getSideEntrance({
+    frame,
+    at,
+    side: side === 0 ? 0 : 1,
+    canvas: { width },
+    box,
+    durationInFrames,
+    stage: getWindowEntranceStage({
+      stage,
+      durationInFrames: durationInFrames ?? stage.motion.panel,
+      bounded,
+    }),
+  });
+}
+
 /** Samples one race window entrance or exit on the shared window stage. */
 function _getRaceWindowPoseFromStage({
   frame,
@@ -52,15 +83,7 @@ function _getRaceWindowPoseFromStage({
           stage,
         })
       : entrance?.kind === "from-sides"
-        ? WindowMotion.getSideEntrance({
-            frame,
-            at,
-            side: side === 0 ? 0 : 1,
-            canvas: { width },
-            box,
-            durationInFrames: entrance.durationInFrames,
-            stage,
-          })
+        ? _getSidePose({ frame, at, width, stage, side, box, entrance })
         : {
             translateX: 0,
             translateZ: 0,

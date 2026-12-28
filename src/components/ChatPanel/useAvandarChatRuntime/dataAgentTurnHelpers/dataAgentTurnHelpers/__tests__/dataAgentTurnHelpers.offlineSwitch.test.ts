@@ -100,9 +100,7 @@ function _createOfflineHarness(llm: LocalLlm) {
     dashboardName: "Budget",
   });
   const createConversation = vi.fn(
-    async (
-      turnRef: AgentConversationState["turnRef"],
-    ): Promise<DataAgentConversation> => {
+    (turnRef: AgentConversationState["turnRef"]): DataAgentConversation => {
       return _buildOfflineConversation({ turnRef, llm, addDashboardBlock });
     },
   );

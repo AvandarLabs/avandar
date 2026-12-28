@@ -160,7 +160,7 @@ function _buildHarness(llm: LocalLlm) {
     dashboardName: "Budget",
   });
   const createConversation = vi.fn(
-    async (turnRef: AgentConversationState["turnRef"]) => {
+    (turnRef: AgentConversationState["turnRef"]) => {
       return _makeOfflineConv({ turnRef, llm, addDashboardBlock });
     },
   );

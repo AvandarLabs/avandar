@@ -20,6 +20,7 @@ import type {
   PointBinding as PointBindingType,
 } from "$/models/AvaMap/MapLayer/GeoBinding.types.ts";
 import type {
+  CategoryColor as CategoryColorType,
   ClassificationConfig as ClassificationConfigType,
   ClusterSymbology as ClusterSymbologyType,
   ColorSpec as ColorSpecType,
@@ -58,7 +59,9 @@ export {
 } from "$/models/AvaMap/MapLayer/GeoBinding.types.ts";
 export {
   AUTOMATIC_CLASSIFICATION_METHODS,
+  DEFAULT_MAX_CATEGORICAL_CLASSES,
   isAutomaticClassificationMethod,
+  MAX_CATEGORICAL_CLASSES,
 } from "$/models/AvaMap/MapLayer/LayerSymbology.types.ts";
 export { LEGEND_ENTRY_TYPES } from "$/models/AvaMap/MapLayer/LegendConfig.types.ts";
 
@@ -111,6 +114,8 @@ export namespace MapLayer {
   export type HeatmapSymbology = HeatmapSymbologyType;
   /** Color setting for a rendered map feature. */
   export type Color = ColorSpecType;
+  /** One explicitly colored category in a categorical color spec. */
+  export type CategoryColor = CategoryColorType;
   /** Stroke setting for feature outlines. */
   export type Stroke = StrokeSpecType;
   /** Selects the layer value used by a display setting. */

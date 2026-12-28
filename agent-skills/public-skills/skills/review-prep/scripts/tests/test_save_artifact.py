@@ -231,6 +231,87 @@ class SaveArtifactTests(unittest.TestCase):
         padded = self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", "# Title\n\n<small>Prepared December 01, 2026</small>\n"))
         self.assertEqual(padded[0], 1)
 
+    def save_walkthrough(self, body: str) -> tuple[int, str]:
+        """Save a walkthrough with this body and return the exit code and stderr."""
+        text = f"# Title\n\n<small>Prepared December 11, 2026</small>\n\n{body}"
+        code, _, stderr = self.run_save("--comparison", "develop", "walkthrough.md", self.source("w.md", text))
+        return code, stderr
+
+    def test_walkthrough_needs_no_open_questions(self) -> None:
+        self.assertEqual(self.save_walkthrough("## 3. Decisions\n\n- **Retry three times.** Not forever.\n")[0], 0)
+
+    def test_walkthrough_questions_need_a_recommendation_and_an_alternative(self) -> None:
+        question = "1. **Should an upload stop retrying after three failures?**\n"
+        recommendation = "   - **Recommendation:** Yes, because a rejected file never succeeds.\n     - **No action required.** The change already stops.\n"
+        alternative = "   - **Alternative:** Retry until it succeeds, which hides the error.\n     - **Required before merging:** The author removes the limit.\n"
+        cases = {
+            question + recommendation + alternative: 0,
+            question + recommendation + alternative + alternative: 0,
+            question: 1,
+            question + recommendation: 1,
+            question + alternative: 1,
+            question + "   - **Recommendation:**\n" + alternative: 1,
+            question + recommendation + alternative + question.replace("1.", "2."): 1,
+            "None.\n": 1,
+            "": 1,
+        }
+        for opening in ("## 8. Open questions\n\n", "## 3. Shape of the solution\n\nQuestions for the reviewer:\n\n"):
+            for body, expected in cases.items():
+                with self.subTest(opening=opening, body=body):
+                    code, stderr = self.save_walkthrough(opening + body + "\n## Appendix A. Manual testing\n\n1. Run the app.\n")
+                    self.assertEqual(code, expected, stderr)
+
+    def test_every_option_of_a_question_says_what_choosing_it_takes(self) -> None:
+        none = "**No action required.** The change already stops."
+        before = "**Required before merging:** The author removes the limit."
+        after = "**Required after merging:** The reviewer files a ticket for a Retry button."
+        cases = {
+            ((none,), (before,)): 0,
+            ((none,), (after,)): 0,
+            ((before,), (none,)): 0,
+            ((before,), (after,)): 0,
+            ((none,), (before, after)): 0,
+            ((none,), (before.replace("merging:", "merging<sup>G3</sup>:"),)): 0,
+            ((), (before,)): 1,
+            ((none,), ()): 1,
+            ((none,), ("Keep it.",)): 1,
+            ((none,), ("**Required before merging:**",)): 1,
+            ((none,), (f"Keep it. {before}",)): 1,
+            ((none,), (none,)): 1,
+        }
+        for (recommended, alternative), expected in cases.items():
+            with self.subTest(recommended=recommended, alternative=alternative):
+                lines = [
+                    "## 8. Open questions\n",
+                    "1. **Should an upload stop retrying after three failures?**",
+                    "   - **Recommendation:** Stop after three.",
+                    *(f"     - {action}" for action in recommended),
+                    "   - **Alternative:** Retry until it succeeds.",
+                    *(f"     - {action}" for action in alternative),
+                ]
+                code, stderr = self.save_walkthrough("\n".join(lines) + "\n")
+                self.assertEqual(code, expected, stderr)
+
+    def test_a_refused_question_is_named(self) -> None:
+        _, stderr = self.save_walkthrough("## 8. Open questions\n\n1. Why three?\n")
+        self.assertIn("Why three?", stderr)
+        self.assertIn("remove the question", stderr)
+
+    def test_a_quoted_open_questions_heading_is_not_a_section(self) -> None:
+        self.assertEqual(self.save_walkthrough("## 4. The format\n\n```markdown\n## 8. Open questions\n\n1. Why three?\n```\n")[0], 0)
+
+    def test_check_validates_a_draft_and_writes_nothing(self) -> None:
+        dated = "# Title\n\n<small>Prepared December 11, 2026</small>\n\n"
+        cases = {
+            dated + "## 3. Decisions\n\n- **Retry three times.** Not forever.\n": 0,
+            dated + "## 8. Open questions\n\n1. Why three?\n": 1,
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                code, _, stderr = self.run_save("--comparison", "develop", "--check", "walkthrough.md", self.source("w.md", text))
+                self.assertEqual(code, expected, stderr)
+                self.assertEqual(self.state_files(), [])
+
     def test_stdin_is_read_for_a_dash_source(self) -> None:
         code, _, _ = self.run_save("--comparison", "develop", "summary.md", "-", stdin_text="- Adds a guide.\n")
         self.assertEqual(code, 0)
@@ -247,6 +328,7 @@ class SaveArtifactTests(unittest.TestCase):
             ("--comparison", "develop", "notes.md", "x"),
             ("--comparison", "develop", "summary.md"),
             ("--comparison", "develop", "--assets-dir", "summary.md"),
+            ("--comparison", "develop", "--assets-dir", "--check"),
             ("summary.md", "x"),
         ):
             with self.subTest(args=args):

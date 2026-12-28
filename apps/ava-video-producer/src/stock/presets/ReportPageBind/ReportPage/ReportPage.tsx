@@ -1,54 +1,49 @@
-import { Motion } from "../../../../motion";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { ReportPageCopy } from "../ReportPageCopy/ReportPageCopy";
 import { PagePaper } from "./PagePaper";
-import { useReportPagePresentation } from "./useReportPagePresentation";
+import { ReportPageCopy } from "./ReportPageCopy";
+import { ReportPageNumber } from "./ReportPageNumber";
 import type { Input } from "../ReportPageBind.schema";
+import type { ReportLayout } from "../reportScene/getReportLayoutFromInput";
+import type { ReportPagePose } from "../reportScene/getReportSceneFromLayout";
 import type { ReactNode } from "react";
 
 type Props = {
   section: Input["sections"][number];
   index: number;
-  frame: number;
-  input: Input;
+  layout: ReportLayout;
+  pose: ReportPagePose;
+  showPageNumbers: boolean;
   accent: string;
 };
-/** A section keeps its page identity while paper margins extend around it. */
-export function ReportPage(props: Readonly<Props>): ReactNode {
-  const presentation = useReportPagePresentation(props);
-
+/** One section on its own paper, from loose excerpt to bound page. */
+export function ReportPage({
+  section,
+  index,
+  layout,
+  pose,
+  showPageNumbers,
+  accent,
+}: Readonly<Props>): ReactNode {
   return (
     <g
-      data-page={props.section.id}
-      transform={`translate(${presentation.x} ${presentation.y})`}
-      opacity={presentation.motion.reveal(
-        props.frame,
-        12 + props.index * presentation.motion.stagger.list,
-      )}
+      data-page={section.id}
+      transform={`translate(${pose.x} ${pose.y})`}
+      opacity={pose.opacity}
     >
-      <PagePaper sectionId={props.section.id} margins={presentation.margins} />
-      <SketchedShape
-        shape={{ kind: "path", d: "M0 6V108" }}
-        profile={presentation.tokens.sketch.shape}
-        stroke={props.accent}
-        strokeWidth={presentation.scales.stroke(
-          Motion.mix({
-            t: presentation.margins,
-            from: presentation.tokens.stroke.hairline,
-            to: presentation.tokens.stroke.emphasis,
-          }),
-        )}
-        opacity={presentation.margins}
+      <PagePaper
+        id={section.id}
+        pose={pose}
+        height={layout.pageHeight}
+        accent={accent}
       />
-      <ReportPageCopy
-        section={props.section}
-        index={props.index}
-        showPageNumbers={props.input.showPageNumbers}
-        margins={presentation.margins}
-        fitMargins={presentation.fitMargins}
-        offset={{ x: presentation.x, y: presentation.y }}
-        accent={props.accent}
-      />
+      <ReportPageCopy section={section} index={index} layout={layout} />
+      {showPageNumbers ? (
+        <ReportPageNumber
+          index={index}
+          layout={layout}
+          opacity={pose.numberOpacity}
+          accent={accent}
+        />
+      ) : null}
     </g>
   );
 }

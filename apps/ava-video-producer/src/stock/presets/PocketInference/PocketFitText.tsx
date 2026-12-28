@@ -1,5 +1,5 @@
-import { FitText } from "../../primitives/FitText/FitText";
 import { getIntersectedStockBounds } from "../../primitives/getIntersectedStockBounds";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { STOCK_TEXT_CANVAS } from "../../primitives/stockTextSlots";
 import {
   getWrappedSlotFromHint,
@@ -7,6 +7,7 @@ import {
 } from "../../textFit/textFitSlotHelpers";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
+import type { FitText } from "../../primitives/FitText/FitText";
 import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -18,6 +19,8 @@ type Props = Pick<
   fieldPath: ReadonlyArray<string | number>;
   containers: readonly TextFitContainer[];
   bounds?: StockTextRectangle;
+  /** Where something stands under the label. Its lines move together for it. */
+  bottom?: number;
 };
 
 function _getEnclosedBounds({
@@ -42,6 +45,7 @@ export function PocketFitText({
   containers,
   bounds,
   fontSize = 12,
+  bottom = STOCK_TEXT_CANVAS.y + STOCK_TEXT_CANVAS.height,
   ...label
 }: Readonly<Props>): ReactNode {
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
@@ -62,12 +66,11 @@ export function PocketFitText({
     bounds,
   });
   return (
-    <FitText
+    <LabelInRoom
       {...label}
+      bottom={bottom}
       fontSize={fontSize}
       fit={{ ...hint, bounds: fitBounds }}
-      normalizeWhitespace
-      breakLongWords
     />
   );
 }

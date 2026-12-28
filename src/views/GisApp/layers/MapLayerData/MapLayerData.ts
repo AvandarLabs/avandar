@@ -197,6 +197,33 @@ function _hasReadySourceFilters(layer: MapLayer.T): boolean {
   );
 }
 
+function _getClassifiedColorProjectionKey(layer: MapLayer.T):
+  | Readonly<{
+      colorType: "graduated" | "categorical";
+      columnId: QueryColumn.Id;
+    }>
+  | undefined {
+  const columnId = MapLayer.getClassifiedColorColumnId(layer);
+  if (
+    !columnId ||
+    layer.symbology.type === "heatmap" ||
+    layer.symbology.color.type === "single"
+  ) {
+    return undefined;
+  }
+  return { colorType: layer.symbology.color.type, columnId };
+}
+
+function _getPaintValueColumnId(layer: MapLayer.T): QueryColumn.Id | undefined {
+  if (layer.symbology.type === "proportionalSymbol") {
+    return layer.symbology.value;
+  }
+  if (layer.symbology.type === "heatmap") {
+    return layer.symbology.weight;
+  }
+  return undefined;
+}
+
 /** Queryability and cache-key helpers for map-layer data. */
 export const MapLayerData = {
   /**
@@ -269,6 +296,8 @@ export const MapLayerData = {
   ): unknown[] => {
     const sourceKey = _getBufferSourceQueryKey({ layer, stack });
     const filterKey = _getSpatialFilterDependencyKey({ layer, stack });
+    const classifiedColorProjection = _getClassifiedColorProjectionKey(layer);
+    const paintValueColumnId = _getPaintValueColumnId(layer);
     return [
       "mapLayerData",
       layer.id,
@@ -282,6 +311,8 @@ export const MapLayerData = {
       layer.disputedStatusValues,
       overlay?.timeRange,
       overlay?.aoi,
+      ...(classifiedColorProjection ? [classifiedColorProjection] : []),
+      ...(paintValueColumnId ? [paintValueColumnId] : []),
       ...(spatialContext ? [spatialContext] : []),
       ...(pointContext ? [pointContext] : []),
       ...(sourceKey ? [sourceKey] : []),

@@ -7,7 +7,9 @@ import type { ReactNode } from "react";
 /**
  * A single headline metric that counts from an initial value up to its target.
  * The figure is `text.stage.figure` in the strong brand colour, the label
- * the `text.stage.caption` weight, on a scene palette card.
+ * the `text.stage.caption` weight, on a scene palette card. The parts enter one
+ * after another, or stand complete on the first frame when the metric is
+ * settled.
  */
 export function MetricScene({
   frame,
@@ -24,6 +26,7 @@ export function MetricScene({
   detail,
   countAtFrame = 18,
   countDurationInFrames = 36,
+  settled = false,
 }: Props): ReactNode {
   const content = useMetricScene({
     input: {
@@ -40,6 +43,7 @@ export function MetricScene({
       detail,
       countAtFrame,
       countDurationInFrames,
+      settled,
     },
   });
   return (

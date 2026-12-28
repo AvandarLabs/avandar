@@ -1,46 +1,35 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLockStateFromFrame } from "./getLockStateFromFrame";
-import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./OrderedLockAcquisition.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  frame: number;
-  accent: string;
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
+type Props = { input: Input; frame: number; accent: string };
 
-/** Exclusive keys follow their authored ownership and motion. */
-export function LockKeys({
-  input,
-  frame,
-  accent,
-  tokens,
-  scales,
-  motion,
-}: Readonly<Props>): ReactNode {
-  return input.resources.map((resource, resourceIndex) => {
-    const state = getLockStateFromFrame({
+/** The radius of a key. */
+const KEY = 11;
+
+/** The one key of each resource, on its tray or with one operation. */
+export function LockKeys({ input, frame, accent }: Readonly<Props>): ReactNode {
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const strokeWidth = useCappedStroke("default");
+  return input.resources.map(({ id }, resourceIndex) => {
+    const { x, y, owner } = getLockStateFromFrame({
       frame,
       input,
       resourceIndex,
       motion,
     });
     return (
-      <g
-        key={resource.id}
-        data-lock-key={resource.id}
-        data-key-owner={state.owner}
-      >
-        <SketchedShape
-          shape={{ kind: "circle", cx: state.x, cy: state.y, r: 11 }}
-          profile={tokens.sketch.shape}
-          fill={state.owner ? accent : tokens.color.accentAlt}
-          stroke={tokens.color.text}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
+      <g key={id} data-lock-key={id} data-key-owner={owner}>
+        <SteadyShape
+          shape={{ kind: "circle", cx: x, cy: y, r: KEY }}
+          profile={sketch.shape}
+          fill={owner ? accent : color.accentAlt}
+          stroke={color.text}
+          strokeWidth={strokeWidth}
         />
       </g>
     );

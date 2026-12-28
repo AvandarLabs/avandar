@@ -41,7 +41,7 @@ function _getVisibleTexts({
   return [
     input.scenarioCaption,
     input.meetingLabel,
-    input.invitationLabels.heading,
+    ...(frame < 54 ? [input.invitationLabels.heading] : []),
     ...(frame >= 36 ? [input.invitationLabels.acceptance] : []),
     ...input.groups.flatMap((group) => {
       return [

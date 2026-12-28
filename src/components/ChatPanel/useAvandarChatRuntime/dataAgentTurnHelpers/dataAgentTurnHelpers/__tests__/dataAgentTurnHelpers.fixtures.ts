@@ -2,11 +2,16 @@ import { Model } from "@avandar/models";
 import { vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
-import { askConversationDataAgent } from "../dataAgentTurnHelpers";
+import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
+import {
+  askConversationDataAgent,
+  buildConversationKey,
+} from "../dataAgentTurnHelpers";
 import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "../../dataAgentConversation.types";
+import type { DataAgentReply } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Fake conversation used when testing data agent turn helpers. */
@@ -50,6 +55,47 @@ export function createTurnOptions(): DataAgentTurnOptions {
   };
 }
 
+/** Default conversation key for `createTurnOptions()` in helper tests. */
+export const DEFAULT_CONVERSATION_KEY =
+  buildConversationKey(createTurnOptions());
+
+/** Builds a minimal `DataAgentReply` with zero usage for tests. */
+export function createFakeReply(text: string): DataAgentReply {
+  return {
+    text,
+    state: createDataAgentRunState(),
+    usage: {
+      calls: 0,
+      inputTokens: 0,
+      cachedInputTokens: 0,
+      outputTokens: 0,
+      reasoningTokens: 0,
+      cost: 0,
+    },
+    modelIds: [],
+  };
+}
+
+/** Aborts the fake agent if the signal aborts while its answer is pending. */
+async function _askUntilSettled<Reply>(
+  options: Readonly<{
+    signal: AbortSignal | undefined;
+    abort: () => void;
+    ask: () => Promise<Reply>;
+  }>,
+): Promise<Reply> {
+  const { signal, abort, ask } = options;
+  const onAbort = (): void => {
+    abort();
+  };
+  signal?.addEventListener("abort", onAbort, { once: true });
+  try {
+    return await ask();
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
 /** Builds an in-memory fake conversation that records every asked prompt. */
 export function createFakeConversation(
   ask?: (
@@ -74,11 +120,19 @@ export function createFakeConversation(
         async (options: {
           message: string;
           askOptions?: { latestUserText?: string };
+          signal?: AbortSignal;
         }) => {
-          asked.push(options.message);
-          messages.push(options.message);
+          const { message, askOptions, signal } = options;
+          asked.push(message);
+          messages.push(message);
           if (ask) {
-            return await ask(options.message, options.askOptions);
+            return _askUntilSettled({
+              signal,
+              abort: conversation.dataAgent.agent.abort,
+              ask: () => {
+                return ask(message, askOptions);
+              },
+            });
           }
           conversation.results.push(
             AgentQueryResult.create({ sql: "SELECT 1", title: "t" }),

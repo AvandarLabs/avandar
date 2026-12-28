@@ -77,6 +77,7 @@ export function createTestViewerRendering(
     layerViewStates: new Map(),
     layerBounds: new Map(),
     legendUpdates: new Map(),
+    categoryValueNames: new Map(),
     hasDrawnDisputedFeature,
     layerFeatureCollections: new Map(),
   };

@@ -7,13 +7,15 @@ import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDash
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import {
   askAndRememberBlocks,
-  logShownQuery,
+  buildConversationKey,
+  getTurnConversation,
   recordConversationAsk,
-  resolveTurnConversation,
   startConversationTurn,
   stopActiveAsk,
+  type TurnConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
 import { makeDataAgentAskOptionsFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/makeDataAgentAskOptionsFromTurn";
+import { logShownQuery } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/logShownQuery";
 import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
@@ -30,7 +32,10 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Re-exported for the chat model adapter, which builds each turn's options. */
 export type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-export { buildConversationKey } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
+export {
+  buildConversationKey,
+  getScopedConversations,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
 export {
   createExplorerShowQuery,
   getTurnQuestionLabel,
@@ -74,7 +79,7 @@ type AskConversationDataAgentOptions = {
   buildTurnInputs?: (conversation: DataAgentConversation) => AgentTurnInputs;
   createConversation: (
     turnRef: AgentConversationState["turnRef"],
-  ) => Promise<DataAgentConversation>;
+  ) => DataAgentConversation;
 };
 
 function _buildPromptText(options: {
@@ -185,16 +190,6 @@ function _replyTextOf(options: {
                 : reply.text;
 }
 
-function _reportReplyIfKept(options: {
-  turn: Readonly<DataAgentTurnOptions>;
-  inputs: AgentTurnInputs | undefined;
-}): void {
-  const { turn, inputs } = options;
-  if (!turn.isStale?.()) {
-    inputs?.onReplied?.();
-  }
-}
-
 /** Inputs for `_buildTurnText`. */
 type BuildTurnTextOptions = {
   turn: Readonly<DataAgentTurnOptions>;
@@ -205,19 +200,48 @@ type BuildTurnTextOptions = {
   isRetry: boolean;
 };
 
+/** Recaps the thread or any unsent user questions for the agent's ask. */
+function _buildConversationPrompt(options: {
+  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
+  lastAsk: DataAgentConversation["lastAsk"];
+  shouldRecapThread: boolean;
+}): string {
+  const { apiMessages, lastAsk, shouldRecapThread } = options;
+  if (!shouldRecapThread && lastAsk) {
+    const unsentMessages = apiMessages
+      .filter((message) => {
+        return message.role === "user";
+      })
+      .slice(lastAsk.messageCount);
+    if (unsentMessages.length > 1) {
+      return _buildPromptText({
+        apiMessages: unsentMessages,
+        isNewAgent: true,
+      });
+    }
+  }
+  return _buildPromptText({ apiMessages, isNewAgent: shouldRecapThread });
+}
+
 /** The turn's formatted prompt plus structured user-turn metadata. */
 function _buildTurnText(options: BuildTurnTextOptions): {
   text: string;
   askOptions: DataAgentAskOptions;
 } {
   const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
+  const { lastAsk } = conversation;
+  const shouldRecapThread = isNew || lastAsk === undefined;
   const apiMessages = _namedMessages({
     turn,
     inputs,
-    isNewConversation: isNew,
+    isNewConversation: shouldRecapThread,
   });
   const text = buildAgentTurnText({
-    message: _buildPromptText({ apiMessages, isNewAgent: isNew }),
+    message: _buildConversationPrompt({
+      apiMessages,
+      lastAsk,
+      shouldRecapThread,
+    }),
     pageBlock: blocks.pageBlock,
     previousPageBlock: conversation.lastPageBlock,
     attachedBlock: blocks.attachedBlock,
@@ -233,28 +257,37 @@ function _buildTurnText(options: BuildTurnTextOptions): {
       inputs,
       apiMessages,
       conversation,
-      isNew,
+      isNew: shouldRecapThread,
     }),
   };
 }
 
-/**
- * Asks this conversation's agent the turn's message, creating the
- * conversation on its first turn, and returns the reply with any results
- * this turn added to the chat. `conversations` holds one per
- * `${workspaceId}:${chatGeneration}`, so follow-ups see earlier turns.
- */
-export async function askConversationDataAgent(
-  options: Readonly<AskConversationDataAgentOptions>,
-): Promise<ChatModelRunResult> {
-  const { turn } = options;
-  const { conversation, isNew, isRetry } =
-    await resolveTurnConversation(options);
-  // Checked again after every wait: another message may have started a run
-  // meanwhile. From the last check to the ask, nothing awaits.
-  while (conversation.activeAsk) {
-    await stopActiveAsk(conversation, conversation.activeAsk);
+function _discardTurnResults(
+  options: Readonly<{
+    conversation: DataAgentConversation;
+    turn: Readonly<DataAgentTurnOptions>;
+    results: AgentQueryResultData[];
+  }>,
+): void {
+  const { conversation, turn, results } = options;
+  const resultsIndex = conversation.resultsByTurn.indexOf(results);
+  if (resultsIndex >= 0) {
+    conversation.resultsByTurn.splice(resultsIndex, 1);
   }
+  if (conversation.turnRef.current === turn) {
+    conversation.lastShownQuery = undefined;
+  }
+}
+
+async function _askTurnConversation({
+  options,
+  selected,
+}: {
+  options: Readonly<AskConversationDataAgentOptions>;
+  selected: Readonly<TurnConversation>;
+}): Promise<ChatModelRunResult> {
+  const { turn } = options;
+  const { conversation } = selected;
   const { results, dashboardCards } = startConversationTurn({
     conversation,
     turn,
@@ -265,24 +298,70 @@ export async function askConversationDataAgent(
   const { text, askOptions } = _buildTurnText({
     turn,
     inputs,
-    conversation,
     blocks,
-    isNew,
-    isRetry,
+    ...selected,
   });
-  const reply = await recordConversationAsk({
+  const outcome = await recordConversationAsk({
     conversation,
     turn,
     ask: () => {
       return askAndRememberBlocks(conversation, blocks, text, askOptions);
     },
+    onKept: () => {
+      inputs?.onReplied?.();
+      logShownQuery({ conversation, turn });
+    },
+    onDiscarded: () => {
+      _discardTurnResults({ conversation, turn, results });
+    },
   });
-  _reportReplyIfKept({ turn, inputs });
-  logShownQuery({ conversation, turn });
-  return _toRunResult({
-    replyText: _replyTextOf({ reply, turn }),
-    inputs,
-    results,
-    dashboardCards,
+  return outcome.isKept
+    ? _toRunResult({
+        replyText: _replyTextOf({ reply: outcome.reply, turn }),
+        inputs,
+        results,
+        dashboardCards,
+      })
+    : { content: [] };
+}
+
+/**
+ * Asks this conversation's agent the turn's message, creating the
+ * conversation on its first turn, and returns the reply with any results
+ * this turn added to the chat. `conversations` is keyed by
+ * `buildConversationKey`, so follow-ups see earlier turns without colliding
+ * across users or sessions. Aborting the turn's `abortSignal` stops its run.
+ * A turn aborted before its run starts rejects with the abort reason; a stale
+ * turn returns an empty result without stopping or evicting the active chat.
+ */
+export async function askConversationDataAgent(
+  options: Readonly<AskConversationDataAgentOptions>,
+): Promise<ChatModelRunResult> {
+  const { conversations, turn } = options;
+  turn.abortSignal?.throwIfAborted();
+  if (turn.isStale?.()) {
+    return { content: [] };
+  }
+  const key = buildConversationKey(turn);
+  let current = conversations.get(key);
+  while (current?.activeAsk) {
+    await stopActiveAsk({
+      conversation: current,
+      activeAsk: current.activeAsk,
+      turn,
+    });
+    if (turn.isStale?.()) {
+      return { content: [] };
+    }
+    current = conversations.get(key);
+  }
+  turn.abortSignal?.throwIfAborted();
+  if (turn.isStale?.()) {
+    return { content: [] };
+  }
+  // Claim the current conversation in the same stack as the last idle check.
+  return _askTurnConversation({
+    options,
+    selected: getTurnConversation(options),
   });
 }

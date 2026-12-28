@@ -46,6 +46,12 @@ export type MapLayerViewState = {
    */
   classifiedValueDomain?: readonly [number, number];
 
+  /**
+   * True when the layer's points are currently aggregated in DuckDB, and
+   * undefined until the layer's data has loaded.
+   */
+  isAggregated?: boolean;
+
   /** Re-runs the layer query. */
   onRetry: () => void;
 };

@@ -1,6 +1,6 @@
 import { makeStockDataFromContract } from "../../stock/contracts/makeStockDataFromContract/makeStockDataFromContract";
 import { stockContracts } from "../../stock/registry/stockContracts";
-import { getStockFitFromParsedRequest } from "../../stock/textFit/getStockFitFromParsedRequest";
+import { getStockFitFromParsedRequest } from "../../stock/textFit/getStockFitFromParsedRequest/getStockFitFromParsedRequest";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import { makeThemePatchFromStockColors } from "../../videoTheme/makeThemePatchFromStockColors/makeThemePatchFromStockColors";
 import { getScopedVideoThemeSource } from "../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";

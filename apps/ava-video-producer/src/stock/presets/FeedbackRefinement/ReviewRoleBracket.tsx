@@ -1,4 +1,4 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { SketchedShape } from "../../primitives/SketchedShape";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -18,6 +18,15 @@ type Props = {
   index: number;
 };
 
+/** A station's name over its bracket. */
+const NAME = {
+  y: 140,
+  bottom: 169,
+  width: 300,
+  fontSize: 16,
+  maxLines: 2,
+} as const;
+
 /** Renders the review role bracket in authored paint order. */
 export function ReviewRoleBracket(options: Readonly<Props>): ReactNode {
   const role = options.index === 0 ? "author" : "reviewer";
@@ -32,17 +41,12 @@ export function ReviewRoleBracket(options: Readonly<Props>): ReactNode {
         fill="none"
         stroke={options.tokens.color.line}
       />
-      <FitText
+      <LabelInRoom
         fit={{ slotId: `roleLabels.${role}`, fieldPath: ["roleLabels", role] }}
         text={options.label}
         x={250 + 460 * options.index}
-        y={140}
-        width={300}
-        fontSize={16}
-        maxLines={2}
+        {...NAME}
         anchor="middle"
-        breakLongWords
-        normalizeWhitespace
       />
     </g>
   );

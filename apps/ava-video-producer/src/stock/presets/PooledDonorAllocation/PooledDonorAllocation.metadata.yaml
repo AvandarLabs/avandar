@@ -4,10 +4,10 @@ name:
 description:
   id: motionAtlas.pooled-donor-allocation.description
   message:
-    Contributor-marked demo credits gather in a transparent shared tray before
-    being allocated to named funding requests. Earmarked credits keep their destination
-    restriction, flexible credits can support different requests, and every unit remains
-    attributable.
+    Demo credits with the marks of their donors gather in a transparent shared
+    pool, and a coordinator then takes them to named funding requests, one request at a
+    time. Earmarked credits only go to the request on their tag, flexible credits can
+    support any of them, and every credit can be followed back to its donor.
 category:
   id: motionAtlas.pooled-donor-allocation.category
   message: Participatory resource allocation
@@ -22,15 +22,17 @@ intent:
 creativeDirection:
   id: motionAtlas.pooled-donor-allocation.creativeDirection
   message:
-    Over six seconds, contributors tip small stacks of individually marked
-    demo-credit tokens into a transparent shared tray. Earmarked tokens retain their
-    destination ribbon; flexible tokens retain a distinct flexible marker. A community
-    coordinator slides the configured tokens into labeled funding-request envelopes,
-    preserving donor marks and respecting every earmark, while any unallocated tokens
-    stay in the tray. Set each funded envelope upright with contributor marks visible
-    above its edge, and hold the allocation totals alongside the remaining pool without
-    transforming money into goods before the shared opaque exit fade. No token changes
-    value, duplicates, or loses attribution.
+    Over six seconds, donors tip small trays of individually marked demo credits
+    into a transparent shared pool. Each credit drops in through its own part of the
+    opening, never over the tray of another donor, and counts from the moment it is
+    inside. Earmarked credits keep a tag with the number of their request, and flexible
+    credits keep a diamond. Once the pool is complete, a community coordinator holds
+    the credits of one request at a time in an open bracket that fits them, and takes
+    them below the pool to the envelope with the same tag. The envelope takes on their
+    color and closes when they have arrived, with every donor mark visible above its
+    edge. What nobody has asked for stays in the pool. The totals stand still before
+    the shared opaque exit fade. No credit changes value, is counted twice, or loses
+    its donor, and money never turns into goods.
 distinction:
   id: motionAtlas.pooled-donor-allocation.distinction
   message:
@@ -105,29 +107,41 @@ notFor:
       remains exact.
 motionBeats:
   - startFrame: 12
-    endFrame: 17
+    endFrame: 32
     description:
       id: motionAtlas.pooled-donor-allocation.motionBeats.0
-      message: Reveal the donor labels and individually attributed credits.
-  - startFrame: 18
-    endFrame: 61
+      message:
+        Show each donor with marked credits on a tray, the empty pool with its count,
+        and what the tag, the diamond and the envelope mean.
+  - startFrame: 33
+    endFrame: 58
     description:
       id: motionAtlas.pooled-donor-allocation.motionBeats.1
-      message: Tip the exact credits into a transparent shared tray.
-  - startFrame: 62
-    endFrame: 132
+      message:
+        The trays tip. One credit after the other drops through the opening of the
+        pool, counts from that moment, and takes its place.
+  - startFrame: 59
+    endFrame: 64
     description:
       id: motionAtlas.pooled-donor-allocation.motionBeats.2
-      message:
-        The coordinator slides each configured request batch on a clear scoop,
-        withdraws the support and sets the envelopes upright.
-  - startFrame: 133
-    endFrame: 167
+      message: Hold the complete pool.
+  - startFrame: 65
+    endFrame: 127
     description:
       id: motionAtlas.pooled-donor-allocation.motionBeats.3
-      message: Hold all donor marks, earmarks, allocation totals and residual credits.
+      message:
+        The coordinator takes the credits of one request after the other to its
+        envelope. The pool counts down at each pickup, and the envelope counts up as
+        its credits arrive.
+  - startFrame: 128
+    endFrame: 167
+    description:
+      id: motionAtlas.pooled-donor-allocation.motionBeats.4
+      message:
+        Hold every credit with its donor mark, its earmark, the total of each request
+        and what is still in the pool.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.pooled-donor-allocation.motionBeats.4
+      id: motionAtlas.pooled-donor-allocation.motionBeats.5
       message: Return to the opaque ground through the shared envelope.
