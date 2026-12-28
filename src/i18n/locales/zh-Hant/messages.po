@@ -938,7 +938,7 @@ msgstr "人員"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
-msgstr ""
+msgstr "離線時無法新增已儲存的地圖。請重新連線以探索或新增已儲存的地圖。"
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
@@ -2583,7 +2583,7 @@ msgstr "時間範圍開始：{startLabel}"
 #. placeholder {0}: preselectedDataset.name
 #: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map with {0}"
-msgstr ""
+msgstr "使用 {0} 建立新地圖"
 
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
@@ -3131,7 +3131,7 @@ msgstr "您需要具備合併資料集的編輯存取權限才能更新。"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
-msgstr ""
+msgstr "請開啟儀表板，或指出要將此地圖新增至哪個儀表板。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Permissions saved"
@@ -5677,7 +5677,7 @@ msgstr "已安裝"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
-msgstr ""
+msgstr "目前無法驗證您是否有權存取此地圖。請檢查連線後再試一次。"
 
 #: src/views/DataExplorerApp/QueryDataSourceSelect.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerSourcePicker/LayerSourcePickerDropdown.tsx
@@ -8212,7 +8212,7 @@ msgstr "顏色"
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
-msgstr ""
+msgstr "該地圖已不再提供於此工作區。"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
@@ -9457,7 +9457,7 @@ msgstr "案件管理員"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "Couldn't load map details. Check your connection and try again."
-msgstr ""
+msgstr "無法載入地圖詳細資料。請檢查連線後再試一次。"
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "Built in"
@@ -11776,7 +11776,7 @@ msgstr "與 {sharedList} 共用一份代碼清單。"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
-msgstr ""
+msgstr "找不到可新增此地圖的可編輯儀表板。請開啟儀表板，或指出您可以編輯的儀表板。"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Form is an approximation"
@@ -12957,7 +12957,7 @@ msgstr "使用其他帳戶登入"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
-msgstr ""
+msgstr "已準備好將地圖新增至您的儀表板。請確認下方的卡片以儲存。"
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Freehand"
@@ -14016,7 +14016,7 @@ msgstr "字典未儲存。請檢查醒目標示的欄位，然後重試。"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
-msgstr ""
+msgstr "已將地圖新增至您的儀表板（尚未儲存）。請儲存儀表板以保留地圖。"
 
 #: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
 msgid "Regenerate with the error"
@@ -14463,7 +14463,7 @@ msgstr "新增要合併的資料集。"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "This map is no longer available."
-msgstr ""
+msgstr "此地圖已不再提供。"
 
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "Popup"

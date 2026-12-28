@@ -982,7 +982,8 @@ msgstr "Watu"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
-msgstr ""
+msgstr "Ramani zilizohifadhiwa haziwezi kuongezwa ukiwa nje ya mtandao. "
+"Unganisha tena ili ugundue au uongeze ramani zilizohifadhiwa."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
@@ -2701,7 +2702,7 @@ msgstr "Mwanzo wa kipindi cha muda: {startLabel}"
 #. placeholder {0}: preselectedDataset.name
 #: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map with {0}"
-msgstr ""
+msgstr "Ramani mpya yenye {0}"
 
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
@@ -3276,7 +3277,7 @@ msgstr "Unahitaji ruhusa ya kuhariri seti ya data iliyounganishwa ili "
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
-msgstr ""
+msgstr "Fungua dashibodi au taja dashibodi unayotaka kuongeza ramani hii."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Permissions saved"
@@ -5939,7 +5940,8 @@ msgstr "Imesakinishwa"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
-msgstr ""
+msgstr "Imeshindikana kuthibitisha ufikiaji wa ramani hii kwa sasa. Angalia "
+"muunganisho wako kisha ujaribu tena."
 
 #: src/views/DataExplorerApp/QueryDataSourceSelect.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerSourcePicker/LayerSourcePickerDropdown.tsx
@@ -8577,7 +8579,7 @@ msgstr "Rangi"
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
-msgstr ""
+msgstr "Ramani hiyo haipatikani tena katika nafasi hii ya kazi."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
@@ -9867,7 +9869,8 @@ msgstr "Msimamizi wa Kesi"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "Couldn't load map details. Check your connection and try again."
-msgstr ""
+msgstr "Imeshindikana kupakia maelezo ya ramani. Angalia muunganisho wako kisha "
+"ujaribu tena."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "Built in"
@@ -12284,7 +12287,8 @@ msgstr "Inashiriki orodha moja ya misimbo na {sharedList}."
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
-msgstr ""
+msgstr "Haikuweza kupata dashibodi inayoweza kuhaririwa ya kuongeza ramani hii. "
+"Fungua dashibodi au taja unayoweza kuhariri."
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Form is an approximation"
@@ -13516,7 +13520,8 @@ msgstr "Ingia ukitumia akaunti tofauti"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
-msgstr ""
+msgstr "Uko tayari kuongeza ramani kwenye dashibodi yako. Thibitisha kadi iliyo "
+"hapa chini ili kuihifadhi."
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Freehand"
@@ -14615,7 +14620,8 @@ msgstr "Kamusi haikuhifadhiwa. Kagua sehemu zilizoangaziwa na ujaribu tena."
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
-msgstr ""
+msgstr "Ramani imeongezwa kwenye dashibodi yako (haijahifadhiwa). Hifadhi "
+"dashibodi ili ibaki."
 
 #: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
 msgid "Regenerate with the error"
@@ -15077,7 +15083,7 @@ msgstr "Ongeza seti za data za kuchanganya."
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "This map is no longer available."
-msgstr ""
+msgstr "Ramani hii haipatikani tena."
 
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "Popup"

@@ -966,7 +966,8 @@ msgstr "الأشخاص"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
 "saved maps."
-msgstr ""
+msgstr "لا يمكن إضافة الخرائط المحفوظة أثناء عدم الاتصال. أعد الاتصال لاكتشاف "
+"الخرائط المحفوظة أو إضافتها."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
@@ -2660,7 +2661,7 @@ msgstr "بداية النطاق الزمني: {startLabel}"
 #. placeholder {0}: preselectedDataset.name
 #: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map with {0}"
-msgstr ""
+msgstr "خريطة جديدة مع {0}"
 
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
@@ -3226,7 +3227,8 @@ msgstr "تحتاج إلى صلاحية التعديل على مجموعة الب
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Open a dashboard or name which dashboard you want to add this map to."
-msgstr ""
+msgstr "افتح لوحة معلومات أو حدّد اسم لوحة المعلومات التي تريد إضافة هذه "
+"الخريطة إليها."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Permissions saved"
@@ -5852,7 +5854,8 @@ msgstr "مثبّت"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
-msgstr ""
+msgstr "تعذّر التحقق من الوصول إلى هذه الخريطة الآن. تحقّق من اتصالك وحاول مرة "
+"أخرى."
 
 #: src/views/DataExplorerApp/QueryDataSourceSelect.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerSourcePicker/LayerSourcePickerDropdown.tsx
@@ -8465,7 +8468,7 @@ msgstr "لون"
 #: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "That map is no longer available in this workspace."
-msgstr ""
+msgstr "لم تعد هذه الخريطة متاحة في مساحة العمل هذه."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
@@ -9740,7 +9743,7 @@ msgstr "مدير الحالات"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "Couldn't load map details. Check your connection and try again."
-msgstr ""
+msgstr "تعذّر تحميل تفاصيل الخريطة. تحقّق من اتصالك وحاول مرة أخرى."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "Built in"
@@ -12123,7 +12126,8 @@ msgstr "تشارك قائمة رموز واحدة مع {sharedList}."
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Could not find an editable dashboard to add this map to. Open a "
 "dashboard or name one you can edit."
-msgstr ""
+msgstr "تعذّر العثور على لوحة معلومات قابلة للتحرير لإضافة هذه الخريطة إليها. "
+"افتح لوحة معلومات أو حدّد اسم لوحة يمكنك تحريرها."
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Form is an approximation"
@@ -13339,7 +13343,7 @@ msgstr "تسجيل الدخول باستخدام حساب مختلف"
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
-msgstr ""
+msgstr "الخريطة جاهزة للإضافة إلى لوحة المعلومات. أكّد البطاقة أدناه لحفظها."
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Freehand"
@@ -14425,7 +14429,8 @@ msgstr "لم يُحفظ القاموس. تحقّق من الحقول الممي�
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
-msgstr ""
+msgstr "تمت إضافة الخريطة إلى لوحة المعلومات (من دون حفظ). احفظ لوحة المعلومات "
+"للاحتفاظ بها."
 
 #: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
 msgid "Regenerate with the error"
@@ -14886,7 +14891,7 @@ msgstr "أضف مجموعات البيانات المراد دمجها."
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 msgid "This map is no longer available."
-msgstr ""
+msgstr "لم تعد هذه الخريطة متاحة."
 
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "Popup"
