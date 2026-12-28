@@ -50,6 +50,8 @@ export type DataAgentHost = {
       chart?: string;
       /** Rows to return in `previewRows`. Omitted: return no rows. */
       previewRowCount?: number;
+      /** Aborts when the user stops the run, to cancel the query. */
+      signal?: AbortSignal;
     }>,
   ) => Promise<DataAgentQueryOutcome>;
   /**
@@ -57,7 +59,10 @@ export type DataAgentHost = {
    * values, for value lookups. The values stay on this device unless a tool
    * decides to send a matched value to the model.
    */
-  readColumnValues: (sql: string) => Promise<string[] | { error: string }>;
+  readColumnValues: (
+    sql: string,
+    signal?: AbortSignal,
+  ) => Promise<string[] | { error: string }>;
   /** Shows a question card with options and waits for the user's answer. */
   askUser: (
     request: Readonly<{
@@ -79,6 +84,8 @@ export type DataAgentHost = {
         column: string;
         candidateValues: readonly string[];
       }>;
+      /** Aborts when the user stops the run, to suppress late cards. */
+      signal?: AbortSignal;
     }>,
   ) => Promise<DataAgentUserAnswer>;
   /**
@@ -90,6 +97,8 @@ export type DataAgentHost = {
     request: Readonly<{
       values: readonly string[];
       reason: "matched_lookup" | "picked_lookup" | "query_filter";
+      /** Aborts when the user stops the run, to close the prompt. */
+      signal?: AbortSignal;
     }>,
   ) => Promise<boolean>;
   /**
@@ -98,7 +107,10 @@ export type DataAgentHost = {
    * result's shape, never rows. Absent on a host that cannot add to
    * dashboards.
    */
-  checkQuery?: (sql: string) => Promise<DataAgentQueryOutcome>;
+  checkQuery?: (
+    sql: string,
+    signal?: AbortSignal,
+  ) => Promise<DataAgentQueryOutcome>;
   /**
    * Adds a valid block to the dashboard the agent named: unsaved into the
    * open editor, or as a card the user confirms. `dashboard` is the name as
@@ -109,6 +121,8 @@ export type DataAgentHost = {
     request: Readonly<{
       dashboard: string;
       block: ChatGeneratedDashboardBlock;
+      /** Aborts when the user stops the run, before placing the block. */
+      signal?: AbortSignal;
     }>,
   ) => Promise<DataAgentDashboardBlockOutcome>;
   /**

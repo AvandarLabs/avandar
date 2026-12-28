@@ -252,6 +252,14 @@ async function _buildDataQuestionMessage({
   });
 }
 
+type AskPreparedOptions = {
+  options: Readonly<CreateOfflineDataAgentOptions>;
+  session: OfflineSession;
+  dataAgent: DataAgent;
+  message: string;
+  signal?: AbortSignal;
+};
+
 /**
  * Prepares the question, then hands it to the agent. The session takes the
  * turn's page and tray context only at that hand-off, so a turn that failed
@@ -264,19 +272,17 @@ async function _askPrepared({
   session,
   dataAgent,
   message,
-}: {
-  options: Readonly<CreateOfflineDataAgentOptions>;
-  session: OfflineSession;
-  dataAgent: DataAgent;
-  message: string;
-}): Promise<DataAgentReply> {
+  signal,
+}: AskPreparedOptions): Promise<DataAgentReply> {
+  signal?.throwIfAborted();
   const prepared = await _prepareQuestion({ options, session, message });
+  signal?.throwIfAborted();
   _replaceSystemPrompt({
     agent: dataAgent.agent,
     systemPrompt: prepared.systemPrompt,
   });
   session.dashboardContext = prepared.dashboardContext;
-  return dataAgent.ask(prepared.messageText);
+  return dataAgent.ask(prepared.messageText, signal);
 }
 
 function _createLocalChoice({
@@ -340,8 +346,8 @@ export function createOfflineDataAgent(
   });
   return {
     agent: dataAgent.agent,
-    ask: async (message) => {
-      return _askPrepared({ options, session, dataAgent, message });
+    ask: async (message, signal) => {
+      return _askPrepared({ options, session, dataAgent, message, signal });
     },
   };
 }

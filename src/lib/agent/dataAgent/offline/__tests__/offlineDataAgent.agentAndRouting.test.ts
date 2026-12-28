@@ -125,6 +125,33 @@ describe("createOfflineDataAgent", () => {
     expect(reply.text).toBe("Hello!");
   });
 
+  it("never starts answering after a stop during dataset profiling", async () => {
+    const profile = Promise.withResolvers<string[]>();
+    const { llm, requests } = createLlm(['{"action":"reply","text":"Hello!"}']);
+    const host = createHost({
+      readColumnValues: vi.fn(() => {
+        return profile.promise;
+      }),
+    });
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host,
+      llm,
+      models: MODELS,
+      contextWindow: 8192,
+      today: "2026-11-07",
+    });
+    const controller = new AbortController();
+    const reply = agent.ask("hi there", controller.signal);
+
+    expect(host.readColumnValues).toHaveBeenCalled();
+    controller.abort();
+    profile.resolve(["120|0|2020-01-01|2020-12-31"]);
+
+    await expect(reply).rejects.toMatchObject({ name: "AbortError" });
+    expect(requests).toEqual([]);
+  });
+
   it("rejects with the engine's error when the local model fails", async () => {
     const agent = createOfflineDataAgent({
       datasets: [US],

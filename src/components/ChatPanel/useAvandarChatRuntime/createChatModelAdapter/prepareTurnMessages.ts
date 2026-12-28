@@ -57,7 +57,8 @@ export type TurnMessages = {
   questionLabel: string;
 };
 
-function _userModelContent(
+/** Normalizes internal view-change and discovery lines for model input. */
+export function getUserModelContentFromThreadMessage(
   options: Readonly<{
     metadata: Readonly<{ custom?: Record<string, unknown> }> | undefined;
     content: string;
@@ -73,7 +74,8 @@ function _userModelContent(
   return isViewChange ? ChatViewEvent.toModelContent(content) : content;
 }
 
-function _toHostedAssistantContent(
+/** Returns the hosted-safe representation of an assistant message's text. */
+export function getHostedAssistantContentFromThreadMessage(
   options: Readonly<{
     metadata: Readonly<{ custom?: Record<string, unknown> }> | undefined;
     text: string;
@@ -96,7 +98,7 @@ function _toApiMessages(
       }
       const content =
         options.isForHostedModel && threadMessage.role === "assistant"
-          ? _toHostedAssistantContent({
+          ? getHostedAssistantContentFromThreadMessage({
               metadata: threadMessage.metadata,
               text,
             })
@@ -112,7 +114,7 @@ function _toApiMessages(
         }),
         user: Model.make("ChatClientMessage", {
           role: "user" as const,
-          content: _userModelContent({
+          content: getUserModelContentFromThreadMessage({
             metadata: threadMessage.metadata,
             content,
           }),

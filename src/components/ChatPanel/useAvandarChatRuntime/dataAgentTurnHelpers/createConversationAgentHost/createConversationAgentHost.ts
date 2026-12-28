@@ -39,16 +39,19 @@ function _isOnDataExplorer(turn: DataAgentTurnOptions): boolean {
  * Bias-checks and records a question card the agent shows, then sets it in
  * the current turn's chat panel with its audit id. The turn number counts
  * the turn's card answers. A card whose turn went stale, or stopped being
- * the conversation's current turn, while its row was written is not set.
+ * the conversation's current turn, or was stopped while its row was
+ * written is not set.
  * The row stays.
  */
 async function _showQuestionCard(
   options: Readonly<{
     state: AgentConversationState;
     card: Omit<ChatClarifyRequest, "turnNumber">;
+    signal?: AbortSignal;
   }>,
 ): Promise<void> {
-  const { state, card } = options;
+  const { state, card, signal } = options;
+  signal?.throwIfAborted();
   const turn = state.turnRef.current;
   const clarification: ChatClarifyRequest = {
     ...card,
@@ -58,7 +61,7 @@ async function _showQuestionCard(
     workspaceId: turn.workspaceId,
     clarification,
   });
-  if (turn.isStale?.() || state.turnRef.current !== turn) {
+  if (signal?.aborted || turn.isStale?.() || state.turnRef.current !== turn) {
     return;
   }
   turn.chatPanelDispatch.setPendingClarification({
@@ -79,7 +82,11 @@ function _showQuery(
   }>,
 ): ReturnType<DataAgentHost["showQuery"]> {
   const { state, request } = options;
+  request.signal?.throwIfAborted();
   const turn = state.turnRef.current;
+  if (turn.abortSignal?.aborted) {
+    throw new DOMException("The run was stopped.", "AbortError");
+  }
   // A follow-up stops the old ask before it can replace the current turn.
   if (state.stoppedTurn === turn || turn.isStale?.()) {
     return Promise.resolve({
@@ -121,10 +128,11 @@ export function createConversationAgentHost(
     showQuery: (request) => {
       return _showQuery({ state, request });
     },
-    checkQuery: (sql) => {
+    checkQuery: (sql, signal) => {
       return checkQueryOnDevice({
         workspaceId: state.turnRef.current.workspaceId,
         sql,
+        signal,
       });
     },
     addDashboardBlock: (request) => {
@@ -134,8 +142,8 @@ export function createConversationAgentHost(
         request,
       });
     },
-    showQuestionCard: (card) => {
-      return _showQuestionCard({ state, card });
+    showQuestionCard: (card, signal) => {
+      return _showQuestionCard({ state, card, signal });
     },
   });
   return createPlaceholderRestoringHost(browserHost, state.sqlVault);

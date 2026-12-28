@@ -6,6 +6,7 @@ import {
   MAX_QUERY_RUNS_PER_ANSWER,
   describeQueryShape,
 } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
+import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import { sanitizeQueryError } from "@/lib/agent/dataAgent/sanitizeQueryError/sanitizeQueryError";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
@@ -16,8 +17,6 @@ import type {
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 
 type DashboardToolResult = AgentToolResult<{ outcome: string }>;
-
-type ChartBlock = Extract<ChatGeneratedDashboardBlock, { kind: "DataViz" }>;
 
 /**
  * The block to add, or the result that stops it. A chart that ran carries
@@ -44,19 +43,20 @@ function _reply({
 }
 
 /**
- * Resolves a chart's aliases to table names, asks consent for its filter
- * values as `run_query` does, and runs it on the device. A failed query
- * goes back to the model and asks for escalation.
+ * For chart blocks, resolves aliases, asks consent for filter values, and
+ * runs the query on the device. A failed query asks for model escalation.
  */
-async function _checkChart({
-  context,
-  block,
-  checkQuery,
-}: Readonly<{
-  context: QueryToolContext;
-  block: ChartBlock;
-  checkQuery: NonNullable<DataAgentHost["checkQuery"]>;
-}>): Promise<CheckedBlock> {
+async function _checkBlock(
+  options: Readonly<{
+    context: QueryToolContext;
+    block: ChatGeneratedDashboardBlock;
+    checkQuery: NonNullable<DataAgentHost["checkQuery"]>;
+  }>,
+): Promise<CheckedBlock> {
+  const { context, block, checkQuery } = options;
+  if (block.kind !== "DataViz") {
+    return { block };
+  }
   const { host, state } = context;
   const sql = SqlTableAlias.applyToSql(block.sql, context.aliases);
   const isApproved = await host.approveValuesForModel({
@@ -156,8 +156,9 @@ export function createAddDashboardBlockTool(
   return {
     ...ADD_DASHBOARD_BLOCK_TOOL,
     executionMode: "sequential",
-    execute: async (_toolCallId, params) => {
-      const { addDashboardBlock, checkQuery } = context.host;
+    execute: async (_toolCallId, params, signal) => {
+      const host = createStoppableHost({ host: context.host, signal });
+      const { addDashboardBlock, checkQuery } = host;
       if (!addDashboardBlock || !checkQuery) {
         return _reply({
           text: "Dashboards cannot be changed from here. Tell the user.",
@@ -178,10 +179,11 @@ export function createAddDashboardBlockTool(
           flags: { isError: true },
         });
       }
-      const checked: CheckedBlock =
-        parsed.block.kind === "DataViz"
-          ? await _checkChart({ context, block: parsed.block, checkQuery })
-          : { block: parsed.block };
+      const checked = await _checkBlock({
+        context: { ...context, host },
+        block: parsed.block,
+        checkQuery,
+      });
       if ("result" in checked) {
         return checked.result;
       }

@@ -95,6 +95,15 @@ function _queueIntoEditor(
   });
 }
 
+function _throwIfBlockStopped(
+  options: Readonly<{ turn: DataAgentTurnOptions; signal?: AbortSignal }>,
+): void {
+  options.signal?.throwIfAborted();
+  if (options.turn.isStale?.() || options.turn.abortSignal?.aborted) {
+    throw new DOMException("The run was stopped.", "AbortError");
+  }
+}
+
 /**
  * The browser's `addDashboardBlock`. Finds the dashboard the agent named
  * on this device, then queues the block unsaved into the open editor, or
@@ -109,6 +118,7 @@ export async function addAgentDashboardBlock(
   }>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   const { turn, request } = options;
+  _throwIfBlockStopped({ turn, signal: request.signal });
   const pageDashboard = turn.pageContext?.dashboard;
   const target = await resolveAgentDashboardTarget({
     requested: request.dashboard,
@@ -122,6 +132,7 @@ export async function addAgentDashboardBlock(
     },
     canEdit: canEditDashboard,
   });
+  _throwIfBlockStopped({ turn, signal: request.signal });
   if (target.kind === "editor" && turn.dashboardEditor) {
     _queueIntoEditor({
       turn,

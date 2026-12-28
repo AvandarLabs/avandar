@@ -7,6 +7,7 @@ import { askConversationDataAgent } from "../dataAgentTurnHelpers";
 import {
   askWithPageBlock,
   createFakeConversation,
+  DEFAULT_CONVERSATION_KEY,
   keepText,
   makeConversationTurn,
   noName,
@@ -36,7 +37,7 @@ vi.mock(
 describe("askConversationDataAgent page blocks and replies", () => {
   it("sends the page block first, then 'unchanged' on the same page", async () => {
     const conversation = createFakeConversation();
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
 
     await askWithPageBlock(
       conversations,
@@ -57,7 +58,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
 
   it("sends the full block again when the page changes", async () => {
     const conversation = createFakeConversation();
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     const dashboardBlock = "<current_page>\nPage: Dashboard\n</current_page>";
 
     await askWithPageBlock(
@@ -76,7 +77,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
 
   it("resends a block the agent never took", async () => {
     const conversation = createFakeConversation();
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     const dashboardBlock = "<current_page>\nPage: Dashboard\n</current_page>";
     await askWithPageBlock(
       conversations,
@@ -107,7 +108,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
 
   it("remembers a block the agent took and then failed to answer", async () => {
     const conversation = createFakeConversation();
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     const dashboardBlock = "<current_page>\nPage: Dashboard\n</current_page>";
     await askWithPageBlock(
       conversations,
@@ -132,7 +133,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
 
   it("sends the page in full on the turn after a failed turn on another page", async () => {
     const conversation = createFakeConversation();
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     const dashboardBlock = "<current_page>\nPage: Dashboard\n</current_page>";
     const fakeAsk = conversation.dataAgent.ask;
     await askWithPageBlock(
@@ -170,7 +171,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
 
   it("remembers the tray a failed turn took", async () => {
     const conversation = createFakeConversation();
-    const conversations = new Map([["workspace-1:0", conversation]]);
+    const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
     conversation.dataAgent.ask = vi.fn(async (text: string) => {
       (conversation.dataAgent.agent.state.messages as unknown[]).push(text);
       throw new Error("model down");
@@ -198,7 +199,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
     const turn = makeConversationTurn("How many?");
 
     await askWithPageBlock(
-      new Map([["workspace-1:0", createFakeConversation()]]),
+      new Map([[DEFAULT_CONVERSATION_KEY, createFakeConversation()]]),
       turn,
     );
 
@@ -214,7 +215,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
     );
 
     const reply = await askWithPageBlock(
-      new Map([["workspace-1:0", conversation]]),
+      new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
       makeConversationTurn("How many?"),
     );
 
@@ -235,7 +236,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
       return askConversationDataAgent({
         conversations: new Map([
           [
-            "workspace-1:0",
+            DEFAULT_CONVERSATION_KEY,
             createFakeConversation(async () => {
               return { text: MODEL_TEXT };
             }),
@@ -311,7 +312,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
     });
 
     const reply = await askConversationDataAgent({
-      conversations: new Map([["workspace-1:0", conversation]]),
+      conversations: new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
       turn: makeConversationTurn("Add a heading"),
       buildTurnInputs: () => {
         return {
@@ -340,7 +341,9 @@ describe("askConversationDataAgent page blocks and replies", () => {
     }): Promise<unknown> {
       const { isStale, onReplied } = options;
       return askConversationDataAgent({
-        conversations: new Map([["workspace-1:0", createFakeConversation()]]),
+        conversations: new Map([
+          [DEFAULT_CONVERSATION_KEY, createFakeConversation()],
+        ]),
         turn: { ...makeConversationTurn("Add a heading"), isStale },
         buildTurnInputs: () => {
           return {

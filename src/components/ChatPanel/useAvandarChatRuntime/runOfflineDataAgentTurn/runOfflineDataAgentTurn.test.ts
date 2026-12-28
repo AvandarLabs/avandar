@@ -192,6 +192,15 @@ describe("runOfflineDataAgentTurn", () => {
     expect(createOfflineDataAgentMock).toHaveBeenCalledTimes(1);
   });
 
+  it("creates one agent for two first turns sent at once", async () => {
+    await Promise.all([
+      runOfflineDataAgentTurn(_createTurnOptions({ chatGeneration: 40 })),
+      runOfflineDataAgentTurn(_createTurnOptions({ chatGeneration: 40 })),
+    ]);
+
+    expect(createOfflineDataAgentMock).toHaveBeenCalledTimes(1);
+  });
+
   it("shows results in the Data Explorer on that page", async () => {
     await runOfflineDataAgentTurn(
       _createTurnOptions({ chatGeneration: 5 }),
