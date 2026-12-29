@@ -15,6 +15,7 @@ type InFlightRefreshEntry = {
   promise: Promise<Session | undefined>;
   attemptedToken?: string;
   waiters: Set<() => boolean>;
+  abandoned: boolean;
 };
 
 type RunRefreshFlight = (options: {
@@ -60,23 +61,58 @@ async function _notifyExpiredIfCurrent(options: {
   }
 }
 
+function _hasAnyCurrentWaiter(waiters: ReadonlySet<() => boolean>): boolean {
+  return Array.from(waiters).some((check) => {
+    return check();
+  });
+}
+
+function _createWaiterTracker(initialWaiter: () => boolean): {
+  waiters: Set<() => boolean>;
+  isAnyWaiterCurrent: () => boolean;
+  wasAbandoned: (settledSession: Session | undefined) => boolean;
+} {
+  const waiters = new Set<() => boolean>([initialWaiter]);
+  let sawZeroWaiters = false;
+  const isAnyWaiterCurrent = (): boolean => {
+    const live = _hasAnyCurrentWaiter(waiters);
+    if (!live) {
+      sawZeroWaiters = true;
+    }
+    return live;
+  };
+  return {
+    waiters,
+    isAnyWaiterCurrent,
+    wasAbandoned: (settledSession) => {
+      return (
+        settledSession === undefined &&
+        (sawZeroWaiters || !isAnyWaiterCurrent())
+      );
+    },
+  };
+}
+
 function _recordCompletedFlight(options: {
   flightKey: string;
   entry: InFlightRefreshEntry;
   settledSession: Session | undefined;
+  abandoned: boolean;
 }): void {
-  const { flightKey, entry, settledSession } = options;
+  const { flightKey, entry, settledSession, abandoned } = options;
+  entry.abandoned = abandoned;
   if ((activeReuseProbesByKey.get(flightKey) ?? 0) > 0) {
     const priorSeq = completedFlightsByKey.get(flightKey)?.seq ?? 0;
     completedFlightsByKey.set(flightKey, {
       seq: priorSeq + 1,
-      attemptedToken: entry.attemptedToken,
-      session: settledSession,
+      attemptedToken: abandoned ? undefined : entry.attemptedToken,
+      session: abandoned ? undefined : settledSession,
     });
   }
   if (inFlightJobRefreshes.get(flightKey) === entry) {
     inFlightJobRefreshes.delete(flightKey);
   }
+  entry.waiters.clear();
 }
 
 function _startEntry(options: {
@@ -85,11 +121,12 @@ function _startEntry(options: {
 }): InFlightRefreshEntry {
   const { context, runFlight } = options;
   const { flightKey } = context;
-  const waiters = new Set<() => boolean>([context.checkCurrent]);
+  const tracker = _createWaiterTracker(context.checkCurrent);
   const entry: InFlightRefreshEntry = {
     promise: Promise.resolve(undefined),
     attemptedToken: context.rejected,
-    waiters,
+    waiters: tracker.waiters,
+    abandoned: false,
   };
   let settledSession: Session | undefined = undefined;
   const flight = runFlight({
@@ -98,18 +135,15 @@ function _startEntry(options: {
         entry.attemptedToken = observedToken;
       }
     },
-    isAnyWaiterCurrent: () => {
-      return Array.from(waiters).some((check) => {
-        return check();
-      });
-    },
+    isAnyWaiterCurrent: tracker.isAnyWaiterCurrent,
   })
     .then((session) => {
       settledSession = session;
       return session;
     })
     .finally(() => {
-      _recordCompletedFlight({ flightKey, entry, settledSession });
+      const abandoned = tracker.wasAbandoned(settledSession);
+      _recordCompletedFlight({ flightKey, entry, settledSession, abandoned });
     });
   entry.promise = flight;
   inFlightJobRefreshes.set(flightKey, entry);
@@ -122,6 +156,7 @@ function _joinOrStartFlight(options: {
 }): Promise<{
   session: Session | undefined;
   joinedExisting: boolean;
+  abandoned: boolean;
   attemptedToken?: string;
 }> {
   const { flightKey, checkCurrent } = options.context;
@@ -132,6 +167,7 @@ function _joinOrStartFlight(options: {
       return {
         session: checkCurrent() ? session : undefined,
         joinedExisting: true,
+        abandoned: existing.abandoned,
         attemptedToken: existing.attemptedToken,
       };
     });
@@ -141,6 +177,7 @@ function _joinOrStartFlight(options: {
     return {
       session: checkCurrent() ? session : undefined,
       joinedExisting: false,
+      abandoned: entry.abandoned,
       attemptedToken: entry.attemptedToken,
     };
   });

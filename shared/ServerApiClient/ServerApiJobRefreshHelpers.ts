@@ -94,6 +94,31 @@ async function _tryReuseRotatedBearer(
   return { kind: "refresh" };
 }
 
+function _shouldRetryJoinedFlight(options: {
+  outcome: Readonly<{
+    joinedExisting: boolean;
+    abandoned: boolean;
+    attemptedToken?: string;
+    session: Session | undefined;
+  }>;
+  rejected?: string;
+}): boolean {
+  const { outcome, rejected } = options;
+  if (!outcome.joinedExisting) {
+    return false;
+  }
+  if (outcome.abandoned) {
+    return true;
+  }
+  return (
+    outcome.attemptedToken !== rejected &&
+    ServerApiJobSessionProbeHelpers.matchesToken({
+      session: outcome.session,
+      token: rejected,
+    })
+  );
+}
+
 async function _runFlightAvoidingRejected(options: {
   context: Readonly<JobRefreshFlightContext>;
   preProbed: boolean;
@@ -116,14 +141,13 @@ async function _runFlightAvoidingRejected(options: {
   if (!checkCurrent()) {
     return undefined;
   }
-  if (
-    outcome.joinedExisting &&
-    outcome.attemptedToken !== rejected &&
-    ServerApiJobSessionProbeHelpers.matchesToken({
-      session: outcome.session,
-      token: rejected,
-    })
-  ) {
+  if (outcome.joinedExisting && outcome.abandoned) {
+    outcome = await startFlight(false);
+    if (!checkCurrent()) {
+      return undefined;
+    }
+  }
+  if (_shouldRetryJoinedFlight({ outcome, rejected })) {
     outcome = await startFlight(false);
     if (!checkCurrent()) {
       return undefined;
