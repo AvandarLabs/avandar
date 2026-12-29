@@ -1,0 +1,110 @@
+{
+  "duckdbVersion": "1.5.5",
+  "duckdbCommit": "d8cdaa33fda8df955cc76ef58a280f68f4cd43fa",
+  "spatialCommit": "eb1e57c9d92c0f3f76eb03eaa52c315090f328cc",
+  "deploymentTarget": "15.0",
+  "extensions": [
+    "core_functions",
+    "icu",
+    "json",
+    "parquet",
+    "spatial"
+  ],
+  "buildOptions": {
+    "cmakeBuildType": "Release",
+    "extensionStaticBuild": true,
+    "disableExtensionLoad": true,
+    "spatialUseGeos": true,
+    "spatialUseNetwork": false
+  },
+  "sources": [
+    {
+      "name": "duckdb",
+      "version": "1.5.5",
+      "ref": "d8cdaa33fda8df955cc76ef58a280f68f4cd43fa",
+      "url": "https://github.com/duckdb/duckdb/archive/d8cdaa33fda8df955cc76ef58a280f68f4cd43fa.tar.gz",
+      "filename": "duckdb-1.5.5.tar.gz",
+      "sha256": "8eb72543d047018df3f5cd82f2fee5846d0682823b4860d699cdbf3f8459035a",
+      "sha512": "48e994b37fd96e7495451c909b92846a6f901ca7ff5f7c6ff0aec5b4c1967af5c9ca937f1a11e0eb2e0d746d593e159eea3a1b44e71ed6204dbab673efb69a63",
+      "license": "MIT",
+      "licenseFile": "LICENSE"
+    },
+    {
+      "name": "duckdb-spatial",
+      "version": "eb1e57c9d92c",
+      "ref": "eb1e57c9d92c0f3f76eb03eaa52c315090f328cc",
+      "url": "https://github.com/duckdb/duckdb-spatial/archive/eb1e57c9d92c0f3f76eb03eaa52c315090f328cc.tar.gz",
+      "filename": "duckdb-spatial-eb1e57c9d92c.tar.gz",
+      "sha256": "e51345a68da44cf79a136f00859b321484e7db5425a940f7ba7d876941031e8d",
+      "sha512": "633f311a93fe6be26f20a6e566c2c9723aaf9016ee5e226c1cb88bae1a5e71aaaf292867a519fd8f1284bcb9acb4b179b98f2134ee320ab93a595a71b6adb85d",
+      "license": "MIT",
+      "licenseFile": "LICENSE"
+    },
+    {
+      "name": "zlib",
+      "version": "1.3.1",
+      "ref": "v1.3.1",
+      "url": "https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz",
+      "filename": "zlib-1.3.1.tar.gz",
+      "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+      "sha512": "580677aad97093829090d4b605ac81c50327e74a6c2de0b85dd2e8525553f3ddde17556ea46f8f007f89e435493c9a20bc997d1ef1c1c2c23274528e3c46b94f",
+      "license": "Zlib",
+      "licenseFile": "LICENSE"
+    },
+    {
+      "name": "expat",
+      "version": "2.7.3",
+      "ref": "R_2_7_3",
+      "url": "https://github.com/libexpat/libexpat/releases/download/R_2_7_3/expat-2.7.3.tar.gz",
+      "filename": "expat-2.7.3.tar.gz",
+      "sha256": "821ac9710d2c073eaf13e1b1895a9c9aa66c1157a99635c639fbff65cdbdd732",
+      "sha512": "274546c0755a7ad5db43a3b723274ba213482d68677ba3ff0f5ea1de63cdd66032214f6e8e167cc8482f7d056a31f3871c26329545d6565fee8661647e9877ce",
+      "license": "MIT",
+      "licenseFile": "COPYING"
+    },
+    {
+      "name": "sqlite3",
+      "version": "3.49.1",
+      "ref": "3490100",
+      "url": "https://sqlite.org/2025/sqlite-autoconf-3490100.tar.gz",
+      "filename": "sqlite-autoconf-3490100.tar.gz",
+      "sha256": "106642d8ccb36c5f7323b64e4152e9b719f7c0215acf5bfeac3d5e7f97b59254",
+      "sha512": "ace92f20fb13a28a8be0eb3560ebf79e71e882611108179b45abba6e77ec0964d75a96c1e187c0e5f883b83896fd44074ef244e1f589288b6354bc9db85223ca",
+      "license": "blessing",
+      "licenseFile": null
+    },
+    {
+      "name": "geos",
+      "version": "3.14.1",
+      "ref": "7db6f62d50221a7ccac91c329a9a4fe61d172a56",
+      "url": "https://github.com/libgeos/geos/archive/7db6f62d50221a7ccac91c329a9a4fe61d172a56.tar.gz",
+      "filename": "geos-3.14.1.tar.gz",
+      "sha256": "6fa7784fa295e9577ecf29299c9084803e971d1fb259d475e26fc2cec72b2d9c",
+      "sha512": "989edcfd65b49f9c1e063b39ceb0bec0196dce4f3fbfebb935005a9137c918b37dd3a6e866129c2ac1bac8eacf8e1f67a9569693b98711e1d25f2096d4512518",
+      "license": "LGPL-2.1-only",
+      "licenseFile": "COPYING"
+    },
+    {
+      "name": "proj",
+      "version": "9.1.1",
+      "ref": "9.1.1",
+      "url": "https://github.com/OSGeo/PROJ/releases/download/9.1.1/proj-9.1.1.tar.gz",
+      "filename": "proj-9.1.1.tar.gz",
+      "sha256": "003cd4010e52bb5eb8f7de1c143753aa830c8902b6ed01209f294846e40e6d39",
+      "sha512": "b9d19a999e063e465579eb86da3fd2aa32fd894f0d15ba178733bcbad92246b3b3ea1811a276cd556874e171a5ba7cfd678ce563c0b8626c6db9349a64c04726",
+      "license": "MIT",
+      "licenseFile": "COPYING"
+    },
+    {
+      "name": "gdal",
+      "version": "3.8.5",
+      "ref": "v3.8.5",
+      "url": "https://github.com/OSGeo/gdal/releases/download/v3.8.5/gdal-3.8.5.tar.gz",
+      "filename": "gdal-3.8.5.tar.gz",
+      "sha256": "0c865c7931c7e9bb4832f50fb53aec8676cbbaccd6e55945011b737fb89a49c2",
+      "sha512": "7e5c77746cf143bb6545bc812588ad726d73dbfe15c3ac3a8b5046af9d697294fa34a818e3161dcee325aa48d807201b3bbf1f222fb874fdaa4b0bd9ea7dadd7",
+      "license": "MIT",
+      "licenseFile": "LICENSE.TXT"
+    }
+  ]
+}
