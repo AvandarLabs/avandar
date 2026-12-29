@@ -55,6 +55,16 @@ const STATEMENTS: Readonly<Record<string, string>> = {
   reassignedParameter:
     "function pick(id) { id += 1; return rows.filter((row) => row.id === id); }",
   laterConst: "rows.filter((row) => row.id === id); const id = 1;",
+  laterOuterConst:
+    "export function check(xs: number[]) { const has = () => xs.some((x) => x > limit); const result = has(); const limit = 2; return result; }",
+  hoistedBeforeConst:
+    "export const found = has([]); const limit = 1; function has(xs: number[]) { return xs.some((x) => x > limit); }",
+  hoistedTransitiveBeforeConst:
+    "export const found = a([]); const limit = 1; function a(xs: number[]) { return b(xs); } function b(xs: number[]) { return xs.some((x) => x > limit); }",
+  laterDefaultParameter:
+    "export function f(xs: number[], hit = xs.some((x) => x > limit), limit = 1) { return hit; }",
+  selfDefaultParameter:
+    "export function f(xs: number[], limit = xs.some((x) => x > limit)) { return limit; }",
   ownDeclaration: "const match = rows.find((row) => row === match);",
   // An imported helper does not exist where this code runs.
   pageCallback: "page.evaluate(() => rows.map((row) => row.id));",

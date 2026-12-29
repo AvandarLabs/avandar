@@ -21,19 +21,111 @@ function _isNeverReassigned(variable) {
   });
 }
 
-/**
- * Tells whether a declaration later in the same function body has not run yet
- * when the callback is created. The callback would read the variable only for
- * the first item, while the helper reads it at once.
- */
-function _isDeclaredAfter({ sourceCode, variable, definition, callback }) {
-  const isLater = definition.node.range[1] > callback.range[0];
+function _isInsideRange({ node, container }) {
   return (
-    isLater &&
-    definition.type === "Variable" &&
-    variable.scope.variableScope ===
-      sourceCode.getScope(callback.parent).variableScope
+    node.range[0] >= container.range[0] && node.range[1] <= container.range[1]
   );
+}
+
+function _isParameterUninitialized({ definition, callback }) {
+  const fn = definition.node;
+  if (!fn.body || callback.range[0] >= fn.body.range[0]) {
+    return false;
+  }
+  if (definition.name.range[1] > callback.range[0]) {
+    return true;
+  }
+  let cur = definition.name.parent;
+  while (cur && cur !== fn) {
+    if (
+      cur.type === "AssignmentPattern" &&
+      _isInsideRange({ node: definition.name, container: cur.left }) &&
+      _isInsideRange({ node: callback, container: cur.right })
+    ) {
+      return true;
+    }
+    cur = cur.parent;
+  }
+  return false;
+}
+
+function _getEnclosingHoistedFunctions({ sourceCode, variable, node }) {
+  const result = [];
+  let cur = node.parent;
+  while (cur && cur !== variable.scope.block) {
+    if (cur.type === "FunctionDeclaration" && cur.id) {
+      const [fnVar] = sourceCode.getDeclaredVariables(cur);
+      if (fnVar?.scope === variable.scope) {
+        result.push(fnVar);
+      }
+    }
+    cur = cur.parent;
+  }
+  return result;
+}
+
+function _hasEarlierReference({
+  sourceCode,
+  variable,
+  fnVar,
+  initEnd,
+  visited,
+}) {
+  if (visited.has(fnVar)) {
+    return false;
+  }
+  visited.add(fnVar);
+  return fnVar.references.some((reference) => {
+    if (reference.identifier.range[0] < initEnd) {
+      return true;
+    }
+    return _getEnclosingHoistedFunctions({
+      sourceCode,
+      variable,
+      node: reference.identifier,
+    }).some((outerFnVar) => {
+      return _hasEarlierReference({
+        sourceCode,
+        variable,
+        fnVar: outerFnVar,
+        initEnd,
+        visited,
+      });
+    });
+  });
+}
+
+/**
+ * Tells whether a variable or parameter may not be initialized yet when the
+ * callback is created. The callback would read it only on the first item,
+ * while the helper reads it at once.
+ */
+function _isUninitialized({ sourceCode, variable, definition, callback }) {
+  if (definition.type === "Parameter") {
+    return _isParameterUninitialized({ definition, callback });
+  }
+  if (definition.type !== "Variable") {
+    return false;
+  }
+  if (definition.node.range[1] > callback.range[0]) {
+    return true;
+  }
+  if (definition.parent?.kind === "var") {
+    return false;
+  }
+  return _getEnclosingHoistedFunctions({
+    sourceCode,
+    variable,
+    node: callback,
+  }).some((fnVar) => {
+    return _hasEarlierReference({
+      sourceCode,
+      variable,
+      fnVar,
+      initEnd: definition.node.range[1],
+      visited: new Set(),
+    });
+  });
 }
 
 /**
@@ -53,6 +145,6 @@ export function isStableOperand({ sourceCode, operand, callback }) {
     ["ImportBinding", "Variable", "Parameter"].includes(definition?.type) &&
     definition.node !== callback &&
     _isNeverReassigned(variable) &&
-    !_isDeclaredAfter({ sourceCode, variable, definition, callback })
+    !_isUninitialized({ sourceCode, variable, definition, callback })
   );
 }
