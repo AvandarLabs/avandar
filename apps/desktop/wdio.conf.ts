@@ -7,6 +7,7 @@ import { browser } from "@wdio/globals";
 import {
   DRIVER_RUN_ENV,
   FAILURE_SCREENSHOT_FILENAME,
+  readEvidenceReport,
   sanitizeDriverText,
   updateEvidenceReport,
 } from "./scripts/driver/driverEvidenceHelpers";
@@ -159,6 +160,7 @@ async function _recordFailureEvidence(
   options: Readonly<{
     evidenceDir: string;
     errorMessage: string;
+    failedTests: number;
     screenshot: Readonly<SavedScreenshotResult>;
   }>,
 ): Promise<void> {
@@ -166,6 +168,7 @@ async function _recordFailureEvidence(
     evidenceDir: options.evidenceDir,
     patch: {
       status: "failed",
+      failedTests: options.failedTests,
       screenshotFile: options.screenshot.screenshotFile,
       screenshotBytes: options.screenshot.screenshotBytes,
       screenshotReason: options.screenshot.screenshotReason,
@@ -178,6 +181,7 @@ async function _captureFailureEvidence(
   options: Readonly<{
     evidenceDir: string;
     error: unknown;
+    failedTests: number;
     sessionBrowser: Readonly<WdioHookBrowser>;
   }>,
 ): Promise<void> {
@@ -197,6 +201,7 @@ async function _captureFailureEvidence(
     await _recordFailureEvidence({
       evidenceDir,
       errorMessage,
+      failedTests: options.failedTests,
       screenshot: saved,
     });
   } catch (captureError: unknown) {
@@ -207,6 +212,7 @@ async function _captureFailureEvidence(
     await _recordFailureEvidence({
       evidenceDir,
       errorMessage,
+      failedTests: options.failedTests,
       screenshot: {
         screenshotFile: undefined,
         screenshotBytes: 0,
@@ -264,12 +270,21 @@ function _makeWdioHooks(
     },
     beforeTest: _makeWindowPinHook(options.sessionBrowser),
     afterTest: async (_test, _context, result) => {
-      if (result.passed || options.parsed.evidenceDir.length === 0) {
+      if (options.parsed.evidenceDir.length === 0) {
+        return;
+      }
+      const current = await readEvidenceReport(options.parsed.evidenceDir);
+      if (result.passed === true && result.error === undefined) {
+        await updateEvidenceReport({
+          evidenceDir: options.parsed.evidenceDir,
+          patch: { passedTests: (current?.passedTests ?? 0) + 1 },
+        });
         return;
       }
       await _captureFailureEvidence({
         evidenceDir: options.parsed.evidenceDir,
         error: result.error,
+        failedTests: (current?.failedTests ?? 0) + 1,
         sessionBrowser: options.sessionBrowser,
       });
     },

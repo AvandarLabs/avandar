@@ -288,6 +288,8 @@ export async function writePassingRunnerScript(dir: string): Promise<string> {
     '      phases: ["launch", "connect", "ready", "interact", "complete"],',
     '      finalPhase: "complete",',
     "      connected: true,",
+    "      passedTests: 1,",
+    "      failedTests: 0,",
     '      screenshotFile: "launch.png",',
     "      screenshotBytes: png.length,",
     '      activeState: "web-signin",',
@@ -300,6 +302,31 @@ export async function writePassingRunnerScript(dir: string): Promise<string> {
     ");",
     'process.stdout.write("launch spec passed\\n");',
   ].join("\n");
+  await writeFile(scriptPath, `${source}\n`, "utf8");
+  return scriptPath;
+}
+
+/** Writes a zero-exit stub script that patches `evidence.json` and exits 0. */
+export async function writeZeroExitEvidenceScript(
+  options: Readonly<{
+    dir: string;
+    name: string;
+    patch?: Readonly<Record<string, unknown>>;
+  }>,
+): Promise<string> {
+  const scriptPath = join(options.dir, `${options.name}.mjs`);
+  const patchLines =
+    options.patch !== undefined
+      ? [
+          'import { readFileSync, writeFileSync } from "node:fs";',
+          'import { join } from "node:path";',
+          'const evidencePath = join(process.env.AVANDAR_DRIVER_EVIDENCE_DIR, "evidence.json");',
+          'const current = JSON.parse(readFileSync(evidencePath, "utf8"));',
+          `const patch = ${JSON.stringify(options.patch)};`,
+          'writeFileSync(evidencePath, JSON.stringify({ ...current, ...patch }, null, 2), "utf8");',
+        ]
+      : [];
+  const source = [...patchLines, "process.exit(0);"].join("\n");
   await writeFile(scriptPath, `${source}\n`, "utf8");
   return scriptPath;
 }

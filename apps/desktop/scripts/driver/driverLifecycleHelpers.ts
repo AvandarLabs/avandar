@@ -7,7 +7,9 @@ import { mkdir, mkdtemp, open, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  BUILT_IN_DRIVER_SPECS,
   DRIVER_RUN_ENV,
+  hasOrderedBuiltInPhases,
   PROCESS_LOG_FILENAME,
   readEvidenceReport,
   sanitizeDriverText,
@@ -57,13 +59,6 @@ export type FinalizeEvidenceOptions = {
   fallbackShot?: SavedScreenshotResult;
 };
 
-type BuildFinalEvidenceOptions = {
-  existing: DriverRunEvidence;
-  outcome: RunnerOutcome;
-  logLines: string[];
-  fallbackShot?: SavedScreenshotResult;
-};
-
 type ReadLogFilesOptions = {
   wdioLogDir: string;
   names: readonly string[];
@@ -73,6 +68,10 @@ type ReadLogFilesOptions = {
 };
 
 const MAX_WDIO_LOG_BYTES = 262144;
+const NO_CONNECT_REASON =
+  "App exited before WebDriver connected; no renderer frame was available.";
+const SPEC_FAIL_REASON =
+  "Spec failed without saving a screenshot frame before exit.";
 
 function _buildInspectEnvEntries(
   inspect: Readonly<DriverInspectOptions> | undefined,
@@ -169,40 +168,75 @@ async function _collectWdioLogFiles(wdioLogDir: string): Promise<string[]> {
   });
 }
 
-function _buildDefaultFailureReason(
-  options: Readonly<{
-    connected: boolean;
-    timedOut: boolean;
-    exitCode: number;
-    spawnError?: string;
-  }>,
-): { error: string; screenshotReason: string } {
-  if (options.spawnError !== undefined) {
+function _evaluateProcessFailure(
+  options: Readonly<{ connected: boolean; outcome: RunnerOutcome }>,
+): { error: string; screenshotReason: string } | undefined {
+  const { connected, outcome } = options;
+  if (outcome.spawnError !== undefined) {
     return {
-      error: `Failed to spawn driver runner: ${options.spawnError}`,
+      error: `Failed to spawn driver runner: ${outcome.spawnError}`,
       screenshotReason: "Driver runner failed to spawn; no frame existed.",
     };
   }
-  if (options.timedOut) {
+  if (outcome.timedOut) {
     return {
       error: "Desktop driver run timed out before completion.",
-      screenshotReason: options.connected
+      screenshotReason: connected
         ? "Run timed out while connected; no screenshot frame was captured."
         : "Run timed out before WebDriver connected; no frame existed.",
     };
   }
-  if (!options.connected) {
+  if (outcome.exitCode === 0) {
+    return undefined;
+  }
+  return connected
+    ? {
+        error: `Desktop driver spec exited with code ${outcome.exitCode}.`,
+        screenshotReason: SPEC_FAIL_REASON,
+      }
+    : {
+        error: `App exited before WebDriver connected (exitCode=${outcome.exitCode}).`,
+        screenshotReason: NO_CONNECT_REASON,
+      };
+}
+
+function _evaluateZeroExitFailure(
+  options: Readonly<{
+    existing: DriverRunEvidence;
+    phases: readonly DriverRunPhase[];
+    screenshotBytes: number;
+  }>,
+): { error: string; screenshotReason: string } | undefined {
+  const { existing, phases, screenshotBytes } = options;
+  if (!existing.connected) {
     return {
-      error: `App exited before WebDriver connected (exitCode=${options.exitCode}).`,
-      screenshotReason:
-        "App exited before WebDriver connected; no renderer frame was available.",
+      error: "The run ended before a WebDriver session opened.",
+      screenshotReason: NO_CONNECT_REASON,
     };
   }
-  return {
-    error: `Desktop driver spec exited with code ${options.exitCode}.`,
-    screenshotReason:
-      "Spec failed without saving a screenshot frame before exit.",
-  };
+  if (existing.status === "failed" || (existing.failedTests ?? 0) > 0) {
+    return {
+      error: existing.error ?? "A test failed during the desktop driver run.",
+      screenshotReason: SPEC_FAIL_REASON,
+    };
+  }
+  if ((existing.passedTests ?? 0) < 1) {
+    return {
+      error: "The run exited cleanly without executing any passing test.",
+      screenshotReason: "No passing test executed; no frame was captured.",
+    };
+  }
+  if (BUILT_IN_DRIVER_SPECS.has(existing.spec)) {
+    const builtInReason = !hasOrderedBuiltInPhases(phases)
+      ? "Built-in spec exited before completing all lifecycle phases."
+      : screenshotBytes <= 0
+        ? "Built-in spec exited without saving a screenshot frame."
+        : undefined;
+    if (builtInReason !== undefined) {
+      return { error: builtInReason, screenshotReason: builtInReason };
+    }
+  }
+  return undefined;
 }
 
 async function _writeSanitizedProcessLog(
@@ -239,53 +273,49 @@ async function _writeSanitizedProcessLog(
     });
 }
 
-function _pickFinalScreenshot(options: Readonly<BuildFinalEvidenceOptions>): {
-  screenshotFile: string | undefined;
-  screenshotBytes: number;
-} {
-  const { existing, fallbackShot } = options;
-  return existing.screenshotBytes > 0
-    ? {
-        screenshotFile: existing.screenshotFile,
-        screenshotBytes: existing.screenshotBytes,
-      }
-    : {
-        screenshotFile: fallbackShot?.screenshotFile,
-        screenshotBytes: fallbackShot?.screenshotBytes ?? 0,
-      };
-}
-
 function _buildFinalEvidenceRecord(
-  options: Readonly<BuildFinalEvidenceOptions>,
+  options: Readonly<{
+    existing: DriverRunEvidence;
+    outcome: RunnerOutcome;
+    logLines: string[];
+    fallbackShot?: SavedScreenshotResult;
+  }>,
 ): DriverRunEvidence {
   const { existing, outcome, logLines, fallbackShot } = options;
   const phases: DriverRunPhase[] = existing.phases.includes("launch")
     ? [...existing.phases]
     : ["launch", ...existing.phases];
-  const { screenshotFile, screenshotBytes } = _pickFinalScreenshot(options);
-  const defaultFailure = _buildDefaultFailureReason({
-    connected: existing.connected,
-    timedOut: outcome.timedOut,
-    exitCode: outcome.exitCode,
-    spawnError: outcome.spawnError,
-  });
-  const passed = outcome.exitCode === 0 && !outcome.timedOut;
+  const screenshotFile =
+    existing.screenshotBytes > 0
+      ? existing.screenshotFile
+      : fallbackShot?.screenshotFile;
+  const screenshotBytes =
+    existing.screenshotBytes > 0
+      ? existing.screenshotBytes
+      : (fallbackShot?.screenshotBytes ?? 0);
+  const failure =
+    _evaluateProcessFailure({ connected: existing.connected, outcome }) ??
+    _evaluateZeroExitFailure({ existing, phases, screenshotBytes });
+  const passed = failure === undefined;
+  const effectiveExitCode = passed ? 0 : outcome.exitCode || 1;
   const screenshotReason =
     screenshotBytes > 0
       ? undefined
       : (existing.screenshotReason ??
         fallbackShot?.screenshotReason ??
-        (passed ? undefined : defaultFailure.screenshotReason));
+        failure?.screenshotReason);
   return {
     ...existing,
     status: passed ? "passed" : "failed",
-    exitCode: outcome.exitCode,
+    exitCode: effectiveExitCode,
     phases,
     finalPhase: phases[phases.length - 1] ?? "launch",
+    passedTests: existing.passedTests ?? 0,
+    failedTests: existing.failedTests ?? 0,
     screenshotFile,
     screenshotBytes,
     screenshotReason,
-    error: passed ? undefined : (existing.error ?? defaultFailure.error),
+    error: passed ? undefined : (existing.error ?? failure.error),
     logs: logLines,
     finishedAt: new Date().toISOString(),
   };
@@ -325,10 +355,10 @@ export function makeRunnerEnvFromOptions(
   );
 }
 
-/** Writes redacted logs and merges final status into `evidence.json`. */
+/** Writes redacted logs, merges final status, and returns the saved report. */
 export async function finalizeRunEvidence(
   options: Readonly<FinalizeEvidenceOptions>,
-): Promise<void> {
+): Promise<DriverRunEvidence> {
   const existing =
     (await readEvidenceReport(options.evidenceDir)) ?? options.initialEvidence;
   const logLines = await _writeSanitizedProcessLog({
@@ -337,14 +367,13 @@ export async function finalizeRunEvidence(
     stdoutText: options.outcome.stdoutText,
     stderrText: options.outcome.stderrText,
   });
-  const evidence = _buildFinalEvidenceRecord({
-    existing,
-    outcome: options.outcome,
-    logLines,
-    fallbackShot: options.fallbackShot,
-  });
-  await writeEvidenceReport({
+  return writeEvidenceReport({
     evidenceDir: options.evidenceDir,
-    evidence,
+    evidence: _buildFinalEvidenceRecord({
+      existing,
+      outcome: options.outcome,
+      logLines,
+      fallbackShot: options.fallbackShot,
+    }),
   });
 }

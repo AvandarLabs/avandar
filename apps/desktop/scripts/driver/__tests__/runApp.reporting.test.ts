@@ -75,6 +75,11 @@ describe("WDIO hooks, CLI reporting, and log/SQL sanitization", () => {
     await configured.beforeTest();
     expect(handlesCalled).toEqual(["win-main"]);
 
+    await configured.afterTest({}, {}, { passed: true });
+    const afterPass = await readEvidenceReport(workspace.evidenceDir);
+    expect(afterPass?.passedTests).toBe(1);
+    expect(afterPass?.failedTests).toBe(0);
+
     await configured.afterTest(
       {},
       {},
@@ -83,6 +88,8 @@ describe("WDIO hooks, CLI reporting, and log/SQL sanitization", () => {
     const afterValid = await readEvidenceReport(workspace.evidenceDir);
     expect(afterValid?.screenshotFile).toBe(FAILURE_SCREENSHOT_FILENAME);
     expect(afterValid?.screenshotBytes).toBeGreaterThan(0);
+    expect(afterValid?.passedTests).toBe(1);
+    expect(afterValid?.failedTests).toBe(1);
 
     shotPayload = Buffer.from("not-a-png").toString("base64");
     await configured.afterTest(
@@ -93,6 +100,7 @@ describe("WDIO hooks, CLI reporting, and log/SQL sanitization", () => {
     const afterInvalid = await readEvidenceReport(workspace.evidenceDir);
     expect(afterInvalid?.screenshotBytes).toBe(0);
     expect(afterInvalid?.screenshotReason).toMatch(/non-PNG/i);
+    expect(afterInvalid?.failedTests).toBe(2);
     expect(sanitizeScreenshotFilename("..")).toBe("screenshot.png");
     expect(sanitizeScreenshotFilename(".png")).toBe("screenshot.png");
   });

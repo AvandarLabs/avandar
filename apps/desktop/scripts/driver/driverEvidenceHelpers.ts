@@ -74,6 +74,8 @@ export type DriverRunEvidence = {
   phases: DriverRunPhase[];
   finalPhase: DriverRunPhase;
   connected: boolean;
+  passedTests: number;
+  failedTests: number;
   screenshotFile: string | undefined;
   screenshotBytes: number;
   screenshotReason: string | undefined;
@@ -157,12 +159,6 @@ function _redactLiteralValues(
   }, options.text);
 }
 
-function _redactSqlStatements(text: string): string {
-  return SQL_STATEMENT_PATTERNS.reduce((current, pattern) => {
-    return current.replace(pattern, "[REDACTED_SQL]");
-  }, text);
-}
-
 function _sanitizeOptionalText(
   options: Readonly<{ value: string | undefined; homeDir?: string }>,
 ): string | undefined {
@@ -233,7 +229,34 @@ export function sanitizeDriverText(
     .replace(DOUBLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]$3")
     .replace(SINGLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]$3")
     .replace(UNQUOTED_SECRET_PATTERN, "$1[REDACTED]");
-  return _redactSqlStatements(withSecretsRedacted);
+  return SQL_STATEMENT_PATTERNS.reduce((current, pattern) => {
+    return current.replace(pattern, "[REDACTED_SQL]");
+  }, withSecretsRedacted);
+}
+
+/** Built-in specs that must complete all five phases and save a frame. */
+export const BUILT_IN_DRIVER_SPECS: ReadonlySet<string> = new Set([
+  "tests/launch.spec.ts",
+  "tests/inspect.spec.ts",
+]);
+
+const BUILT_IN_PHASES: readonly DriverRunPhase[] = [
+  "launch", "connect", "ready", "interact", "complete",
+];
+
+/** Checks that all five built-in lifecycle phases appear in order. */
+export function hasOrderedBuiltInPhases(
+  phases: readonly DriverRunPhase[],
+): boolean {
+  return (
+    BUILT_IN_PHASES.reduce((lastIdx, phase) => {
+      if (lastIdx === -2) {
+        return -2;
+      }
+      const nextIdx = phases.indexOf(phase, lastIdx + 1);
+      return nextIdx === -1 ? -2 : nextIdx;
+    }, -1) >= 0
+  );
 }
 
 /** Appends a lifecycle phase while preserving unique chronological order. */
@@ -261,6 +284,8 @@ export function makeInitialEvidence(
     phases: ["launch"],
     finalPhase: "launch",
     connected: false,
+    passedTests: 0,
+    failedTests: 0,
     screenshotFile: undefined,
     screenshotBytes: 0,
     screenshotReason: undefined,

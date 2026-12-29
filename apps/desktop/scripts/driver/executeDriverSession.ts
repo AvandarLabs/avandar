@@ -74,7 +74,8 @@ async function _cleanupAndFinalizeSession(
     session: Readonly<ExecuteDriverSessionOptions>;
     finalized: Readonly<FinalizedOutcome>;
   }>,
-): Promise<void> {
+): Promise<DriverRunEvidence> {
+  let cleanupError: unknown;
   try {
     if (options.child !== undefined) {
       await terminateProcessTree({
@@ -82,15 +83,20 @@ async function _cleanupAndFinalizeSession(
         detached: options.detached,
       });
     }
-  } finally {
-    await finalizeRunEvidence({
-      evidenceDir: options.session.evidenceDir,
-      wdioLogDir: options.session.dirs.wdioLogDir,
-      initialEvidence: options.session.initialEvidence,
-      outcome: options.finalized.outcome,
-      fallbackShot: options.finalized.fallbackShot,
-    });
+  } catch (error: unknown) {
+    cleanupError = error;
   }
+  const finalEvidence = await finalizeRunEvidence({
+    evidenceDir: options.session.evidenceDir,
+    wdioLogDir: options.session.dirs.wdioLogDir,
+    initialEvidence: options.session.initialEvidence,
+    outcome: options.finalized.outcome,
+    fallbackShot: options.finalized.fallbackShot,
+  });
+  if (cleanupError !== undefined) {
+    throw cleanupError;
+  }
+  return finalEvidence;
 }
 
 function _spawnSessionProcess(
@@ -138,6 +144,7 @@ export async function executeDriverSession(
       interruptedSignal = signal;
     },
   });
+  let thrownError: unknown;
   try {
     const result = await _spawnSessionProcess({
       session: options,
@@ -151,14 +158,19 @@ export async function executeDriverSession(
       interruptedSignal,
       session: options,
     });
-    return finalized.outcome.exitCode;
+  } catch (error: unknown) {
+    thrownError = error;
   } finally {
     unregisterSignals();
-    await _cleanupAndFinalizeSession({
-      child,
-      detached,
-      session: options,
-      finalized,
-    });
   }
+  const finalEvidence = await _cleanupAndFinalizeSession({
+    child,
+    detached,
+    session: options,
+    finalized,
+  });
+  if (thrownError !== undefined) {
+    throw thrownError;
+  }
+  return finalEvidence.exitCode ?? 1;
 }
