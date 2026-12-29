@@ -608,6 +608,12 @@ msgstr "Hakuna filtria bado. Ongeza moja ili kuwapa watazamaji uwezo wa "
 msgid "Not everyone can see every map"
 msgstr "Si kila mtu anaweza kuona kila ramani"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "Your changes may not have been saved. Check your internet connection, "
+"then choose Save: {datasetName} from the Save menu again. This updates "
+"the same dataset, so it will not create a copy."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Match"
 msgstr "Linganisha"
@@ -4728,8 +4734,8 @@ msgstr "Hakuna kilichoongezwa."
 
 #. placeholder {0}: error.message
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-msgid "Failed to save dataset: {0}"
-msgstr "Imeshindikana kuhifadhi dataset: {0}"
+#~ msgid "Failed to save dataset: {0}"
+#~ msgstr "Imeshindikana kuhifadhi dataset: {0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
@@ -9257,6 +9263,10 @@ msgstr "Maoni haya yana maudhui ambayo toleo hili la Avandar haliwezi kuhariri."
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivacyLogTab.tsx
 msgid "Consent"
 msgstr "Idhini"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "We could not confirm that {datasetName} was saved"
+msgstr ""
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 msgid "Tell us about where the {singularConceptName} data should come from..."

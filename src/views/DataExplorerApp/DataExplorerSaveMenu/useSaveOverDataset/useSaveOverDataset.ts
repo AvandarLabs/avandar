@@ -81,8 +81,13 @@ export function useSaveOverDataset(): [
       }
       notifySuccess(t`Dataset saved.`);
     },
-    onError: (error: Error) => {
-      notifyError(t`Failed to save dataset: ${error.message}`);
+    onError: (error: Error, { datasetName }) => {
+      Logger.error(error, { devMsg: "Saving over a dataset failed" });
+      // A retry rewrites the same row's SQL, so it cannot create a copy.
+      notifyError({
+        title: t`We could not confirm that ${datasetName} was saved`,
+        message: t`Your changes may not have been saved. Check your internet connection, then choose Save: ${datasetName} from the Save menu again. This updates the same dataset, so it will not create a copy.`,
+      });
     },
   });
   return [saveOverDataset, isSaving];

@@ -574,6 +574,12 @@ msgstr "尚未添加过滤器。添加一个以便查看者在不影响其他图
 msgid "Not everyone can see every map"
 msgstr "并非所有人都能看到每张地图"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "Your changes may not have been saved. Check your internet connection, "
+"then choose Save: {datasetName} from the Save menu again. This updates "
+"the same dataset, so it will not create a copy."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Match"
 msgstr "匹配"
@@ -4516,8 +4522,8 @@ msgstr "未添加任何内容。"
 
 #. placeholder {0}: error.message
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-msgid "Failed to save dataset: {0}"
-msgstr "保存数据集失败：{0}"
+#~ msgid "Failed to save dataset: {0}"
+#~ msgstr "保存数据集失败：{0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
@@ -8858,6 +8864,10 @@ msgstr "此评论包含当前版本的 Avandar 无法编辑的内容。"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivacyLogTab.tsx
 msgid "Consent"
 msgstr "同意"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "We could not confirm that {datasetName} was saved"
+msgstr ""
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 msgid "Tell us about where the {singularConceptName} data should come from..."

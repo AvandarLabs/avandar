@@ -591,6 +591,12 @@ msgstr "لا توجد فلاتر حتى الآن. أضف واحدة للسماح
 msgid "Not everyone can see every map"
 msgstr "لا يمكن للجميع رؤية كل خريطة"
 
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "Your changes may not have been saved. Check your internet connection, "
+"then choose Save: {datasetName} from the Save menu again. This updates "
+"the same dataset, so it will not create a copy."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/MappingTable.tsx
 msgid "Match"
 msgstr "مطابقة"
@@ -4655,8 +4661,8 @@ msgstr "لم تتم إضافة أي شيء."
 
 #. placeholder {0}: error.message
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
-msgid "Failed to save dataset: {0}"
-msgstr "فشل في حفظ مجموعة البيانات: {0}"
+#~ msgid "Failed to save dataset: {0}"
+#~ msgstr "فشل في حفظ مجموعة البيانات: {0}"
 
 #: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
@@ -9136,6 +9142,10 @@ msgstr "يحتوي هذا التعليق على محتوى لا يمكن لهذ�
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivacyLogTab.tsx
 msgid "Consent"
 msgstr "موافقة"
+
+#: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
+msgid "We could not confirm that {datasetName} was saved"
+msgstr ""
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 msgid "Tell us about where the {singularConceptName} data should come from..."

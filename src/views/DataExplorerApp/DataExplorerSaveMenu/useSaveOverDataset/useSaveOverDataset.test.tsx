@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
     clearVirtualDatasetCaches: vi.fn(),
     notifyError: vi.fn(),
     notifySuccess: vi.fn(),
+    loggerError: vi.fn(),
   };
 });
 
@@ -48,6 +49,9 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
       return { id: "workspace-1" };
     },
   };
+});
+vi.mock("@/utils/Logger", () => {
+  return { Logger: { error: mocks.loggerError } };
 });
 vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: mocks.notifyError, notifySuccess: mocks.notifySuccess };
@@ -120,11 +124,25 @@ describe("useSaveOverDataset", () => {
     mocks.update.mockRejectedValue(new Error("no access"));
     _save();
     await waitFor(() => {
-      expect(mocks.notifyError).toHaveBeenCalledWith(
-        "Failed to save dataset: no access",
-      );
+      expect(mocks.notifyError).toHaveBeenCalled();
     });
     expect(mocks.clearVirtualDatasetCaches).not.toHaveBeenCalled();
     expect(mocks.notifySuccess).not.toHaveBeenCalled();
+  });
+
+  it("logs a failed save and tells the user it may not have worked, without the error text", async () => {
+    const saveError = new Error("TypeError: Failed to fetch");
+    mocks.update.mockRejectedValue(saveError);
+    _save();
+    await waitFor(() => {
+      expect(mocks.notifyError).toHaveBeenCalledWith({
+        title: "We could not confirm that Clinics by county was saved",
+        message:
+          "Your changes may not have been saved. Check your internet connection, then choose Save: Clinics by county from the Save menu again. This updates the same dataset, so it will not create a copy.",
+      });
+    });
+    expect(mocks.loggerError).toHaveBeenCalledWith(saveError, {
+      devMsg: "Saving over a dataset failed",
+    });
   });
 });
