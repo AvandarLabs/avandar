@@ -72,10 +72,18 @@ describe("BackgroundJobClient surface and BackgroundJobKeys", () => {
         callIpcExecute: vi.fn<() => Promise<JobReply>>(),
         mainGeneration: 2,
       });
-      const deskGen3 = await initJobTestSession({
-        callIpcExecute: vi.fn<() => Promise<JobReply>>(),
+      if (deskGen2.scope.platform !== "desktop") {
+        throw new Error("Expected desktop scope.");
+      }
+      const deskMainGen3: JobScope = {
+        ...deskGen2.scope,
         mainGeneration: 3,
-      });
+      };
+      const webSameGenScope: JobScope = {
+        platform: "web",
+        userId: USER_A_ID,
+        generation: deskGen2.scope.generation,
+      };
       const userBScope: JobScope = {
         platform: "web",
         userId: USER_B_ID,
@@ -91,6 +99,15 @@ describe("BackgroundJobClient surface and BackgroundJobKeys", () => {
         "BackgroundJobClient",
         webTicket.scope,
       ]);
+      expect(BackgroundJobKeys.scope(deskGen2.scope)).toEqual([
+        "BackgroundJobClient",
+        {
+          platform: "desktop",
+          userId: USER_A_ID,
+          generation: deskGen2.scope.generation,
+          mainGeneration: 2,
+        },
+      ]);
       expect(BackgroundJobKeys.unfinished(webTicket.scope)).toEqual([
         "BackgroundJobClient",
         webTicket.scope,
@@ -99,11 +116,14 @@ describe("BackgroundJobClient surface and BackgroundJobKeys", () => {
       expect(BackgroundJobKeys.byId(userAScope, JOB_1_ID)).not.toEqual(
         BackgroundJobKeys.byId(userBScope, JOB_1_ID),
       );
-      expect(BackgroundJobKeys.byId(webTicket.scope, JOB_1_ID)).not.toEqual(
+      expect(BackgroundJobKeys.byId(webSameGenScope, JOB_1_ID)).not.toEqual(
         BackgroundJobKeys.byId(deskGen2.scope, JOB_1_ID),
       );
       expect(BackgroundJobKeys.byId(deskGen2.scope, JOB_1_ID)).not.toEqual(
-        BackgroundJobKeys.byId(deskGen3.scope, JOB_1_ID),
+        BackgroundJobKeys.byId(deskMainGen3, JOB_1_ID),
+      );
+      expect(BackgroundJobKeys.unfinished(deskGen2.scope)).not.toEqual(
+        BackgroundJobKeys.unfinished(deskMainGen3),
       );
     },
   );
