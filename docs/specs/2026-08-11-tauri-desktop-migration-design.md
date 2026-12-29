@@ -1,6 +1,6 @@
 # Avandar desktop on Tauri 2
 
-**Approved on 26 December 2026.** It replaces the August port proposal.
+**Approved on 26 December 2026.** The parts marked PX were added on 29 December 2026 and approved on the owner's behalf, not by the owner. See [Made for the owner](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#made-for-the-owner). It replaces the August port proposal.
 
 | Document | What it owns |
 | --- | --- |
@@ -175,7 +175,7 @@ stream, must use the same path. Keep the shared screens and parsers.
 The native function:
 
 1. accepts only Avandar's project address and only a listed table, procedure, function route or storage bucket. The list is generated from the typed routes and the schema, and from the [list of exceptions](2026-12-26-offline-first-architecture-design.md#s03-every-client-is-found-by-itself) once S03 has landed;
-2. refuses sign-in endpoints and routes that hand out credentials, such as the one for Google's file picker, which runs in the browser instead;
+2. refuses requests from the window for sign-in endpoints or routes that hand out credentials. Google's file picker runs in the browser. Only the native side obtains the [consent secret](#desktop-consent-px1) for a desktop approval.
 3. adds the public key and the person's session itself, and drops any such header from the window;
 4. streams chat answers, cancels when asked, and moves large files straight between disk and network, in pieces that can resume;
 5. uses the computer's proxy settings and trusted certificates, which many ministries and hospitals require;
@@ -208,6 +208,31 @@ Approvals belong to the person, workspace and exact text being sent. Keep the
 for chat, dictionary suggestions and PDF region assistance. Exclude unapproved
 turns from hosted history, recaps and titles. Use the approved wording when a
 person accepts a rewrite.
+
+#### Desktop consent (PX1)
+
+Keep the web consent screen and the server verifier. When a person approves
+the final wording, the window gives Rust the workspace and that text. Rust
+takes the person from the active session. It returns a random one-use handle.
+Only Rust can request `chat/:workspaceId/session-secret`. No operation returns
+a secret, signature or signed acknowledgement to the window.
+
+Refresh the session before claiming the handle at dispatch. Check the person,
+workspace, exact wording and five-minute limit from approval, even on retry.
+Rust replaces the handle with a signed acknowledgement in just these fields.
+
+| Request | Field | Wording to compare |
+| --- | --- | --- |
+| `messages` | `consentAcks[].ackToken` | The approved message in the request |
+| `extract-measurements` | `ackToken` | `regionText` |
+| `dictionary-suggestions` | `ackToken` | The text the existing TypeScript formatter supplies beside the request. The server still checks it against the body |
+
+Reject a handle anywhere else before sending. A claimed handle is spent.
+Only a definite session rejection permits a repeat with the same unexpired
+acknowledgement. Never repeat an unknown result or a cancelled request. Keep
+secrets and handles only in memory per person and workspace. Clear both on
+lock, sign-out, person or workspace switch and window reload. Shared samples
+must pass the existing server check for both web and native signers.
 
 ### Other journeys through the browser
 
@@ -357,6 +382,26 @@ A hardened Mac app only loads native libraries signed by Apple or by the app's o
 - **No connection.** Layers, boundaries, editing and PDF export work on a plain background. Street maps are not stored for whole regions, because that depends on each provider's terms.
 - **Privacy rules for places** stay with the shared code. If a layer cannot be shown in its permitted form, it is not shown.
 
+### The Maps sheet (PX2)
+
+The web keeps its new tab. On desktop the canonical Maps link in chat opens
+a modal sheet the size of the slate over any view, online or offline. Leave
+the underlying view mounted and its route untouched. Use the existing Maps
+list and editor inside the sheet, including their internal links. Check the
+workspace and the exact encoded link shape. Never change workspace from the
+link. Preselect only a readable dataset. Otherwise show the ordinary list.
+Opening writes nothing. Only someone who can manage maps can choose Create.
+
+Keep focus inside the sheet. Escape requests close. Respect the map editor's
+save rules, asking before close for pending or failed saves. Return focus to
+the link, or to the chat box if the link is gone. Quitting checks both layers.
+Adding to the dashboard underneath places the block in the open editor,
+unsaved. Ask before opening a different dashboard if there is unsaved work.
+
+T13 checks keyboard access, reduced motion, every language, right-to-left
+layout and memory with both views open. T16 can offer the link offline.
+T24 supplies the offline list and maps. Until then, explain missing data.
+
 ## Offline AI
 
 Keep the web app's [engine](../../src/stores/OfflineChatEngineStore/createLocalModelRuntime/createWebLlmModelRuntime.ts), models and tools (D4). It needs WebGPU, which the Mac web view has from macOS 26. On other computers the app explains why offline AI is missing, and everything else works.
@@ -407,7 +452,7 @@ The desktop app must do everything the web app does, or say why not. For each ar
 | Area | What needs care |
 | --- | --- |
 | Sign-in, registration, password recovery | All of these routes lead to one **Continue in your browser** screen. No password form and no captcha in the window |
-| Home, onboarding, profile, settings | Workspace picker, creating a workspace, roles, tags, language, privacy. The [new user guide](../../src/components/Nux/useNuxEligibility/useNuxEligibility.ts) is off on desktop today. Decide what it shows |
+| Home, onboarding, profile, settings | Workspace picker, creating a workspace, roles, tags, language, privacy. The [new user guide](../../src/components/Nux/useNuxEligibility/useNuxEligibility.ts) follows the same role, width and plan rules as on the web (PX6) |
 | Permissions and plans | Private items, shares, group shares, invitations, seat and plan limits, against the [real rules](../architecture/permissions-architecture.md) |
 | Data Manager | Choose and drop, preview, replace, column types, storage choice, delete. A large file, a PDF, a missing original, a locked file |
 | Connectors and catalog | File links, Sheets, saved Postgres connections, live refresh, catalog search and samples, large datasets in parts, background jobs. Keep the last allowed copy when offline |
@@ -422,6 +467,18 @@ The desktop app must do everything the web app does, or say why not. For each ar
 | Copy, links, print | Copied links use the web address. Copy text and images, context menus, print, show in folder |
 | Exports | CSV, Excel, text, images, QR code, consent record, dashboard and map PDF. Long and international names, cancel, replace, full disk |
 | State that lives in the browser today | Chat threads, drafts, explorer tabs, language, flags and model choice each get a home that survives a restart |
+
+**New user guide (PX6).** T31 enables the guide for eligible workspace
+owners and settings admins in a wide window. Use the last known plan offline.
+Share one progress record per person with the web and respect completion or
+dismissal there. Wait until sign-in, plan selection, the initial workspace
+download and recovery have finished. Adding a dataset, querying it and
+building a dashboard work offline. Only publishing pauses. Show the blocked
+step, resume on reconnect and count it only after the server confirms it.
+Test highlights in the packaged app with the keyboard, right-to-left layout
+and all languages. Fix misplaced highlights before delivery. If they cannot
+be made reliable, leave the guide off with a written reason. Carry the guide
+into the Data Pages follow-up.
 
 Keep this list as a tested inventory. Each route, table, procedure, function, bucket, worker, outside address and export points to a test or to a written reason. A new one without either fails the check.
 
@@ -541,7 +598,7 @@ answer.
 
 ## Milestones
 
-The [roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) has the scope, dependencies and acceptance criteria. This is the full list. Milestones in the same wave can run at the same time.
+The [roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) has the scope, dependencies and acceptance criteria. This is the full list. Work in a wave can run together when edits and checks are independent.
 
 T milestones are the desktop app. S milestones are the offline core and are defined in the [offline design](2026-12-26-offline-first-architecture-design.md#milestones). U stages need the owner.
 
@@ -565,15 +622,15 @@ T milestones are the desktop app. S milestones are the offline core and are defi
 | 5 | T28 | The app updates itself, proven with a throwaway key |
 | 6 | T11 | People add data from files on their computer |
 | 6 | T15 | Google, billing and account emails return to the app |
-| 6 | T16 | The assistant works offline |
-| 6 | T24 | Maps work without a connection |
 | 6 | T29 | Installers and signing, proven with throwaway certificates |
 | 6 | T36 | A plugin added later runs without a new build |
+| 7 | T16 | The assistant works offline, including conditional chart saves after S15 |
+| 7 | T24 | Maps work without a connection, including conditional map saves after S15 |
 | 8 | T27 | People can see and free disk space, and recover from damage |
 | 11 | T31 | Every feature is checked in the real app, on the development Mac |
 | 12 | T32 | The release is rehearsed on a Mac and handed over |
 | After T32 | - | Write and deliver the Data Pages follow-up (D7). Its plan is approved on the owner's behalf. Repeat affected T31 and T32 checks |
-| 13 | T33 | First desktop builds on GitHub. Prove Windows, real Intel and macOS 15 under the usual pull request rules |
+| 13 | T33 | First desktop builds on GitHub. Prove Windows, real Intel and macOS 15 on the pushed commit under [PX4](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#made-for-the-owner) |
 | After T33 | - | One extra final milestone for any [outstanding changes](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#outstanding-changes) listed on milestone pull requests. One slice and one pull request per item |
 | Owner only | U1, U2, U3 | Accounts and certificates, then merge and tests on clean computers, then launch |
 

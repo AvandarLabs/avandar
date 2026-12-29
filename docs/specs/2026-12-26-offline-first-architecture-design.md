@@ -1,6 +1,6 @@
 # Offline by default in Avandar
 
-**Approved on 26 December 2026.** This design takes decisions D1, D2, D3, D5, D6 and D7 from the [desktop roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) as requirements. Desktop version 0.0.0 has no installed data, so nothing here is kept for backward compatibility on the desktop. The web app must keep working as it does today. Data Pages uses this layer in a [separate follow-up](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#working-beside-data-pages) after T32 and before T33 (D7). Its plan is approved on the owner's behalf.
+**Approved on 26 December 2026.** The parts marked PX were added on 29 December 2026 and approved on the owner's behalf, not by the owner. See [Made for the owner](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#made-for-the-owner). This design takes decisions D1, D2, D3, D5, D6 and D7 from the [desktop roadmap](../roadmaps/2026-12-26-desktop-tauri-roadmap.md) as requirements. Desktop version 0.0.0 has no installed data, so nothing here is kept for backward compatibility on the desktop. The web app must keep working as it does today. Data Pages uses this layer in a [separate follow-up](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#working-beside-data-pages) after T32 and before T33 (D7). Its plan is approved on the owner's behalf.
 
 ## Decision
 
@@ -233,7 +233,7 @@ Each workspace has its own folder with one SQLite file and its data files. One m
 1. **Claim the id.** Insert `(person, operation id, request digest)` under a unique key. If the id was used before with the same request, return the stored answer. A second copy sent at the same moment waits for the first. The same id with a different request is an error.
 2. **Compare.** Lock each record that will change. Compare the fields being changed with the values the person saw. Keep any value that is about to be replaced, as described in [conflicts](#conflicts-both-versions-are-kept).
 3. **Apply.** Run the row changes, or call the named procedure with its typed input. Policies, triggers and checks run as for any other caller. A change that reaches no row is a refusal, never a success. So is an upsert whose unique key now belongs to another record.
-4. **Answer.** Store and return `accepted`, or `refused` with a safe reason. An accepted reply also carries the rows as they are now, read with the caller's rights, so web calls return what they return today. A refusal undoes every change in the operation. It says whether a missing record was deleted or is no longer allowed. Problems that will pass, such as a lock timeout, store nothing, and the core tries again.
+4. **Answer.** Store and return `accepted`, or `refused` with a safe reason. An accepted reply also carries the rows as they are now, read with the caller's rights, so web calls return what they return today. A refusal undoes every change in the operation. For a missing record it says "deleted" only with [proof of deletion](#proof-of-deletion-px5). Otherwise it says that the record is unavailable. Problems that will pass, such as a lock timeout, store nothing, and the core tries again.
 
 The stored answers hold no content and are kept as long as the account exists, so a repeat is safe years later. `sync_apply` can call only procedures the person could already call.
 
@@ -277,7 +277,7 @@ Transaction numbers are 32 bits. A wrong match needs a row to be rewritten exact
 - **A time limit.** After a completed check, the workspace opens without a connection for 7 days (O1). Then the app keeps the data and the unsent work, and asks for a connection. An end date the server already sent, such as the end of a plan, still applies. The clock used is the later of the system clock and the latest time the app has ever seen. If the system clock goes back, the app asks for an online check. An administrator of the computer can defeat this, and it does not claim otherwise. A limit set by a workspace admin, or per person, is later work (AVA-989). The limit is one stored value, so adding that needs no redesign.
 - **Checks come first.** At start, wake and reconnect the core refreshes the session before it pulls or sends. A session that was ended on the server cannot be refreshed, so an old token that has not expired yet is not enough. A rejected session locks the app. A failed connection does not.
 - **Losing a workspace.** When a workspace is no longer in the list, the app closes it at once, records that it must be deleted, and deletes its folder. That removes the database, files, temporary data and upgrade copy together. If the app stops halfway, it finishes before it opens anything.
-- **Losing one record.** The pull removes the record and its children, plus their files, saved answers and kept versions. Unsent edits to it are hidden until the server says what happened. If the record was deleted, the person keeps their text and can save it as a copy. If they lost access, the edits are removed too. SQLite overwrites deleted content (`secure_delete`) and the write-ahead log is emptied afterwards. The person sees how many items were removed, not what they were. The app does not promise to defeat forensic tools, system backups or files the person exported.
+- **Losing one record.** The pull removes the record and its children, plus their files, saved answers and kept versions. Unsent edits to it are hidden until the server says what happened. Only [proof of deletion](#proof-of-deletion-px5) lets the person keep their text and save it as a copy. If the server answers that the record is unavailable, remove the edits too. A refusal for any other reason keeps them. A failed request leaves them hidden and intact. SQLite overwrites deleted content (`secure_delete`) and the write-ahead log is emptied afterwards. The person sees how many items were removed, not what they were. The app does not promise to defeat forensic tools, system backups or files the person exported.
 - **Signing out.** The app warns about unsent work and offers to cancel, to keep it locked for the same person, or to discard it. Kept work never runs for another person. Discarding the only copy of a file needs a separate yes.
 - **Secrets stay out.** No token, signed link, provider credential, card data or server-only value enters the catalog, the local database, logs or crash reports. Logs carry ids and error codes, not the person's data.
 - **Said up front.** Before the first sync the app explains that the workspace will be stored on this computer, and that anyone who can use this computer account can read it.
@@ -295,10 +295,10 @@ Transaction numbers are 32 bits. A wrong match needs a row to be rewritten exact
 | Offline: rename, then a new description. Meanwhile the web changed the description | The web description is kept, even though the rename was accepted in between, because values are compared and not versions. |
 | Two people edit offline and reconnect | The second to arrive wins. If both changed the same field, the first value is kept. |
 | A delete arrives after someone else's newer edit | The delete wins. The record and the rows deleted with it are kept together. The delete request carries a digest for each child table, so a new child counts as a change. |
-| An edit arrives for a record that was deleted | Refused. The text is kept, with **Save as a copy**. The copy gets a new id and no old shares, links or publication. |
+| An edit arrives for a record that was deleted | Refused. With proof of deletion, the text is kept with **Save as a copy**. The copy gets a new id and no old shares, links or publication. |
 | Prices, seats, permissions, uniqueness, `onlyIfUnchanged` | The rule wins. The edit is refused and kept on the computer. |
 
-**Who can see a kept version.** The person whose value was replaced and the person who replaced it, while they can still read the record (O4). If the record was deleted, the server checks at that moment that the earlier writer could still read it. The app gives the kit one SQL function for that check. In Avandar it is the existing role helper with the person as an argument.
+**Who can see a kept version.** The person whose value was replaced and the person who replaced it, while they can still read the record (O4). If the record was deleted, the server checks before deletion that the earlier writer could still read it. S02 supplies the [private access check](#proof-of-deletion-px5).
 
 **Restoring** is a normal new edit, with all normal checks. Nothing restores sharing, publication or payment.
 
@@ -307,6 +307,34 @@ Transaction numbers are 32 bits. A wrong match needs a row to be rewritten exact
 **Kept versions are an ordinary synced table**, so they appear on the web and on every computer through the same pull. This is why web edits must go through `sync_apply` too. Without it, a web edit could replace an offline one and nobody would know. The web calls it directly, has no queue, and throws the same errors as today.
 
 Merging two edits to one value is a later question (AVA-987). Keeping both versions means it can be added without changing how data is stored.
+
+### Proof of deletion (PX5)
+
+A missing row can mean that access ended. Only report a deletion when the
+server can prove it to this person.
+
+- **One rule per resource.** Factor the app's existing read rules into private
+  functions that take a person. Today's caller helpers pass the signed-in
+  person. Test identical access for every role and coverage for every synced
+  table. An unknown table gives no access. Leave `sync_apply` and `sync_pull`
+  running with the caller's rights. The app supplies these functions and stores the evidence. The kit calls them through a fixed interface and names no Avandar table, role or function. Another project supplies its own (S22).
+- **Before removal.** Within the delete transaction, only someone allowed to
+  delete this record may check whether its recorded previous writer could
+  read it. Check just that writer before any row disappears. Do this for
+  deletes through `sync_apply`, their cascades and procedures that delete
+  synced records for a person. Skip internal delete-and-rewrite steps.
+- **Evidence.** Keep record, parent and workspace IDs, time, owner ID, public
+  and restricted flags and grants as IDs and roles. Keep no names or content.
+  A child follows its parent or the parent's evidence. Keep the facts for
+  the life of the workspace. Required erasure removes them along with any
+  kept version and any option to copy.
+- **Only an answer.** The private schema exposes no evidence to the REST
+  interface. Nobody can list or read it. Only a refusal can say that the
+  record was deleted and the caller could read it. Check the stored facts
+  and require current membership with today's roles and groups. Losing access
+  later hides kept versions too. Without proof, say the record is unavailable,
+  offer no copy and report the count of removed items. A temporary failure
+  decides nothing.
 
 ## Actions that reach other people or cost money
 
@@ -457,9 +485,9 @@ Each of these was considered and gives nothing that the simpler part does not. D
 
 | Left out | The simpler part that does the job |
 | --- | --- |
-| Prepared snapshots stored on the server per person, with expiry, access counters and a list of everything that can change access | One comparison in one read-only function. It compares everything each time, so there is no list to forget. |
+| Prepared snapshots stored on the server per person, with expiry, access counters and a list of everything that can change access | One comparison in one read-only function. It compares everything each time, so there is no list to forget. Deletion evidence is used for refusals only. |
 | Version numbers attached to records in memory, with special reads for the web | The values the person saw, sent with the edit |
-| Change-tracking triggers, side tables and deletion markers on every table | `sync_apply` as the one way to write, and one table of replaced versions |
+| Change-tracking triggers, side tables and deletion markers on every table for pulls | `sync_apply` as the one way to write, and one table of replaced versions |
 | Temporary ids, and translating them inside documents and files | Ids made on the computer |
 | A dependency graph, a fair scheduler and server checks of earlier receipts | One ordered line per workspace, where an operation can only wait for an earlier one |
 | A small query language shared by SQLite and Postgres | TypeScript over ordinary reads, `include`, and database views |
@@ -597,6 +625,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   3. Repeats, five copies at once, a reused id, a deadlock and a deferred check all give the answer this document promises.
   4. Three readers and a constant writer end equal to the server, with no pull over ten requests.
   5. A person who is not signed in, or who calls the helper functions directly, gets nothing.
+  6. [Deletion evidence](#proof-of-deletion-px5) and the prior writer check work for every synced table. The access results match today's rules.
 
 ### S03. Every client is found by itself
 
@@ -612,7 +641,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   5. The inventory shared with T08 includes both [hosted chat paths](2026-08-11-tauri-desktop-migration-design.md#hosted-chat),
      consent and title requests, the [map and dataset reads](../../src/clients/maps/readChatMap/readChatMap.ts)
      and the conditional dashboard write from a chat card. They use existing
-     tables. Chat history and cards are local records (S10).
+     tables. Chat history and cards are local records (S10). The [consent secret](2026-08-11-tauri-desktop-migration-design.md#desktop-consent-px1) is live and native-only on desktop.
 
 ### S04. A whole workspace arrives and stays correct
 
@@ -650,10 +679,11 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 - **Out of scope:** Automatic merging (AVA-987). The comparison screen (S08).
 - **Done when:**
   1. Every row of the conflict table in this document is a test, with web and desktop in both orders.
-  2. A background refresh, a copied object, a saved draft and a restart between reading and saving do not change the result. An edit to a deleted record keeps the person's text and can be saved as a copy.
+  2. A background refresh, a copied object, a saved draft and a restart between reading and saving do not change the result. With proof of deletion, an edit to a deleted record keeps the person's text and can be saved as a copy.
   3. A person who may not read a record cannot read its kept versions. A person who lost access before a deletion cannot either.
   4. All web tests of the changed clients pass, and the error messages people see are unchanged.
   5. The 30 days start at review, checked with a test clock.
+  6. A copy is offered only with positive deletion evidence. A required erasure leaves no copy or kept version.
 
 ### S07. Combined reads and server answers work offline
 
@@ -710,7 +740,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
      session list, pending cards, drafts and context tray for each person and
      workspace. Keep consent decisions with the messages, including the
      approved wording or exclusion from hosted requests. Never persist
-     single-use acknowledgements. Dataset and schema caches can be rebuilt.
+     one-use approval handles, secrets or acknowledgements. Dataset and schema caches can be rebuilt.
 
 ### S11. Local data survives an app upgrade
 
@@ -746,7 +776,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 - **Done when:**
   1. With a test clock: day 6 opens, day 8 asks for a connection, and setting the clock back does not help. Unsent work is still there after the check.
   2. After a person is removed from a workspace, its folder is gone after the next sync, even if the app is killed halfway. A search of the profile folder for marked test text finds nothing.
-  3. After losing access to one dataset, the same search finds none of its rows, files or edits. After its deletion, an unsent edit is still there to copy.
+  3. After losing access to one dataset, the same search finds none of its rows, files or edits. With proof of deletion, an unsent edit is still there to copy. An answer that the dataset is unavailable removes it. A connection failure removes nothing.
   4. A session ended on the server locks the app at reconnect although its token has not expired. A failed connection does not lock it.
   5. Unsent work of person A is never sent as person B.
   6. A change of account or workspace stops the outgoing chat. A late result
@@ -781,7 +811,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
      Recheck workspace, dashboard edit rights, map and dataset access before
      each online write. Retrying the same card adds at most one block, even
      when it was moved into a nested section. Placing it in the open editor
-     leaves it unsaved.
+     leaves it unsaved. T16 and T24 depend on these saves and start in wave 7 (PX3).
 
 ### S16. Import offline and transfer files
 

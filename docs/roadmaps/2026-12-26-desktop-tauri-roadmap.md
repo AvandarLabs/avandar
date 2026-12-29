@@ -12,7 +12,7 @@
   plugin marketplace. Data Pages within the T and S milestones (see D7). Bun
   outside the desktop app.
 - **Approval:** The owner approved this roadmap and both designs on 2026-12-26
-  and updated the delivery rules on 2026-12-29.
+  and updated the delivery rules on 2026-12-29. The entries under [Made for the owner](#made-for-the-owner) were added on 2026-12-29 and approved on the owner's behalf, not by the owner.
 - **Planning rule:** Plan the sequence together and recheck the remaining plans
   before each milestone. This roadmap defines outcomes, boundaries, dependencies
   and acceptance criteria.
@@ -69,7 +69,9 @@ Checked against the source on 2026-12-29, without running the app.
 ## Milestone Overview
 
 All milestones, in the order they can start. **Wave** says what can run at the
-same time. S titles link to their details in the offline design.
+same time by product dependency. A shared file or a check that needs the
+other change can split a wave into smaller batches. S titles link to their
+details in the offline design.
 
 | Wave | ID | Milestone | Source issues | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -104,14 +106,14 @@ same time. S titles link to their details in the offline design.
 | 5 | S14 | [Dataset files have versions](../specs/2026-12-26-offline-first-architecture-design.md#s14-dataset-files-have-versions) | - | S06 | Pending |
 | 6 | T11 | Add data from files on this computer | - | T07, T10 | Pending |
 | 6 | T15 | Google, billing and account emails return to the app | - | T13, T14 | Pending |
-| 6 | T16 | Offline AI on the desktop | - | T10, S09, S10 | Pending |
-| 6 | T24 | Maps without a connection | - | T10, T12, T13, S07, S09 | Pending |
 | 6 | T29 | Installers and signing, proven with throwaway certificates | `AVA-288` (part), `AVA-289` (part) | T10, T14, T28 | Pending |
 | 6 | T36 | A plugin added later runs without a new build | - | T10, T13 | Pending |
 | 6 | S13 | [Access ends when it should](../specs/2026-12-26-offline-first-architecture-design.md#s13-access-ends-when-it-should) | - | S09 | Pending |
 | 6 | S15 | [The remaining procedures work offline](../specs/2026-12-26-offline-first-architecture-design.md#s15-the-remaining-procedures-work-offline) | `AVA-291` (part) | S12 | Pending |
 | 6 | S17 | [Sharing and roles: prepare, then confirm](../specs/2026-12-26-offline-first-architecture-design.md#s17-sharing-and-roles-prepare-then-confirm) | - | S08, S12 | Pending |
 | 6 | S22 | [The package works in another project](../specs/2026-12-26-offline-first-architecture-design.md#s22-the-package-works-in-another-project) | - | S12 | Pending |
+| 7 | T16 | Offline AI on the desktop | - | T10, S09, S10, S15 | Pending |
+| 7 | T24 | Maps without a connection | - | T10, T12, T13, S07, S09, S15 | Pending |
 | 7 | S16 | [Import offline and transfer files](../specs/2026-12-26-offline-first-architecture-design.md#s16-import-offline-and-transfer-files) | `AVA-291` (part) | S09, S12, S14, **T11** | Pending |
 | 7 | S18 | [Invitations and members](../specs/2026-12-26-offline-first-architecture-design.md#s18-invitations-and-members) | - | S17 | Pending |
 | 7 | S19 | [Billing and creating a workspace](../specs/2026-12-26-offline-first-architecture-design.md#s19-billing-and-creating-a-workspace) | - | S17 | Pending |
@@ -144,8 +146,7 @@ Wave 5      T10 (T05, T09)                             S08   S12   S14
             T12   T13   T25   T28     after T09        S09 (T09)     <- joins the shell
 Wave 6      T11 (T07, T10)   T29   T36                 S13   S15   S17   S22
             T15 (T13, T14)
-            T16 (S09, S10)   T24 (S07, S09)
-Wave 7                                                 S16 (T11)     <- joins the shell
+Wave 7      T16 (S09, S10, S15)   T24 (S07, S09, S15)  S16 (T11)     <- joins the shell
                                                        S18   S19
 Wave 8      T27 (S11, S16)                             S20
 Wave 9                                                 S21
@@ -324,7 +325,8 @@ still need individual approval to merge.
 Repeat the affected T31 and T32 checks before T33. Include publishing, exports,
 offline work and the M18 paths for adding a saved map from chat to an open
 editor or a closed page. Check that retrying a card still adds only one block,
-even when the block sits inside a container.
+even when the block sits inside a container. Carry the new user guide into
+the new editor (PX6).
 
 ### Facts that shape the plan
 
@@ -385,6 +387,20 @@ These belong to the offline design:
 Three more choices need accounts and wait for the end: the Windows signing
 provider, the publisher name that people see (both in U1), and the first public
 version number (U3). Updates come from GitHub Releases.
+
+### Made for the owner
+
+These decisions fill gaps in the designs. The owner can change them. They
+are separate from the owner's decisions above.
+
+| ID | Question | Recommendation and reason | Decision made for the owner | Alternatives set aside |
+| --- | --- | --- | --- | --- |
+| PX1 | Where is consent signed? | Sign in Rust to keep the web screens and server check | As recommended. T08 uses a one-use handle under the [consent rules](../specs/2026-08-11-tauri-desktop-migration-design.md#desktop-consent-px1) | Signing in the window would give it a credential. A new server exchange duplicates the protocol |
+| PX2 | Where does the Maps link go? | Leave the current editor mounted to keep undo history and selection | As recommended. T13 opens a [Maps sheet](../specs/2026-08-11-tauri-desktop-migration-design.md#the-maps-sheet-px2) over any view | Restoring a cached view risks lost work. A second window falls outside scope. A web link fails offline |
+| PX3 | When can offline charts and maps save? | Wait for S15 so each uses the final conditional write | As recommended. T16 and T24 move to wave 7 | Building on S09 alone and checking both later would need a temporary save path |
+| PX4 | How can T33 check its own unmerged commit? | Check the pushed commit twice before merge | Use a branch pattern in place of the suggested single branch, so later fixes get the same checks | A pull request trigger also starts on forks and normally tests a merge. Manual dispatch depends on the default branch. A single name only covers T33 |
+| PX5 | How does the app know a record was deleted? | Check access at deletion and keep a record without content | Keep the [access facts](../specs/2026-12-26-offline-first-architecture-design.md#proof-of-deletion-px5) too, since the original row disappears | A trigger per table with a list of recipients multiplies work and freezes membership. Absence alone cannot prove deletion. Never impersonate another person |
+| PX6 | What can a new user learn offline? | Keep the three steps that work offline | As recommended. Only publishing waits for a connection and server confirmation | Hiding the guide entirely or showing it only online loses those steps |
 
 ## Part 1: Foundation
 
@@ -638,8 +654,8 @@ version number (U3). Updates come from GitHub Releases.
     Include the stream that currently looks up a browser session separately, the
     ordinary message request and the consent checks used by chat, dictionary
     suggestions and PDF table assistance.
-  - A generated list of what it accepts, only for Avandar's own project. It refuses sign-in
-    endpoints and routes that hand out credentials.
+  - A generated list for Avandar's own project. The window cannot request sign-in
+    or credential routes. Rust alone obtains the consent secret (PX1).
   - Cancelling, timeouts, and one retry after a renewed session, only where a repeat is safe.
   - Saying whether a failed request was never sent or has an unknown result.
   - Uploads and downloads straight between disk and network, in pieces that resume. This
@@ -653,6 +669,7 @@ version number (U3). Updates come from GitHub Releases.
     permissions, sharing, invites, subscription state, maps, comments, activity,
     crosswalks, dictionaries, concepts, geocoding and plugin installs all load and
     save, with no change to their screens.
+  - The window can neither fetch the consent secret nor receive a signed acknowledgement. A handle is refused before sending if it was used, is over five minutes old, belongs to another person, workspace or wording, or sits in any other field. The server accepts the native acknowledgement in all three requests (PX1).
   - A streamed answer appears word by word. Stop the turn or switch chats during
     session renewal, a request or a stream. No late reply, card, query or edit
     appears. A cancelled request is never replayed automatically.
@@ -828,7 +845,8 @@ version number (U3). Updates come from GitHub Releases.
   - Every copied or shared link starts with the web address and opens in a browser.
   - The [Maps link from chat](../../src/components/ChatPanel/ChatThread/MarkdownTextPart/MarkdownTextPart.tsx)
     preserves the workspace, the `datasetId` selection and unsaved dashboard
-    edits. Following it never creates a map or replaces the open editor.
+    edits. It opens the Maps sheet over the current view (PX2). Following it
+    never creates a map or replaces the open editor.
   - With the network off, the app looks the same, including its fonts.
   - The content policy blocks an unlisted source, and using the app normally triggers no
     policy error.
@@ -864,7 +882,7 @@ version number (U3). Updates come from GitHub Releases.
 
 - **Outcome:** On a capable computer, the assistant answers questions, runs queries and creates
   charts with no connection, using the data on disk. Other computers are told clearly.
-- **Dependencies:** T10, S09, S10. S09 lets it save a chart without a connection. Decision D4.
+- **Dependencies:** T10, S09, S10, S15. S09 runs the core and S15 lets the chart save check the dashboard version. Decisions D4 and PX3.
 - **In scope:**
   - **First, a short test** that the engine can read model files from inside the app, without a
     lasting second copy. If not, use the backup in the proposal.
@@ -897,7 +915,7 @@ version number (U3). Updates come from GitHub Releases.
 ## T24: Maps Without a Connection
 
 - **Outcome:** A map opens offline with its layers, boundaries and styling, on a plain background.
-- **Dependencies:** T10, T12, T13, S07, S09.
+- **Dependencies:** T10, T12, T13, S07, S09, S15. A map save checks the version through S15 (PX3).
 - **In scope:** Boundary files on disk. Layer calculations offline. A plain local background with
   label fonts and icons. Editing and exporting maps offline. The rules that hide or shift
   sensitive points.
@@ -1073,6 +1091,8 @@ version number (U3). Updates come from GitHub Releases.
     the packaged app, including the Spanish request, preview, confirmation and
     translated unavailable, offline and retry messages.
   - Accessibility, right-to-left layout, every supported language, small windows and high-resolution screens.
+  - The new user guide (PX6), including highlight placement, offline progress,
+    publishing on reconnect and a dismissal on the web.
   - Speed and memory targets compared with the web app, and app size.
   - A simulated working day with sleep, network changes and sync. It extends the script from S23.
   - Fixing issues found by the feature checks. Larger issues from those checks get their own milestone before T32.
@@ -1121,8 +1141,11 @@ version number (U3). Updates come from GitHub Releases.
 - **Source issues:** `AVA-289` (the part that proves Windows).
 - **Dependencies:** T32, delivery of the Data Pages follow-up and the affected T31 and T32 checks.
 - **In scope:**
-  - Enable the desktop workflow for all targets, including pushes to `feat/tauri`.
-    It calls the same commands as the local checks. T33 follows the usual
+  - Start the workflow on pushes to `feat/tauri` and `*/native-ci-*` (PX4).
+    Use `feat/native-ci-tauri` for T33 and that pattern for later desktop fixes.
+    Check out the exact pushed commit and use the same commands as the local
+    checks. Use standard GitHub-hosted runners, read-only repository permissions
+    and no release or service secrets. Follow the usual
     [milestone pull request rules](#how-the-branch-works).
   - The DuckDB build from T34 for Windows, and the confined helper there.
   - Every automated test, the T31 feature list, the update test and the installer and signing tests on each target.
@@ -1137,6 +1160,7 @@ version number (U3). Updates come from GitHub Releases.
   from the platform checks get their own milestones before the [final fixes](#outstanding-changes).
 - **Acceptance criteria:**
   - All checks pass on all three targets, on one commit, twice in a row.
+    Each pass runs every native job. Rerunning only failed jobs cannot count.
   - Every line of the checklist has a result for each target.
   - On Windows: install, sign in through the browser, import a file, query it, draw a map, reopen offline, sync,
     update and uninstall. The attacks on the helper from T05 and on the frame from T36 all fail.
@@ -1145,7 +1169,10 @@ version number (U3). Updates come from GitHub Releases.
   - A deliberate type error, Rust warning, or test driver in a release build each fails the run.
   - The rehearsal produces installers, update files, signatures and a valid feed for all targets, and removing any
     one secret stops the workflow before it publishes.
-  - A push that changes only documents skips the native jobs.
+  - The first push of a branch always runs in full. Later pushes that change only
+    documents skip the native jobs. A skip never counts as a pass. If the last
+    commit differs only in documents, name both commits and show the difference.
+    Otherwise check the new commit twice.
   - The push publishes no package or release and changes nothing on staging or production.
 - **Readiness & verification:** GitHub's Mac and Windows computers, without release secrets.
 - **Deferred to milestone spec:** Caching, time limits, which changes start the full run, whether a push also starts a
