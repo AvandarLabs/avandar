@@ -194,34 +194,104 @@ function _registerSessionExpiredHandler(): void {
   });
 }
 
+type WebSubscriptionState = {
+  entries: Set<{ callback: AuthChangeCallback }>;
+  unsub: (() => void) | undefined;
+  nextSubId: number;
+};
+
+function _emitWebAuthEvent(options: {
+  entries: Set<{ callback: AuthChangeCallback }>;
+  event: AuthChangeEvent;
+  session: Session | null;
+}): void {
+  const { entries, event, session } = options;
+  Array.from(entries).forEach((entry) => {
+    entry.callback(event, session);
+  });
+}
+
+function _onRawWebAuthEvent(options: {
+  state: AuthClientState;
+  entries: Set<{ callback: AuthChangeCallback }>;
+  event: AuthChangeEvent;
+  session: Session | null;
+}): void {
+  const { state, entries, event, session } = options;
+  if (event === "SIGNED_OUT") {
+    if ((state.activeSignOutCount ?? 0) > 0) {
+      return;
+    }
+    const sequence = (state.transitionSequence ?? 0) + 1;
+    state.transitionSequence = sequence;
+    state.winningWebTarget = { sequence, kind: "signedOut" };
+    state.supersededWebSignInDirty = false;
+    _emitWebAuthEvent({ entries, event: "SIGNED_OUT", session: null });
+    return;
+  }
+  if (
+    (state.reconcilingCount ?? 0) > 0 ||
+    (state.activeTransitionCount ?? 0) > 0
+  ) {
+    return;
+  }
+  if (session !== null) {
+    const sequence = state.transitionSequence ?? 0;
+    state.transitionSequence = sequence;
+    state.winningWebTarget = { sequence, kind: "session", session };
+  }
+  _emitWebAuthEvent({ entries, event, session });
+}
+
+function _ensureWebSubscriptionAttached(options: {
+  subState: WebSubscriptionState;
+  state: AuthClientState;
+}): void {
+  const { subState, state } = options;
+  if (subState.unsub !== undefined) {
+    return;
+  }
+  const {
+    data: { subscription },
+  } = AvaSupabase.db().auth.onAuthStateChange((event, session) => {
+    _onRawWebAuthEvent({ state, entries: subState.entries, event, session });
+  });
+  subState.unsub = () => {
+    subscription.unsubscribe();
+  };
+}
+
 function _createWebAuthSubscriptionFactory(state: AuthClientState): {
   subscribe: (callback: AuthChangeCallback) => Subscription;
   emit: (event: AuthChangeEvent, session: Session | null) => void;
 } {
-  const entries = new Set<{ callback: AuthChangeCallback }>();
+  const subState: WebSubscriptionState = {
+    entries: new Set(),
+    unsub: undefined,
+    nextSubId: 1,
+  };
 
   const subscribe = (callback: AuthChangeCallback): Subscription => {
+    const subId = `web-${subState.nextSubId}`;
+    subState.nextSubId += 1;
+    _ensureWebSubscriptionAttached({ subState, state });
     const entry = { callback };
-    const {
-      data: { subscription },
-    } = AvaSupabase.db().auth.onAuthStateChange((event, session) => {
-      if ((state.activeTransitionCount ?? 0) > 0) {
-        return;
-      }
-      callback(event, session);
-    });
-    entries.add(entry);
+    subState.entries.add(entry);
     let active = true;
     return {
-      ...subscription,
+      id: subId,
       callback,
       unsubscribe: () => {
         if (!active) {
           return;
         }
         active = false;
-        entries.delete(entry);
-        subscription.unsubscribe();
+        subState.entries.delete(entry);
+        if (subState.entries.size === 0) {
+          const currentUnsub = subState.unsub;
+          subState.unsub = undefined;
+          currentUnsub?.();
+        }
       },
     };
   };
@@ -229,9 +299,7 @@ function _createWebAuthSubscriptionFactory(state: AuthClientState): {
   return {
     subscribe,
     emit: (event, session) => {
-      Array.from(entries).forEach((entry) => {
-        entry.callback(event, session);
-      });
+      _emitWebAuthEvent({ entries: subState.entries, event, session });
     },
   };
 }
@@ -242,6 +310,9 @@ function _createAuthClient(): AuthClient {
     isManuallySignedOut: false,
     transitionSequence: 0,
     activeTransitionCount: 0,
+    activeSignInCount: 0,
+    activeSignOutCount: 0,
+    reconcilingCount: 0,
     onDesktopSessionSync: desktopAuth.emit,
   };
   const webAuth = _createWebAuthSubscriptionFactory(state);
