@@ -29,7 +29,7 @@ function _findTargetRefetch(options: {
   context: BackgroundJobReadContext;
   watchOwner: string;
   refetch: BackgroundJobRefetch;
-  observers: readonly QueryObserver<unknown, unknown>[] | undefined;
+  observers: ReadonlyArray<QueryObserver<unknown, unknown>> | undefined;
 }): BackgroundJobRefetch | undefined {
   const { context, watchOwner, refetch, observers } = options;
   if (watchOwner === context.subscriber) {

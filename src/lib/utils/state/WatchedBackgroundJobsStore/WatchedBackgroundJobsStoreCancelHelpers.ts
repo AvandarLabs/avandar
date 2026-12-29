@@ -1,3 +1,4 @@
+import { match } from "ts-pattern";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "./WatchedBackgroundJobsStoreScopeHelpers";
@@ -110,35 +111,30 @@ function _applySettlementState(options: {
   outcome: CancelOutcome;
 }): void {
   const { watch, attempt, outcome } = options;
-  if (outcome === "accepted") {
-    watch.pendingCancelFeedback = undefined;
-    watch.cancellation = Object.freeze({
-      status: "pending" as const,
-      awaitingConfirmation: true,
-      feedback: undefined,
-      attempt,
-    });
-    return;
-  }
-  if (outcome === "refused") {
-    watch.pendingCancelFeedback = "refused";
-    watch.cancellation = Object.freeze({
-      status: "idle" as const,
-      awaitingConfirmation: true,
-      feedback: undefined,
-      attempt,
-    });
-    return;
-  }
-  const feedback =
-    outcome === "transient" || outcome === "unavailable"
-      ? ("cancelFailed" as const)
-      : undefined;
-  watch.pendingCancelFeedback = undefined;
+  const settled = match(outcome)
+    .returnType<{
+      status: "idle" | "pending";
+      feedback?: "cancelFailed";
+      pendingFeedback?: "refused";
+    }>()
+    .with("accepted", () => {
+      return { status: "pending" };
+    })
+    .with("refused", () => {
+      return { status: "idle", pendingFeedback: "refused" };
+    })
+    .with("transient", "unavailable", () => {
+      return { status: "idle", feedback: "cancelFailed" };
+    })
+    .with("stale", () => {
+      return { status: "idle" };
+    })
+    .exhaustive();
+  watch.pendingCancelFeedback = settled.pendingFeedback;
   watch.cancellation = Object.freeze({
-    status: "idle" as const,
+    status: settled.status,
     awaitingConfirmation: true,
-    feedback,
+    feedback: settled.feedback,
     attempt,
   });
 }

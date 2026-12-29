@@ -38,15 +38,6 @@ const IDLE_CANCEL_KEY = Object.freeze([
   "cancel",
 ] as const);
 
-const ONLINE_SUB = (listener: () => void): (() => void) => {
-  return onlineManager.subscribe(() => {
-    listener();
-  });
-};
-const GET_ONLINE = (): boolean => {
-  return onlineManager.isOnline();
-};
-
 type CancelTarget = Readonly<{
   scope: JobScope | undefined;
   jobId: BackgroundJob.Id | undefined;
@@ -65,6 +56,16 @@ type BuildCancelKeysOptions = Readonly<{
   main: number | undefined;
   jobId: BackgroundJob.Id | undefined;
 }>;
+
+function _subOnline(listener: () => void): () => void {
+  return onlineManager.subscribe(() => {
+    listener();
+  });
+}
+
+function _getOnline(): boolean {
+  return onlineManager.isOnline();
+}
 
 function _isOnlineNow(): boolean {
   const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
@@ -187,10 +188,10 @@ function _matchesScopeAndJobId(options: {
 function _settleAndReconcile(options: {
   lease: CancelLease;
   outcome: CancelOutcome;
-  refState: CancelRefState;
+  refState: CancelRefState | undefined;
 }): void {
   const { lease, outcome, refState } = options;
-  if (!refState.mounted || !_isCancelLeaseCurrent(lease)) {
+  if (!refState?.mounted || !_isCancelLeaseCurrent(lease)) {
     return;
   }
   WatchedBackgroundJobsStore.settleCancel(lease, outcome);
@@ -212,10 +213,10 @@ function _settleAndReconcile(options: {
 function _onCancelError(options: {
   caught: unknown;
   lease: CancelLease;
-  refState: CancelRefState;
+  refState: CancelRefState | undefined;
 }): void {
   const { caught, lease, refState } = options;
-  if (!refState.mounted || !_isCancelLeaseCurrent(lease)) {
+  if (!refState?.mounted || !_isCancelLeaseCurrent(lease)) {
     return;
   }
   const classified = _classifyCancelError(caught);
@@ -228,7 +229,7 @@ function _onCancelError(options: {
 
 function _buildMutationOptions(options: {
   mutationKey: readonly unknown[];
-  stateRef: RefObject<CancelRefState>;
+  stateRef: RefObject<CancelRefState | undefined>;
 }): UseMutationOptions<void, CancelLease, unknown> {
   const { mutationKey, stateRef } = options;
   return {
@@ -252,7 +253,7 @@ function _buildMutationOptions(options: {
 function _triggerCancel(options: {
   scope: JobScope | undefined;
   jobId: BackgroundJob.Id | undefined;
-  stateRef: RefObject<CancelRefState>;
+  stateRef: RefObject<CancelRefState | undefined>;
   mutate: (lease: CancelLease) => void;
 }): void {
   const { scope, jobId, stateRef, mutate } = options;
@@ -260,7 +261,7 @@ function _triggerCancel(options: {
   if (
     scope === undefined ||
     jobId === undefined ||
-    !currentRef.mounted ||
+    !currentRef?.mounted ||
     !_matchesScopeAndJobId({ target: currentRef.target, scope, jobId }) ||
     !_isOnlineNow()
   ) {
@@ -295,7 +296,7 @@ export function useCancelBackgroundJob(
   const { scope, jobId, reconcile } = options;
   useSyncExternalStore(JOB_SUB, GET_SESSION, GET_SESSION);
   useSyncExternalStore(WATCH_SUB, WATCH_VER, WATCH_VER);
-  const isOnline = useSyncExternalStore(ONLINE_SUB, GET_ONLINE, GET_ONLINE);
+  const isOnline = useSyncExternalStore(_subOnline, _getOnline, _getOnline);
   const platform = scope?.platform;
   const userId = scope?.userId;
   const gen = scope?.generation;
@@ -303,27 +304,23 @@ export function useCancelBackgroundJob(
   const { normScope, normJobId, mutationKey: key } = useMemo(() => {
     return _buildCancelKeys({ platform, userId, gen, main, jobId });
   }, [platform, userId, gen, main, jobId]);
-  const target = { scope: normScope, jobId: normJobId, reconcile };
-  const stateRef = useRef<CancelRefState>({ mounted: true, target });
+  const stateRef = useRef<CancelRefState | undefined>(undefined);
   useEffect(() => {
-    stateRef.current = {
+    const currentState = {
       mounted: true,
       target: { scope: normScope, jobId: normJobId, reconcile },
     };
+    stateRef.current = currentState;
     return () => {
-      stateRef.current.mounted = false;
+      currentState.mounted = false;
     };
   }, [normScope, normJobId, reconcile]);
   const [mutate] = useMutation(
     _buildMutationOptions({ mutationKey: key, stateRef }),
   );
-  const onCancel = useCallback((): void => {
+  const onCancel = useCallback(() => {
     _triggerCancel({ scope: normScope, jobId: normJobId, stateRef, mutate });
   }, [normScope, normJobId, mutate]);
-  const canCancel = _canOfferCancel({
-    scope: normScope,
-    jobId: normJobId,
-    isOnline,
-  });
-  return canCancel ? onCancel : undefined;
+  const offer = { scope: normScope, jobId: normJobId, isOnline };
+  return _canOfferCancel(offer) ? onCancel : undefined;
 }

@@ -164,6 +164,9 @@ function _syncOwnerCancelAction(
   }
   BackgroundJobProgressMirror.syncCancelAction({ scope, jobId, onCancel });
   return () => {
+    if (onCancel === undefined) {
+      return;
+    }
     const current = WatchedBackgroundJobsStore.get(scope, jobId);
     if (current === undefined || current.owner !== subscriber) {
       BackgroundJobProgressMirror.detachCancelAction({

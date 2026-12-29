@@ -281,8 +281,11 @@ function _getMirrorState(options: {
  * exclusively by `WatchedBackgroundJobsStore`,
  * `WatchedBackgroundJobsStoreWatchHelpers`,
  * `WatchedBackgroundJobsStoreWakeHelpers`,
- * `WatchedBackgroundJobsStoreUpdaters`, `BackgroundJobProgressMirror`, and
- * `JobProgressPanel`.
+ * `WatchedBackgroundJobsStoreCancelHelpers`,
+ * `WatchedBackgroundJobsStoreUpdaters`, `BackgroundJobProgressMirror`,
+ * `BackgroundJobProgressMirrorHelpers`, `BackgroundJobReadHelpers`,
+ * `BackgroundJobReadExecHelpers`, `useBackgroundJob`,
+ * `useCancelBackgroundJob`, and `JobProgressPanel`.
  */
 export const WatchedBackgroundJobsStoreScopeHelpers = {
   /** Returns a frozen, canonical copy of `scope`. */

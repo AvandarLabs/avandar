@@ -215,7 +215,7 @@ describe("WatchedBackgroundJobsStore cancellation leases", () => {
       WatchedBackgroundJobsStore.get(scope, JOB_ID)?.cancellation.status,
     ).toBe("pending");
 
-    // Session suspension fences secondCancel; reconnect read settles it.
+    // Session suspension fences secondCancel. Reconnect read settles it.
     JobSession.suspend(secondCancel);
     const versionWhileSuspended = WatchedBackgroundJobsStore.getVersion();
     WatchedBackgroundJobsStore.settleCancel(secondCancel, "accepted");

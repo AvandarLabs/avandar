@@ -178,6 +178,9 @@ function _detachCancelAction(options: {
   expectedOnCancel: (() => void) | undefined;
 }): JobId | undefined {
   const { scope, jobId, expectedOnCancel } = options;
+  if (expectedOnCancel === undefined) {
+    return undefined;
+  }
   const ctx = BackgroundJobProgressMirrorHelpers.getActiveEntryContext({
     scope,
     jobId,
@@ -189,10 +192,7 @@ function _detachCancelAction(options: {
   ) {
     return undefined;
   }
-  if (
-    expectedOnCancel !== undefined &&
-    ctx.existing.onCancel !== expectedOnCancel
-  ) {
+  if (ctx.existing.onCancel !== expectedOnCancel) {
     return ctx.localId;
   }
   return _syncCancelAction({ scope, jobId, onCancel: undefined });
