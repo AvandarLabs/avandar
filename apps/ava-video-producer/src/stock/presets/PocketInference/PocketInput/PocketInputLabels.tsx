@@ -1,5 +1,6 @@
+import { INSTRUCTION_CARD } from "../pocketCards";
+import { usePocketDeviceContainer } from "../pocketEnclosureHelpers";
 import { PocketFitText } from "../PocketFitText";
-import { usePocketDeviceContainer } from "../usePocketEnclosures";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../PocketInference.schema";
@@ -21,6 +22,7 @@ function _createInputLabels({
       text: input.input.label,
       y: y + 16,
       maxLines: 1,
+      bottom: y + 24,
       color: color.textMuted,
     },
     {
@@ -28,12 +30,13 @@ function _createInputLabels({
       text: input.input.text,
       y: y + 38,
       maxLines: 4,
+      bottom: y + INSTRUCTION_CARD.height - 5,
       color: color.text,
     },
   ];
 }
 
-/** Paints the supplied copy inside the travelling input card. */
+/** Paints the supplied copy inside the instruction's card. */
 export function PocketInputLabels({
   input,
   y,

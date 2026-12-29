@@ -1,16 +1,20 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getRecipientPoseFromInputAndFrame } from "./getRecipientPoseFromInputAndFrame";
-import type { Input } from "./RecipientConfirmedHandover.schema";
+import type { getHandoverSchedule } from "./handoverScheduleHelpers";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
+type Props = {
+  selections: ReturnType<typeof getHandoverSchedule>;
+  frame: number;
+  accent: string;
+};
 /**
  * A recipient-controlled hand remains attached throughout each counted pull.
  */
 export function HandoverRecipient({
-  input,
+  selections,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
@@ -18,23 +22,23 @@ export function HandoverRecipient({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const { x, y, handX, handY } = getRecipientPoseFromInputAndFrame({
-    input,
+    selections,
     frame,
     motion,
   });
   return (
-    <g>
-      <PersonGlyph x={x} y={y} size={30} color={accent} />
+    <g data-recipient-body={x}>
+      <PersonGlyph x={x} y={y} size={36} color={accent} omittedArms="left" />
       <g data-recipient-arm>
-        <SketchedShape
+        <SteadyShape
           shape={{
             kind: "path",
-            d: `M${x} ${y} L${x - 12} ${handY + 9} L${handX} ${handY}`,
+            d: `M${x} ${y} L${(x + handX) / 2} ${(y + handY) / 2 + 6} L${handX} ${handY}`,
           }}
           profile={tokens.sketch.shape}
           fill="none"
           stroke={accent}
-          strokeWidth={scales.stroke(2.5)}
+          strokeWidth={Math.min(5, scales.stroke(tokens.stroke.default))}
           strokeLinecap="round"
         />
       </g>

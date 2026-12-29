@@ -1,5 +1,6 @@
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
-import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { useCardInk } from "../../../primitives/RoomyLabel/useCardInk";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { getWrappedSlotFromHint } from "../../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -29,6 +30,7 @@ export function PickerResultLabel({
 }: Readonly<Props>): ReactNode {
   const collector = useTextFitCollector();
   const role = GraphicThemeHooks.useGraphicTokens().text.graphic.data;
+  const ink = useCardInk("elevated");
   const { slotId, fieldPath, ...copy } = label;
   const fitted = measureSlotForPaint({
     collector,
@@ -45,5 +47,7 @@ export function PickerResultLabel({
       hint: { slotId, fieldPath, container },
     }),
   });
-  return <PaintedFitText fitted={fitted} position={{ x: LABEL_X }} />;
+  return (
+    <PaintedFitText fitted={fitted} position={{ x: LABEL_X }} color={ink} />
+  );
 }

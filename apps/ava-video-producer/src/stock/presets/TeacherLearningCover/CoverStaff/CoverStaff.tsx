@@ -18,6 +18,8 @@ type Props = {
  */
 export function CoverStaff(props: Readonly<Props>): ReactNode {
   const presentation = useCoverStaffPresentation(props);
+  const isTeaching = presentation.practicing && props.role !== "cover";
+  const teachingArm = props.role === "teacher" ? "right" : "left";
 
   return (
     <g>
@@ -43,10 +45,9 @@ export function CoverStaff(props: Readonly<Props>): ReactNode {
                 ? presentation.tokens.color.accentAlt
                 : presentation.tokens.color.highlight
           }
+          omittedArms={isTeaching ? teachingArm : undefined}
         />
-        {presentation.practicing && props.role !== "cover" ? (
-          <TeachingHand {...presentation} />
-        ) : undefined}
+        {isTeaching ? <TeachingHand {...presentation} /> : undefined}
       </g>
     </g>
   );

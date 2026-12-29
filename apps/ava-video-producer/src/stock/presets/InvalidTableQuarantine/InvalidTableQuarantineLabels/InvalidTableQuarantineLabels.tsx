@@ -1,10 +1,10 @@
 import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import type { getQuarantineStateFromFrame } from "../getQuarantineStateFromFrame";
+import type { QuarantineState } from "../getQuarantineStateFromFrame";
 import type { InvalidTableQuarantine } from "../InvalidTableQuarantine";
 import type { ReactNode } from "react";
 
 type Props = {
-  readable: ReturnType<typeof getQuarantineStateFromFrame>["readable"];
+  readable: QuarantineState["isReadable"];
   input: Parameters<typeof InvalidTableQuarantine>[0]["input"];
 };
 

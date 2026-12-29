@@ -1,4 +1,4 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CacheCell } from "./CacheCell";
 import { CacheColumnLabel } from "./CacheColumnLabel";
@@ -13,13 +13,13 @@ type Props = {
   table: TextFitContainer;
   rowCount: number;
   isAdded: boolean;
-  growth: number;
   accent: string;
 };
-/** Each complete column carries all of its original row-indexed cell values. */
+
+/** One complete column: its heading and every row's own value. */
 export function CacheColumn(props: Readonly<Props>): ReactNode {
   const { column, index, columnIndex, table } = props;
-  const { rowCount, isAdded, growth, accent } = props;
+  const { rowCount, isAdded, accent } = props;
   const style = GraphicThemeHooks.useGraphicProps({
     name: "QueryColumnCacheGrowth",
     props: {},
@@ -29,8 +29,8 @@ export function CacheColumn(props: Readonly<Props>): ReactNode {
   const strokeWidth = scales.stroke(style.gridStrokeWidth);
   const gridStroke = strokeWidth / 2;
   return (
-    <g data-cache-column={column.id} opacity={isAdded ? growth : 1}>
-      <SketchedShape
+    <g data-cache-column={column.id}>
+      <SteadyShape
         shape={{
           kind: "path",
           d: `M${60 + index * 168} 260 V${334 + rowCount * 44}`,

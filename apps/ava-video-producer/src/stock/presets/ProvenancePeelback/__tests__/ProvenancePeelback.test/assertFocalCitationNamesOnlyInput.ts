@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { propEq } from "@avandar/utils";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { getCitationTargetFromSource } from "../../getCitationTargetFromSource";
 import { assertFocalCitationNamesOnlyCitation as _assertFocalCitationNamesOnlyCitation } from "./assertFocalCitationNamesOnlyCitation";
 import { ProvenancePeelbackTestState } from "./ProvenancePeelbackTestState";
 import type { fixtures } from "../../ProvenancePeelback.fixtures";
@@ -38,6 +39,6 @@ export function assertFocalCitationNamesOnlyInput(
   );
   assert.match(
     SvgAttributes.fromMarker({ markup, marker: "citation-link" }),
-    /M464 330H480V192H512/,
+    new RegExp(`M464 ${96 + getCitationTargetFromSource(selected).y}H496"`),
   );
 }

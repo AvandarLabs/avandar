@@ -1,40 +1,46 @@
-import { FitText } from "../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { OPEN_CUE } from "./journalTiming";
+import { OPEN_CUE } from "./journalTimingHelpers";
 import type { Input } from "./JournalReceipts.schema";
 import type { ReactNode } from "react";
 
 type Props = { frame: number; input: Input };
+/** Every caption keeps this size, checked against its measured letters. */
+const CAPTION_SIZE = 14;
+const TITLE = { x: 480, width: 700, maxLines: 2 };
+const KEY = { y: 132, bottom: 157, width: 360, maxLines: 2 };
+
 function _createCaptions({
   frame,
   input,
 }: Readonly<{ frame: number; input: Input }>) {
-  const connectedField = frame < OPEN_CUE ? "disconnected" : "reconnected";
+  const connectedField = frame <= OPEN_CUE ? "disconnected" : "reconnected";
+  // Beside notes in columns the pocket is narrow, and so is its name.
+  const pocket =
+    input.foldDirection === "horizontal"
+      ? { x: 858, width: 188 }
+      : { x: 821, width: 260 };
+  const { copy } = input;
   return [
-    { field: "journal", text: input.copy.journal, x: 480, y: 56, width: 700 },
+    { ...TITLE, field: "journal", text: copy.journal, y: 56, bottom: 77 },
     {
+      ...TITLE,
       field: connectedField,
-      text: input.copy[connectedField],
-      x: 480,
+      text: copy[connectedField],
       y: 92,
-      width: 700,
+      bottom: 112,
     },
-    { field: "pending", text: input.copy.pending, x: 250, y: 132, width: 360 },
+    { ...KEY, field: "pending", text: copy.pending, x: 250 },
+    { ...KEY, field: "acknowledged", text: copy.acknowledged, x: 700 },
     {
-      field: "acknowledged",
-      text: input.copy.acknowledged,
-      x: 700,
-      y: 132,
-      width: 360,
-    },
-    {
+      ...pocket,
       field: "receiptPocket",
-      text: input.copy.receiptPocket,
-      x: 800,
-      y: 182,
-      width: 260,
+      text: copy.receiptPocket,
+      y: 176,
+      bottom: 217,
+      maxLines: 4,
     },
-    { field: "example", text: input.copy.example, x: 480, y: 576, width: 700 },
+    { ...TITLE, field: "example", text: copy.example, y: 576, bottom: 594 },
   ];
 }
 
@@ -47,17 +53,14 @@ export function JournalCopy({ frame, input }: Readonly<Props>): ReactNode {
   const captions = _createCaptions({ frame, input });
   return (
     <g>
-      {captions.map(({ field, text, x, y, width }) => {
+      {captions.map(({ field, ...caption }) => {
         return (
-          <FitText
-            key={y + x}
-            {...{ text, x, y, width }}
+          <LabelInRoom
+            key={field}
+            {...caption}
             fit={{ slotId: `copy.${field}`, fieldPath: ["copy", field] }}
-            fontSize={14}
-            maxLines={y === 182 ? 3 : 2}
+            fontSize={CAPTION_SIZE}
             anchor="middle"
-            normalizeWhitespace
-            breakLongWords
             color={tokens.color.textMuted}
           />
         );

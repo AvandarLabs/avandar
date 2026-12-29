@@ -1526,13 +1526,6 @@
         }
       }
     },
-    "field-grouping": {
-      "other": {
-        "video": {
-          "semantic": { "color": { "accent": "$atomic.swatch.cyan" } }
-        }
-      }
-    },
     "focus-handoff": {
       "other": {
         "video": {

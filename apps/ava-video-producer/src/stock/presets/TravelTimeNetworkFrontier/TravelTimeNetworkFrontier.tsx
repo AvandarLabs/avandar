@@ -1,34 +1,51 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { NetworkCosts } from "./NetworkCosts";
-import { NetworkDestinations } from "./NetworkDestinations/NetworkDestinations";
-import { NetworkRoads } from "./NetworkRoads";
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { getNetworkLabelPlaces } from "./getNetworkLabelPlaces";
+import { getNetworkStateFromInput } from "./getNetworkStateFromInput";
+import { NETWORK_CUES } from "./networkCues.constants";
+import { NetworkHeadings } from "./NetworkHeadings";
+import { NetworkMap } from "./NetworkMap/NetworkMap";
+import { RoadKeyList } from "./RoadKeyList";
+import { StopList } from "./StopList";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./TravelTimeNetworkFrontier.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/** Weighted schematic network reachability, independent of visual distance. */
+
+/**
+ * How far a time budget reaches on a network of roads. One clock runs to the
+ * budget, colors the roads as far as it has come, and fills each stop when it
+ * gets there, on the map and in the list. How far apart the stops are drawn
+ * says nothing about the time between them.
+ */
 export function TravelTimeNetworkFrontier({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const minutes = "minutes";
+  const state = getNetworkStateFromInput({ input, frame });
+  const places = getNetworkLabelPlaces(input);
+  const { modeLabel, budgetMinutes, showCosts } = input;
   return (
     <g>
-      <NetworkRoads input={input} frame={frame} accent={accent} />
-      <NetworkDestinations input={input} frame={frame} accent={accent} />
-      <NetworkCosts input={input} frame={frame} />
-      <LabelSlots
-        fits={[
-          { slotId: "modeLabel", fieldPath: ["modeLabel"] },
-          { slotId: "budgetMinutes", fieldPath: ["budgetMinutes"] },
-        ]}
-        labels={[
-          [input.modeLabel, 40, 38, 880, 20, 2],
-          [`≤ ${input.budgetMinutes} ${minutes}`, 540, 100, 380, 20, 2],
-        ]}
+      <NetworkHeadings {...{ modeLabel, budgetMinutes, frame }} />
+      <NetworkMap {...{ state, places, frame, accent }} />
+      <StopList
+        {...{ state, showCosts, frame, accent }}
+        budget={budgetMinutes}
       />
+      <CueFadeIn
+        frame={frame}
+        cue={NETWORK_CUES.network}
+        last={NETWORK_CUES.networkWhole}
+        step="reveal"
+      >
+        <RoadKeyList
+          roads={state.roads}
+          places={places.roads}
+          accent={accent}
+        />
+      </CueFadeIn>
     </g>
   );
 }

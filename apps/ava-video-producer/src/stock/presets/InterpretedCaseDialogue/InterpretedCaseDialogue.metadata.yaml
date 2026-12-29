@@ -26,13 +26,16 @@ prompt:
 creativeDirection:
   id: motionAtlas.interpreted-case-dialogue.creativeDirection
   message:
-    Place the participant and worker across a small table, with the interpreter
-    seated to one side. The first speaker's original bubble appears above them; the
-    interpreter's corresponding supplied wording forms a smaller adjacent echo while the
-    original speaker attribution stays anchored. Repeat once in the opposite direction,
-    with a pause between turns. Hold both paired statements and direct
-    participant-worker sightlines so the interpreter supports the conversation without
-    replacing the participant's voice.
+    Seat the participant and the worker across a small table, facing each other,
+    with the interpreter to one side. When someone speaks, a card with their name,
+    their language and their words appears on the side of the originals while they
+    raise a hand. The interpreter only then raises both hands, and a smaller card
+    with the same speaker's name, the other language and the interpreted words
+    appears on the side of the interpretations, joined to the original by a solid
+    arrow. Originals and interpretations keep their sides when the worker answers.
+    A speech bubble marks every original and two opposed arrows every
+    interpretation. Hold all four cards still, with the dashed sightline between the
+    participant and the worker.
 intent:
   id: motionAtlas.interpreted-case-dialogue.intent
   message: Show interpretation enabling a direct conversation with the participant.
@@ -93,29 +96,42 @@ aliases:
     message: case management
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 23
     description:
       id: motionAtlas.interpreted-case-dialogue.beat.0
-      message: Establish the authored people, objects and supplied starting state.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        The three people sit at the table. The two headings show which side
+        holds the original words and which the interpretation.
+  - startFrame: 24
+    endFrame: 43
     description:
       id: motionAtlas.interpreted-case-dialogue.beat.1
       message:
-        Place the participant and worker across a small table, with the interpreter
-        seated to one side. The first speaker's original bubble appears above them; the
-        interpreter's corresponding supplied wording forms a smaller adjacent echo while
-        the original speaker attribution stays anchored. Repeat once in the opposite
-        direction, with a pause between turns. Hold both paired statements and direct
-        participant-worker sightlines so the interpreter supports the conversation
-        without replacing the participant's voice.
-  - startFrame: 108
-    endFrame: 167
+        The participant's own words appear in their language while they raise a
+        hand. The interpreter sits still.
+  - startFrame: 44
+    endFrame: 79
     description:
       id: motionAtlas.interpreted-case-dialogue.beat.2
-      message: Hold the supplied result, identities and limits.
-  - startFrame: 168
-    endFrame: 179
+      message: The interpreter raises both hands. A solid arrow leads from the
+        participant's card to its interpretation in the worker's language.
+  - startFrame: 80
+    endFrame: 99
     description:
       id: motionAtlas.interpreted-case-dialogue.beat.3
-      message: The shared opaque envelope fades the illustration for its loop seam.
+      message:
+        The worker answers. Their own words appear with the other originals, in
+        the worker's language.
+  - startFrame: 100
+    endFrame: 123
+    description:
+      id: motionAtlas.interpreted-case-dialogue.beat.4
+      message: The interpreter raises both hands again. The arrow leads to the
+        interpretation in the participant's language.
+  - startFrame: 124
+    endFrame: 179
+    description:
+      id: motionAtlas.interpreted-case-dialogue.beat.5
+      message:
+        All four cards hold still, each under the name of whoever said it first,
+        and nobody gestures.

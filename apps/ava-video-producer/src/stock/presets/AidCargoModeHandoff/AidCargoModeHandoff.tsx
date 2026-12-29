@@ -1,49 +1,57 @@
-import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CargoCarrier } from "./CargoCarrier";
+import { CargoEquipment } from "./CargoEquipment/CargoEquipment";
 import { CargoLabels } from "./CargoLabels";
+import { useSeenColor } from "./cargoLook/useSeenColor";
 import { CargoParcel } from "./CargoParcel";
+import { CargoRoad } from "./CargoRoad";
+import { getCargoSceneFromFrame } from "./getCargoSceneFromFrame";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./AidCargoModeHandoff.schema";
 import type { ReactNode } from "react";
+
 /** Complete input with frame-controlled graphic properties. */
 export type Props = GraphicProps & { input: Input };
-/** A conserved physical load moves through the authored carrier boundaries. */
+
+/**
+ * The same parcels move from carrier to carrier. At each stop a hoist or a
+ * cart takes the whole load to the next deck, and only then that carrier
+ * drives on. The last one stops at its mark in front of whoever receives it.
+ */
 export function AidCargoModeHandoff({
   input,
   frame,
-  accent,
+  accent: ownAccent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const accent = useSeenColor(ownAccent);
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const scene = getCargoSceneFromFrame({ frame, motion, input });
   return (
     <g>
-      <CargoLabels input={input} accent={accent} />
-      <PersonGlyph x={910} y={330} size={36} role="worker" color={accent} />
-      <SketchedShape
-        shape={{ kind: "path", d: "M40 380 H920" }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.line}
+      <CargoLabels input={input} carriers={scene.carriers} accent={accent} />
+      <CargoRoad
+        mode={input.carriers[input.carriers.length - 1].mode}
+        mark={scene.mark}
+        accent={accent}
       />
       {input.carriers.map((carrier, index) => {
         return (
           <CargoCarrier
             key={carrier.id}
             carrier={carrier}
-            input={input}
-            frame={frame}
-            index={index}
+            x={scene.carriers[index]}
             accent={accent}
           />
         );
       })}
+      <CargoEquipment equipment={scene.equipment} parcels={input.parcels} />
       {input.parcels.map((parcel, index) => {
         return (
           <CargoParcel
             key={parcel.id}
-            input={input}
-            frame={frame}
-            parcelIndex={index}
+            parcel={parcel}
+            index={index}
+            pose={scene.parcels[index]}
             accent={accent}
           />
         );

@@ -4,7 +4,7 @@ export const PARTITION_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.private-case-conversation.controls.partition.help",
     message:
-      "Choose the physical separator that closes after the supporter leaves. One of door or screen; both preserve distinct meeting and waiting spaces.",
+      "Choose what closes the doorway once the supporter sits in the waiting room. One of door, which swings shut, or screen, which folds down.",
   },
   path: "partition",
   kind: "select",

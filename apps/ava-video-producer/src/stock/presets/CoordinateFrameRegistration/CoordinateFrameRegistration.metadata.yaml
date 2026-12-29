@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.coordinate-frame-registration.description
   message:
-    Two schematic layers describe the same landmarks using different coordinate
-    frames. A supplied affine transformation moves one layer into the other frame so
-    matching landmarks register without changing their identities.
+    Landmarks keep their places while the numbers that name those places change. A
+    second grid is laid over the first one and slides to where a supplied affine
+    transformation puts it. Then each landmark is looked up in the second grid, and
+    both pairs of coordinates stand together in a list.
 category:
   id: motionAtlas.coordinate-frame-registration.category
   message: Coordinate reference transformation
@@ -18,21 +19,25 @@ prompt:
   message:
     React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
     This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-52 show two labeled coordinate grids with corresponding landmarks offset. Frames
-    53-110 transform every source point using the same affine coefficients while axes
-    remain labeled. Frames 111-139 align matched IDs and show their target coordinates.
-    Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an
-    editorial loop.
+    13-46 show two labeled grids with 0 and 100 at their ends, numbered landmarks in
+    the first one and nothing in the second. Frames 47-73 lay the second grid over the
+    first one, where it slides to the place the affine coefficients give it, with its
+    own numbers along the edge. No landmark ever moves. Frames 74-109 look up one
+    landmark after another. Its diamond appears in the second grid, and its new
+    coordinates appear in the list under the same number. Hold at frames 110-165; fade
+    to the same opaque ground at frames 166-179 for an editorial loop.
 creativeDirection:
   id: motionAtlas.coordinate-frame-registration.creativeDirection
   message:
     React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
     This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-52 show two labeled coordinate grids with corresponding landmarks offset. Frames
-    53-110 transform every source point using the same affine coefficients while axes
-    remain labeled. Frames 111-139 align matched IDs and show their target coordinates.
-    Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an
-    editorial loop.
+    13-46 show two labeled grids with 0 and 100 at their ends, numbered landmarks in
+    the first one and nothing in the second. Frames 47-73 lay the second grid over the
+    first one, where it slides to the place the affine coefficients give it, with its
+    own numbers along the edge. No landmark ever moves. Frames 74-109 look up one
+    landmark after another. Its diamond appears in the second grid, and its new
+    coordinates appear in the list under the same number. Hold at frames 110-165; fade
+    to the same opaque ground at frames 166-179 for an editorial loop.
 intent:
   id: motionAtlas.coordinate-frame-registration.intent
   message: Align spatial coordinate frames without implying physical movement.
@@ -91,25 +96,29 @@ motionBeats:
       id: motionAtlas.coordinate-frame-registration.beat.0
       message: Reveal the schematic study.
   - startFrame: 13
-    endFrame: 52
+    endFrame: 46
     description:
       id: motionAtlas.coordinate-frame-registration.beat.1
-      message: Show labeled source and target coordinate grids with corresponding landmarks.
-  - startFrame: 53
-    endFrame: 110
+      message: Show both labeled grids, with numbered landmarks in the first one only.
+  - startFrame: 47
+    endFrame: 73
     description:
       id: motionAtlas.coordinate-frame-registration.beat.2
-      message: Transform each source representation using the same affine coefficients.
-  - startFrame: 111
-    endFrame: 139
+      message:
+        Lay the second grid over the first one and slide it to its place under still
+        landmarks.
+  - startFrame: 74
+    endFrame: 109
     description:
       id: motionAtlas.coordinate-frame-registration.beat.3
-      message: Register matching identities and target coordinate pairs.
-  - startFrame: 140
+      message:
+        Look up each landmark in the second grid and write its new coordinates in
+        the list.
+  - startFrame: 110
     endFrame: 165
     description:
       id: motionAtlas.coordinate-frame-registration.beat.4
-      message: Hold both frame labels and units.
+      message: Hold both grids and every pair of coordinates.
   - startFrame: 166
     endFrame: 179
     description:

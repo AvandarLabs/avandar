@@ -80,10 +80,9 @@ def _predecessor_for(record: dict[str, Any], role: str) -> tuple[str, str | None
     """
     if role == "content-review" and record["passTier"] == "small":
         return ("author", None)
-    # Open questions are optional, so a round that can no longer ask for them
-    # still gets its style check.
-    if role == "style" and _attempt_for(record, "open-questions") > MAX_ATTEMPTS:
-        return _PREDECESSORS["open-questions"]
+    # The finished walkthrough always carries its Open questions section,
+    # so the style check waits for a completed open-questions dispatch
+    # even after that role has failed every attempt.
     return _PREDECESSORS.get(role)
 
 

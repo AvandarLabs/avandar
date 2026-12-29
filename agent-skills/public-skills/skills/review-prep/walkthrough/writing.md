@@ -70,6 +70,11 @@ The competent reviewer in this test is the reader that
 describes, not an insider. A phrase that grounds a term for that reader passes
 the test, even where an insider would not miss it.
 
+Required structure is not narration. The
+[Open questions](structure.md#open-questions) section stays even when it
+holds only the statement that there are none, because without it the
+reader cannot tell whether that phase ran.
+
 What material earns, once it passes that test:
 
 | The passage covers | Earns |

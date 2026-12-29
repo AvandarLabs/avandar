@@ -3,7 +3,9 @@
  * layout: from a source column (optionally converted, or translated
  * through a code list), a fixed value, a Combine expression, or left
  * empty. `fill` is a versioned object the browser parses (version 1:
- * `{ version, kind, ... }`). Select-only for signed-in users; written by
+ * `{ version, kind, ... }`). A row follows its layout's datasets: it is
+ * readable exactly when its layout is
+ * (`23.rls.crosswalks__layouts_and_mappings.sql`). Written only by
  * `rpc_crosswalks__save`.
  */
 create table public.crosswalks__mappings (
@@ -54,16 +56,6 @@ select
   insert,
 update,
 delete on table public.crosswalks__mappings to service_role;
-
-create policy "Data Sources viewers can select crosswalk mappings" on public.crosswalks__mappings for
-select
-  to authenticated using (
-    public.util__auth_user_meets_min_app_role (
-      public.crosswalks__mappings.workspace_id,
-      'data_sources'::public.app_type,
-      'viewer'::public.role_level
-    )
-  );
 
 create trigger tr__crosswalks__mappings__set_updated_at before
 update on public.crosswalks__mappings for each row

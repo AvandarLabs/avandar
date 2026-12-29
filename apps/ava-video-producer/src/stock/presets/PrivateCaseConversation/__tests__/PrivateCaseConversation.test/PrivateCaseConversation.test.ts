@@ -18,6 +18,7 @@ const {
 } = PrivateCaseConversationTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getDrawnStockPaintFromMarkup } from "../../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { privateCaseConversationContract as contract } from "../../PrivateCaseConversation.contract";
@@ -95,41 +96,27 @@ function _getPaintFitProbe({
   };
 }
 
-test("paint-measured Classic admits the supporter's authored wrap beyond the room", () => {
+test("a line height the supporter's name has no room for only draws its lines closer", () => {
   const input = structuredClone(stockContracts[REVIEW_PRESET].defaultInput);
   input.people[2].label = "W".repeat(24);
   const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
   const patch = createGraphicTextPatch({ data: { lineHeight: 5 } });
-  const { report, source } = _getPaintFitProbe({
-    request,
-    themeId: "classic",
-    patch,
+  ["classic", "figtree-studio"].forEach((themeId) => {
+    const { report, source } = _getPaintFitProbe({ request, themeId, patch });
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    const markup = drawStock(request, source, 150);
+    // Whichever font sets it, the whole name stays inside the waiting room.
+    const { texts } = getDrawnStockPaintFromMarkup(markup);
+    const name = texts.find(({ label, left }) => {
+      return label === "W".repeat(24) && left > 650;
+    });
+    assert.ok(name, themeId);
+    assert.ok(name.lines.length > 1, themeId);
+    assert.ok(name.right < 912 && name.bottom <= 530, themeId);
   });
-  assert.equal(report.ok, true, JSON.stringify(report.issues));
-  const markup = drawStock(request, source, 150);
-  assert.match(markup, /<text\b[^>]*aria-label="W{24}"[^>]*y="483"/u);
-  assert.match(markup, /<tspan x="675" dy="70">W+/u);
-  const curated = _getPaintFitProbe({
-    request,
-    themeId: "figtree-studio",
-    patch,
-  });
-  assert.ok(
-    curated.report.issues.some((issue) => {
-      return (
-        issue.slotId === "people.2.label" &&
-        issue.reason === "height-overflow" &&
-        issue.fieldPath.join(".") === "input.people.2.label"
-      );
-    }),
-    JSON.stringify(curated.report.issues),
-  );
-  assert.throws(() => {
-    return drawStock(request, curated.source, 150);
-  }, /people\.2\.label.*overflow/u);
 });
 
-test("paint-measured supporter overshoot stays on the painted transit path", () => {
+test("a travel curve that overshoots never carries the supporter past the chair", () => {
   const input = structuredClone(stockContracts[REVIEW_PRESET].defaultInput);
   input.people[2].label = "A";
   const request = { preset: REVIEW_PRESET, schemaVersion: 1, input } as const;
@@ -150,6 +137,17 @@ test("paint-measured supporter overshoot stays on the painted transit path", () 
     },
   });
   assert.equal(report.ok, true, JSON.stringify(report.issues));
-  const markup = drawStock(request, source, 79);
-  assert.match(markup, /data-person-anchor="[^"]+" cx="789\.76/u);
+  const positions = [44, 60, 70, 79, 82, 83, 150].map((frame) => {
+    const markup = drawStock(request, source, frame);
+    return Number(markup.match(/data-person-anchor="s" cx="([^"]*)"/u)?.[1]);
+  });
+  assert.deepEqual(
+    positions,
+    [...positions].sort((first, second) => {
+      return first - second;
+    }),
+  );
+  assert.ok(positions[4] < 780);
+  assert.equal(positions[5], 780);
+  assert.equal(positions[6], 780);
 });

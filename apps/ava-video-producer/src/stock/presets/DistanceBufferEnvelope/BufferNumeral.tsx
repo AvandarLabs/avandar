@@ -4,7 +4,7 @@ import {
   STOCK_TEXT_CANVAS,
   getStockRawSlot,
 } from "../../primitives/stockTextSlots";
-import { measureSlotForPaint } from "../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { withContainer } from "../../textFit/textFitSlotHelpers";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -18,14 +18,15 @@ type Props = {
 };
 
 /**
- * Measures Distance Buffer's numbers using the inherited body family and
- * the data role's size and weight. Classic paints the original SVG element.
+ * Measures Distance Buffer's numbers using the inherited body family, the
+ * data role's weight and the size of the text element, which may be smaller
+ * than the theme's. Classic paints the original SVG element.
  */
 export function BufferNumeral({ children, fit }: Readonly<Props>): ReactNode {
   const theme = GraphicThemeHooks.useGraphicTheme();
   const collector = useTextFitCollector();
-  const { x, y, textAnchor, fill } = children.props;
-  const slot = getStockRawSlot(theme, {
+  const { x, y, textAnchor, fill, fontSize: size } = children.props;
+  const raw = getStockRawSlot(theme, {
     item: collector?.item ?? "distance-buffer-envelope",
     slotId: fit.slotId,
     fieldPath: fit.fieldPath,
@@ -37,6 +38,8 @@ export function BufferNumeral({ children, fit }: Readonly<Props>): ReactNode {
     width: STOCK_TEXT_CANVAS.width,
     inheritedFamily: true,
   });
+  const fontSize = Number(size);
+  const slot = { ...raw, fontSize, role: { ...raw.role, fontSize } };
   const measured = measureSlotForPaint({
     collector,
     slot: fit.container

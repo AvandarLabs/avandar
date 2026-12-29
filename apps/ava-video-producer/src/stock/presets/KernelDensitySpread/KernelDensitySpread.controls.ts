@@ -129,7 +129,7 @@ export const controls: StockControl[] = [
     path: "showKernels",
     label: {
       id: "motionAtlas.kernel-density-spread.control.showKernels",
-      message: "Retain faint kernel boundaries after combination.",
+      message: "Keep the circles around the points while the radius changes.",
     },
   },
 ];

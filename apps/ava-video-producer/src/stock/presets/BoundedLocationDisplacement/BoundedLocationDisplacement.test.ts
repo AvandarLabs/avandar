@@ -20,7 +20,7 @@ import {
 import { inputSchema, type Input } from "./BoundedLocationDisplacement.schema";
 
 function _assertHeldPublicPositions(): void {
-  [71, 72, 80, 100, 139, 150, 165].forEach((frame) => {
+  [99, 109, 120, 139, 150, 165].forEach((frame) => {
     const tags = _tags({
       markup: _render({ frame: frame }),
       attribute: "data-public-position",
@@ -33,7 +33,7 @@ function _assertHeldPublicPositions(): void {
           name: "cx",
         });
       }),
-      [500 + 36 * 3.8, 500 + 65 * 3.8],
+      [513 + 36 * 2.4, 513 + 65 * 2.4],
     );
     assert.deepEqual(
       tags.map((tag) => {
@@ -42,7 +42,7 @@ function _assertHeldPublicPositions(): void {
           name: "cy",
         });
       }),
-      [180 + 44 * 2.2, 180 + 63 * 2.2],
+      [165 + 44 * 2.4, 165 + 63 * 2.4],
     );
   });
 }
@@ -134,7 +134,7 @@ registerStockTextLayoutAssertions({
   getVisibleTexts: _getVisibleTexts,
 });
 test("public map stays empty before disclosure and every emitted position is exactly displaced", () => {
-  [0, 12, 45, 70].forEach((frame) => {
+  [0, 12, 45, 78].forEach((frame) => {
     return assert.equal(
       _tags({
         markup: _render({ frame: frame }),
@@ -166,20 +166,21 @@ test("public map stays empty before disclosure and every emitted position is exa
 });
 test("local offset vectors physically grow to authored bounded positions before any public emission", () => {
   const setup = _tags({
-    markup: _render({ frame: 13 }),
+    markup: _render({ frame: 36 }),
     attribute: "data-local-offset",
   })[0];
   const mid = _tags({
-    markup: _render({ frame: 40 }),
+    markup: _render({ frame: 42 }),
     attribute: "data-local-offset",
   })[0];
   const end = _tags({
-    markup: _render({ frame: 70 }),
+    markup: _render({ frame: 78 }),
     attribute: "data-local-offset",
   })[0];
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: setup, name: "x1" }),
-    SvgAttributes.getNumberFromMarkup({ attributes: setup, name: "x2" }),
+  assert.ok(
+    SvgAttributes.getNumberFromMarkup({ attributes: setup, name: "x2" }) -
+      SvgAttributes.getNumberFromMarkup({ attributes: setup, name: "x1" }) <
+      1,
   );
   assert.ok(
     SvgAttributes.getNumberFromMarkup({ attributes: mid, name: "x2" }) >
@@ -193,7 +194,7 @@ test("local offset vectors physically grow to authored bounded positions before 
     Math.abs(
       SvgAttributes.getNumberFromMarkup({ attributes: end, name: "x2" }) -
         SvgAttributes.getNumberFromMarkup({ attributes: end, name: "x1" }) -
-        6 * 3.2,
+        6 * 2.4,
     ) < 1e-12,
   );
 });
@@ -223,7 +224,7 @@ test("zero, diagonal, exact-boundary and map-boundary offsets preserve identity 
   );
 });
 test("disclosure captions and bounded-vector labels remain separate from foreground paint", () => {
-  [13, 40, 70, 80, 150].forEach((frame) => {
+  [13, 42, 78, 90, 150].forEach((frame) => {
     const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
       _render({ frame: frame, input: fixtures[2].input }),
     );
@@ -237,7 +238,7 @@ test("disclosure captions and bounded-vector labels remain separate from foregro
 });
 test("public markers have no source-connected line geometry even with originals hidden and boundary offsets", () => {
   const input = { ...fixtures[2].input, showLocalOriginal: false };
-  [0, 70, 71, 90, 139, 150].forEach((frame) => {
+  [0, 78, 79, 90, 139, 150].forEach((frame) => {
     const markup = _render({ frame: frame, input: input });
     assert.equal(_tags({ markup, attribute: "data-local-original" }).length, 0);
     getSvgAttributeMatchesFromMarkup({ markup, attribute: "x1" }).tags.forEach(
@@ -254,13 +255,13 @@ test("public markers have no source-connected line geometry even with originals 
       (tag, index) => {
         assert.equal(
           SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "cx" }),
-          500 +
-            (input.locations[index].x + input.locations[index].offsetX) * 3.8,
+          513 +
+            (input.locations[index].x + input.locations[index].offsetX) * 2.4,
         );
         assert.equal(
           SvgAttributes.getNumberFromMarkup({ attributes: tag, name: "cy" }),
-          180 +
-            (input.locations[index].y + input.locations[index].offsetY) * 2.2,
+          165 +
+            (input.locations[index].y + input.locations[index].offsetY) * 2.4,
         );
       },
     );

@@ -1,4 +1,4 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
@@ -17,13 +17,12 @@ export function MarketCaptionSlots({
     <>
       {labels.map(([text, x, y, width, fontSize], index) => {
         return (
-          <FitText
+          <LabelInRoom
             key={`${x}:${y}`}
             {...{ text, x, y, width, fontSize }}
             maxLines={3}
             fit={fits[index]}
-            normalizeWhitespace
-            breakLongWords
+            bottom={y + 37}
           />
         );
       })}

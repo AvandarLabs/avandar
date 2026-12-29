@@ -1,155 +1,51 @@
-import { Motion } from "../../../../motion";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ZoneLabels } from "./ZoneLabels";
-import { ZoneSurface } from "./ZoneSurface";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { ZONE_GRID } from "../classBreakPlaces.constants";
+import { useClassBreakStroke } from "../useClassBreakStroke";
+import { useClassPaint } from "../useClassPaint";
+import { ChangedZoneOutline } from "./ChangedZoneOutline";
+import { ZoneWords } from "./ZoneWords";
+import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "../ChoroplethClassBreaks.schema";
+import type { ZoneClass } from "../getZoneClass";
+import type { ClassBreak } from "../useClassBreak";
 import type { ReactNode } from "react";
 
 type Props = {
-  zone: Input["zones"][number];
+  input: Input;
   index: number;
-  threshold: number;
-  frame: number;
+  category: ZoneClass;
   accent: string;
-  noDataLabel: string;
-};
-/** The authored zone classification and its sampled presentation geometry. */
-type ZoneState = {
-  category: Parameters<typeof ZoneSurface>[0]["category"];
-  x: number;
-  y: number;
-  color: string;
+  classBreak: ClassBreak;
+  valueType: RoomyType;
 };
 
-type GetClassZoneArrivalStateOptions = {
-  zone: Readonly<Props>["zone"];
-  index: Readonly<Props>["index"];
-  threshold: Readonly<Props>["threshold"];
-  frame: Readonly<Props>["frame"];
-  accent: Readonly<Props>["accent"];
-  colors: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-};
-
-type GetClassZoneArrivalStateResult = {
-  arrival: number;
-  category: ReturnType<typeof _getZoneState>["category"];
-  x: ReturnType<typeof _getZoneState>["x"];
-  y: ReturnType<typeof _getZoneState>["y"];
-  color: ReturnType<typeof _getZoneState>["color"];
-};
-
-const ZONE_AT = 13;
-
-const ZONE_FRAMES = 25;
-
-function _getZoneState({
-  zone,
-  index,
-  threshold,
-  accent,
-  colors,
-  arrival,
-  rise,
-}: Readonly<
-  Omit<Props, "noDataLabel" | "frame"> & {
-    colors: Readonly<{
-      inactive: string;
-      accentAlt: string;
-    }>;
-    arrival: number;
-    rise: number;
-  }
->): ZoneState {
-  const category =
-    zone.value === null ? "missing" : zone.value < threshold ? "low" : "high";
-  const x = 48 + (index % 3) * 152,
-    y =
-      154 +
-      Math.floor(index / 3) * 156 +
-      Motion.mix({
-        t: arrival,
-        from: rise,
-        to: 0,
-      });
-  const color =
-    category === "missing"
-      ? colors.inactive
-      : category === "low"
-        ? colors.accentAlt
-        : accent;
-  return { category, x, y, color };
-}
-
-/** Samples the class zone arrival state for the current authored frame. */
-function _getClassZoneArrivalState({
-  zone,
-  index,
-  threshold,
-  frame,
-  accent,
-  colors,
-  motion,
-}: Readonly<GetClassZoneArrivalStateOptions>): GetClassZoneArrivalStateResult {
-  const arrival = motion.ramp(
-    frame,
-    ZONE_AT + index * motion.stagger.list,
-    motion.scale(ZONE_FRAMES),
-  );
-  const { category, x, y, color } = _getZoneState({
-    zone,
-    index,
-    threshold,
-    accent,
-    colors,
-    arrival,
-    rise: motion.entrance.distance,
-  });
-  return { arrival, category, x, y, color };
-}
-
-/** A fixed value belongs to the class defined by the current threshold. */
+/** A zone in its fixed place, in the color of the class it is in. */
 export function ClassZone({
-  zone,
+  input,
   index,
-  threshold,
-  frame,
+  category,
   accent,
-  noDataLabel,
+  classBreak,
+  valueType,
 }: Readonly<Props>): ReactNode {
-  const { color: colors, stroke } = GraphicThemeHooks.useGraphicTokens();
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const { arrival, category, x, y, color } = _getClassZoneArrivalState({
-    zone,
-    index,
-    threshold,
-    frame,
-    accent,
-    colors,
-    motion,
-  });
+  const paint = useClassPaint(accent)[category];
+  const strokeWidth = useClassBreakStroke("hairline");
+  const { left, top, columnPitch, rowPitch, numColumns } = ZONE_GRID;
+  const { width, height } = ZONE_GRID;
+  const x = left + (index % numColumns) * columnPitch;
+  const y = top + Math.floor(index / numColumns) * rowPitch;
+  const box = {
+    ...{ left: x, top: y, width, height },
+    ...{ radius: 0, stroke: strokeWidth / 2 },
+  };
   return (
-    <g
-      data-zone={zone.id}
-      data-value={zone.value === null ? "null" : zone.value}
-      data-class={category}
-      opacity={arrival}
-    >
-      <ZoneSurface
-        stroke={stroke}
-        atomic={atomic}
-        shapes={shapes}
-        category={category}
-        x={x}
-        y={y}
-        color={color}
+    <>
+      <SteadyRect
+        {...{ x, y, width, height, strokeWidth, ...paint }}
+        data-class-surface={category}
       />
-      <ZoneLabels
-        {...{ zone, index, noDataLabel, x, y }}
-        halfStroke={shapes.stroke(stroke.hairline) / 2}
-      />
-    </g>
+      <ChangedZoneOutline {...{ input, index, category, classBreak, x, y }} />
+      <ZoneWords {...{ input, index, box, valueType }} />
+    </>
   );
 }

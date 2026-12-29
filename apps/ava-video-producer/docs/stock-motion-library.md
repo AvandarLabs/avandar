@@ -32,27 +32,27 @@ the runtime registry. The following table is the original 20-preset subset.
 | Preset ID | Name | Motion vocabulary | Useful for |
 | --- | --- | --- | --- |
 | `network-graph` | Connected entities | Node stagger, edge draw-on, connection emphasis | Introducing relationships among entities |
-| `node-traversal` | Follow the connection | Sequential node activation, traveling signal | Following a path or chain of evidence |
+| `node-traversal` | Follow the connection | One marker docks at each node of an authored walk, an accented trail with arrowheads grows behind it, and a route summary grows with it | Following a path or chain of evidence |
 | `radial-network` | Hub & spokes | Radial arrangement, signal travel | A shared service or workspace with connected sources |
 | `plexus-field` | Plexus field | Deterministic drifting particles, proximity edges | Ambient connected-system imagery or a chapter opening |
 | `orbital-system` | Orbital system | Elliptical paths, phased satellites | An ecosystem around a central idea |
 | `source-merge` | Many sources, one view | Converging paths, packets, destination emphasis | Data integration or a source-to-view introduction |
-| `data-pipeline` | Processing pipeline | Staged activation, connector travel | Explaining process order |
+| `data-pipeline` | Processing pipeline | One stage works at a time, its check and the meter change together, then a single marker hands over to the next stage | Explaining process order |
 | `schema-mapping` | Field mapping | Row reveal, explicit field connections | Showing a source-to-destination mapping |
 | `packet-stream` | Packet stream | Staggered traveling packets along lanes | Conceptual movement between systems |
-| `event-bus` | Event bus | Shared channel, producer/subscriber signals | Explaining an event architecture |
+| `event-bus` | Event bus | Events end against one shared bus and the subscribers' marks answer in place at another moment; chevrons show which way each connection points | Explaining an event architecture |
 | `code-focus` | Code spotlight | Syntax colors, active-line highlight | Directing attention to an illustrative code line |
 | `terminal-type` | Terminal typing | Character reveal, blinking caret, response reveal | An illustrative command and response |
 | `scan-lines` | Document scan | Scanning band, structured rows | Intake, parsing, or document inspection |
-| `bar-race` | Ranking in motion | Shared-baseline bars, value interpolation, row travel | Comparing fictional values and ranks across two periods |
+| `bar-race` | Ranking in motion | Bars on one 0 to 100 scale, names and values in fixed places through every crossing, a shape and a hatch per bar | Comparing fictional values and ranks across two periods |
 | `line-trace` | Trend trace | Stroke draw-on, leading point | Introducing a fictional trend |
 | `metric-counter` | Metric landing | Number interpolation, supporting mini bars | Giving one sourced value emphasis |
-| `dot-matrix` | Cohort matrix | Staggered dots, group distinction | Showing a count or proportion with a denominator |
+| `dot-matrix` | Cohort matrix | The whole cohort stands from the start; selected dots fill one at a time while the number counts them | Showing a count or proportion with a denominator |
 | `stagger-cards` | Staggered collection | Short sibling-delayed entrances | A small collection of concepts or records |
 | `word-reveal` | Masked statement | Words rising behind masks | A short opening or chapter statement |
-| `status-cycle` | State progression | Timed state emphasis, progress, completion | Waiting, working, and completed states |
+| `status-cycle` | State progression | Label, icon and marker switch on each authored cue. Optional `terminalOutcome: "success"` ends on a check and full progress; `"neutral"` or no value holds the last reading | Waiting, active, and complete states   |
 
-The [typed catalog](../src/stock/catalog.ts) is the source of names, IDs, search
+The [typed catalog](../src/stock/stockEntry.ts) is the source of names, IDs, search
 tags, usage notes, and suggested prompts. Refer to the stable ID when choosing a
 graphic. Never imply the charts contain measured Avandar outcomes.
 
@@ -383,7 +383,7 @@ certify new source or palette choices.
 ## Extend without splitting the library
 
 1. Add a complete strict content contract and metadata under `src/stock/presets/`, then explicitly register it in `src/stock/registry/stockContracts.ts`.
-2. Implement and register its typed renderer through `createStockRenderer`; `catalog.ts` derives display membership from those contracts.
+2. Implement and register its typed renderer through `makeStockRendererFromComponent`; `stockEntry.ts` derives display membership from those contracts.
 3. Reuse `src/motion.ts` helpers; put any new shared timing helper there.
 4. Keep graphic content deterministic and generic, with scoped SVG definition
    IDs so multiple previews can share a page.
@@ -522,7 +522,7 @@ text. What is particular to them:
 
 - Raw numbers that Classic never bounded, such as axis ends, keys and counts, stay
   unbounded under Classic.
-- Triage coordinate strings keep `LabelSlots` normalization. Map member IDs keep the
+- Triage coordinate strings are set through `useLabelInRoom`, which normalizes whitespace. Map member IDs keep the
   `LiteralDataText` marker and underline policy.
 - Animated counts list the states they can take in `envelopeTexts`. The kernel radius
   keeps only the few strings with the widest measured extremes. It covers finite positive

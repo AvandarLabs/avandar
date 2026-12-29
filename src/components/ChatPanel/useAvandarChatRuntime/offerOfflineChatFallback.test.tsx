@@ -43,4 +43,33 @@ describe("offerOfflineChatFallback", () => {
 
     await expect(offer).resolves.toBe(false);
   });
+
+  it("closes a stopped offer and leaves the next offer usable", async () => {
+    vi.spyOn(notifications, "show").mockReturnValue("offline-chat-fallback");
+    vi.spyOn(notifications, "hide").mockReturnValue("offline-chat-fallback");
+    const controller = new AbortController();
+    const offer = offerOfflineChatFallback({
+      ...COPY,
+      signal: controller.signal,
+    });
+    const closeStoppedOffer = _lastNotification().onClose;
+    const onSettled = vi.fn();
+    void offer.then(onSettled);
+
+    try {
+      controller.abort();
+      await vi.waitFor(() => {
+        expect(onSettled).toHaveBeenCalledWith(false);
+      });
+      expect(notifications.hide).toHaveBeenCalledWith("offline-chat-fallback");
+      const nextOffer = offerOfflineChatFallback(COPY);
+      render(_lastNotification().message);
+      closeStoppedOffer();
+      fireEvent.click(screen.getByRole("button", { name: COPY.action }));
+      await expect(nextOffer).resolves.toBe(true);
+    } finally {
+      _lastNotification().onClose();
+      await offer;
+    }
+  });
 });

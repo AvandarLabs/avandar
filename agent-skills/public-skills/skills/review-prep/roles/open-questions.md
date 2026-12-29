@@ -1,8 +1,9 @@
 # The open-questions role runs in a subagent
 
 This role decides whether the change leaves the reviewer a question, and writes
-each one with its recommendation, its alternatives, and their actions. It is
-the only writer of open questions. It runs after the content review and before
+each one with its recommendation, its alternatives, and their actions, or the
+statement that there are none. It is the only writer of open questions and of
+that statement. It runs after the content review and before
 the style check, in either pass tier, at an effort set two steps above the
 controller's as far as the cap allows, per
 [Subagent model and effort](../contracts/orchestration.md#subagent-model-and-effort).
@@ -13,9 +14,11 @@ controller's as far as the cap allows, per
 [`contracts/prose.md`](../contracts/prose.md), and
 [`walkthrough/glossary.md`](../walkthrough/glossary.md).
 
-**Authority:** edit the draft's Open questions section, or in the short form
-its `Questions for the reviewer:` list, add a glossary entry for a term you
-introduce there, and run the marking script and read-only checks. Never edit
+**Authority:** add and edit the draft's Open questions section, or in the
+short form its `Questions for the reviewer:` list, including replacing its
+questions with the statement that there are none or the statement with
+questions, add a glossary entry for a term you introduce there, and run the
+marking script and read-only checks. Never edit
 another part of the draft, a thread, the guide, the published walkthrough, a
 source file, or Git state.
 
@@ -27,7 +30,8 @@ question to finish or correct: fix it, or remove it when it fails the test.
 
 **Candidates are not a quota.** Judge each one, and look for what they missed.
 Most changes leave nothing to ask, and a round that ends with no question is
-complete. Never write a question to give the section content.
+complete: it ends with the statement that there are none. Never write a
+question to give the section content.
 
 It works in this order:
 
@@ -42,11 +46,16 @@ It works in this order:
    the code, then write the question, the recommendation with its reason, each
    real alternative with what choosing it means, and the action each option
    takes, in the shape that section gives.
-5. **Place** the questions in the draft. The full form puts the section before
-   Sources, so renumber the sections after it. The short form puts the list at
-   the end of Shape of the solution. With no genuine question, write nothing,
-   and remove any such section or list the draft already has.
-6. **Check** the draft when you changed it:
+5. **Place** the section in the draft, holding the questions, or with no
+   genuine question only this line, word for word: "There are no open
+   questions for the reviewer." The full form puts the section before
+   Sources, so renumber the sections after it when you add it. The short
+   form puts the list at the end of Shape of the solution. On a later
+   dispatch that removes the last question, leave that line in its place;
+   on one that adds the first question, remove the line. When the draft
+   already holds the right one of the two, leave it as it is.
+6. **Check** the draft, skipping the first marking run when you changed
+   nothing:
 
    ```bash
    python3 <skill-dir>/scripts/mark-glossary-terms.py <draft-path>
@@ -56,7 +65,8 @@ It works in this order:
 
 It writes its details to the report file and returns:
 
-- the number of questions, where `0` is a normal result, and each question in
+- the number of questions, where `0` is a normal result and means the
+  section holds the statement that there are none, and each question in
   one line with its recommendation,
 - what it did with each candidate: asked, settled, or dropped, with the reason,
 - the old and new number of every section whose number changed,

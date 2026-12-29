@@ -34,19 +34,10 @@ export function ActiveStateLabels(props: Readonly<Props>): ReactNode {
   const panelFit = useStatusPanelFit();
   return (
     <>
-      {props.states.map((state, i) => {
-        const opacity =
-          props.motion.ramp(props.frame, state.at, props.motion.chip) *
-          (i < props.states.length - 1
-            ? 1 -
-              props.motion.ramp(
-                props.frame,
-                props.states[i + 1].at,
-                props.motion.chip,
-              )
-            : 1);
+      {props.input.states.map((state, i) => {
+        const isActive = i === props.activeIndex;
         return (
-          <g key={state.label} opacity={opacity}>
+          <g key={state.at} opacity={isActive ? 1 : 0}>
             <Text
               role="title"
               x={338}
@@ -54,7 +45,7 @@ export function ActiveStateLabels(props: Readonly<Props>): ReactNode {
               size={STATE_SIZE}
               fit={_getStateLabelFit({ index: i, field: "label", panelFit })}
               fill={
-                i === props.states.length - 1 ? props.accent : props.color.text
+                isActive && props.isSuccess ? props.accent : props.color.text
               }
             >
               {state.label}

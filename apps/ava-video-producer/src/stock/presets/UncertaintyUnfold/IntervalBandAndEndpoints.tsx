@@ -1,63 +1,65 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
-import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./UncertaintyUnfold.schema";
+import { Motion } from "../../../motion";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { HatchPattern } from "./HatchPattern";
+import type { UncertaintyLayout } from "./layout/getUncertaintyLayout";
 import type { ReactNode } from "react";
 
-type ParentProps = GraphicProps & {
-  input: Input;
-};
-
 type Props = {
-  accent: Readonly<ParentProps>["accent"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
+  layout: UncertaintyLayout;
+  /** From 0 closed on the estimate to 1 open to both bounds. */
   unfold: number;
-  left: number;
-  right: number;
+  accent: string;
   patternId: string;
 };
 
-/** Renders the interval band and endpoints in authored paint order. */
-export function IntervalBandAndEndpoints(options: Readonly<Props>): ReactNode {
+const BAND_REACH = 22;
+const ENDPOINT_REACH = 30;
+
+/** The hatched band between both bounds, and a tick on each of them. */
+export function IntervalBandAndEndpoints({
+  layout: { rulerY, pointX, lowerX, upperX },
+  unfold,
+  accent,
+  patternId,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const left = Motion.mix({ t: unfold, from: pointX, to: lowerX });
+  const right = Motion.mix({ t: unfold, from: pointX, to: upperX });
+  const endpoints = [
+    { x: left, marker: { "data-lower-endpoint": "true" } },
+    { x: right, marker: { "data-upper-endpoint": "true" } },
+  ];
+  const ends = { y1: rulerY - ENDPOINT_REACH, y2: rulerY + ENDPOINT_REACH };
   return (
     <>
-      <StockRect
+      <HatchPattern patternId={patternId} accent={accent} />
+      <SteadyRect
         data-interval-band="true"
-        x={options.left}
-        y={278}
-        width={options.right - options.left}
-        height={44}
-        fill={`url(#${options.patternId})`}
-        stroke={options.accent}
-        strokeOpacity={options.unfold}
+        x={left}
+        y={rulerY - BAND_REACH}
+        width={right - left}
+        height={2 * BAND_REACH}
+        fill={`url(#${patternId})`}
+        stroke={accent}
+        strokeWidth={scales.stroke(tokens.stroke.hairline)}
+        strokeOpacity={unfold}
       />
-      <SketchedShape
-        shape={{
-          kind: "line",
-          x1: options.left,
-          y1: 270,
-          x2: options.left,
-          y2: 330,
-        }}
-        profile={options.tokens.sketch.shape}
-        data-lower-endpoint="true"
-        stroke={options.accent}
-        opacity={options.unfold}
-      />
-      <SketchedShape
-        shape={{
-          kind: "line",
-          x1: options.right,
-          y1: 270,
-          x2: options.right,
-          y2: 330,
-        }}
-        profile={options.tokens.sketch.shape}
-        data-upper-endpoint="true"
-        stroke={options.accent}
-        opacity={options.unfold}
-      />
+      {endpoints.map(({ x, marker }, index) => {
+        return (
+          <SteadyShape
+            key={index}
+            shape={{ kind: "line", x1: x, x2: x, ...ends }}
+            profile={tokens.sketch.shape}
+            stroke={accent}
+            strokeWidth={scales.stroke(tokens.stroke.default)}
+            opacity={unfold}
+            {...marker}
+          />
+        );
+      })}
     </>
   );
 }

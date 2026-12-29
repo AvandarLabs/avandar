@@ -9,8 +9,8 @@ type Props = { input: Input };
 export function MarketLabels({ input }: Readonly<Props>): ReactNode {
   const labels: Array<[string, number, number, number, FitTextSize]> = [
     [input.scenarioCaption, 40, 36, 880, 16],
-    [input.labels.shopper, 40, 340, 230, 14],
-    [input.labels.retailer, 710, 340, 210, 14],
+    [input.labels.shopper, 40, 365, 230, 14],
+    [input.labels.retailer, 710, 365, 210, 14],
   ];
   return (
     <g>

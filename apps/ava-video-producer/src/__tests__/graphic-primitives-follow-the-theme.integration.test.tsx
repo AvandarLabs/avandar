@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getSvgAttributeMatchesFromMarkup } from "../../tests/helpers/getSvgAttributeMatchesFromMarkup/getSvgAttributeMatchesFromMarkup";
 import { Caption } from "../stock/graphics-common/Caption";
 import { CircleNode } from "../stock/graphics-common/CircleNode/CircleNode";
-import { DrawPath } from "../stock/graphics-common/DrawPath";
+import { DrawPath } from "../stock/graphics-common/DrawPath/DrawPath";
 import { Eyebrow } from "../stock/graphics-common/Eyebrow";
 import { Guide } from "../stock/graphics-common/Guide";
 import { Panel } from "../stock/graphics-common/Panel";

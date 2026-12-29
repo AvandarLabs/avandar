@@ -1,7 +1,6 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Caption } from "../../graphics-common/Caption";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { getClampedUnitFromValue } from "./getClampedUnitFromValue";
 import { CAPTION_CUE } from "./NodeTraversal.constants";
 import { TraversalNode } from "./TraversalNode";
 import type { TraversalNodesData } from "./NodeTraversal.types";
@@ -9,32 +8,32 @@ import type { ReactNode } from "react";
 
 type Props = TraversalNodesData;
 
-/** Renders the traversal nodes layer for NodeTraversal. */
+/** Every authored node, accented only once the walk has docked on it. */
 export function TraversalNodes({
   nodes,
-  route,
+  labels,
   frame,
   color,
   accent,
-  progress,
+  visitedIndices,
   motion,
 }: Readonly<Props>): ReactNode {
   return (
     <>
       {nodes.map((node, nodeIndex) => {
-        const routeIndex = route.indexOf(nodeIndex);
+        const visited = visitedIndices.has(nodeIndex);
         return (
           <TraversalNode
-            key={node.label}
+            // A node's identity is its index: routes and edges name it so.
+            // react-doctor-disable-next-line no-array-index-as-key
+            key={nodeIndex}
             {...node}
             frame={frame}
             index={nodeIndex}
-            accent={routeIndex < 0 ? color.inactive : accent}
-            active={
-              routeIndex < 0
-                ? 0
-                : getClampedUnitFromValue(progress - routeIndex + 1)
-            }
+            placement={labels[nodeIndex]}
+            accent={visited ? accent : color.inactive}
+            active={visited ? 1 : 0}
+            visited={visited}
           />
         );
       })}

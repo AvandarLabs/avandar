@@ -2,6 +2,7 @@ import { StockRect } from "../../primitives/StockRect";
 import { getStrokeInsetFromPaint } from "../../textFit/getStrokeInsetFromPaint/getStrokeInsetFromPaint";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MergeText } from "./MergeText";
+import { useMergeLines } from "./useMergeLines";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { ComponentProps, ReactNode } from "react";
@@ -30,6 +31,7 @@ function useSourceChipDrawing({
   });
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const { chip } = useMergeLines();
   const rect = {
     x: x + 17,
     y: y + 20,
@@ -40,7 +42,7 @@ function useSourceChipDrawing({
     fillOpacity: shapes.wash(style.chipFillAlpha),
     stroke: color,
     strokeOpacity: style.chipStrokeAlpha,
-    strokeWidth: shapes.stroke(style.chipStrokeWidth),
+    strokeWidth: chip,
   };
   const fit: TextFitHint = {
     slotId: `sources.${index}.kind`,

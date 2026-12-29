@@ -4,12 +4,12 @@ name:
 description:
   id: motionAtlas.environmental-observation-gaps.description
   message:
-    A recognizable globe opens onto a schematic environmental observation tile. A
-    cloud mask leaves missing cells blank, and a field-check marker adds point evidence
-    without filling the surrounding unsampled area.
+    A schematic map of environmental observations opens beside a recognizable globe. Its
+    cloud lifts and uncovers the cell readings and the hatched cells without one. A
+    sampler then adds readings of single places without filling the cells around them.
 category:
   id: motionAtlas.environmental-observation-gaps.category
-  message: Globe-to-tile reveal with masked observations
+  message: Schematic map with hatched gaps and point visits
 useWhen:
   id: motionAtlas.environmental-observation-gaps.useWhen
   message:
@@ -23,10 +23,12 @@ prompt:
 creativeDirection:
   id: motionAtlas.environmental-observation-gaps.creativeDirection
   message:
-    Reveal the globe as geographic context, then unfold a detached schematic
-    observation tile. A cloud layer lifts to reveal supplied cell readings while missing
-    cells retain their hatch. A field team places the supplied point checks without
-    replacing any whole-cell missing value. Hold the distinction between point sampling
+    Reveal the measured variable, the period and a note that the values are fictional,
+    with the globe as quiet context. A schematic map opens under its cloud, and the
+    cloud lifts off the cells that have readings and off the hatched cells without one.
+    Count the area with and without readings under the map. Then a sampler visits each
+    supplied field check. On contact its numbered ring, value and name appear together,
+    and the cell under it stays as it was. Hold the distinction between point sampling
     and area coverage, then fade.
 intent:
   id: motionAtlas.environmental-observation-gaps.intent
@@ -36,7 +38,7 @@ intent:
 distinction:
   id: motionAtlas.environmental-observation-gaps.distinction
   message:
-    Masks preserve spatial gaps while a second sampling support is layered over
+    The hatch keeps spatial gaps visible while visits to single places are layered over
     them. This is neither a scanning band nor a node network, and it avoids converting
     point evidence into invented area coverage.
 tags:
@@ -65,7 +67,7 @@ goodFor:
     message: Show monitoring evidence requiring a follow-up visit
 domains:
   - id: motionAtlas.environmental-observation-gaps.domains.0
-    message: Globe-to-tile reveal with masked observations
+    message: Schematic map with hatched gaps and point visits
 aliases:
   - id: motionAtlas.environmental-observation-gaps.aliases.0
     message: environmental monitoring
@@ -90,22 +92,38 @@ notFor:
       accuracy.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 15
     description:
       id: motionAtlas.environmental-observation-gaps.motionBeats.0
-      message: Reveal the authored setup.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        Show the metric, its period and the fictional note, with the globe as quiet
+        context.
+  - startFrame: 16
+    endFrame: 55
     description:
       id: motionAtlas.environmental-observation-gaps.motionBeats.1
       message:
-        Reveal the globe as geographic context, then unfold a detached schematic
-        observation tile. A cloud layer lifts to reveal supplied cell readings while
-        missing cells retain their hatch. A field team places the supplied point checks
-        without replacing any whole-cell missing value. Hold the distinction between
-        point sampling and area coverage, then fade.
-  - startFrame: 108
-    endFrame: 167
+        Open the map under its cloud. The cloud lifts and uncovers the cell readings
+        and the hatched cells without one.
+  - startFrame: 56
+    endFrame: 69
     description:
       id: motionAtlas.environmental-observation-gaps.motionBeats.2
-      message: Hold the resolved authored state and complete accounting.
+      message: Count the area with readings and the area without, quietly under the map.
+  - startFrame: 70
+    endFrame: 119
+    description:
+      id: motionAtlas.environmental-observation-gaps.motionBeats.3
+      message:
+        A sampler visits up to three places. On each contact a numbered ring, its
+        value and its name appear together, and the cell under it stays as it was.
+  - startFrame: 120
+    endFrame: 167
+    description:
+      id: motionAtlas.environmental-observation-gaps.motionBeats.4
+      message: Hold the map, the point values and the unchanged areas.
+  - startFrame: 168
+    endFrame: 179
+    description:
+      id: motionAtlas.environmental-observation-gaps.motionBeats.5
+      message: Return to the opaque ground through the shared envelope.

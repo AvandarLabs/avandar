@@ -23,12 +23,13 @@ intent:
 creativeDirection:
   id: motionAtlas.chosen-service-access.creativeDirection
   message:
-    Within six seconds, reveal two or three modest service entrances and a
-    participant considering their labels. The participant points to the configured
-    choice. At that entrance, either unfold a ramp over the step or roll a physical
-    obstruction clear, according to the supplied access change; the staff member holds
-    the door while the participant moves under their own power through it. Keep the
-    other service options visible, hold the selected doorway and cleared path, then
+    Within six seconds, tell a choice, a change and an entry apart. Reveal two or
+    three modest service entrances, each shut off by a real gap or a real block. The
+    participant points to the configured choice, and only that entrance answers with an
+    outline. A staff member then works at its handle, and either unfolds a ramp over
+    the gap or slides the block aside, according to the supplied access change. Only
+    after that does the participant move, under their own power, up the way and through
+    the door. Keep the other entrances as they were, hold the participant inside, then
     apply the shared opaque exit fade.
 distinction:
   id: motionAtlas.chosen-service-access.distinction
@@ -94,27 +95,42 @@ notFor:
       or impact claim.
 motionBeats:
   - startFrame: 12
-    endFrame: 43
+    endFrame: 23
     description:
       id: motionAtlas.chosen-service-access.motionBeats.0
-      message: Reveal options. Participant points toward the authored choice.
+      message:
+        Reveal every service with its entrance shut off by a folded ramp at a step,
+        or by a block in front of a level door.
+  - startFrame: 24
+    endFrame: 43
+    description:
+      id: motionAtlas.chosen-service-access.motionBeats.1
+      message:
+        The participant points at a service. At frame 30 that entrance alone takes an
+        accent outline and the choice label, and the arm comes down again.
   - startFrame: 44
     endFrame: 77
     description:
-      id: motionAtlas.chosen-service-access.motionBeats.1
-      message: Staff unfolds the selected ramp or clears its obstruction and holds the door.
-  - startFrame: 78
-    endFrame: 120
-    description:
       id: motionAtlas.chosen-service-access.motionBeats.2
-      message: Participant walks or self-propels through the selected entrance.
-  - startFrame: 121
-    endFrame: 167
+      message:
+        Staff takes the handle at the chosen entrance, unfolds the ramp over the gap
+        or slides the block aside, and the door opens. The participant waits.
+  - startFrame: 78
+    endFrame: 115
     description:
       id: motionAtlas.chosen-service-access.motionBeats.3
-      message: Hold the usable chosen path with all other options visible.
+      message:
+        The participant walks or self-propels up the cleared way and through the
+        door in one move.
+  - startFrame: 116
+    endFrame: 167
+    description:
+      id: motionAtlas.chosen-service-access.motionBeats.4
+      message:
+        Hold the participant inside the chosen service, with every other entrance
+        still shut off.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.chosen-service-access.motionBeats.4
+      id: motionAtlas.chosen-service-access.motionBeats.5
       message: Return to the opaque ground through the shared envelope.

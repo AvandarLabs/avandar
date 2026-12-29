@@ -6,6 +6,7 @@ export type Props = {
   label: string;
   target: string;
   type: string;
+  numMappings: number;
   index: number;
   frame: number;
   accent: string;
@@ -18,6 +19,10 @@ export type MappingContent = Pick<
   Props,
   "label" | "target" | "type" | "showChecks"
 >;
+/** The alternating accent colour for a mapping row. */
+export type MappingRowColor =
+  | ReturnType<typeof GraphicThemeHooks.useGraphicTokens>["color"]["accentAlt"]
+  | Props["accent"];
 /** Rendering data shared within MappingRow. */
 export type TargetMappingFieldData = {
   index: Props["index"];
@@ -25,20 +30,8 @@ export type TargetMappingFieldData = {
   right: Props["right"];
   row: MappingContent;
   y: number;
-  color:
-    | ReturnType<
-        typeof GraphicThemeHooks.useGraphicTokens
-      >["color"]["accentAlt"]
-    | Props["accent"];
-  t: number;
-  field: {
-    y: number;
-    color:
-      | ReturnType<
-          typeof GraphicThemeHooks.useGraphicTokens
-        >["color"]["accentAlt"]
-      | Props["accent"];
-  };
+  color: MappingRowColor;
+  isComplete: boolean;
 };
 /** Rendering data shared within MappingRow. */
 export type SourceMappingFieldData = {
@@ -49,24 +42,16 @@ export type SourceMappingFieldData = {
   row: MappingContent;
   style: ResolvedVideoComponents["SchemaMapping"];
   y: number;
-  color:
-    | ReturnType<
-        typeof GraphicThemeHooks.useGraphicTokens
-      >["color"]["accentAlt"]
-    | Props["accent"];
+  color: MappingRowColor;
   sourceX: number;
-  cue: number;
-  field: {
-    y: number;
-    color:
-      | ReturnType<
-          typeof GraphicThemeHooks.useGraphicTokens
-        >["color"]["accentAlt"]
-      | Props["accent"];
-  };
+  highlightAt: number;
+  traceAt: number;
+  traceDuration: number;
+  contactAt: number;
 };
 /** Rendering data shared within MappingRow. */
 export type GetMappingRowYStateOptions = {
+  numMappings: Props["numMappings"];
   index: Props["index"];
   frame: Props["frame"];
   accent: Props["accent"];
@@ -77,20 +62,11 @@ export type GetMappingRowYStateOptions = {
 /** Rendering data shared within MappingRow. */
 export type GetMappingRowYStateResult = {
   y: number;
-  color:
-    | ReturnType<
-        typeof GraphicThemeHooks.useGraphicTokens
-      >["color"]["accentAlt"]
-    | Props["accent"];
+  color: MappingRowColor;
   sourceX: number;
-  cue: number;
-  t: number;
-  field: {
-    y: number;
-    color:
-      | ReturnType<
-          typeof GraphicThemeHooks.useGraphicTokens
-        >["color"]["accentAlt"]
-      | Props["accent"];
-  };
+  highlightAt: number;
+  traceAt: number;
+  traceDuration: number;
+  contactAt: number;
+  isComplete: boolean;
 };

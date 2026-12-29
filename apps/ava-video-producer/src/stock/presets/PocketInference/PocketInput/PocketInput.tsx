@@ -1,48 +1,34 @@
-import { Motion } from "../../../../motion";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { INSTRUCTION_CARD } from "../pocketCards";
 import { InputPlaceholder } from "./InputPlaceholder";
 import { PocketInputLabels } from "./PocketInputLabels";
 import type { Input } from "../PocketInference.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  frame: number;
   input: Input;
+  /** How much of the instruction shows, all of it at once. */
+  opacity: number;
 };
-/** The supplied input fold enters a writing area entirely inside the device. */
-export function PocketInput({ frame, input }: Readonly<Props>): ReactNode {
+
+/** The supplied instruction fades in whole on a card inside the device. */
+export function PocketInput({ input, opacity }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const progress = motion.ramp(frame, 38, motion.scale(16));
-  const y = Motion.mix({
-    t: progress,
-    from: 218,
-    to: 228,
-  });
-  const container = {
-    left: 202,
-    top: y,
-    width: 556,
-    height: 94,
-    radius: scales.corner(3),
-    stroke: 0.5,
-  };
+  const { x, y, width, height } = INSTRUCTION_CARD;
+  const radius = scales.corner(3);
+  const container = { left: x, top: y, width, height, radius, stroke: 0.5 };
   return (
     <g>
-      <StockRect
+      <SteadyRect
         data-internal-input="local"
-        x={202}
-        y={y}
-        width={556}
-        height={94}
-        rx={scales.corner(3)}
+        {...INSTRUCTION_CARD}
+        rx={radius}
         fill={tokens.color.ground}
         stroke={tokens.color.line}
       />
-      <g opacity={progress}>
+      <g data-instruction="authored" opacity={opacity}>
         {input.showLabels ? (
           <PocketInputLabels
             {...{ input, y, container }}

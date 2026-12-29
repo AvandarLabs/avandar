@@ -3,9 +3,6 @@ import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgPaintAssertions } from "../../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
-import { makeResolvedVideoThemeFromSource } from "../../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import { makeVideoMotionFromTokens } from "../../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import { DEFAULT_VIDEO_THEME_SOURCE } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { PublicationSnapshotSlice } from "../../PublicationSnapshotSlice";
 import { publicationSnapshotSliceContract as contract } from "../../PublicationSnapshotSlice.contract";
 import {
@@ -63,8 +60,9 @@ const getVisibleTexts = ({
 }: Readonly<{ input: Input; frame: number }>): string[] => {
   return [
     ...Object.values(input.copy),
-    input.publication.label,
-    input.publication.revision,
+    ...(frame >= 88
+      ? [input.publication.label, input.publication.revision]
+      : []),
     ...input.table.columns
       .filter(({ id }) => {
         return (
@@ -81,7 +79,7 @@ const getVisibleTexts = ({
         );
       });
     }),
-    ...(frame >= 139 ? [input.liveEdit.value] : []),
+    ...(frame >= 123 ? [input.liveEdit.value] : []),
   ];
 };
 const options = {
@@ -94,9 +92,6 @@ const options = {
   excludedTextFields: EXCLUDED_TEXT_FIELDS,
   getVisibleTexts,
 } satisfies PresetAssertions<Input>;
-const CLASSIC_MOTION = makeVideoMotionFromTokens(
-  makeResolvedVideoThemeFromSource(DEFAULT_VIDEO_THEME_SOURCE).semantic.motion,
-);
 function _assertReadablePaint(markup: string): void {
   const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(markup);
   SvgPaintAssertions.assertPaintClearance({
@@ -118,8 +113,6 @@ export const PublicationSnapshotTestHelpers = {
   marker: _marker,
   /** Schema, fixtures, renderer, and visible text for shared preset checks. */
   options,
-  /** Classic motion used by the snapshot travel geometry assertions. */
-  CLASSIC_MOTION,
   /** Asserts visible text clears the rendered filled rectangles. */
   assertReadablePaint: _assertReadablePaint,
 } as const;

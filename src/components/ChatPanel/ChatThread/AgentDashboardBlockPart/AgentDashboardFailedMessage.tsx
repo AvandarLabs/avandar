@@ -26,5 +26,7 @@ export function AgentDashboardFailedMessage({
       );
     case "unavailable":
       return <Text size="sm">{t`This dashboard is no longer available.`}</Text>;
+    case "map_unavailable":
+      return <Text size="sm">{t`This map is no longer available.`}</Text>;
   }
 }

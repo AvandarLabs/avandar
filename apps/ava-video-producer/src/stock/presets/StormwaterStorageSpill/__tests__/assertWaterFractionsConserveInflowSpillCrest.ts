@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { assertWaterFractionsConserveInflowSpill as _assertWaterFractionsConserveInflowSpill } from "./assertWaterFractionsConserveInflowSpill";
 import { type AssertWaterFractionsConserveInflowSpillCrestOptions } from "./StormwaterStorageSpillContractTestState.types";
-import { _render } from "./StormwaterStorageSpillTestHelpers";
+import { _getSpillContent, _render } from "./StormwaterStorageSpillTestHelpers";
 
 /**
  * Asserts water fractions conserve inflow without positive minima and spill
@@ -24,22 +24,19 @@ export function assertWaterFractionsConserveInflowSpillCrest({
     input,
     detained,
   });
-  const crest = SvgAttributes.fromMarker({
-    markup: _render({ frame: 83, input: input }),
-    marker: "crest",
+  [83, 84.75].forEach((frame) => {
+    const before = _render({ frame, input });
+    assert.equal(_getSpillContent(before), "", `f${frame}`);
+    assert.equal(
+      SvgAttributes.getNumberFromMarkup({
+        attributes: SvgAttributes.fromMarker({
+          markup: before,
+          marker: "overflow-pool",
+        }),
+        name: "width",
+      }),
+      0,
+    );
   });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: crest,
-      name: "stroke-dashoffset",
-    }),
-    1,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({ markup, marker: "crest" }),
-      name: "opacity",
-    }),
-    overflow > 0 ? 1 : 0,
-  );
+  assert.equal(_getSpillContent(markup).includes("<path"), overflow > 0);
 }

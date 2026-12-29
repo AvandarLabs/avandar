@@ -205,7 +205,7 @@ test("finite-segment distance protects backtracking vertices and equal-distance 
 });
 
 test("recursive chords and deviation guides use actual evaluated segment endpoints during the split phase", () => {
-  const setup = _render({ frame: 40 });
+  const setup = _render({ frame: 39.75 });
   assert.equal(
     getSvgAttributeMatchesFromMarkup({
       markup: setup,
@@ -260,7 +260,7 @@ test("full precision tolerance remains complete beside dense recursive event dat
 
 test("complete authored captions remain clear of other captions and opaque foreground rectangles", () => {
   fixtures.forEach(({ input }) => {
-    [40, 72, 80, 106, 121, 139, 150].forEach((frame) => {
+    [40, 61, 83, 105, 121, 129, 150].forEach((frame) => {
       const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
         _render({ frame: frame, input: input }),
       );
@@ -287,14 +287,14 @@ test("resolved recursive trace remains present across the final split and highli
     })
     .join(" ");
   const trace = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 111 }),
+    markup: _render({ frame: 129 }),
     attribute: "data-recursive-trace",
   }).tags[0];
   assert.ok(trace);
   assert.equal(trace.match(/ d="([^"]+)"/)![1], expected);
   assert.ok(
     getSvgAttributeMatchesFromMarkup({
-      markup: _render({ frame: 110 }),
+      markup: _render({ frame: 128 }),
       attribute: "data-recursive-trace",
     }).tags[0],
   );

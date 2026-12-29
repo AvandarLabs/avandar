@@ -1,56 +1,56 @@
-import { FitText } from "../../../primitives/FitText/FitText";
-import { getReferralLedgerLayout } from "./getReferralLedgerLayout";
-import { ReferralLedgerValue } from "./ReferralLedgerValue";
-import type { Input } from "../ReferralReturnAcknowledgement.schema.ts";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  getReferralLedgerColumns,
+  REFERRAL_LEDGER_GROUPS,
+} from "./getReferralLedgerColumns";
+import { ReferralLedgerEntry } from "./ReferralLedgerEntry";
+import { useLedgerTypes } from "./useLedgerTypes";
+import type { ReferralState } from "../getReferralLaneStateFromFrame";
+import type { Input } from "../ReferralReturnAcknowledgement.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number };
-function _getLedgerEnvelopeTexts({
-  state,
-  total,
-}: Readonly<{ state: string; total: number }>): string[] {
-  if (state === "referrals") {
-    return [String(total)];
-  }
-  const isFraction = state === "attendance" || state === "returned";
-  return Array.from({ length: total + 1 }, (_, count) => {
-    return isFraction ? `${count} / ${total}` : String(count);
-  });
-}
+type Props = {
+  copy: Input["copy"];
+  /** The state of every lane on this frame. */
+  states: readonly ReferralState[];
+  accent: string;
+};
 
-/** Exclusive final states and attendance fractions retain separate meanings. */
-export function ReferralLedger(props: Readonly<Props>): ReactNode {
-  const presentation = getReferralLedgerLayout(props);
+const RULE_Y = 440.5;
 
+/** Exclusive states with their total, and apart from them two fractions. */
+export function ReferralLedger({
+  copy,
+  states,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const columns = getReferralLedgerColumns(states);
+  const types = useLedgerTypes({ columns, copy });
   return (
     <g>
-      {presentation.rows.map(({ state, label, value }, index) => {
+      {REFERRAL_LEDGER_GROUPS.map(({ name, left, right }) => {
         return (
-          <g key={state} data-referral-category={state} data-quantity={value}>
-            <ReferralLedgerValue
-              state={state}
-              value={value}
-              x={45 + index * 150}
-              envelopeTexts={_getLedgerEnvelopeTexts({
-                state,
-                total: props.input.referrals.length,
-              })}
-            />
-            <FitText
-              text={label}
-              fit={{
-                slotId: `ledger.${state}.label`,
-                fieldPath: ["copy", state],
-              }}
-              x={45 + index * 150}
-              y={478}
-              width={135}
-              fontSize={12}
-              maxLines={7}
-              breakLongWords
-              normalizeWhitespace
+          <g key={name} data-ledger-group={name}>
+            <SteadyShape
+              shape={{ kind: "path", d: `M${left} ${RULE_Y} H${right}` }}
+              profile={tokens.sketch.shape}
+              stroke={tokens.color.line}
+              strokeWidth={Math.min(scales.stroke(tokens.stroke.hairline), 2)}
             />
           </g>
+        );
+      })}
+      {columns.map((column) => {
+        return (
+          <ReferralLedgerEntry
+            key={column.category}
+            {...{ column, ...types }}
+            label={copy[column.category]}
+            accent={accent}
+          />
         );
       })}
     </g>

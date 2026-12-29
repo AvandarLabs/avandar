@@ -1,0 +1,8 @@
+/* A filter leaves a label's own opacity alone, which its diagram may use. */
+.beatWordsLabels text {
+  filter: opacity(var(--continuity-beat-ink));
+}
+
+.beatWords {
+  opacity: var(--continuity-beat-ink);
+}

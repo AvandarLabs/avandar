@@ -174,7 +174,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.shared-experiment-predictions.controls.showDistanceDifferences.help",
       message:
-        "Optionally bracket the absolute distance between each prediction and the observation, using the same axis unit. boolean; differences are derived absolute distances, not scores, probabilities, or percentages",
+        "Once the ball has stopped, optionally bracket the absolute distance between each prediction and the observation, using the same axis unit. A prediction that is exactly right gets a diamond. boolean; differences are derived absolute distances, not scores, probabilities, or percentages",
     },
   },
   {
@@ -187,7 +187,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.shared-experiment-predictions.controls.showPredictionValues.help",
       message:
-        "Display the authored numeric value beside each participant's prediction flag. boolean; participant labels and the distinction between prediction and observation remain visible",
+        "Display the authored numeric value in each participant's row, beside the number of their flag. boolean; participant labels and the distinction between prediction and observation remain visible",
     },
   },
   {

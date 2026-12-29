@@ -5,7 +5,7 @@ import {
   VideoTokenUsageContext,
 } from "../../../../videoTheme/TokenUsage/TokenUsage";
 import { renderUnderCollector } from "../../../textFit/__tests__/textFitTestHelpers";
-import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint";
+import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLiteralDataTextSlot } from "../getLiteralDataTextSlot";
 import { LiteralDataText } from "../LiteralDataText";
