@@ -52,9 +52,11 @@ export function isValidGeocodeBatchId(value: unknown): value is string {
  * whitespace (`\t`, `\n`, `\v`, `\f`, `\r`, space), treating non-ASCII
  * code points such as U+00A0 as non-blank.
  *
- * Use across geocoding parsers, provider adapters, and batch polling so
- * blank-text checks match PostgreSQL `[^\x09-\x0d\x20]` regardless of
- * locale.
+ * Use across geocoding parsers, provider adapters, and batch polling:
+ * this matches PostgreSQL `[^\x09-\x0d\x20]` on lookup-only
+ * `levels[*].text` and stays a superset of PostgreSQL `[^[:space:]]` on
+ * stored `addressKey` and `addressText` so SQL-admitted values such as
+ * U+00A0 are never re-rejected by the worker.
  */
 export function isNonBlankGeocodeText(value: string): boolean {
   return ASCII_NON_BLANK_PATTERN.test(value);

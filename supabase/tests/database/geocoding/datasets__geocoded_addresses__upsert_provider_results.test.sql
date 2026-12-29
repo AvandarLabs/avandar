@@ -307,7 +307,11 @@ select pg_temp.seed_running_job (
     pg_temp.chain_obj (repeat('é', 1000), 'Exact 2000 Byte Key'),
     pg_temp.chain_obj ('atomic-valid-first', 'Atomic Valid First'),
     pg_temp.chain_obj ('atomic-valid-second', 'Atomic Valid Second'),
-    pg_temp.chain_obj (chr(160), chr(160))
+    pg_temp.chain_obj (chr(160), chr(160)),
+    pg_temp.chain_obj (chr(8232), 'Unicode Key U2028'),
+    pg_temp.chain_obj (chr(8195), 'Unicode Key U2003'),
+    pg_temp.chain_obj ('unicode-text-u2028', chr(8232)),
+    pg_temp.chain_obj ('unicode-text-u3000', chr(12288))
   )
 );
 
@@ -338,7 +342,7 @@ select pg_temp.seed_running_job (
   '2020-01-01T00:00:00.000000Z'
 );
 
-select plan (78);
+select plan (83);
 
 -- ============================================================================
 -- 1. Signature, zero overload, and service-role-only grants (1 - 6)
@@ -1639,6 +1643,121 @@ select ok (
     )
   ),
   'ASCII whitespace-only addressText with vertical tab and form feed fails with location_invalid'
+);
+
+-- ============================================================================
+-- 7. Storage-aligned Unicode blank checks in mixed chunks (79 - 83)
+-- ============================================================================
+
+-- 79.
+select ok (
+  pg_temp.is_clean_invalid (
+    pg_temp.upsert_as_service (
+      'b6700001-0000-4000-8000-000000000001'::uuid,
+      'b6800001-0000-4000-8000-000000000001'::uuid,
+      jsonb_build_array(
+        jsonb_build_object(
+          'addressKey', 'atomic-valid-first',
+          'addressText', 'Atomic Valid First',
+          'status', 'not_found'
+        ),
+        jsonb_build_object(
+          'addressKey', chr(8232),
+          'addressText', 'Unicode Key U2028',
+          'status', 'not_found'
+        )
+      )
+    )
+  ),
+  'mixed chunk with U+2028 addressKey fails atomically in Pass 1 with location_invalid'
+);
+
+-- 80.
+select ok (
+  pg_temp.is_clean_invalid (
+    pg_temp.upsert_as_service (
+      'b6700001-0000-4000-8000-000000000001'::uuid,
+      'b6800001-0000-4000-8000-000000000001'::uuid,
+      jsonb_build_array(
+        jsonb_build_object(
+          'addressKey', 'atomic-valid-first',
+          'addressText', 'Atomic Valid First',
+          'status', 'not_found'
+        ),
+        jsonb_build_object(
+          'addressKey', chr(8195),
+          'addressText', 'Unicode Key U2003',
+          'status', 'not_found'
+        )
+      )
+    )
+  ),
+  'mixed chunk with U+2003 addressKey fails atomically in Pass 1 with location_invalid'
+);
+
+-- 81.
+select ok (
+  pg_temp.is_clean_invalid (
+    pg_temp.upsert_as_service (
+      'b6700001-0000-4000-8000-000000000001'::uuid,
+      'b6800001-0000-4000-8000-000000000001'::uuid,
+      jsonb_build_array(
+        jsonb_build_object(
+          'addressKey', 'atomic-valid-first',
+          'addressText', 'Atomic Valid First',
+          'status', 'not_found'
+        ),
+        jsonb_build_object(
+          'addressKey', 'unicode-text-u2028',
+          'addressText', chr(8232),
+          'status', 'not_found'
+        )
+      )
+    )
+  ),
+  'mixed chunk with U+2028 addressText fails atomically in Pass 1 with location_invalid'
+);
+
+-- 82.
+select ok (
+  pg_temp.is_clean_invalid (
+    pg_temp.upsert_as_service (
+      'b6700001-0000-4000-8000-000000000001'::uuid,
+      'b6800001-0000-4000-8000-000000000001'::uuid,
+      jsonb_build_array(
+        jsonb_build_object(
+          'addressKey', 'atomic-valid-first',
+          'addressText', 'Atomic Valid First',
+          'status', 'not_found'
+        ),
+        jsonb_build_object(
+          'addressKey', 'unicode-text-u3000',
+          'addressText', chr(12288),
+          'status', 'not_found'
+        )
+      )
+    )
+  ),
+  'mixed chunk with U+3000 addressText fails atomically in Pass 1 with location_invalid'
+);
+
+-- 83.
+select is (
+  (
+    select count(*)::integer
+    from public.datasets__geocoded_addresses a
+    where
+      a.dataset_id = 'b6400001-0000-4000-8000-000000000001'::uuid and
+      a.address_key in (
+        'atomic-valid-first',
+        chr(8232),
+        chr(8195),
+        'unicode-text-u2028',
+        'unicode-text-u3000'
+      )
+  ),
+  0,
+  'Unicode blank mixed chunk rejections commit zero rows'
 );
 
 select * from finish ();

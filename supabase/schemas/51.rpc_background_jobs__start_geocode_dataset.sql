@@ -188,10 +188,10 @@ begin
           when not (chain.item ?& array['addressKey', 'addressText', 'levels']) then false
           when (chain.item - array['addressKey', 'addressText', 'levels']) <> '{}'::jsonb then false
           when jsonb_typeof(chain.item -> 'addressKey') <> 'string' then false
-          when (chain.item ->> 'addressKey') !~ '[^\x09-\x0d\x20]' then false
+          when (chain.item ->> 'addressKey') !~ '[^[:space:]]' then false
           when octet_length(chain.item ->> 'addressKey') > 2000 then false
           when jsonb_typeof(chain.item -> 'addressText') <> 'string' then false
-          when (chain.item ->> 'addressText') !~ '[^\x09-\x0d\x20]' then false
+          when (chain.item ->> 'addressText') !~ '[^[:space:]]' then false
           when octet_length(chain.item ->> 'addressText') > 2500 then false
           when jsonb_typeof(chain.item -> 'levels') <> 'array' then false
           when jsonb_array_length(chain.item -> 'levels') not between 1 and 3 then false

@@ -89,10 +89,10 @@ begin
               ]
             ) <> '{}'::jsonb then false
             when coalesce(jsonb_typeof(item.elem -> 'addressKey'), '') <> 'string' then false
-            when (item.elem ->> 'addressKey') !~ '[^\x09-\x0d\x20]' then false
+            when (item.elem ->> 'addressKey') !~ '[^[:space:]]' then false
             when octet_length(item.elem ->> 'addressKey') > 2000 then false
             when coalesce(jsonb_typeof(item.elem -> 'addressText'), '') <> 'string' then false
-            when (item.elem ->> 'addressText') !~ '[^\x09-\x0d\x20]' then false
+            when (item.elem ->> 'addressText') !~ '[^[:space:]]' then false
             when coalesce(jsonb_typeof(item.elem -> 'status'), '') <> 'string' then false
             when (item.elem ->> 'status') = 'found' then
               item.elem ?& array['latitude', 'longitude', 'precision', 'matchedLevel'] and

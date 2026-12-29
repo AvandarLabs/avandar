@@ -488,7 +488,7 @@ values
 -- Run assertions in a non-UTC session timezone to verify UTC instant handling.
 set local timezone to 'America/New_York';
 
-select plan (116);
+select plan (123);
 
 -- ============================================================================
 -- 1. Signature, grants, and RLS checks (1 - 13)
@@ -2194,6 +2194,138 @@ select is (
   ),
   'no error',
   'exact 2,000-byte key with 2,500-byte addressText and suffixed level text enqueues cleanly'
+);
+
+-- ============================================================================
+-- 10. Storage-aligned Unicode blank checks on addressKey/addressText (117 - 123)
+-- ============================================================================
+
+-- Clear prior ds3 job so zero-row assertions on ds3 start from 0.
+delete from public.background_jobs
+where dataset_id = 'd1400003-0000-4000-8000-000000000003'::uuid;
+
+-- 117.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400003-0000-4000-8000-000000000003'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', chr(8195),
+        'addressText', 'Real text',
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', 'Real'))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  '22023:chains_invalid',
+  'Unicode EM SPACE U+2003 addressKey rejected with chains_invalid'
+);
+
+-- 118.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400003-0000-4000-8000-000000000003'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', chr(8232),
+        'addressText', 'Real text',
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', 'Real'))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  '22023:chains_invalid',
+  'Unicode LINE SEPARATOR U+2028 addressKey rejected with chains_invalid'
+);
+
+-- 119.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400003-0000-4000-8000-000000000003'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', chr(8233),
+        'addressText', 'Real text',
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', 'Real'))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  '22023:chains_invalid',
+  'Unicode PARAGRAPH SEPARATOR U+2029 addressKey rejected with chains_invalid'
+);
+
+-- 120.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400003-0000-4000-8000-000000000003'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', chr(12288),
+        'addressText', 'Real text',
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', 'Real'))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  '22023:chains_invalid',
+  'Unicode IDEOGRAPHIC SPACE U+3000 addressKey rejected with chains_invalid'
+);
+
+-- 121.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400003-0000-4000-8000-000000000003'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', 'real-key-u2028',
+        'addressText', chr(8232),
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', 'Real'))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  '22023:chains_invalid',
+  'Unicode LINE SEPARATOR U+2028 addressText rejected with chains_invalid'
+);
+
+-- 122.
+select is (
+  pg_temp.start_error_as (
+    'd1000001-0000-4000-8000-000000000001'::uuid,
+    'd1400003-0000-4000-8000-000000000003'::uuid,
+    jsonb_build_array(
+      jsonb_build_object(
+        'addressKey', 'real-key-u3000',
+        'addressText', chr(12288),
+        'levels', jsonb_build_array(jsonb_build_object('level', 0, 'text', 'Real'))
+      )
+    ),
+    pg_temp.expected_binding_for ('d1400003-0000-4000-8000-000000000003'::uuid)
+  ),
+  '22023:chains_invalid',
+  'Unicode IDEOGRAPHIC SPACE U+3000 addressText rejected with chains_invalid'
+);
+
+-- 123.
+select is (
+  (
+    select
+      (select count(*)::integer from public.background_jobs where dataset_id = 'd1400003-0000-4000-8000-000000000003'::uuid) +
+      (
+        select count(*)::integer
+        from public.background_jobs__payloads p
+        join public.background_jobs j on j.id = p.job_id
+        where j.dataset_id = 'd1400003-0000-4000-8000-000000000003'::uuid
+      )
+  ),
+  0,
+  'Unicode blank stored addressKey and addressText refusals create zero jobs or payloads'
 );
 
 select * from finish ();
