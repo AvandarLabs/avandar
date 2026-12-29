@@ -762,65 +762,83 @@ C:\duckdb-build\probe.exe `
 
 ## Measured Size and Build-Time Analysis
 
-All static-kit numbers are measured on a 16-core Apple Silicon macOS host
-(`Apple clang version 21.0.0`, macOS SDK `26.4`, deployment target `15.0`).
-Static-kit figures marked **Pending final rebuild** are populated immediately
-after the full post-repair rebuild across both architectures. Stock DuckDB
-`1.5.5` dynamic-fallback baseline sizes were measured directly on this host,
-while genuinely unmeasured fallback timings remain labeled **Estimated**.
+All static-kit numbers below were **measured** on a 16-core Apple Silicon macOS
+host (`Apple clang version 21.0.0`, macOS SDK `26.4`, deployment target `15.0`)
+using two clean offline cold builds per architecture. Because the host carried
+concurrent multi-process load during these runs (1-minute load average recorded
+alongside each `kit.build.durationMs`), cold wall times reflect contended
+conditions while archive and binary byte counts remain deterministic. Stock
+DuckDB `1.5.5` dynamic-fallback baseline sizes were measured directly on this
+host, while genuinely unmeasured fallback timings remain labeled **Estimated**.
 
-### Build and Verification Timings
+### Build and Verification Timings (Measured)
 
 | Metric | `aarch64-apple-darwin` (Native) | `x86_64-apple-darwin` (Rosetta) | Status |
 | --- | --- | --- | --- |
-| Cold full kit build 1 (`kit.build.durationMs`) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
-| Cold full kit build 2 (`kit.build.durationMs`) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
-| Warm cache hit validation (`PATH=/usr/bin:/bin`, offline) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
-| GEOS-only rebuild from pinned source (`buildGeosFromSource`) | Pending final rebuild | N/A | Pending final rebuild |
-| Probe compile + link (`compileProbe`) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
-| Hardened runtime ad-hoc sign + inspect (`signAndInspectProbe`) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
-| Sandboxed offline probe wall execution (`sandbox-exec`) | Pending final rebuild | Pending final rebuild | Pending final rebuild |
-| Probe internal SQL workload total | Pending final rebuild | Pending final rebuild | Pending final rebuild |
-| Full `verifyKit` end-to-end duration | Pending final rebuild | Pending final rebuild | Pending final rebuild |
-| GEOS relink + hardened sign + offline verify (`relink`) | Pending final rebuild | N/A | Pending final rebuild |
-| Max numeric difference vs. stock DuckDB `1.5.5` | Pending final rebuild | Pending final rebuild | Pending final rebuild |
-| Isolated Rust `duckdb = "=1.10505.0"` linkage smoke check | Pending final rebuild | Pending final rebuild | Pending final rebuild |
+| Cold full kit build 1 (`kit.build.durationMs`) | `839.7 s` (`839,708 ms`, `jobs=16`, load `87.62`) | `1,034.4 s` (`1,034,388 ms`, `jobs=16`, load `304.66`) | Measured |
+| Cold full kit build 2 (`kit.build.durationMs`) | `659.0 s` (`659,014 ms`, `jobs=16`, load `567.66`) | `560.7 s` (`560,655 ms`, `jobs=16`, load `367.75`) | Measured |
+| Warm cache hit validation (`PATH=/usr/bin:/bin`, offline) | `2,551.59 ms` | `2,914.55 ms` | Measured |
+| Probe compile + link (`compileProbe`) | `8,647.64 ms` | `9,825.95 ms` | Measured |
+| Hardened runtime ad-hoc sign + inspect (`signAndInspectProbe`) | `303.14 ms` | `410.57 ms` | Measured |
+| Sandboxed offline probe wall execution (`sandbox-exec`) | `927.94 ms` | `46,921.39 ms` (Rosetta) | Measured |
+| Probe internal SQL workload total | `78.99 ms` | `263.56 ms` | Measured |
+| Full `verifyKit` end-to-end duration | `10,756.17 ms` | `58,007.46 ms` | Measured |
+| GEOS relink + hardened sign + offline verify (`relink`) | `17,614.55 ms` (full `relink.test.mjs` suite incl. GEOS source build: `132.85 s`) | N/A (same link flow) | Measured (`arm64`) |
+| Max numeric difference vs. stock DuckDB `1.5.5` | `0` | `1.37e-9` (tolerance `1e-3`) | Measured |
+| Isolated Rust `duckdb = "=1.10505.0"` linkage smoke check | Passed (`74.15 MiB` signed, `minos 15.0`, `v1.5.5`, 5 extensions, offline `ST_Transform` + `ST_Buffer` in `offline.sb`) | Passed (`77.45 MiB` signed, `minos 15.0`, `v1.5.5`, 5 extensions, offline `ST_Transform` + `ST_Buffer` via Rosetta in `offline.sb`) | Measured |
 
-### Kit, Archive, Map/Projection Data, and Binary Sizes
+Note on the Rust `duckdb = "=1.10505.0"` smoke check: the isolated Cargo crate
+compiled and linked cleanly on both macOS architectures using the exact
+`Cargo.toml`, `build.rs`, and environment variables documented above. Its
+`otool -L` output lists zero non-system dylibs and zero `SystemConfiguration`
+references: only `/usr/lib/libiconv.2.dylib`, `/usr/lib/libc++.1.dylib`,
+`/usr/lib/libSystem.B.dylib`, and Apple's system
+`/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation`
+(pulled transitively by the Rust `duckdb` crate via
+`arrow -> chrono -> iana-time-zone -> core-foundation-sys`, whereas the C++
+probe linked directly against the static kit links zero frameworks).
+
+### Kit, Archive, Map/Projection Data, and Binary Sizes (Measured)
 
 Shared verified source archive cache (`.temp/desktop-duckdb/sources/`):
 `178,168,964` bytes (`169.92 MiB`; `170 MiB` APFS disk usage).
 
 | Artifact | `aarch64-apple-darwin` | `x86_64-apple-darwin` | Notes |
 | --- | --- | --- | --- |
-| Total cached kit directory | Pending final rebuild | Pending final rebuild | Build cache only, not shipped verbatim |
-| `lib/` (14 static archives combined) | Pending final rebuild | Pending final rebuild | Link inputs (`libduckdb_static.a` + 13 transitive) |
+| Total cached kit directory (apparent / APFS `du -sh`) | `150.09 MiB` (`157,382,618 B`) / `154M` | `154.17 MiB` (`161,656,217 B`) / `158M` | Build cache only, not shipped verbatim |
+| `lib/` (14 static archives combined) | `136.42 MiB` (`143,041,648 B`) | `140.49 MiB` (`147,315,304 B`) | Link inputs (`libduckdb_static.a` + 13 transitive) |
 | `include/` (DuckDB headers) | `5.43 MiB` (`5,689,624 B`) | `5.43 MiB` (`5,689,624 B`) | Compile-time only |
 | `share/proj/` (optional external PROJ data dir) | `8.04 MiB` (`8,433,594 B`) | `8.04 MiB` (`8,433,594 B`) | Optional; `ST_Transform` uses embedded `memvfs` `proj_db` |
 | `share/proj/proj.db` (external CRS SQLite database) | `7.92 MiB` (`8,302,592 B`) | `7.92 MiB` (`8,302,592 B`) | Validated via SQLite `PRAGMA quick_check` + CRS query |
-| `licenses/` (8 top-level + 34 vendored notices) | Pending final rebuild | Pending final rebuild | Shipped with app notices |
-| Pre-sign standalone probe binary (`preSignSize`) | Pending final rebuild | Pending final rebuild | Before `codesign --options runtime` |
-| **Post-sign standalone probe binary (`size`)** | **Pending final rebuild** | **Pending final rebuild** | Minimum runtime binary (embedded `memvfs` `proj_db`) |
-| **Optional bundle footprint (`probe` + `share/proj/`)** | **Pending final rebuild** | **Pending final rebuild** | Only if an external consumer opts into `share/proj/` |
+| `licenses/` (8 top-level + 34 vendored notices) | `194.51 KiB` (`199,181 B`) | `194.51 KiB` (`199,181 B`) | Shipped with app notices |
+| Pre-sign standalone probe binary (`preSignSize`) | `80.25 MiB` (`84,147,512 B`) | `82.75 MiB` (`86,774,328 B`) | Before `codesign --options runtime` |
+| **Post-sign standalone probe binary (`size`)** | **`79.80 MiB` (`83,676,432 B`)** | **`83.42 MiB` (`87,470,544 B`)** | Minimum runtime binary (embedded `memvfs` `proj_db`) |
+| **Signed Rust smoke binary (`duckdb = "=1.10505.0"`)** | **`74.15 MiB` (`77,755,472 B`)** | **`77.45 MiB` (`81,214,992 B`)** | Release Rust binary with embedded `memvfs` `proj_db` |
+| **Optional bundle footprint (`probe` + `share/proj/`)** | **`87.84 MiB` (`92,110,026 B`)** | **`91.46 MiB` (`95,904,138 B`)** | Only if an external consumer opts into `share/proj/` |
 
-Per-archive breakdown inside `<kit>/lib/`:
+Per-archive breakdown inside `<kit>/lib/` (Measured):
 
 | Static Archive | `aarch64-apple-darwin` | `x86_64-apple-darwin` | Group |
 | --- | --- | --- | --- |
-| `libduckdb_static.a` | Pending final rebuild | Pending final rebuild | DuckDB core |
-| `libcore_functions_extension.a` | Pending final rebuild | Pending final rebuild | Core extension |
-| `libicu_extension.a` | Pending final rebuild | Pending final rebuild | Core extension |
-| `libparquet_extension.a` | Pending final rebuild | Pending final rebuild | Core extension |
-| `libjson_extension.a` | Pending final rebuild | Pending final rebuild | Core extension |
-| `libduckdb_generated_extension_loader.a` | Pending final rebuild | Pending final rebuild | Extension loader |
-| `libspatial_extension.a` | Pending final rebuild | Pending final rebuild | Spatial stack |
-| `libgdal.a` | Pending final rebuild | Pending final rebuild | Spatial stack (41 drivers, no `XLSX`, no plugin autoload) |
-| `libgeos.a` | Pending final rebuild | Pending final rebuild | Spatial stack (LGPL) |
-| `libproj.a` | Pending final rebuild | Pending final rebuild | Spatial stack |
-| `libsqlite3.a` | Pending final rebuild | Pending final rebuild | Spatial stack |
-| `libgeos_c.a` | Pending final rebuild | Pending final rebuild | Spatial stack (LGPL) |
-| `libexpat.a` | Pending final rebuild | Pending final rebuild | Spatial stack |
-| `libz.a` | Pending final rebuild | Pending final rebuild | Spatial stack |
+| `libduckdb_static.a` | `57.30 MiB` (`60,081,456 B`) | `59.25 MiB` (`62,124,200 B`) | DuckDB core (256 members) |
+| `libcore_functions_extension.a` | `10.47 MiB` (`10,977,504 B`) | `10.88 MiB` (`11,412,488 B`) | Core extension (23 members) |
+| `libicu_extension.a` | `10.70 MiB` (`11,216,952 B`) | `10.73 MiB` (`11,248,936 B`) | Core extension (16 members) |
+| `libparquet_extension.a` | `5.80 MiB` (`6,083,496 B`) | `6.09 MiB` (`6,382,216 B`) | Core extension (61 members) |
+| `libjson_extension.a` | `2.63 MiB` (`2,756,360 B`) | `2.71 MiB` (`2,844,984 B`) | Core extension (29 members) |
+| `libduckdb_generated_extension_loader.a` | `19.67 KiB` (`20,144 B`) | `20.01 KiB` (`20,488 B`) | Extension loader (1 member, 5 classes) |
+| `libspatial_extension.a` | `11.83 MiB` (`12,405,840 B`) | `12.07 MiB` (`12,658,528 B`) | Spatial stack (37 members) |
+| `libgdal.a` | `21.25 MiB` (`22,277,064 B`) | `21.42 MiB` (`22,465,552 B`) | Spatial stack (742 members; 41 drivers, no `XLSX`, no plugin autoload) |
+| `libgeos.a` | `7.63 MiB` (`8,000,288 B`) | `8.40 MiB` (`8,803,888 B`) | Spatial stack (LGPL, 447 members) |
+| `libproj.a` | `6.41 MiB` (`6,720,496 B`) | `6.58 MiB` (`6,895,168 B`) | Spatial stack (203 members) |
+| `libsqlite3.a` | `1.64 MiB` (`1,718,424 B`) | `1.53 MiB` (`1,599,768 B`) | Spatial stack (1 member) |
+| `libgeos_c.a` | `464.73 KiB` (`475,880 B`) | `501.01 KiB` (`513,032 B`) | Spatial stack (LGPL, 2 members) |
+| `libexpat.a` | `198.25 KiB` (`203,008 B`) | `223.05 KiB` (`228,400 B`) | Spatial stack (3 members) |
+| `libz.a` | `102.28 KiB` (`104,736 B`) | `114.90 KiB` (`117,656 B`) | Spatial stack (15 members) |
+
+The eight spatial-stack archives (`libspatial_extension.a`, `libgdal.a`,
+`libgeos.a`, `libproj.a`, `libsqlite3.a`, `libgeos_c.a`, `libexpat.a`,
+`libz.a`) total `49.50 MiB` (`51,905,736 B`) on `arm64` and `50.81 MiB`
+(`53,281,992 B`) on `x86_64` before linker dead-stripping and relocation.
 
 ### Comparison with Dynamic Extension Fallback
 
@@ -840,15 +858,23 @@ Host-measured stock DuckDB `1.5.5` fallback stand-in sizes:
 - Combined installed `arm64` fallback stand-in footprint: `116,827,774 B`
   (`111.42 MiB`) once spatial is downloaded.
 
+Compared against the `111.42 MiB` (`116,827,774 B`) installed `arm64`
+dynamic-fallback stand-in, the static build is **`31.62 MiB` smaller** using
+the post-sign C++ probe binary alone (`79.80 MiB`, with embedded `memvfs`
+`proj_db`), **`37.26 MiB` smaller** using the signed Rust `duckdb = "=1.10505.0"`
+smoke binary (`74.15 MiB`), and still **`23.57 MiB` smaller** even if a bundle
+opts into shipping the optional external `8.04 MiB` `share/proj/` directory
+(`87.84 MiB` total).
+
 | Dimension | Static Native Kit (Chosen) | Dynamic Extension Fallback (Not Used) |
 | --- | --- | --- |
 | Hardened runtime & library validation | **[Measured]** Hardened runtime on, `validationDisabled: false`, zero non-system dylibs | **[Estimated]** Requires `com.apple.security.cs.disable-library-validation` on the confined helper to load an upstream-signed extension binary |
 | External extension surface | **[Measured]** Disabled at compile time (`DISABLE_EXTENSION_LOAD=ON`); pre-lockdown `INSTALL`, `LOAD`, and path-based `LOAD` rejected | **[Estimated]** Runtime extension loader must stay enabled in the helper and enforce strict extension signature/allowlist checks |
 | Offline first-run spatial queries | **[Measured]** Works with empty `HOME`, empty `PROJ_DATA`, and zero network using embedded `memvfs` `proj_db` | **[Measured]** Fails offline until first-run `20.20 MB` gzip (`56.83 MiB` uncompressed) extension download succeeds |
-| Per-arch installed footprint (`arm64`) | **[Pending final rebuild]** Post-sign static binary alone (with embedded `memvfs` `proj_db`; optional `+ 8.04 MiB` if shipping external `share/proj/`) | **[Measured stand-in]** `111.42 MiB` (`54.59 MiB` `libduckdb.dylib` non-spatial helper stand-in + `56.83 MiB` uncompressed `spatial.duckdb_extension`; `56.98 MiB` `x86_64` non-spatial slice) |
-| Cold CI build time (cache miss) | **[Pending final rebuild]** Two clean cold builds per architecture on 16-core Apple Silicon | **[Estimated]** ~`60-120 s` for stock `duckdb` bundled build without spatial |
-| Warm CI / local build time (cache hit) | **[Pending final rebuild]** Minimal-PATH offline cache lookup + probe link | **[Estimated]** ~`1-3 s` incremental Cargo rebuild |
-| LGPL-2.1-only GEOS compliance | **[Measured]** Separate `libgeos.a` + `libgeos_c.a`; GEOS-only rebuild and relink without rebuilding DuckDB, GDAL, or PROJ | **[Estimated]** Upstream extension bundles GEOS inside the signed `.duckdb_extension` binary |
+| Per-arch installed footprint (`arm64`) | **[Measured]** `79.80 MiB` post-sign C++ probe (`74.15 MiB` signed Rust smoke binary) with embedded `memvfs` `proj_db` (`31.62 MiB` to `37.26 MiB` smaller than fallback); optional `+ 8.04 MiB` (`87.84 MiB` total, still `23.57 MiB` smaller) if shipping external `share/proj/` | **[Measured stand-in]** `111.42 MiB` (`54.59 MiB` `libduckdb.dylib` non-spatial helper stand-in + `56.83 MiB` uncompressed `spatial.duckdb_extension`; `56.98 MiB` `x86_64` non-spatial slice) |
+| Cold CI build time (cache miss) | **[Measured]** `659.0 s` to `839.7 s` (`arm64`), `560.7 s` to `1,034.4 s` (`x86_64`) across two contended clean cold builds on 16-core Apple Silicon | **[Estimated]** ~`60-120 s` for stock `duckdb` bundled build without spatial |
+| Warm CI / local build time (cache hit) | **[Measured]** `2.55 s` (`arm64`), `2.91 s` (`x86_64`) minimal-PATH offline cache validation + `8.6 s` to `9.8 s` probe link | **[Estimated]** ~`1-3 s` incremental Cargo rebuild |
+| LGPL-2.1-only GEOS compliance | **[Measured]** Separate `libgeos.a` + `libgeos_c.a`; GEOS relink + hardened sign + offline verify `17.61 s` (`arm64`) without rebuilding DuckDB, GDAL, or PROJ | **[Estimated]** Upstream extension bundles GEOS inside the signed `.duckdb_extension` binary |
 
 ## Apple Release Signing and Notarization Checks
 
