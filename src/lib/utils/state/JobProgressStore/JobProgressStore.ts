@@ -73,7 +73,7 @@ function _transitionToTerminal(
 ): void {
   const { context, jobId, status, message } = options;
   const existingEntry = context.jobs.get(jobId);
-  if (!existingEntry) {
+  if (!existingEntry || existingEntry.background !== undefined) {
     return;
   }
   context.bumpVersion();
@@ -126,7 +126,11 @@ function _createJobUpdaters(context: JobStoreContext) {
      * indeterminate to determinate. No-ops if the job already finished.
      */
     updateJob: (jobId: JobId, entry: JobEntry): void => {
-      if (!jobs.has(jobId)) {
+      const existing = jobs.get(jobId);
+      if (
+        !existing ||
+        (existing.background !== undefined && entry.background === undefined)
+      ) {
         return;
       }
       bumpVersion();

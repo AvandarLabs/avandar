@@ -269,4 +269,34 @@ describe("JobProgressStore", () => {
     expect(returnedId).toBe(dismissedId);
     expect(JobProgressStore.getJob(dismissedId)).toBeUndefined();
   });
+
+  it("ignores generic completeJob, failJob, and unscoped updateJob on background entries", () => {
+    const initialEntry = {
+      status: "determinate" as const,
+      label: "Finding locations",
+      current: 2,
+      total: 4,
+      background: {
+        scope: TEST_SCOPE,
+        jobId: REMOTE_JOB_ID,
+        copy: {
+          jobType: "geocode_dataset" as const,
+          phase: { kind: "running" as const, current: 2, total: 4 },
+        },
+      },
+    };
+    const localId = JobProgressStore.putBackgroundJob(undefined, initialEntry);
+    const versionBefore = JobProgressStore.getVersion();
+
+    JobProgressStore.completeJob(localId, "Done");
+    JobProgressStore.failJob(localId, "Err");
+    JobProgressStore.updateJob(localId, {
+      status: "done",
+      label: "x",
+      message: "y",
+    });
+
+    expect(JobProgressStore.getVersion()).toBe(versionBefore);
+    expect(JobProgressStore.getJob(localId)).toEqual(initialEntry);
+  });
 });
