@@ -3,6 +3,7 @@ import {
   lintFixturesWithRule,
   makeSourceFromLines,
 } from "./OxlintRuleTestHelpers";
+import { PROPERTY_HELPER_DIRECTIVE_FIXTURES } from "./propertyHelperCallbacks.directives.fixtures";
 import { PROPERTY_HELPER_FIXED_FIXTURES } from "./propertyHelperCallbacks.fixed.fixtures";
 import { PROPERTY_HELPER_IMPORT_FIXTURES } from "./propertyHelperCallbacks.imports.fixtures";
 import { PROPERTY_HELPER_UNREPORTED_FIXTURES } from "./propertyHelperCallbacks.unreported.fixtures";
@@ -12,6 +13,7 @@ import type { PropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
 const RULE_NAME = "property-helper-callbacks";
 const RULE_OPTIONS = { canImportUtils: true };
 const FIXTURES: readonly PropertyHelperFixture[] = [
+  ...PROPERTY_HELPER_DIRECTIVE_FIXTURES,
   ...PROPERTY_HELPER_FIXED_FIXTURES,
   ...PROPERTY_HELPER_IMPORT_FIXTURES,
   ...PROPERTY_HELPER_UNREPORTED_FIXTURES,

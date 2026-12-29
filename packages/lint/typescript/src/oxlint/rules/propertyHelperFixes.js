@@ -4,7 +4,8 @@ import { findVariableFromName } from "./scopeLookup.js";
 
 const UTILS_SOURCE = "@avandar/utils";
 const RULE_NAME = "avandar/property-helper-callbacks";
-const DISABLE_COMMENT = /\b(?:oxlint|eslint)-disable\b/;
+const DIRECTIVE_COMMENT =
+  /^\s*(?:eslint|oxlint)-(disable(?:-next-line|-line)?|enable)(?=\s|$)([^]*)$/u;
 const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/;
 const TYPE_PARENTS = new Set([
   "TSClassImplements",
@@ -179,49 +180,58 @@ export function getHelperCallText({ sourceCode, site }) {
   return _getReplacementText({ sourceCode, site, localName: site.helper });
 }
 
-function _matchesDirectiveRule(value) {
-  return value.split(",").some((name) => {
-    return name.trim() === RULE_NAME;
+/** Lists the disable and enable comments that apply to this rule. */
+function _getRuleDirectives(sourceCode) {
+  return sourceCode.getAllComments().flatMap((comment) => {
+    const [, type, text] = DIRECTIVE_COMMENT.exec(comment.value) ?? [];
+    if (!type) {
+      return [];
+    }
+    const names = text
+      .split("--", 1)[0]
+      .split(/[\s,]+/)
+      .filter(Boolean);
+    const isBlanket = !names.length;
+    return isBlanket || names.includes(RULE_NAME)
+      ? [{ comment, type, isBlanket }]
+      : [];
   });
 }
 
 /**
- * Tells whether a disable directive suppresses this rule on `node`. Tracks
- * blanket and rule-specific disable regions independently, matching Oxlint.
+ * Tells whether a disable comment suppresses this rule on `node`. It follows
+ * Oxlint's own matching rather than `sourceCode.getDisableDirectives`, which
+ * drops a `disable-line` comment that spans lines although Oxlint honors it.
  */
 function _isDisabled({ sourceCode, node }) {
-  if (typeof sourceCode.getDisableDirectives !== "function") {
-    return false;
-  }
-  const { directives } = sourceCode.getDisableDirectives();
-  const startLine = node.loc.start.line;
+  const [start] = node.range;
+  const { line } = node.loc.start;
   let isAllDisabled = false;
   let isRuleDisabled = false;
-  const lineDisabled = directives.some(({ node: comment, type, value }) => {
-    const isBlanket = !value;
-    const isRule = Boolean(value) && _matchesDirectiveRule(value);
-    if (!isBlanket && !isRule) {
+  const isLineDisabled = _getRuleDirectives(sourceCode).some(
+    ({ comment, type, isBlanket }) => {
+      if (type === "disable-line") {
+        return start < comment.range[0] && line === comment.loc.start.line;
+      }
+      if (type === "disable-next-line") {
+        // The comment also covers the code after it on its own last line.
+        return (
+          start >= comment.range[1] &&
+          [0, 1].includes(line - comment.loc.end.line)
+        );
+      }
+      // Oxlint tracks blanket and named regions independently.
+      if (comment.range[1] <= start) {
+        if (isBlanket) {
+          isAllDisabled = type === "disable";
+        } else {
+          isRuleDisabled = type === "disable";
+        }
+      }
       return false;
-    }
-    if (type === "disable-line") {
-      return (
-        startLine >= comment.loc.start.line && startLine <= comment.loc.end.line
-      );
-    }
-    if (type === "disable-next-line") {
-      return comment.loc.end.line + 1 === startLine;
-    }
-    if (comment.range[1] <= node.range[0]) {
-      if (isBlanket) {
-        isAllDisabled = type === "disable";
-      }
-      if (isRule) {
-        isRuleDisabled = type === "disable";
-      }
-    }
-    return false;
-  });
-  return lineDisabled || isAllDisabled || isRuleDisabled;
+    },
+  );
+  return isLineDisabled || isAllDisabled || isRuleDisabled;
 }
 
 function _getFixPlans({ sourceCode, sites }) {
@@ -245,52 +255,6 @@ function _getFixPlans({ sourceCode, sites }) {
     .filter(({ binding }) => {
       return binding;
     });
-}
-
-function _needsIsolatedEdits(sourceCode) {
-  return (
-    typeof sourceCode.getDisableDirectives !== "function" &&
-    sourceCode.getAllComments().some((comment) => {
-      return DISABLE_COMMENT.test(comment.value);
-    })
-  );
-}
-
-function _buildIsolatedFixes({ sourceCode, plans }) {
-  return new Map(
-    plans.flatMap((plan) => {
-      const importEdit = plan.binding.isNew
-        ? _getImportEdit({ sourceCode, names: [plan.binding.localName] })
-        : undefined;
-      if (plan.binding.isNew && !importEdit) {
-        return [];
-      }
-      return [
-        [
-          plan.site.callback,
-          (fixer) => {
-            const replacement = fixer.replaceText(
-              plan.site.callback,
-              _getReplacementText({
-                sourceCode,
-                site: plan.site,
-                localName: plan.binding.localName,
-              }),
-            );
-            return importEdit
-              ? [
-                  fixer.insertTextAfterRange(
-                    [importEdit.offset, importEdit.offset],
-                    importEdit.text,
-                  ),
-                  replacement,
-                ]
-              : replacement;
-          },
-        ],
-      ];
-    }),
-  );
 }
 
 function _getImportEditForPlans({ sourceCode, plans }) {
@@ -318,9 +282,6 @@ function _getImportEditForPlans({ sourceCode, plans }) {
  */
 export function getPropertyHelperFixes({ sourceCode, sites }) {
   const plans = _getFixPlans({ sourceCode, sites });
-  if (_needsIsolatedEdits(sourceCode)) {
-    return _buildIsolatedFixes({ sourceCode, plans });
-  }
   const importEdit = _getImportEditForPlans({ sourceCode, plans });
   const fixable = importEdit
     ? plans
