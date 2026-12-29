@@ -37,6 +37,21 @@ describe("render-fly-config.sh", () => {
     expect(result.stdout).not.toContain("${");
   });
 
+  it("renders health check timing within the 10-second wake budget", () => {
+    const result = runDeployScript({
+      script: RENDER_SCRIPT,
+      args: [],
+      env: FLY_ENV,
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('grace_period = "3s"');
+    expect(result.stdout).toContain('interval = "5s"');
+    expect(result.stdout).toContain('timeout = "2s"');
+    expect(result.stdout).toContain('method = "GET"');
+    expect(result.stdout).toContain('path = "/healthz"');
+  });
+
   it("fails naming the missing variable when one variable is unset", () => {
     const { FLY_APP_NAME: _omitted, ...env } = FLY_ENV;
 
