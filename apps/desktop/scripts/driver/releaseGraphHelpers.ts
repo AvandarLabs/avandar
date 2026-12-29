@@ -159,7 +159,38 @@ function _extractResolvedGraphNodes(
   return { nodeIds, hasDependencies: nodes.length > 1 || hasEdge };
 }
 
-function _extractPackageRefs(entry: unknown): string[] {
+function _getWorkspacePackageIds(
+  record: Readonly<Record<string, unknown>>,
+): Set<string> {
+  const ids = new Set<string>();
+  if (Array.isArray(record.workspace_members)) {
+    record.workspace_members.forEach((memberId) => {
+      if (typeof memberId === "string" && memberId.length > 0) {
+        ids.add(memberId);
+      }
+    });
+  }
+  const resolveObj = record.resolve;
+  if (
+    typeof resolveObj === "object" &&
+    resolveObj !== null &&
+    !Array.isArray(resolveObj)
+  ) {
+    const rootId = (resolveObj as Record<string, unknown>).root;
+    if (typeof rootId === "string" && rootId.length > 0) {
+      ids.add(rootId);
+    }
+  }
+  return ids;
+}
+
+function _extractPackageRefs(
+  options: Readonly<{
+    entry: unknown;
+    workspaceIds: ReadonlySet<string>;
+  }>,
+): string[] {
+  const { entry, workspaceIds } = options;
   if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
     return [];
   }
@@ -181,7 +212,11 @@ function _extractPackageRefs(entry: unknown): string[] {
         );
       })
     : [];
+  const shouldAuditFeatures =
+    workspaceIds.size === 0 ||
+    (typeof record.id === "string" && workspaceIds.has(record.id));
   const featureRefs =
+    shouldAuditFeatures &&
     typeof record.features === "object" &&
     record.features !== null &&
     !Array.isArray(record.features)
@@ -228,8 +263,9 @@ function _inspectCargoMetadataJson(rawJson: string): string[] {
   if (resolvedGraph === undefined || !resolvedGraph.hasDependencies) {
     return ["missing resolved Cargo dependency graph evidence"];
   }
+  const workspaceIds = _getWorkspacePackageIds(record);
   const declaredRefs = packages.flatMap((entry) => {
-    return _extractPackageRefs(entry);
+    return _extractPackageRefs({ entry, workspaceIds });
   });
   const allCrateRefs = [
     ...new Set([...declaredRefs, ...resolvedGraph.nodeIds]),

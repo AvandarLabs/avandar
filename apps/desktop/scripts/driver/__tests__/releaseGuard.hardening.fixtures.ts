@@ -10,6 +10,47 @@ import type { DriverCacheInputs } from "../buildDriver";
 import type { VerifyReleaseOptions } from "../releaseGuard";
 import { createSyntheticBundle, makeCacheInputs } from "./releaseGuard.fixtures";
 
+/** Builds clean metadata with transitive `keyboard-types` webdriver feature. */
+export function makeCargoMetadataWithKeyboardTypesJson(): string {
+  return JSON.stringify({
+    version: 1,
+    workspace_members: ["avandar-desktop 0.0.0"],
+    packages: [
+      {
+        name: "avandar-desktop",
+        version: "0.0.0",
+        id: "avandar-desktop 0.0.0",
+        dependencies: [{ name: "tauri" }],
+        features: {},
+      },
+      {
+        name: "tauri",
+        version: "2.11.5",
+        id: "tauri 2.11.5",
+        dependencies: [{ name: "keyboard-types" }],
+      },
+      {
+        name: "keyboard-types",
+        version: "0.7.0",
+        id: "keyboard-types 0.7.0",
+        dependencies: [{ name: "unicode-segmentation" }],
+        features: {
+          default: ["serde", "webdriver"],
+          webdriver: ["unicode-segmentation"],
+        },
+      },
+    ],
+    resolve: {
+      nodes: [
+        { id: "avandar-desktop 0.0.0", dependencies: ["tauri 2.11.5"] },
+        { id: "tauri 2.11.5", dependencies: ["keyboard-types 0.7.0"] },
+        { id: "keyboard-types 0.7.0", dependencies: [] },
+      ],
+      root: "avandar-desktop 0.0.0",
+    },
+  });
+}
+
 /** Builds `cargo metadata` JSON with an optional driver dep and feature. */
 export function makeOptionalDriverCargoMetadataJson(): string {
   return JSON.stringify({

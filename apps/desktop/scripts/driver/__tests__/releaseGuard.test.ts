@@ -48,6 +48,7 @@ import {
 import {
   AMBIENT_ENV_WITH_DRIVER_KEYS,
   createHardeningRejectionCases,
+  makeCargoMetadataWithKeyboardTypesJson,
   makeMutatedCacheInputVariants,
   makeOptionalDriverCargoMetadataJson,
   writeConfigWithoutFrontendDist,
@@ -107,7 +108,9 @@ describe("verifyRelease (F3 release isolation guard)", () => {
         await expect(attempt).rejects.toThrow(/driver/i);
       }),
     );
+    const realLike = makeCargoMetadataWithKeyboardTypesJson();
     await expect(verifyRelease(cleanApp, cleanGraph)).resolves.toBeUndefined();
+    await expect(verifyRelease(cleanApp, realLike)).resolves.toBeUndefined();
   });
 
   it("rejects poisoned copies, spoofed plists, auxiliary binaries, and bad links", async () => {
@@ -149,7 +152,6 @@ describe("verifyRelease (F3 release isolation guard)", () => {
       "avandar-desktop v0.0.0\n└── tauri-plugin-wdio-webdriver v1.5.1\n";
     await expect(verifyRelease(cleanApp, badTree)).rejects.toThrow(/driver/i);
   });
-
   it("rejects missing evidence in bundle, executable, plist, resources, or graph", async () => {
     const dir = await _makeWorkspace();
     const cleanGraph = makeCargoMetadataJson([]);
