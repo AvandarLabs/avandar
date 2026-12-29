@@ -161,14 +161,6 @@ vi.mock("@/clients/DuckDbClient/duckDbManualBundles", () => {
   };
 });
 
-vi.mock("@/clients/DuckDbClient/shouldLoadDuckDbNetworkExtensions", () => {
-  return {
-    shouldLoadDuckDbNetworkExtensions: () => {
-      return false;
-    },
-  };
-});
-
 vi.mock("@/config/FeatureFlagConfig", () => {
   return {
     FeatureFlag: { DisableDuckDbSpatial: "disable-duckdb-spatial" },

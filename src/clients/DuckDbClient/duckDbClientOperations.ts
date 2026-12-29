@@ -73,7 +73,10 @@ export type DuckDbLoadParquetOptions = {
 export type DuckDbClientOperations = {
   closeConnection: (conn: duckdb.AsyncDuckDBConnection) => Promise<void>;
   connect: () => Promise<duckdb.AsyncDuckDBConnection>;
-  /** Loads the `excel` extension `read_xlsx` needs. Fetched once per page. */
+  /**
+   * Loads the `excel` extension `read_xlsx` needs, and reports whether it is
+   * ready. A failed load is tried again on the next call.
+   */
   ensureExcel: () => Promise<boolean>;
   dropTableViewAndFile: (
     options: Readonly<{

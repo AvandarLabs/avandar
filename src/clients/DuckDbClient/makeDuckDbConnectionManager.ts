@@ -1,8 +1,9 @@
 import * as duckdb from "@duckdb/duckdb-wasm";
 import { buildManualDuckDbBundles } from "@/clients/DuckDbClient/duckDbManualBundles";
-import { shouldLoadDuckDbNetworkExtensions } from "@/clients/DuckDbClient/shouldLoadDuckDbNetworkExtensions";
+import { shouldLoadDuckDbExtension } from "@/clients/DuckDbClient/shouldLoadDuckDbExtension/shouldLoadDuckDbExtension";
 import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
 import type { DuckDbSpatialAvailabilityStore } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
+import type { DuckDbNetworkExtension } from "@/clients/DuckDbClient/shouldLoadDuckDbExtension/shouldLoadDuckDbExtension";
 import type { ILogger } from "@avandar/logger";
 
 /** Lazily starts DuckDB-WASM and tracks the connections handed out. */
@@ -23,7 +24,10 @@ export type DuckDbConnectionManager = {
    * queries can run. Safe to call on every render: the fetch happens once.
    */
   ensureSpatial: () => Promise<boolean>;
-  /** Loads the `excel` extension `read_xlsx` needs. Fetched once. */
+  /**
+   * Loads the `excel` extension `read_xlsx` needs, and reports whether it is
+   * ready. Fetched once, but a failed fetch is tried again on the next call.
+   */
   ensureExcel: () => Promise<boolean>;
 };
 
@@ -144,12 +148,13 @@ async function _loadOptionalDuckDbExtension(
     getDb: () => Promise<duckdb.AsyncDuckDB>;
     hasPthreadWorker: () => boolean;
     logger: ILogger;
-    name: string;
+    name: DuckDbNetworkExtension;
   }>,
 ): Promise<boolean> {
   const db = await options.getDb();
   if (
-    !shouldLoadDuckDbNetworkExtensions({
+    !shouldLoadDuckDbExtension({
+      extensionName: options.name,
       isDisableDuckDbSpatialFlagEnabled: isFlagEnabled(
         FeatureFlag.DisableDuckDbSpatial,
       ),
@@ -178,9 +183,10 @@ async function _loadOptionalDuckDbExtension(
  * Builds a memoized loader for optional extensions (once per page load).
  *
  * The promise is memoized rather than the boolean so concurrent callers
- * share a single fetch instead of racing four of them; a failure is
- * memoized too, because a fetch that failed offline will fail again and
- * retrying it per call would stall every caller in turn.
+ * share a single fetch instead of racing four of them. A `spatial` failure is
+ * memoized too: every map render asks for it, so retrying per call would
+ * stall each one in turn. An `excel` failure is forgotten, because a person
+ * asks for it by choosing a file and expects a second try to work.
  */
 function _makeExtensionLoader(
   options: Readonly<{
@@ -188,16 +194,26 @@ function _makeExtensionLoader(
     hasPthreadWorker: () => boolean;
     logger: ILogger;
   }>,
-): (name: string) => Promise<boolean> {
-  const extensionPromises = new Map<string, Promise<boolean>>();
+): (name: DuckDbNetworkExtension) => Promise<boolean> {
+  const extensionPromises = new Map<DuckDbNetworkExtension, Promise<boolean>>();
 
-  return (name: string): Promise<boolean> => {
+  return (name): Promise<boolean> => {
     const existing = extensionPromises.get(name);
     if (existing) {
       return existing;
     }
     const loading = _loadOptionalDuckDbExtension({ ...options, name });
     extensionPromises.set(name, loading);
+    if (name === "excel") {
+      const forget = () => {
+        extensionPromises.delete(name);
+      };
+      void loading.then((isLoaded) => {
+        if (!isLoaded) {
+          forget();
+        }
+      }, forget);
+    }
     return loading;
   };
 }
