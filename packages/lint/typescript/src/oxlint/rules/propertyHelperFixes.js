@@ -98,13 +98,13 @@ function _getHelperBinding({ sourceCode, site }) {
     : undefined;
 }
 
-/** Returns the end of `node`, past a comment that trails it on its line. */
-function _getEndWithTrailingComment({ sourceCode, node }) {
+/** Returns the end of `node`, past every comment that trails it on its line. */
+function _getEndWithTrailingComments({ sourceCode, node }) {
   const following = sourceCode.getTokenAfter(node, { includeComments: true });
   return following &&
     ["Line", "Block"].includes(following.type) &&
     following.loc.start.line === node.loc.end.line
-    ? following.range[1]
+    ? _getEndWithTrailingComments({ sourceCode, node: following })
     : node.range[1];
 }
 
@@ -145,7 +145,7 @@ function _getImportEdit({ sourceCode, names }) {
   const lastImport = _getImports(sourceCode).at(-1);
   if (lastImport) {
     return {
-      offset: _getEndWithTrailingComment({ sourceCode, node: lastImport }),
+      offset: _getEndWithTrailingComments({ sourceCode, node: lastImport }),
       text: `${newline}${statement}`,
     };
   }

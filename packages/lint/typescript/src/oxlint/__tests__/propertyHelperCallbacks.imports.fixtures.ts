@@ -92,6 +92,28 @@ const PLACED_FIXTURES: readonly PropertyHelperFixture[] = [
     ],
   },
   {
+    name: "addsBelowTwoTrailingComments",
+    before: [
+      'import { rows } from "./rows"; /* sample */ // oxlint-disable-line no-console',
+    ],
+    after: [
+      'import { rows } from "./rows"; /* sample */ // oxlint-disable-line no-console',
+      'import { prop } from "@avandar/utils";',
+    ],
+  },
+  {
+    name: "addsBelowMultilineTrailingComment",
+    before: [
+      'import { rows } from "./rows"; /* sample',
+      "data */ // kept small",
+    ],
+    after: [
+      'import { rows } from "./rows"; /* sample',
+      "data */ // kept small",
+      'import { prop } from "@avandar/utils";',
+    ],
+  },
+  {
     name: "addsAboveFirstStatement",
     before: ['"use client";', "", "// Shared rows.", "", "/** Row ids. */"],
     after: [
