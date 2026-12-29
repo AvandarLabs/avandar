@@ -1,6 +1,8 @@
 import { where } from "@avandar/utils";
 import { vi } from "vitest";
 import { BackgroundJobParsers } from "$/models/jobs/BackgroundJob/BackgroundJob";
+import { JobTransport } from "$/ServerApiClient";
+import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
@@ -10,6 +12,7 @@ import { createBackgroundJobFixture } from "@/test-utils/createBackgroundJobFixt
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
+import type { Session } from "@supabase/supabase-js";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 /** Synthetic signed-in user UUID for primary session owner tests. */
@@ -155,4 +158,79 @@ export function setupDatasetInvalidationTracking(options: {
     },
   );
   return { keys, invalidated, cancelled };
+}
+
+const WEB_SESSION_EXPIRES_MS = 9_999_999_999_000;
+
+function _makeWebPlatformDeps() {
+  return {
+    isOnline: () => {
+      return true;
+    },
+    isDesktop: () => {
+      return false;
+    },
+    isDesktopHost: () => {
+      return false;
+    },
+    isIpcBridgeAvailable: () => {
+      return false;
+    },
+    waitForPlatform: async () => {
+      return "web" as const;
+    },
+  };
+}
+
+function _makeWebSession(userId: string): Session {
+  return {
+    access_token: "test-token",
+    refresh_token: "refresh-test-token",
+    expires_in: 3600,
+    expires_at: Math.floor(WEB_SESSION_EXPIRES_MS / 1000),
+    token_type: "bearer",
+    user: {
+      id: userId,
+      app_metadata: {},
+      user_metadata: {},
+      aud: "",
+      created_at: "",
+    },
+  };
+}
+
+/** Configures `JobSession` and `JobTransport` for deterministic web tests. */
+export function configureWebJobTransport(options: {
+  userId: string;
+  onFetch: (signal: AbortSignal | undefined) => Promise<Response>;
+}): void {
+  const { userId, onFetch } = options;
+  const webSession = _makeWebSession(userId);
+  const shared = _makeWebPlatformDeps();
+  JobSession.__configureForTests({
+    ...shared,
+    now: Date.now,
+    eventTarget: new EventTarget(),
+    readWebSession: async () => {
+      return { kind: "session", userId, expiresAt: WEB_SESSION_EXPIRES_MS };
+    },
+    refreshWebSession: async () => {
+      return { kind: "session", userId, expiresAt: WEB_SESSION_EXPIRES_MS };
+    },
+  });
+  JobTransport.__configureForTests({
+    ...shared,
+    getWebSession: async () => {
+      return { data: { session: webSession }, error: null };
+    },
+    getSupabaseUrl: () => {
+      return "https://example.supabase.co";
+    },
+    getSupabaseAnonKey: () => {
+      return "anon-key";
+    },
+    fetchImpl: (_input, init) => {
+      return onFetch(init?.signal ?? undefined);
+    },
+  });
 }

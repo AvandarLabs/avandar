@@ -306,6 +306,7 @@ describe("useBackgroundJob lifecycle aborts and transient recovery", () => {
     const fetch1 = makeDeferred<JobReply>();
     const fetch2 = makeDeferred<JobReply>();
     const { onError, harness, mountJob } = createJobTestContext({
+      abortRejects: false,
       initialById: ({ jobId }) => {
         return jobId === JOB_1_ID ? fetch1.promise : fetch2.promise;
       },

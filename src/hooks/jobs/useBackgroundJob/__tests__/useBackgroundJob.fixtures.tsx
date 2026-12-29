@@ -19,7 +19,10 @@ import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJ
 import { act, renderHook } from "@/test-utils";
 import { makeRunningRow, rowsReply } from "./useBackgroundJob.testHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
+import type {
+  BackgroundJobExecuteRequest,
+  JobReply,
+} from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { UseBackgroundJobResult } from "@/hooks/jobs/useBackgroundJob/useBackgroundJob";
 import type { RenderHookResult } from "@testing-library/react";
@@ -27,6 +30,7 @@ import type { ReactElement, ReactNode } from "react";
 
 export {
   advanceTimers,
+  configureWebJobTransport,
   DATASET_A_ID,
   DATASET_B_ID,
   getDatasetOutcomeKeys,
@@ -67,6 +71,7 @@ type HarnessState = {
   mainGen: number;
   ipcAvailable: boolean;
   sessionOffline: boolean;
+  abortRejects: boolean;
   byIdHandler: ByIdHandler;
   wakeHandler: WakeHandler;
 };
@@ -88,6 +93,56 @@ export type JobTestContext = {
 
 function _alwaysTrue(): boolean {
   return true;
+}
+
+function _raceWithAbort<T>(options: {
+  promiseOrValue: Promise<T> | T;
+  signal: AbortSignal | undefined;
+}): Promise<T> {
+  const { promiseOrValue, signal } = options;
+  if (signal === undefined) {
+    return Promise.resolve(promiseOrValue);
+  }
+  if (signal.aborted) {
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    Promise.resolve(promiseOrValue).then(
+      (resolved) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(resolved);
+      },
+      (reason: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(reason);
+      },
+    );
+  });
+}
+
+function _runIpcRequest(options: {
+  req: Readonly<BackgroundJobExecuteRequest>;
+  signal: AbortSignal | undefined;
+  getById: ReturnType<typeof vi.fn<ByIdHandler>>;
+  wake: ReturnType<typeof vi.fn<WakeHandler>>;
+}): Promise<JobReply> | JobReply {
+  const { req, signal, getById, wake } = options;
+  const { userId } = req.owner;
+  if (req.op.kind === "byId") {
+    return getById({
+      jobId: req.op.jobId as BackgroundJob.Id,
+      userId,
+      signal,
+    });
+  }
+  if (req.op.kind === "wake") {
+    return wake({ userId, now: Date.now(), signal });
+  }
+  return { kind: "failure", reason: "invalid", status: 0, data: null };
 }
 
 function _readDesktopSession(state: HarnessState) {
@@ -130,13 +185,10 @@ function _configureSeams(options: {
     ...shared,
     desktopIpcTimeoutMs: 600_000,
     callIpcExecute: async (req, signal) => {
-      const { userId } = req.owner;
-      if (req.op.kind === "byId") {
-        return await getById({ jobId: req.op.jobId, userId, signal });
-      }
-      return req.op.kind === "wake"
-        ? await wake({ userId, now: Date.now(), signal })
-        : { kind: "failure", reason: "invalid", status: 0, data: null };
+      const promiseOrValue = _runIpcRequest({ req, signal, getById, wake });
+      return state.abortRejects
+        ? await _raceWithAbort({ promiseOrValue, signal })
+        : await promiseOrValue;
     },
   });
 }
@@ -144,12 +196,14 @@ function _configureSeams(options: {
 function _createHarness(options?: {
   initialById?: ByIdHandler;
   initialWake?: WakeHandler;
+  abortRejects?: boolean;
 }) {
   const state: HarnessState = {
     userId: undefined,
     mainGen: 1,
     ipcAvailable: true,
     sessionOffline: false,
+    abortRejects: options?.abortRejects ?? true,
     byIdHandler:
       options?.initialById ??
       (() => {
@@ -239,14 +293,18 @@ export function resetAllJobTestSingletons(): void {
   onlineManager.setOnline(true);
 }
 
+/** Options for configuring an isolated background job test context. */
+export type CreateJobTestContextOptions = Readonly<{
+  initialById?: ByIdHandler;
+  initialWake?: WakeHandler;
+  abortRejects?: boolean;
+  strict?: boolean;
+  showPanel?: boolean;
+}>;
+
 /** Creates an isolated QueryClient, controlled transport, and hook mounter. */
 export function createJobTestContext(
-  options?: Readonly<{
-    initialById?: ByIdHandler;
-    initialWake?: WakeHandler;
-    strict?: boolean;
-    showPanel?: boolean;
-  }>,
+  options?: CreateJobTestContextOptions,
 ): JobTestContext {
   const queryClient = new QueryClient();
   const onError = vi.fn();
