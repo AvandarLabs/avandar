@@ -8,6 +8,7 @@ import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { VitePWA } from "vite-plugin-pwa";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defaultExclude, defineConfig } from "vitest/config";
+import { getViteBuildIdFromEnv } from "./scripts/build-identity/buildIdentity.mjs";
 import { classifyFrontendTestFiles } from "./scripts/vitest-test-classifier/vitestTestClassifier";
 import { VitestOptimizeBarrels } from "./tests/plugins/VitestOptimizeBarrels/VitestOptimizeBarrels";
 import type * as VitePluginAvaPluginsModule from "./scripts/vite-plugin-ava-plugins/vitePluginAvaPlugins";
@@ -331,10 +332,16 @@ function _buildTestConfig(mode: string): NonNullable<ViteUserConfig["test"]> {
 export default defineConfig(async ({ mode }): Promise<ViteUserConfig> => {
   const env = loadEnv(mode, process.cwd(), "");
   const supabaseApiUrl = env.VITE_SUPABASE_API_URL ?? "";
+  const buildId = getViteBuildIdFromEnv({
+    cwd: import.meta.dirname,
+    mode,
+    env: process.env,
+  });
 
   return {
     define: {
       "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
+      "import.meta.env.VITE_BUILD_ID": JSON.stringify(buildId),
     },
     worker: {
       format: "es",

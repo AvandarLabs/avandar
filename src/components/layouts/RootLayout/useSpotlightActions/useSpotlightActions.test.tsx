@@ -47,6 +47,8 @@ const packageVersion: string = (
   JSON.parse(readFileSync("package.json", "utf8")) as { version: string }
 ).version;
 
+const expectedVersionLabel = `${packageVersion} (${import.meta.env.VITE_BUILD_ID})`;
+
 function SpotlightHarness(): ReactNode {
   const actions = useSpotlightActions("test-workspace");
   return (
@@ -78,38 +80,38 @@ afterEach(() => {
 });
 
 describe("Spotlight current version command", () => {
-  it("shows the package version after searching for version and pressing Enter", async () => {
+  it("shows the package version and build ID after searching for version and pressing Enter", async () => {
     _renderSpotlight();
     const search = await screen.findByRole("combobox");
     fireEvent.change(search, { target: { value: "version" } });
     const action = await screen.findByRole("option", {
-      name: `Show current version Avandar ${packageVersion}`,
+      name: `Show current version Avandar ${expectedVersionLabel}`,
     });
-    expect(action).toHaveTextContent(packageVersion);
+    expect(action).toHaveTextContent(expectedVersionLabel);
 
     fireEvent.keyDown(search, { key: "ArrowDown", code: "ArrowDown" });
     fireEvent.keyDown(search, { key: "Enter", code: "Enter" });
 
     expect(await screen.findByText("Current version")).toBeVisible();
-    expect(screen.getByText(`Avandar ${packageVersion}`)).toBeVisible();
+    expect(screen.getByText(`Avandar ${expectedVersionLabel}`)).toBeVisible();
     await waitFor(() => {
       expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     });
   });
 
-  it("finds the package version and shows it on click even when developer actions are disabled", async () => {
+  it("finds the package version and shows it with the build ID on click even when developer actions are disabled", async () => {
     vi.stubEnv("DEV", false);
     _renderSpotlight();
     const search = await screen.findByRole("combobox");
     fireEvent.change(search, { target: { value: packageVersion } });
     fireEvent.click(
       await screen.findByRole("option", {
-        name: `Show current version Avandar ${packageVersion}`,
+        name: `Show current version Avandar ${expectedVersionLabel}`,
       }),
     );
 
     expect(await screen.findByText("Current version")).toBeVisible();
-    expect(screen.getByText(`Avandar ${packageVersion}`)).toBeVisible();
+    expect(screen.getByText(`Avandar ${expectedVersionLabel}`)).toBeVisible();
   });
 });
 
