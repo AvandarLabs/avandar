@@ -86,7 +86,7 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     const preparation = Promise.withResolvers<void>();
     let preparationSignal: AbortSignal | undefined;
     vi.mocked(conversation.dataAgent.ask).mockImplementationOnce(
-      async (_text, signal) => {
+      async ({ signal }) => {
         preparationSignal = signal;
         await preparation.promise;
         signal?.throwIfAborted();
@@ -365,7 +365,7 @@ describe("askConversationDataAgent with a turn the user stops", () => {
     const laterAnswer = Promise.withResolvers<DataAgentReply>();
     let laterSignal: AbortSignal | undefined;
     vi.mocked(conversation.dataAgent.ask).mockImplementationOnce(
-      async (_text, signal) => {
+      async ({ signal }) => {
         laterSignal = signal;
         return laterAnswer.promise;
       },

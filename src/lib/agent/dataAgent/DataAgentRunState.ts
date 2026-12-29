@@ -26,9 +26,21 @@ export type DataAgentRunState = {
   };
   /**
    * The block this answer added or proposed. Set once: an answer adds one
-   * block, and its summary is the reply.
+   * block, and its summary is the reply. Saved maps record `mapPlacement`
+   * so the browser renders localized copy without model-supplied text.
    */
-  dashboardBlock?: { summary: string };
+  dashboardBlock?: {
+    summary: string;
+    mapPlacement?: "added_to_editor" | "card_shown";
+  };
+  /** Set when a Map placement was invalid, refused, or unavailable. */
+  mapUnavailable?: true;
+  /** Set when a Map or dashboard check hit a connection error. */
+  mapNetworkError?: true;
+  /** Set when a tool stopped because the turn became stale. */
+  isStaleRun?: true;
+  /** Ends the current Pi run after the active tool batch finishes. */
+  shouldEndRun?: true;
   questions: DataAgentQuestionRecord[];
   /** A question card is on screen, so the turn ends until the user answers. */
   isWaitingForUser: boolean;
@@ -69,6 +81,10 @@ export function beginDataAgentRun(
     ...createDataAgentRunState(),
     lastQuery: undefined,
     dashboardBlock: undefined,
+    mapUnavailable: undefined,
+    mapNetworkError: undefined,
+    isStaleRun: undefined,
+    shouldEndRun: undefined,
     userTexts: [...previous.userTexts, message],
   };
 }

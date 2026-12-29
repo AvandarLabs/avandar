@@ -81,7 +81,7 @@ describe("stopping a data agent run", () => {
       host: {},
     });
     await expect(
-      dataAgent.ask("Deaths?", AbortSignal.abort()),
+      dataAgent.ask({ message: "Deaths?", signal: AbortSignal.abort() }),
     ).rejects.toMatchObject({
       name: "AbortError",
     });
@@ -98,7 +98,10 @@ describe("stopping a data agent run", () => {
       },
     });
     const controller = new AbortController();
-    const ask = dataAgent.ask("Deaths?", controller.signal);
+    const ask = dataAgent.ask({
+      message: "Deaths?",
+      signal: controller.signal,
+    });
     let isSettled = false;
     void ask.then(() => {
       isSettled = true;
@@ -130,7 +133,7 @@ describe("stopping a data agent run", () => {
         showQuery,
       },
     });
-    const ask = dataAgent.ask("Deaths in Ohio?");
+    const ask = dataAgent.ask({ message: "Deaths in Ohio?" });
     await vi.waitFor(() => {
       expect(showQuery).toHaveBeenCalled();
     });
@@ -159,7 +162,7 @@ describe("stopping a data agent run", () => {
           readColumnValues: vi.fn().mockResolvedValue(["Ohio"]),
         },
       });
-      const ask = dataAgent.ask("Deaths in Ohio?");
+      const ask = dataAgent.ask({ message: "Deaths in Ohio?" });
       await vi.waitFor(() => {
         expect(approveValuesForModel).toHaveBeenCalled();
       });
@@ -185,14 +188,14 @@ describe("stopping a data agent run", () => {
         showQuery,
       },
     });
-    const stoppedAsk = dataAgent.ask("Deaths in Ohio?");
+    const stoppedAsk = dataAgent.ask({ message: "Deaths in Ohio?" });
     await vi.waitFor(() => {
       expect(showQuery).toHaveBeenCalled();
     });
     dataAgent.agent.abort();
     await stoppedAsk;
 
-    const reply = await dataAgent.ask("Never mind. Hello?");
+    const reply = await dataAgent.ask({ message: "Never mind. Hello?" });
 
     expect(reply.text).toBe("Carried on after the stop.");
   });

@@ -55,7 +55,7 @@ vi.mock(
 );
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock",
+  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock",
   () => {
     return { addAgentDashboardBlock: addAgentDashboardBlockMock };
   },
@@ -200,7 +200,7 @@ describe("createConversationAgentHost", () => {
     expect(explorerShowQueryMock).not.toHaveBeenCalled();
   });
 
-  it("checks a dashboard chart's SQL on the current turn's workspace", async () => {
+  it("runs a dashboard chart query against the current turn's workspace", async () => {
     checkQueryOnDeviceMock.mockResolvedValue({
       kind: "rows",
       columns: [],

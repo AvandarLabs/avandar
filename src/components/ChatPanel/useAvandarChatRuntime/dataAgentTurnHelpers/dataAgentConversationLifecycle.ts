@@ -1,9 +1,8 @@
-import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import {
   createAgentAskRecord,
   getAgentTurnKind,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
-import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
+  hasSkippedAgentTurns,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKindHelpers/getAgentTurnKindHelpers";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
@@ -14,6 +13,7 @@ import type {
   DataAgentTurnOptions,
   RecordConversationAskOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 
 /** The conversation a turn goes to, and whether the turn is a hosted retry. */
 export type TurnConversation = {
@@ -173,6 +173,7 @@ export async function stopActiveAsk(
 async function _askAgent(
   conversation: DataAgentConversation,
   text: string,
+  askOptions?: DataAgentAskOptions,
 ): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
   const { abortSignal } = conversation.turnRef.current;
   abortSignal?.throwIfAborted();
@@ -183,7 +184,11 @@ async function _askAgent(
   };
   abortSignal?.addEventListener("abort", onAbort, { once: true });
   try {
-    return await conversation.dataAgent.ask(text, controller.signal);
+    return await conversation.dataAgent.ask({
+      message: text,
+      askOptions,
+      signal: controller.signal,
+    });
   } finally {
     abortSignal?.removeEventListener("abort", onAbort);
     if (conversation.activeAskController === controller) {
@@ -215,10 +220,11 @@ export async function askAndRememberBlocks(
   conversation: DataAgentConversation,
   blocks: AgentContextBlocks,
   text: string,
+  askOptions?: DataAgentAskOptions,
 ): Promise<Awaited<ReturnType<typeof _askAgent>>> {
   const transcriptLength = _countTranscriptMessages(conversation);
   try {
-    const reply = await _askAgent(conversation, text);
+    const reply = await _askAgent(conversation, text, askOptions);
     _rememberBlocks({ conversation, blocks });
     return reply;
   } catch (error) {
@@ -272,7 +278,11 @@ export function getTurnConversation(
   const { conversation } = found;
   const { lastAsk } = conversation;
   const kind = getAgentTurnKind({ lastAsk, apiMessages: turn.apiMessages });
-  if (kind !== "rewound") {
+  const shouldRebuild =
+    kind === "rewound" ||
+    (turn.isOffline === true &&
+      hasSkippedAgentTurns({ lastAsk, apiMessages: turn.apiMessages }));
+  if (!shouldRebuild) {
     return {
       ...found,
       isRetry:
@@ -371,24 +381,4 @@ export async function recordConversationAsk<Reply>(
       conversation.activeAsk = undefined;
     }
   }
-}
-
-/** Logs `chat.sql_generated` once for a kept answer that displayed a query. */
-export function logShownQuery(
-  options: Readonly<{
-    conversation: DataAgentConversation;
-    turn: Readonly<DataAgentTurnOptions>;
-  }>,
-): void {
-  const { conversation, turn } = options;
-  const shownQuery = conversation.lastShownQuery;
-  if (shownQuery === undefined) {
-    return;
-  }
-  void AnalyticsClient.logEvent({
-    event: "chat.sql_generated",
-    workspaceId: turn.workspaceId,
-    app: shownQuery.app,
-    payload: ChatAnalyticsPayloads.fromSql(shownQuery.sql),
-  });
 }

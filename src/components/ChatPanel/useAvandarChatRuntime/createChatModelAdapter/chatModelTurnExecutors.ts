@@ -1,7 +1,8 @@
 import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
+import { isDesktop } from "$/platform/isDesktop";
 import { APIClient } from "@/clients/APIClient";
 import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
-import { applyChatModelTurnResponse } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse";
+import { applyChatModelTurnResponse } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse";
 import {
   buildRetryContext,
   chatMessagesKey,
@@ -124,13 +125,17 @@ export function makeDataAgentTurnOptionsFromDispatch(
   };
 }
 
-/** Builds the response applicator guarded by abort and generation staleness. */
+/** Builds the response applicator, which skips abandoned turns. */
 export function createApplyResponseIfCurrent(
   options: Readonly<CreateApplyResponseIfCurrentOptions>,
 ): (response: ChatResponse.T) => Promise<ChatModelRunResult> {
   const { adapterOptions, turnMessages, abortSignal } = options;
   const isAbandoned = (): boolean => {
-    return Boolean(abortSignal?.aborted) || options.isGenerationStale();
+    return (
+      Boolean(abortSignal?.aborted) ||
+      options.isGenerationStale() ||
+      adapterOptions.workspaceIdRef.current !== options.workspaceId
+    );
   };
   return async (response) => {
     if (isAbandoned()) {
@@ -142,6 +147,7 @@ export function createApplyResponseIfCurrent(
       questionLabel: turnMessages.questionLabel,
       currentUser: options.currentUser,
       currentPageContext: options.currentPageContext,
+      pageContextRef: adapterOptions.pageContextRef,
       workspaceId: options.workspaceId,
       signal: abortSignal,
       isGenerationStale: isAbandoned,
@@ -152,7 +158,7 @@ export function createApplyResponseIfCurrent(
       dashboardEditorDispatch: adapterOptions.dashboardEditorDispatch,
       chatPanelDispatch: adapterOptions.chatPanelDispatch,
     });
-    return options.finishIfCurrent(applied);
+    return isAbandoned() ? { content: [] } : options.finishIfCurrent(applied);
   };
 }
 
@@ -325,7 +331,19 @@ function _buildHostedChatPostContext(options: HostedChatPostTurnOptions) {
     options.sessionKind === "case-design"
       ? ChatPageContext.createCaseManagerViewContext()
       : options.pageContext;
-  return { currentMessagesKey, retryContext, hostedPageContext };
+  const supportsDashboardMaps =
+    options.sessionKind !== "case-design" && !isDesktop();
+  return {
+    currentMessagesKey,
+    context: hostedPageContext,
+    optionalFields: {
+      ...(supportsDashboardMaps ? { supportsDashboardMaps: true } : {}),
+      ...(options.consentAcks.length > 0
+        ? { consentAcks: [...options.consentAcks] }
+        : {}),
+      ...(retryContext ? { retryContext } : {}),
+    },
+  };
 }
 
 /** Posts a turn to the hosted `chat/:workspaceId/messages` endpoint. */
@@ -333,7 +351,7 @@ export async function runHostedChatPostTurn(
   options: HostedChatPostTurnOptions,
 ): Promise<ChatModelRunResult> {
   const { adapterOptions } = options;
-  const { currentMessagesKey, retryContext, hostedPageContext } =
+  const { currentMessagesKey, context, optionalFields } =
     _buildHostedChatPostContext(options);
   try {
     const response = await runUntilAborted({
@@ -344,11 +362,8 @@ export async function runHostedChatPostTurn(
           pathParams: { workspaceId: options.workspaceId },
           body: {
             messages: [...options.hostedChatMessages],
-            context: hostedPageContext,
-            ...(options.consentAcks.length > 0
-              ? { consentAcks: [...options.consentAcks] }
-              : {}),
-            ...(retryContext ? { retryContext } : {}),
+            context,
+            ...optionalFields,
           },
         });
       },

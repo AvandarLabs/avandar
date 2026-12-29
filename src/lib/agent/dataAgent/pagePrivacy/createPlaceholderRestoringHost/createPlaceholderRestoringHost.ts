@@ -1,4 +1,4 @@
-import { mapDashboardBlockText } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import type {
   DataAgentHost,
   DataAgentQueryOutcome,
@@ -71,7 +71,8 @@ function _restoringAddDashboardBlock({
     return addDashboardBlock({
       ...request,
       dashboard: vault.unmaskText(request.dashboard),
-      block: mapDashboardBlockText(request.block, {
+      block: DashboardBlockFields.mapDashboardBlockText({
+        block: request.block,
         mapSql: vault.restore,
         mapText: vault.unmaskText,
       }),

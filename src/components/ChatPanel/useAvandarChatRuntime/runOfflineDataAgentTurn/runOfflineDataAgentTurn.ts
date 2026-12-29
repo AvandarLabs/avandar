@@ -29,9 +29,11 @@ const offlineConversationsByScope = new WeakMap<
 function _createOfflineConversation({
   turnRef,
   datasets,
+  workspaceSlug,
 }: {
   turnRef: AgentConversationState["turnRef"];
   datasets: readonly DataAgentDataset[];
+  workspaceSlug?: string;
 }): DataAgentConversation {
   return createAgentConversation({
     turnRef,
@@ -51,8 +53,19 @@ function _createOfflineConversation({
         models: LocalChatModel.OFFLINE_BUNDLE,
         contextWindow: OFFLINE_CHAT_CONTEXT_WINDOW_SIZE,
         today: new Date().toISOString().slice(0, 10),
+        workspaceSlug,
       });
     },
+  });
+}
+
+function _getOfflineConversations(
+  scope: object | undefined,
+): Map<string, DataAgentConversation> {
+  return getScopedConversations({
+    byScope: offlineConversationsByScope,
+    fallback: offlineConversationsByChat,
+    scope,
   });
 }
 
@@ -72,11 +85,7 @@ export async function runOfflineDataAgentTurn(
   if (options.isStale?.()) {
     return { content: [] };
   }
-  const conversations = getScopedConversations({
-    byScope: offlineConversationsByScope,
-    fallback: offlineConversationsByChat,
-    scope: options.conversationScope,
-  });
+  const conversations = _getOfflineConversations(options.conversationScope);
   const existing = conversations.get(buildConversationKey(options));
   const { datasets, pageContext } = await readDataAgentTurnContext({
     workspaceId: options.workspaceId,
@@ -105,7 +114,11 @@ export async function runOfflineDataAgentTurn(
       });
     },
     createConversation: (turnRef) => {
-      return _createOfflineConversation({ turnRef, datasets });
+      return _createOfflineConversation({
+        turnRef,
+        datasets,
+        workspaceSlug: options.workspaceSlug,
+      });
     },
   });
 }

@@ -43,15 +43,20 @@ type HoistedHarness = {
 
 // Live handles the mocked shell and the explorer stand-in publish for the
 // test body, plus the network fakes each test programs.
-const { hoistedHarness, hoistedApiPostMock, hoistedRunQueryMock } = vi.hoisted(
-  () => {
-    return {
-      hoistedHarness: {} as HoistedHarness,
-      hoistedApiPostMock: vi.fn(),
-      hoistedRunQueryMock: vi.fn(),
-    };
-  },
-);
+const {
+  hoistedHarness,
+  hoistedApiPostMock,
+  hoistedRunQueryMock,
+  hoistedReadChatMapMock,
+} = vi.hoisted(() => {
+  const harnessState: HoistedHarness = {};
+  return {
+    hoistedHarness: harnessState,
+    hoistedApiPostMock: vi.fn(),
+    hoistedRunQueryMock: vi.fn(),
+    hoistedReadChatMapMock: vi.fn(),
+  };
+});
 
 /**
  * What the mounted app exposes to the test: the chat runtime and its New chat
@@ -65,6 +70,9 @@ export const apiPostMock = hoistedApiPostMock;
 
 /** Stands in for `runStructuredQueryWithMetadata`, which runs explorer SQL. */
 export const runQueryMock = hoistedRunQueryMock;
+
+/** Stands in for `readChatMap`, which verifies map access before placement. */
+export const readChatMapMock = hoistedReadChatMapMock;
 
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", async () => {
   const { useParams } = await import("@tanstack/react-router");
@@ -96,6 +104,10 @@ vi.mock("@/clients/WorkspaceClient", () => {
 
 vi.mock("@/clients/APIClient", () => {
   return { APIClient: { post: hoistedApiPostMock } };
+});
+
+vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
+  return { readChatMap: hoistedReadChatMapMock };
 });
 
 vi.mock(

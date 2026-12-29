@@ -76,9 +76,32 @@ export function createFakeReply(text: string): DataAgentReply {
   };
 }
 
+/** Aborts the fake agent if the signal aborts while its answer is pending. */
+async function _askUntilSettled<Reply>(
+  options: Readonly<{
+    signal: AbortSignal | undefined;
+    abort: () => void;
+    ask: () => Promise<Reply>;
+  }>,
+): Promise<Reply> {
+  const { signal, abort, ask } = options;
+  const onAbort = (): void => {
+    abort();
+  };
+  signal?.addEventListener("abort", onAbort, { once: true });
+  try {
+    return await ask();
+  } finally {
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
 /** Builds an in-memory fake conversation that records every asked prompt. */
 export function createFakeConversation(
-  ask?: (text: string) => Promise<{ text: string; failure?: string }>,
+  ask?: (
+    text: string,
+    askOptions?: { latestUserText?: string },
+  ) => Promise<{ text: string; failure?: string }>,
 ): FakeConversation {
   const asked: string[] = [];
   // Like the real agent, the fake takes a turn's text into its transcript
@@ -93,25 +116,30 @@ export function createFakeConversation(
     datasets: [],
     dataAgent: {
       agent: { abort: vi.fn(), state: { messages } },
-      ask: vi.fn(async (text: string, signal?: AbortSignal) => {
-        asked.push(text);
-        messages.push(text);
-        if (ask) {
-          const onAbort = (): void => {
-            conversation.dataAgent.agent.abort();
-          };
-          signal?.addEventListener("abort", onAbort, { once: true });
-          try {
-            return await ask(text);
-          } finally {
-            signal?.removeEventListener("abort", onAbort);
+      ask: vi.fn(
+        async (options: {
+          message: string;
+          askOptions?: { latestUserText?: string };
+          signal?: AbortSignal;
+        }) => {
+          const { message, askOptions, signal } = options;
+          asked.push(message);
+          messages.push(message);
+          if (ask) {
+            return _askUntilSettled({
+              signal,
+              abort: conversation.dataAgent.agent.abort,
+              ask: () => {
+                return ask(message, askOptions);
+              },
+            });
           }
-        }
-        conversation.results.push(
-          AgentQueryResult.create({ sql: "SELECT 1", title: "t" }),
-        );
-        return { text: "Here it is." };
-      }),
+          conversation.results.push(
+            AgentQueryResult.create({ sql: "SELECT 1", title: "t" }),
+          );
+          return { text: "Here it is." };
+        },
+      ),
     },
   });
   return conversation;

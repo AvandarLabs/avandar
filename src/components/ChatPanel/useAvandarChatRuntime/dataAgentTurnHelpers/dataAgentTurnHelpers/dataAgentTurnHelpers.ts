@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
@@ -7,12 +9,13 @@ import {
   askAndRememberBlocks,
   buildConversationKey,
   getTurnConversation,
-  logShownQuery,
   recordConversationAsk,
   startConversationTurn,
   stopActiveAsk,
   type TurnConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
+import { makeDataAgentAskOptionsFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/makeDataAgentAskOptionsFromTurn";
+import { logShownQuery } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/logShownQuery";
 import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
@@ -24,6 +27,7 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Re-exported for the chat model adapter, which builds each turn's options. */
@@ -152,9 +156,38 @@ function _replyTextOf(options: {
   turn: Readonly<DataAgentTurnOptions>;
 }): string {
   const { reply, turn } = options;
-  return reply.failure === "chart_not_built"
-    ? turn.copy.chartNotBuilt
-    : reply.text;
+  const mapPlacement = reply.state?.dashboardBlock?.mapPlacement;
+  return mapPlacement === "added_to_editor"
+    ? i18n._(
+        msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
+      )
+    : mapPlacement === "card_shown"
+      ? i18n._(
+          msg`Ready to add the map to your dashboard. Confirm the card below to save it.`,
+        )
+      : reply.failure === "map_network_error" || reply.state?.mapNetworkError
+        ? i18n._(
+            msg`Could not verify access to this map right now. Check your connection and try again.`,
+          )
+        : reply.failure === "map_no_current"
+          ? i18n._(
+              msg`Open a dashboard or name which dashboard you want to add this map to.`,
+            )
+          : reply.failure === "map_target_unavailable"
+            ? i18n._(
+                msg`Could not find an editable dashboard to add this map to. Open a dashboard or name one you can edit.`,
+              )
+            : reply.failure === "map_unavailable" || reply.state?.mapUnavailable
+              ? turn.isOffline
+                ? i18n._(
+                    msg`Saved maps cannot be added while offline. Reconnect to discover or add saved maps.`,
+                  )
+                : i18n._(
+                    msg`That map is no longer available in this workspace.`,
+                  )
+              : reply.failure === "chart_not_built"
+                ? turn.copy.chartNotBuilt
+                : reply.text;
 }
 
 /** Inputs for `_buildTurnText`. */
@@ -168,16 +201,13 @@ type BuildTurnTextOptions = {
 };
 
 /** Recaps the thread or any unsent user questions for the agent's ask. */
-function _buildConversationPrompt(options: BuildTurnTextOptions): string {
-  const { turn, inputs, conversation, isNew } = options;
-  const { lastAsk } = conversation;
-  const shouldRecapThread = isNew || lastAsk === undefined;
-  const apiMessages = _namedMessages({
-    turn,
-    inputs,
-    isNewConversation: shouldRecapThread,
-  });
-  if (!isNew && lastAsk) {
+function _buildConversationPrompt(options: {
+  apiMessages: ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">>;
+  lastAsk: DataAgentConversation["lastAsk"];
+  shouldRecapThread: boolean;
+}): string {
+  const { apiMessages, lastAsk, shouldRecapThread } = options;
+  if (!shouldRecapThread && lastAsk) {
     const unsentMessages = apiMessages
       .filter((message) => {
         return message.role === "user";
@@ -193,11 +223,25 @@ function _buildConversationPrompt(options: BuildTurnTextOptions): string {
   return _buildPromptText({ apiMessages, isNewAgent: shouldRecapThread });
 }
 
-/** The turn's text for the agent: its prompt, page, and card lines. */
-function _buildTurnText(options: BuildTurnTextOptions): string {
-  const { inputs, conversation, blocks, isRetry } = options;
-  return buildAgentTurnText({
-    message: _buildConversationPrompt(options),
+/** The turn's formatted prompt plus structured user-turn metadata. */
+function _buildTurnText(options: BuildTurnTextOptions): {
+  text: string;
+  askOptions: DataAgentAskOptions;
+} {
+  const { turn, inputs, conversation, blocks, isNew, isRetry } = options;
+  const { lastAsk } = conversation;
+  const shouldRecapThread = isNew || lastAsk === undefined;
+  const apiMessages = _namedMessages({
+    turn,
+    inputs,
+    isNewConversation: shouldRecapThread,
+  });
+  const text = buildAgentTurnText({
+    message: _buildConversationPrompt({
+      apiMessages,
+      lastAsk,
+      shouldRecapThread,
+    }),
     pageBlock: blocks.pageBlock,
     previousPageBlock: conversation.lastPageBlock,
     attachedBlock: blocks.attachedBlock,
@@ -206,6 +250,16 @@ function _buildTurnText(options: BuildTurnTextOptions): string {
     dashboardCardLines: inputs?.dashboardCardLines,
     isRetry,
   });
+  return {
+    text,
+    askOptions: makeDataAgentAskOptionsFromTurn({
+      turn,
+      inputs,
+      apiMessages,
+      conversation,
+      isNew: shouldRecapThread,
+    }),
+  };
 }
 
 function _discardTurnResults(
@@ -241,7 +295,7 @@ async function _askTurnConversation({
   options.onConversationReady?.(conversation);
   const inputs = options.buildTurnInputs?.(conversation);
   const blocks = inputs?.blocks ?? {};
-  const text = _buildTurnText({
+  const { text, askOptions } = _buildTurnText({
     turn,
     inputs,
     blocks,
@@ -251,7 +305,7 @@ async function _askTurnConversation({
     conversation,
     turn,
     ask: () => {
-      return askAndRememberBlocks(conversation, blocks, text);
+      return askAndRememberBlocks(conversation, blocks, text, askOptions);
     },
     onKept: () => {
       inputs?.onReplied?.();
