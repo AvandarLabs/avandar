@@ -1,7 +1,8 @@
 /** Behavioral tests for job server deploy environment and auth isolation. */
-import { readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  createDeployCheckoutFixture,
   createFakeFly,
   createTempDir,
   DEPLOY_SCRIPT,
@@ -131,4 +132,116 @@ describe("deploy-job-server.sh isolation", () => {
       );
     },
   );
+
+  it.each([
+    {
+      environment: "staging",
+      expectedApp: "example-staging-app",
+      siblingApp: "example-production-app",
+    },
+    {
+      environment: "production",
+      expectedApp: "example-production-app",
+      siblingApp: "example-staging-app",
+    },
+  ])(
+    "reads default repo-root .env.job-server.$environment without mixing sibling env",
+    ({ environment, expectedApp, siblingApp }) => {
+      const fixture = createDeployCheckoutFixture({
+        tempDirs,
+        gitCommit: true,
+      });
+      writeEnvFile({
+        dir: fixture.rootDir,
+        fileName: ".env.job-server.staging",
+        values: { ...FLY_ENV, FLY_APP_NAME: "example-staging-app" },
+      });
+      writeEnvFile({
+        dir: fixture.rootDir,
+        fileName: ".env.job-server.production",
+        values: { ...FLY_ENV, FLY_APP_NAME: "example-production-app" },
+      });
+      const fakeFly = createFakeFly({ tempDirs });
+
+      const result = runDeployScript({
+        script: fixture.deployScript,
+        args: [environment],
+        env: _buildFakeFlyEnv({ fakeFly }),
+      });
+
+      expect(result.status).toBe(0);
+      const flyCalls = readFileSync(fakeFly.logPath, "utf8");
+      expect(flyCalls).toContain(`--app ${expectedApp}`);
+      expect(flyCalls).not.toContain(siblingApp);
+
+      const renderedConfig = readFileSync(fakeFly.configCopyPath, "utf8");
+      expect(renderedConfig).toContain(`app = "${expectedApp}"`);
+      expect(renderedConfig).not.toContain(siblingApp);
+    },
+  );
+
+  it.each([
+    { environment: "staging", fileName: ".env.job-server.production" },
+    { environment: "production", fileName: ".env.job-server.staging" },
+    { environment: "staging", fileName: "custom.env" },
+  ])(
+    "rejects $environment deploy when AVA_JOB_SERVER_DEPLOY_ENV_FILE is $fileName",
+    ({ environment, fileName }) => {
+      const dir = createTempDir(tempDirs);
+      const envFile = writeEnvFile({ dir, fileName, values: FLY_ENV });
+      const fakeFly = createFakeFly({ tempDirs });
+
+      const result = runDeployScript({
+        script: DEPLOY_SCRIPT,
+        args: [environment],
+        env: _buildFakeFlyEnv({
+          fakeFly,
+          extra: { AVA_JOB_SERVER_DEPLOY_ENV_FILE: envFile },
+        }),
+      });
+
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("❌");
+      expect(result.stderr).toContain(`.env.job-server.${environment}`);
+      expect(existsSync(fakeFly.logPath)).toBe(false);
+    },
+  );
+
+  it("reads bare AVA_JOB_SERVER_DEPLOY_ENV_FILE from cwd instead of a decoy on PATH", () => {
+    const decoyDir = createTempDir(tempDirs);
+    writeEnvFile({
+      dir: decoyDir,
+      fileName: ".env.job-server.staging",
+      values: { ...FLY_ENV, FLY_APP_NAME: "decoy-from-path" },
+    });
+    const cwdDir = createTempDir(tempDirs);
+    writeEnvFile({
+      dir: cwdDir,
+      fileName: ".env.job-server.staging",
+      values: { ...FLY_ENV, FLY_APP_NAME: "real-from-cwd" },
+    });
+    const fakeFly = createFakeFly({ tempDirs });
+
+    const result = runDeployScript({
+      script: DEPLOY_SCRIPT,
+      args: ["staging"],
+      cwd: cwdDir,
+      env: _buildFakeFlyEnv({
+        fakeFly,
+        extra: {
+          AVA_JOB_SERVER_DEPLOY_ENV_FILE: ".env.job-server.staging",
+          PATH: `${decoyDir}:${fakeFly.fakeBin}:${process.env.PATH ?? ""}`,
+        },
+      }),
+    });
+
+    expect(result.status).toBe(0);
+    const flyCalls = readFileSync(fakeFly.logPath, "utf8");
+    expect(flyCalls).toContain("--app real-from-cwd");
+    expect(flyCalls).not.toContain("decoy-from-path");
+
+    const renderedConfig = readFileSync(fakeFly.configCopyPath, "utf8");
+    expect(renderedConfig).toContain('app = "real-from-cwd"');
+    expect(renderedConfig).not.toContain("decoy-from-path");
+  });
 });

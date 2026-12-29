@@ -30,7 +30,8 @@ $(theme_heading "Usage:")
   pnpm deploy:job-server -h | --help
 
 $(theme_heading "Environment:")
-  AVA_JOB_SERVER_DEPLOY_ENV_FILE  Reads this env file instead.
+  AVA_JOB_SERVER_DEPLOY_ENV_FILE  Reads this env file instead. Must be named
+                                  .env.job-server.<environment>.
                                   Default: <repo>/.env.job-server.<environment>
 
 $(theme_heading "Examples:")
@@ -71,6 +72,15 @@ case "$1" in
 esac
 
 ENV_FILE="${AVA_JOB_SERVER_DEPLOY_ENV_FILE:-${PROJECT_ROOT}/.env.job-server.${ENVIRONMENT}}"
+expected_basename=".env.job-server.${ENVIRONMENT}"
+if [[ "$(basename -- "$ENV_FILE")" != "$expected_basename" ]]; then
+  theme_error "$COMMAND" "${ENV_FILE} must be named ${expected_basename}." \
+    "Point AVA_JOB_SERVER_DEPLOY_ENV_FILE at a ${expected_basename} file for ${ENVIRONMENT}, then retry."
+  exit 1
+fi
+if [[ "$ENV_FILE" != */* ]]; then
+  ENV_FILE="./${ENV_FILE}"
+fi
 
 theme_info "Reading the Fly target from ${ENV_FILE}"
 if [[ ! -f "$ENV_FILE" ]]; then

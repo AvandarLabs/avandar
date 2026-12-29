@@ -1,11 +1,24 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SpawnSyncReturns } from "node:child_process";
 
 const FIXTURES_DIR = fileURLToPath(new URL(".", import.meta.url));
+const DEPLOY_FIXTURE_FILES = [
+  "deploy-job-server.sh",
+  "render-fly-config.sh",
+  "output.sh",
+  "fly.toml.template",
+] as const;
 
 /** Absolute path of the job server deploy directory. */
 export const DEPLOY_DIR = join(FIXTURES_DIR, "..");
@@ -34,10 +47,12 @@ export function runDeployScript(
     script: string;
     args: readonly string[];
     env: Readonly<Record<string, string>>;
+    cwd?: string;
   }>,
 ): SpawnSyncReturns<string> {
   return spawnSync(options.script, options.args, {
     encoding: "utf8",
+    cwd: options.cwd,
     env: { PATH: process.env.PATH ?? "", NO_COLOR: "1", ...options.env },
   });
 }
@@ -143,4 +158,77 @@ export function createFakeFly(
     mode: 0o755,
   });
   return { fakeBin: binDir, logPath, tokenLogPath, configCopyPath };
+}
+
+function _runGit(
+  options: Readonly<{ cwd: string; args: readonly string[] }>,
+): string {
+  const result = spawnSync("git", options.args, {
+    cwd: options.cwd,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
+    },
+  });
+  if (result.status !== 0) {
+    throw new Error(`git ${options.args.join(" ")} failed: ${result.stderr}`);
+  }
+  return result.stdout.trim();
+}
+
+function _initTempGitRepo(rootDir: string): string {
+  _runGit({ cwd: rootDir, args: ["init", "-q"] });
+  _runGit({ cwd: rootDir, args: ["config", "user.name", "Test User"] });
+  _runGit({
+    cwd: rootDir,
+    args: ["config", "user.email", "test@example.com"],
+  });
+  _runGit({ cwd: rootDir, args: ["add", "."] });
+  _runGit({
+    cwd: rootDir,
+    args: ["commit", "-q", "-m", "initial fixture commit"],
+  });
+  return _runGit({ cwd: rootDir, args: ["rev-parse", "HEAD"] });
+}
+
+/**
+ * Copies the deploy scripts and template into an isolated temp checkout,
+ * optionally creating an initial git commit and a dirty file. Used by deploy
+ * tests that exercise repo-root env lookup and git state checks.
+ */
+export function createDeployCheckoutFixture(
+  options: Readonly<{
+    tempDirs: string[];
+    gitCommit?: boolean;
+    dirtyFile?: string;
+  }>,
+): {
+  rootDir: string;
+  deployScript: string;
+  headSha?: string;
+} {
+  const rootDir = createTempDir(options.tempDirs);
+  const targetDeployDir = join(rootDir, "apps", "job-server", "deploy");
+  mkdirSync(targetDeployDir, { recursive: true });
+  DEPLOY_FIXTURE_FILES.forEach((fileName) => {
+    const sourcePath = join(DEPLOY_DIR, fileName);
+    const targetPath = join(targetDeployDir, fileName);
+    copyFileSync(sourcePath, targetPath);
+    chmodSync(targetPath, statSync(sourcePath).mode);
+  });
+
+  const headSha = options.gitCommit ? _initTempGitRepo(rootDir) : undefined;
+  if (options.dirtyFile !== undefined) {
+    const dirtyPath = join(rootDir, options.dirtyFile);
+    mkdirSync(dirname(dirtyPath), { recursive: true });
+    writeFileSync(dirtyPath, "dirty\n");
+  }
+
+  return {
+    rootDir,
+    deployScript: join(targetDeployDir, "deploy-job-server.sh"),
+    headSha,
+  };
 }
