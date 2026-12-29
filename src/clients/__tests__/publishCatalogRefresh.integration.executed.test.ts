@@ -1,7 +1,7 @@
 /** Published virtual snapshots read the current workspace catalog. */
 import "fake-indexeddb/auto";
 import { createWebLogger } from "@avandar/logger";
-import { where } from "@avandar/utils";
+import { prop, where } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { dehydrate, hydrate } from "@tanstack/react-query";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -161,7 +161,18 @@ await vi.hoisted(async () => {
   await import("./dashboardVirtualChartCache.mocks");
 });
 
-it("serves cached columns, datasets, and concepts offline across reloads after a publish", async () => {
+/** Dehydrates and rehydrates the query cache to simulate a page reload. */
+function reloadQueryCache(): void {
+  const cache = dehydrate(AvaQueryClient, {
+    shouldDehydrateQuery: (query) => {
+      return query.state.status === "success";
+    },
+  });
+  AvaQueryClient.clear();
+  hydrate(AvaQueryClient, cache);
+}
+
+it("serves cached columns and datasets offline across reloads after a publish", async () => {
   await withWarmNative({
     tier: "queryable",
     run: async () => {
@@ -177,9 +188,7 @@ it("serves cached columns, datasets, and concepts offline across reloads after a
       expect(
         AvaQueryClient.getQueryCache()
           .findAll()
-          .filter((query) => {
-            return query.state.isInvalidated;
-          }),
+          .filter(prop("state.isInvalidated")),
       ).toEqual([]);
       mocks.online = false;
       [
@@ -190,20 +199,11 @@ it("serves cached columns, datasets, and concepts offline across reloads after a
       ].forEach((read) => {
         read.mockRejectedValue(new Error("Failed to fetch"));
       });
-      const reload = () => {
-        const cache = dehydrate(AvaQueryClient, {
-          shouldDehydrateQuery: (query) => {
-            return query.state.status === "success";
-          },
-        });
-        AvaQueryClient.clear();
-        hydrate(AvaQueryClient, cache);
-      };
-      reload();
+      reloadQueryCache();
       expect(await readNotes({ datasetId: secondary.dataset.id })).toEqual([
         "B note",
       ]);
-      reload();
+      reloadQueryCache();
       expect(await readNotes({ datasetId: secondary.dataset.id })).toEqual([
         "B note",
       ]);

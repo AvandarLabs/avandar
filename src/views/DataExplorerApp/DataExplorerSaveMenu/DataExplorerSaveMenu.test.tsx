@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { TestProviders } from "@/test-utils";
 import { DataExplorerSaveMenu } from "@/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveMenu";
@@ -95,6 +95,10 @@ vi.mock(
 );
 
 describe("DataExplorerSaveMenu", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("keeps save disabled when the dropdown reopens during cache clearing", async () => {
     vi.stubGlobal(
       "fetch",
@@ -145,6 +149,5 @@ describe("DataExplorerSaveMenu", () => {
         screen.getByRole("menuitem", { name: "Save: Dataset" }),
       ).toBeEnabled();
     });
-    vi.unstubAllGlobals();
   });
 });

@@ -1,5 +1,5 @@
 import { getIsOnline } from "@avandar/browser-utils";
-import { makeBucketRecord, where } from "@avandar/utils";
+import { makeBucketRecord, makeObject, where } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { getParquetColumnNamesFromNeeded } from "@/clients/qetl/QueryMediator/getParquetColumnNamesFromNeeded/getParquetColumnNamesFromNeeded";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -11,22 +11,9 @@ import type {
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 
-function _hasFiniteColumnSet({
-  neededByDatasetId,
-  datasetIds,
-}: {
-  neededByDatasetId: NeededColumnsByDatasetId;
-  datasetIds: readonly Dataset.Id[];
-}): boolean {
-  return datasetIds.some((datasetId) => {
-    return (neededByDatasetId[datasetId] ?? "all") !== "all";
-  });
-}
-
 /**
- * Maps query-facing names to Parquet headers. Skips the column catalog when
- * every dataset already needs `"all"` or when the session's relations are
- * `stored`.
+ * Maps query-facing column names to Parquet headers for relation loading in
+ * `RelationLoading`, so Parquet reads project only the required file columns.
  */
 export async function getParquetNeededByDatasetId(
   options: Readonly<{
@@ -36,11 +23,12 @@ export async function getParquetNeededByDatasetId(
     freshColumnCatalog?: FreshColumnCatalog;
   }>,
 ): Promise<NeededColumnsByDatasetId> {
+  // Skip the column catalog for stored relations or when every dataset needs
+  // all columns.
   if (
     options.datasetColumnSource === "stored" ||
-    !_hasFiniteColumnSet({
-      neededByDatasetId: options.neededByDatasetId,
-      datasetIds: options.datasetIds,
+    !options.datasetIds.some((datasetId) => {
+      return (options.neededByDatasetId[datasetId] ?? "all") !== "all";
     })
   ) {
     return options.neededByDatasetId;
@@ -57,15 +45,12 @@ export async function getParquetNeededByDatasetId(
           : cached.withFetchQuery()
       ).getAll(where("dataset_id", "in", options.datasetIds));
   const columnsByDatasetId = makeBucketRecord(columns, { key: "datasetId" });
-  return Object.fromEntries(
-    options.datasetIds.map((datasetId) => {
-      return [
-        datasetId,
-        getParquetColumnNamesFromNeeded({
-          datasetColumns: columnsByDatasetId[datasetId] ?? [],
-          needed: options.neededByDatasetId[datasetId] ?? "all",
-        }),
-      ];
-    }),
-  );
+  return makeObject(options.datasetIds, {
+    valueFn: (datasetId) => {
+      return getParquetColumnNamesFromNeeded({
+        datasetColumns: columnsByDatasetId[datasetId] ?? [],
+        needed: options.neededByDatasetId[datasetId] ?? "all",
+      });
+    },
+  });
 }

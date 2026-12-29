@@ -1,5 +1,5 @@
 import { getIsOnline } from "@avandar/browser-utils";
-import { where } from "@avandar/utils";
+import { prop, propEq, where } from "@avandar/utils";
 import { makePrincipalKeyFromWorkspaceSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { isDesktop } from "$/platform/isDesktop";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -11,7 +11,7 @@ import { getDatasetIdsBuiltFrom } from "@/lib/datasets/getDatasetIdsBuiltFrom/ge
 import { Logger } from "@/utils/Logger";
 import { clearCachedDatasetRows } from "@/views/DataManagerApp/DatasetMetaView/clearCachedDatasetRows";
 import { invalidateDatasetRowQueries } from "@/views/DataManagerApp/DatasetMetaView/invalidateDatasetRowQueries/invalidateDatasetRowQueries";
-import { invalidateMapLayerDataQueries } from "@/views/GisApp/layers/invalidateMapLayerDataQueries/invalidateMapLayerDataQueries";
+import { invalidateMapLayerDataQueries } from "@/views/GisApp/layers/invalidateMapLayerDataQueries";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { User } from "$/models/User/User";
@@ -39,13 +39,7 @@ async function _getWorkspaceVirtualDatasetIds(options: {
         .getAll(inWorkspace);
     }
     return {
-      ids: datasets
-        .filter((dataset) => {
-          return dataset.sourceType === "virtual";
-        })
-        .map((dataset) => {
-          return dataset.id;
-        }),
+      ids: datasets.filter(propEq("sourceType", "virtual")).map(prop("id")),
       isAvailable: true,
     };
   } catch {
@@ -69,7 +63,7 @@ async function _getPersistedVirtualDatasetIds(options: {
   }
 }
 
-async function _resolveDerivedDatasetIds(options: {
+async function _getDerivedDatasetIds(options: {
   queryClient: QueryClient;
   datasetId: Dataset.Id;
   userId: User.Id;
@@ -87,9 +81,7 @@ async function _resolveDerivedDatasetIds(options: {
     );
     return {
       derivedDatasetIds: getDatasetIdsBuiltFrom({ datasetId, virtualDatasets }),
-      savedRecord: virtualDatasets.find((record) => {
-        return record.datasetId === datasetId;
-      }),
+      savedRecord: virtualDatasets.find(propEq("datasetId", datasetId)),
       shouldRethrow: false,
     };
   } catch (error) {
@@ -132,7 +124,7 @@ function _hasPausedSavedRecord(options: {
       fetchStatus: "paused",
     })
     .some((query) => {
-      const data: unknown = query.state.data;
+      const data = query.state.data;
       const records = Array.isArray(data) ? data : [data];
       return records.some((record: unknown) => {
         return (
@@ -157,10 +149,10 @@ export async function clearVirtualDatasetCaches(
   await forgetVirtualDatasetRecords(queryClient, {
     datasetIds: [datasetId],
     workspaceId,
-    localRecords: isDesktop(),
+    hasLocalRecords: isDesktop(),
   });
   const { derivedDatasetIds, savedRecord, rethrowError, shouldRethrow } =
-    await _resolveDerivedDatasetIds({
+    await _getDerivedDatasetIds({
       queryClient,
       datasetId,
       userId,

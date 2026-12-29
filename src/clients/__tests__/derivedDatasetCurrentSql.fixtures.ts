@@ -1,4 +1,5 @@
 /** Fixtures for derived dataset SQL and row-cache execution tests. */
+import { prop } from "@avandar/utils";
 import { vi } from "vitest";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
@@ -73,9 +74,7 @@ export const allColumns = [
   intermediate,
   root,
   other,
-].flatMap((fixture) => {
-  return fixture.datasetColumns;
-});
+].flatMap(prop("datasetColumns"));
 /** Mutable map of current SQL strings keyed by virtual dataset ID. */
 export const sqlById = new Map<Dataset.Id, string>();
 
@@ -180,9 +179,7 @@ export async function readNotes(
     rawSql: `SELECT notes FROM "${datasetId}"`,
     workspaceId: root.dataset.workspaceId,
   });
-  return result.data.map((row) => {
-    return row.notes;
-  });
+  return result.data.map(prop("notes"));
 }
 
 /** Reads all columns through the workspace query session. */
@@ -223,14 +220,8 @@ export function seedSharedDiamondGraph(): {
       return { ...dataset, sourceType: "virtual" as const };
     }),
   );
-  allColumns.push(
-    ...nodes.flatMap((node) => {
-      return node.datasetColumns;
-    }),
-  );
-  const [s, a, b, c, d, e, f] = nodes.map((node) => {
-    return node.dataset.id;
-  });
+  allColumns.push(...nodes.flatMap(prop("datasetColumns")));
+  const [s, a, b, c, d, e, f] = nodes.map(prop("dataset.id"));
   const statements = [
     `SELECT lat, lon, notes FROM "${primary.dataset.id}"`,
     `SELECT lat, lon, notes FROM "${s}"`,

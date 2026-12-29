@@ -166,7 +166,7 @@ function _createRebuildingCatalogReaders(
   };
 }
 
-function _resolveWorkspaceCatalogReaders(
+function _getWorkspaceCatalogReaders(
   options: Readonly<
     WorkspaceQetlClientOptions & { catalogReaders?: WorkspaceCatalogReaders }
   >,
@@ -190,10 +190,7 @@ function _resolveWorkspaceCatalogReaders(
 function _createGetWorkspaceLeaseConceptIds({
   getDatasets,
   getConceptIds,
-}: Readonly<{
-  getDatasets: () => Promise<Dataset.T[]>;
-  getConceptIds: () => Promise<Concept.Id[]>;
-}>) {
+}: Readonly<WorkspaceCatalogReaders>) {
   return async (queryDependencies: readonly Dataset.Id[]) => {
     const datasets = await getDatasets();
     const hasVirtualDependency = datasets.some((dataset) => {
@@ -212,7 +209,7 @@ function _createWorkspaceQetlClient(
   >,
 ): IQueryMediator {
   const { getDatasets, getConceptIds, getAllDatasetIds } =
-    _resolveWorkspaceCatalogReaders(options);
+    _getWorkspaceCatalogReaders(options);
   return QueryMediatorFactory.create("QueryMediator", {
     state: {
       // The per-relation half of authorization. Membership is checked once per

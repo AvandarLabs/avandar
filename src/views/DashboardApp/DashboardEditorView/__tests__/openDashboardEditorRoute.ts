@@ -1,3 +1,4 @@
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
 /** Reads the dashboard through the editor route's real loader. */
@@ -10,8 +11,8 @@ export async function openDashboardEditorRoute(
   if (typeof loader !== "function") {
     throw new Error("The dashboard editor route must define a loader.");
   }
-  const context: unknown = { params: { workspaceSlug: "test", dashboardId } };
-  return (await loader(context as Parameters<typeof loader>[0])) as {
-    dashboard: Dashboard.T;
-  };
+  const context = createPartialDoubleForTest<Parameters<typeof loader>[0]>({
+    params: { workspaceSlug: "test", dashboardId },
+  });
+  return await loader(context);
 }

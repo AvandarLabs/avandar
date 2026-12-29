@@ -20,7 +20,7 @@ type Props = {
   workspaceSlug: string;
 };
 
-function isSaveActionDisabled(props: Readonly<Props>): boolean {
+function isSaveDisabled(props: Readonly<Props>): boolean {
   return props.queryResultData.length === 0 || props.savableSql === undefined;
 }
 
@@ -66,7 +66,7 @@ export function DataExplorerSaveMenu(props: Readonly<Props>): ReactNode {
         <DataExplorerSaveAsMenuItems
           {...props}
           savableSql={props.savableSql ?? ""}
-          isSaveDisabled={isSaveActionDisabled(props)}
+          isSaveDisabled={isSaveDisabled(props)}
           runAQueryFirstHint={runAQueryFirstHint}
           shouldForceCreateMode={shouldForceCreateMode}
         />

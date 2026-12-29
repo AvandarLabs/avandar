@@ -138,54 +138,58 @@ describe.each(["queryable", "storage"] as const)(
       },
     );
 
-    it.each([true, false])(
-      "reads a paused query's current server SQL with availability=%s",
-      async (isAvailable) => {
-        await _withWarmNative({
-          tier,
-          run: async () => {
-            const filters = where("dataset_id", "in", [
-              intermediate.dataset.id,
+    it.each([
+      [
+        "reads a paused query's current server SQL when the server responds",
+        true,
+      ],
+      [
+        "rejects without building rows when a paused query's SQL read fails",
+        false,
+      ],
+    ])("%s", async (_, isAvailable) => {
+      await _withWarmNative({
+        tier,
+        run: async () => {
+          const filters = where("dataset_id", "in", [intermediate.dataset.id]);
+          await VirtualDatasetClient.withCache(AvaQueryClient)
+            .withEnsureQueryData()
+            .getAll(filters);
+          const key = VirtualDatasetClient.QueryKeys.getAll(filters);
+          AvaQueryClient.getQueryCache()
+            .find({ queryKey: key, exact: true })!
+            .setState({ fetchStatus: "paused" });
+          sqlById.set(intermediate.dataset.id, currentSql);
+          if (isAvailable) {
+            expect(await _readNotes({ rebuildVirtualDatasets: true })).toEqual([
+              "Current SQL",
             ]);
-            await VirtualDatasetClient.withCache(AvaQueryClient)
-              .withEnsureQueryData()
-              .getAll(filters);
-            const key = VirtualDatasetClient.QueryKeys.getAll(filters);
-            AvaQueryClient.getQueryCache()
-              .find({ queryKey: key, exact: true })!
-              .setState({ fetchStatus: "paused" });
-            sqlById.set(intermediate.dataset.id, currentSql);
-            if (isAvailable) {
-              expect(
-                await _readNotes({ rebuildVirtualDatasets: true }),
-              ).toEqual(["Current SQL"]);
-            } else {
-              const read = mocks.virtualDatasets.getMockImplementation()!;
-              mocks.virtualDatasets.mockImplementation(
-                async (virtualFilters?: DatasetFilterShape) => {
-                  if (
-                    virtualFilters?.where?.dataset_id?.in?.includes(
-                      intermediate.dataset.id,
-                    )
-                  ) {
-                    throw new Error("SQL unavailable");
-                  }
-                  return read(virtualFilters);
-                },
-              );
-              await expect(
-                _readNotes({ rebuildVirtualDatasets: true }),
-              ).rejects.toThrow("SQL unavailable");
-              expect(
-                mocks.query.mock.calls.filter(([, options]) => {
-                  return options?.returnType === "parquet";
-                }),
-              ).toEqual([]);
-            }
-          },
-        });
-      },
-    );
+          } else {
+            const read = mocks.virtualDatasets.getMockImplementation()!;
+            mocks.virtualDatasets.mockImplementation(
+              async (virtualFilters?: DatasetFilterShape) => {
+                if (
+                  virtualFilters?.where?.dataset_id?.in?.includes(
+                    intermediate.dataset.id,
+                  )
+                ) {
+                  throw new Error("SQL unavailable");
+                }
+                return read(virtualFilters);
+              },
+            );
+            await expect(
+              _readNotes({ rebuildVirtualDatasets: true }),
+            ).rejects.toThrow("SQL unavailable");
+            expect(
+              mocks.query.mock.calls.filter(([, options]) => {
+                return options?.returnType === "parquet";
+              }),
+            ).toEqual([]);
+          }
+        },
+      });
+    });
 
     it("keeps unrelated cached virtual SQL available for offline reads after a rebuild", async () => {
       await _withWarmNative({

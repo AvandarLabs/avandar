@@ -3,16 +3,16 @@ import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { CircularVirtualDatasetDependencyError } from "@/clients/qetl/QueryMediator/CircularVirtualDatasetDependencyError";
 import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations";
 import { getConceptSpineTableNameFromRef } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine";
+import { createNestedQueryContext } from "@/clients/qetl/QueryMediator/createNestedQueryContext";
 import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationRefs/expandRelationRefs";
 import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
-import { createNestedQueryContext } from "@/clients/qetl/QueryMediator/nestedQueryContext";
 import { loadQueryRelations } from "@/clients/qetl/QueryMediator/queryRunnerRelationLoading";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
-import type { NestedQueryContext } from "@/clients/qetl/QueryMediator/nestedQueryContext";
+import type { NestedQueryContext } from "@/clients/qetl/QueryMediator/createNestedQueryContext";
 import type {
   QetlRunnerOptions,
   QetlRunQuery,

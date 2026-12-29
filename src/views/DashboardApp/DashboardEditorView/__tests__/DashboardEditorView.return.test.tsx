@@ -1,11 +1,12 @@
 /** Leaving the editor and coming back: its route and its saves together. */
+import { prop } from "@avandar/utils";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { DashboardSaveOrder } from "@/clients/dashboards/DashboardSaveOrder/DashboardSaveOrder";
 import { act, fireEvent, screen, waitFor } from "@/test-utils";
-import { openDashboardEditorRoute as _openRoute } from "./DashboardEditorReturnRoute";
 import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
+import { openDashboardEditorRoute as _openRoute } from "./openDashboardEditorRoute";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { ReactElement } from "react";
 
@@ -17,7 +18,7 @@ type UpdateVariables = {
 /** A stored row, and the update requests whose next phase a test releases. */
 const server = vi.hoisted(() => {
   return {
-    stored: undefined as unknown,
+    stored: undefined as Dashboard.T | undefined,
     getById: vi.fn(),
     heldWrites: [] as Array<() => void>,
     heldAnswers: [] as Array<() => void>,
@@ -91,6 +92,13 @@ vi.mock("@/clients/UserClient", () => {
   return { UserClient: {} };
 });
 
+function _getStoredDashboard(): Dashboard.T {
+  if (server.stored === undefined) {
+    throw new Error("Expected stored dashboard");
+  }
+  return server.stored;
+}
+
 function useStoredDashboardUpdate(config: {
   onSuccess?: (dashboard: Dashboard.T, variables: UpdateVariables) => void;
 }) {
@@ -103,7 +111,7 @@ function useStoredDashboardUpdate(config: {
       });
     }
     const saved = {
-      ...(server.stored as Dashboard.T),
+      ..._getStoredDashboard(),
       ...variables.data,
     };
     server.stored = saved;
@@ -173,8 +181,8 @@ async function _releaseServer(): Promise<void> {
 }
 
 function _countStoredBlocks(): number {
-  const { config } = server.stored as { config: { content: unknown[] } };
-  return config.content.length;
+  const { config } = _getStoredDashboard();
+  return (config as { content: unknown[] }).content.length;
 }
 
 let dashboard: Dashboard.T;
@@ -329,9 +337,7 @@ describe("returning to the dashboard editor", () => {
     const setTimeout = vi.spyOn(globalThis, "setTimeout");
     try {
       const loaded = await _openRoute(dashboard.id);
-      expect(loaded.dashboard.config).toEqual(
-        (server.stored as Dashboard.T).config,
-      );
+      expect(loaded.dashboard.config).toEqual(_getStoredDashboard().config);
       expect(setTimeout).not.toHaveBeenCalled();
     } finally {
       setTimeout.mockRestore();
@@ -346,8 +352,10 @@ describe("returning to the dashboard editor", () => {
     const append = DashboardSaveOrder.enqueueWrite({
       dashboardId: dashboard.id,
       write: async () => {
-        const stored = server.stored as Dashboard.T;
-        const config = stored.config as { content: unknown[] };
+        const stored = _getStoredDashboard();
+        const config = stored.config as {
+          content: Array<Dashboard.T["config"]>;
+        };
         server.stored = {
           ...stored,
           config: {
@@ -381,10 +389,6 @@ describe("returning to the dashboard editor", () => {
     const { content } = loaded.dashboard.config as {
       content: Array<{ type: string }>;
     };
-    expect(
-      content.map((block) => {
-        return block.type;
-      }),
-    ).toEqual(["HeadingBlock", "DataViz"]);
+    expect(content.map(prop("type"))).toEqual(["HeadingBlock", "DataViz"]);
   });
 });

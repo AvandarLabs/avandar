@@ -1,4 +1,3 @@
-/** Native DuckDB transport for interleaved public and workspace reads. */
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -94,7 +93,10 @@ function _wireLoads(client: DuckDbClientOperations): void {
   });
 }
 
-/** Runs published-chart scenarios with live rows and stored snapshot bytes. */
+/**
+ * Runs published-chart scenarios with native DuckDB transport, live rows, and
+ * stored snapshot bytes for interleaved public and workspace read tests.
+ */
 export async function withPublicChartNative(
   options: Readonly<{
     datasetId: Dataset.Id;

@@ -1,5 +1,5 @@
 import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebuildingVirtualDatasets/isRebuildingVirtualDatasets";
-import { createFreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
+import { createFreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/createFreshColumnCatalog";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -10,7 +10,11 @@ import type {
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { FreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 
-/** Per-query state shared across nested virtual dataset rebuilds. */
+/**
+ * Per-query state threaded through `createQueryRunner` so nested virtual
+ * dataset rebuilds reuse fresh catalog reads, fresh SQL definitions, and
+ * rebuilt Parquet blobs without repeating work.
+ */
 export type NestedQueryContext = {
   freshColumnCatalog?: FreshColumnCatalog;
   freshVirtualRecordsByDatasetId?: Map<Dataset.Id, VirtualDataset.T>;
@@ -19,7 +23,11 @@ export type NestedQueryContext = {
   canRetryWithConceptLeases: boolean;
 };
 
-/** Creates the nested query context for a top-level query run. */
+/**
+ * Creates the per-query nested state for `createQueryRunner` so nested virtual
+ * dataset rebuilds deduplicate work and share fresh catalog and virtual SQL
+ * reads within one top-level query.
+ */
 export function createNestedQueryContext(options: {
   runnerOptions: Readonly<QetlRunnerOptions>;
   queryOptions: Readonly<RunQetlQueryOptions>;

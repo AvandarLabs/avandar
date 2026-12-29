@@ -7,10 +7,8 @@ import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDic
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { getParquetNeededByDatasetId } from "@/clients/qetl/QueryMediator/relationLoading/getParquetNeededByDatasetId";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import {
-  createFreshColumnCatalog,
-  loadColumnReplacements,
-} from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
+import { createFreshColumnCatalog } from "@/lib/dataDictionaries/loadColumnReplacements/createFreshColumnCatalog";
+import { loadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/loadColumnReplacements";
 import { readFreshDatasetColumns } from "@/lib/dataDictionaries/loadColumnReplacements/readFreshDatasetColumns";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";

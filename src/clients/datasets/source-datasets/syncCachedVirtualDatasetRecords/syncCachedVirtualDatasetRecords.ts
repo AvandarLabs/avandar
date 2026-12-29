@@ -1,4 +1,4 @@
-import { where } from "@avandar/utils";
+import { makeIdLookupMap, where } from "@avandar/utils";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
@@ -9,10 +9,9 @@ function _getReplacement(options: {
   recordsByDatasetId: ReadonlyMap<Dataset.Id, VirtualDataset.T>;
 }): VirtualDataset.T | undefined {
   const { data, recordsByDatasetId } = options;
-  if (data !== null && typeof data === "object" && "datasetId" in data) {
-    return recordsByDatasetId.get(data.datasetId as Dataset.Id);
-  }
-  return undefined;
+  return data !== null && typeof data === "object" && "datasetId" in data
+    ? recordsByDatasetId.get(data.datasetId as Dataset.Id)
+    : undefined;
 }
 
 function _syncCachedQueryData(options: {
@@ -50,11 +49,7 @@ export function syncCachedVirtualDatasetRecords(
   queryClient: QueryClient,
   records: readonly VirtualDataset.T[],
 ): void {
-  const recordsByDatasetId = new Map(
-    records.map((record) => {
-      return [record.datasetId, record] as const;
-    }),
-  );
+  const recordsByDatasetId = makeIdLookupMap(records, { key: "datasetId" });
   records.forEach((record) => {
     queryClient.setQueryData(
       VirtualDatasetClient.QueryKeys.getAll(

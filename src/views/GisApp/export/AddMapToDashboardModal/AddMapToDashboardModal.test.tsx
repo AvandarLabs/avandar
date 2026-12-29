@@ -1,5 +1,6 @@
 /** Dashboard creation and serialized map appends. */
 import { useMutation } from "@avandar/query-hooks";
+import { prop } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -261,11 +262,11 @@ describe("AddMapToDashboardModal", () => {
         expect(onClose).toHaveBeenCalledOnce();
       });
       const { content } = stored.config as { content: SavedPageItem[] };
-      expect(
-        content.map((block) => {
-          return block.type;
-        }),
-      ).toEqual(["HeadingBlock", "HeadingBlock", "Map"]);
+      expect(content.map(prop("type"))).toEqual([
+        "HeadingBlock",
+        "HeadingBlock",
+        "Map",
+      ]);
       expect(content.at(-1)).toMatchObject({ props: { mapId: MAP_ID } });
       expect(stored.config).toMatchObject({
         root: { props: { title: "Weekly coverage" } },

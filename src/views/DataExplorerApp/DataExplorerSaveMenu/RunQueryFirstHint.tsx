@@ -7,9 +7,9 @@ type Props = {
 };
 
 /** Info icon tooltip prompting the user to run a query before saving. */
-export function RunQueryFirstHint(props: Readonly<Props>): ReactNode {
+export function RunQueryFirstHint({ label }: Readonly<Props>): ReactNode {
   return (
-    <Tooltip label={props.label}>
+    <Tooltip label={label}>
       <IconInfoCircle size={16} />
     </Tooltip>
   );

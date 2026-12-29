@@ -67,7 +67,7 @@ export function useSaveOverDataset(): [
       });
       return await _clearRows({
         datasetId: options.datasetId,
-        userId: user?.id as User.Id | undefined,
+        userId: user?.id,
         workspaceId: workspace.id,
         savedVirtualDataset,
       });

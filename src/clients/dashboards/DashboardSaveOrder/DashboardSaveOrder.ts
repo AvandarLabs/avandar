@@ -130,9 +130,10 @@ async function _waitForSaves(dashboardId: Dashboard.Id): Promise<void> {
 }
 
 /**
- * Orders dashboard writes across the app session. Editor preparations can
- * supersede each other, while commits and append writes run in order.
- * Settled entries are removed when no newer operation owns them.
+ * Orders dashboard writes across the app session so concurrent saves and
+ * appends do not overwrite each other. For example, editor autosaves can
+ * supersede earlier preparations, while save-to-dashboard appends and editor
+ * route loads wait for pending writes in order.
  */
 export const DashboardSaveOrder = {
   /** Enqueues a latest-wins editor save for a dashboard. */

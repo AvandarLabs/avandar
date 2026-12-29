@@ -1,6 +1,7 @@
 import { where } from "@avandar/utils";
 import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { clearVirtualDatasetCaches } from "@/lib/datasets/clearVirtualDatasetCaches/clearVirtualDatasetCaches";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -251,45 +252,51 @@ describe("clearVirtualDatasetCaches", () => {
   });
 });
 
-it.each([false, true])(
-  "updates a paused query with the saved virtual record and workspace read failure=%s",
-  async (failsWorkspaceRead) => {
-    const queryClient = _seedQueryClient();
-    const key = VirtualDatasetClient.QueryKeys.getAll(
-      where("dataset_id", "in", [SAVED]),
-    );
-    queryClient.setQueryData(key, [
-      { datasetId: SAVED, rawSql: "SELECT 0 AS n" },
+it.each([
+  [
+    "updates a paused query from the fresh workspace read when it succeeds",
+    false,
+  ],
+  [
+    "updates a paused query from the saved virtual record when the workspace read fails",
+    true,
+  ],
+])("%s", async (_, failsWorkspaceRead) => {
+  const queryClient = _seedQueryClient();
+  const key = VirtualDatasetClient.QueryKeys.getAll(
+    where("dataset_id", "in", [SAVED]),
+  );
+  queryClient.setQueryData(key, [
+    { datasetId: SAVED, rawSql: "SELECT 0 AS n" },
+  ]);
+  const query = queryClient
+    .getQueryCache()
+    .find({ queryKey: key, exact: true })!;
+  query.setState({ fetchStatus: "paused" });
+  const savedVirtualDataset = createPartialDoubleForTest<VirtualDataset.T>({
+    datasetId: SAVED,
+    rawSql: "SELECT 2 AS n",
+  });
+  if (failsWorkspaceRead) {
+    mocks.getAll.mockRejectedValue(new Error("SQL failed"));
+    queryClient.setQueryData(DATASET_KEY, [
+      { id: SAVED, sourceType: "virtual" },
+      { id: BUILT, sourceType: "virtual" },
     ]);
-    const query = queryClient
-      .getQueryCache()
-      .find({ queryKey: key, exact: true })!;
-    query.setState({ fetchStatus: "paused" });
-    const savedVirtualDataset = {
+  }
+  await clearVirtualDatasetCaches({
+    queryClient,
+    ...OPTIONS,
+    ...(failsWorkspaceRead ? { savedVirtualDataset } : {}),
+  });
+  expect(queryClient.getQueryData(key)).toEqual([
+    {
       datasetId: SAVED,
-      rawSql: "SELECT 2 AS n",
-    } as VirtualDataset.T;
-    if (failsWorkspaceRead) {
-      mocks.getAll.mockRejectedValue(new Error("SQL failed"));
-      queryClient.setQueryData(DATASET_KEY, [
-        { id: SAVED, sourceType: "virtual" },
-        { id: BUILT, sourceType: "virtual" },
-      ]);
-    }
-    await clearVirtualDatasetCaches({
-      queryClient,
-      ...OPTIONS,
-      ...(failsWorkspaceRead ? { savedVirtualDataset } : {}),
-    });
-    expect(queryClient.getQueryData(key)).toEqual([
-      {
-        datasetId: SAVED,
-        rawSql: failsWorkspaceRead ? "SELECT 2 AS n" : "SELECT 1 AS n",
-      },
-    ]);
-    expect(query.state.fetchStatus).toBe("paused");
-  },
-);
+      rawSql: failsWorkspaceRead ? "SELECT 2 AS n" : "SELECT 1 AS n",
+    },
+  ]);
+  expect(query.state.fetchStatus).toBe("paused");
+});
 
 it("rejects a clear with a paused SQL record and no saved record", async () => {
   const queryClient = _seedQueryClient();

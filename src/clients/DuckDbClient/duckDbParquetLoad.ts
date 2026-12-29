@@ -1,4 +1,4 @@
-import { promiseMapSequential } from "@avandar/utils";
+import { objectFilter, promiseMapSequential } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { uuid } from "$/lib/uuid";
 import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
@@ -137,11 +137,9 @@ async function _getColumnReplacementsInFile(
       return foldSqlIdentifier(row.column_name);
     }),
   );
-  return Object.fromEntries(
-    Object.entries(columnReplacements).filter(([columnName]) => {
-      return columnNames.has(foldSqlIdentifier(columnName));
-    }),
-  );
+  return objectFilter(columnReplacements, (columnName) => {
+    return columnNames.has(foldSqlIdentifier(columnName));
+  });
 }
 
 /**

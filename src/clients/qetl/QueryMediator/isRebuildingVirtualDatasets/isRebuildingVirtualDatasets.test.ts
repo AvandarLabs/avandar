@@ -3,14 +3,14 @@ import { isRebuildingVirtualDatasets } from "@/clients/qetl/QueryMediator/isRebu
 
 describe("isRebuildingVirtualDatasets", () => {
   it.each([
-    ["an ordinary query", {}, false],
-    ["a query that asks for it", { rebuildVirtualDatasets: true }, true],
+    [false, "an ordinary query", {}],
+    [true, "a query that asks for it", { rebuildVirtualDatasets: true }],
     [
+      true,
       "a query that checks its sources",
       { assertQueryRelations: vi.fn() },
-      true,
     ],
-  ])("answers for %s", (_, options, expected) => {
+  ])("returns %s for %s", (expected, _, options) => {
     expect(isRebuildingVirtualDatasets(options)).toBe(expected);
   });
 });

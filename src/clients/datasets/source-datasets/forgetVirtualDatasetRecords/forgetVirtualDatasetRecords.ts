@@ -5,7 +5,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Query, QueryClient } from "@tanstack/react-query";
 
 type ForgetVirtualDatasetRecordsOptions = {
-  localRecords?: boolean;
+  hasLocalRecords?: boolean;
   datasetIds?: readonly Dataset.Id[];
   workspaceId?: Workspace.Id;
 };
@@ -98,7 +98,7 @@ export async function forgetVirtualDatasetRecords(
   queryClient: QueryClient,
   options: Readonly<ForgetVirtualDatasetRecordsOptions> = {},
 ): Promise<void> {
-  if (!options.localRecords && !getIsOnline()) {
+  if (!options.hasLocalRecords && !getIsOnline()) {
     return;
   }
   const queryKey = [VirtualDatasetClient.getClientName()];
@@ -110,7 +110,7 @@ export async function forgetVirtualDatasetRecords(
     },
   });
   const pausedReads = await _waitForRunningReads({ queryClient, runningReads });
-  if (!options.localRecords && !getIsOnline()) {
+  if (!options.hasLocalRecords && !getIsOnline()) {
     return;
   }
   queryClient.removeQueries({

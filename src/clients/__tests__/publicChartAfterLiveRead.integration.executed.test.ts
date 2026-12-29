@@ -10,7 +10,7 @@ import {
   root,
   sqlById,
 } from "@/clients/__tests__/derivedDatasetCurrentSql.fixtures";
-import { withPublicChartNative } from "@/clients/__tests__/publicChartAfterLiveRead.fixtures";
+import { withPublicChartNative } from "@/clients/__tests__/withPublicChartNative";
 import { LocalPublicDatasetRawDataClient } from "@/clients/datasets/LocalPublicDatasetRawDataClient/LocalPublicDatasetRawDataClient";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { PublicQuerySession } from "@/clients/qetl/PublicQuerySession/PublicQuerySession";

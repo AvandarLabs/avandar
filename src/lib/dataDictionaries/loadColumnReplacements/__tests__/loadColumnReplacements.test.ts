@@ -330,9 +330,7 @@ describe("loadColumnReplacements", () => {
     });
     expect(bindingsGetAllMock).not.toHaveBeenCalled();
   });
-});
 
-describe("fresh column catalogs", () => {
   it("returns cached columns offline without fetching when invalidated", async () => {
     vi.stubGlobal("navigator", { onLine: false });
     AvaQueryClient.setQueryData(COLUMNS_QUERY_KEY, [GENDER]);
@@ -346,7 +344,9 @@ describe("fresh column catalogs", () => {
       { originalName: "GENDER", alias: undefined, dataType: "VARCHAR" },
     ]);
   });
+});
 
+describe("fresh column catalogs", () => {
   it.each(["column", "binding", "live code-list"] as const)(
     "propagates %s read failures when loading a fresh catalog",
     async (catalog) => {

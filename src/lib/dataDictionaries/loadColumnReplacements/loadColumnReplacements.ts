@@ -1,5 +1,12 @@
 import { getIsOnline } from "@avandar/browser-utils";
-import { isDefined, makeBucketRecord, where } from "@avandar/utils";
+import {
+  isDefined,
+  makeBucketRecord,
+  makeIdLookupMap,
+  prop,
+  propEq,
+  where,
+} from "@avandar/utils";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
@@ -217,11 +224,7 @@ function _getCompleteCodeListsById(
     fetched: readonly DataDictionaryCodeList.T[];
   }>,
 ): Map<DataDictionaryCodeList.Id, DataDictionaryCodeList.T> {
-  const fetchedById = new Map(
-    options.fetched.map((codeList) => {
-      return [codeList.id, codeList] as const;
-    }),
-  );
+  const fetchedById = makeIdLookupMap(options.fetched);
   const unresolvedIds = options.missingIds.filter((id) => {
     return !fetchedById.has(id);
   });
@@ -274,12 +277,8 @@ async function _readFreshLiveCodeLists({
   const ids = [
     ...new Set(
       bindings
-        .filter((binding) => {
-          return binding.pinnedPairs === undefined;
-        })
-        .map((binding) => {
-          return binding.codeListId;
-        })
+        .filter(propEq("pinnedPairs", undefined))
+        .map(prop("codeListId"))
         .filter(isDefined),
     ),
   ];
@@ -330,15 +329,6 @@ function _buildLoadedColumnReplacements({
         },
       ),
     ),
-  };
-}
-
-/** Creates an empty per-rebuild catalog cache shared across nested reads. */
-export function createFreshColumnCatalog(): FreshColumnCatalog {
-  return {
-    columnsByDatasetId: new Map(),
-    bindingsByDatasetId: new Map(),
-    codeListsById: new Map(),
   };
 }
 

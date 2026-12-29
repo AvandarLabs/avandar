@@ -1,4 +1,5 @@
 /** Dashboard creation and appending charts to existing dashboards. */
+import { prop, propEq } from "@avandar/utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DashboardSaveOrder } from "@/clients/dashboards/DashboardSaveOrder/DashboardSaveOrder";
@@ -7,7 +8,8 @@ import { saveToDashboardMocks } from "./SaveToDashboardModal.mocks";
 import { SaveToDashboardModalTestFixtures } from "./SaveToDashboardModalTestFixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
-const { _makeDashboard, renderModal } = SaveToDashboardModalTestFixtures;
+const { makeDashboard: _makeDashboard, renderModal } =
+  SaveToDashboardModalTestFixtures;
 const {
   insertMock,
   updateMock,
@@ -31,9 +33,7 @@ describe("SaveToDashboardModal", () => {
     insertMock.mockClear();
     updateMock.mockReset().mockImplementation(async ({ id, data }) => {
       const dashboards: Dashboard.T[] = useGetAllMock()[0] ?? [];
-      const matched = dashboards.find((dashboard) => {
-        return dashboard.id === id;
-      });
+      const matched = dashboards.find(propEq("id", id));
       if (!matched) {
         throw new Error("Dashboard unavailable");
       }
@@ -41,9 +41,7 @@ describe("SaveToDashboardModal", () => {
     });
     getByIdMock.mockReset().mockImplementation(async ({ id }) => {
       const dashboards: Dashboard.T[] = useGetAllMock()[0] ?? [];
-      return dashboards.find((dashboard) => {
-        return dashboard.id === id;
-      });
+      return dashboards.find(propEq("id", id));
     });
     useGetAllMock.mockReset();
     useInsertConfigSpy.mockClear();
@@ -265,11 +263,11 @@ describe("SaveToDashboardModal", () => {
         const { content } = stored.config as {
           content: Array<{ type: string }>;
         };
-        expect(
-          content.map((block) => {
-            return block.type;
-          }),
-        ).toEqual(["HeadingBlock", "HeadingBlock", "DataViz"]);
+        expect(content.map(prop("type"))).toEqual([
+          "HeadingBlock",
+          "HeadingBlock",
+          "DataViz",
+        ]);
         expect(stored.config).toMatchObject({
           root: { props: { title: "Existing" } },
         });

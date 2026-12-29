@@ -4,7 +4,6 @@ import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/Virtual
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 
 /** The definition kind a virtual dataset's cached rows are keyed by. */
@@ -22,11 +21,11 @@ export function makeVirtualRelationDefinition(
 
 function _rememberVirtualRecord({
   datasetIds,
-  recordsByDatasetId,
+  rawSqlByDatasetId,
   data,
 }: Readonly<{
   datasetIds: readonly Dataset.Id[];
-  recordsByDatasetId: Map<Dataset.Id, VirtualDataset.T>;
+  rawSqlByDatasetId: Map<Dataset.Id, string>;
   data: unknown;
 }>): void {
   const records = Array.isArray(data) ? data : [data];
@@ -41,8 +40,8 @@ function _rememberVirtualRecord({
       return;
     }
     const datasetId = record.datasetId as Dataset.Id;
-    if (datasetIds.includes(datasetId) && !recordsByDatasetId.has(datasetId)) {
-      recordsByDatasetId.set(datasetId, record as VirtualDataset.T);
+    if (datasetIds.includes(datasetId) && !rawSqlByDatasetId.has(datasetId)) {
+      rawSqlByDatasetId.set(datasetId, record.rawSql);
     }
   });
 }
@@ -50,12 +49,12 @@ function _rememberVirtualRecord({
 function _getCachedVirtualDefinitions(
   datasetIds: readonly Dataset.Id[],
 ): Record<string, LogicalDefinition> {
-  const recordsByDatasetId = new Map<Dataset.Id, VirtualDataset.T>();
+  const rawSqlByDatasetId = new Map<Dataset.Id, string>();
   if (VirtualDatasetClient.QueryKeys?.getAll) {
     datasetIds.forEach((id) => {
       _rememberVirtualRecord({
         datasetIds,
-        recordsByDatasetId,
+        rawSqlByDatasetId,
         data: AvaQueryClient.getQueryData(
           VirtualDatasetClient.QueryKeys.getAll(
             where("dataset_id", "in", [id]),
@@ -70,14 +69,14 @@ function _getCachedVirtualDefinitions(
       .forEach((query) => {
         _rememberVirtualRecord({
           datasetIds,
-          recordsByDatasetId,
+          rawSqlByDatasetId,
           data: query.state.data,
         });
       });
   }
   return Object.fromEntries(
-    [...recordsByDatasetId].map(([id, record]) => {
-      return [id, makeVirtualRelationDefinition(record.rawSql)];
+    [...rawSqlByDatasetId].map(([id, rawSql]) => {
+      return [id, makeVirtualRelationDefinition(rawSql)];
     }),
   );
 }
