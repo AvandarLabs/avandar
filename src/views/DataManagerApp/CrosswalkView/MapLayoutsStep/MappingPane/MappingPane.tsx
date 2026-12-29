@@ -1,7 +1,7 @@
 import { Stack } from "@mantine/core";
 import { useId, useMemo } from "react";
 import { buildCodeListLookups } from "@/lib/crosswalks/buildCodeListLookups/buildCodeListLookups";
-import { ColumnSettings } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings";
+import { ColumnSettings } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/ColumnSettings";
 import { FillSection } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillSection";
 import { MappingPaneHeading } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/MappingPaneHeading";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";

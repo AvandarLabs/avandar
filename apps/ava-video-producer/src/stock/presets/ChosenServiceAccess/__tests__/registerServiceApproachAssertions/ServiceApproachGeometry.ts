@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
-import { AccessParticipant } from "../../AccessParticipant";
 import { ChosenServiceAccess } from "../../ChosenServiceAccess";
-import { ServiceSvgGeometry } from "../../ServiceSvgGeometry";
+import { getParticipantMarkup } from "../servicePaint/getParticipantMarkup";
+import { getServiceFloorFromMarkup } from "../servicePaint/getServiceFloor";
 import type { Input } from "../../ChosenServiceAccess.schema";
 import type { Circle, Point, Pose } from "./ServiceApproachGeometry.types";
 /**
@@ -12,6 +12,22 @@ import type { Circle, Point, Pose } from "./ServiceApproachGeometry.types";
  * inherited colour.
  */
 const GEOMETRY_ACCENT = "currentColor";
+function _renderScene({
+  frame,
+  input,
+}: {
+  frame: number;
+  input: Readonly<Input>;
+}): string {
+  return renderToStaticMarkup(
+    createElement(ChosenServiceAccess, {
+      frame,
+      input,
+      accent: GEOMETRY_ACCENT,
+      id: "test",
+    }),
+  );
+}
 function _getPathCoordinates(tag: string): number[] {
   const path = tag.match(/\bd="([^"]*)"/);
   assert.ok(path);
@@ -98,9 +114,7 @@ function _getPose({
   frame: number;
   input: Readonly<Input>;
 }): Pose {
-  const markup = renderToStaticMarkup(
-    createElement(AccessParticipant, { frame, input, accent: GEOMETRY_ACCENT }),
-  );
+  const markup = getParticipantMarkup(_renderScene({ frame, input }));
   const circles = [...markup.matchAll(/<circle\b[^>]*>/g)].map((match) => {
     return match[0];
   });
@@ -136,22 +150,11 @@ function _getFloorSegments({
 }: {
   frame: number;
   input: Readonly<Input>;
-}): Array<[Point, Point]> {
-  const markup = renderToStaticMarkup(
-    createElement(ChosenServiceAccess, {
-      frame,
-      input,
-      accent: GEOMETRY_ACCENT,
-      id: "test",
-    }),
-  );
-  const route = markup.match(/<path\b[^>]*\bdata-access-route[^>]*>/);
-  assert.ok(route);
-  return ServiceSvgGeometry.getPathSegmentsFromTag(route[0]).map(
-    ({ start, end }) => {
-      return [start, end];
-    },
-  );
+}): Array<readonly [Point, Point]> {
+  return getServiceFloorFromMarkup({
+    markup: _renderScene({ frame, input }),
+    input,
+  });
 }
 function _getSegmentDistance({
   point,
@@ -218,7 +221,7 @@ export const ServiceApproachGeometry = {
   GEOMETRY_ACCENT,
   /** Reads participant joints, arm endpoint, and bounds from rendered SVG. */
   getPose: _getPose,
-  /** Reads the rendered access route as floor-contact line segments. */
+  /** Reads every line on the way to the chosen door as floor segments. */
   getFloorSegments: _getFloorSegments,
   /** Returns the shortest distance from a point to a finite segment. */
   getSegmentDistance: _getSegmentDistance,

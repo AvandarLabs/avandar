@@ -23,11 +23,15 @@ intent:
 creativeDirection:
   id: motionAtlas.dose-cohort-return-paths.creativeDirection
   message:
-    "Introduce the supplied cohort at the first visit arch. Slide later visit
-    arches across the same identity lanes: a person enters an arch only when that visit
-    is recorded, while missed, not-yet-due and unknown marks remain distinct. Hold the
-    attendance fabric with separate visit numerators over one fixed cohort denominator
-    before the opaque exit."
+    "Introduce the whole cohort in one baseline gate during 12..29, with its size and
+    the name of every visit over its column but no outcome. Then open one visit after
+    another: people set out row by row and a person enters an arch only when that visit
+    is recorded, while missed, not-yet-due and unknown marks are stamped as distinct
+    shapes. Each mark stands beside the figure inside its own row. A fraction of the
+    fixed cohort appears only after the last outcome of its visit. A person who returns
+    goes straight past the visit they missed, whose mark stays, and brackets briefly
+    join the two. Everything stands by 114, or a little later with four visits, and
+    holds before the opaque exit."
 distinction:
   id: motionAtlas.dose-cohort-return-paths.distinction
   message:
@@ -95,25 +99,20 @@ notFor:
       newly added person. Arrays, not independent totals, own all counts.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 29
     description:
       id: motionAtlas.dose-cohort-return-paths.motionBeats.0
-      message: Establish the supplied identities and setting.
-  - startFrame: 36
-    endFrame: 115
+      message: Establish the cohort at its baseline gate and name every visit.
+  - startFrame: 30
+    endFrame: 113
     description:
       id: motionAtlas.dose-cohort-return-paths.motionBeats.1
-      message:
-        "Introduce the supplied cohort at the first visit arch. Slide later visit
-        arches across the same identity lanes: a person enters an arch only when that
-        visit is recorded, while missed, not-yet-due and unknown marks remain distinct.
-        Hold the attendance fabric with separate visit numerators over one fixed cohort
-        denominator before the opaque exit."
-  - startFrame: 116
+      message: Open one visit after another, each with its outcomes and then its fraction.
+  - startFrame: 114
     endFrame: 167
     description:
       id: motionAtlas.dose-cohort-return-paths.motionBeats.2
-      message: Hold the authored final records and derived quantities.
+      message: Hold every record, with each missed visit still marked after a return.
   - startFrame: 168
     endFrame: 179
     description:

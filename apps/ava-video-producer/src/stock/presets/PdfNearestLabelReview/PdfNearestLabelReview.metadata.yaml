@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.pdf-nearest-label-review.description
   message:
-    A figure on a schematic page measures its distance to two possible labels. A
-    close runner-up leaves the pairing flagged until an authored human choice identifies
-    the intended label.
+    A figure on a schematic page stands almost as near to one name as to the other.
+    Both distances are measured alike and the call is named too close, so a person
+    chooses, or the figure stays without a name.
 category:
   id: motionAtlas.pdf-nearest-label-review.category
   message: Ambiguous spatial association
@@ -19,13 +19,15 @@ prompt:
 creativeDirection:
   id: motionAtlas.pdf-nearest-label-review.creativeDirection
   message:
-    960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-50 reveal one numeric token and two nearby label
-    boxes. Frames 51-95 extend distance guides from the token to both boxes. Frames
-    96-139 show either the reviewer choosing one label or an unresolved bracket
-    retaining both candidates; the extracted row carries the same source position. Hold
-    the resolved relationship at frames 140-165, then fade to the same opaque ground at
-    166-179. Reset is editorial.
+    "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. From frame
+    12 the page has its figure and the places of two names, keyed 1 and 2 like their
+    cards, and both look alike. Frames 29-50 draw both distances at once and their
+    numbers stand by 60. From 61 the distance ratio is read beside them without a
+    verdict. Frame 95 names an ambiguous association when the ratio reaches the
+    threshold. Only then does the accent mark the name a person chose, from 96, with
+    a line to the result, which is whole by 113. Without a choice a bracket holds
+    both names and the result keeps the figure and its coordinates. Hold until the
+    fade to the same opaque ground at 166-179. Reset is editorial."
 intent:
   id: motionAtlas.pdf-nearest-label-review.intent
   message: Keep uncertain document associations reviewable.
@@ -78,23 +80,28 @@ notFor:
       wording and selected states are authoring responsibilities. Runtime validation
       enforces structural bounds and explicit cross-field rules.
 motionBeats:
-  - startFrame: 13
-    endFrame: 50
+  - startFrame: 12
+    endFrame: 28
     description:
       id: motionAtlas.pdf-nearest-label-review.motionBeats.0
-      message: Reveal the literal figure and two keyed label boxes.
-  - startFrame: 51
-    endFrame: 95
+      message: Show the figure on its page and two names that look alike.
+  - startFrame: 29
+    endFrame: 60
     description:
       id: motionAtlas.pdf-nearest-label-review.motionBeats.1
-      message: Extend Euclidean guides to the original anchors.
-  - startFrame: 96
-    endFrame: 139
+      message: Draw both distances at once and give their numbers.
+  - startFrame: 61
+    endFrame: 94
     description:
       id: motionAtlas.pdf-nearest-label-review.motionBeats.2
-      message: Carry the reviewer choice or retain both unresolved candidates.
-  - startFrame: 140
-    endFrame: 165
+      message: Compare the distances by their ratio without a verdict.
+  - startFrame: 95
+    endFrame: 113
     description:
       id: motionAtlas.pdf-nearest-label-review.motionBeats.3
-      message: Hold the resolved relationship.
+      message: Name a call that is too close, then show the person's choice and its result.
+  - startFrame: 114
+    endFrame: 165
+    description:
+      id: motionAtlas.pdf-nearest-label-review.motionBeats.4
+      message: Hold the evidence beside the result.

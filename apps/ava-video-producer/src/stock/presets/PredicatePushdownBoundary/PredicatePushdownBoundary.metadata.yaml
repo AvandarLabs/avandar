@@ -22,11 +22,13 @@ creativeDirection:
   id: motionAtlas.predicate-pushdown-boundary.creativeDirection
   message:
     960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-50 show a query predicate arriving at the source.
-    Frames 51-95 close source gates for nonmatching rows. Frames 96-139 move only
-    matching row copies across the boundary while the full source remains intact. Hold
-    the resolved relationship at frames 140-165, then fade to the same opaque ground at
-    166-179. Reset is editorial.
+    0-37 reveal the source rows, one border and the condition at the query. Frames
+    38-65 move the condition over the border until it docks over the values. Frames
+    66-87 judge every row where it stands, with a check or a stop. Frames 88-118 send
+    compact copies of the fitting rows over the border in source order, and the count
+    goes up with each landing between frame 106 and 118. Without a fitting row the
+    empty tray is dashed on frame 106. Originals never move or fade. Hold until frame
+    165, then fade to the same opaque ground at 166-179. Reset is editorial.
 intent:
   id: motionAtlas.predicate-pushdown-boundary.intent
   message: Make the location of filtering relative to a transfer boundary explicit.
@@ -89,32 +91,34 @@ motionBeats:
     endFrame: 12
     description:
       id: motionAtlas.predicate-pushdown-boundary.motionBeats.0
-      message: Reveal the schematic scene.
+      message: Reveal the scene.
   - startFrame: 13
-    endFrame: 50
+    endFrame: 37
     description:
       id: motionAtlas.predicate-pushdown-boundary.motionBeats.1
-      message:
-        A source table applies one explicit row predicate before selected record copies
-        cross a transfer boundary. Excluded rows stay at the source and the destination
-        displays exactly the transferred subset.
-  - startFrame: 51
-    endFrame: 95
+      message: Show the source rows, the border and the condition at the query.
+  - startFrame: 38
+    endFrame: 65
     description:
       id: motionAtlas.predicate-pushdown-boundary.motionBeats.2
-      message: Close source gates for nonmatching rows.
-  - startFrame: 96
-    endFrame: 139
+      message: Move the condition to the source and dock it over the values.
+  - startFrame: 66
+    endFrame: 87
     description:
       id: motionAtlas.predicate-pushdown-boundary.motionBeats.3
-      message: Move only matching row copies across the boundary while retaining all originals.
-  - startFrame: 140
-    endFrame: 165
+      message: Judge every row at the source, with a check or a stop.
+  - startFrame: 88
+    endFrame: 121
     description:
       id: motionAtlas.predicate-pushdown-boundary.motionBeats.4
-      message: Hold the complete resolved relationship.
+      message: Send a copy of each fitting row over the border and count it as it lands.
+  - startFrame: 122
+    endFrame: 165
+    description:
+      id: motionAtlas.predicate-pushdown-boundary.motionBeats.5
+      message: Hold all originals beside the copies that were transferred.
   - startFrame: 166
     endFrame: 179
     description:
-      id: motionAtlas.predicate-pushdown-boundary.motionBeats.5
+      id: motionAtlas.predicate-pushdown-boundary.motionBeats.6
       message: The outer stock envelope fades to the same opaque ground.

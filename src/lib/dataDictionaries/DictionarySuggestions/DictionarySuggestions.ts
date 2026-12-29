@@ -56,7 +56,7 @@ async function approveRequest(
     isConsentConfirmed: boolean;
   }>,
 ): Promise<DictionarySuggestionsApproval> {
-  const { request } = options;
+  const { request, workspaceId, userId } = options;
   const text = stringifyDictionarySuggestionsRequest(request);
   const columns =
     request.task === "matches" ? request.columns : [request.column];
@@ -67,23 +67,27 @@ async function approveRequest(
     }),
     sourceColumn: request.task === "matches" ? undefined : request.column.name,
     context: "dictionary_suggestions",
-    workspaceId: options.workspaceId,
-    userId: options.userId,
+    workspaceId,
+    userId,
     // The first send in a flow always asks, even when nothing looks personal.
     explicitConsentRequired: !options.isConsentConfirmed,
   });
   if (!consent.approved) {
     return { type: "declined" };
   }
+  const owner = { workspaceId, userId, ackToken: consent.payload.ackToken };
   // Picking "Use suggestion" on a bias nudge rewrites the text, which would
   // change what was agreed to. Only the request as written counts as approved.
   if (consent.payload.text !== text) {
     if (consent.payload.text !== undefined) {
-      await PendingAcks.consumeAckForText(consent.payload.text);
+      await PendingAcks.consumeAckForText({
+        ...owner,
+        text: consent.payload.text,
+      });
     }
     return { type: "edited" };
   }
-  const ackToken = await PendingAcks.consumeAckForText(text);
+  const ackToken = await PendingAcks.consumeAckForText({ ...owner, text });
   return ackToken === undefined
     ? { type: "ack_missing" }
     : { type: "approved", ackToken };

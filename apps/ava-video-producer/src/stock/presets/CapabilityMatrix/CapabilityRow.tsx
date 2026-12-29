@@ -1,6 +1,7 @@
 import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CapabilityRowCells } from "./CapabilityRowCells";
+import { getRowCue } from "./getRowCue";
+import { useCapabilityFade } from "./useCapabilityFade";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
 
@@ -10,16 +11,22 @@ type Props = {
   index: number;
   frame: number;
 };
-/** Frames the scanning rule takes to pass one row, which staggers the rows. */
-const ROW_SCAN_FRAMES = 12;
-/** All alternatives in one row resolve together on matching baselines. */
+/** Frames a row stands complete at least before the next one appears. */
+const ROW_REST = 2;
+/** One row with its label and all its cells, which always appear together. */
 export function CapabilityRow({
   input,
   row,
   index,
   frame,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
+  const numRows = input.capabilities.length;
+  const opacity = useCapabilityFade({
+    frame,
+    cue: getRowCue({ index, numRows }),
+    end: getRowCue({ index: index + 1, numRows }) - ROW_REST,
+    length: "reveal",
+  });
   const y = 176 + index * 66;
   const columnWidth = 606 / input.options.length;
   const label = {
@@ -31,10 +38,7 @@ export function CapabilityRow({
     maxLines: 3,
   };
   return (
-    <g
-      data-capability={row.id}
-      opacity={motion.reveal(frame, 36 + index * motion.scale(ROW_SCAN_FRAMES))}
-    >
+    <g data-capability={row.id} opacity={opacity}>
       <g aria-label={row.label}>
         <FitText
           {...label}

@@ -30,7 +30,7 @@ export function Graticule({ view }: Readonly<Props>): ReactNode {
       data-graticule="world"
       fill="none"
       stroke={tokens.color.line}
-      strokeWidth={scales.stroke(0.7)}
+      strokeWidth={Math.min(scales.stroke(tokens.stroke.hairline), 1)}
     />
   );
 }

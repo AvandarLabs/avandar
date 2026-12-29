@@ -46,10 +46,13 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
+  const { selected, total, unit, ...headings } = input.copy;
   return [
     ...input.cases.map(prop("label")),
     ...input.timeBins.map(prop("label")),
-    ...Object.values(input.copy),
+    ...Object.values(headings),
+    // The totals and their words are told together at the end.
+    ...(frame >= 120 ? [selected, total, unit] : []),
   ];
 }
 const EXCLUDED_TEXT_FIELDS: string[] = [
@@ -114,41 +117,27 @@ test("every case occupies one ordered bin or the unknown compartment, independen
     1,
   );
 });
-test("identity guides join each selected map pin to its own histogram segment", () => {
-  const markup = _render({ frame: 60 });
-  assert.equal((markup.match(/data-identity-guide=/g) ?? []).length, 3);
-  const guide = SvgAttributes.fromMarker({ markup, marker: "identity-guide" });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: guide, name: "x1" }),
-    122.5,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: guide, name: "x2" }),
-    365,
-  );
-  assert.doesNotMatch(
-    _render({
-      frame: 60,
-      input: { ...defaultInput, showIdentityGuides: false },
+test("identity guides join one selected map pin at a time to its histogram segment", () => {
+  const hidden = { ...defaultInput, showIdentityGuides: false };
+  assert.deepEqual(
+    [
+      { frame: 39 },
+      { frame: 50 },
+      { frame: 70 },
+      { frame: 90 },
+      { frame: 100 },
+      { frame: 50, input: hidden },
+    ].map((shot) => {
+      return [..._render(shot).matchAll(/data-identity-guide="([^"]*)"/g)].map(
+        ([, id]) => {
+          return id;
+        },
+      );
     }),
-    /data-identity-guide=/,
+    [[], ["a"], ["b"], ["c"], [], []],
   );
-  const early = SvgAttributes.fromMarker({
-    markup: _render({ frame: 36 }),
-    marker: "lifted-case",
-  });
-  const late = SvgAttributes.fromMarker({
-    markup: _render({ frame: 84 }),
-    marker: "lifted-case",
-  });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: early, name: "cx" }),
-    122.5,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: late, name: "cx" }),
-    365,
-  );
+  // No copy of a case travels between the two views.
+  assert.doesNotMatch(_render({ frame: 60 }), /data-lifted-case/);
 });
 test("case schemas reject foreign onset, focus and investigation references", () => {
   [

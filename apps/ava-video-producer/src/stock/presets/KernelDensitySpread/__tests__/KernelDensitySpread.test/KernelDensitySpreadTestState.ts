@@ -82,11 +82,11 @@ function _assertCellCenterIntensityIsTheSumDataCellIntensity({
 function _assertRadiiPhysicallyWidenOrNarrowDataKernelBoundary(): void {
   [DEFAULT_INPUT, CHANGED_INPUT, fixtures[2].input].forEach((input) => {
     const initial = _tags({
-        markup: _render({ frame: 105, input: input }),
+        markup: _render({ frame: 84, input: input }),
         attribute: "data-kernel-boundary",
       }),
       middle = _tags({
-        markup: _render({ frame: 122, input: input }),
+        markup: _render({ frame: 106, input: input }),
         attribute: "data-kernel-boundary",
       }),
       final = _tags({
@@ -96,7 +96,7 @@ function _assertRadiiPhysicallyWidenOrNarrowDataKernelBoundary(): void {
     assert.equal(final.length, input.points.length);
     assert.deepEqual(
       _values({
-        markup: _render({ frame: 105, input: input }),
+        markup: _render({ frame: 84, input: input }),
         attribute: "data-point-position",
       }),
       _values({
@@ -106,7 +106,7 @@ function _assertRadiiPhysicallyWidenOrNarrowDataKernelBoundary(): void {
     );
     assert.deepEqual(
       _values({
-        markup: _render({ frame: 105, input: input }),
+        markup: _render({ frame: 84, input: input }),
         attribute: "data-legend-maximum",
       }),
       [String(input.legendMaximum)],

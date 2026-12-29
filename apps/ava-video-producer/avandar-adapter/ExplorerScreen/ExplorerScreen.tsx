@@ -19,6 +19,8 @@ export type Props = {
   width: number;
   height: number;
   mode?: ExplorerMode;
+  /** Insert the dataset into the SQL editor in one step. */
+  nativeInput?: boolean;
 };
 /**
  * Real product leaves, with fixture bindings and a frame-owned controller
@@ -29,8 +31,9 @@ export function ExplorerScreen({
   width,
   height,
   mode = "full",
+  nativeInput,
 }: Readonly<Props>): ReactNode {
-  const state = useExplorerFrame({ frame, mode, height });
+  const state = useExplorerFrame({ frame, mode, height, nativeInput });
   const { stage, rootRef, appliedFilters } = state;
   const manualGroups = getExplorerManualGroups(state);
   const sqlEditor = (

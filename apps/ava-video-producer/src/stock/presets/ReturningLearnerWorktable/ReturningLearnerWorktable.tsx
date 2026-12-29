@@ -1,58 +1,45 @@
-import { PortfolioCarrier } from "./PortfolioCarrier";
-import { PriorWorkHeading } from "./PriorWorkHeading";
-import { PriorWorkSample } from "./PriorWorkSample";
-import { ReturnActivities } from "./ReturnActivities";
+import { ReturnHeader } from "./ReturnHeader/ReturnHeader";
+import { ReturningGroup } from "./ReturningGroup/ReturningGroup";
 import { ReturningTeacher } from "./ReturningTeacher";
-import { ReturnWorktables } from "./ReturnWorktables";
-import { SceneText } from "./SceneText";
-import { useReturningLearnerWorktablePresentation } from "./useReturningLearnerWorktablePresentation";
+import { ReturnTables } from "./ReturnTables";
+import { ReturnTasks } from "./ReturnTasks/ReturnTasks";
+import { useReturnScene } from "./useReturnScene";
+import { useReturnType } from "./useReturnType";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ReturningLearnerWorktable.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/** Carries the same portfolio through absence, return and teacher additions. */
-export function ReturningLearnerWorktable(props: Readonly<Props>): ReactNode {
-  const presentation = useReturningLearnerWorktablePresentation(props);
 
+/**
+ * A learner goes away with their earlier work and comes back with all of it.
+ * Then a teacher lays down tasks, and each review points at the sheet it goes
+ * back to.
+ */
+export function ReturningLearnerWorktable({
+  frame,
+  accent,
+  input,
+}: Readonly<Props>): ReactNode {
+  const scene = useReturnScene({
+    frame,
+    numTasks: input.returnActivities.length,
+  });
+  const type = useReturnType(input);
   return (
     <g>
-      <PriorWorkHeading
-        input={props.input}
-        frame={props.frame}
-        accent={props.accent}
+      <ReturnHeader {...{ accent, input, type }} stage={scene.stage} />
+      <ReturnTables
+        {...{ accent }}
+        showPortfolioTrail={input.showPortfolioTrail}
       />
-      <ReturnWorktables
-        showPortfolioTrail={props.input.showPortfolioTrail}
-        accent={props.accent}
-      />
-      <PortfolioCarrier
-        input={props.input}
-        portfolioOffset={presentation.portfolioOffset}
-        accent={props.accent}
-      />
-      {props.input.priorWork.map((work, index) => {
-        return (
-          <PriorWorkSample
-            key={work.id}
-            work={work}
-            index={index}
-            offset={presentation.portfolioOffset}
-            accent={props.accent}
-          />
-        );
-      })}
+      <ReturningGroup {...{ accent, input, type }} way={scene.way} />
+      <ReturnTasks {...{ frame, accent, input, type }} tasks={scene.tasks} />
       <ReturningTeacher
-        input={props.input}
-        teacherX={presentation.teacherX}
-        handX={presentation.handX}
-      />
-      <ReturnActivities {...presentation} />
-      <SceneText
-        text={props.input.caption}
-        fieldPath={["caption"]}
-        anchor="middle"
-        slot={[480, 579, 850, 14, 1]}
+        name={input.people.teacher}
+        hand={scene.hand}
+        teacherX={scene.teacherX}
+        type={type.label}
       />
     </g>
   );

@@ -19,7 +19,11 @@ const SENTENCE_X = 60;
 const SENTENCE_Y = 115;
 const SENTENCE_MAX_X = 900;
 const SENTENCE_WIDTH = SENTENCE_MAX_X - SENTENCE_X;
-const SENTENCE_LINE_STEP = 38;
+/**
+ * The usual distance of two lines, the least of more than two, and how far the
+ * last of those should be from the first.
+ */
+const SENTENCE_LINES = { step: 38, least: 18, most: 40 };
 
 const GRAPHEMES: Intl.Segmenter = new Intl.Segmenter("und", {
   granularity: "grapheme",
@@ -47,33 +51,58 @@ type PartSlice = {
   suppressCapitalize?: boolean;
 };
 
-function _getClassicPhrasePositions(
-  parts: Readonly<Input["sentenceParts"]>,
+/**
+ * The parts with every line at its height. Up to two lines stand as far apart
+ * as usual. More of them move together, so that there is always room between
+ * the sentence and the title of the draft for a phrase to leave it.
+ */
+function _placeLines(
+  parts: ReadonlyArray<PlacedPhrasePart & { line: number }>,
 ): PlacedPhrasePart[] {
+  const gaps = Math.max(1, ...parts.map(prop("line")));
+  const { step: usual, least, most } = SENTENCE_LINES;
+  const step = gaps === 1 ? usual : Math.max(least, most / gaps);
+  return parts.map(({ line, ...part }) => {
+    return { ...part, y: SENTENCE_Y + line * step };
+  });
+}
+
+function _getClassicPhrasePositions({
+  parts,
+  letterSpacing = 0,
+}: Readonly<{
+  parts: Readonly<Input["sentenceParts"]>;
+  letterSpacing?: number;
+}>): PlacedPhrasePart[] {
   let offset = 0;
-  return parts.reduce<PlacedPhrasePart[]>((placed, part) => {
-    const previous = placed.at(-1);
-    const width = Math.max(
-      12,
-      getConservativeWidthFromText({
+  // Letters that a theme moves closer are never counted as narrower.
+  const spacing = Math.max(0, letterSpacing) * SENTENCE_FONT_SIZE;
+  const placedParts = parts.reduce<Array<PlacedPhrasePart & { line: number }>>(
+    (placed, part) => {
+      const previous = placed.at(-1);
+      const letters = getConservativeWidthFromText({
         text: part.text,
         fontSize: SENTENCE_FONT_SIZE,
-      }),
-    );
-    const candidate = previous ? previous.x + previous.width : SENTENCE_X;
-    const wraps = candidate + width > SENTENCE_MAX_X;
-    const start = offset;
-    offset += part.text.length;
-    placed.push({
-      ...part,
-      width,
-      x: wraps ? SENTENCE_X : candidate,
-      y: (previous?.y ?? SENTENCE_Y) + (wraps ? SENTENCE_LINE_STEP : 0),
-      start,
-      end: offset,
-    });
-    return placed;
-  }, []);
+      });
+      const width = Math.max(12, letters + spacing * part.text.length);
+      const candidate = previous ? previous.x + previous.width : SENTENCE_X;
+      const wraps = candidate + width > SENTENCE_MAX_X;
+      const start = offset;
+      offset += part.text.length;
+      placed.push({
+        ...part,
+        width,
+        x: wraps ? SENTENCE_X : candidate,
+        y: SENTENCE_Y,
+        line: (previous?.line ?? 0) + (wraps ? 1 : 0),
+        start,
+        end: offset,
+      });
+      return placed;
+    },
+    [],
+  );
+  return _placeLines(placedParts);
 }
 
 function _getCapitalizedOverride({
@@ -147,12 +176,12 @@ function _buildPartSlices({
 function _placeLineParts({
   slices,
   run,
-  y,
+  line,
 }: Readonly<{
   slices: readonly PartSlice[];
   run: Readonly<TextRun>;
-  y: number;
-}>): PlacedPhrasePart[] {
+  line: number;
+}>): Array<PlacedPhrasePart & { line: number }> {
   return slices.map((slice) => {
     const graphemes = run.graphemes.filter((grapheme) => {
       return grapheme.start >= slice.start && grapheme.end <= slice.end;
@@ -164,7 +193,8 @@ function _placeLineParts({
     return {
       ...slice.part,
       x,
-      y,
+      y: SENTENCE_Y,
+      line,
       width,
       start: slice.start,
       end: slice.end,
@@ -195,10 +225,10 @@ function _measureFallbackPositions(
 
 type GenericLineState = {
   failed: boolean;
-  placed: PlacedPhrasePart[];
+  placed: Array<PlacedPhrasePart & { line: number }>;
   lineSlices: PartSlice[];
   lineRun: TextRun | undefined;
-  lineY: number;
+  line: number;
 };
 
 function _measureSlices({
@@ -219,14 +249,16 @@ function _measureSlices({
   });
 }
 
-function _flushLine(state: Readonly<GenericLineState>): PlacedPhrasePart[] {
+function _flushLine(
+  state: Readonly<GenericLineState>,
+): GenericLineState["placed"] {
   return state.lineSlices.length > 0 && state.lineRun
     ? [
         ...state.placed,
         ..._placeLineParts({
           slices: state.lineSlices,
           run: state.lineRun,
-          y: state.lineY,
+          line: state.line,
         }),
       ]
     : state.placed;
@@ -267,7 +299,7 @@ function _appendSliceToLine(
     placed: _flushLine(state),
     lineSlices: [slice],
     lineRun: single.value,
-    lineY: state.lineY + SENTENCE_LINE_STEP,
+    line: state.line + 1,
   };
 }
 
@@ -289,22 +321,13 @@ function _getGenericPhrasePositions({
       placed: [],
       lineSlices: [],
       lineRun: undefined,
-      lineY: SENTENCE_Y,
+      line: 0,
     },
   );
   if (finalState.failed) {
     return _measureFallbackPositions(slices);
   }
-  return finalState.lineSlices.length > 0 && finalState.lineRun
-    ? [
-        ...finalState.placed,
-        ..._placeLineParts({
-          slices: finalState.lineSlices,
-          run: finalState.lineRun,
-          y: finalState.lineY,
-        }),
-      ]
-    : finalState.placed;
+  return _placeLines(_flushLine(finalState));
 }
 
 /**
@@ -317,8 +340,9 @@ export function getPhrasePositionsFromSentenceParts(
   theme?: Readonly<ResolvedVideoTheme>,
 ): PlacedPhrasePart[] {
   if (!theme) {
-    return _getClassicPhrasePositions(parts);
+    return _getClassicPhrasePositions({ parts });
   }
+  const { letterSpacing } = theme.semantic.text.graphic.data;
   const resolved = getTextStyleFromTypeStyle({
     role: theme.semantic.text.graphic.data,
     sizePx: SENTENCE_FONT_SIZE,
@@ -327,7 +351,7 @@ export function getPhrasePositionsFromSentenceParts(
   /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
      Classic places phrases at conservative widths. */
   if (!resolved.ok || resolved.value.profile === "classic") {
-    return _getClassicPhrasePositions(parts);
+    return _getClassicPhrasePositions({ parts, letterSpacing });
   }
   return _getGenericPhrasePositions({ parts, style: resolved.value });
 }

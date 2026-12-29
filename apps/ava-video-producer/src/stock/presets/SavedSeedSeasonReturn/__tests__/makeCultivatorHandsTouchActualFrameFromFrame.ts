@@ -21,22 +21,8 @@ export function makeCultivatorHandsTouchActualFrameFromFrame({
     markup,
     marker: `seed-${destination}`,
   });
-  const widths =
-    frame < 49
-      ? ["remaining", "sown", "loss"].map((id) => {
-          return SvgAttributes.getNumberFromMarkup({
-            attributes: SvgAttributes.fromMarker({
-              markup: markup,
-              marker: `seed-${id}`,
-            }),
-            name: "width",
-          });
-        })
-      : [
-          SvgAttributes.getNumberFromMarkup({
-            attributes: band,
-            name: "width",
-          }),
-        ];
+  const widths = [
+    SvgAttributes.getNumberFromMarkup({ attributes: band, name: "width" }),
+  ];
   return { markup, hand, band, widths };
 }

@@ -1,8 +1,8 @@
 import { propEq } from "@avandar/utils";
-import { Motion } from "../../../../motion";
+import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getJournalGeometryFromFrame } from "../getJournalGeometryFromFrame";
-import { RECEIPT_STAGGER_FRAMES, REGISTER_CUE } from "../journalTiming";
+import { CLOSE_FRAMES, TRAVEL_FRAMES } from "../journalTimingHelpers";
 import { JournalFoldFace } from "./JournalFoldFace";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "../JournalReceipts.schema";
@@ -14,76 +14,43 @@ type Props = {
   input: Input;
   frame: number;
   accent: string;
+  /** The frame each receipt departs on, in authored order. */
+  departures: readonly number[];
 };
 
-type ClosingOptions = {
-  entry: Readonly<Props>["entry"];
-  index: Readonly<Props>["index"];
-  input: Readonly<Props>["input"];
-  frame: Readonly<Props>["frame"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+/** How far a raised tab stands out from its note. */
+const RISE = 28;
+
+/** Where the dot of a note's state stays clear of its words and receipt. */
+const STATE_DOTS: Record<
+  Input["foldDirection"],
+  Readonly<{ cx: number; cy: number }>
+> = {
+  horizontal: { cx: 138, cy: 7 },
+  vertical: { cx: 6, cy: 54 },
 };
 
-type ClosingResult = {
-  closing: number;
-  rise: number;
-  horizontal: boolean;
-  x: ReturnType<typeof getJournalGeometryFromFrame>["x"];
-  y: ReturnType<typeof getJournalGeometryFromFrame>["y"];
-  width: ReturnType<typeof getJournalGeometryFromFrame>["width"];
-  height: ReturnType<typeof getJournalGeometryFromFrame>["height"];
-  receiptX: ReturnType<typeof getJournalGeometryFromFrame>["receiptX"];
-  receiptY: ReturnType<typeof getJournalGeometryFromFrame>["receiptY"];
-};
-
+/** A tab starts to close once its own receipt has docked, and never before. */
 function _getClosingProgress({
   frame,
   input,
-  entryId,
-  motion,
-}: {
-  frame: number;
-  input: Readonly<Input>;
-  entryId: string;
-  motion: VideoMotion;
-}): number {
-  const receiptIndex = input.receipts.findIndex(propEq("entryId", entryId));
-  return receiptIndex < 0
-    ? 0
-    : Motion.ramp({
-        frame,
-        at:
-          REGISTER_CUE +
-          receiptIndex * motion.scaleStagger(RECEIPT_STAGGER_FRAMES),
-        dur: motion.whip,
-        easing: motion.entrance.easing,
-      });
-}
-
-/** Samples the journal tab closing state for the current authored frame. */
-function _getJournalTabClosingState({
   entry,
-  index,
-  input,
-  frame,
+  departures,
   motion,
-}: Readonly<ClosingOptions>): ClosingResult {
-  const geometry = getJournalGeometryFromFrame({
-    index,
+}: Readonly<
+  Omit<Props, "index" | "accent"> & { motion: VideoMotion }
+>): number {
+  const receiptIndex = input.receipts.findIndex(propEq("entryId", entry.id));
+  if (receiptIndex < 0) {
+    return 0;
+  }
+  const from = departures[receiptIndex] + TRAVEL_FRAMES;
+  return getSteadyProgress({
     frame,
-    direction: input.foldDirection,
-    motion,
+    from,
+    to: from + Math.min(CLOSE_FRAMES, motion.scale(CLOSE_FRAMES)),
+    easing: motion.entrance.easing,
   });
-  const closing = _getClosingProgress({
-    frame,
-    input,
-    entryId: entry.id,
-    motion,
-  });
-  const rise = 28 * (1 - closing);
-  const horizontal = input.foldDirection === "horizontal";
-  const { x, y, width, height, receiptX, receiptY } = geometry;
-  return { closing, rise, horizontal, x, y, width, height, receiptX, receiptY };
 }
 
 /** An unmatched fold stays raised even after every supplied receipt arrives. */
@@ -93,11 +60,22 @@ export function JournalTab({
   input,
   frame,
   accent,
+  departures,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { closing, rise, horizontal, x, y, width, height, receiptX, receiptY } =
-    _getJournalTabClosingState({ entry, index, input, frame, motion });
+  const { x, y, width, height, receiptX, receiptY } =
+    getJournalGeometryFromFrame({
+      index,
+      frame,
+      direction: input.foldDirection,
+      motion,
+    });
+  const closing = _getClosingProgress({
+    ...{ entry, input, frame, departures, motion },
+  });
+  const rise = RISE * (1 - closing);
+  const isClosed = closing === 1;
   return (
     <g
       data-journal-entry={entry.id}
@@ -107,24 +85,14 @@ export function JournalTab({
       transform={`translate(${x} ${y})`}
     >
       <JournalFoldFace
-        entry={entry}
-        index={index}
+        {...{ entry, index, input, frame, accent }}
+        {...{ isClosed, rise, width, height }}
         canvasOffset={{ x, y }}
-        input={input}
-        frame={frame}
-        accent={accent}
-        tokens={tokens}
-        closing={closing}
-        rise={rise}
-        horizontal={horizontal}
-        width={width}
-        height={height}
       />
       <circle
-        cx={width - 12}
-        cy={height - 12}
+        {...STATE_DOTS[input.foldDirection]}
         r={3}
-        fill={closing === 1 ? accent : tokens.color.highlight}
+        fill={isClosed ? accent : tokens.color.highlight}
       />
     </g>
   );

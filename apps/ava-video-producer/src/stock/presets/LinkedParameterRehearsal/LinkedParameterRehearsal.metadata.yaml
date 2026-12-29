@@ -25,14 +25,16 @@ prompt:
 creativeDirection:
   id: motionAtlas.linked-parameter-rehearsal.creativeDirection
   message:
-    A source slider and two to four output rulers appear at their baseline
-    positions. Visible mechanical couplings connect only outputs with nonzero
-    multipliers. Over the middle two seconds the source slides to its trial setting and
-    coupled pointers move simultaneously according to their supplied affine rules, with
-    optional hollow baseline markers left behind. After a brief trial hold, the source
-    slides back and every coupled pointer returns to its exact baseline. An uncoupled
-    output stays still throughout. Hold the restored state with its authored caption,
-    then fade to the same opaque ground within six seconds.
+    A source slider and two to four output rulers fade in at their baseline values
+    during 12..36, each rule under its own heading. Visible couplings connect only
+    outputs with nonzero multipliers. From 37 the trial title stands, and the source
+    and every coupled pointer move together to their exact trial values at 84, with
+    optional hollow rings left at the baseline. Moving readouts have at most two
+    decimals and carry an approximation sign exactly when they are not the raw value.
+    During 85..102 the trial holds while rings and pointers stand out once. The trial
+    title leaves at 103 as everything returns, and the restored title appears with the
+    exact baseline at 144. An uncoupled output stays still throughout. Hold the
+    restored state, then fade to the same opaque ground within six seconds.
 intent:
   id: motionAtlas.linked-parameter-rehearsal.intent
   message:
@@ -133,23 +135,23 @@ motionBeats:
     description:
       id: motionAtlas.linked-parameter-rehearsal.motionBeats.0
       message: Show baseline source and output pointers.
-  - startFrame: 36
+  - startFrame: 37
     endFrame: 84
     description:
       id: motionAtlas.linked-parameter-rehearsal.motionBeats.1
-      message: Move the source to trial and recompute each direct affine dependency.
-  - startFrame: 84
+      message: Move the source to trial and every coupled output with it.
+  - startFrame: 85
     endFrame: 102
     description:
       id: motionAtlas.linked-parameter-rehearsal.motionBeats.2
-      message: Hold the trial values with independent outputs stationary.
-  - startFrame: 102
-    endFrame: 144
+      message: Hold the exact trial values and stress how far they are from the baseline.
+  - startFrame: 103
+    endFrame: 143
     description:
       id: motionAtlas.linked-parameter-rehearsal.motionBeats.3
-      message: Return to the exact baseline source and computed outputs.
+      message: Return to the baseline source and computed outputs.
   - startFrame: 144
     endFrame: 168
     description:
       id: motionAtlas.linked-parameter-rehearsal.motionBeats.4
-      message: Hold the restored values and caption.
+      message: Hold the exact restored values under their own title.

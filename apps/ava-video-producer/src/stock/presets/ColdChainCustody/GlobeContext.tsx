@@ -1,6 +1,7 @@
 import { GlobeProjection } from "../../geography/GlobeProjection/GlobeProjection";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useCustodyLine } from "./useCustodyLine";
 import type { ReactNode } from "react";
 
 type Props = { accent: string };
@@ -8,13 +9,15 @@ type Props = { accent: string };
 /** A small globe placing the schematic route in its world. */
 export function GlobeContext({ accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
+  const line = useCustodyLine("globe");
   return (
     <g data-globe="context" transform="translate(900 50)">
-      <SketchedShape
+      <SteadyShape
         shape={{ kind: "circle", cx: 0, cy: 0, r: 30 }}
         profile={tokens.sketch.shape}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
+        strokeWidth={line}
       />
       <path
         d={GlobeProjection.getLandPathFromView({

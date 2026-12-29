@@ -18,11 +18,17 @@ export function assertBothSupportChoicesPreserveFrame({
   const hand = SvgAttributes.fromMarker({ markup, marker: "locker-hand" });
   const handle = SvgAttributes.fromMarker({ markup, marker: "locker-handle" });
   assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "x2" }),
+    SvgAttributes.getNumberFromMarkup({
+      attributes: hand,
+      name: "data-hand-x",
+    }),
     SvgAttributes.getNumberFromMarkup({ attributes: handle, name: "cx" }),
   );
   assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "y2" }),
+    SvgAttributes.getNumberFromMarkup({
+      attributes: hand,
+      name: "data-hand-y",
+    }),
     SvgAttributes.getNumberFromMarkup({ attributes: handle, name: "cy" }),
   );
   assert.equal(

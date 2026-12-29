@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
+import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
+import { isOverlapping } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { CHANGED_INPUT, fixtures } from "../StormwaterStorageSpill.fixtures";
 import { REVIEW_FIXTURES } from "../StormwaterStorageSpill.reviewFixtures";
 import { assertPhysicalWaterDestinationItsId as _assertPhysicalWaterDestinationItsId } from "./assertPhysicalWaterDestinationItsId";
 import { assertWaterFractionsConserveInflowInput as _assertWaterFractionsConserveInflowInput } from "./assertWaterFractionsConserveInflowInput";
+import { getMarkedInk } from "./stormwaterStage";
 import { _render, options } from "./StormwaterStorageSpillTestHelpers";
 
 test("changed authored quantities reach their visible conserved destination", () => {
@@ -76,25 +80,21 @@ test("the operator physically holds the moving outlet handle", () => {
 
 test("the left spill path clears the full storage caption rail", () => {
   const input = { ...fixtures[2].input, overflowSide: "left" as const };
-  const markup = _render({ frame: 150, input: input });
-  const crest = SvgAttributes.fromMarker({ markup: markup, marker: "crest" });
-  const crestY = Number(crest.match(/V([\d.]+)H/)![1]);
-  const caption = markup.match(
-    new RegExp(
-      `<text aria-label="${input.detentionCapacityM3} ${input.copy.unit}"[^>]*>(.*?)</text>`,
-    ),
-  )!;
-  const baseline = SvgAttributes.getNumberFromMarkup({
-    attributes: caption[0],
-    name: "y",
+  const markup = _render({ frame: 150, input });
+  const spill = getMarkedInk({ markup, name: "data-crest" });
+  const words = getWordsFromMarkup(markup);
+  assert.equal(spill.length, 3);
+  [
+    ...Object.values(input.copy).slice(0, 6),
+    `${input.detentionCapacityM3} ${input.copy.unit}`,
+  ].forEach((label) => {
+    assert.ok(words.some(propEq("label", label)), label);
   });
-  const bottom =
-    baseline +
-    [...caption[1].matchAll(/dy="([^"]+)"/g)].reduce((sum, match) => {
-      return sum + Number(match[1]);
-    }, 0) +
-    3.6;
-  assert.ok(bottom < crestY - 1.5);
+  spill.forEach((ink) => {
+    words.forEach((word) => {
+      assert.ok(!isOverlapping(ink, word), word.label);
+    });
+  });
 });
 
 test("each physical water destination and its caption share a visible unique key", () => {

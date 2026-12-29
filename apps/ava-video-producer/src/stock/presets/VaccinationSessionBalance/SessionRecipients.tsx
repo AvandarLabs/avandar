@@ -1,64 +1,74 @@
-import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { SceneLabel } from "./SceneLabel";
-import type { Input } from "./VaccinationSessionBalance.schema";
+import { SessionRecipient } from "./SessionRecipient";
+import type { SessionRecipientSlot } from "./getSessionLayoutFromInput/getSessionLayoutFromInput";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
+type Props = { recipients: readonly SessionRecipientSlot[]; frame: number };
 
-function _getRecipientFit({
-  index,
-  radius,
-}: Readonly<{ index: number; radius: number }>) {
-  return {
-    slotId: `recipients.${index}.label`,
-    fieldPath: ["recipients", index, "label"],
-    container: {
-      left: 280,
-      top: 180,
-      width: 375,
-      height: 290,
-      radius,
-      stroke: 0.5,
-    },
-  };
-}
-/** Only referenced recipients appear, with stable dose-adjacent label slots. */
-export function SessionRecipients({
-  input,
+const FIRST_REVEAL_AT = 66;
+/** A theme's stagger is tightened before anyone fades in faster than this. */
+const MIN_REVEAL_FRAMES = 8;
+
+type GetRevealOpacityOptions = {
+  frame: number;
+  index: number;
+  numRecipients: number;
+  readyAt: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+};
+
+/**
+ * Reveal opacity of one recipient. The theme sets the pace, tightened where
+ * needed so that the last recipient is ready in time.
+ */
+function _getRevealOpacity({
   frame,
-  accent,
+  index,
+  numRecipients,
+  readyAt,
+  motion,
+}: Readonly<GetRevealOpacityOptions>): number {
+  const stagger = Math.min(
+    motion.stagger.list,
+    (readyAt - FIRST_REVEAL_AT - MIN_REVEAL_FRAMES) /
+      Math.max(1, numRecipients - 1),
+  );
+  const revealAt = FIRST_REVEAL_AT + index * stagger;
+  return motion.ramp(
+    frame,
+    revealAt,
+    Math.min(motion.word, readyAt - revealAt),
+    motion.reveal.easing,
+  );
+}
+
+/**
+ * Everyone who receives a unit, revealed one after another and all readable
+ * before the first unit starts its descent. Drawn once by
+ * `VaccinationSessionBalance`.
+ */
+export function SessionRecipients({
+  recipients,
+  frame,
 }: Readonly<Props>): ReactNode {
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g>
-      {input.recipients.map((recipient, index) => {
+      {recipients.map((recipient, index) => {
+        const { id, readyAt } = recipient;
         return (
           <g
-            key={recipient.id}
-            data-recipient={recipient.id}
-            opacity={motion.ramp(
+            key={id}
+            data-recipient={id}
+            opacity={_getRevealOpacity({
               frame,
-              70 + index * motion.stagger.list,
-              motion.word,
-              motion.reveal.easing,
-            )}
+              index,
+              numRecipients: recipients.length,
+              readyAt,
+              motion,
+            })}
           >
-            <PersonGlyph
-              x={310 + (index % 2) * 185}
-              y={200 + Math.floor(index / 2) * 90}
-              size={30}
-              color={accent}
-            />
-            <SceneLabel
-              fit={_getRecipientFit({ index, radius: scales.corner(24) })}
-              text={recipient.label}
-              x={290 + (index % 2) * 185}
-              y={240 + Math.floor(index / 2) * 90}
-              width={168}
-              lines={3}
-            />
+            <SessionRecipient recipient={recipient} index={index} />
           </g>
         );
       })}

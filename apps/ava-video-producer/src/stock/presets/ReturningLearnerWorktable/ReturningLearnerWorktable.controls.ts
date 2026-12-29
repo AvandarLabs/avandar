@@ -322,7 +322,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.returning-learner-worktable.controls.showPortfolioTrail.help",
       message:
-        "Keep a subtle persistent outline of the same portfolio during the move away and back. boolean; no duplicate learner or work-sample counts",
+        "Keep a quiet line along the way of the portfolio to the side table and back. boolean; no duplicate learner or work-sample counts",
     },
   },
   {

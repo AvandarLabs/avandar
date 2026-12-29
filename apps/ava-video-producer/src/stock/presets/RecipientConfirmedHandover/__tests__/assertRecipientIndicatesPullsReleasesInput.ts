@@ -20,7 +20,7 @@ export function assertRecipientIndicatesPullsReleasesInput(
         return 0 + sampleIndex * 1;
       },
     ).forEach((unit) => {
-      const frame = 39 + ordinal * 14;
+      const frame = 39 + ordinal * 12;
       const markup = _render({ frame, input });
       const hand = markup.match(/<circle data-recipient-hand[^>]*>/);
       const arm = markup.match(/<path data-recipient-arm[^>]*>/);

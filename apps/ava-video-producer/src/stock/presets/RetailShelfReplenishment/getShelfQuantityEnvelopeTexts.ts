@@ -1,61 +1,39 @@
-import { getCachedTextCalculation } from "../../../textMetrics/getCachedTextCalculation";
-import { makeVideoMotionFromTokens } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getShelfQuantitiesFromUnits } from "./getShelfQuantitiesFromUnits";
 import { getShelfUnitsFromInputAndFrame } from "./getShelfUnitsFromInputAndFrame";
-import { retailShelfReplenishmentContract } from "./RetailShelfReplenishment.contract";
+import {
+  getPicksFromGoods,
+  getLoadsFromGoods,
+} from "./shopMotion/shelfScheduleHelpers";
 import type { Input } from "./RetailShelfReplenishment.schema";
 
-type Options = {
-  input: Input;
-  motionTokens: Parameters<typeof makeVideoMotionFromTokens>[0];
-};
-
-function _getQuantityStates({
-  input,
-  motionTokens,
-}: Readonly<Options>): string[][] {
-  const motion = makeVideoMotionFromTokens(motionTokens);
-  const states = input.goods.map(() => {
-    return new Set<string>();
-  });
-  const frames = Array.from(
-    { length: retailShelfReplenishmentContract.loopFrames },
-    (_, frame) => {
-      return frame;
-    },
-  );
-  frames.forEach((frame) => {
-    const units = getShelfUnitsFromInputAndFrame({ input, frame, motion });
-    getShelfQuantitiesFromUnits(input.goods, units).forEach(
-      (quantity, index) => {
-        states[index].add(String(quantity));
-      },
+/**
+ * Lists the counts each good's row shows in the course of the graphic, in the
+ * order they first appear. The measured text has to have room for all of
+ * them. A count only changes when a unit lands on the shelf or leaves it.
+ */
+export function getShelfQuantityEnvelopeTexts(input: Input): string[][] {
+  const contacts = [
+    0,
+    ...getLoadsFromGoods(input.goods).map(({ land }) => {
+      return land;
+    }),
+    ...getPicksFromGoods(input.goods).map(({ lift }) => {
+      return lift;
+    }),
+  ];
+  const quantities = contacts.map((frame) => {
+    return getShelfQuantitiesFromUnits(
+      input.goods,
+      getShelfUnitsFromInputAndFrame({ input, frame }),
     );
   });
-  return states.map((counts) => {
-    return [...counts];
+  return input.goods.map((_, index) => {
+    return [
+      ...new Set(
+        quantities.map((counts) => {
+          return String(counts[index]);
+        }),
+      ),
+    ];
   });
-}
-
-/** Lists the shelf label values painted over the themed stock animation. */
-export function getShelfQuantityEnvelopeTexts(
-  options: Readonly<Options>,
-): string[][] {
-  const { input, motionTokens } = options;
-  const quantities = input.goods.map(
-    ({ openingUnits, incomingUnits, selectedUnits }) => {
-      return { openingUnits, incomingUnits, selectedUnits };
-    },
-  );
-  const result = getCachedTextCalculation({
-    namespace: "retail-shelf-quantity-envelope",
-    input: { motionTokens, quantities },
-    calculate: () => {
-      return { ok: true, value: _getQuantityStates(options) };
-    },
-  });
-  if (!result.ok) {
-    throw new Error("Could not measure the shelf quantity envelope.");
-  }
-  return result.value;
 }

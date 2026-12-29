@@ -1,7 +1,16 @@
 import { Motion } from "../../../../motion";
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import {
+  getClearColor,
+  LEAST_CONTRAST,
+} from "../../../primitives/getClearColor";
+import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getShopperPoseFromInputAndFrame } from "../getShopperPoseFromInputAndFrame";
+import {
+  getMarketTravel,
+  type getMarketPayment,
+} from "../marketScheduleHelpers";
+import { TenderLabels } from "./TenderLabels";
 import { TenderTotal } from "./TenderTotal";
 import type { Input } from "../HouseholdMarketChoice.schema";
 import type { ReactNode } from "react";
@@ -11,57 +20,83 @@ type Props = {
   frame: number;
   accent: string;
   total: number;
+  payment: ReturnType<typeof getMarketPayment>;
 };
+
+function useTenderLook(accent: string): { face: string; ink: string } {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { mantine } = GraphicThemeHooks.useGraphicTheme();
+  const face = getOpaqueColor({
+    color: tokens.color.surface,
+    behind: tokens.color.ground,
+  });
+  const ink = getClearColor({
+    candidates: [accent, tokens.color.text, mantine.black, mantine.white],
+    grounds: [face],
+    least: LEAST_CONTRAST.text,
+  });
+  return { face, ink };
+}
+
 /** A banknote for cash, a ticket with notched sides otherwise. */
 function _buildTenderPath(tender: Input["tender"]): string {
   return tender === "cash"
-    ? "M-33 -15 H33 V15 H-33 Z M-27 -10 H27 V10 H-27 Z"
-    : "M-33 -15 H33 V-5 Q22 0 33 5 V15 H-33 V5 Q-22 0 -33 -5 Z";
+    ? "M-44 -17 H44 V17 H-44 Z M-38 -12 H38 V12 H-38 Z"
+    : "M-44 -17 H44 V-6 Q29 0 44 6 V17 H-44 V6 Q-29 0 -44 -6 Z";
 }
 
-/**
- * Authored tender stays in the shopper's free hand, then crosses below the
- * basket.
- */
-export function MarketTender(props: Readonly<Props>): ReactNode {
-  const { input, frame, accent, total } = props;
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+function useTenderPosition({
+  frame,
+  payment,
+}: Readonly<Pick<Props, "frame" | "payment">>): { x: number; y: number } {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const shopper = getShopperPoseFromInputAndFrame({
-    motion,
-    input,
-    frame: Math.min(frame, 108),
+  const progress = getMarketTravel({
+    frame,
+    from: payment.departure,
+    to: payment.dock,
+    easing: motion.travel.easing,
   });
-  const payment = motion.ramp(frame, 108, motion.hero, motion.travel.easing);
-  const x = Motion.mix({
-    t: Math.max(0, payment * 2 - 1),
-    from: shopper.x + 45,
-    to: 790,
-  });
-  const y = Motion.mix({
-    t: Math.min(1, payment * 2),
-    from: shopper.y + 10,
-    to: 484,
-  });
+  const x = Motion.mix({ t: progress, from: 224, to: 771 });
+  const y = 541;
+  return { x, y };
+}
+
+/** Carries the labeled tender along the lane below the basket. */
+export function MarketTender({
+  input,
+  frame,
+  accent,
+  total,
+  payment,
+}: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { x, y } = useTenderPosition({ frame, payment });
+  const { face, ink } = useTenderLook(accent);
   return (
-    <g
-      data-tender={input.tender}
-      data-x={x}
-      data-owner={frame >= 126 ? "retailer" : "shopper"}
-      transform={`translate(${x} ${y})`}
-    >
-      <SketchedShape
-        shape={{ kind: "path", d: _buildTenderPath(input.tender) }}
-        profile={tokens.sketch.shape}
-        fill={tokens.color.surface}
-        stroke={accent}
-      />
-      <TenderTotal
-        total={total}
-        accent={accent}
-        canvasOffset={{ x, y }}
-        tender={input.tender}
-      />
+    <g>
+      <g
+        data-tender={input.tender}
+        data-x={x}
+        data-owner={
+          frame >= payment.dock
+            ? "retailer"
+            : frame < payment.departure
+              ? "shopper"
+              : "transfer"
+        }
+        transform={`translate(${x} ${y})`}
+      >
+        <SteadyShape
+          shape={{ kind: "path", d: _buildTenderPath(input.tender) }}
+          profile={tokens.sketch.shape}
+          fill={face}
+          stroke={ink}
+          strokeWidth={Math.min(3, scales.stroke(tokens.stroke.default))}
+        />
+        <TenderTotal total={total} ink={ink} canvasOffset={{ x, y }} />
+      </g>
+      <TenderLabels {...{ input, x }} />
     </g>
   );
 }

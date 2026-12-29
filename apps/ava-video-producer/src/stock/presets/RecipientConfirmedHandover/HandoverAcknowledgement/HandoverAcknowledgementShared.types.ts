@@ -4,6 +4,8 @@ import type { Input } from "../RecipientConfirmedHandover.schema";
 export type Props = {
   input: Input;
   frame: number;
+  confirmedAt: number;
+  ink: string;
   accent: string;
   container: TextFitContainer;
 };

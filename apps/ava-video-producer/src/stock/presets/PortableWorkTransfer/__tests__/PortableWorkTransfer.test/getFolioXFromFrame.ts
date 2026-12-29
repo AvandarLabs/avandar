@@ -17,7 +17,7 @@ export function getFolioXFromFrame({
   const x = SvgAttributes.getNumberFromMarkup({ attributes: folio, name: "x" });
   assert.equal(
     SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cx" }),
-    x + 125,
+    x + 90,
   );
   assert.equal(
     SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cy" }),

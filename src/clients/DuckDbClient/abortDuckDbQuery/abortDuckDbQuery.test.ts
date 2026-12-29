@@ -17,7 +17,7 @@ describe("abortDuckDbQuery", () => {
     await Promise.resolve();
 
     expect(cancelSent).toHaveBeenCalledOnce();
-    cleanup();
+    await cleanup();
   });
 
   it("throws before registration when already aborted", () => {

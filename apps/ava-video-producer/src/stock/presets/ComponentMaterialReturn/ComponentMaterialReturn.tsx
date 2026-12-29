@@ -1,68 +1,67 @@
-import { getMaterialBalanceFromInput } from "./getMaterialBalanceFromInput";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getMaterialMovesFromInput } from "./getMaterialMovesFromInput";
+import { getMaterialSceneFromFrame } from "./getMaterialSceneFromFrame";
+import { getMaterialBalanceFromInput } from "./materialBalanceHelpers";
+import {
+  getMaterialBoardFromInput,
+  getMaterialPlaces,
+} from "./materialBoardHelpers";
 import { MaterialBoundary } from "./MaterialBoundary/MaterialBoundary";
+import { MaterialCaptions } from "./MaterialCaptions";
 import { MaterialLegend } from "./MaterialLegend";
 import { MaterialMassEquation } from "./MaterialMassEquation";
+import { MaterialNotes } from "./MaterialNotes";
 import { MaterialOperator } from "./MaterialOperator";
 import { MaterialParts } from "./MaterialParts/MaterialParts";
 import { MaterialQuantities } from "./MaterialQuantities";
-import { SceneLabel } from "./SceneLabel";
+import { useMaterialType } from "./useMaterialType";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ComponentMaterialReturn.schema";
 import type { ReactNode } from "react";
 
-const ACTOR_FIT = {
-  slotId: "decision.actorLabel",
-  fieldPath: ["decision", "actorLabel"],
-};
-const ACTION_FIT = {
-  slotId: "decision.actionLabel",
-  fieldPath: ["decision", "actionLabel"],
-};
-
-const DISCLAIMER_FIT = {
-  slotId: "copy.disclaimer",
-  fieldPath: ["copy", "disclaimer"],
-};
-
 /** Explicit content joins the shared stock frame contract. */
 export type Props = GraphicProps & { input: Input };
+
 /**
- * Identifiable parts follow declared routes and replacements join the output.
+ * An operator takes a returned device apart, one part after another. Every
+ * part keeps its number and its mass on the way to its zone, and the masses of
+ * all zones add up once the new device is closed.
  */
-export function ComponentMaterialReturn(props: Readonly<Props>): ReactNode {
-  const { input, frame, accent } = props;
-  const balance = getMaterialBalanceFromInput(input);
-  const { assembled } = balance;
+export function ComponentMaterialReturn({
+  accent,
+  frame,
+  id,
+  input,
+}: Readonly<Props>): ReactNode {
+  const { travel } = GraphicThemeHooks.useGraphicMotion();
+  const board = getMaterialBoardFromInput(input);
+  const moves = getMaterialMovesFromInput(input);
+  const type = useMaterialType({ board, input });
+  const scene = getMaterialSceneFromFrame({
+    frame,
+    board,
+    moves,
+    places: getMaterialPlaces({ board, input }),
+    easing: travel.easing,
+  });
   return (
-    <g>
-      <SceneLabel
-        text={input.decision.actorLabel}
-        fit={ACTOR_FIT}
-        x={45}
-        y={34}
-        width={400}
+    <g
+      data-assembled="quantity"
+      data-quantity={getMaterialBalanceFromInput(input).assembled}
+    >
+      <MaterialNotes {...{ input, type }} />
+      <MaterialBoundary
+        {...{ accent, board, input, frame, moves, scene }}
+        hasMark={type.cradleNameWidth === undefined}
       />
-      <SceneLabel
-        text={input.decision.actionLabel}
-        fit={ACTION_FIT}
-        x={500}
-        y={34}
-        width={410}
-      />
-      <MaterialBoundary input={input} frame={frame} assembled={assembled} />
-      <MaterialParts input={input} frame={frame} />
-      <MaterialOperator input={input} frame={frame} accent={accent} />
-      <MaterialLegend input={input} />
-      <MaterialQuantities input={input} frame={frame} assembled={assembled} />
-      <MaterialMassEquation input={input} balance={balance} />
-      <SceneLabel
-        text={input.copy.disclaimer}
-        fit={DISCLAIMER_FIT}
-        x={45}
-        y={590}
-        width={865}
-        lines={1}
-      />
+      <MaterialParts {...{ board, input, scene, type }} />
+      <MaterialOperator {...{ id, scene, accent }} />
+      <MaterialCaptions {...{ board, input, type }} />
+      <MaterialQuantities {...{ board, input, frame, type }} />
+      <MaterialLegend {...{ input, type }} />
+      {input.showMassEquation ? (
+        <MaterialMassEquation {...{ input, frame, type }} />
+      ) : undefined}
     </g>
   );
 }

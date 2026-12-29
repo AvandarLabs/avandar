@@ -46,15 +46,15 @@ function _visible({
   return [
     input.evidenceLabel,
     input.crop.label,
-    input.crop.unitLabel,
     input.cultivator.label,
-    input.cultivator.choiceLabel,
+    ...(frame < 24
+      ? []
+      : [input.cultivator.choiceLabel, input.balanceLabels.currentUse]),
     frame < 49
       ? input.seasons.harvestLabel
       : frame < 101
         ? input.seasons.storageLabel
         : input.seasons.plantingLabel,
-    frame < 12 ? input.crop.label : input.balanceLabels.currentUse,
     frame < 144 ? input.balanceLabels.reserved : input.balanceLabels.remaining,
     input.balanceLabels.storageLoss,
     input.balanceLabels.sown,
@@ -102,10 +102,11 @@ function _lossInputs(): Input[] {
   ];
 }
 
-/** Caption case used when testing saved seed season return. */
+/** An input and the amounts that its places end up with. */
 type CaptionCase = {
   input: Input;
   current: string;
+  /** What is in the jar before the seed for sowing is taken out. */
   reserve: string;
   remaining: string;
   loss: string;
@@ -173,7 +174,7 @@ const captionCases: CaptionCase[] = [
   },
 ];
 
-/** Asserts balance captions. */
+/** Asserts what each place says before, during and after the sowing. */
 function _assertBalanceCaptions({
   value,
   frame,
@@ -182,34 +183,33 @@ function _assertBalanceCaptions({
   frame: number;
 }): void {
   const input = { ...value.input, showQuantities: true };
-  const markup = _render({ frame: frame, input: input });
-  const labels = [
-    ...markup.matchAll(/<text aria-label="([^"]*)"[^>]*y="450"[^>]*>/g),
-  ].map((match) => {
-    return match[1];
+  const { balanceLabels, crop } = input;
+  const markup = _render({ frame, input });
+  const hasSowing = crop.sownQuantity > 0;
+  const expected = {
+    used: [value.current, balanceLabels.currentUse],
+    stored: [
+      hasSowing && frame < 124 ? value.reserve : value.remaining,
+      frame < 144 ? balanceLabels.reserved : balanceLabels.remaining,
+    ],
+    lost: [value.loss, balanceLabels.storageLoss],
+    sown: [frame < 144 ? undefined : value.sown, balanceLabels.sown],
+  };
+  Object.entries(expected).forEach(([place, [amount, name]]) => {
+    const [, labels] = markup.match(
+      new RegExp(`<g data-place-labels="${place}">(.*?)</g>`),
+    )!;
+    const texts = [...labels.matchAll(/<text aria-label="([^"]*)"/g)].map(
+      ([, text]) => {
+        return text;
+      },
+    );
+    assert.deepEqual(
+      texts,
+      amount === undefined ? [name] : [`${amount} ${crop.unitLabel}`, name],
+      `${place} at ${frame}`,
+    );
   });
-  const quantities = [
-    ...markup.matchAll(/<text aria-label="([^"]*)"[^>]*y="535"[^>]*>/g),
-  ].map((match) => {
-    return match[1];
-  });
-  assert.deepEqual(labels, [
-    input.balanceLabels.currentUse,
-    frame < 144 ? input.balanceLabels.reserved : input.balanceLabels.remaining,
-    input.balanceLabels.storageLoss,
-    input.balanceLabels.sown,
-  ]);
-  assert.deepEqual(
-    quantities,
-    [
-      value.current,
-      frame < 144 ? value.reserve : value.remaining,
-      value.loss,
-      frame < 144 ? "0" : value.sown,
-    ].map((amount) => {
-      return `${amount} ${input.crop.unitLabel}`;
-    }),
-  );
   _assertSownArrivalCaption({ markup, input, frame });
 }
 export {
@@ -230,13 +230,19 @@ function _assertSownArrivalCaption({
   input,
   frame,
 }: Readonly<{ markup: string; input: Input; frame: number }>): void {
-  const sown = SvgAttributes.fromMarker({ markup, marker: "seed-sown" });
   if (input.crop.sownQuantity > 0) {
+    // Before its own pick up the seed for sowing is part of the kept seed.
+    const isApart = markup.includes("data-seed-sown=");
+    const sown = isApart
+      ? SvgAttributes.fromMarker({ markup, marker: "seed-sown" })
+      : "";
+    assert.equal(isApart, frame >= 124);
     const arrived =
+      isApart &&
       SvgAttributes.getNumberFromMarkup({ attributes: sown, name: "x" }) ===
-        738 &&
+        518 &&
       SvgAttributes.getNumberFromMarkup({ attributes: sown, name: "y" }) ===
-        385;
+        331;
     assert.equal(
       arrived,
       frame >= 144,

@@ -13,12 +13,15 @@ import type {
 import type { Rect } from "../../../layout/SceneGeometry";
 import type { TextLayout } from "../../../layout/TextLayout";
 import type { GraphNode } from "../../../scenes.types";
+import type { RingedGraph } from "../../ringed/ringedGraph.types";
 import type { CSSProperties, ReactNode } from "react";
 
 /** Node entry rise in pixels. */
 const NODE_RISE = 10;
 type Props = {
-  frame: number;
+  staggerFrames: number;
+  entranceFrame: number;
+  ringed: RingedGraph | undefined;
   tokens: ReturnType<typeof useVideoTokens>;
   motion: ReturnType<typeof useVideoMotion>;
   scales: ReturnType<typeof useVideoShapeScales>;
@@ -34,48 +37,52 @@ type Props = {
   label: ReturnType<typeof TextLayout.fitTextLines>;
   detail: ReturnType<typeof TextLayout.fitTextLines> | undefined;
 };
+/** The border and fill of a card, or neither where corner ticks frame it. */
+function _getGraphNodeFrameStyle({
+  node,
+  nodeBorderWidth,
+  active,
+  scene,
+}: Readonly<
+  Pick<Props, "node" | "nodeBorderWidth" | "active" | "scene">
+>): CSSProperties {
+  if (node.frame === "ticks") {
+    return { border: "none", background: "transparent" };
+  }
+  const line = Motion.mixToken({
+    t: active,
+    from: scene.border,
+    to: scene.brandStrong,
+  });
+  return {
+    border: `${nodeBorderWidth}px solid ${line}`,
+    background: Motion.mixToken({
+      t: active,
+      from: scene.card,
+      to: scene.brandSoft,
+    }),
+  };
+}
+
 /** Styles the node card at its sampled entrance and traversal state. */
 function _getGraphNodeStyleFromState(
   options: Readonly<Omit<Props, "label" | "detail">>,
 ): CSSProperties {
-  const {
-    frame,
-    tokens,
-    motion,
-    scales,
-    spacing,
-    scene,
-    revealAtFrame,
-    node,
-    index,
-    nodeBorderWidth,
-    rect,
-    active,
-  } = options;
+  const { tokens, motion, scales, spacing, scene, node, rect } = options;
+  const { border, background } = _getGraphNodeFrameStyle(options);
+  const enterAt = options.revealAtFrame + options.index * options.staggerFrames;
   return {
     ...positioned(rect),
     display: "flex",
     flexDirection: "column",
     padding: spacing.xs,
     justifyContent: node.items?.length ? "flex-start" : "center",
-    border:
-      node.frame === "ticks"
-        ? "none"
-        : `${nodeBorderWidth}px solid ${Motion.mixToken({
-            t: active,
-            from: scene.border,
-            to: scene.brandStrong,
-          })}`,
+    border,
     borderRadius: scales.corner(tokens.corner.scene),
-    background:
-      node.frame === "ticks"
-        ? "transparent"
-        : Motion.mixToken({
-            t: active,
-            from: scene.card,
-            to: scene.brandSoft,
-          }),
-    ...motion.enterAt(frame, revealAtFrame, index, { y: NODE_RISE }),
+    background,
+    // Otherwise the words take the color of the scene around the card.
+    color: options.ringed ? scene.foreground : undefined,
+    ...motion.enter(options.entranceFrame, enterAt, { y: NODE_RISE }),
   };
 }
 
@@ -86,8 +93,8 @@ export function GraphNodeCard({
   detail,
   ...content
 }: Readonly<Props>): ReactNode {
-  const { frame, revealAtFrame, index, motion, scene, nodeBorderWidth } =
-    content;
+  const { entranceFrame, staggerFrames, revealAtFrame, index } = content;
+  const { motion, scene, nodeBorderWidth } = content;
   return (
     <article
       key={node.id}
@@ -98,8 +105,9 @@ export function GraphNodeCard({
       {detail ? <GraphNodeDetail detail={detail} {...content} /> : null}
       <GraphNodeItems
         node={node}
-        frame={frame}
-        at={revealAtFrame + index * motion.stagger.list + motion.panel}
+        frame={entranceFrame}
+        at={revealAtFrame + index * staggerFrames + motion.panel}
+        staggerFrames={staggerFrames}
         motion={motion}
         color={scene.mutedForeground}
         role={content.cardTitle}

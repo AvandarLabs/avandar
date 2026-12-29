@@ -1,45 +1,44 @@
-import { SceneText } from "./SceneText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { getTableX } from "./readingPlaces.constants";
+import { ReadingTotal } from "./ReadingTotal";
 import type { Input } from "./SharedReadingCircles.schema";
+import type { ReadingType } from "./useReadingType";
 import type { ReactNode } from "react";
 
-type Props = { input: Input };
-/** Draws the scene's ReadingHeadings group with fixed authored geometry. */
-export function ReadingHeadings({ input }: Readonly<Props>): ReactNode {
+type Props = { input: Input; type: ReadingType };
+
+const HEADINGS = ["books", "learners"] as const;
+const LINE = { x: 40, width: 820, maxLines: 1 };
+
+/**
+ * How many books and learners there are, what the numbers at the tables count,
+ * and the note at the bottom.
+ */
+export function ReadingHeadings({ input, type }: Readonly<Props>): ReactNode {
+  const { caption, heading } = type;
+  const { books, startingShelf: shelf } = input;
+  const numTables = books.length;
+  const [first, last] = [0, numTables - 1].map((groupIndex) => {
+    return getTableX({ shelf, numTables, groupIndex });
+  });
+  const middle = (first + last) / 2;
   return (
     <>
-      <SceneText
-        text={input.labels.books}
-        fieldPath={["labels", "books"]}
-        anchor="middle"
-        slot={[250, 27, 410, 14, 2]}
-      />
-      <SceneText
-        text={input.labels.class}
-        fieldPath={["labels", "class"]}
-        anchor="middle"
-        slot={[710, 27, 410, 14, 2]}
-      />
-      {input.showGroupCounts ? (
-        <g>
-          <SceneText
-            text={String(input.books.length)}
-            fieldPath={["books"]}
-            anchor="middle"
-            slot={[250, 78, 410, 24, 1]}
-          />
-          <SceneText
-            text={String(input.learners.length)}
-            fieldPath={["learners"]}
-            anchor="middle"
-            slot={[710, 78, 410, 24, 1]}
-          />
-        </g>
-      ) : undefined}
-      <SceneText
+      {HEADINGS.map((of) => {
+        return <ReadingTotal key={of} {...{ input, of, type }} />;
+      })}
+      <LabelInRoom
+        {...{ ...LINE, x: middle, y: 434 + heading.drop, bottom: 440 }}
         text={input.labels.readers}
-        fieldPath={["labels", "readers"]}
+        fontSize={heading.fontSize}
         anchor="middle"
-        slot={[480, 103, 850, 14, 1]}
+        fit={{ slotId: "labels.readers", fieldPath: ["labels", "readers"] }}
+      />
+      <LabelInRoom
+        {...{ ...LINE, y: 588 + caption.drop, bottom: 598 }}
+        text={input.caption}
+        fontSize={caption.fontSize}
+        fit={{ slotId: "caption", fieldPath: ["caption"] }}
       />
     </>
   );

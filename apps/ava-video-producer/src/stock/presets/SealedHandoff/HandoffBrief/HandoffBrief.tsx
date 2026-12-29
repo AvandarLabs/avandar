@@ -1,14 +1,26 @@
 import { Motion } from "../../../../motion";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  getBriefLineRoom,
+  getSheetBounds,
+  LINE_SIZE,
+  LINE_X,
+  SHEET,
+} from "../briefGeometryHelpers";
 import { EnvelopeLabel } from "../EnvelopeLabel";
+import { useEnvelopeLineWidth } from "../useEnvelopeLineWidth";
 import { BriefLinePlaceholder } from "./BriefLinePlaceholder";
 import type { Input } from "../SealedHandoff.schema";
 import type { ReactNode } from "react";
 
+/** How far the open sheet stands out of the envelope. */
+const OPEN_Y = -54;
+
 type Props = {
   canvasOffset: { x: number; y: number };
-  frame: number;
+  /** How far the sheet has slid in, from 0 to 1. */
+  sheet: number;
   input: Input;
 };
 /**
@@ -16,39 +28,37 @@ type Props = {
  * concealment.
  */
 export function HandoffBrief(props: Readonly<Props>): ReactNode {
-  const { frame, input, canvasOffset } = props;
+  const { sheet, input, canvasOffset } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const y = Motion.mix({ t: motion.reveal(frame, 36), from: -54, to: 16 });
-  const paper = { x: 24, y, width: 488, height: 246 };
-  const bounds = {
-    x: paper.x + 0.5,
-    y: paper.y + 0.5,
-    width: paper.width - 1,
-    height: paper.height - 1,
-  };
+  const strokeWidth = useEnvelopeLineWidth();
+  const y = Motion.mix({ t: sheet, from: OPEN_Y, to: SHEET.y });
+  const bounds = getSheetBounds(y);
   return (
     <g data-brief-content="retained">
-      <StockRect
+      <SteadyRect
         data-brief-paper="intact"
-        {...paper}
+        {...SHEET}
+        y={y}
         fill={tokens.color.ground}
         stroke={tokens.color.line}
+        strokeWidth={strokeWidth}
       />
       {input.brief.map(({ id, line }, index) => {
+        const room = getBriefLineRoom({ index, sheetY: y });
         return (
           <g key={id} data-brief-line={id}>
             {input.showLabels ? (
               <EnvelopeLabel
                 text={line}
-                x={36}
-                y={y + 24 + index * 48}
-                {...{ fittedSize: 14, canvasOffset, bounds }}
+                x={LINE_X}
+                {...room}
+                fittedSize={LINE_SIZE}
+                {...{ canvasOffset, bounds }}
                 slotId={`brief.${index}.line`}
                 fieldPath={["brief", index, "line"]}
               />
             ) : (
-              <BriefLinePlaceholder y={y} index={index} />
+              <BriefLinePlaceholder y={room.y} />
             )}
           </g>
         );

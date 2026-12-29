@@ -96,6 +96,20 @@ test("all authored overlays stay in safe stage space and clear their measured so
   });
 });
 
+test("a mark with its own exit stays whole until that many frames are left", () => {
+  const read = (options: { frame: number; exitFrames?: number }) => {
+    return OverlayMotion.getAnnotationProgress({
+      frame: options.frame,
+      cue: { at: 160, until: 200, exitFrames: options.exitFrames },
+      timing: ANNOTATION,
+    });
+  };
+  assert.equal(read({ frame: 191, exitFrames: 9 }), 1);
+  assert.ok(read({ frame: 192, exitFrames: 9 }) < 1);
+  assert.equal(read({ frame: 200, exitFrames: 9 }), 0);
+  assert.ok(read({ frame: 191 }) < 1);
+});
+
 test("focus and bracket treatments never emit a causal connector", () => {
   assert.equal(
     OverlayMotion.getConnectorProgress({

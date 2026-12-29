@@ -10,6 +10,6 @@ export const SHOW_IDENTITY_GUIDES_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.cluster-epicurve-link.controls.showIdentityGuides.help",
     message:
-      "Show temporary guides between the two representations of a case. Boolean; guides connect a case to its histogram position only, never case to case.",
+      "Show temporary guides between the two representations of a case. Boolean; guides connect a case to its histogram position only, never case to case. A guide that would meet another one or cross a pin is left out.",
   },
 };

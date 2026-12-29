@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import {
   makeVideoShapeScalesFromSemanticTokens,
   type VideoShapeScales,
@@ -11,8 +10,5 @@ import { useVideoTokens } from "./videoThemeHelpers";
  * `VideoShapeScales`.
  */
 export function useVideoShapeScales(): VideoShapeScales {
-  const { stroke, corner, alpha } = useVideoTokens();
-  return useMemo(() => {
-    return makeVideoShapeScalesFromSemanticTokens({ stroke, corner, alpha });
-  }, [stroke, corner, alpha]);
+  return makeVideoShapeScalesFromSemanticTokens(useVideoTokens());
 }

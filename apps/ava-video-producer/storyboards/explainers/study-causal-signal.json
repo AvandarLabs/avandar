@@ -24,7 +24,7 @@
       "props": {
         "title": "Action, signal, consequence",
         "category": "composite",
-        "evidence": "Architectural illustration \u00b7 Fictional demonstration data",
+        "evidence": "Architectural illustration · Fictional demonstration data",
         "beats": [
           {
             "id": "example-0",
@@ -36,7 +36,7 @@
                 "Many visits. One response case.",
                 "A field needs a source and a rule."
               ],
-              "emphasis": "Identity \u2192 observations \u2192 useful fields."
+              "emphasis": "Identity → observations → useful fields."
             },
             "duration": 180,
             "transition": {
@@ -108,21 +108,30 @@
                   },
                   "label": "The case identifier links observations.",
                   "detail": {
-                    "x": 40,
-                    "y": 110,
-                    "width": 530,
-                    "height": 332
+                    "x": 54,
+                    "y": 136,
+                    "width": 852,
+                    "height": 216
                   },
                   "overlay": {
                     "at": 180,
-                    "until": 258,
+                    "until": 257,
                     "target": {
-                      "x": 510,
-                      "y": 535,
-                      "width": 900,
-                      "height": 235
-                    }
-                  }
+                      "x": 471,
+                      "y": 598,
+                      "width": 884,
+                      "height": 178
+                    },
+                    "entryFrames": 9,
+                    "exitFrames": 9
+                  },
+                  "labelSide": "left",
+                  "pose": "still",
+                  "clock": {
+                    "holdFrame": 150,
+                    "releaseAt": 0
+                  },
+                  "source": null
                 },
                 {
                   "at": 270,
@@ -163,55 +172,92 @@
                   },
                   "label": "Sum adds the available kit counts.",
                   "detail": {
-                    "x": 42,
-                    "y": 332,
-                    "width": 885,
-                    "height": 215
+                    "x": 44,
+                    "y": 156,
+                    "width": 584,
+                    "height": 140
                   },
                   "overlay": {
-                    "at": 294,
-                    "until": 675,
+                    "at": 284,
+                    "until": 379,
                     "target": {
-                      "x": 450,
-                      "y": 535,
-                      "width": 900,
-                      "height": 235
-                    }
+                      "x": 477,
+                      "y": 542,
+                      "width": 688,
+                      "height": 234
+                    },
+                    "entryFrames": 9,
+                    "exitFrames": 8
+                  },
+                  "pose": "still",
+                  "clock": {
+                    "holdFrame": 150,
+                    "releaseAt": 0
+                  },
+                  "source": {
+                    "x": 502,
+                    "y": 285,
+                    "width": 822,
+                    "height": 56
+                  },
+                  "focusAt": 280,
+                  "connector": {
+                    "to": {
+                      "x": 465,
+                      "y": 660,
+                      "width": 24,
+                      "height": 24
+                    },
+                    "at": 294,
+                    "by": 310
+                  },
+                  "payloadAt": 310,
+                  "result": {
+                    "words": "Illustrative total:",
+                    "tile": {
+                      "x": 1189,
+                      "y": 624,
+                      "width": 382,
+                      "height": 96
+                    },
+                    "at": 317
                   }
                 }
               ],
-              "signalAt": 290,
+              "signalAt": 294,
               "source": {
                 "x": 502,
-                "y": 294.875,
+                "y": 285,
                 "width": 822,
-                "height": 36
+                "height": 56
               },
               "effect": "signal",
               "annotations": [
                 {
-                  "at": 156,
-                  "until": 675,
+                  "at": 280,
+                  "until": 379,
                   "kind": "bracket",
                   "target": {
                     "x": 502,
-                    "y": 294.875,
+                    "y": 305,
                     "width": 822,
                     "height": 36
                   },
-                  "seed": 17
+                  "seed": 17,
+                  "exitFrames": 8
                 },
                 {
                   "at": 170,
                   "until": 235,
                   "kind": "circle",
                   "target": {
-                    "x": 502,
-                    "y": 234.078,
-                    "width": 20,
-                    "height": 20
+                    "x": 514,
+                    "y": 240,
+                    "width": 50,
+                    "height": 19
                   },
-                  "seed": 29
+                  "seed": 29,
+                  "exitFrames": 9
                 }
               ]
             },
@@ -231,7 +277,7 @@
       "shotId": "explanation",
       "startFrame": 15,
       "endFrame": 145,
-      "text": "Keep a meaningful object or relationship in view.",
+      "text": "One choice decides what a case will show.",
       "beatId": "example-0"
     },
     {
@@ -239,7 +285,7 @@
       "shotId": "explanation",
       "startFrame": 45,
       "endFrame": 685,
-      "text": "Let the next scene continue the explanation.",
+      "text": "Choosing Sum adds up the kits from every visit.",
       "beatId": "example-1"
     }
   ],

@@ -9,9 +9,15 @@ const explorerState = vi.hoisted(() => {
     rawSql: "select 1",
   };
 });
+const threadState = vi.hoisted(() => {
+  return { isRunning: false };
+});
 
 vi.mock("@assistant-ui/react", () => {
   return {
+    useThread: (selector: (state: typeof threadState) => boolean) => {
+      return selector(threadState);
+    },
     useAui: () => {
       return {
         thread: () => {
@@ -52,5 +58,21 @@ describe("RegenerateErrorBanner", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/uninspectable-source/)).toBeNull();
+  });
+
+  it("disables regeneration while another turn is running", () => {
+    threadState.isRunning = true;
+    try {
+      render(
+        <AvandarAppProvider>
+          <RegenerateErrorBanner />
+        </AvandarAppProvider>,
+      );
+      expect(
+        screen.getByRole("button", { name: "Regenerate with the error" }),
+      ).toBeDisabled();
+    } finally {
+      threadState.isRunning = false;
+    }
   });
 });

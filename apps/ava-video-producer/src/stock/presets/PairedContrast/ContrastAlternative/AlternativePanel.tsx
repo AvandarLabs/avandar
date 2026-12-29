@@ -1,7 +1,9 @@
 import { FitText } from "../../../primitives/FitText/FitText";
 import { StockRect } from "../../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CONTRAST_HEADING_TEXT } from "../ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
 import {
+  ALTERNATIVE_HEADING_BASELINE,
   getAlternativePanel,
   getAlternativePanelContainer,
 } from "../getAlternativePanel";
@@ -22,10 +24,10 @@ export function AlternativePanel({
   const label = {
     text: alternative.label,
     x: 224 + index * 512,
-    y: 178,
-    width: 312,
-    fontSize: 20 as const,
-    maxLines: 3,
+    y: ALTERNATIVE_HEADING_BASELINE,
+    width: CONTRAST_HEADING_TEXT.width,
+    fontSize: CONTRAST_HEADING_TEXT.fontSize,
+    maxLines: CONTRAST_HEADING_TEXT.maxLines,
   };
   return (
     <>

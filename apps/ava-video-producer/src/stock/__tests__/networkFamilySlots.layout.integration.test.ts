@@ -144,10 +144,33 @@ test("the JetBrains route summary reports its own card once and paints both arro
   );
   const markup = _draw({ request, source, frame: 120 });
   assert.ok(markup.includes('data-text-slot="header.route"'));
-  lines.forEach((line) => {
-    return assert.ok(markup.includes(line));
+  // The dense walk is still traveling at f120, so only its traveled
+  // prefix paints inside the card reserved from the full route above.
+  const painted = markup.match(
+    /data-text-slot="header\.route"[^>]*aria-label="([^"]*)"/u,
+  )?.[1];
+  assert.ok(painted, "painted route summary at f120");
+  assert.ok(measured.slot.text.startsWith(painted));
+  assert.ok(painted.length < measured.slot.text.length);
+  const settledReport = getRenderedTextFitReport({
+    request,
+    outerSource: source,
+    frames: [150],
   });
-  _assertMeasuredSpans({ layout: measured, markup });
+  assert.equal(settledReport.ok, true, JSON.stringify(settledReport.issues));
+  const settled = settledReport.layouts["header.route"];
+  assert.ok(settled?.profile === "generic");
+  assert.deepEqual(
+    settled.layout.lines.map(({ text }) => {
+      return text;
+    }),
+    lines,
+  );
+  const settledMarkup = _draw({ request, source, frame: 150 });
+  lines.forEach((line) => {
+    return assert.ok(settledMarkup.includes(line));
+  });
+  _assertMeasuredSpans({ layout: settled, markup: settledMarkup });
   const classic = VideoThemeSnapshots.toSource({
     snapshot: undefined,
     overrideIds: [],

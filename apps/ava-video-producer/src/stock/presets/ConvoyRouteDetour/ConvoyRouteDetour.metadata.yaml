@@ -23,12 +23,13 @@ intent:
 creativeDirection:
   id: motionAtlas.convoy-route-detour.creativeDirection
   message:
-    Reveal a depot, destination, and two roads within six seconds. The vehicle
-    rolls toward the blocked segment, brakes before the barrier, then pivots at the
-    preceding junction as the alternative route gains emphasis. The vehicle follows that
-    authored detour to the destination, where the receiving team opens the gate; hold
-    both the still-blocked road and the arrived vehicle before the shared opaque exit
-    fade. Do not erase the obstruction or imply that a route was automatically verified.
+    Within six seconds, reveal a depot, a junction, a reception point, the closed road
+    and a quiet alternate. The vehicle drives towards the closure, stops safely before
+    it and waits. It then goes to the junction, and only there does the alternate road
+    light up. The vehicle follows that road, the receiving team opens the gate over the
+    last tenth of the way, and the vehicle parks level under it. Hold the still-closed
+    road and the parked vehicle before the shared opaque exit fade. Do not erase the
+    closure or imply that a route was automatically verified.
 distinction:
   id: motionAtlas.convoy-route-detour.distinction
   message:
@@ -97,29 +98,36 @@ notFor:
       retains its visible closure annotation.
 motionBeats:
   - startFrame: 12
-    endFrame: 21
+    endFrame: 28
     description:
       id: motionAtlas.convoy-route-detour.motionBeats.0
-      message: Reveal the depot, receiving point and two supplied roads.
-  - startFrame: 22
-    endFrame: 77
+      message: Reveal the three places, the closure and both roads, the alternate quiet.
+  - startFrame: 29
+    endFrame: 67
     description:
       id: motionAtlas.convoy-route-detour.motionBeats.1
-      message:
-        Approach and brake before the earliest closure encounter, then return to the
-        branch junction.
-  - startFrame: 78
-    endFrame: 126
+      message: Drive to a safe stop before the earliest contact with the closure and wait.
+  - startFrame: 68
+    endFrame: 85
     description:
       id: motionAtlas.convoy-route-detour.motionBeats.2
-      message: Turn onto the authored detour and open the receiving gate.
-  - startFrame: 127
-    endFrame: 167
+      message:
+        Go on or back up to the junction. The alternate road lights up when the vehicle
+        gets there.
+  - startFrame: 86
+    endFrame: 128
     description:
       id: motionAtlas.convoy-route-detour.motionBeats.3
-      message: Hold the arrived vehicle and persistent closure together.
+      message:
+        Follow the authored alternate. The receiving gate opens over the last tenth of
+        the way.
+  - startFrame: 129
+    endFrame: 167
+    description:
+      id: motionAtlas.convoy-route-detour.motionBeats.4
+      message: Hold the parked vehicle, the open gate and the persistent closure together.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.convoy-route-detour.motionBeats.4
+      id: motionAtlas.convoy-route-detour.motionBeats.5
       message: Return to the opaque ground through the shared envelope.

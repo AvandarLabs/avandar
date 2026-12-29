@@ -2,17 +2,18 @@ import { StageTheme } from "../../StageTheme/StageTheme";
 import css from "./MetricLabel.module.css";
 import type { useVideoTokens } from "../../../videoTheme/videoThemeHelpers";
 import type { TextLayout } from "../../layout/TextLayout";
+import type { MetricInks } from "../getMetricInksFromScene";
 import type { ReactNode } from "react";
 
 type Props = {
   tokens: ReturnType<typeof useVideoTokens>;
-  scene: ReturnType<typeof useVideoTokens>["color"]["scene"];
+  inks: MetricInks;
   layout: ReturnType<typeof TextLayout.fitMetricContent>;
 };
 /** Renders metric label. */
 export function MetricLabel({
   tokens,
-  scene,
+  inks,
   layout,
 }: Readonly<Props>): ReactNode {
   return (
@@ -26,7 +27,7 @@ export function MetricLabel({
           sizePx: layout.label.fontSize,
         }),
         textAlign: "center",
-        color: scene.mutedForeground,
+        color: inks.label,
       }}
     >
       {layout.label.lines.map((line, i) => {

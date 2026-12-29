@@ -8,7 +8,7 @@ import type { TargetSnapshot } from "./measureAvandar.types";
 export function readTargetCandidatesInPage(
   targetId: string,
 ): TargetSnapshot | undefined {
-  const stage = document.querySelector(".avandar-film");
+  const stage = document.querySelector(".avandarFilm");
   if (!stage) {
     return undefined;
   }
