@@ -4,6 +4,7 @@ import type {
   IsDiscriminatingValue,
   MembersWithValue,
   PropValue,
+  ValidPropPath,
 } from "@utils/objects/hofs/PropHelpers/PropHelpers.types.ts";
 
 describe("CanEqual", () => {
@@ -154,6 +155,27 @@ describe("PropValue", () => {
     >().toEqualTypeOf<string>();
   });
 
+  it("adds undefined when a path continues past an unchecked key", () => {
+    type Layer = { name: string; meta?: { level: number } };
+    type Row = {
+      layers: Layer[];
+      byId: Record<string, Layer>;
+      pair: [{ name: "first" }, { name: "second" }];
+      // oxlint-disable-next-line typescript/no-explicit-any -- `any` test case
+      loose: Record<string, any>;
+    };
+
+    expectTypeOf<PropValue<Row, "layers.0.name">>().toEqualTypeOf<
+      string | undefined
+    >();
+    expectTypeOf<PropValue<Row, "byId.abc.name">>().toEqualTypeOf<
+      string | undefined
+    >();
+    expectTypeOf<PropValue<Row, "pair.0.name">>().toEqualTypeOf<"first">();
+    expectTypeOf<PropValue<Row, "loose.abc.name">>().toBeAny();
+    expectTypeOf<PropValue<Row, "layers.0.meta.level">>().toBeNever();
+  });
+
   it("preserves unknown properties without swallowing missing paths", () => {
     expectTypeOf<
       PropValue<{ amountType?: unknown }, "amountType">
@@ -163,5 +185,28 @@ describe("PropValue", () => {
     >().toEqualTypeOf<unknown>();
     expectTypeOf<PropValue<{ a: unknown } | { b: number }, "a">>().toBeNever();
     expectTypeOf<PropValue<{ a: unknown }, "a.b">>().toBeNever();
+  });
+});
+
+describe("ValidPropPath", () => {
+  type Row = {
+    meta: { count: never; note: unknown };
+    maybe?: { count: number };
+    items: Array<{ count: number }>;
+  };
+
+  it("is unknown when every step of the path exists", () => {
+    expectTypeOf<ValidPropPath<Row, "meta.count">>().toEqualTypeOf<unknown>();
+    expectTypeOf<ValidPropPath<Row, "meta.note">>().toEqualTypeOf<unknown>();
+    expectTypeOf<
+      ValidPropPath<Row, "items.0.count">
+    >().toEqualTypeOf<unknown>();
+  });
+
+  it("is never when a step can be missing", () => {
+    expectTypeOf<ValidPropPath<Row, "maybe.count">>().toBeNever();
+    expectTypeOf<
+      ValidPropPath<{ a: string } | { b: string }, "a">
+    >().toBeNever();
   });
 });

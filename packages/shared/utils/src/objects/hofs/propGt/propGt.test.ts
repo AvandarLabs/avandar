@@ -75,12 +75,15 @@ describe("propGt", () => {
   it("rejects unchecked index-signature keys while allowing declared keys", () => {
     const dictRows: Array<Record<string, number>> = [];
     const nestedDict: Array<{ totals: Record<string, number> }> = [];
+    const nestedItems: Array<{ items: Array<{ count: number }> }> = [];
     const mixed: Array<{ score: number; [key: string]: number }> = [];
 
     // @ts-expect-error -- unchecked index key may be undefined
     dictRows.some(propGt("score", 1));
     // @ts-expect-error -- nested unchecked index key may be undefined
     nestedDict.some(propGt("totals.open", 1));
+    // @ts-expect-error -- the array element may be missing
+    nestedItems.some(propGt("items.0.count", 1));
 
     expect(mixed.some(propGt("score", 1))).toBe(false);
   });

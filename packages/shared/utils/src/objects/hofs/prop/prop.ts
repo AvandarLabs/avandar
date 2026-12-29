@@ -3,6 +3,7 @@ import type {
   PlainKnownKeys,
   PropPath,
   PropValue,
+  ValidPropPath,
 } from "@utils/objects/hofs/PropHelpers/PropHelpers.types.ts";
 
 /**
@@ -23,7 +24,7 @@ export function prop<
   T extends object,
   K extends PropPath<T>,
   V extends PropValue<T, K>,
->(path: K): (obj: T) => V;
+>(path: K & ValidPropPath<T, K>): (obj: T) => V;
 export function prop(path: PropertyKey): (obj: object) => unknown {
   return (obj: object) => {
     if (String(path).includes(".")) {

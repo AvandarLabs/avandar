@@ -94,4 +94,39 @@ describe("prop", () => {
       Array<number | undefined>
     >();
   });
+
+  it("adds undefined when a path crosses an array index or record key", () => {
+    type Item = { name: string };
+    const rows: Array<{ items: Item[]; byId: Record<string, Item> }> = [
+      { items: [{ name: "a" }], byId: { x: { name: "b" } } },
+    ];
+
+    const itemNames = rows.map(prop("items.0.name"));
+    const recordNames = rows.map(prop("byId.x.name"));
+
+    expect(itemNames).toEqual(["a"]);
+    expect(recordNames).toEqual(["b"]);
+    expectTypeOf(itemNames).toEqualTypeOf<Array<string | undefined>>();
+    expectTypeOf(recordNames).toEqualTypeOf<Array<string | undefined>>();
+  });
+
+  it("rejects a path with a step that can be missing", () => {
+    const optional: Array<{ meta?: { count: number } }> = [];
+    const nullable: Array<{ meta: { count: number } | null }> = [];
+    const ownDotted: Array<{ "meta.count": number }> = [];
+    const partialUnion: Array<{ a: string } | { b: string }> = [];
+    const special: Array<{ meta: { none: never; any: unknown } }> = [];
+
+    // @ts-expect-error -- `meta` may be undefined
+    optional.map(prop("meta.count"));
+    // @ts-expect-error -- `meta` may be null
+    nullable.map(prop("meta.count"));
+    // @ts-expect-error -- a dot always means a nested read
+    ownDotted.map(prop("meta.count"));
+    // @ts-expect-error -- only one member of the union has `a`
+    partialUnion.map(prop("a"));
+
+    expectTypeOf(special.map(prop("meta.none"))).toEqualTypeOf<never[]>();
+    expectTypeOf(special.map(prop("meta.any"))).toEqualTypeOf<unknown[]>();
+  });
 });

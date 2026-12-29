@@ -1,3 +1,4 @@
+import { prop } from "@utils/objects/hofs/prop/prop.ts";
 import { propEq } from "@utils/objects/hofs/propEq/propEq.ts";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
@@ -134,5 +135,22 @@ describe("propEq", () => {
     expect(prices.some(propEq("amountType", "free"))).toBe(true);
     expect(metadata.some(propEq("key", key))).toBe(true);
     expect(nested.some(propEq("meta.amountType", "free"))).toBe(true);
+  });
+
+  it("compares a value past an array index or record key", () => {
+    type Item = { name: string };
+    type Row = { id: string; items: Item[]; byId: Record<string, Item> };
+    const rows: Row[] = [
+      { id: "a", items: [{ name: "x" }], byId: { k: { name: "x" } } },
+      { id: "b", items: [{ name: "y" }], byId: { k: { name: "y" } } },
+    ];
+
+    const byIndex = rows.filter(propEq("items.0.name", "x"));
+    const byKey = rows.filter(propEq("byId.k.name", "x"));
+
+    expect(byIndex.map(prop("id"))).toEqual(["a"]);
+    expect(byKey.map(prop("id"))).toEqual(["a"]);
+    // @ts-expect-error -- a string never equals a number
+    rows.filter(propEq("items.0.name", 1));
   });
 });

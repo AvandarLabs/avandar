@@ -6,6 +6,10 @@ declare const MISSING_PATH: unique symbol;
 type MissingPath = { readonly [MISSING_PATH]: true };
 type ResolvedProp<Value> = { readonly value: Value };
 
+declare const UNCHECKED_KEY: unique symbol;
+/** Marks a path that crosses an array index or index-signature key. */
+type UncheckedKey = { readonly [UNCHECKED_KEY]: true };
+
 type IsBroadKey<K> = string extends K
   ? true
   : number extends K
@@ -49,20 +53,21 @@ type StepPropValue<T, Key> = 0 extends 1 & T
       ? Key extends `${number}`
         ? Key extends keyof KnownKeys<T>
           ? ResolvedProp<T[Key]>
-          : ResolvedProp<T[number] | undefined>
+          : ResolvedProp<T[number]> | UncheckedKey
         : Key extends keyof KnownKeys<T>
           ? ResolvedProp<T[Key]>
           : Key extends keyof T
-            ? ResolvedProp<T[Key] | undefined>
+            ? ResolvedProp<T[Key]> | UncheckedKey
             : MissingPath
       : Key extends keyof KnownKeys<T>
         ? ResolvedProp<T[Key]>
         : Key extends keyof T
-          ? ResolvedProp<T[Key] | undefined>
+          ? ResolvedProp<T[Key]> | UncheckedKey
           : MissingPath;
 
-type ResolveStep<Step, Rest> =
-  Step extends ResolvedProp<infer Next>
+type ResolveStep<Step, Rest> = Step extends UncheckedKey
+  ? UncheckedKey
+  : Step extends ResolvedProp<infer Next>
     ? ResolvePropValue<Next, Rest>
     : MissingPath;
 
@@ -98,7 +103,20 @@ export type PropValue<T, Path, Result = ResolvePropValue<T, Path>> = [
       ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any`
         any
       : Value
-    : never;
+    : Result extends UncheckedKey
+      ? undefined
+      : never;
+
+/**
+ * `unknown` when every step of `Path` exists in `T`, else `never`. Intersect a
+ * path parameter with it, as in `path: K & ValidPropPath<T, K>`, to reject a
+ * path that crosses an optional value or a key only some members have.
+ */
+export type ValidPropPath<T, Path> = [MissingPath] extends [
+  ResolvePropValue<T, Path>,
+]
+  ? never
+  : unknown;
 
 /**
  * `unknown` when a `Candidate` can equal a `Value`, else `never`. Intersect a
