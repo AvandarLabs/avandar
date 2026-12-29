@@ -259,7 +259,12 @@ again.
   six projects have no errors and the rule has no reports.
 - With today's signatures the same conversion gives 117 type errors and 37
   results that silently become `never[]`.
-- `supabase/functions` was not type-checked. `pnpm type-check:deno` covers it.
+- A Deno check of the converted copy, including `supabase/functions`, passes.
+- The converted copy gives the same test results as the unconverted one in the
+  frontend suite. Its package and server suites and the producer's converted
+  test files pass too, except where the copy lacked a prerequisite: a Git
+  checkout, a local key, the licensed product build or the font reference
+  browser.
 
 ## 9. Testing
 
