@@ -1608,3 +1608,103 @@ fn typed_part_errors_preserve_retryability_across_events_and_resnapshot() {
         resnapshot
     );
 }
+
+#[test]
+fn positional_array_wire_requests_are_rejected_without_calling_handlers() {
+    let mut host = HostState::default();
+    let _ = host
+        .set_part_failed(Part::Session, HostError::internal())
+        .expect("setting session failed must succeed");
+    let _ = host
+        .enqueue_close_request(21, CloseReason::Quit)
+        .expect("close request must enqueue");
+
+    let retry_called = Arc::new(AtomicBool::new(false));
+    let retry_flag = Arc::clone(&retry_called);
+    host.set_retry_handler(move |_| {
+        retry_flag.store(true, Ordering::SeqCst);
+        PartTransition::from_state(PartState::Ready)
+    });
+
+    let menu_called = Arc::new(AtomicBool::new(false));
+    let menu_flag = Arc::clone(&menu_called);
+    host.set_menu_handler(move |_| {
+        menu_flag.store(true, Ordering::SeqCst);
+        Ok(())
+    });
+
+    let close_reply_called = Arc::new(AtomicBool::new(false));
+    let close_reply_flag = Arc::clone(&close_reply_called);
+    host.set_close_reply_handler(move |_, _| {
+        close_reply_flag.store(true, Ordering::SeqCst);
+        Ok(())
+    });
+
+    let caller = main_frame();
+    let positional_menu_nested_json = r#"{"labels":["Avandar","File","Edit","Window","Help","About Avandar","Close Window","Quit Avandar","Undo","Redo","Cut","Copy","Paste","Select All","Minimize","Zoom"]}"#;
+    let positional_menu_nested_value: Value =
+        serde_json::from_str(positional_menu_nested_json).expect("fixture JSON must parse");
+    let positional_menu_outer_json = r#"[["Avandar","File","Edit","Window","Help","About Avandar","Close Window","Quit Avandar","Undo","Redo","Cut","Copy","Paste","Select All","Minimize","Zoom"]]"#;
+    let positional_menu_outer_value: Value =
+        serde_json::from_str(positional_menu_outer_json).expect("fixture JSON must parse");
+
+    let cases = [
+        ("host_snapshot", "[]", serde_json::json!([])),
+        (
+            "host_retry",
+            r#"["session"]"#,
+            serde_json::json!(["session"]),
+        ),
+        (
+            "host_set_menu",
+            positional_menu_nested_json,
+            positional_menu_nested_value,
+        ),
+        (
+            "host_set_menu",
+            positional_menu_outer_json,
+            positional_menu_outer_value,
+        ),
+        (
+            "host_close_reply",
+            "[21,true]",
+            serde_json::json!([21, true]),
+        ),
+    ];
+
+    for (operation, raw_payload, json_value) in cases {
+        assert_eq!(
+            host.dispatch_raw(&caller, operation, raw_payload)
+                .expect_err("dispatch_raw must reject positional array payload")
+                .code,
+            HostErrorCode::InvalidPayload,
+            "dispatch_raw should reject {operation}"
+        );
+        let invoke_body = InvokeBody::Json(json_value);
+        assert_eq!(
+            host.dispatch_invoke_body(&caller, operation, &invoke_body)
+                .expect_err("dispatch_invoke_body must reject positional array payload")
+                .code,
+            HostErrorCode::InvalidPayload,
+            "dispatch_invoke_body should reject {operation}"
+        );
+    }
+
+    assert_eq!(
+        host.dispatch_raw(
+            &caller,
+            "host_retry",
+            r#"{"part":"session","part":"database"}"#,
+        )
+        .expect_err("duplicate keys must remain rejected")
+        .code,
+        HostErrorCode::InvalidPayload
+    );
+
+    assert_eq!(host.pending_close_id(), Some(21));
+    assert_eq!(host.current_menu_labels(), None);
+    assert_eq!(host.snapshot().parts.session, PartState::Failed);
+    assert!(!retry_called.load(Ordering::SeqCst));
+    assert!(!menu_called.load(Ordering::SeqCst));
+    assert!(!close_reply_called.load(Ordering::SeqCst));
+}

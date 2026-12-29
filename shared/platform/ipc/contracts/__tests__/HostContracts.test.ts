@@ -187,6 +187,12 @@ describe("HostContracts malformed samples", () => {
     }).toThrow();
   });
 
+  it("rejects positional array snapshot requests", () => {
+    expect(() => {
+      HostContracts.snapshot.parseRequest([]);
+    }).toThrow();
+  });
+
   it("rejects non-finite error detail numbers", () => {
     expect(() => {
       HostContracts.parseError({

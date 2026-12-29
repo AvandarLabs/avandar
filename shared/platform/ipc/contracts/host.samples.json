@@ -477,6 +477,18 @@
           },
           "partErrors": null
         }
+      },
+      {
+        "name": "positional_array",
+        "value": [0, "desktop", ["inactive", "inactive", "inactive"]]
+      },
+      {
+        "name": "positional_nested_parts",
+        "value": {
+          "seq": 0,
+          "platform": "desktop",
+          "parts": ["inactive", "inactive", "inactive"]
+        }
       }
     ],
     "events": [
@@ -648,6 +660,18 @@
           "kind": "menu",
           "payload": { "action": "about", "label": "About" }
         }
+      },
+      {
+        "name": "positional_array",
+        "value": [1, "menu", ["about"]]
+      },
+      {
+        "name": "positional_nested_payload",
+        "value": {
+          "seq": 1,
+          "kind": "close",
+          "payload": [1, "quit"]
+        }
       }
     ],
     "errors": [
@@ -773,6 +797,10 @@
             "bytes": 9223372036854775808
           }
         }
+      },
+      {
+        "name": "positional_array",
+        "value": ["internal_error", true, {}]
       }
     ],
     "retryRequests": [
@@ -787,6 +815,10 @@
       {
         "name": "missing_part",
         "value": {}
+      },
+      {
+        "name": "positional_array",
+        "value": ["session"]
       }
     ],
     "setMenuRequests": [
@@ -928,6 +960,52 @@
           },
           "source": "main"
         }
+      },
+      {
+        "name": "positional_array",
+        "value": [
+          [
+            "Avandar",
+            "File",
+            "Edit",
+            "Window",
+            "Help",
+            "About Avandar",
+            "Close Window",
+            "Quit Avandar",
+            "Undo",
+            "Redo",
+            "Cut",
+            "Copy",
+            "Paste",
+            "Select All",
+            "Minimize",
+            "Zoom"
+          ]
+        ]
+      },
+      {
+        "name": "positional_nested_labels",
+        "value": {
+          "labels": [
+            "Avandar",
+            "File",
+            "Edit",
+            "Window",
+            "Help",
+            "About Avandar",
+            "Close Window",
+            "Quit Avandar",
+            "Undo",
+            "Redo",
+            "Cut",
+            "Copy",
+            "Paste",
+            "Select All",
+            "Minimize",
+            "Zoom"
+          ]
+        }
       }
     ],
     "closeReplyRequests": [
@@ -954,6 +1032,10 @@
       {
         "name": "unknown_field",
         "value": { "id": 1, "allow": true, "force": true }
+      },
+      {
+        "name": "positional_array",
+        "value": [1, true]
       }
     ]
   }

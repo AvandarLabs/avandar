@@ -531,10 +531,34 @@ pub(super) fn ensure_payload_size(bytes: usize) -> Result<(), HostError> {
     Ok(())
 }
 
+fn contains_json_array(root: &serde_json::Value) -> bool {
+    let mut stack = vec![root];
+    while let Some(value) = stack.pop() {
+        match value {
+            serde_json::Value::Array(_) => return true,
+            serde_json::Value::Object(map) => {
+                for child in map.values() {
+                    stack.push(child);
+                }
+            }
+            serde_json::Value::Null
+            | serde_json::Value::Bool(_)
+            | serde_json::Value::Number(_)
+            | serde_json::Value::String(_) => {}
+        }
+    }
+    false
+}
+
 pub(super) fn parse_strict_json<T>(raw: &str) -> Result<T, HostError>
 where
     T: for<'de> Deserialize<'de>,
 {
+    let value: serde_json::Value =
+        serde_json::from_str(raw).map_err(|_| HostError::invalid_payload())?;
+    if !value.is_object() || contains_json_array(&value) {
+        return Err(HostError::invalid_payload());
+    }
     serde_json::from_str(raw).map_err(|_| HostError::invalid_payload())
 }
 
