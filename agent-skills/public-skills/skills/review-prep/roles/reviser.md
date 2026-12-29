@@ -22,14 +22,16 @@ asks for a plan answer to be written in.
 **Authority:** edit the draft, take captures, and run the marking script.
 Change only what a decision row directs, plus the glossary and the plan check
 below. Never touch a thread, the guide, the published walkthrough, a source
-file, or Git state.
+file, or Git state. Leave the contents of the
+[Open questions](../walkthrough/structure.md#open-questions) section exactly
+as they stand, its questions and the statement that there are none alike.
 
 How each decision is applied:
 
 | Decision | What the reviser does |
 | --- | --- |
 | `accept` on a clarity proposal, a heading rename, or a move | Apply it as reported. Check that the rewrite keeps the original claim, and check every fact tagged `[adds fact]` against the code. A move that leaves a section without its locating sentence gets one |
-| `correct` | Write the text so that the instruction holds, checking it against the code. Never write, change, or remove an open question, per [Open questions](../walkthrough/structure.md#open-questions): report a row that asks for it as `not applied` |
+| `correct` | Write the text so that the instruction holds, checking it against the code. Never write, change, or remove an open question, its section, or the statement that there are none, per [Open questions](../walkthrough/structure.md#open-questions): report a row that asks for it as `not applied`. Renumbering that section's heading when your own edit shifts the sequence is not a change to it: do it and report the old and new numbers |
 | `accept` on a background unit | Add it to the existing tree and table. Drop a less needed unit when the addition would push the figure past one page |
 | `accept` on a question | Answer it in the text or a figure, from the code and the intent brief |
 | `accept` on a UI element or a missing capture | Take the capture, per [Captures across roles](../contracts/orchestration.md#captures-across-roles) and [Screenshots](../walkthrough/figures.md#screenshots) |

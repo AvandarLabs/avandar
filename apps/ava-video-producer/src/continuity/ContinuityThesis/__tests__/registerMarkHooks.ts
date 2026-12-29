@@ -1,4 +1,4 @@
-import { register } from "node:module";
+import { registerHooks } from "node:module";
 
 /**
  * A hand-drawn mark that writes the settings it was given into the markup, so
@@ -16,20 +16,18 @@ export const Underline = ({ children, ...settings }) =>
     children,
   );
 `;
-const HOOKS = `
-const STUB_URL = ${JSON.stringify(
-  `data:text/javascript,${encodeURIComponent(MARK_STUB)}`,
-)};
-export async function resolve(specifier, context, nextResolve) {
-  const parent = context.parentURL ?? "";
-  return specifier === "@remotion/rough-notation" &&
-    !parent.includes("/node_modules/")
-    ? { url: STUB_URL, shortCircuit: true }
-    : nextResolve(specifier, context);
-}`;
+const STUB_URL = `data:text/javascript,${encodeURIComponent(MARK_STUB)}`;
 /**
  * Registers the hook. Import this module right after
  * `registerRemotionTestHooks` and before any composition, because the hook
  * registered last answers first.
  */
-register(`data:text/javascript,${encodeURIComponent(HOOKS)}`);
+registerHooks({
+  resolve: (specifier, context, nextResolve) => {
+    const parent = context.parentURL ?? "";
+    return specifier === "@remotion/rough-notation" &&
+      !parent.includes("/node_modules/")
+      ? { url: STUB_URL, shortCircuit: true }
+      : nextResolve(specifier, context);
+  },
+});

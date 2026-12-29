@@ -1,3 +1,4 @@
+import { cacheByContent } from "../../caching/cacheByContent/cacheByContent";
 import { getClearLabelPlaces } from "../../geography/getClearLabelPlaces/getClearLabelPlaces";
 import {
   getNetworkStateFromInput,
@@ -46,12 +47,7 @@ function _getGround({ stops, roads }: NetworkState): NetworkGround {
   };
 }
 
-/**
- * Where the costs of the roads and the numbers of the stops stand. They keep
- * clear of all roads, stops and end ticks, and stay there for the whole
- * graphic.
- */
-export function getNetworkLabelPlaces(input: Input): NetworkLabelPlaces {
+function _getNetworkLabelPlaces(input: Input): NetworkLabelPlaces {
   const state = getNetworkStateFromInput({ input, frame: RESULT_FRAME });
   const ground = _getGround(state);
   const { stops } = state;
@@ -74,3 +70,11 @@ export function getNetworkLabelPlaces(input: Input): NetworkLabelPlaces {
     }),
   };
 }
+
+/**
+ * Where the costs of the roads and the numbers of the stops stand. They keep
+ * clear of all roads, stops and end ticks, and stay there for the whole
+ * graphic.
+ */
+export const getNetworkLabelPlaces: (input: Input) => NetworkLabelPlaces =
+  cacheByContent(_getNetworkLabelPlaces);

@@ -92,8 +92,9 @@ writes none of the artifacts.
    `start`. Check coverage with the pending batch per
    [Acceptance checks](../contracts/orchestration.md#acceptance-checks).
    Continue only when `finish` returns `done` and `acceptedThreads`. A wrong
-   claim it reports in an
-   [open question](../walkthrough/structure.md#open-questions) goes to a new
+   claim it reports in the
+   [Open questions](../walkthrough/structure.md#open-questions) section,
+   in a question or in the statement that there are none, goes to a new
    `open-questions` dispatch.
    If the draft changed, publish it again and render the PDF per step 13 of
    [Walkthrough](walkthrough.md) before appending the accepted batch once.

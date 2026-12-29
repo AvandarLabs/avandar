@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { getPlotPointFromVertex } from "./getPlotPointFromVertex";
 import {
   getVertexNumberPlaces,
@@ -30,18 +29,14 @@ function _getLines(input: Input): Array<readonly [Vertex, Vertex]> {
   return [...original, ...chords, ...(showDeviationGuides ? guides : [])];
 }
 
-/**
- * Where the numbers of the points stand. They only depend on the input, so
- * they are worked out once for all frames.
- */
-export function useVertexNumberPlaces(input: Input): VertexNumberPlace[] {
-  const geometry = JSON.stringify({
+/** Where the numbers of the points stand. They only depend on the input. */
+export function getVertexNumberPlacesFromInput(
+  input: Input,
+): VertexNumberPlace[] {
+  return getVertexNumberPlaces({
     points: input.vertices.map(getPlotPointFromVertex),
-    lines: _getLines(input).map((line) => {
-      return line.map(getPlotPointFromVertex);
+    lines: _getLines(input).map(([start, end]) => {
+      return [getPlotPointFromVertex(start), getPlotPointFromVertex(end)];
     }),
   });
-  return useMemo(() => {
-    return getVertexNumberPlaces(JSON.parse(geometry));
-  }, [geometry]);
 }
