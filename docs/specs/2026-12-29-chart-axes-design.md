@@ -295,10 +295,12 @@ where noted.
 | B2, too many bars | What if labels can never all fit? (1) Label every Nth. (2) Draw all and overlap. (3) Hide all | 1. It stays readable and shows position | 1 | 2, 3 | Yes | Unstated |
 | B3, rotation setting | What does the setting mean now? (1) Empty is automatic, and fixed angles still shorten and skip. (2) Empty is automatic, and fixed angles behave as before | 1. "No label is clipped" then holds for every chart | 1 | 2 | Yes | Unstated. Saved charts with a fixed angle may get shorter labels |
 | B4, design approval | Approve the presented design? (1) Approve. (2) Approve with changes. (3) Discuss first | 1. It covers all four criteria with no new saved settings | 1 | 2, 3 | Yes | Unstated |
+| C1, spec approval | Approve this written spec? (1) Approve as written. (2) Approve with changes. (3) Discuss first | 1. It covers all four criteria and matches the approved design | 1 | 2, 3 | Yes | Unstated. Includes the three details below |
 
 ### Details settled while writing
 
-These were not separate questions. They are open to change in the spec review:
+These were not separate questions. The spec review (C1) listed them, and Pablo
+approved the spec as written:
 
 - Ordered numbers on the X axis, such as years, are treated like dates.
 - The label area also has a fixed 160px limit, which is today's limit.
