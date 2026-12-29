@@ -18,6 +18,12 @@ import type {
   GeocodeSettlementOutcome,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeDatasetJob.types";
 
+function _waitForEventLoopTurn(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+}
+
 function _makeSingleChain() {
   return [
     makeChain({ addressKey: "k1", levels: [{ level: 0, text: "Addr 1" }] }),
@@ -311,9 +317,13 @@ describe("runGeocodeDataset independent receipt observer reconciliation", () => 
       });
       _installDeferredReceiptSink(harness);
 
-      const runPromise = harness.run();
+      let hasSettled = false;
+      const runPromise = harness.run().finally(() => {
+        hasSettled = true;
+      });
       await staleInspected.promise;
-      await Promise.resolve();
+      await _waitForEventLoopTurn();
+      expect(hasSettled).toBe(false);
       harness.shutdownController.abort();
       const outcome = await runPromise;
 
@@ -331,9 +341,13 @@ describe("runGeocodeDataset independent receipt observer reconciliation", () => 
       });
       _installDeferredReceiptSink(harness);
 
-      const runPromise = harness.run();
+      let hasSettled = false;
+      const runPromise = harness.run().finally(() => {
+        hasSettled = true;
+      });
       await fallbackFailed.promise;
-      await Promise.resolve();
+      await _waitForEventLoopTurn();
+      expect(hasSettled).toBe(false);
       harness.shutdownController.abort();
       const outcome = await runPromise;
 
