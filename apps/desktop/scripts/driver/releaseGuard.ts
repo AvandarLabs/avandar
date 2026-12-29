@@ -1,12 +1,16 @@
 import { execFile, spawn } from "node:child_process";
 import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
-import { createConnection, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { getMacArchFromTarget } from "./buildDriver";
-import { runCheckedCommand } from "./driverFileHelpers";
+import {
+  allocateFreeLoopbackPort,
+  isLoopbackPortAccepting,
+  runCheckedCommand,
+  terminateChildProcess,
+} from "./driverFileHelpers";
 import { makeStandinProcessEnv } from "./driverStageHelpers";
 import {
   inspectCargoGraph,
@@ -36,58 +40,11 @@ export type BuildAndVerifyReleaseOptions = {
 
 const DEFAULT_LISTENER_OBSERVATION_MS = 2500;
 const LISTENER_POLL_INTERVAL_MS = 100;
-const CHILD_EXIT_GRACE_MS = 2000;
 const execFileAsync = promisify(execFile);
 
 function _getDefaultRepoRoot(): string {
   const currentFileDir = dirname(fileURLToPath(import.meta.url));
   return resolve(currentFileDir, "../../../..");
-}
-
-async function _allocateFreeLoopbackPort(): Promise<number> {
-  return new Promise<number>((resolvePromise, rejectPromise) => {
-    const server = createServer();
-    server.once("error", (error) => {
-      rejectPromise(error);
-    });
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      if (address === null || typeof address === "string") {
-        server.close(() => {
-          rejectPromise(new Error("Unable to allocate a free loopback port"));
-        });
-        return;
-      }
-      const { port } = address;
-      server.close((closeError) => {
-        if (closeError !== undefined) {
-          rejectPromise(closeError);
-          return;
-        }
-        resolvePromise(port);
-      });
-    });
-  });
-}
-
-async function _isLoopbackPortAccepting(port: number): Promise<boolean> {
-  return new Promise<boolean>((resolvePromise) => {
-    const socket = createConnection({ host: "127.0.0.1", port });
-    const finish = (accepted: boolean): void => {
-      socket.removeAllListeners();
-      socket.destroy();
-      resolvePromise(accepted);
-    };
-    socket.setTimeout(150, () => {
-      finish(false);
-    });
-    socket.once("connect", () => {
-      finish(true);
-    });
-    socket.once("error", () => {
-      finish(false);
-    });
-  });
 }
 
 async function _delay(milliseconds: number): Promise<void> {
@@ -96,22 +53,29 @@ async function _delay(milliseconds: number): Promise<void> {
   });
 }
 
-async function _terminateChildProcess(
-  child: ReturnType<typeof spawn>,
+async function _assertPortCheckStep(
+  options: Readonly<{
+    child: ReturnType<typeof spawn>;
+    driverPort: number;
+    getSpawnError: () => Error | undefined;
+  }>,
 ): Promise<void> {
-  if (child.exitCode !== null || child.signalCode !== null) {
-    return;
+  const spawnError = options.getSpawnError();
+  if (spawnError !== undefined) {
+    throw new Error(
+      `Release executable failed to launch for driver port probe: ${spawnError.message}`,
+    );
   }
-  await new Promise<void>((resolvePromise) => {
-    const killTimer = setTimeout(() => {
-      child.kill("SIGKILL");
-    }, CHILD_EXIT_GRACE_MS);
-    child.once("exit", () => {
-      clearTimeout(killTimer);
-      resolvePromise();
-    });
-    child.kill("SIGTERM");
-  });
+  if (await isLoopbackPortAccepting(options.driverPort)) {
+    throw new Error(
+      `Release guard rejected executable: test driver listener bound port ${options.driverPort} when TAURI_WEBDRIVER_PORT was requested`,
+    );
+  }
+  if (options.child.exitCode !== null || options.child.signalCode !== null) {
+    throw new Error(
+      `Release executable exited before driver port observation completed (exit=${String(options.child.exitCode)} signal=${String(options.child.signalCode)})`,
+    );
+  }
 }
 
 async function _assertPortStaysClosed(
@@ -124,34 +88,10 @@ async function _assertPortStaysClosed(
 ): Promise<void> {
   const deadline = Date.now() + options.observationMs;
   while (Date.now() < deadline) {
-    const spawnError = options.getSpawnError();
-    if (spawnError !== undefined) {
-      throw new Error(
-        `Release executable failed to launch for driver port probe: ${spawnError.message}`,
-      );
-    }
-    if (await _isLoopbackPortAccepting(options.driverPort)) {
-      throw new Error(
-        `Release guard rejected executable: test driver listener bound port ${options.driverPort} when TAURI_WEBDRIVER_PORT was requested`,
-      );
-    }
-    if (options.child.exitCode !== null || options.child.signalCode !== null) {
-      throw new Error(
-        `Release executable exited before driver port observation completed (exit=${String(options.child.exitCode)} signal=${String(options.child.signalCode)})`,
-      );
-    }
+    await _assertPortCheckStep(options);
     await _delay(LISTENER_POLL_INTERVAL_MS);
   }
-  if (options.child.exitCode !== null || options.child.signalCode !== null) {
-    throw new Error(
-      `Release executable exited before driver port observation completed (exit=${String(options.child.exitCode)} signal=${String(options.child.signalCode)})`,
-    );
-  }
-  if (await _isLoopbackPortAccepting(options.driverPort)) {
-    throw new Error(
-      `Release guard rejected executable: test driver listener bound port ${options.driverPort} when TAURI_WEBDRIVER_PORT was requested`,
-    );
-  }
+  await _assertPortCheckStep(options);
 }
 
 async function _findSingleReleaseApp(macOsBundleDir: string): Promise<string> {
@@ -182,6 +122,56 @@ async function _readLockedCargoGraph(hostSrcTauriDir: string): Promise<string> {
     { maxBuffer: 64 * 1024 * 1024 },
   );
   return stdout;
+}
+
+async function _buildPristineReleaseBundle(
+  options: Readonly<{
+    desktopDir: string;
+    target: DriverTargetTriple;
+  }>,
+): Promise<string> {
+  const releaseTargetDir = resolve(
+    options.desktopDir,
+    "build/release-guard-target",
+    options.target,
+  );
+  await runCheckedCommand({
+    command: resolve(options.desktopDir, "node_modules/.bin/tauri"),
+    args: [
+      "build",
+      "--target",
+      options.target,
+      "--bundles",
+      "app",
+      "--no-sign",
+      "--config",
+      '{"build":{"devUrl":null}}',
+    ],
+    cwd: options.desktopDir,
+    env: {
+      ...makeStandinProcessEnv(RELEASE_FRONTEND_STANDIN_ENV),
+      CARGO_TARGET_DIR: releaseTargetDir,
+    },
+  });
+  return _findSingleReleaseApp(
+    resolve(releaseTargetDir, options.target, "release/bundle/macos"),
+  );
+}
+
+/** Reads and resolves the host `tauri.conf.json` `build.frontendDist` path. */
+export async function getHostFrontendDistDir(
+  hostSrcTauriDir: string,
+): Promise<string> {
+  const hostConfig = JSON.parse(
+    await readFile(join(hostSrcTauriDir, "tauri.conf.json"), "utf8"),
+  ) as { build?: { frontendDist?: unknown } };
+  const frontendDist = hostConfig.build?.frontendDist;
+  if (typeof frontendDist !== "string" || frontendDist.trim().length === 0) {
+    throw new Error(
+      "Host tauri.conf.json must define a non-empty build.frontendDist",
+    );
+  }
+  return resolve(hostSrcTauriDir, frontendDist);
 }
 
 /**
@@ -244,7 +234,7 @@ export async function probeNoDriverListener(
     observationMs?: number;
   }>,
 ): Promise<void> {
-  const driverPort = await _allocateFreeLoopbackPort();
+  const driverPort = await allocateFreeLoopbackPort();
   const isolatedHome = await mkdtemp(join(tmpdir(), "avandar-release-probe-"));
   const childEnv: NodeJS.ProcessEnv = {
     ...makeStandinProcessEnv({}),
@@ -268,6 +258,11 @@ export async function probeNoDriverListener(
   });
 
   try {
+    if (child.pid === undefined) {
+      await new Promise<void>((resolvePromise) => {
+        setImmediate(resolvePromise);
+      });
+    }
     await _assertPortStaysClosed({
       child,
       driverPort,
@@ -277,57 +272,13 @@ export async function probeNoDriverListener(
       },
     });
   } finally {
-    await _terminateChildProcess(child);
+    if (spawnError === undefined) {
+      await terminateChildProcess(child);
+    }
     child.stdout?.destroy();
     child.stderr?.destroy();
     await rm(isolatedHome, { recursive: true, force: true });
   }
-}
-
-async function _getHostFrontendDistDir(
-  hostSrcTauriDir: string,
-): Promise<string | undefined> {
-  const hostConfig = JSON.parse(
-    await readFile(join(hostSrcTauriDir, "tauri.conf.json"), "utf8"),
-  ) as { build?: { frontendDist?: string } };
-  if (typeof hostConfig.build?.frontendDist !== "string") {
-    return undefined;
-  }
-  return resolve(hostSrcTauriDir, hostConfig.build.frontendDist);
-}
-
-async function _buildPristineReleaseBundle(
-  options: Readonly<{
-    desktopDir: string;
-    target: DriverTargetTriple;
-  }>,
-): Promise<string> {
-  const releaseTargetDir = resolve(
-    options.desktopDir,
-    "build/release-guard-target",
-    options.target,
-  );
-  await runCheckedCommand({
-    command: resolve(options.desktopDir, "node_modules/.bin/tauri"),
-    args: [
-      "build",
-      "--target",
-      options.target,
-      "--bundles",
-      "app",
-      "--no-sign",
-      "--config",
-      '{"build":{"devUrl":null}}',
-    ],
-    cwd: options.desktopDir,
-    env: {
-      ...makeStandinProcessEnv(RELEASE_FRONTEND_STANDIN_ENV),
-      CARGO_TARGET_DIR: releaseTargetDir,
-    },
-  });
-  return _findSingleReleaseApp(
-    resolve(releaseTargetDir, options.target, "release/bundle/macos"),
-  );
 }
 
 /**
@@ -355,7 +306,7 @@ export async function buildAndVerifyRelease(
     );
   }
   const [frontendDistDir, graphJson] = await Promise.all([
-    _getHostFrontendDistDir(hostSrcTauriDir),
+    getHostFrontendDistDir(hostSrcTauriDir),
     _readLockedCargoGraph(hostSrcTauriDir),
   ]);
   await verifyRelease(bundlePath, graphJson, {

@@ -23,6 +23,49 @@ export const RELEASE_FRONTEND_STANDIN_ENV: Readonly<Record<string, string>> = {
 export const TEST_IDENTIFIER_PATTERN =
   /(?:^|[.-])(?:test|debug|dev|wdio|driver)(?:$|[.-])/i;
 
+/** Driver strings scanned in compiled binaries even after symbol stripping. */
+export const FORBIDDEN_BINARY_DRIVER_MARKERS: readonly string[] = [
+  "tauri-plugin-wdio-webdriver",
+  "tauri_plugin_wdio_webdriver",
+  "tauri-plugin-wdio",
+  "tauri_plugin_wdio",
+  "wdio-webdriver:default",
+  "wdio-webdriver",
+  "wdio:default",
+  "wdio:allow-",
+  "/wdio/eval",
+  "TAURI_WEBDRIVER_PORT",
+  "WDIO_EMBEDDED_SERVER",
+  "WDIO WebDriver plugin",
+  "window.wdioTauri",
+  "__wdio_mocks__",
+  "__wdio_element_events",
+  "__WDIO__",
+  "[WDIO-Rust]",
+  "[WDIO-FRONTEND]",
+  "__wdio_original_core__",
+  "__wdio_emit",
+  "[WDIO Execute]",
+  "[WDIO] Failed to set global logger",
+  "avandar-driver:",
+];
+
+/** Loopback/dev server prefixes rejected when embedded in release binaries. */
+export const FORBIDDEN_BINARY_DEV_ADDRESS_MARKERS: readonly string[] = [
+  "http://127.0.0.1:",
+  "https://127.0.0.1:",
+  "ws://127.0.0.1:",
+  "wss://127.0.0.1:",
+  "http://localhost:",
+  "https://localhost:",
+  "ws://localhost:",
+  "wss://localhost:",
+  "http://0.0.0.0:",
+  "https://0.0.0.0:",
+  "http://[::1]:",
+  "https://[::1]:",
+];
+
 const FORBIDDEN_CRATE_PATTERNS: readonly RegExp[] = [
   /tauri[-_]plugin[-_]wdio/i,
   /tauri[-_]driver/i,
@@ -116,6 +159,46 @@ function _extractResolvedGraphNodes(
   return { nodeIds, hasDependencies: nodes.length > 1 || hasEdge };
 }
 
+function _extractPackageRefs(entry: unknown): string[] {
+  if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+    return [];
+  }
+  const record = entry as Record<string, unknown>;
+  const nameRefs =
+    typeof record.name === "string" && record.name.length > 0
+      ? [record.name]
+      : [];
+  const depRefs = Array.isArray(record.dependencies)
+    ? record.dependencies.flatMap((dep) => {
+        if (typeof dep !== "object" || dep === null || Array.isArray(dep)) {
+          return [];
+        }
+        const depRec = dep as Record<string, unknown>;
+        return [depRec.name, depRec.rename].filter(
+          (value): value is string => {
+            return typeof value === "string" && value.length > 0;
+          },
+        );
+      })
+    : [];
+  const featureRefs =
+    typeof record.features === "object" &&
+    record.features !== null &&
+    !Array.isArray(record.features)
+      ? Object.entries(record.features as Record<string, unknown>).flatMap(
+          ([featureName, targets]) => {
+            const targetStrings = Array.isArray(targets)
+              ? targets.filter((target): target is string => {
+                  return typeof target === "string" && target.length > 0;
+                })
+              : [];
+            return [featureName, ...targetStrings];
+          },
+        )
+      : [];
+  return [...nameRefs, ...depRefs, ...featureRefs];
+}
+
 function _inspectCargoMetadataJson(rawJson: string): string[] {
   let parsed: unknown;
   try {
@@ -145,8 +228,11 @@ function _inspectCargoMetadataJson(rawJson: string): string[] {
   if (resolvedGraph === undefined || !resolvedGraph.hasDependencies) {
     return ["missing resolved Cargo dependency graph evidence"];
   }
+  const declaredRefs = packages.flatMap((entry) => {
+    return _extractPackageRefs(entry);
+  });
   const allCrateRefs = [
-    ...new Set([...packageNames, ...resolvedGraph.nodeIds]),
+    ...new Set([...declaredRefs, ...resolvedGraph.nodeIds]),
   ];
   return allCrateRefs
     .filter((crateRef) => {

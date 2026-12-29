@@ -1,54 +1,34 @@
 /*
- * Bundle filesystem, Info.plist, stripped-binary, capability, and frontend
- * asset auditors used by `releaseGuard`.
+ * Bundle filesystem, stripped-binary, auxiliary directory, capability, and
+ * frontend asset auditors used by `releaseGuard`.
  */
 
-import { access, readdir, readFile, stat } from "node:fs/promises";
+import { access, readdir, readFile, realpath, stat } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import {
+  FORBIDDEN_BINARY_DEV_ADDRESS_MARKERS,
+  FORBIDDEN_BINARY_DRIVER_MARKERS,
   inspectTextForForbiddenPatterns,
-  TEST_IDENTIFIER_PATTERN,
 } from "./releaseGraphHelpers";
+import {
+  getConfinedBundleExecutablePath,
+  parseAndInspectInfoPlist,
+} from "./releasePlistHelpers";
+import type { ParsedPlistMetadata } from "./releasePlistHelpers";
 
-/** Parsed bundle metadata extracted from a macOS `.app/Contents/Info.plist`. */
-export type ParsedPlistMetadata = {
-  bundleIdentifier: string;
-  executableName: string;
+export { parseAndInspectInfoPlist };
+export type { ParsedPlistMetadata };
+
+type TreeCollection = {
+  files: string[];
+  violations: string[];
 };
 
-const FORBIDDEN_BINARY_DRIVER_MARKERS: readonly string[] = [
-  "tauri-plugin-wdio-webdriver",
-  "tauri_plugin_wdio_webdriver",
-  "tauri-plugin-wdio",
-  "tauri_plugin_wdio",
-  "wdio-webdriver:default",
-  "wdio-webdriver",
-  "wdio:default",
-  "wdio:allow-",
-  "/wdio/eval",
-  "TAURI_WEBDRIVER_PORT",
-  "WDIO_EMBEDDED_SERVER",
-  "WDIO WebDriver plugin",
-  "window.wdioTauri",
-  "__wdio_mocks__",
-  "__wdio_element_events",
-  "__WDIO__",
-  "avandar-driver:",
-];
-
-const FORBIDDEN_BINARY_DEV_ADDRESS_MARKERS: readonly string[] = [
-  "http://127.0.0.1:",
-  "https://127.0.0.1:",
-  "ws://127.0.0.1:",
-  "wss://127.0.0.1:",
-  "http://localhost:",
-  "https://localhost:",
-  "ws://localhost:",
-  "wss://localhost:",
-  "http://0.0.0.0:",
-  "https://0.0.0.0:",
-  "http://[::1]:",
-  "https://[::1]:",
+const AUXILIARY_EXECUTABLE_DIRS: readonly string[] = [
+  "Contents/Frameworks",
+  "Contents/Helpers",
+  "Contents/PlugIns",
+  "Contents/Library",
 ];
 
 const BUNDLED_SCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs"]);
@@ -67,51 +47,80 @@ const INSPECTABLE_TEXT_EXTENSIONS = new Set([
   ".yml",
 ]);
 
-function _extractPlistStringValue(
-  options: Readonly<{ plistXml: string; key: string }>,
-): string | undefined {
-  const pattern = new RegExp(
-    `<key>${options.key}</key>\\s*<string>([^<]+)</string>`,
-  );
-  const match = pattern.exec(options.plistXml);
-  const rawValue = match?.[1]?.trim();
-  return rawValue !== undefined && rawValue.length > 0 ? rawValue : undefined;
+async function _walkSymlinkEntry(
+  options: Readonly<{
+    fullPath: string;
+    visitedDirs: Set<string>;
+  }>,
+): Promise<TreeCollection> {
+  try {
+    const targetStats = await stat(options.fullPath);
+    if (targetStats.isDirectory()) {
+      return _walkTreeWithSymlinks({
+        dirPath: options.fullPath,
+        visitedDirs: options.visitedDirs,
+      });
+    }
+    return {
+      files: targetStats.isFile() ? [options.fullPath] : [],
+      violations: [],
+    };
+  } catch {
+    return {
+      files: [],
+      violations: [`broken symlink in release tree: ${options.fullPath}`],
+    };
+  }
 }
 
-async function _collectAllFiles(dirPath: string): Promise<string[]> {
-  const entries = await readdir(dirPath, { withFileTypes: true });
-  const nested = await Promise.all(
-    entries.map(async (entry) => {
-      const fullPath = join(dirPath, entry.name);
+async function _walkTreeWithSymlinks(
+  options: Readonly<{
+    dirPath: string;
+    visitedDirs: Set<string>;
+  }>,
+): Promise<TreeCollection> {
+  const realDir = await realpath(options.dirPath);
+  if (options.visitedDirs.has(realDir)) {
+    return { files: [], violations: [] };
+  }
+  options.visitedDirs.add(realDir);
+
+  const entries = await readdir(options.dirPath, { withFileTypes: true });
+  const results = await Promise.all(
+    entries.map(async (entry): Promise<TreeCollection> => {
+      const fullPath = join(options.dirPath, entry.name);
       if (entry.isDirectory()) {
-        return _collectAllFiles(fullPath);
+        return _walkTreeWithSymlinks({
+          dirPath: fullPath,
+          visitedDirs: options.visitedDirs,
+        });
       }
       if (entry.isFile()) {
-        return [fullPath];
+        return { files: [fullPath], violations: [] };
       }
-      return [];
+      if (entry.isSymbolicLink()) {
+        return _walkSymlinkEntry({
+          fullPath,
+          visitedDirs: options.visitedDirs,
+        });
+      }
+      return { files: [], violations: [] };
     }),
   );
-  return nested.flat();
+  return {
+    files: results.flatMap((result) => {
+      return result.files;
+    }),
+    violations: results.flatMap((result) => {
+      return result.violations;
+    }),
+  };
 }
 
-async function _collectMacOsExecutableEntries(
+async function _collectAllFilesFailClosed(
   dirPath: string,
-): Promise<string[]> {
-  const entries = await readdir(dirPath, { withFileTypes: true });
-  const nested = await Promise.all(
-    entries.map(async (entry) => {
-      const fullPath = join(dirPath, entry.name);
-      if (entry.isDirectory()) {
-        return _collectMacOsExecutableEntries(fullPath);
-      }
-      if (entry.isFile() || entry.isSymbolicLink()) {
-        return [fullPath];
-      }
-      return [];
-    }),
-  );
-  return nested.flat();
+): Promise<TreeCollection> {
+  return _walkTreeWithSymlinks({ dirPath, visitedDirs: new Set<string>() });
 }
 
 async function _inspectMacOsExecutables(
@@ -122,28 +131,35 @@ async function _inspectMacOsExecutables(
   }>,
 ): Promise<string[]> {
   const macOsDir = join(options.bundlePath, "Contents/MacOS");
-  const primaryExecutable = join(macOsDir, options.executableName);
   const violations: string[] = [];
+  let primaryExecutable: string | undefined;
 
   try {
+    primaryExecutable = getConfinedBundleExecutablePath({
+      bundlePath: options.bundlePath,
+      executableName: options.executableName,
+    });
     const primaryStats = await stat(primaryExecutable);
     if (!primaryStats.isFile() || primaryStats.size === 0) {
       violations.push(
         `missing or empty primary executable: ${primaryExecutable}`,
       );
     }
-  } catch {
-    violations.push(`missing primary executable: ${primaryExecutable}`);
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    violations.push(`invalid or missing primary executable: ${detail}`);
   }
 
   let macOsFiles: string[] = [];
   try {
-    macOsFiles = await _collectMacOsExecutableEntries(macOsDir);
+    const collected = await _collectAllFilesFailClosed(macOsDir);
+    macOsFiles = collected.files;
+    violations.push(...collected.violations);
   } catch {
     violations.push(`missing Contents/MacOS directory in ${options.bundlePath}`);
   }
   const binariesToScan =
-    violations.length === 0
+    primaryExecutable !== undefined && violations.length === 0
       ? [...new Set([primaryExecutable, ...macOsFiles])]
       : macOsFiles;
   const binaryFindings = await Promise.all(
@@ -157,64 +173,108 @@ async function _inspectMacOsExecutables(
   return [...violations, ...binaryFindings.flat()];
 }
 
+async function _inspectAuxiliaryExecutableDirs(
+  options: Readonly<{
+    bundlePath: string;
+    bundleIdentifier: string;
+  }>,
+): Promise<string[]> {
+  const findings = await Promise.all(
+    AUXILIARY_EXECUTABLE_DIRS.map(async (relDir) => {
+      const fullDir = join(options.bundlePath, relDir);
+      try {
+        const dirStats = await stat(fullDir);
+        if (!dirStats.isDirectory()) {
+          return [];
+        }
+      } catch {
+        return [];
+      }
+      const collected = await _collectAllFilesFailClosed(fullDir);
+      const binaryViolations = await Promise.all(
+        collected.files.map((filePath) => {
+          return inspectBinaryForMarkers({
+            binaryPath: filePath,
+            bundleIdentifier: options.bundleIdentifier,
+          });
+        }),
+      );
+      return [...collected.violations, ...binaryViolations.flat()];
+    }),
+  );
+  return findings.flat();
+}
+
+async function _inspectCollectedTextFiles(
+  options: Readonly<{
+    rootDir: string;
+    files: readonly string[];
+    forceAcl: boolean;
+  }>,
+): Promise<string[]> {
+  const targetFiles = options.forceAcl
+    ? options.files
+    : options.files.filter((filePath) => {
+        return INSPECTABLE_TEXT_EXTENSIONS.has(extname(filePath).toLowerCase());
+      });
+  const findings = await Promise.all(
+    targetFiles.map(async (filePath) => {
+      const content = await readFile(filePath, "utf8");
+      const relLabel = relative(options.rootDir, filePath);
+      const isAclFile =
+        options.forceAcl ||
+        relLabel.includes("capabilities") ||
+        relLabel.includes("permissions");
+      return inspectTextForForbiddenPatterns({
+        label: relLabel,
+        content,
+        isAclFile,
+        isBundledScriptFile:
+          !isAclFile &&
+          BUNDLED_SCRIPT_EXTENSIONS.has(extname(filePath).toLowerCase()),
+      });
+    }),
+  );
+  return findings.flat();
+}
+
 async function _inspectBundleResources(bundlePath: string): Promise<string[]> {
   const resourcesDir = join(bundlePath, "Contents/Resources");
-  let resourceFiles: string[] = [];
+  let collected: TreeCollection;
   try {
     const resStats = await stat(resourcesDir);
     if (!resStats.isDirectory()) {
       return [`missing Contents/Resources directory in ${bundlePath}`];
     }
-    resourceFiles = await _collectAllFiles(resourcesDir);
-    if (resourceFiles.length === 0) {
+    collected = await _collectAllFilesFailClosed(resourcesDir);
+    if (collected.files.length === 0 && collected.violations.length === 0) {
       return [`empty Contents/Resources directory in ${bundlePath}`];
     }
   } catch {
     return [`missing Contents/Resources directory in ${bundlePath}`];
   }
-  const textFindings = await Promise.all(
-    resourceFiles
-      .filter((filePath) => {
-        return INSPECTABLE_TEXT_EXTENSIONS.has(extname(filePath).toLowerCase());
-      })
-      .map(async (filePath) => {
-        const content = await readFile(filePath, "utf8");
-        const relLabel = relative(bundlePath, filePath);
-        const isAclFile =
-          relLabel.includes("capabilities") || relLabel.includes("permissions");
-        const isBundledScriptFile =
-          !isAclFile &&
-          BUNDLED_SCRIPT_EXTENSIONS.has(extname(filePath).toLowerCase());
-        return inspectTextForForbiddenPatterns({
-          label: relLabel,
-          content,
-          isAclFile,
-          isBundledScriptFile,
-        });
-      }),
-  );
-  return textFindings.flat();
+  const textViolations = await _inspectCollectedTextFiles({
+    rootDir: bundlePath,
+    files: collected.files,
+    forceAcl: false,
+  });
+  return [...collected.violations, ...textViolations];
 }
 
 async function _inspectCapabilitiesDir(
   capabilitiesDir: string,
 ): Promise<string[]> {
   try {
-    const capFiles = await _collectAllFiles(capabilitiesDir);
-    if (capFiles.length === 0) {
+    const collected = await _collectAllFilesFailClosed(capabilitiesDir);
+    if (collected.files.length === 0 && collected.violations.length === 0) {
       return [`missing capability files in ${capabilitiesDir}`];
     }
-    const findings = await Promise.all(
-      capFiles.map(async (filePath) => {
-        const content = await readFile(filePath, "utf8");
-        return inspectTextForForbiddenPatterns({
-          label: relative(capabilitiesDir, filePath),
-          content,
-          isAclFile: true,
-        });
-      }),
-    );
-    return findings.flat();
+    const textViolations = await _inspectCollectedTextFiles({
+      rootDir: capabilitiesDir,
+      files: collected.files,
+      forceAcl: true,
+    });
+    return [...collected.violations, ...textViolations];
   } catch {
     return [`missing capabilities directory: ${capabilitiesDir}`];
   }
@@ -225,91 +285,16 @@ async function _inspectFrontendDistDir(
 ): Promise<string[]> {
   try {
     await access(join(frontendDistDir, "index.html"));
-    const distFiles = await _collectAllFiles(frontendDistDir);
-    const findings = await Promise.all(
-      distFiles
-        .filter((filePath) => {
-          return INSPECTABLE_TEXT_EXTENSIONS.has(
-            extname(filePath).toLowerCase(),
-          );
-        })
-        .map(async (filePath) => {
-          const content = await readFile(filePath, "utf8");
-          return inspectTextForForbiddenPatterns({
-            label: relative(frontendDistDir, filePath),
-            content,
-            isAclFile: false,
-            isBundledScriptFile: BUNDLED_SCRIPT_EXTENSIONS.has(
-              extname(filePath).toLowerCase(),
-            ),
-          });
-        }),
-    );
-    return findings.flat();
+    const collected = await _collectAllFilesFailClosed(frontendDistDir);
+    const textViolations = await _inspectCollectedTextFiles({
+      rootDir: frontendDistDir,
+      files: collected.files,
+      forceAcl: false,
+    });
+    return [...collected.violations, ...textViolations];
   } catch {
     return [`missing built frontend index.html in ${frontendDistDir}`];
   }
-}
-
-function _validatePlistFields(
-  plistXml: string,
-): { metadata: ParsedPlistMetadata | undefined; violations: string[] } {
-  const bundleIdentifier = _extractPlistStringValue({
-    plistXml,
-    key: "CFBundleIdentifier",
-  });
-  const executableName = _extractPlistStringValue({
-    plistXml,
-    key: "CFBundleExecutable",
-  });
-  const violations: string[] = [];
-  if (bundleIdentifier === undefined) {
-    violations.push("missing CFBundleIdentifier in Info.plist");
-  } else if (TEST_IDENTIFIER_PATTERN.test(bundleIdentifier)) {
-    violations.push(
-      `forbidden test identifier in Info.plist: ${bundleIdentifier}`,
-    );
-  }
-  if (executableName === undefined) {
-    violations.push("missing CFBundleExecutable in Info.plist");
-  }
-  violations.push(
-    ...inspectTextForForbiddenPatterns({
-      label: "Contents/Info.plist",
-      content: plistXml,
-      isAclFile: false,
-    }),
-  );
-  const metadata =
-    bundleIdentifier !== undefined && executableName !== undefined
-      ? { bundleIdentifier, executableName }
-      : undefined;
-  return { metadata, violations };
-}
-
-/** Parses `Info.plist`, checking required keys and rejecting test IDs. */
-export async function parseAndInspectInfoPlist(
-  plistPath: string,
-): Promise<{
-  metadata: ParsedPlistMetadata | undefined;
-  violations: string[];
-}> {
-  let plistXml: string;
-  try {
-    plistXml = await readFile(plistPath, "utf8");
-  } catch {
-    return {
-      metadata: undefined,
-      violations: [`missing Info.plist at ${plistPath}`],
-    };
-  }
-  if (plistXml.trim().length === 0) {
-    return {
-      metadata: undefined,
-      violations: [`empty Info.plist at ${plistPath}`],
-    };
-  }
-  return _validatePlistFields(plistXml);
 }
 
 /** Scans an executable binary buffer for driver markers even if stripped. */
@@ -357,7 +342,7 @@ export async function inspectBinaryForMarkers(
   return [...driverViolations, ...devViolations, ...idViolations];
 }
 
-/** Audits binaries, resources, ACLs, and bundled scripts inside `.app`. */
+/** Audits binaries, auxiliary dirs, resources, ACLs, and scripts in `.app`. */
 export async function inspectBundleFiles(
   options: Readonly<{
     bundlePath: string;
@@ -365,11 +350,16 @@ export async function inspectBundleFiles(
     bundleIdentifier: string;
   }>,
 ): Promise<string[]> {
-  const [binaryViolations, resourceViolations] = await Promise.all([
-    _inspectMacOsExecutables(options),
-    _inspectBundleResources(options.bundlePath),
-  ]);
-  return [...binaryViolations, ...resourceViolations];
+  const [binaryViolations, auxiliaryViolations, resourceViolations] =
+    await Promise.all([
+      _inspectMacOsExecutables(options),
+      _inspectAuxiliaryExecutableDirs({
+        bundlePath: options.bundlePath,
+        bundleIdentifier: options.bundleIdentifier,
+      }),
+      _inspectBundleResources(options.bundlePath),
+    ]);
+  return [...binaryViolations, ...auxiliaryViolations, ...resourceViolations];
 }
 
 /** Audits optional host capability and built frontend directories for leaks. */

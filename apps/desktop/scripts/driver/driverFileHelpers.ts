@@ -13,7 +13,8 @@ import {
   rm,
   stat,
 } from "node:fs/promises";
-import { join, relative, resolve } from "node:path";
+import { createConnection, createServer } from "node:net";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import type {
   DriverBuildFlavor,
   DriverTargetTriple,
@@ -41,6 +42,21 @@ export type CheckedCommandOptions = {
 };
 
 const STAGE_COPY_EXCLUDES = new Set(["target", "gen"]);
+const CHILD_EXIT_GRACE_MS = 2000;
+const SIGKILL_FALLBACK_MS = 1000;
+
+function _tryKillChild(
+  options: Readonly<{
+    child: ReturnType<typeof spawn>;
+    signal: NodeJS.Signals;
+  }>,
+): boolean {
+  try {
+    return options.child.kill(options.signal);
+  } catch {
+    return false;
+  }
+}
 
 async function _collectSortedFiles(
   options: Readonly<{
@@ -186,6 +202,114 @@ export async function hashDirectoryTree(
     treeHash.update("\n");
   });
   return treeHash.digest("hex");
+}
+
+/** Returns true when `candidatePath` stays strictly inside `parentDir`. */
+export function isPathWithinDirectory(
+  options: Readonly<{
+    parentDir: string;
+    candidatePath: string;
+  }>,
+): boolean {
+  const rel = relative(
+    resolve(options.parentDir),
+    resolve(options.candidatePath),
+  );
+  return rel.length > 0 && !rel.startsWith("..") && !isAbsolute(rel);
+}
+
+/** Allocates an ephemeral free loopback TCP port on `127.0.0.1`. */
+export async function allocateFreeLoopbackPort(): Promise<number> {
+  return new Promise<number>((resolvePromise, rejectPromise) => {
+    const server = createServer();
+    server.once("error", (error) => {
+      rejectPromise(error);
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (address === null || typeof address === "string") {
+        server.close(() => {
+          rejectPromise(new Error("Unable to allocate a free loopback port"));
+        });
+        return;
+      }
+      const { port } = address;
+      server.close((closeError) => {
+        if (closeError !== undefined) {
+          rejectPromise(closeError);
+          return;
+        }
+        resolvePromise(port);
+      });
+    });
+  });
+}
+
+/** Returns true when `127.0.0.1:<port>` accepts a TCP connection. */
+export async function isLoopbackPortAccepting(port: number): Promise<boolean> {
+  return new Promise<boolean>((resolvePromise) => {
+    const socket = createConnection({ host: "127.0.0.1", port });
+    const finish = (accepted: boolean): void => {
+      socket.removeAllListeners();
+      socket.destroy();
+      resolvePromise(accepted);
+    };
+    socket.setTimeout(150, () => {
+      finish(false);
+    });
+    socket.once("connect", () => {
+      finish(true);
+    });
+    socket.once("error", () => {
+      finish(false);
+    });
+  });
+}
+
+/** Terminates a spawned child process cleanly without hanging on spawn fail. */
+export async function terminateChildProcess(
+  child: ReturnType<typeof spawn>,
+): Promise<void> {
+  if (
+    child.pid === undefined ||
+    child.exitCode !== null ||
+    child.signalCode !== null
+  ) {
+    return;
+  }
+  await new Promise<void>((resolvePromise) => {
+    let settled = false;
+    let killTimer: ReturnType<typeof setTimeout> | undefined;
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (): void => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      if (killTimer !== undefined) {
+        clearTimeout(killTimer);
+      }
+      if (fallbackTimer !== undefined) {
+        clearTimeout(fallbackTimer);
+      }
+      child.off("exit", finish);
+      child.off("close", finish);
+      resolvePromise();
+    };
+    child.once("exit", finish);
+    child.once("close", finish);
+    if (!_tryKillChild({ child, signal: "SIGTERM" })) {
+      finish();
+      return;
+    }
+    killTimer = setTimeout(() => {
+      if (!_tryKillChild({ child, signal: "SIGKILL" })) {
+        finish();
+        return;
+      }
+      fallbackTimer = setTimeout(finish, SIGKILL_FALLBACK_MS);
+    }, CHILD_EXIT_GRACE_MS);
+  });
 }
 
 /** Runs a child command with inherited stdio and rejects on non-zero exit. */

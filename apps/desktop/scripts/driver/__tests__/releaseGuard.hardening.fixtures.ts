@@ -1,0 +1,236 @@
+/*
+ * Hardening fixture builders for release guard and driver staging edge-case
+ * tests: plist spoofing, symlinks, auxiliary binaries, optional Cargo deps,
+ * and escaped cache metadata.
+ */
+
+import { mkdir, symlink, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { DriverCacheInputs } from "../buildDriver";
+import type { VerifyReleaseOptions } from "../releaseGuard";
+import { createSyntheticBundle, makeCacheInputs } from "./releaseGuard.fixtures";
+
+/** Builds `cargo metadata` JSON with an optional driver dep and feature. */
+export function makeOptionalDriverCargoMetadataJson(): string {
+  return JSON.stringify({
+    version: 1,
+    packages: [
+      {
+        name: "avandar-desktop",
+        version: "0.0.0",
+        id: "avandar-desktop 0.0.0",
+        dependencies: [
+          {
+            name: "tauri-plugin-wdio-webdriver",
+            rename: "helper_crate",
+            optional: true,
+          },
+        ],
+        features: {
+          webdriver: ["dep:tauri-plugin-wdio-webdriver"],
+        },
+      },
+      { name: "tauri", version: "2.11.5", id: "tauri 2.11.5" },
+    ],
+    resolve: {
+      nodes: [
+        { id: "avandar-desktop 0.0.0", dependencies: ["tauri 2.11.5"] },
+        { id: "tauri 2.11.5", dependencies: [] },
+      ],
+      root: "avandar-desktop 0.0.0",
+    },
+  });
+}
+
+async function _createSpoofedPlistBundles(dir: string): Promise<{
+  traversalApp: string;
+  commentedIdApp: string;
+  duplicateIdApp: string;
+}> {
+  const traversalApp = await createSyntheticBundle(dir, {
+    appName: "TraversalExec.app",
+    executableName: "../Resources/icon.icns",
+    includeExecutable: false,
+  });
+  const commentedIdApp = await createSyntheticBundle(dir, {
+    appName: "CommentedId.app",
+    extraFiles: {
+      "Contents/Info.plist": [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<plist version="1.0"><dict>',
+        "  <!-- <key>CFBundleIdentifier</key><string>com.avandarlabs.desktop</string> -->",
+        "  <key>CFBundleIdentifier</key><string>com.avandarlabs.desktop.test</string>",
+        "  <key>CFBundleExecutable</key><string>avandar-desktop</string>",
+        "</dict></plist>",
+      ].join("\n"),
+    },
+  });
+  const duplicateIdApp = await createSyntheticBundle(dir, {
+    appName: "DuplicateId.app",
+    extraFiles: {
+      "Contents/Info.plist": [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<plist version="1.0"><dict>',
+        "  <key>CFBundleIdentifier</key><string>com.avandarlabs.desktop</string>",
+        "  <key>CFBundleIdentifier</key><string>com.avandarlabs.desktop.test</string>",
+        "  <key>CFBundleExecutable</key><string>avandar-desktop</string>",
+        "</dict></plist>",
+      ].join("\n"),
+    },
+  });
+  return { traversalApp, commentedIdApp, duplicateIdApp };
+}
+
+async function _createSymlinkedExternalDirs(
+  dir: string,
+): Promise<{ symlinkedCapsDir: string; symlinkedDistDir: string }> {
+  const outsideDir = join(dir, "outside-targets");
+  const symlinkedCapsDir = join(dir, "symlinked-caps");
+  const symlinkedDistDir = join(dir, "symlinked-dist");
+  await Promise.all([
+    mkdir(outsideDir, { recursive: true }),
+    mkdir(symlinkedCapsDir, { recursive: true }),
+    mkdir(symlinkedDistDir, { recursive: true }),
+  ]);
+  await Promise.all([
+    writeFile(
+      join(outsideDir, "evil-cap.json"),
+      JSON.stringify({
+        identifier: "main",
+        permissions: ["core:default", "wdio-webdriver:default"],
+      }),
+    ),
+    writeFile(
+      join(outsideDir, "evil-dist.js"),
+      'export const dev = "http://127.0.0.1:5173";',
+    ),
+    writeFile(join(symlinkedDistDir, "index.html"), "<html></html>"),
+  ]);
+  await Promise.all([
+    symlink(
+      join(outsideDir, "evil-cap.json"),
+      join(symlinkedCapsDir, "main.json"),
+    ),
+    symlink(
+      join(outsideDir, "evil-dist.js"),
+      join(symlinkedDistDir, "linked.js"),
+    ),
+  ]);
+  return { symlinkedCapsDir, symlinkedDistDir };
+}
+
+/** Builds spoofed plist, auxiliary binary, and symlink test failure cases. */
+export async function createHardeningRejectionCases(
+  options: Readonly<{ dir: string; cleanApp: string }>,
+): Promise<{
+  traversalApp: string;
+  cases: Array<{
+    bundle: string;
+    verifyOptions?: VerifyReleaseOptions;
+    error: RegExp;
+  }>;
+}> {
+  const { traversalApp, commentedIdApp, duplicateIdApp } =
+    await _createSpoofedPlistBundles(options.dir);
+  const helperWdioApp = await createSyntheticBundle(options.dir, {
+    appName: "HelperWdio.app",
+    extraFiles: {
+      "Contents/Helpers/avandar-helper": Buffer.from(
+        "\xcf\xfa\xed\xfe\0[WDIO-Rust]\0__wdio_original_core__\0",
+        "latin1",
+      ),
+    },
+  });
+  const brokenLinkApp = await createSyntheticBundle(options.dir, {
+    appName: "BrokenLink.app",
+  });
+  await symlink(
+    join(options.dir, "nonexistent-target.json"),
+    join(brokenLinkApp, "Contents/Resources/dangling.json"),
+  );
+  const { symlinkedCapsDir, symlinkedDistDir } =
+    await _createSymlinkedExternalDirs(options.dir);
+  return {
+    traversalApp,
+    cases: [
+      { bundle: traversalApp, error: /CFBundleExecutable/i },
+      { bundle: commentedIdApp, error: /identifier/i },
+      { bundle: duplicateIdApp, error: /duplicate/i },
+      { bundle: helperWdioApp, error: /driver/i },
+      { bundle: brokenLinkApp, error: /broken symlink/i },
+      {
+        bundle: options.cleanApp,
+        verifyOptions: { capabilitiesDir: symlinkedCapsDir },
+        error: /driver/i,
+      },
+      {
+        bundle: options.cleanApp,
+        verifyOptions: { frontendDistDir: symlinkedDistDir },
+        error: /development address/i,
+      },
+    ],
+  };
+}
+
+/** Ambient process env containing Vite and Tauri vars that must be stripped. */
+export const AMBIENT_ENV_WITH_DRIVER_KEYS: Readonly<Record<string, string>> = {
+  PATH: "/usr/bin",
+  VITE_SUPABASE_API_URL: "https://prod.example.com",
+  TAURI_CONFIG: '{"build":{"devUrl":"http://evil"}}',
+  TAURI_WEBDRIVER_PORT: "4445",
+  WDIO_EMBEDDED_SERVER: "true",
+};
+
+/** Writes a host `tauri.conf.json` missing `build.frontendDist`. */
+export async function writeConfigWithoutFrontendDist(
+  dir: string,
+): Promise<string> {
+  const hostDir = join(dir, "no-frontend");
+  await mkdir(hostDir, { recursive: true });
+  await writeFile(
+    join(hostDir, "tauri.conf.json"),
+    JSON.stringify({ identifier: "com.avandarlabs.desktop", build: {} }),
+  );
+  return hostDir;
+}
+
+/** Returns cache-input variants that must each yield a unique cache key. */
+export function makeMutatedCacheInputVariants(): DriverCacheInputs[] {
+  return [
+    makeCacheInputs({ flavor: "driver-crash" }),
+    makeCacheInputs({ toolchainVersion: "rustc 1.96.0" }),
+    makeCacheInputs({ cargoLockHash: "changed" }),
+    makeCacheInputs({ pnpmLockHash: "changed" }),
+    makeCacheInputs({ tauriConfigHash: "changed" }),
+    makeCacheInputs({ sourceTreeHash: "changed" }),
+    makeCacheInputs({ frontendDistHash: "changed" }),
+  ];
+}
+
+/** Creates a cache metadata file whose binary points outside `targetDir`. */
+export async function writeEscapedCacheMetadata(
+  dir: string,
+): Promise<{
+  cacheMetaPath: string;
+  cargoTargetDir: string;
+  expectedKey: string;
+}> {
+  const cargoTargetDir = join(dir, "cargo-target");
+  const outsideExecutable = join(dir, "outside-binary");
+  const cacheMetaPath = join(dir, "cache-meta.json");
+  const expectedKey = "aarch64-apple-darwin-driver-abc123";
+  await mkdir(cargoTargetDir, { recursive: true });
+  await Promise.all([
+    writeFile(outsideExecutable, "binary"),
+    writeFile(
+      cacheMetaPath,
+      JSON.stringify({
+        cacheKey: expectedKey,
+        executablePath: outsideExecutable,
+        target: "aarch64-apple-darwin",
+        flavor: "driver",
+      }),
+    ),
+  ]);
+  return { cacheMetaPath, cargoTargetDir, expectedKey };
+}

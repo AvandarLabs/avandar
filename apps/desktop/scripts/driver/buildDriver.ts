@@ -1,5 +1,11 @@
 import { realpathSync } from "node:fs";
-import { access, readdir, readFile, writeFile } from "node:fs/promises";
+import {
+  access,
+  readdir,
+  readFile,
+  realpath,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -13,6 +19,7 @@ import {
 import {
   copyHostTreeForStage,
   getDriverStagePaths,
+  isPathWithinDirectory,
   runCheckedCommand,
 } from "./driverFileHelpers";
 import {
@@ -23,6 +30,7 @@ import {
   patchLibRsForDriver,
   patchTauriConfigForDriver,
 } from "./driverStageHelpers";
+import { readConfinedBundleExecutable } from "./releasePlistHelpers";
 import type {
   CollectCacheInputsOptions,
   DriverCacheInputs,
@@ -81,37 +89,6 @@ function _isDirectCliExecution(): boolean {
   }
 }
 
-async function _readCachedExecutableIfValid(
-  options: Readonly<{
-    cacheMetaPath: string;
-    expectedKey: string;
-    target: DriverTargetTriple;
-    flavor: DriverBuildFlavor;
-  }>,
-): Promise<string | undefined> {
-  try {
-    const raw = await readFile(options.cacheMetaPath, "utf8");
-    const parsed = JSON.parse(raw) as Partial<CachedDriverMetadata>;
-    if (
-      parsed.cacheKey !== options.expectedKey ||
-      parsed.target !== options.target ||
-      parsed.flavor !== options.flavor ||
-      typeof parsed.executablePath !== "string" ||
-      parsed.executablePath.length === 0
-    ) {
-      return undefined;
-    }
-    await access(parsed.executablePath);
-    await verifyExecutableLipoArch({
-      target: options.target,
-      executablePath: parsed.executablePath,
-    });
-    return parsed.executablePath;
-  } catch {
-    return undefined;
-  }
-}
-
 async function _findBuiltAppExecutable(
   options: Readonly<{
     cargoTargetDir: string;
@@ -133,19 +110,7 @@ async function _findBuiltAppExecutable(
     );
   }
   const bundlePath = join(macOsBundleDir, appBundles[0].name);
-  const plist = await readFile(join(bundlePath, "Contents/Info.plist"), "utf8");
-  const execMatch =
-    /<key>CFBundleExecutable<\/key>\s*<string>([^<]+)<\/string>/.exec(plist);
-  if (execMatch === null || execMatch[1].trim().length === 0) {
-    throw new Error(
-      `Staged bundle Info.plist is missing CFBundleExecutable in ${bundlePath}`,
-    );
-  }
-  const executablePath = resolve(
-    bundlePath,
-    "Contents/MacOS",
-    execMatch[1].trim(),
-  );
+  const executablePath = await readConfinedBundleExecutable(bundlePath);
   await access(executablePath);
   return executablePath;
 }
@@ -284,6 +249,58 @@ async function _runCliFromArgv(argv: readonly string[]): Promise<void> {
   process.stdout.write(`${executablePath}\n`);
 }
 
+/** Options for validating a cached driver executable before reuse. */
+export type ReadCachedExecutableOptions = {
+  cacheMetaPath: string;
+  cargoTargetDir: string;
+  expectedKey: string;
+  target: DriverTargetTriple;
+  flavor: DriverBuildFlavor;
+};
+
+/** Returns a cached executable only when confined, fresh, and arch-valid. */
+export async function readCachedExecutableIfValid(
+  options: Readonly<ReadCachedExecutableOptions>,
+): Promise<string | undefined> {
+  try {
+    const raw = await readFile(options.cacheMetaPath, "utf8");
+    const parsed = JSON.parse(raw) as Partial<CachedDriverMetadata>;
+    if (
+      parsed.cacheKey !== options.expectedKey ||
+      parsed.target !== options.target ||
+      parsed.flavor !== options.flavor ||
+      typeof parsed.executablePath !== "string" ||
+      parsed.executablePath.length === 0 ||
+      !isPathWithinDirectory({
+        parentDir: options.cargoTargetDir,
+        candidatePath: parsed.executablePath,
+      })
+    ) {
+      return undefined;
+    }
+    await access(parsed.executablePath);
+    const [realTargetDir, realExecutable] = await Promise.all([
+      realpath(options.cargoTargetDir),
+      realpath(parsed.executablePath),
+    ]);
+    if (
+      !isPathWithinDirectory({
+        parentDir: realTargetDir,
+        candidatePath: realExecutable,
+      })
+    ) {
+      return undefined;
+    }
+    await verifyExecutableLipoArch({
+      target: options.target,
+      executablePath: parsed.executablePath,
+    });
+    return parsed.executablePath;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Stages the real desktop host crate in a gitignored directory, injects only
  * the embedded WebDriver plugin and test ACL into the staged copy, builds a
@@ -311,8 +328,9 @@ export async function buildDriver(
     standinEnv,
   });
   if (options.forceRebuild !== true) {
-    const cachedExecutable = await _readCachedExecutableIfValid({
+    const cachedExecutable = await readCachedExecutableIfValid({
       cacheMetaPath: paths.cacheMetaPath,
+      cargoTargetDir: paths.cargoTargetDir,
       expectedKey,
       target: typedTarget,
       flavor,

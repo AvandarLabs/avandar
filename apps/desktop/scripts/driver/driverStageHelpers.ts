@@ -48,6 +48,12 @@ export const DRIVER_FRONTEND_STANDIN_ENV: Readonly<Record<string, string>> = {
   VITE_HIDE_DEV_TOOLS: "true",
 };
 
+const STRIPPED_AMBIENT_ENV_KEYS = new Set([
+  "TAURI_CONFIG",
+  "TAURI_WEBDRIVER_PORT",
+  "WDIO_EMBEDDED_SERVER",
+]);
+
 const RUST_TOKEN_PATTERN =
   /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|tauri::Builder::default\(\)/g;
 
@@ -156,6 +162,7 @@ function _getBeforeBuildCommand(
   }
   if (
     commandRecord.cwd !== undefined &&
+    commandRecord.cwd !== null &&
     typeof commandRecord.cwd !== "string"
   ) {
     throw new Error(
@@ -163,7 +170,7 @@ function _getBeforeBuildCommand(
     );
   }
   const beforeBuildCwd =
-    commandRecord.cwd !== undefined && commandRecord.cwd.trim().length > 0
+    typeof commandRecord.cwd === "string" && commandRecord.cwd.trim().length > 0
       ? resolve(options.hostSrcTauriDir, commandRecord.cwd)
       : defaultCwd;
   return { beforeBuildCommand: commandRecord.script, beforeBuildCwd };
@@ -183,12 +190,13 @@ function _getPermissionIdentifier(entry: unknown): string | undefined {
   return undefined;
 }
 
-/** Builds a child env stripping ambient `VITE_*` and applying overrides. */
+/** Builds a child env stripping Vite and Tauri driver ambient keys. */
 export function makeStandinProcessEnv(
   overrides: Readonly<Record<string, string>>,
+  baseEnv: Readonly<NodeJS.ProcessEnv> = process.env,
 ): NodeJS.ProcessEnv {
-  const sanitizedEntries = Object.entries(process.env).filter(([key]) => {
-    return !key.startsWith("VITE_");
+  const sanitizedEntries = Object.entries(baseEnv).filter(([key]) => {
+    return !key.startsWith("VITE_") && !STRIPPED_AMBIENT_ENV_KEYS.has(key);
   });
   return {
     ...Object.fromEntries(sanitizedEntries),
