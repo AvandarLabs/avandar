@@ -187,7 +187,10 @@ async function _runLlmFixPass({
       executionError: options.error,
     },
   });
-  await args.executeSql?.(hardened);
+  if (args.executeSql) {
+    args.onPhase?.("running-query");
+    await args.executeSql(hardened);
+  }
   return {
     sql: hardened,
     assistantText: _buildAssistantTextFromSqlPass({

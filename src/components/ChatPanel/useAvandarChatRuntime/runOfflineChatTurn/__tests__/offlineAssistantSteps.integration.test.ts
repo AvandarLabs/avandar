@@ -114,7 +114,50 @@ describe("offline assistant steps", () => {
     expect(result.assistantText).toBe("Here is what I can do.");
   });
 
-  it("reports retrying after failure when query execution fails and enters the fix pass", async () => {
+  it("reports retrying after failure and getting results when executing repaired SQL", async () => {
+    const progress = _makeProgress();
+    const sqlFailure = {
+      ok: false as const,
+      error: "Binder Error: bad column",
+    };
+    const thirdExecutionStarted = Promise.withResolvers<void>();
+    const thirdExecution = Promise.withResolvers<{ ok: true }>();
+    const executeSql = vi
+      .fn<NonNullable<RunOfflineChatTurnArgs["executeSql"]>>()
+      .mockResolvedValueOnce(sqlFailure)
+      .mockResolvedValueOnce(sqlFailure)
+      .mockImplementationOnce(async () => {
+        thirdExecutionStarted.resolve();
+        return thirdExecution.promise;
+      });
+
+    const turnPromise = runOfflineChatTurn(_makeTurn({ progress, executeSql }));
+    await thirdExecutionStarted.promise;
+
+    expect(vi.mocked(progress.report).mock.calls.flat().slice(-2)).toEqual([
+      "retrying-after-failure",
+      "getting-results",
+    ]);
+
+    thirdExecution.resolve({ ok: true });
+    await turnPromise;
+
+    expect(vi.mocked(progress.report).mock.calls.flat()).toEqual([
+      "reading-datasets",
+      "working-on-case-type",
+      "deciding",
+      "getting-results",
+      "retrying-after-failure",
+      "getting-results",
+    ]);
+  });
+
+  it("does not report getting results when the repair model returns no SQL", async () => {
+    completeMock
+      .mockReset()
+      .mockResolvedValueOnce('{"summary":"Count sales","proceed":true}')
+      .mockResolvedValueOnce(SQL_REPLY)
+      .mockResolvedValueOnce("Could not fix.");
     const progress = _makeProgress();
     const sqlFailure = {
       ok: false as const,
@@ -123,11 +166,11 @@ describe("offline assistant steps", () => {
     const executeSql = vi
       .fn<NonNullable<RunOfflineChatTurnArgs["executeSql"]>>()
       .mockResolvedValueOnce(sqlFailure)
-      .mockResolvedValueOnce(sqlFailure)
-      .mockResolvedValue({ ok: true });
+      .mockResolvedValueOnce(sqlFailure);
 
     await runOfflineChatTurn(_makeTurn({ progress, executeSql }));
 
+    expect(executeSql).toHaveBeenCalledTimes(2);
     expect(vi.mocked(progress.report).mock.calls.flat()).toEqual([
       "reading-datasets",
       "working-on-case-type",
