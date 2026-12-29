@@ -1,6 +1,9 @@
 //! Native desktop menu specification, platform shortcuts, Tauri builder, and dispatch.
 
-use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
+use tauri::menu::{
+    HELP_SUBMENU_ID, Menu, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder,
+    WINDOW_SUBMENU_ID,
+};
 use tauri::{Manager, Runtime};
 
 use crate::host::{CloseReason, MenuAction, MenuLabels};
@@ -203,9 +206,11 @@ pub enum SubmenuEntry {
     Separator,
 }
 
-/// Submenu specification with localized title and entries.
+/// Submenu specification with optional native role identifier, localized title, and entries.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SubmenuSpec {
+    /// Optional Tauri native submenu identifier (e.g. `WINDOW_SUBMENU_ID`, `HELP_SUBMENU_ID`).
+    pub id: Option<&'static str>,
     /// Localized submenu title.
     pub title: String,
     /// Ordered entries inside this submenu.
@@ -274,6 +279,7 @@ fn menu_item_spec(
 
 fn build_edit_submenu(labels: &MenuLabels, platform: MenuPlatform) -> SubmenuSpec {
     SubmenuSpec {
+        id: None,
         title: labels.edit.clone(),
         entries: vec![
             menu_item_spec(MenuItemId::Undo, &labels.undo, platform, true),
@@ -289,6 +295,7 @@ fn build_edit_submenu(labels: &MenuLabels, platform: MenuPlatform) -> SubmenuSpe
 
 fn build_window_submenu(labels: &MenuLabels, platform: MenuPlatform) -> SubmenuSpec {
     SubmenuSpec {
+        id: Some(WINDOW_SUBMENU_ID),
         title: labels.window.clone(),
         entries: vec![
             menu_item_spec(MenuItemId::Minimize, &labels.minimize, platform, true),
@@ -306,6 +313,7 @@ pub fn build_menu_spec(labels: &MenuLabels, platform: MenuPlatform) -> MenuSpec 
     let submenus = match platform {
         MenuPlatform::MacOs => vec![
             SubmenuSpec {
+                id: None,
                 title: labels.app.clone(),
                 entries: vec![
                     menu_item_spec(MenuItemId::About, &labels.about, platform, false),
@@ -314,6 +322,7 @@ pub fn build_menu_spec(labels: &MenuLabels, platform: MenuPlatform) -> MenuSpec 
                 ],
             },
             SubmenuSpec {
+                id: None,
                 title: labels.file.clone(),
                 entries: vec![menu_item_spec(
                     MenuItemId::Close,
@@ -325,12 +334,14 @@ pub fn build_menu_spec(labels: &MenuLabels, platform: MenuPlatform) -> MenuSpec 
             edit,
             window,
             SubmenuSpec {
+                id: Some(HELP_SUBMENU_ID),
                 title: labels.help.clone(),
                 entries: Vec::new(),
             },
         ],
         MenuPlatform::Windows | MenuPlatform::Linux => vec![
             SubmenuSpec {
+                id: None,
                 title: labels.file.clone(),
                 entries: vec![
                     menu_item_spec(MenuItemId::Close, &labels.close, platform, false),
@@ -341,6 +352,7 @@ pub fn build_menu_spec(labels: &MenuLabels, platform: MenuPlatform) -> MenuSpec 
             edit,
             window,
             SubmenuSpec {
+                id: Some(HELP_SUBMENU_ID),
                 title: labels.help.clone(),
                 entries: vec![menu_item_spec(
                     MenuItemId::About,
@@ -425,7 +437,10 @@ pub fn build_tauri_menu<R: Runtime, M: Manager<R>>(
     let mut menu_builder = MenuBuilder::new(manager);
 
     for submenu_spec in &spec.submenus {
-        let mut submenu_builder = SubmenuBuilder::new(manager, &submenu_spec.title);
+        let mut submenu_builder = submenu_spec.id.map_or_else(
+            || SubmenuBuilder::new(manager, &submenu_spec.title),
+            |id| SubmenuBuilder::with_id(manager, id, &submenu_spec.title),
+        );
         for entry in &submenu_spec.entries {
             submenu_builder = match entry {
                 SubmenuEntry::Separator => submenu_builder.separator(),

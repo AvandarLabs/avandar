@@ -1,14 +1,14 @@
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Text, Title } from "@mantine/core";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import css from "./DesktopStart.module.css";
 import type {
   CloseReason,
   HostClosePayload,
 } from "$/platform/ipc/contracts/HostContracts";
 import type { MessageDescriptor } from "@lingui/core";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 type CloseReasonCopy = {
   title: MessageDescriptor;
@@ -52,13 +52,53 @@ function _restorePreviousFocus(previous: Element | null): void {
   }
 }
 
+function _getEnabledButtons(
+  buttons: readonly (HTMLButtonElement | null)[],
+): HTMLButtonElement[] {
+  return buttons.filter((button): button is HTMLButtonElement => {
+    return button !== null && !button.disabled;
+  });
+}
+
+function _trapDialogTabKey(options: {
+  event: globalThis.KeyboardEvent;
+  dialog: HTMLDivElement | null;
+  buttons: readonly (HTMLButtonElement | null)[];
+}): void {
+  const { event, dialog, buttons } = options;
+  event.preventDefault();
+  const focusables = _getEnabledButtons(buttons);
+  if (focusables.length === 0) {
+    dialog?.focus();
+    return;
+  }
+  const active = document.activeElement;
+  const currentIndex =
+    active instanceof HTMLButtonElement ? focusables.indexOf(active) : -1;
+  if (currentIndex === -1) {
+    const target = event.shiftKey
+      ? focusables[focusables.length - 1]
+      : focusables[0];
+    target?.focus();
+    return;
+  }
+  const count = focusables.length;
+  const step = event.shiftKey ? -1 : 1;
+  const nextIndex = (currentIndex + step + count) % count;
+  focusables[nextIndex]?.focus();
+}
+
+function _getCurrentActiveElement(): Element | null {
+  return typeof document === "undefined" ? null : document.activeElement;
+}
+
 /**
  * Accessible CSS-Module alertdialog asking the user to Stay or confirm closing
  * when the desktop host reports an active close, quit, restart, or update
  * confirmation request.
  *
- * Rendered by `DesktopStart` without Mantine `Modal` so no un-nonced runtime
- * style tags are injected under the strict desktop CSP.
+ * Rendered as a sibling of `<main>` via `DesktopShellLayout` without Mantine
+ * `Modal` so no un-nonced runtime style tags are injected under strict CSP.
  */
 export function DesktopCloseDialog({
   request,
@@ -69,23 +109,37 @@ export function DesktopCloseDialog({
   const { i18n } = useLingui();
   const titleId = useId();
   const descriptionId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const stayButtonRef = useRef<HTMLButtonElement>(null);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const [previousFocus] = useState<Element | null>(_getCurrentActiveElement);
   const copy = CLOSE_REASON_COPY[request.reason];
 
   useEffect(() => {
-    const previousFocus = document.activeElement;
     stayButtonRef.current?.focus();
-    return () => {
-      _restorePreviousFocus(previousFocus);
-    };
   }, [request.id]);
 
   useEffect(() => {
+    return () => {
+      _restorePreviousFocus(previousFocus);
+    };
+  }, [previousFocus]);
+
+  useEffect(() => {
     const onWindowKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape" && !isSubmitting) {
-        event.preventDefault();
-        onStay();
+      if (event.key === "Escape") {
+        if (!isSubmitting) {
+          event.preventDefault();
+          onStay();
+        }
+        return;
+      }
+      if (event.key === "Tab") {
+        _trapDialogTabKey({
+          event,
+          dialog: dialogRef.current,
+          buttons: [stayButtonRef.current, confirmButtonRef.current],
+        });
       }
     };
     window.addEventListener("keydown", onWindowKeyDown);
@@ -94,33 +148,22 @@ export function DesktopCloseDialog({
     };
   }, [isSubmitting, onStay]);
 
-  const onDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Tab") {
-      return;
-    }
-    const stayEl = stayButtonRef.current;
-    const confirmEl = confirmButtonRef.current;
-    if (!stayEl || !confirmEl) {
-      return;
-    }
-    if (event.shiftKey && document.activeElement === stayEl) {
+  const onBackdropMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget) {
       event.preventDefault();
-      confirmEl.focus();
-    } else if (!event.shiftKey && document.activeElement === confirmEl) {
-      event.preventDefault();
-      stayEl.focus();
     }
   };
 
   return (
-    <div className={css.closeBackdrop}>
+    <div className={css.closeBackdrop} onMouseDown={onBackdropMouseDown}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         className={css.closeDialog}
-        onKeyDown={onDialogKeyDown}
       >
         <Stack gap="md">
           <Stack gap="xs">

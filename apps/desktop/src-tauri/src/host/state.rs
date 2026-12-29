@@ -137,6 +137,18 @@ impl HostState {
         self.pending_close_id
     }
 
+    /// Clears the pending close confirmation identifier only when it matches `id`.
+    ///
+    /// Used to roll back host state if emitting the corresponding `close` event fails.
+    pub const fn clear_pending_close_if_matches(&mut self, id: u64) -> bool {
+        if matches!(self.pending_close_id, Some(current) if current == id) {
+            self.pending_close_id = None;
+            true
+        } else {
+            false
+        }
+    }
+
     /// Returns the current ordered readiness snapshot.
     #[must_use]
     pub const fn snapshot(&self) -> HostSnapshot {

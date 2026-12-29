@@ -6,19 +6,23 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use avandar_desktop::host::{
-    CallerContext, CloseReason, HostCloseReplyRequest, HostErrorCode, HostEventPayload, HostParts,
-    HostRequest, HostRetryRequest, HostState, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, MenuAction,
-    MenuLabels, Part, PartState, TrustedOriginPolicy,
+    CallerContext, CloseReason, HostCloseReplyRequest, HostErrorCode, HostEvent, HostEventPayload,
+    HostParts, HostRequest, HostRetryRequest, HostSetMenuRequest, HostState, MAIN_WEBVIEW_LABEL,
+    MAIN_WINDOW_LABEL, ManagedHost, MenuAction, MenuLabels, Part, PartState, TrustedOriginPolicy,
 };
 use avandar_desktop::window::{
-    APP_IDENTIFIER, AboutDeliveryState, CleanupOutcome, CloseAction, DEFAULT_WINDOW_HEIGHT,
-    DEFAULT_WINDOW_WIDTH, EditAction, FocusableWindow, GEOMETRY_FILENAME, MenuDispatch, MenuItemId,
-    MenuPlatform, PartLaunchOutcome, PartLauncher, Rect, ShutdownCoordinator, WindowAction,
-    WindowWorkState, bootstrap_host_parts, build_host_state, build_menu_spec,
-    default_bootstrap_menu_labels, default_bounds, dispatch_menu_id, dispatch_menu_item,
-    geometry_file_path, load_saved_geometry, rect_from_physical, restore_and_focus_window,
-    restore_bounds, run_bounded_cleanup, save_geometry,
+    APP_IDENTIFIER, AboutDeliveryState, CleanupOutcome, CloseAction, CloseExitMode,
+    DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DebouncedGeometryWriter, EditAction,
+    FocusableWindow, GEOMETRY_FILENAME, ManagedWindowState, MenuDispatch, MenuItemId, MenuPlatform,
+    PartLaunchOutcome, PartLauncher, Rect, ShutdownCoordinator, WindowAction, WindowWorkState,
+    bootstrap_host_parts, build_host_state, build_menu_spec, default_bootstrap_menu_labels,
+    default_bounds, deliver_close_request_with, dispatch_menu_id, dispatch_menu_item,
+    exit_mode_for_reason, flush_deferred_about_with, geometry_file_path, load_saved_geometry,
+    rect_from_physical, rect_from_virtual_desktop_physical, restore_and_focus_window,
+    restore_bounds, run_bounded_cleanup, save_geometry, scaled_default_bounds,
+    should_capture_window_geometry,
 };
+use tauri::menu::{HELP_SUBMENU_ID, WINDOW_SUBMENU_ID};
 use tempfile::TempDir;
 
 const fn primary() -> Rect {
@@ -464,6 +468,19 @@ fn native_menu_spec_and_dispatch_cover_all_items_and_platform_shortcuts() {
         ),
     ] {
         let spec = build_menu_spec(&labels, platform);
+        let window_submenu = spec
+            .submenus
+            .iter()
+            .find(|submenu| submenu.title == labels.window)
+            .expect("Window submenu must exist");
+        assert_eq!(window_submenu.id, Some(WINDOW_SUBMENU_ID));
+        let help_submenu = spec
+            .submenus
+            .iter()
+            .find(|submenu| submenu.title == labels.help)
+            .expect("Help submenu must exist");
+        assert_eq!(help_submenu.id, Some(HELP_SUBMENU_ID));
+
         let items = spec.items();
         assert_eq!(
             items.len(),
@@ -494,7 +511,10 @@ fn native_menu_spec_and_dispatch_cover_all_items_and_platform_shortcuts() {
             .iter()
             .any(|item| item.id == MenuItemId::Quit && item.label == arabic.quit)
     );
+}
 
+#[test]
+fn native_menu_dispatch_maps_every_item_and_rejects_unknown_ids() {
     // Dispatch covers every fixed item and rejects unknown IDs.
     let expected_dispatches = [
         (
@@ -729,4 +749,255 @@ fn about_trigger_before_renderer_mounts_is_retained_until_ready() {
 
     // Once ready, subsequent About menu triggers emit immediately.
     assert!(work_state.record_about_trigger());
+}
+
+#[test]
+fn same_thread_menu_sync_and_close_reply_do_not_deadlock() {
+    let window_state = Arc::new(ManagedWindowState::new(None));
+    assert!(!window_state.record_about_trigger());
+
+    let mut host_state = HostState::default();
+    let window_for_menu = Arc::clone(&window_state);
+    host_state.set_menu_handler(move |_labels| {
+        // Mirror apply_menu_labels: never re-acquire ManagedHost while locked.
+        let _ = window_for_menu.geometry_path();
+        Ok(())
+    });
+    let window_for_close = Arc::clone(&window_state);
+    host_state.set_close_reply_handler(move |id, allow| {
+        let _ = window_for_close.finish_close(id, allow)?;
+        Ok(())
+    });
+    let host = ManagedHost::new(host_state);
+
+    // Same-thread host_set_menu followed by post-unlock deferred About flush.
+    host.with_state(|state| {
+        let _ = state.dispatch(
+            &main_frame(),
+            HostRequest::SetMenu(Box::new(HostSetMenuRequest {
+                labels: english_menu_labels(),
+            })),
+        )?;
+        Ok(())
+    })
+    .expect("host_set_menu dispatch must succeed");
+
+    let mut emitted_about = Vec::<HostEvent>::new();
+    let flushed = flush_deferred_about_with(&host, &window_state, |event| -> Result<(), ()> {
+        emitted_about.push(*event);
+        Ok(())
+    })
+    .expect("post-unlock deferred About flush must succeed without deadlocking");
+    assert!(flushed);
+    assert_eq!(emitted_about.len(), 1);
+    assert!(matches!(
+        emitted_about[0].payload,
+        HostEventPayload::Menu(payload) if payload.action == MenuAction::About
+    ));
+    assert!(
+        !flush_deferred_about_with(&host, &window_state, |_event| -> Result<(), ()> { Ok(()) })
+            .expect("second flush must be a no-op")
+    );
+
+    // Same-thread close request, approved reply, pending_close_id cleared before shutdown.
+    window_state.set_work_flags(true, true);
+    let close_id = match window_state.request_close(CloseReason::Quit) {
+        CloseAction::Ask { id, reason } => {
+            assert_eq!(reason, CloseReason::Quit);
+            id
+        }
+        other => panic!("expected Ask after renderer ready, got {other:?}"),
+    };
+    assert!(deliver_close_request_with(
+        &host,
+        &window_state,
+        close_id,
+        CloseReason::Quit,
+        |_event| -> Result<(), ()> { Ok(()) },
+    ));
+
+    host.with_state(|state| {
+        let _ = state.dispatch(
+            &main_frame(),
+            HostRequest::CloseReply(HostCloseReplyRequest {
+                id: close_id,
+                allow: true,
+            }),
+        )?;
+        Ok(())
+    })
+    .expect("approved host_close_reply must succeed");
+
+    // HostState cleared pending_close_id and released its lock before shutdown starts.
+    assert_eq!(
+        host.with_state(|state| Ok(state.pending_close_id()))
+            .expect("host state must not be locked or poisoned"),
+        None
+    );
+    assert_eq!(window_state.begin_cleanup(), Some(CloseReason::Quit));
+    assert_eq!(window_state.begin_cleanup(), None);
+    assert_eq!(
+        run_bounded_cleanup(Duration::from_millis(100), |_| true),
+        CleanupOutcome::Completed
+    );
+    assert_eq!(window_state.mark_close_permitted(), Some(CloseReason::Quit));
+    assert!(window_state.is_close_permitted());
+}
+
+#[test]
+fn close_emit_failure_and_pre_mount_dirty_close_never_wedge_coordinator() {
+    let window_state = ManagedWindowState::new(None);
+    let host = ManagedHost::new(HostState::default());
+
+    // Before renderer mounts, dirty close refuses entering Pending so nothing wedges.
+    window_state.set_work_flags(true, false);
+    assert_eq!(
+        window_state.request_close(CloseReason::Quit),
+        CloseAction::Stay
+    );
+    assert_eq!(window_state.pending_close(), None);
+
+    // Clean close still proceeds before renderer mounts so failed startup can close.
+    let clean_pre_mount = ManagedWindowState::new(None);
+    assert_eq!(
+        clean_pre_mount.request_close(CloseReason::Window),
+        CloseAction::Proceed(CloseReason::Window)
+    );
+
+    // Once renderer is ready, emit failure rolls back both HostState and ShutdownCoordinator.
+    assert!(!window_state.mark_renderer_ready());
+    let first_id = match window_state.request_close(CloseReason::Window) {
+        CloseAction::Ask { id, reason } => {
+            assert_eq!(reason, CloseReason::Window);
+            id
+        }
+        other => panic!("expected Ask, got {other:?}"),
+    };
+    let emitted = deliver_close_request_with(
+        &host,
+        &window_state,
+        first_id,
+        CloseReason::Window,
+        |_event| -> Result<(), &'static str> { Err("simulated_emit_failure") },
+    );
+    assert!(!emitted);
+    assert_eq!(window_state.pending_close(), None);
+    assert_eq!(
+        host.with_state(|state| Ok(state.pending_close_id()))
+            .expect("host state readable"),
+        None
+    );
+    assert!(
+        host.with_state(|state| Ok(state.diagnostics()))
+            .expect("diagnostics readable")
+            .iter()
+            .any(|entry| entry.event == "event_emit_failed")
+    );
+
+    // A subsequent close request succeeds cleanly because nothing stayed wedged.
+    let retry_id = match window_state.request_close(CloseReason::Quit) {
+        CloseAction::Ask { id, reason } => {
+            assert_eq!(reason, CloseReason::Quit);
+            id
+        }
+        other => panic!("expected fresh Ask after emit rollback, got {other:?}"),
+    };
+    assert!(retry_id > first_id);
+    assert!(deliver_close_request_with(
+        &host,
+        &window_state,
+        retry_id,
+        CloseReason::Quit,
+        |_event| -> Result<(), ()> { Ok(()) },
+    ));
+    assert_eq!(
+        window_state.pending_close().map(|pending| pending.id),
+        Some(retry_id)
+    );
+    assert_eq!(
+        host.with_state(|state| Ok(state.pending_close_id()))
+            .expect("host state readable"),
+        Some(retry_id)
+    );
+}
+
+#[test]
+fn restart_and_update_use_request_restart_for_single_instance_cleanup() {
+    assert_eq!(
+        exit_mode_for_reason(CloseReason::Window),
+        CloseExitMode::DestroyMainWindow
+    );
+    assert_eq!(
+        exit_mode_for_reason(CloseReason::Quit),
+        CloseExitMode::ExitApp
+    );
+    assert_eq!(
+        exit_mode_for_reason(CloseReason::Restart),
+        CloseExitMode::RequestRestart
+    );
+    assert_eq!(
+        exit_mode_for_reason(CloseReason::Update),
+        CloseExitMode::RequestRestart
+    );
+
+    let runtime_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/window/runtime.rs");
+    let runtime_source = fs::read_to_string(&runtime_path).expect("runtime.rs must exist");
+    assert!(runtime_source.contains("app.request_restart()"));
+    assert!(
+        !runtime_source.contains("app.restart()"),
+        "runtime.rs must call app.request_restart() so RunEvent::Exit cleans single-instance state"
+    );
+}
+
+#[test]
+fn debounced_geometry_writer_coalesces_skips_maximized_and_handles_windows_mixed_dpi() {
+    assert!(should_capture_window_geometry(false, false, false));
+    assert!(!should_capture_window_geometry(true, false, false));
+    assert!(!should_capture_window_geometry(false, true, false));
+    assert!(!should_capture_window_geometry(false, false, true));
+
+    let temp = TempDir::new().expect("tempdir must create");
+    let path = geometry_file_path(temp.path(), APP_IDENTIFIER);
+    let writer = DebouncedGeometryWriter::new(path.clone(), Duration::from_secs(30));
+    writer.record(Rect::new(10.0, 20.0, 1000.0, 700.0));
+    writer.record(Rect::new(50.0, 60.0, 1200.0, 780.0));
+    let final_rect = Rect::new(120.0, 80.0, 1280.0, 800.0);
+    writer.record(final_rect);
+    // Debounce has not expired yet, so flush writes the single coalesced final rect.
+    writer.flush();
+    assert_eq!(load_saved_geometry(&path), Some(final_rect));
+    drop(writer);
+
+    // Windows mixed-DPI virtual desktop: 200% 4K primary beside 100% 1080p secondary.
+    let win_primary =
+        rect_from_virtual_desktop_physical(0, 0, 3840, 2160).expect("valid win primary");
+    let win_secondary =
+        rect_from_virtual_desktop_physical(3840, 0, 1920, 1080).expect("valid win secondary");
+    let win_default = scaled_default_bounds(&[win_primary, win_secondary], 2.0);
+    assert!(win_primary.contains_rect(win_default));
+    assert_approx_eq(win_default.width, 2560.0);
+    assert_approx_eq(win_default.height, 1600.0);
+
+    let on_win_secondary = Rect::new(3940.0, 100.0, 1280.0, 800.0);
+    let restored = restore_bounds(on_win_secondary, &[win_primary, win_secondary]);
+    assert_eq!(restored, on_win_secondary);
+    assert!(win_secondary.contains_rect(restored));
+
+    // Verify restore_window_geometry sets position before size on both platforms.
+    let bounds_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/window/bounds.rs");
+    let bounds_source = fs::read_to_string(&bounds_path).expect("bounds.rs must exist");
+    let fn_start = bounds_source
+        .find("pub fn restore_window_geometry")
+        .expect("restore_window_geometry must exist");
+    let fn_body = &bounds_source[fn_start..];
+    let first_pos = fn_body
+        .find("window.set_position(")
+        .expect("set_position call must exist");
+    let first_size = fn_body
+        .find("window.set_size(")
+        .expect("set_size call must exist");
+    assert!(
+        first_pos < first_size,
+        "restore_window_geometry must call set_position before set_size"
+    );
 }

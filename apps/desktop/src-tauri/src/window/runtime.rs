@@ -5,9 +5,11 @@
 //! Whenever both [`crate::host::ManagedHost`] and [`ManagedWindowState`] are accessed in one
 //! call chain, locks are acquired in the strict acyclic order:
 //! `ManagedHost` -> `ManagedWindowState::coordinator` / `ManagedWindowState::work_state`.
-//! Runtime callbacks (`handle_menu_event`, `handle_window_event`, `handle_run_event`) always
-//! drop any [`ManagedWindowState`] guard before acquiring [`crate::host::ManagedHost`], and
-//! `host_set_menu` schedules deferred About emission asynchronously via `run_on_main_thread`.
+//! Because `tauri-runtime-wry`'s `AppHandle::run_on_main_thread` executes inline when already
+//! called on the main UI thread, handlers invoked while `ManagedHost` is locked
+//! ([`apply_menu_labels`] and [`apply_close_reply`]) never re-enter `ManagedHost` or start
+//! shutdown inline. Instead, [`finish_menu_sync`] and [`finish_close_reply`] run strictly
+//! after `ManagedHost::with_state` drops its guard.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -17,14 +19,17 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, EventTarget, Manager, RunEvent, Runtime, Window, WindowEvent};
 
 use crate::host::{
-    CloseReason, HOST_EVENT_CHANNEL, HostError, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, ManagedHost,
-    MenuAction, MenuLabels,
+    CloseReason, HOST_EVENT_CHANNEL, HostError, HostEvent, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL,
+    ManagedHost, MenuAction, MenuLabels,
 };
 
-use super::bounds::{persist_window_geometry, restore_window_geometry};
+use super::bounds::{
+    DEFAULT_GEOMETRY_DEBOUNCE, DebouncedGeometryWriter, Rect, capture_window_geometry,
+    restore_window_geometry,
+};
 use super::menu::{MenuDispatch, build_tauri_menu, dispatch_menu_id};
 use super::shutdown::{
-    CloseAction, DEFAULT_CLEANUP_TIMEOUT, ShutdownCoordinator, run_bounded_cleanup,
+    CloseAction, DEFAULT_CLEANUP_TIMEOUT, PendingClose, ShutdownCoordinator, run_bounded_cleanup,
 };
 #[cfg(target_os = "macos")]
 use super::startup::focus_main_window;
@@ -53,6 +58,12 @@ pub struct WindowWorkState {
 }
 
 impl WindowWorkState {
+    /// Returns `true` once the renderer has completed its initial menu sync.
+    #[must_use]
+    pub const fn is_renderer_ready(&self) -> bool {
+        matches!(self.about_delivery, AboutDeliveryState::Ready)
+    }
+
     /// Records an About menu trigger, returning `true` when it can be emitted immediately
     /// or `false` when buffered until the renderer attaches.
     pub const fn record_about_trigger(&mut self) -> bool {
@@ -73,18 +84,46 @@ impl WindowWorkState {
     }
 }
 
+/// Final native close mechanism chosen for an approved [`CloseReason`].
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CloseExitMode {
+    /// Destroy the `main` window so the single-window app shuts down cleanly.
+    DestroyMainWindow,
+    /// Exit the Tauri application cleanly via `AppHandle::exit(0)`.
+    ExitApp,
+    /// Request a graceful event-loop restart via `AppHandle::request_restart()` so
+    /// `RunEvent::Exit` runs single-instance cleanup before spawning the new process.
+    RequestRestart,
+}
+
+/// Maps an approved [`CloseReason`] to its final [`CloseExitMode`].
+#[must_use]
+pub const fn exit_mode_for_reason(reason: CloseReason) -> CloseExitMode {
+    match reason {
+        CloseReason::Window => CloseExitMode::DestroyMainWindow,
+        CloseReason::Quit => CloseExitMode::ExitApp,
+        CloseReason::Restart | CloseReason::Update => CloseExitMode::RequestRestart,
+    }
+}
+
 /// Tauri-managed runtime state coordinating window geometry, menus, and safe shutdown.
 pub struct ManagedWindowState {
     coordinator: Mutex<ShutdownCoordinator>,
     work_state: Mutex<WindowWorkState>,
-    geometry_path: Option<PathBuf>,
+    geometry_writer: Option<DebouncedGeometryWriter>,
     cleanup_timeout: Duration,
 }
 
 impl ManagedWindowState {
-    /// Creates managed window runtime state backed by `geometry_path`.
+    /// Creates managed window runtime state backed by an optional geometry file path.
     #[must_use]
-    pub const fn new(geometry_path: Option<PathBuf>) -> Self {
+    pub fn new(geometry_path: Option<PathBuf>) -> Self {
+        Self::with_debounce(geometry_path, DEFAULT_GEOMETRY_DEBOUNCE)
+    }
+
+    /// Creates managed window runtime state with an explicit geometry write debounce duration.
+    #[must_use]
+    pub fn with_debounce(geometry_path: Option<PathBuf>, debounce: Duration) -> Self {
         Self {
             coordinator: Mutex::new(ShutdownCoordinator::new()),
             work_state: Mutex::new(WindowWorkState {
@@ -92,7 +131,7 @@ impl ManagedWindowState {
                 importing: false,
                 about_delivery: AboutDeliveryState::AwaitingRenderer,
             }),
-            geometry_path,
+            geometry_writer: geometry_path.map(|path| DebouncedGeometryWriter::new(path, debounce)),
             cleanup_timeout: DEFAULT_CLEANUP_TIMEOUT,
         }
     }
@@ -100,23 +139,74 @@ impl ManagedWindowState {
     /// Returns the configured path for geometry-only persistence, if available.
     #[must_use]
     pub fn geometry_path(&self) -> Option<&Path> {
-        self.geometry_path.as_deref()
+        self.geometry_writer
+            .as_ref()
+            .map(DebouncedGeometryWriter::path)
     }
 
-    fn current_work_flags(&self) -> (bool, bool) {
-        self.work_state
-            .lock()
-            .map_or((false, false), |guard| (guard.dirty, guard.importing))
+    /// Updates active editor dirty and import flags tracked by the shutdown coordinator.
+    pub fn set_work_flags(&self, dirty: bool, importing: bool) {
+        if let Ok(mut guard) = self.work_state.lock() {
+            guard.dirty = dirty;
+            guard.importing = importing;
+        }
     }
 
-    fn is_close_permitted(&self) -> bool {
+    /// Returns the currently active pending close confirmation, if any.
+    #[must_use]
+    pub fn pending_close(&self) -> Option<PendingClose> {
         self.coordinator
             .lock()
-            .is_ok_and(|guard| guard.is_close_permitted())
+            .ok()
+            .and_then(|guard| guard.pending())
     }
 
-    fn request_close(&self, reason: CloseReason) -> CloseAction {
-        let (dirty, importing) = self.current_work_flags();
+    /// Records a validated window geometry snapshot for debounced off-UI-thread persistence.
+    pub fn record_geometry(&self, rect: Rect) {
+        if let Some(writer) = &self.geometry_writer {
+            writer.record(rect);
+        }
+    }
+
+    /// Flushes the latest captured window geometry to disk.
+    pub fn flush_geometry(&self) {
+        if let Some(writer) = &self.geometry_writer {
+            writer.flush();
+        }
+    }
+
+    /// Records an About menu trigger, returning `true` when ready to emit immediately.
+    #[must_use]
+    pub fn record_about_trigger(&self) -> bool {
+        self.work_state
+            .lock()
+            .map_or(true, |mut guard| guard.record_about_trigger())
+    }
+
+    /// Marks the renderer ready and returns `true` if a buffered pre-mount About must flush.
+    #[must_use]
+    pub fn mark_renderer_ready(&self) -> bool {
+        self.work_state
+            .lock()
+            .is_ok_and(|mut guard| guard.mark_renderer_ready())
+    }
+
+    /// Evaluates a close request against current work flags and renderer readiness.
+    ///
+    /// Clean closes proceed immediately even before the renderer mounts. Dirty or
+    /// importing closes refuse entering `Pending` while no renderer listener exists,
+    /// avoiding a permanently wedged confirmation state.
+    #[must_use]
+    pub fn request_close(&self, reason: CloseReason) -> CloseAction {
+        let (dirty, importing, renderer_ready) = self
+            .work_state
+            .lock()
+            .map_or((false, false, false), |guard| {
+                (guard.dirty, guard.importing, guard.is_renderer_ready())
+            });
+        if (dirty || importing) && !renderer_ready {
+            return CloseAction::Stay;
+        }
         self.coordinator
             .lock()
             .map_or(CloseAction::Stay, |mut guard| {
@@ -124,7 +214,14 @@ impl ManagedWindowState {
             })
     }
 
-    fn finish_close(&self, id: u64, allow: bool) -> Result<CloseAction, HostError> {
+    /// Applies a validated renderer close reply against the coordinator.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`crate::host::HostErrorCode::CloseReplyUnknown`] if `id` does not match the
+    /// active pending close confirmation, or [`crate::host::HostErrorCode::InternalError`]
+    /// if the coordinator lock is poisoned.
+    pub fn finish_close(&self, id: u64, allow: bool) -> Result<CloseAction, HostError> {
         let mut guard = self.coordinator.lock().map_err(|_| HostError::internal())?;
         if guard.pending().map(|pending| pending.id) != Some(id) {
             return Err(HostError::close_reply_unknown());
@@ -132,37 +229,107 @@ impl ManagedWindowState {
         Ok(guard.finish_close(id, allow))
     }
 
-    fn cancel_pending(&self, id: u64) {
+    /// Rolls back a pending close confirmation when prompt delivery to the renderer fails.
+    pub fn cancel_pending(&self, id: u64) {
         if let Ok(mut guard) = self.coordinator.lock() {
             guard.cancel_pending(id);
         }
     }
 
-    fn begin_cleanup(&self) -> Option<CloseReason> {
+    /// Claims the one-shot cleanup slot after shutdown has been approved.
+    #[must_use]
+    pub fn begin_cleanup(&self) -> Option<CloseReason> {
         self.coordinator
             .lock()
             .ok()
             .and_then(|mut guard| guard.begin_cleanup())
     }
 
-    fn mark_close_permitted(&self) -> Option<CloseReason> {
+    /// Claims the one-shot final close permit after bounded cleanup completes.
+    #[must_use]
+    pub fn mark_close_permitted(&self) -> Option<CloseReason> {
         self.coordinator
             .lock()
             .ok()
             .and_then(|mut guard| guard.mark_close_permitted())
     }
 
-    fn record_about_trigger(&self) -> bool {
-        self.work_state
+    /// Returns `true` once bounded cleanup finished and final close is permitted.
+    #[must_use]
+    pub fn is_close_permitted(&self) -> bool {
+        self.coordinator
             .lock()
-            .map_or(true, |mut guard| guard.record_about_trigger())
+            .is_ok_and(|guard| guard.is_close_permitted())
     }
+}
 
-    fn mark_renderer_ready(&self) -> bool {
-        self.work_state
-            .lock()
-            .is_ok_and(|mut guard| guard.mark_renderer_ready())
+/// Flushes a buffered pre-mount `About` trigger once the renderer is ready using `emit`.
+///
+/// Must be called only after [`ManagedHost`] is unlocked so emitting never deadlocks on
+/// `ManagedHost::state`.
+///
+/// # Errors
+///
+/// Returns [`HostError`] if locking [`ManagedHost`] or sequencing the `About` event fails.
+pub fn flush_deferred_about_with<E, F>(
+    host: &ManagedHost,
+    window_state: &ManagedWindowState,
+    mut emit: F,
+) -> Result<bool, HostError>
+where
+    F: FnMut(&HostEvent) -> Result<(), E>,
+{
+    if !window_state.mark_renderer_ready() {
+        return Ok(false);
     }
+    host.with_state(|state| {
+        let _ = state.enqueue_menu_action(MenuAction::About)?;
+        let events = state.drain_events();
+        for event in &events {
+            if emit(event).is_err() {
+                state.record_emit_failure(event.seq);
+            }
+        }
+        Ok(true)
+    })
+}
+
+/// Enqueues and emits a `close` confirmation event and rolls back both [`ManagedHost`] and
+/// [`ManagedWindowState`] if emitting that event fails.
+pub fn deliver_close_request_with<E, F>(
+    host: &ManagedHost,
+    window_state: &ManagedWindowState,
+    id: u64,
+    reason: CloseReason,
+    mut emit: F,
+) -> bool
+where
+    F: FnMut(&HostEvent) -> Result<(), E>,
+{
+    let emitted = host
+        .with_state(|state| {
+            let close_event = state.enqueue_close_request(id, reason)?;
+            let target_seq = close_event.seq;
+            let events = state.drain_events();
+            let mut target_emitted = false;
+            for event in &events {
+                if emit(event).is_err() {
+                    state.record_emit_failure(event.seq);
+                } else if event.seq == target_seq {
+                    target_emitted = true;
+                }
+            }
+            if !target_emitted {
+                let _ = state.clear_pending_close_if_matches(id);
+            }
+            Ok(target_emitted)
+        })
+        .unwrap_or(false);
+
+    if !emitted {
+        window_state.cancel_pending(id);
+    }
+    emitted
 }
 
 fn emit_pending_host_events<R: Runtime>(app: &AppHandle<R>) {
@@ -187,36 +354,20 @@ fn emit_about_menu_event<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-fn emit_close_request_event<R: Runtime>(app: &AppHandle<R>, id: u64, reason: CloseReason) -> bool {
-    let Some(host) = app.try_state::<ManagedHost>() else {
-        return false;
-    };
-    let enqueued = host
-        .with_state(|state| {
-            let _ = state.enqueue_close_request(id, reason)?;
-            Ok(())
-        })
-        .is_ok();
-    if enqueued {
-        emit_pending_host_events(app);
-    }
-    enqueued
-}
-
 fn execute_single_close<R: Runtime>(app: &AppHandle<R>, reason: CloseReason) {
-    match reason {
-        CloseReason::Window => {
+    match exit_mode_for_reason(reason) {
+        CloseExitMode::DestroyMainWindow => {
             if let Some(window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
                 let _ = window.destroy();
             } else {
                 app.exit(0);
             }
         }
-        CloseReason::Quit => {
+        CloseExitMode::ExitApp => {
             app.exit(0);
         }
-        CloseReason::Restart | CloseReason::Update => {
-            app.restart();
+        CloseExitMode::RequestRestart => {
+            app.request_restart();
         }
     }
 }
@@ -230,9 +381,12 @@ fn start_bounded_shutdown<R: Runtime>(app: &AppHandle<R>) {
         return;
     };
 
-    if let Some(main_window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
-        persist_window_geometry(&main_window, window_state.geometry_path());
+    if let Some(main_window) = app.get_webview_window(MAIN_WINDOW_LABEL)
+        && let Some(rect) = capture_window_geometry(&main_window)
+    {
+        window_state.record_geometry(rect);
     }
+    window_state.flush_geometry();
 
     let timeout = window_state.cleanup_timeout;
     let app_handle = app.clone();
@@ -269,9 +423,18 @@ fn initiate_close<R: Runtime>(app: &AppHandle<R>, reason: CloseReason) {
     match action {
         CloseAction::Stay => {}
         CloseAction::Ask { id, reason } => {
-            if !emit_close_request_event(app, id, reason)
-                && let Some(window_state) = app.try_state::<ManagedWindowState>()
-            {
+            if let (Some(host), Some(window_state)) = (
+                app.try_state::<ManagedHost>(),
+                app.try_state::<ManagedWindowState>(),
+            ) {
+                let _ = deliver_close_request_with(&host, &window_state, id, reason, |event| {
+                    app.emit_to(
+                        EventTarget::webview(MAIN_WEBVIEW_LABEL),
+                        HOST_EVENT_CHANNEL,
+                        event,
+                    )
+                });
+            } else if let Some(window_state) = app.try_state::<ManagedWindowState>() {
                 window_state.cancel_pending(id);
             }
         }
@@ -281,8 +444,8 @@ fn initiate_close<R: Runtime>(app: &AppHandle<R>, reason: CloseReason) {
     }
 }
 
-/// Applies localized menu labels onto the running Tauri application and flushes any
-/// pre-mount About event once the renderer becomes ready.
+/// Applies localized menu labels onto the running Tauri application while `ManagedHost` is
+/// locked without re-acquiring `ManagedHost` or running inline main-thread event flushes.
 ///
 /// # Errors
 ///
@@ -294,44 +457,52 @@ pub fn apply_menu_labels<R: Runtime>(
 ) -> Result<(), HostError> {
     let menu = build_tauri_menu(app, labels).map_err(|_| HostError::internal())?;
     let _ = app.set_menu(menu).map_err(|_| HostError::internal())?;
-
-    let should_flush_about = app
-        .try_state::<ManagedWindowState>()
-        .is_some_and(|state| state.mark_renderer_ready());
-    if should_flush_about {
-        let deferred_handle = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            emit_about_menu_event(&deferred_handle);
-        });
-    }
     Ok(())
 }
 
-/// Handles a validated `host_close_reply` answer from the renderer via [`ManagedWindowState`].
+/// Completes menu sync strictly after `host_set_menu` releases [`ManagedHost`], marking
+/// the renderer ready and flushing any buffered pre-mount `About` menu trigger.
+pub fn finish_menu_sync<R: Runtime>(app: &AppHandle<R>) {
+    if let (Some(host), Some(window_state)) = (
+        app.try_state::<ManagedHost>(),
+        app.try_state::<ManagedWindowState>(),
+    ) {
+        let _ = flush_deferred_about_with(&host, &window_state, |event| {
+            app.emit_to(
+                EventTarget::webview(MAIN_WEBVIEW_LABEL),
+                HOST_EVENT_CHANNEL,
+                event,
+            )
+        });
+    }
+}
+
+/// Records a validated `host_close_reply` answer against [`ManagedWindowState`] while
+/// [`ManagedHost`] is locked without starting shutdown inline.
 ///
 /// # Errors
 ///
-/// Returns [`crate::host::HostErrorCode::InternalError`] if window coordinator state is
+/// Returns [`crate::host::HostErrorCode::CloseReplyUnknown`] if `id` does not match an
+/// active confirmation or [`crate::host::HostErrorCode::InternalError`] if state is
 /// unavailable or poisoned.
 pub fn apply_close_reply<R: Runtime>(
     app: &AppHandle<R>,
     id: u64,
     allow: bool,
 ) -> Result<(), HostError> {
-    let action = {
-        let window_state = app
-            .try_state::<ManagedWindowState>()
-            .ok_or_else(HostError::internal)?;
-        window_state.finish_close(id, allow)?
-    };
-
-    if matches!(action, CloseAction::Proceed(_)) {
-        let shutdown_handle = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            start_bounded_shutdown(&shutdown_handle);
-        });
-    }
+    let window_state = app
+        .try_state::<ManagedWindowState>()
+        .ok_or_else(HostError::internal)?;
+    let _ = window_state.finish_close(id, allow)?;
     Ok(())
+}
+
+/// Starts bounded shutdown strictly after `host_close_reply` clears `pending_close_id`
+/// and releases [`ManagedHost`].
+pub fn finish_close_reply<R: Runtime>(app: &AppHandle<R>) {
+    if app.try_state::<ManagedWindowState>().is_some() {
+        start_bounded_shutdown(app);
+    }
 }
 
 /// Restores saved geometry onto the `main` window if present.
@@ -375,8 +546,9 @@ pub fn handle_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) 
             if let (Some(main_window), Some(window_state)) = (
                 app.get_webview_window(MAIN_WINDOW_LABEL),
                 app.try_state::<ManagedWindowState>(),
-            ) {
-                persist_window_geometry(&main_window, window_state.geometry_path());
+            ) && let Some(rect) = capture_window_geometry(&main_window)
+            {
+                window_state.record_geometry(rect);
             }
         }
         WindowEvent::CloseRequested { api, .. } => {

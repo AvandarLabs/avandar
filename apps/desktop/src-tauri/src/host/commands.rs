@@ -280,6 +280,9 @@ pub fn host_retry(input: HostCommandInput) -> Result<(), HostError> {
 
 /// Tauri command updating localized native menu labels.
 ///
+/// Flushes any pre-mount About event only after releasing the [`ManagedHost`] lock so
+/// synchronous main-thread command execution never self-deadlocks.
+///
 /// # Errors
 ///
 /// Returns a redacted [`HostError`] when caller verification or label validation fails.
@@ -293,10 +296,14 @@ pub fn host_set_menu(input: HostCommandInput) -> Result<(), HostError> {
     let _ = app_handle
         .state::<ManagedHost>()
         .with_state(|state| state.dispatch_invoke_body(&caller, "host_set_menu", &body))?;
+    crate::window::finish_menu_sync(&app_handle);
     Ok(())
 }
 
 /// Tauri command answering an active close confirmation request.
+///
+/// Starts bounded shutdown only after [`HostState`] clears `pending_close_id` and
+/// releases the [`ManagedHost`] lock.
 ///
 /// # Errors
 ///
@@ -311,6 +318,7 @@ pub fn host_close_reply(input: HostCommandInput) -> Result<(), HostError> {
     let _ = app_handle
         .state::<ManagedHost>()
         .with_state(|state| state.dispatch_invoke_body(&caller, "host_close_reply", &body))?;
+    crate::window::finish_close_reply(&app_handle);
     Ok(())
 }
 

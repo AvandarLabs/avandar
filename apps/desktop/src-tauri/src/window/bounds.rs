@@ -1,17 +1,24 @@
-//! Window bounds validation, DPI conversion, and geometry-only persistence.
+//! Window bounds validation, DPI conversion, and debounced geometry-only persistence.
 
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 
 use atomic_write_file::AtomicWriteFile;
 use serde::{Deserialize, Serialize};
-use tauri::{LogicalPosition, LogicalSize, Position, Runtime, Size, WebviewWindow};
+#[cfg(not(target_os = "windows"))]
+use tauri::{LogicalPosition, LogicalSize};
+#[cfg(target_os = "windows")]
+use tauri::{PhysicalPosition, PhysicalSize};
+use tauri::{Position, Runtime, Size, WebviewWindow};
 
 /// Bundle identifier under which desktop window geometry is persisted.
 pub const APP_IDENTIFIER: &str = "com.avandarlabs.desktop";
 
-/// Filename storing only the serialized logical window geometry.
+/// Filename storing only the serialized window geometry.
 pub const GEOMETRY_FILENAME: &str = "window-geometry.json";
 
 /// Default logical window width in display-independent points.
@@ -26,24 +33,32 @@ pub const MIN_WINDOW_WIDTH: f64 = 320.0;
 /// Minimum logical window height enforced when restoring geometry.
 pub const MIN_WINDOW_HEIGHT: f64 = 240.0;
 
-const MAX_GEOMETRY_FILE_BYTES: u64 = 4_096;
+/// Default coalesce delay before writing captured window geometry off the UI thread.
+pub const DEFAULT_GEOMETRY_DEBOUNCE: Duration = Duration::from_millis(250);
 
-/// Logical window or monitor work-area rectangle.
+const MAX_GEOMETRY_FILE_BYTES: u64 = 4_096;
+const GEOMETRY_FLUSH_TIMEOUT: Duration = Duration::from_millis(500);
+
+/// Window or monitor work-area rectangle.
+///
+/// Coordinates use logical display-independent points on macOS and Linux, and
+/// unified Win32 virtual-desktop physical pixels on Windows so mixed-DPI monitors
+/// stay contiguous without double-scaling offsets.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rect {
-    /// Horizontal origin in logical points.
+    /// Horizontal origin.
     pub x: f64,
-    /// Vertical origin in logical points.
+    /// Vertical origin.
     pub y: f64,
-    /// Width in logical points.
+    /// Rectangle width.
     pub width: f64,
-    /// Height in logical points.
+    /// Rectangle height.
     pub height: f64,
 }
 
 impl Rect {
-    /// Constructs a logical rectangle from origin and dimensions.
+    /// Constructs a rectangle from origin and dimensions.
     #[must_use]
     pub const fn new(x: f64, y: f64, width: f64, height: f64) -> Self {
         Self {
@@ -183,6 +198,26 @@ pub fn default_bounds(available: &[Rect]) -> Rect {
     )
 }
 
+/// Computes centered default bounds scaled by `scale_factor` (used in physical-pixel spaces
+/// such as Win32 mixed-DPI virtual desktops) and clamped into `available`.
+#[must_use]
+pub fn scaled_default_bounds(available: &[Rect], scale_factor: f64) -> Rect {
+    let effective_scale = if scale_factor.is_finite() && scale_factor > 0.0 {
+        scale_factor
+    } else {
+        1.0
+    };
+    restore_bounds(
+        Rect::new(
+            f64::NAN,
+            f64::NAN,
+            DEFAULT_WINDOW_WIDTH * effective_scale,
+            DEFAULT_WINDOW_HEIGHT * effective_scale,
+        ),
+        available,
+    )
+}
+
 /// Converts physical pixel coordinates to logical points under `scale_factor`.
 ///
 /// Returns `None` when `scale_factor` is non-finite or non-positive, or when
@@ -207,13 +242,20 @@ pub fn rect_from_physical(
     rect.is_valid_area().then_some(rect)
 }
 
+/// Converts Win32 virtual-desktop physical pixel coordinates without per-monitor scaling
+/// distortion so mixed-DPI monitors remain contiguous in one coordinate space.
+#[must_use]
+pub fn rect_from_virtual_desktop_physical(x: i32, y: i32, width: u32, height: u32) -> Option<Rect> {
+    rect_from_physical(x, y, width, height, 1.0)
+}
+
 /// Builds the geometry file path scoped under `identifier`.
 #[must_use]
 pub fn geometry_file_path(base_config_dir: &Path, identifier: &str) -> PathBuf {
     base_config_dir.join(identifier).join(GEOMETRY_FILENAME)
 }
 
-/// Loads saved logical window geometry if present and strictly valid.
+/// Loads saved window geometry if present and strictly valid.
 #[must_use]
 pub fn load_saved_geometry(path: &Path) -> Option<Rect> {
     let file = fs::File::open(path).ok()?;
@@ -227,7 +269,7 @@ pub fn load_saved_geometry(path: &Path) -> Option<Rect> {
     rect.is_valid_area().then_some(rect)
 }
 
-/// Atomically persists only logical window geometry to `path`.
+/// Atomically persists only window geometry to `path`.
 ///
 /// # Errors
 ///
@@ -248,11 +290,231 @@ pub fn save_geometry(path: &Path, rect: Rect) -> io::Result<()> {
     file.commit()
 }
 
-/// Collects connected monitor work areas in logical points with the primary monitor first.
-#[must_use]
-pub fn collect_available_work_areas<R: Runtime>(window: &WebviewWindow<R>) -> Vec<Rect> {
-    let primary_rect = window.primary_monitor().ok().flatten().and_then(|monitor| {
-        let area = monitor.work_area();
+#[derive(Debug, Default)]
+struct GeometryWriteState {
+    latest: Option<Rect>,
+    last_written: Option<Rect>,
+    deadline: Option<Instant>,
+    generation: u64,
+    written_generation: u64,
+    flush_now: bool,
+    stopped: bool,
+}
+
+/// Background coalescing writer that persists window geometry off the main UI thread.
+pub struct DebouncedGeometryWriter {
+    path: PathBuf,
+    debounce: Duration,
+    state: Arc<(Mutex<GeometryWriteState>, Condvar)>,
+    worker: Mutex<Option<JoinHandle<()>>>,
+}
+
+impl DebouncedGeometryWriter {
+    /// Creates a debounced geometry writer targeting `path`.
+    #[must_use]
+    pub fn new(path: PathBuf, debounce: Duration) -> Self {
+        Self {
+            path,
+            debounce,
+            state: Arc::new((Mutex::new(GeometryWriteState::default()), Condvar::new())),
+            worker: Mutex::new(None),
+        }
+    }
+
+    /// Returns the configured target geometry file path.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Captures `rect` in memory and schedules an off-main-thread coalesced disk write.
+    pub fn record(&self, rect: Rect) {
+        if !rect.is_valid_area() {
+            return;
+        }
+        self.ensure_worker_started();
+        let (lock, condvar) = &*self.state;
+        if let Ok(mut guard) = lock.lock() {
+            if guard.latest == Some(rect) && guard.written_generation == guard.generation {
+                return;
+            }
+            guard.latest = Some(rect);
+            guard.generation = guard.generation.saturating_add(1);
+            guard.deadline = Some(Instant::now() + self.debounce);
+            condvar.notify_all();
+        }
+    }
+
+    /// Immediately flushes the latest captured geometry to disk, waiting up to a short bound.
+    pub fn flush(&self) {
+        let target_generation = {
+            let (lock, condvar) = &*self.state;
+            let Ok(mut guard) = lock.lock() else {
+                return;
+            };
+            if guard.latest.is_none() || guard.written_generation >= guard.generation {
+                return;
+            }
+            guard.flush_now = true;
+            let target = guard.generation;
+            condvar.notify_all();
+            target
+        };
+
+        let has_worker = self
+            .worker
+            .lock()
+            .is_ok_and(|worker_guard| worker_guard.is_some());
+        if !has_worker {
+            self.write_latest_directly(target_generation);
+            return;
+        }
+
+        let deadline = Instant::now() + GEOMETRY_FLUSH_TIMEOUT;
+        let (lock, condvar) = &*self.state;
+        if let Ok(mut guard) = lock.lock() {
+            while guard.written_generation < target_generation && !guard.stopped {
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                if remaining.is_zero() {
+                    break;
+                }
+                let Ok((next_guard, timeout)) = condvar.wait_timeout(guard, remaining) else {
+                    break;
+                };
+                guard = next_guard;
+                if timeout.timed_out() {
+                    break;
+                }
+            }
+        }
+    }
+
+    fn write_latest_directly(&self, target_generation: u64) {
+        let (lock, condvar) = &*self.state;
+        let pending = lock.lock().ok().and_then(|guard| guard.latest);
+        if let Some(rect) = pending {
+            let _ = save_geometry(&self.path, rect);
+            if let Ok(mut guard) = lock.lock() {
+                guard.last_written = Some(rect);
+                guard.written_generation = guard.written_generation.max(target_generation);
+                guard.flush_now = false;
+                guard.deadline = None;
+                condvar.notify_all();
+            }
+        }
+    }
+
+    fn ensure_worker_started(&self) {
+        let Ok(mut worker_guard) = self.worker.lock() else {
+            return;
+        };
+        if worker_guard.is_some() {
+            return;
+        }
+        let shared = Arc::clone(&self.state);
+        let path = self.path.clone();
+        if let Ok(handle) = thread::Builder::new()
+            .name("avandar-geometry-writer".to_owned())
+            .spawn(move || geometry_writer_loop(&shared, &path))
+        {
+            *worker_guard = Some(handle);
+        }
+    }
+}
+
+impl Drop for DebouncedGeometryWriter {
+    fn drop(&mut self) {
+        let (lock, condvar) = &*self.state;
+        if let Ok(mut guard) = lock.lock() {
+            guard.flush_now = true;
+            guard.stopped = true;
+            condvar.notify_all();
+        }
+        if let Ok(mut worker_guard) = self.worker.lock()
+            && let Some(handle) = worker_guard.take()
+        {
+            let _ = handle.join();
+        }
+    }
+}
+
+fn geometry_writer_loop(shared: &(Mutex<GeometryWriteState>, Condvar), path: &Path) {
+    let (lock, condvar) = shared;
+    loop {
+        let job = {
+            let Ok(mut guard) = lock.lock() else {
+                return;
+            };
+            loop {
+                let has_pending =
+                    guard.latest.is_some() && guard.written_generation < guard.generation;
+                if has_pending {
+                    let due = guard.flush_now
+                        || guard.stopped
+                        || guard
+                            .deadline
+                            .is_none_or(|deadline| Instant::now() >= deadline);
+                    if due {
+                        let rect = guard.latest;
+                        let generation = guard.generation;
+                        let skip_write = guard.last_written == rect;
+                        guard.flush_now = false;
+                        guard.deadline = None;
+                        if skip_write {
+                            guard.written_generation = generation;
+                            condvar.notify_all();
+                            if guard.stopped {
+                                return;
+                            }
+                            continue;
+                        }
+                        break rect.map(|value| (generation, value));
+                    }
+                    if let Some(deadline) = guard.deadline {
+                        let wait_for = deadline.saturating_duration_since(Instant::now());
+                        let Ok((next_guard, _)) = condvar.wait_timeout(guard, wait_for) else {
+                            return;
+                        };
+                        guard = next_guard;
+                        continue;
+                    }
+                }
+                if guard.stopped {
+                    return;
+                }
+                let Ok(next_guard) = condvar.wait(guard) else {
+                    return;
+                };
+                guard = next_guard;
+            }
+        };
+
+        if let Some((generation, rect)) = job {
+            let write_ok = save_geometry(path, rect).is_ok();
+            if let Ok(mut guard) = lock.lock() {
+                if write_ok {
+                    guard.last_written = Some(rect);
+                }
+                guard.written_generation = guard.written_generation.max(generation);
+                condvar.notify_all();
+            }
+        }
+    }
+}
+
+fn monitor_work_area_to_rect(monitor: &tauri::Monitor) -> Option<Rect> {
+    let area = monitor.work_area();
+    #[cfg(target_os = "windows")]
+    {
+        rect_from_virtual_desktop_physical(
+            area.position.x,
+            area.position.y,
+            area.size.width,
+            area.size.height,
+        )
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
         rect_from_physical(
             area.position.x,
             area.position.y,
@@ -260,7 +522,18 @@ pub fn collect_available_work_areas<R: Runtime>(window: &WebviewWindow<R>) -> Ve
             area.size.height,
             monitor.scale_factor(),
         )
-    });
+    }
+}
+
+/// Collects connected monitor work areas with the primary monitor first.
+#[must_use]
+pub fn collect_available_work_areas<R: Runtime>(window: &WebviewWindow<R>) -> Vec<Rect> {
+    let primary_rect = window
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .as_ref()
+        .and_then(monitor_work_area_to_rect);
 
     let mut areas = Vec::new();
     if let Some(primary) = primary_rect {
@@ -268,15 +541,9 @@ pub fn collect_available_work_areas<R: Runtime>(window: &WebviewWindow<R>) -> Ve
     }
 
     if let Ok(monitors) = window.available_monitors() {
-        for monitor in monitors {
-            let area = monitor.work_area();
-            if let Some(rect) = rect_from_physical(
-                area.position.x,
-                area.position.y,
-                area.size.width,
-                area.size.height,
-                monitor.scale_factor(),
-            ) && !areas.contains(&rect)
+        for monitor in &monitors {
+            if let Some(rect) = monitor_work_area_to_rect(monitor)
+                && !areas.contains(&rect)
             {
                 areas.push(rect);
             }
@@ -285,41 +552,106 @@ pub fn collect_available_work_areas<R: Runtime>(window: &WebviewWindow<R>) -> Ve
     areas
 }
 
+/// Pure predicate deciding whether normal window bounds should be captured and persisted.
+#[must_use]
+pub const fn should_capture_window_geometry(
+    is_minimized: bool,
+    is_maximized: bool,
+    is_fullscreen: bool,
+) -> bool {
+    !is_minimized && !is_maximized && !is_fullscreen
+}
+
+#[cfg(target_os = "windows")]
+fn round_f64_to_i32(value: f64) -> i32 {
+    let clamped = value
+        .round()
+        .clamp(f64::from(i32::MIN), f64::from(i32::MAX));
+    format!("{clamped:.0}").parse::<i32>().unwrap_or(0)
+}
+
+#[cfg(target_os = "windows")]
+fn round_f64_to_u32(value: f64) -> u32 {
+    let clamped = value.round().clamp(1.0, f64::from(u32::MAX));
+    format!("{clamped:.0}").parse::<u32>().unwrap_or(1)
+}
+
 /// Restores saved geometry onto `window` (or centers default `1280x800`), clamped into view.
+///
+/// Applies position before size so moving onto a monitor with a different scale factor does
+/// not distort the restored window dimensions.
 pub fn restore_window_geometry<R: Runtime>(window: &WebviewWindow<R>, path: Option<&Path>) {
     let available = collect_available_work_areas(window);
+    #[cfg(target_os = "windows")]
+    let target = {
+        let primary_scale = window
+            .primary_monitor()
+            .ok()
+            .flatten()
+            .map_or(1.0, |monitor| monitor.scale_factor());
+        path.and_then(load_saved_geometry).map_or_else(
+            || scaled_default_bounds(&available, primary_scale),
+            |saved| restore_bounds(saved, &available),
+        )
+    };
+    #[cfg(not(target_os = "windows"))]
     let target = path.and_then(load_saved_geometry).map_or_else(
         || default_bounds(&available),
         |saved| restore_bounds(saved, &available),
     );
-    let _ = window.set_size(Size::Logical(LogicalSize::new(target.width, target.height)));
-    let _ = window.set_position(Position::Logical(LogicalPosition::new(target.x, target.y)));
+
+    #[cfg(target_os = "windows")]
+    {
+        let _ = window.set_position(Position::Physical(PhysicalPosition::new(
+            round_f64_to_i32(target.x),
+            round_f64_to_i32(target.y),
+        )));
+        let _ = window.set_size(Size::Physical(PhysicalSize::new(
+            round_f64_to_u32(target.width),
+            round_f64_to_u32(target.height),
+        )));
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = window.set_position(Position::Logical(LogicalPosition::new(target.x, target.y)));
+        let _ = window.set_size(Size::Logical(LogicalSize::new(target.width, target.height)));
+    }
 }
 
-/// Captures `window`'s current normal geometry under its active DPI scale and persists it.
+/// Captures `window`'s current normal geometry (skipping minimized, maximized, and fullscreen).
+#[must_use]
+pub fn capture_window_geometry<R: Runtime>(window: &WebviewWindow<R>) -> Option<Rect> {
+    let is_minimized = window.is_minimized().unwrap_or(false);
+    let is_maximized = window.is_maximized().unwrap_or(false);
+    let is_fullscreen = window.is_fullscreen().unwrap_or(false);
+    if !should_capture_window_geometry(is_minimized, is_maximized, is_fullscreen) {
+        return None;
+    }
+    let position = window.outer_position().ok()?;
+    let size = window.inner_size().ok()?;
+    #[cfg(target_os = "windows")]
+    {
+        rect_from_virtual_desktop_physical(position.x, position.y, size.width, size.height)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let scale_factor = window.scale_factor().ok()?;
+        rect_from_physical(
+            position.x,
+            position.y,
+            size.width,
+            size.height,
+            scale_factor,
+        )
+    }
+}
+
+/// Captures `window`'s current normal geometry and persists it directly to `path`.
 pub fn persist_window_geometry<R: Runtime>(window: &WebviewWindow<R>, path: Option<&Path>) {
     let Some(geometry_path) = path else {
         return;
     };
-    if window.is_minimized().unwrap_or(false) || window.is_fullscreen().unwrap_or(false) {
-        return;
-    }
-    let Ok(position) = window.outer_position() else {
-        return;
-    };
-    let Ok(size) = window.inner_size() else {
-        return;
-    };
-    let Ok(scale_factor) = window.scale_factor() else {
-        return;
-    };
-    if let Some(rect) = rect_from_physical(
-        position.x,
-        position.y,
-        size.width,
-        size.height,
-        scale_factor,
-    ) {
+    if let Some(rect) = capture_window_geometry(window) {
         let _ = save_geometry(geometry_path, rect);
     }
 }

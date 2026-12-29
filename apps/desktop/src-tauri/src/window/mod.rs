@@ -8,10 +8,12 @@ pub mod startup;
 
 pub use crate::host::CloseReason;
 pub use bounds::{
-    APP_IDENTIFIER, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, GEOMETRY_FILENAME,
-    MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH, Rect, collect_available_work_areas, default_bounds,
-    geometry_file_path, load_saved_geometry, persist_window_geometry, rect_from_physical,
-    restore_bounds, restore_window_geometry, save_geometry,
+    APP_IDENTIFIER, DEFAULT_GEOMETRY_DEBOUNCE, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH,
+    DebouncedGeometryWriter, GEOMETRY_FILENAME, MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH, Rect,
+    capture_window_geometry, collect_available_work_areas, default_bounds, geometry_file_path,
+    load_saved_geometry, persist_window_geometry, rect_from_physical,
+    rect_from_virtual_desktop_physical, restore_bounds, restore_window_geometry, save_geometry,
+    scaled_default_bounds, should_capture_window_geometry,
 };
 pub use menu::{
     EditAction, MenuDispatch, MenuItemId, MenuItemSpec, MenuPlatform, MenuSpec, SubmenuEntry,
@@ -19,8 +21,10 @@ pub use menu::{
     dispatch_menu_id, dispatch_menu_item,
 };
 pub use runtime::{
-    AboutDeliveryState, ManagedWindowState, WindowWorkState, apply_close_reply, apply_menu_labels,
-    handle_menu_event, handle_run_event, handle_window_event, restore_main_window,
+    AboutDeliveryState, CloseExitMode, ManagedWindowState, WindowWorkState, apply_close_reply,
+    apply_menu_labels, deliver_close_request_with, exit_mode_for_reason, finish_close_reply,
+    finish_menu_sync, flush_deferred_about_with, handle_menu_event, handle_run_event,
+    handle_window_event, restore_main_window,
 };
 pub use shutdown::{
     CleanupOutcome, CloseAction, DEFAULT_CLEANUP_TIMEOUT, PendingClose, ShutdownCoordinator,

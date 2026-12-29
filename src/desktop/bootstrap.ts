@@ -51,12 +51,15 @@ type DesktopSession = {
   reconciler?: HostReconcilerState;
   pendingEvents: HostEvent[];
   pendingClose?: HostClosePayload;
+  deferredGapClose?: HostClosePayload;
+  hasDeferredGapAbout: boolean;
   partErrorCodes: Partial<Record<Part, DesktopDiagnosticCode>>;
   isResnapshotting: boolean;
   hasPendingResnapshot: boolean;
   resnapshotRetryCount: number;
   resnapshotTimer?: ReturnType<typeof setTimeout>;
   renderStart?: () => void;
+  onDeferredAbout?: () => void;
 };
 
 const MAX_BUFFERED_EVENTS = 64;
@@ -70,6 +73,8 @@ function _resetTransportState(session: DesktopSession): void {
   session.reconciler = undefined;
   session.pendingEvents.length = 0;
   session.pendingClose = undefined;
+  session.deferredGapClose = undefined;
+  session.hasDeferredGapAbout = false;
   session.isResnapshotting = false;
   session.hasPendingResnapshot = false;
   session.resnapshotRetryCount = 0;
@@ -116,6 +121,11 @@ function _processHostEvent(options: {
     return;
   }
   if (reconciled.action === "resnapshot") {
+    if (event.kind === "close") {
+      session.deferredGapClose = event.payload;
+    } else if (event.kind === "menu" && event.payload.action === "about") {
+      session.hasDeferredGapAbout = true;
+    }
     if (session.isResnapshotting) {
       session.hasPendingResnapshot = true;
       return;
@@ -312,10 +322,12 @@ function _makeDesktopSession(): DesktopSession {
     disposed: false,
     isHandshaking: false,
     pendingEvents: [],
+    hasDeferredGapAbout: false,
     partErrorCodes: {},
     isResnapshotting: false,
     hasPendingResnapshot: false,
     resnapshotRetryCount: 0,
+    onDeferredAbout: dispatchDesktopAboutEvent,
   };
   _activeCleanup = () => {
     session.disposed = true;

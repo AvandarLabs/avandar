@@ -12,24 +12,42 @@ import type {
   DesktopDiagnosticCode,
   HostReconcilerState,
 } from "./hostEventReconciler";
-import type { Part } from "$/platform/ipc/contracts/HostContracts";
+import type {
+  HostClosePayload,
+  Part,
+} from "$/platform/ipc/contracts/HostContracts";
 
 /** Mutable resnapshot slice owned by an active desktop bootstrap session. */
 export type DesktopResnapshotSession = {
   disposed: boolean;
   reconciler?: HostReconcilerState;
+  pendingClose?: HostClosePayload;
+  deferredGapClose?: HostClosePayload;
+  hasDeferredGapAbout: boolean;
   partErrorCodes: Partial<Record<Part, DesktopDiagnosticCode>>;
   isResnapshotting: boolean;
   hasPendingResnapshot: boolean;
   resnapshotRetryCount: number;
   resnapshotTimer?: ReturnType<typeof setTimeout>;
   renderStart?: () => void;
+  onDeferredAbout?: () => void;
 };
 
 type ResnapshotOutcome = "settled" | "immediate" | "backoff";
 
 const MAX_RESNAPSHOT_RETRIES = 3;
 const RESNAPSHOT_BACKOFF_MS = 10;
+
+function _flushDeferredGapIntents(session: DesktopResnapshotSession): void {
+  if (session.deferredGapClose !== undefined) {
+    session.pendingClose = session.deferredGapClose;
+    session.deferredGapClose = undefined;
+  }
+  if (session.hasDeferredGapAbout) {
+    session.hasDeferredGapAbout = false;
+    session.onDeferredAbout?.();
+  }
+}
 
 function _scheduleResnapshotRetry(session: DesktopResnapshotSession): void {
   if (
@@ -70,11 +88,13 @@ async function _attemptResnapshotFetch(
       partErrorCodes: session.partErrorCodes,
       snapshot: result.state.snapshot,
     });
-    session.renderStart?.();
     if (!result.needsResnapshot) {
       session.resnapshotRetryCount = 0;
+      _flushDeferredGapIntents(session);
+      session.renderStart?.();
       return "settled";
     }
+    session.renderStart?.();
     if (result.state.lastSeq > previousLastSeq) {
       session.resnapshotRetryCount = 0;
       return "immediate";

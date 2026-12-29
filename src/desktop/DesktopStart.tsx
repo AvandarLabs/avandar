@@ -180,8 +180,21 @@ export function DesktopStart({
     </Trans>
   );
 
+  const closeOverlay = pendingClose ? (
+    <DesktopCloseDialog
+      request={pendingClose}
+      isSubmitting={submittingCloseId === pendingClose.id}
+      onStay={onStay}
+      onConfirm={onConfirmClose}
+    />
+  ) : undefined;
+
   return (
-    <DesktopShellLayout lead={lead}>
+    <DesktopShellLayout
+      lead={lead}
+      overlay={closeOverlay}
+      isInert={Boolean(pendingClose)}
+    >
       {isAboutOpen ? (
         <section
           role="status"
@@ -229,14 +242,6 @@ export function DesktopStart({
         </Stack>
       ) : null}
       <DesktopStatusList parts={snapshot.parts} />
-      {pendingClose ? (
-        <DesktopCloseDialog
-          request={pendingClose}
-          isSubmitting={submittingCloseId === pendingClose.id}
-          onStay={onStay}
-          onConfirm={onConfirmClose}
-        />
-      ) : null}
     </DesktopShellLayout>
   );
 }

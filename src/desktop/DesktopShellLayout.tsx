@@ -5,20 +5,32 @@ import type { ReactNode } from "react";
 
 type Props = {
   lead?: ReactNode;
+  overlay?: ReactNode;
+  isInert?: boolean;
   children: ReactNode;
 };
 
 /**
  * Shared desktop window shell with macOS overlay drag region, raised slate
- * surface, and Avandar Desktop header.
+ * surface, optional modal overlay sibling outside `<main>`, and Avandar Desktop
+ * header.
  *
  * Rendered by `DesktopStart` and `DesktopHandshakeRecovery`.
  */
-export function DesktopShellLayout({ lead, children }: Props): ReactNode {
+export function DesktopShellLayout({
+  lead,
+  overlay,
+  isInert = false,
+  children,
+}: Props): ReactNode {
   return (
     <div className={css.shell}>
       <div className={css.dragRegion} data-tauri-drag-region="" />
-      <main className={css.slate}>
+      <main
+        className={css.slate}
+        inert={isInert ? true : undefined}
+        aria-hidden={isInert ? true : undefined}
+      >
         <Stack className={css.content} gap="lg">
           <Stack gap="xs">
             <Group gap="sm" align="center">
@@ -36,6 +48,7 @@ export function DesktopShellLayout({ lead, children }: Props): ReactNode {
           {children}
         </Stack>
       </main>
+      {overlay ? overlay : null}
     </div>
   );
 }
