@@ -1,4 +1,5 @@
 import { getInsertionAnchor } from "./inlineObjectTypeComments.js";
+import { isImportedOperand } from "./propertyHelperOperands.js";
 import { findVariableFromName } from "./scopeLookup.js";
 
 const UTILS_SOURCE = "@avandar/utils";
@@ -171,7 +172,10 @@ export function getHelperCallText({ sourceCode, site }) {
 function _getFixPlans({ sourceCode, sites }) {
   return sites
     .filter((site) => {
-      return !sourceCode.getCommentsInside(site.callback).length;
+      return (
+        !sourceCode.getCommentsInside(site.callback).length &&
+        !isImportedOperand({ sourceCode, operand: site.operand })
+      );
     })
     .map((site) => {
       return {

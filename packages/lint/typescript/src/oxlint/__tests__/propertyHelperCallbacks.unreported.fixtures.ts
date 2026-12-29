@@ -54,6 +54,12 @@ const STATEMENTS: Readonly<Record<string, string>> = {
   reassignedLet: "let id = 1; id = 2; rows.filter((row) => row.id === id);",
   reassignedParameter:
     "function pick(id) { id += 1; return rows.filter((row) => row.id === id); }",
+  forOfVar:
+    "export function loop() { const iters = []; for (var limit of [1, 2]) { iters.push([2, 3].values().filter((x) => x > limit)); } return iters; }",
+  forInVar:
+    'export function loop(obj: Record<string, number>) { for (var key in obj) { ["a"].values().filter((x) => x > key); } }',
+  whileVar:
+    "export function loop(flag: boolean) { while (flag) { var limit = 1; [2, 3].values().filter((x) => x > limit); } }",
   laterConst: "rows.filter((row) => row.id === id); const id = 1;",
   laterOuterConst:
     "export function check(xs: number[]) { const has = () => xs.some((x) => x > limit); const result = has(); const limit = 2; return result; }",

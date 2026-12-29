@@ -7,6 +7,7 @@ type InlineCase = Readonly<{
   callback: string;
   helperCall: string;
   setup?: string;
+  reportOnly?: boolean;
 }>;
 
 const OPERATOR_CASES: readonly InlineCase[] = [
@@ -103,15 +104,16 @@ const OPERAND_CASES: readonly InlineCase[] = [
   { name: "boolean", operand: "true" },
   { name: "const", operand: "limit", setup: "const limit = read();" },
   { name: "stableLet", operand: "limit", setup: "let limit = read();" },
-  { name: "import", operand: "read" },
+  { name: "import", operand: "read", reportOnly: true },
   { name: "parameter", operand: "input" },
-].map(({ name, operand, setup }) => {
+].map(({ name, operand, setup, reportOnly }) => {
   return {
     name: `operand_${name}`,
     method: "some",
     callback: `(row) => row.id === ${operand}`,
     helperCall: `propEq("id", ${operand})`,
     setup,
+    reportOnly,
   };
 });
 
@@ -120,7 +122,7 @@ const CASE_FIXTURES: readonly PropertyHelperFixture[] = [
   ...METHOD_CASES,
   ...SHAPE_CASES,
   ...OPERAND_CASES,
-].map(({ name, method, callback, helperCall, setup = "" }) => {
+].map(({ name, method, callback, helperCall, setup = "", reportOnly }) => {
   const helper = helperCall.slice(0, helperCall.indexOf("("));
   const buildLines = (argument: string) => {
     return [
@@ -136,7 +138,7 @@ const CASE_FIXTURES: readonly PropertyHelperFixture[] = [
     path: `src/cases/${name}.ts`,
     lines: buildLines(callback),
     reports: [{ line: 5, method, helperCall }],
-    fixedLines: buildLines(helperCall),
+    ...(reportOnly ? {} : { fixedLines: buildLines(helperCall) }),
   });
 });
 
@@ -231,6 +233,30 @@ export const PROPERTY_HELPER_FIXED_FIXTURES: readonly PropertyHelperFixture[] =
         "  hit = xs.some(valGt(limit)),",
         ") {",
         "  return hit;",
+        "}",
+      ],
+    }),
+    createPropertyHelperFixture({
+      path: "src/cases/forOfConst.ts",
+      lines: [
+        'import { valGt } from "@avandar/utils";',
+        "export function loop() {",
+        "  const results: boolean[] = [];",
+        "  for (const limit of [1, 2]) {",
+        "    results.push([2, 3].some((x) => x > limit));",
+        "  }",
+        "  return results;",
+        "}",
+      ],
+      reports: [{ line: 5, method: "some", helperCall: "valGt(limit)" }],
+      fixedLines: [
+        'import { valGt } from "@avandar/utils";',
+        "export function loop() {",
+        "  const results: boolean[] = [];",
+        "  for (const limit of [1, 2]) {",
+        "    results.push([2, 3].some(valGt(limit)));",
+        "  }",
+        "  return results;",
         "}",
       ],
     }),

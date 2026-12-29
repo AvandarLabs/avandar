@@ -1,6 +1,14 @@
 import { isPrimitiveConstant } from "./collectionSafety.js";
 import { findVariableFromIdentifier } from "./scopeLookup.js";
 
+const LOOP_TYPES = new Set([
+  "DoWhileStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "ForStatement",
+  "WhileStatement",
+]);
+
 function _isStableLiteral(node) {
   if (node.type === "UnaryExpression" && node.operator === "-") {
     return node.argument.type === "Literal" && _isStableLiteral(node.argument);
@@ -128,6 +136,36 @@ function _isUninitialized({ sourceCode, variable, definition, callback }) {
   });
 }
 
+function _isVarInLoop({ variable, definition }) {
+  if (definition.type !== "Variable" || definition.parent?.kind !== "var") {
+    return false;
+  }
+  let cur = definition.parent.parent;
+  while (cur && cur !== variable.scope.block) {
+    if (LOOP_TYPES.has(cur.type)) {
+      return true;
+    }
+    cur = cur.parent;
+  }
+  return false;
+}
+
+/**
+ * Tells whether an operand identifier resolves to a single ES module import
+ * binding, which may be a live `export let` binding in another file.
+ *
+ * Used by `propertyHelperFixes` to withhold automatic edits on imported names.
+ */
+export function isImportedOperand({ sourceCode, operand }) {
+  if (operand?.type !== "Identifier") {
+    return false;
+  }
+  const variable = findVariableFromIdentifier(sourceCode, operand);
+  return (
+    variable?.defs.length === 1 && variable.defs[0].type === "ImportBinding"
+  );
+}
+
 /**
  * Tells whether a comparison's operand gives the same result evaluated once,
  * when the helper is created, as evaluated for every item: a literal, an
@@ -145,6 +183,7 @@ export function isStableOperand({ sourceCode, operand, callback }) {
     ["ImportBinding", "Variable", "Parameter"].includes(definition?.type) &&
     definition.node !== callback &&
     _isNeverReassigned(variable) &&
+    !_isVarInLoop({ variable, definition }) &&
     !_isUninitialized({ sourceCode, variable, definition, callback })
   );
 }

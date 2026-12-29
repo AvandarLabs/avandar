@@ -78,6 +78,10 @@ These reports have no automatic fix:
 
 - **The callback contains a comment.** No edit can tell what the comment
   explains. Move it above the call, then use the helper.
+- **The comparison uses an imported name.** An ES module import can be a live
+  binding (`export let`), which a single-file rule cannot distinguish from a
+  constant. Confirm the export never changes, then use the helper, or disable
+  the rule if it can change.
 - **The helper's name is taken in the file**, by a local binding or by an
   import used only as a type. The new name for one of the two is a choice.
   Rename the local binding, or import the helper under an alias.
