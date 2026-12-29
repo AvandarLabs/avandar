@@ -1,0 +1,38 @@
+# Fly config template for `apps/job-server`. `pnpm deploy:job-server`
+# fills each placeholder from `.env.job-server.<environment>`, so no
+# deployment's machine details live in this repository. See
+# `.env.job-server.deploy.example` for what each one means.
+
+app = "${FLY_APP_NAME}"
+primary_region = "${FLY_PRIMARY_REGION}"
+kill_signal = "SIGTERM"
+kill_timeout = "30s"
+
+[env]
+JOB_SERVER_IDLE_EXIT_MS = "${JOB_SERVER_IDLE_EXIT_MS}"
+
+[http_service]
+internal_port = 8790
+force_https = true
+
+# Scale to zero by self-exiting on idle rather than letting Fly stop a machine
+# while a background job is running. Fly starts the machine on POST /wake.
+auto_stop_machines = "off"
+auto_start_machines = true
+min_machines_running = 0
+
+[[http_service.checks]]
+interval = "15s"
+timeout = "2s"
+grace_period = "10s"
+method = "GET"
+path = "/healthz"
+
+[[restart]]
+policy = "on-failure"
+retries = 10
+processes = ["app"]
+
+[[vm]]
+size = "${FLY_VM_SIZE}"
+memory = "${FLY_VM_MEMORY}"
