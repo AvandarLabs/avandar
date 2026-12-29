@@ -1,6 +1,7 @@
 /** Lines, names and rooms stay readable and apart under every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { mountSessionInDom } from "../../VaccinationSessionBalance/__tests__/VaccinationSessionBalance.test/mountSessionInDom";
 import { assertFollowsSentinelTheme } from "./assertFollowsSentinelTheme";
 import { assertWordsStayClear } from "./assertWordsStayClear";
@@ -24,7 +25,6 @@ import {
   type Box,
   type Ink,
 } from "./getPaintedInkFromMarkup";
-import { propEq } from "@avandar/utils";
 
 const SEATS = [
   { speech: "request", x: 220 },

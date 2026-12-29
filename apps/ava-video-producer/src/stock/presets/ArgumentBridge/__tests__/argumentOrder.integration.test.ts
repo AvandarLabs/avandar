@@ -1,6 +1,7 @@
 /** Reasons, then their rail, the connective and the conclusion, every theme. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   draw,
@@ -13,7 +14,6 @@ import {
   type ArgumentFrame,
   type InputName,
 } from "./argumentStage";
-import { prop } from "@avandar/utils";
 
 const READ = new Map<string, ArgumentFrame>();
 const { requires: REQUIRES } = INPUTS;

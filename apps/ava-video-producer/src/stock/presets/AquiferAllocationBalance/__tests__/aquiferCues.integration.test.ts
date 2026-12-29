@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -17,7 +18,6 @@ import {
   listAmounts,
   type Shot,
 } from "./aquiferStage";
-import { prop } from "@avandar/utils";
 
 const { timingThemes } = aquiferStage;
 /** The inner sides of the tank wall. */

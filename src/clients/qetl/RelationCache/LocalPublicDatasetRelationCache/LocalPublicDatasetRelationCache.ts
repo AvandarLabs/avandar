@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { RelationCacheWriteFailedError } from "$/models/relations/RelationCachePort/RelationCacheWriteFailedError";
 import { isQuotaExceededError } from "@/clients/qetl/RelationCache/isQuotaExceededError";
 import {
@@ -23,7 +24,6 @@ import type {
 } from "$/models/relations/RelationCachePort/RelationCachePort.types";
 import type { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import type { LocalPublicDataset } from "@/models/LocalPublicDataset/LocalPublicDataset";
-import { prop, propEq } from "@avandar/utils";
 
 /**
  * Finds the one row, if any, that serves `key`. Only a `"dataset"` relation
@@ -185,9 +185,7 @@ async function _evict(
     return;
   }
   const datasetIds = new Set(
-    refs
-      .filter(propEq("kind", "dataset"))
-      .map(prop("id")),
+    refs.filter(propEq("kind", "dataset")).map(prop("id")),
   );
   if (datasetIds.size === 0) {
     return;

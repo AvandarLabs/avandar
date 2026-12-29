@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import {
@@ -9,7 +10,6 @@ import type {
   CatalogFacets,
   CatalogListingFilters,
 } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
-import { prop } from "@avandar/utils";
 
 const FACETS_WITH_AGENCIES: CatalogFacets = {
   ...EMPTY_CATALOG_FACETS,

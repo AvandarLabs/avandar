@@ -1,8 +1,8 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Loader, Select } from "@mantine/core";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 /** Select option for a dataset the user can apply a dictionary to. */
 export type EditableDatasetOption = {
@@ -35,9 +35,7 @@ export function ApplyToDatasetSelect({
       data={[...options]}
       value={datasetId ?? null}
       onChange={(value) => {
-        onChange(
-          options.find(propEq("value", value))?.value,
-        );
+        onChange(options.find(propEq("value", value))?.value);
       }}
       searchable
       disabled={isLoading}

@@ -3,9 +3,9 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { valEq, valNotEq } from "@avandar/utils";
 import { getProducerTestShard } from "../getProducerTestShard";
 import { enumerateProducerTests } from "./enumerateProducerTests";
-import { valEq, valNotEq } from "@avandar/utils";
 
 test("discovery includes colocated producer tests and excludes unrelated or generated trees", async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "producer-tests-"));
@@ -76,10 +76,7 @@ test("CI isolates the showcase server and distributes every other file exactly o
   );
   assert.deepEqual(showcase, [server]);
   const assigned = shards.flatMap((shard) => {
-    assert.equal(
-      shard.filter(valEq(presetMatrix)).length,
-      1,
-    );
+    assert.equal(shard.filter(valEq(presetMatrix)).length, 1);
     return shard.filter(valNotEq(presetMatrix));
   });
   assert.deepEqual([server, presetMatrix, ...assigned].sort(), files);

@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { Text, UnstyledButton } from "@mantine/core";
 import type { ApplyColumnRow } from "@/views/DataManagerApp/ApplyDictionariesView/useApplyFlow";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 /** How many of a column's values the table lists under its name. */
 const SAMPLE_VALUE_COUNT = 4;

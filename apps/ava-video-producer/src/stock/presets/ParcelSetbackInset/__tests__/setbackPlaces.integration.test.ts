@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq, propEq } from "@avandar/utils";
 import { getCardColorFromTheme } from "../../../primitives/useQuietLineColor/__tests__/getCardColorFromTheme";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -18,7 +19,6 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { SETBACK_INPUTS, setbackStage } from "./setbackStage";
-import { valNotEq, propEq } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = setbackStage;
 const NAMES = Object.keys(SETBACK_INPUTS) as Array<keyof typeof SETBACK_INPUTS>;

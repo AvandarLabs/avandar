@@ -1,4 +1,5 @@
 import { useForm } from "@avandar/ui/hooks";
+import { prop, propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { getMantineSelectDropdown } from "@/test-utils/pickMantineSelectOption";
@@ -11,7 +12,6 @@ import type {
   ConceptFormValues,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
 import type { ReactNode } from "react";
-import { prop, propEq } from "@avandar/utils";
 
 /** The manual fields over a fresh form, with the title select below them. */
 function BlockHarness(): ReactNode {
@@ -81,13 +81,13 @@ describe("ManualEntryAttributesBlock", () => {
     render(<BlockHarness />);
     _addField("Age");
     _addField("Sex");
-    const removeAgeButton = screen.getAllByRole("button").find(propEq("textContent", ""));
+    const removeAgeButton = screen
+      .getAllByRole("button")
+      .find(propEq("textContent", ""));
 
     fireEvent.click(removeAgeButton!);
 
-    expect(
-      _getNameInputs().map(prop("value")),
-    ).toEqual(["Sex"]);
+    expect(_getNameInputs().map(prop("value"))).toEqual(["Sex"]);
     expect(_getTitleOptionLabels()).toEqual(["Sex"]);
   });
 });

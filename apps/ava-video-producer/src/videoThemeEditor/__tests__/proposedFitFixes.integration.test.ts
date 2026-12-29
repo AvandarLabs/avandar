@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
 import { stockContracts } from "../../stock/registry/stockContracts";
 import { makeVideoThemeLibraryFromDocuments } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -21,7 +22,6 @@ import type {
   StockPresetId,
   StockRequest,
 } from "../../stock/contracts/StockContract.types";
-import { prop, propEq } from "@avandar/utils";
 
 function _makeStockEvaluator(
   options: Readonly<{
@@ -176,12 +176,7 @@ test("overflow errors propose 2 to 3 smaller font sizes that preserve sibling ty
   const sizeFixes = fixes.filter((fix) => {
     return /\b\d+\s*px\b/i.test(fix.title);
   });
-  assert.ok(
-    sizeFixes.length >= 2,
-    JSON.stringify(
-      fixes.map(prop("title")),
-    ),
-  );
+  assert.ok(sizeFixes.length >= 2, JSON.stringify(fixes.map(prop("title"))));
   const applied = DraftThemeResolution.makeDraftThemeResultFromDraft({
     library,
     themeId: "figtree-studio",

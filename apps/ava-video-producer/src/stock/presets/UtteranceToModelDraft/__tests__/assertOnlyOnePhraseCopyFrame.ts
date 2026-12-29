@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { getDraftItems } from "../getDraftItems";
 import { _attributes, _render } from "./UtteranceToModelDraftTestHelpers";
 import type { fixtures } from "../UtteranceToModelDraft.fixtures";
-import { prop } from "@avandar/utils";
 
 /** The model item a tag is marked with. */
 function _getMarkedItem({

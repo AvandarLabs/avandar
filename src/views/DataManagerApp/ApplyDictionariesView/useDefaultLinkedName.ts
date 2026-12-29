@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { isConvertingPick } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
 import type { ColumnPick } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
-import { prop } from "@avandar/utils";
 
 /**
  * The name a new linked dataset is offered: `<dataset> (target values)`
@@ -15,9 +15,7 @@ export function useDefaultLinkedName(
 ): string {
   const { t } = useLingui();
   const directions = new Set(
-    Object.values(picks)
-      .filter(isConvertingPick)
-      .map(prop("direction")),
+    Object.values(picks).filter(isConvertingPick).map(prop("direction")),
   );
   if (directions.size === 1 && directions.has("encode")) {
     return t`${datasetName} (source values)`;

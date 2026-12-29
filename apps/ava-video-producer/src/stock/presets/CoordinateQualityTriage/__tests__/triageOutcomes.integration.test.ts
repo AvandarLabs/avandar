@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getExpectedOutcome,
@@ -13,7 +14,6 @@ import {
   triageStage,
   type Outcome,
 } from "./triageStage";
-import { prop } from "@avandar/utils";
 
 const { draw } = triageStage;
 
@@ -23,10 +23,7 @@ test("the trays stand in the order in which rows need them, empty ones last", ()
     const markup = draw({ input, frame: 45 });
     const settled = draw({ input, frame: 150 });
     assert.deepEqual(getTrays(settled), getTrays(markup), `${name} moves`);
-    return [
-      name,
-      getTrays(markup).map(prop("outcome")),
-    ];
+    return [name, getTrays(markup).map(prop("outcome"))];
   });
   assert.deepEqual(Object.fromEntries(orders), {
     default: ["missing", "range", "nonNumeric"],
@@ -100,12 +97,7 @@ test("two rows at one place share one point, with both keys beside it", () => {
         return isNear && /^\d$/.test(label);
       },
     );
-    assert.deepEqual(
-      digits
-        .map(prop("label"))
-        .sort(),
-      ["1", "2"],
-    );
+    assert.deepEqual(digits.map(prop("label")).sort(), ["1", "2"]);
   });
 });
 

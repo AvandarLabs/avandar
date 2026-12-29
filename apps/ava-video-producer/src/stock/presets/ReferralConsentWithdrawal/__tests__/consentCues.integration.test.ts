@@ -33,7 +33,9 @@ function _isAmber({
   ...shot
 }: Readonly<Shot & Readonly<{ name: string; value: string }>>): boolean {
   const { highlight } = getTheme(shot.themeName ?? "classic").semantic.color;
-  return getMarkedInk({ ...shot, name, value }).some(propEq("color", highlight));
+  return getMarkedInk({ ...shot, name, value }).some(
+    propEq("color", highlight),
+  );
 }
 
 test("nothing is amber, turned or set aside before the first slip turns", () => {
@@ -267,7 +269,9 @@ test("the same key stands at a slip and at every contact that hangs on it", () =
         const own = keys.filter(([, permissionId]) => {
           return permissionId === id;
         });
-        const contacts = input.plannedContacts.filter(propEq("permissionId", id));
+        const contacts = input.plannedContacts.filter(
+          propEq("permissionId", id),
+        );
         const numEnds = contacts.length > 0 ? 1 + contacts.length : 0;
         assert.equal(own.length, numEnds, `${name} ${id}`);
         const shapes = new Set(

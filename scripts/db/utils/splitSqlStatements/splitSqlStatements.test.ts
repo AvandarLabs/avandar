@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { splitSqlStatements } from "./splitSqlStatements";
-import { prop } from "@avandar/utils";
 
 /**
  * The splitter is the single parse both `db` tooling paths depend on: the
@@ -27,9 +27,7 @@ describe("splitSqlStatements", () => {
     const statements = splitSqlStatements(
       "grant select on table public.t to authenticated;\nrevoke insert on table public.t from anon;\n",
     );
-    expect(
-      statements.map(prop("body")),
-    ).toEqual([
+    expect(statements.map(prop("body"))).toEqual([
       "grant select on table public.t to authenticated",
       "revoke insert on table public.t from anon",
     ]);
@@ -46,9 +44,7 @@ describe("splitSqlStatements", () => {
     const statements = splitSqlStatements(
       "select 'a;b';\n-- a comment; with a semicolon\n/* another; one */\nselect 2;\n",
     );
-    expect(
-      statements.map(prop("body")),
-    ).toEqual(["select 'a;b'", "select 2"]);
+    expect(statements.map(prop("body"))).toEqual(["select 'a;b'", "select 2"]);
   });
 
   // A quoted identifier is not a string, and this repo writes policy and

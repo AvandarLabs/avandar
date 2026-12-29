@@ -162,9 +162,7 @@ themeNames.forEach((themeName) => {
         "c-clinic",
         "c-vehicle",
       ]);
-      const opacities = new Set(
-        lit.map(prop("opacity")),
-      );
+      const opacities = new Set(lit.map(prop("opacity")));
       assert.equal(opacities.size, 1, "one cell is brighter than another");
       assert.ok([...opacities][0] >= 0.2, `${[...opacities][0]} on f${frame}`);
     });

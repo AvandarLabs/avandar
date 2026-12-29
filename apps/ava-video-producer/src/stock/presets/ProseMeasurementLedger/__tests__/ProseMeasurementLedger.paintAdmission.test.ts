@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -8,7 +9,6 @@ import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitRep
 import { DEFAULT_INPUT } from "../ProseMeasurementLedger.fixtures";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../../../contracts/StockContract.types";
-import { propEq } from "@avandar/utils";
 
 const REQUEST = {
   preset: "prose-measurement-ledger",

@@ -1,6 +1,6 @@
+import { propEq } from "@avandar/utils";
 import { PLUGIN_INDEX } from "virtual:ava-plugin-index";
 import type { PluginIndexEntry } from "@/lib/plugins/PluginIndex.types";
-import { propEq } from "@avandar/utils";
 
 /**
  * Every plugin this deployment bundles. Lets the plugin host list what a

@@ -216,9 +216,11 @@ describe("makeDropdownOptionsFromLabels", () => {
       isPublicOptionAvailable: false,
       isPublicOptionDisabled: false,
     });
-    expect(
-      options.map(prop("value")),
-    ).toEqual(["private", "restricted", "workspace"]);
+    expect(options.map(prop("value"))).toEqual([
+      "private",
+      "restricted",
+      "workspace",
+    ]);
   });
 
   it("renders the public option disabled when the caller cannot publish publicly", () => {

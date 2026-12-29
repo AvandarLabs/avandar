@@ -1,3 +1,4 @@
+import { prop, propGte } from "@avandar/utils";
 import { extractMeasurements } from "../extractMeasurements/extractMeasurements";
 import { normalizeCellValue } from "../normalizeCellValue/normalizeCellValue";
 import type {
@@ -5,7 +6,6 @@ import type {
   ExtractedTable,
   PdfCellFlag,
 } from "../pdfSniff.types";
-import { prop, propGte } from "@avandar/utils";
 
 /** Public type for combined table. */
 export type CombinedTable = {

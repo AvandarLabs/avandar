@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { OutOfOrderConnectionError } from "@etl/EtlEngine/OutOfOrderConnectionError";
 import { selectPageConnections } from "@etl/EtlEngine/selectPageConnections/selectPageConnections";
 import { describe, expect, it } from "vitest";
 import type { EtlRunWindow } from "@etl/EtlEngine/EtlEngine.types";
 import type { ConnectionSelectionState } from "@etl/EtlEngine/selectPageConnections/selectPageConnections";
-import { prop } from "@avandar/utils";
 
 type Connection = Readonly<{ id: string; modifiedAt: Date }>;
 

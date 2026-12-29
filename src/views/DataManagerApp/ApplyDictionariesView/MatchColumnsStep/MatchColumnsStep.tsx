@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { AppViewBody } from "@/components/layouts/AppView/AppViewBody/AppViewBody";
 import { MatchColumnsChips } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/MatchColumnsChips";
 import { MatchColumnsFooter } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/MatchColumnsFooter";
@@ -13,7 +14,6 @@ import type {
   ApplyFlow,
 } from "@/views/DataManagerApp/ApplyDictionariesView/useApplyFlow";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   flow: ApplyFlow;

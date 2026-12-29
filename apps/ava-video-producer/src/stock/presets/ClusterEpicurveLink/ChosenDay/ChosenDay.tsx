@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { CLUSTER_CUES } from "../clusterCues.constants";
 import { ChosenColumn } from "./ChosenColumn";
 import { DayKey } from "./DayKey";
@@ -5,7 +6,6 @@ import { DayRing } from "./DayRing";
 import type { Input } from "../ClusterEpicurveLink.schema";
 import type { ClusterScene } from "../clusterScene/makeClusterSceneFromInput";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = { input: Input; scene: ClusterScene; frame: number };
 

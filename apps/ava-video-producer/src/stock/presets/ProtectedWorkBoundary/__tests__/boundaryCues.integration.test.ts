@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -22,7 +23,6 @@ import {
 } from "./boundaryStage";
 import type { Input } from "../ProtectedWorkBoundary.schema";
 import type { Shot } from "./boundaryStage";
-import { prop } from "@avandar/utils";
 
 const { timingThemes } = boundaryStage;
 const { default: usual, rescheduledHatch } = BOUNDARY_INPUTS;

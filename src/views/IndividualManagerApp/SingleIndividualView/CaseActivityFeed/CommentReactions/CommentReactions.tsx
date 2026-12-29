@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { summarizeReactions } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds";
 import classes from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/CommentReactions.module.css";
 import { ReactionPicker } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/ReactionPicker";
@@ -7,7 +8,6 @@ import type { Comment } from "$/models/comments/Comment/Comment";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction";
 import type { User } from "$/models/User/User";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   comment: Comment.T;

@@ -69,10 +69,7 @@ function _assertFragmentReferencesResolveOnce({
   fragmentIds: readonly string[];
 }>): void {
   [...markup.matchAll(/url\(#([^)]+)\)/g)].forEach(([, reference]) => {
-    return assert.equal(
-      fragmentIds.filter(valEq(reference)).length,
-      1,
-    );
+    return assert.equal(fragmentIds.filter(valEq(reference)).length, 1);
   });
 }
 

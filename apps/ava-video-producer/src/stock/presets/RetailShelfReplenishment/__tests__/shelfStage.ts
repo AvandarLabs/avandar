@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import {
   makeClassicTheme,
@@ -6,7 +7,6 @@ import {
 import { RetailShelfReplenishment } from "../RetailShelfReplenishment";
 import { DEFAULT_INPUT, fixtures } from "../RetailShelfReplenishment.fixtures";
 import { inputSchema, type Input } from "../RetailShelfReplenishment.schema";
-import { propEq } from "@avandar/utils";
 
 /** The text roles the shelf reads: exact data, and its counts. */
 const TEXT_ROLES = ["data", "secondary"] as const;

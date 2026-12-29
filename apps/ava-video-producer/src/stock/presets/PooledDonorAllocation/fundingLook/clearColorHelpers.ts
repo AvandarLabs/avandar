@@ -1,6 +1,6 @@
+import { valGte } from "@avandar/utils";
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
 import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
-import { valGte } from "@avandar/utils";
 
 /** What stands out enough, as WCAG 2 contrast ratios. */
 export const LEAST_CONTRAST = {

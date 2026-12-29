@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -8,7 +9,6 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { SAMPLE_INPUTS, sampleStage } from "./sampleStage";
 import type { Input } from "../StratifiedSpatialSample.schema";
-import { prop } from "@avandar/utils";
 
 type Shot = { input?: Input; frame: number; themeName?: string };
 type Named = Shot & { name: string };

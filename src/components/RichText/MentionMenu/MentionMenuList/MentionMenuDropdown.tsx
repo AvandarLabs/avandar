@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { Combobox } from "@mantine/core";
 import { MentionMenuFooter } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuFooter";
 import { MentionMenuGroups } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups";
@@ -9,7 +10,6 @@ import type {
 } from "@/components/RichText/MentionMenu/buildMentionMenuGroups/buildMentionMenuGroups";
 import type { MentionMenuVariant } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuList";
 import type { ReactNode } from "react";
-import { propNotEq } from "@avandar/utils";
 
 type Props = {
   listboxId: string;

@@ -1,4 +1,10 @@
-import { makeObjectFromEntries, objectEntries, prop, propNotEq, propEq } from "@avandar/utils";
+import {
+  makeObjectFromEntries,
+  objectEntries,
+  prop,
+  propNotEq,
+  propEq,
+} from "@avandar/utils";
 import { arrayMove } from "@dnd-kit/helpers";
 import { uuid } from "$/lib/uuid";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";

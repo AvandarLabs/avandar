@@ -1,3 +1,4 @@
+import { propEq, propNotEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Group } from "@mantine/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -16,7 +17,6 @@ import type {
   PdfRegion,
 } from "@/workers/pdfSniff/pdfSniff.types";
 import type { ReactNode } from "react";
-import { propEq, propNotEq } from "@avandar/utils";
 
 const PREVIEW_WIDTH = 420;
 
@@ -152,9 +152,7 @@ function usePdfRegionMutations(options: {
       );
     },
     removeRegion: (id) => {
-      onRegionsChange(
-        regions.filter(propNotEq("id", id)),
-      );
+      onRegionsChange(regions.filter(propNotEq("id", id)));
     },
   };
 }

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { assembleQuantities } from "../assembleQuantities/assembleQuantities";
 import {
   applyCalibration,
@@ -20,7 +21,6 @@ import type {
   RegionGeometry,
 } from "../pdfSniff.types";
 import type { BarChartRow, TickSource, ValueScale } from "./readBarChartRows";
-import { prop } from "@avandar/utils";
 
 /**
  * How far a printed figure may sit from the length its own bar was drawn at

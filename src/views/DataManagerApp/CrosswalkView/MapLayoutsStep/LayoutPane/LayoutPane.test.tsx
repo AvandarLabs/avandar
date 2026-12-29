@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
 import {
@@ -13,7 +14,6 @@ import {
 } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/__tests__/mapStep.fixtures";
 import { LayoutPane } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutPane/LayoutPane";
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
-import { propEq } from "@avandar/utils";
 
 const { useFillExampleMock } = vi.hoisted(() => {
   return { useFillExampleMock: vi.fn() };

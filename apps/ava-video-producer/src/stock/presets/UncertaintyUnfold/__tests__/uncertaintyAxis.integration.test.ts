@@ -163,7 +163,9 @@ test("equal anchors share one tick and one label that names both roles", () => {
       tolerance: 0.5,
       context: inputName,
     });
-    const names = getUncertaintyInk(options).texts.filter(propEq("label", roles));
+    const names = getUncertaintyInk(options).texts.filter(
+      propEq("label", roles),
+    );
     assert.equal(names.length, 1, inputName);
     assert.equal(names[0].lines.length, 1, inputName);
     assertNear({
@@ -174,7 +176,9 @@ test("equal anchors share one tick and one label that names both roles", () => {
     });
     // The estimate does not name a bound that has not opened yet.
     assert.ok(
-      getUncertaintyInk({ ...options, frame: 37 }).texts.every(propNotEq("label", roles)),
+      getUncertaintyInk({ ...options, frame: 37 }).texts.every(
+        propNotEq("label", roles),
+      ),
     );
   });
 });

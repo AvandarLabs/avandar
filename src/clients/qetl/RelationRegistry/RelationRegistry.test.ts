@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * Behaviour of the registry as the single resolution seam: which wrapper
  * answers a ref, what happens to a ref no wrapper claims, and which wiring
@@ -10,7 +11,6 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { RelationCapabilities } from "$/models/relations/RelationCapabilities/RelationCapabilities.types";
 import type { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import type { SourceWrapper } from "$/models/relations/SourceWrapper/SourceWrapper.types";
-import { prop } from "@avandar/utils";
 
 // A source that can neither push down nor be acquired whole, so it needs no
 // optional method and the registration invariants have nothing to complain
@@ -149,9 +149,10 @@ describe("createRelationRegistry", () => {
       _fakeWrapper({ kind: "dataset" }),
     ]);
 
-    expect(
-      registry.wrappers().map(prop("name")),
-    ).toEqual(["fake-concept", "fake-dataset"]);
+    expect(registry.wrappers().map(prop("name"))).toEqual([
+      "fake-concept",
+      "fake-dataset",
+    ]);
   });
 
   it("rejects a wrapper declaring pushdown it cannot perform", () => {

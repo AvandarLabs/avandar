@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq } from "@avandar/utils";
 import { getRaceDrawing } from "./getRaceDrawing";
 import type { RaceBar } from "../../BarRace.types";
 import type { BarDrawing } from "./getRaceDrawing";
-import { valNotEq } from "@avandar/utils";
 
 /** The least of a bar, and of a line at its bar, that can be followed. */
 const LEAST_SHOWN = 3;

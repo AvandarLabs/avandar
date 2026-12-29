@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { RangeSetBuilder } from "@codemirror/state";
 import { Decoration, ViewPlugin, WidgetType } from "@codemirror/view";
 import { buildSqlDisplaySegments } from "@/components/sql/sql-helpers/buildSqlDisplaySegments/buildSqlDisplaySegments";
@@ -9,7 +10,6 @@ import type {
 } from "@/components/sql/sql-helpers/sqlDisplay.types";
 import type { Extension } from "@codemirror/state";
 import type { DecorationSet, EditorView, ViewUpdate } from "@codemirror/view";
-import { prop } from "@avandar/utils";
 
 /** Public type for SQL pill click info. */
 export type SqlPillClickInfo =

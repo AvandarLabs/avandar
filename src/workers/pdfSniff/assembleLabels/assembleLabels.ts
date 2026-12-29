@@ -1,5 +1,5 @@
-import type { AssembledLabel, BBox, TextItem } from "../pdfSniff.types";
 import { prop } from "@avandar/utils";
+import type { AssembledLabel, BBox, TextItem } from "../pdfSniff.types";
 
 /**
  * Maximum horizontal gap, in points, between two words on the same line for
@@ -153,9 +153,7 @@ function _buildLabel(cluster: Cluster): AssembledLabel {
   const bbox: BBox = [cluster.x0, cluster.y0, cluster.x1, cluster.y1];
 
   return {
-    text: ordered
-      .map(prop("text"))
-      .join(" "),
+    text: ordered.map(prop("text")).join(" "),
     cx: (cluster.x0 + cluster.x1) / 2,
     cy: (cluster.y0 + cluster.y1) / 2,
     bbox,

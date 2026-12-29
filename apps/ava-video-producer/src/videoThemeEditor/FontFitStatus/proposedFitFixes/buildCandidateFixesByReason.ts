@@ -62,9 +62,7 @@ function _buildFontSwitchCandidates({
   descriptionForFont: (label: string) => string;
 }>): ProposedFixCandidate[] {
   const { merged, rolePaths, issues } = context;
-  const activeFonts = new Set(
-    issues.map(prop("fontId")),
-  );
+  const activeFonts = new Set(issues.map(prop("fontId")));
   const tokenPaths = findLinkedAtomicFontPaths({ merged, rolePaths });
   if (tokenPaths.length === 0) {
     return [];

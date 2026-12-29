@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import acceptedAdditions from "../../../docs/motion-atlas/catalog-expansion.json";
@@ -7,7 +8,6 @@ import { parseStockInput } from "../contracts/parseStockInput/parseStockInput";
 import { stockContracts } from "../registry/stockContracts";
 import { STOCK_IDS } from "../stockEntry";
 import { StockGraphic } from "../StockGraphic/StockGraphic";
-import { valEq } from "@avandar/utils";
 
 test("the integrated additions preserve every independent accepted default", () => {
   acceptedAdditions.forEach(({ id, inputs }) => {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -6,7 +7,6 @@ import type {
   CrosswalkProblem,
 } from "./compileCrosswalk.types";
 import type { CrosswalkDraftLayout } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
-import { prop } from "@avandar/utils";
 
 /** The Ava types DuckDB stacks into one column, when they differ. */
 const STACKABLE_TYPE_GROUPS: ReadonlyArray<ReadonlySet<AvaDataType.T>> = [

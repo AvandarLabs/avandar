@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -8,7 +9,6 @@ import { drawTraversal } from "./traversalScenes";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
-import { prop } from "@avandar/utils";
 
 /** The width every node's detail has to itself. */
 const DETAIL_WIDTH = 170;
@@ -77,9 +77,7 @@ STUDIO_THEMES.forEach((themeId) => {
     test(`details too wide for their slot are set smaller, ${themeId} at ${name}`, () => {
       FRAMES.forEach((frame) => {
         const details = _readDetails({ extreme, frame });
-        const widest = Math.max(
-          ...details.map(prop("width")),
-        );
+        const widest = Math.max(...details.map(prop("width")));
         assert.ok(widest <= DETAIL_WIDTH, `f${frame}: ${widest} units wide`);
         assert.ok(widest > DETAIL_WIDTH - 1, `f${frame}: only ${widest} wide`);
         // One graph has one size of detail, whichever of them is too wide.

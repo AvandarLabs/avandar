@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 /**
  * Tests identity, label, multi-dataset attribute mapping, and status handling
  * in `createdCaseTypeToFormValues`.
@@ -15,7 +16,6 @@ import {
   WORKSPACE_ID,
 } from "@/views/OntologyDesignerApp/createdCaseTypeToFormValues/__tests__/createdCaseTypeToFormValues.fixtures";
 import { createdCaseTypeToFormValues } from "@/views/OntologyDesignerApp/createdCaseTypeToFormValues/createdCaseTypeToFormValues";
-import { propEq, prop } from "@avandar/utils";
 
 describe("createdCaseTypeToFormValues mapping and statuses", () => {
   it("adds the identity column as an identifier when it is omitted from attributes", () => {
@@ -206,9 +206,10 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
       columns: COLUMNS,
     });
 
-    expect(
-      formValues.statuses.map(prop("name")),
-    ).toEqual(["Active", "Inactive"]);
+    expect(formValues.statuses.map(prop("name"))).toEqual([
+      "Active",
+      "Inactive",
+    ]);
     expect(formValues.defaultStatusId).toBe(formValues.statuses[0]?.id);
   });
 
@@ -231,11 +232,9 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
     });
 
     expect(
-      formValues.attributes
-        .map(prop("name"))
-        .filter((name) => {
-          return name.toLowerCase().startsWith("status");
-        }),
+      formValues.attributes.map(prop("name")).filter((name) => {
+        return name.toLowerCase().startsWith("status");
+      }),
     ).toEqual(["Status (attribute)", "status (attribute)"]);
   });
 
@@ -252,9 +251,10 @@ describe("createdCaseTypeToFormValues mapping and statuses", () => {
       columns: COLUMNS,
     });
 
-    expect(
-      formValues.statuses.map(prop("name")),
-    ).toEqual(["Suspected", "Confirmed"]);
+    expect(formValues.statuses.map(prop("name"))).toEqual([
+      "Suspected",
+      "Confirmed",
+    ]);
     expect(formValues.defaultStatusId).toBe(formValues.statuses[1]?.id);
   });
 });

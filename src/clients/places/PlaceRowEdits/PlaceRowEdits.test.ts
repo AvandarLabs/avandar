@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { PlaceRowEdits } from "@/clients/places/PlaceRowEdits/PlaceRowEdits";
 import type { PlaceInput, PlaceRow } from "@/clients/places/places.types";
-import { prop } from "@avandar/utils";
 
 const PLACE: PlaceInput = {
   name: "Clinic",
@@ -49,11 +49,11 @@ describe("PlaceRowEdits", () => {
       placeId: "p1",
       place: { ...PLACE, name: "Moved clinic", latitude: 41 },
     });
-    expect(
-      result.type === "ok"
-        ? result.rows.map(prop("name"))
-        : [],
-    ).toEqual(["Clinic", "Moved clinic", "Clinic"]);
+    expect(result.type === "ok" ? result.rows.map(prop("name")) : []).toEqual([
+      "Clinic",
+      "Moved clinic",
+      "Clinic",
+    ]);
   });
 
   it("reports a replaced place that someone else already deleted", () => {

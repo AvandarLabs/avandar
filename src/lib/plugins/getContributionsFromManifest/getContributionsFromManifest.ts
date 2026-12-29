@@ -1,5 +1,5 @@
-import type { PluginManifest } from "@avandar/plugin-manifest/runtime";
 import { prop, propEq } from "@avandar/utils";
+import type { PluginManifest } from "@avandar/plugin-manifest/runtime";
 
 /**
  * One thing a plugin adds to the app, such as a toolbar command or a chart

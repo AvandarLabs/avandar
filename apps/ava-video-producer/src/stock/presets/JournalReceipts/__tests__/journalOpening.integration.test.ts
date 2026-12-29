@@ -92,9 +92,7 @@ testUnderEveryTheme(
         );
       });
       [early, settled].forEach(({ rises, receipts }) => {
-        assert.ok(
-          rises.every(valEq(28)),
-        );
+        assert.ok(rises.every(valEq(28)));
         assert.deepEqual(receipts.flat(), []);
       });
       [52.25, 56, 59, 59.75].forEach((frame) => {

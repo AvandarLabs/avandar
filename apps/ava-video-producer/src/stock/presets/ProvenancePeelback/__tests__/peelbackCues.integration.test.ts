@@ -1,6 +1,7 @@
 /** Every word, the link and the accents come in on their own cue. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   createGraphicTextPatch,
@@ -19,7 +20,6 @@ import {
   themeNames,
   type InputName,
 } from "./peelbackStage";
-import { propEq, prop } from "@avandar/utils";
 
 const LINK = "data-citation-link";
 const UNDERLINE = "data-citation-underline";

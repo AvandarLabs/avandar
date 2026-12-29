@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { AtomicCell } from "./AtomicCell";
 import { getCellRoomsFromCell } from "./getCellRoomsFromCell";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 /** The squares that both groupings divide among their zones. */
 export function AtomicCells({ input }: Readonly<{ input: Input }>): ReactNode {

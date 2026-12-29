@@ -1,3 +1,4 @@
+import { propLt, propLte } from "@avandar/utils";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { getCarriedRoute, getEmptyRoute } from "./benchRouteHelpers";
 import { BENCH } from "./materialBoardHelpers";
@@ -9,7 +10,6 @@ import type {
   MaterialPlace,
   Point,
 } from "./materialBoardHelpers";
-import { propLt, propLte } from "@avandar/utils";
 
 /** Every part and the operator's hand on one frame. */
 export type MaterialScene = {
@@ -47,10 +47,7 @@ function _getPointOnTrip({
   legs: readonly Leg[];
   easing: (progress: number) => number;
 }>): Point {
-  const leg =
-    legs
-      .filter(propLt("from", frame))
-      .at(-1) ?? legs[0];
+  const leg = legs.filter(propLt("from", frame)).at(-1) ?? legs[0];
   const { from, to, route } = leg;
   const progress = getSteadyProgress({ frame, from, to, easing });
   return getPointOnRoute({ route, progress });

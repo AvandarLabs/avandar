@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valLte, propEq } from "@avandar/utils";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
@@ -15,7 +16,6 @@ import {
 } from "../../ComponentMaterialReturn.fixtures";
 import { ComponentMaterialReturnTestState } from "./ComponentMaterialReturnTestState";
 import { getGrips, getPartSize } from "./partExpectations";
-import { valLte, propEq } from "@avandar/utils";
 
 const {
   render: _render,
@@ -101,10 +101,7 @@ test("the operator grips each selected part while all other components remain cl
       },
     ).forEach((frame) => {
       const { index, handX, handY, parts, selected } = getSample(frame);
-      assert.equal(
-        index,
-        grips.filter(valLte(frame)).length - 1,
-      );
+      assert.equal(index, grips.filter(valLte(frame)).length - 1);
       if (selected !== settled[index]) {
         const x = SvgAttributes.getNumberFromMarkup({
           attributes: selected,

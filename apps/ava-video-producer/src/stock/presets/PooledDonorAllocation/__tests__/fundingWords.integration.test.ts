@@ -1,6 +1,7 @@
 /** That words, numbers and samples stand clear, each next to its own thing. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getDistance,
@@ -25,7 +26,6 @@ import {
 } from "./getLinePiecesFromMarkup";
 import type { Input } from "../PooledDonorAllocation.schema";
 import type { FundingCase } from "./fundingTimes";
-import { propEq } from "@avandar/utils";
 
 const STAGE: Box = { left: 8, top: 8, right: 952, bottom: 594 };
 /** The farthest a sample or a count may be from the words that name it. */

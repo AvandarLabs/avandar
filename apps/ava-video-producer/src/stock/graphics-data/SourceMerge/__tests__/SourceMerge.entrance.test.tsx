@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { STOCK_THEME_EXTREMES } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { sourceMergeDefaultInput } from "../../../presets/SourceMerge/SourceMerge.fixtures";
 import { getPaintLayersFromMarkup, type PaintLayer } from "./paintLayers";
 import { BUILT_IN_EXTREMES, renderSourceMerge } from "./sourceMergeMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
-import { prop } from "@avandar/utils";
 
 /** The frame the first source card starts to fade in after. */
 const CARD_CUE = 12;

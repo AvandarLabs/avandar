@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultStore/ExplorerPluginResultStore";
 import { FIT_REGRESSION_QUESTIONS } from "../../covid/fitRegressionQuestions";
@@ -6,7 +7,6 @@ import {
   publishFitRegressionResult,
   runEvalPluginAiTool,
 } from "./fitRegressionTooling";
-import { prop } from "@avandar/utils";
 
 const FIT = FIT_REGRESSION_QUESTIONS[0]!.fitRegression!;
 
@@ -22,9 +22,7 @@ describe("getEvalPluginAiTools", () => {
   it("offers fitRegression once a result is published", () => {
     publishFitRegressionResult(FIT);
 
-    expect(
-      getEvalPluginAiTools().map(prop("name")),
-    ).toEqual(["fitRegression"]);
+    expect(getEvalPluginAiTools().map(prop("name"))).toEqual(["fitRegression"]);
   });
 });
 

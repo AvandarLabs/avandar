@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import {
   countClarificationsInHistory,
   MAX_CLARIFICATIONS_PER_QUESTION,
@@ -26,7 +27,6 @@ import type { ChatRetryContext } from "$/types/chat.types.ts";
 import type { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
 import type { ParsedAttempt } from "@sbfn/chat/PostChatMessages/parsing/parseOpenRouterResponse.ts";
 import type { WorkspaceChatSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
-import { prop } from "@avandar/utils";
 
 /** Everything one chat turn needs, after auth, consent, and schema loading. */
 export type RunChatTurnOptions = {
@@ -136,9 +136,7 @@ function _buildAssistantText({
     return app === "dashboards" ? dashboardBlockSummary(dashboardBlock) : "";
   }
   if (parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0) {
-    return parsed.createdCaseTypes
-      .map(prop("name"))
-      .join(", ");
+    return parsed.createdCaseTypes.map(prop("name")).join(", ");
   }
   if (parsed.proposedCaseType) {
     return caseTypeDraftIntro(parsed.proposedCaseType.name);

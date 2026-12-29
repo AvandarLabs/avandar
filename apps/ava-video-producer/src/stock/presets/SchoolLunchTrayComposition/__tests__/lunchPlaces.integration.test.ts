@@ -185,9 +185,7 @@ test("the key shows the outline that the missing slot has", () => {
     const markup = drawLunch({ frame: 150, themeName });
     const [sample, slot] = ["data-missing-sample", "data-missing-slot"].map(
       (name) => {
-        return new Set(
-          getMarkedInk({ markup, name }).map(prop("color")),
-        );
+        return new Set(getMarkedInk({ markup, name }).map(prop("color")));
       },
     );
     assert.ok(sample.size > 0, themeName);

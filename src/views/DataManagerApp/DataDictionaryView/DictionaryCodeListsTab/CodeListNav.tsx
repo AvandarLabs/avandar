@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Button, Stack } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
@@ -6,7 +7,6 @@ import { CodeListNavItem } from "@/views/DataManagerApp/DataDictionaryView/Dicti
 import css from "@/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/DictionaryCodeListsTab.module.css";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   draft: DataDictionary.Draft;

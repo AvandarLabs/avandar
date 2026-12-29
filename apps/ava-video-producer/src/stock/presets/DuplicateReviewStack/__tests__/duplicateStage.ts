@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -16,7 +17,6 @@ import {
 import { DuplicateReviewStack } from "../DuplicateReviewStack";
 import { DEFAULT_INPUT, fixtures } from "../DuplicateReviewStack.fixtures";
 import { inputSchema, type Input } from "../DuplicateReviewStack.schema";
-import { propNotEq } from "@avandar/utils";
 
 /** The accent the stage draws with. */
 export const ACCENT = "#51a7ff";

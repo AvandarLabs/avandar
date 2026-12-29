@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { vi } from "vitest";
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
@@ -9,7 +10,6 @@ import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { AgentPageInputs } from "../runDataAgentTurn";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { AgentToolContext } from "@avandar/plugin-sdk";
-import { propEq } from "@avandar/utils";
 
 /** Dataset a available to run data agent turn tests. */
 export const DATASET_A = {

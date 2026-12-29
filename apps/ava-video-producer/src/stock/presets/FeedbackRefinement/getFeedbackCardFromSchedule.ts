@@ -35,10 +35,7 @@ function _getFreshness({
   motion,
 }: Readonly<Options>): number {
   // The second round starts on the first one's commit, with the same words.
-  const lastCommit = trips
-    .map(prop("commit"))
-    .filter(valLte(frame))
-    .at(-1);
+  const lastCommit = trips.map(prop("commit")).filter(valLte(frame)).at(-1);
   return lastCommit === undefined
     ? 0
     : 1 -

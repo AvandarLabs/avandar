@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { getQueryColumnIdFromQueryResultColumnName } from "$/models/queries/QueryResultColumnBindings/getQueryColumnIdFromQueryResultColumnName/getQueryColumnIdFromQueryResultColumnName";
@@ -7,7 +8,6 @@ import type {
   LocalFilter,
 } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizFilters/DataVizFilters";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   columns: readonly QueryResult.ColumnWithId[];

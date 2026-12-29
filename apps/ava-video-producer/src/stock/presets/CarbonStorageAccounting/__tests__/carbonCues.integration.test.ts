@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propLt, valEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -11,7 +12,6 @@ import {
   getMarkedInk,
   type Shot,
 } from "./carbonStage";
-import { prop, propLt, valEq } from "@avandar/utils";
 
 const { timingThemes } = carbonStage;
 
@@ -213,10 +213,7 @@ test("nothing stored or released has no pipe, and a trace keeps its number", () 
   assert.ok(read("minimum").retained > 0);
   const tiny = read("tinyStored");
   assert.ok(tiny.retained > 0);
-  assert.equal(
-    tiny.figures.filter(valEq("1e-7")).length,
-    2,
-  );
+  assert.equal(tiny.figures.filter(valEq("1e-7")).length, 2);
   assert.ok(!tiny.figures.includes("0"));
 });
 

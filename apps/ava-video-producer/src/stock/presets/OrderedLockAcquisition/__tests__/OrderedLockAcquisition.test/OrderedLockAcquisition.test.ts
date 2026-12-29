@@ -208,10 +208,8 @@ test("curated ordered-lock-acquisition reports both authored headings if both ov
   } as const;
   const theme = { themeId: "inter-studio", documents: [], patches: [patch] };
   const report = getStockRequestTextFitReport({ request, theme });
-  assert.deepEqual(
-    report.issues
-      .map(prop("field"))
-      .sort(),
-    ["input.copy.after", "input.copy.before"],
-  );
+  assert.deepEqual(report.issues.map(prop("field")).sort(), [
+    "input.copy.after",
+    "input.copy.before",
+  ]);
 });

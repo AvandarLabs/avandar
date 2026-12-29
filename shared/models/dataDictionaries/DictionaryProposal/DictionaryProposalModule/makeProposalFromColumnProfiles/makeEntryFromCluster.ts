@@ -1,10 +1,10 @@
+import { prop } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
 import type {
   DictionaryProposalEntry,
   DictionaryProposalSuggestionReason,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
-import { prop } from "@avandar/utils";
 
 /** A profile with what scoring reads from it worked out once. */
 export type Member = {

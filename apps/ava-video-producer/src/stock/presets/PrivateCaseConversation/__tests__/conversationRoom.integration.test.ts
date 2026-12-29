@@ -211,10 +211,7 @@ CLOSINGS.forEach(({ name, themeName, partition }) => {
         const getOpacity = (frame: number): number => {
           const { ink } = readFrame({ frame, input, themeName });
           const own = getInkByData({ ink, name: "data-person", value: "s" });
-          return Math.max(
-            0,
-            ...own.map(prop("opacity")),
-          );
+          return Math.max(0, ...own.map(prop("opacity")));
         };
         const closingAt = getQuarterFrames({ from: 32, to: 112 }).find(
           (frame) => {

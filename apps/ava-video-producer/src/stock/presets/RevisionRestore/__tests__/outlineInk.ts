@@ -26,18 +26,10 @@ export function getOutline(options: Options): InkShape[] {
 /** The box around some painted shapes. */
 export function getBounds(shapes: readonly InkShape[]): Box {
   return {
-    left: Math.min(
-      ...shapes.map(prop("left")),
-    ),
-    top: Math.min(
-      ...shapes.map(prop("top")),
-    ),
-    right: Math.max(
-      ...shapes.map(prop("right")),
-    ),
-    bottom: Math.max(
-      ...shapes.map(prop("bottom")),
-    ),
+    left: Math.min(...shapes.map(prop("left"))),
+    top: Math.min(...shapes.map(prop("top"))),
+    right: Math.max(...shapes.map(prop("right"))),
+    bottom: Math.max(...shapes.map(prop("bottom"))),
   };
 }
 

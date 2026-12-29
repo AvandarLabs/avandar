@@ -14,10 +14,7 @@ export function assertCastPapersRiseThroughInput(
     typeof DEFAULT_INPUT | NonNullable<typeof fixtures>[number]["input"]
   >,
 ): void {
-  const lanes = [
-    ...input.projects.map(prop("id")),
-    null,
-  ];
+  const lanes = [...input.projects.map(prop("id")), null];
   // Papers come out in the order of their lanes, not of their residents.
   lanes
     .flatMap((projectId) => {

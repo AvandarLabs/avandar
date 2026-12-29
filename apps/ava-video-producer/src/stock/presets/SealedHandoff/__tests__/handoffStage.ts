@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -17,7 +18,6 @@ import {
 import { SealedHandoff } from "../SealedHandoff";
 import { DEFAULT_INPUT, fixtures } from "../SealedHandoff.fixtures";
 import { inputSchema, type Input } from "../SealedHandoff.schema";
-import { propEq } from "@avandar/utils";
 
 const DENSE = fixtures[2].input;
 const CHANGED = fixtures[3].input;

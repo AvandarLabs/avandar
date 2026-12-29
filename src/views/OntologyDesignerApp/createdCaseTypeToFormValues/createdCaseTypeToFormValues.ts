@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq, prop } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { uuid } from "$/lib/uuid";
 import { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
@@ -19,7 +20,6 @@ import type {
   AttributeFormValues,
   ConceptFormSubmitValues,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
-import { propEq, prop } from "@avandar/utils";
 
 type CatalogColumn = Pick<
   DatasetColumn.T,
@@ -380,8 +380,12 @@ export function createdCaseTypeToFormValues(options: {
       allowManualCreation: options.caseType.allowManualCreation,
       labelAttributeId: label?.id,
       sourceDatasets: [],
-      datasetColumnAttributes: attributes.filter(propEq("mappingType", "dataset_column")),
-      manualEntryAttributes: attributes.filter(propEq("mappingType", "manual_entry")),
+      datasetColumnAttributes: attributes.filter(
+        propEq("mappingType", "dataset_column"),
+      ),
+      manualEntryAttributes: attributes.filter(
+        propEq("mappingType", "manual_entry"),
+      ),
       statuses,
       defaultStatusId,
     }),

@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import { splitSqlStatements } from "../../utils/splitSqlStatements/splitSqlStatements";
 import { getStatementsForObject } from "./privilegeStatementBuilders";
 import type { PrivilegeObjectKey } from "./privilegeStatementBuilders";
-import { propEq } from "@avandar/utils";
 
 /** The four grantees that make up the Data API surface. */
 export const DATA_API_GRANTEES = [

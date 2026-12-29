@@ -8,10 +8,7 @@ import type { IsAny, IsNever, IsUnion } from "type-fest";
  * that differs from a variable typed `string` can still be any string. Use
  * it, for example, to decide whether an equality helper may narrow.
  */
-export type IsSingleLiteral<T> = true extends
-  | IsAny<T>
-  | IsNever<T>
-  | IsUnion<T>
+export type IsSingleLiteral<T> = true extends IsAny<T> | IsNever<T> | IsUnion<T>
   ? false
   : [T] extends [boolean | null | undefined]
     ? true

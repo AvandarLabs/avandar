@@ -1,6 +1,6 @@
+import { propEq } from "@avandar/utils";
 import { PlannerPlaces, type PlannerBox } from "./plannerPlaces";
 import type { Input } from "./PersonLedSupportCalendar.schema";
-import { propEq } from "@avandar/utils";
 
 /** The one commitment that moves, and the places it is at. */
 export type Visit = {

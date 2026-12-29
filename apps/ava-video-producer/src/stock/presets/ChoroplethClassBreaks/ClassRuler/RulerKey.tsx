@@ -1,3 +1,4 @@
+import { valEq, prop } from "@avandar/utils";
 import {
   CLASS_BREAK_USUAL_SIZE,
   RULER,
@@ -7,7 +8,6 @@ import { RulerKeyEntry } from "./RulerKeyEntry";
 import { useAreKeyLabelsFitting } from "./useAreKeyLabelsFitting";
 import type { Input } from "../ChoroplethClassBreaks.schema";
 import type { ReactNode } from "react";
-import { valEq, prop } from "@avandar/utils";
 
 const { left, columnPitch, numColumns } = ZONE_GRID;
 const { y: middle, reach, pointRadius, pointPitch } = RULER;
@@ -42,9 +42,7 @@ export function RulerKey({
       return one.value - other.value;
     });
   const isFitting = useAreKeyLabelsFitting(entries);
-  const top = _getTop(
-    entries.map(prop("value")),
-  );
+  const top = _getTop(entries.map(prop("value")));
   return isFitting
     ? entries.map((entry, place) => {
         return (

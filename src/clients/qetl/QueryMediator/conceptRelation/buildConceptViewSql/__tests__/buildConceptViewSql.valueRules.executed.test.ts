@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * Executed tests for `buildConceptViewSql`: value-picker rule output types,
  * collation, tie-breaking, and aggregate semantics across column types.
@@ -14,7 +15,6 @@ import {
 import type { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
-import { prop } from "@avandar/utils";
 
 /** One single-value field over the typed dataset, and the type it reads. */
 type TypedField = Readonly<{
@@ -263,9 +263,7 @@ describe("buildConceptViewSql value rule output types", () => {
   it("counts the non-NULL values, and zero for a record no row matches", async () => {
     const rows = await _queryTypedView();
 
-    expect(
-      rows.map(prop("code_count")),
-    ).toEqual(["2", "0", "0"]);
+    expect(rows.map(prop("code_count"))).toEqual(["2", "0", "0"]);
   });
 
   it("sums whole numbers into a decimal and skips NULLs", async () => {

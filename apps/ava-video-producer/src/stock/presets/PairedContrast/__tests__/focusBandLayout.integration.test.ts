@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
@@ -19,7 +20,6 @@ import {
   renderPairedContrast,
 } from "./focusBandMarkup";
 import type { Input } from "../PairedContrast.schema";
-import { propEq } from "@avandar/utils";
 
 /** Three rows at the longest schema-accepted Latin lengths. */
 const LONG_LATIN_INPUT: Input = {

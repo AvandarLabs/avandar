@@ -8,6 +8,7 @@ const {
 } = RetailShelfReplenishmentTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
@@ -33,7 +34,6 @@ import {
 import { inputSchema } from "../../RetailShelfReplenishment.schema";
 import { readShelfFrame } from "../readShelfFrame";
 import { assertEveryPhysicalUnitStaysInput as _assertEveryPhysicalUnitStaysInput } from "./assertEveryPhysicalUnitStaysInput";
-import { propGt } from "@avandar/utils";
 
 test("closing shelf and basket conserve each authored product", () => {
   const markup = _render({ frame: 150 });

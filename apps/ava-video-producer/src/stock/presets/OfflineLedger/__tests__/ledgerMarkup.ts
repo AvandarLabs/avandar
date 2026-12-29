@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -11,7 +12,6 @@ import { DEFAULT_INPUT } from "../OfflineLedger.fixtures";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { Input } from "../OfflineLedger.schema";
 import type { ReactElement } from "react";
-import { prop, propEq } from "@avandar/utils";
 
 /** The least paint that can be told from the empty ground. */
 export const VISIBLE_OPACITY = 0.15;
@@ -159,21 +159,11 @@ function _getBoxFromRect(attrs: Record<string, string>): PaintedBox {
 
 function _getUnionBox(boxes: PaintedBox[]): PaintedBox {
   return {
-    left: Math.min(
-      ...boxes.map(prop("left")),
-    ),
-    top: Math.min(
-      ...boxes.map(prop("top")),
-    ),
-    right: Math.max(
-      ...boxes.map(prop("right")),
-    ),
-    bottom: Math.max(
-      ...boxes.map(prop("bottom")),
-    ),
-    strokeWidth: Math.max(
-      ...boxes.map(prop("strokeWidth")),
-    ),
+    left: Math.min(...boxes.map(prop("left"))),
+    top: Math.min(...boxes.map(prop("top"))),
+    right: Math.max(...boxes.map(prop("right"))),
+    bottom: Math.max(...boxes.map(prop("bottom"))),
+    strokeWidth: Math.max(...boxes.map(prop("strokeWidth"))),
   };
 }
 
@@ -210,7 +200,9 @@ export const BUILT_IN_EXTREMES: StockThemeExtreme[] = [
 });
 
 /** The wildest hand-drawn lines a theme may name. */
-export const WILDEST_EXTREME = STOCK_THEME_EXTREMES.find(propEq("name", "wildest-lines"))!;
+export const WILDEST_EXTREME = STOCK_THEME_EXTREMES.find(
+  propEq("name", "wildest-lines"),
+)!;
 
 /** A theme whose mark press takes no frames at all. */
 export const ZERO_PRESS_EXTREME: StockThemeExtreme = {

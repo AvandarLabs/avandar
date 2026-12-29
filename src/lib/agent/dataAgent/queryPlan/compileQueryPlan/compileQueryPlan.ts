@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import {
   buildFilterConditions,
@@ -13,7 +14,6 @@ import { resolveQueryPlan } from "@/lib/agent/dataAgent/queryPlan/compileQueryPl
 import type { QueryPlanTable } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/queryPlanSqlParts";
 import type { ResolvedQueryPlan } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/resolveQueryPlan";
 import type { QueryPlan } from "@/lib/agent/dataAgent/queryPlan/QueryPlan";
-import { propEq } from "@avandar/utils";
 
 export type { QueryPlanTable } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/queryPlanSqlParts";
 

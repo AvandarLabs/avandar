@@ -1,6 +1,7 @@
 /** The order of the steps: model, instruction, computation, response. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import {
   getUnion,
   isInside,
@@ -17,7 +18,6 @@ import {
   VISIBLE_OPACITY,
 } from "./pocketStage";
 import type { InputName } from "./pocketStage";
-import { propEq, prop } from "@avandar/utils";
 
 /** The opacity a named group is painted with, 0 without paint. */
 function _getGroupOpacity({

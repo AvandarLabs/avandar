@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { groupActivityByDay } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/groupActivityByDay";
-import { prop } from "@avandar/utils";
 
 describe("groupActivityByDay", () => {
   it("starts a new group whenever the local day changes, keeping order", () => {

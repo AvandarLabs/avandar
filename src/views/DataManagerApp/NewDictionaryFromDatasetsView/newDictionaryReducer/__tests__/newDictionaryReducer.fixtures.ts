@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import { newDictionaryReducer } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
@@ -7,7 +8,6 @@ import type {
   NewDictionaryState,
   ProposalReadId,
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
-import { prop } from "@avandar/utils";
 
 /** Dataset id shared across `newDictionaryReducer` test files. */
 export const REDUCER_TEST_DATASET_ID = uuid<Dataset.Id>();

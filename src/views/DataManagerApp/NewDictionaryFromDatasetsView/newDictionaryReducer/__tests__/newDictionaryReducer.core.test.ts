@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
@@ -15,7 +16,6 @@ import {
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ProposalReadId } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
-import { prop } from "@avandar/utils";
 
 const DATASET_ID = REDUCER_TEST_DATASET_ID;
 const READ_ID = REDUCER_TEST_READ_ID;
@@ -153,16 +153,18 @@ describe("newDictionaryReducer", () => {
       type: "set_all_entries_included",
       isIncluded: false,
     });
-    expect(
-      leftOut.proposal?.entries.map(prop("isIncluded")),
-    ).toEqual([false, false]);
+    expect(leftOut.proposal?.entries.map(prop("isIncluded"))).toEqual([
+      false,
+      false,
+    ]);
     const included = newDictionaryReducer(leftOut, {
       type: "set_all_entries_included",
       isIncluded: true,
     });
-    expect(
-      included.proposal?.entries.map(prop("isIncluded")),
-    ).toEqual([true, true]);
+    expect(included.proposal?.entries.map(prop("isIncluded"))).toEqual([
+      true,
+      true,
+    ]);
   });
 
   it("remembers the answer to the first online suggestion", () => {

@@ -1,6 +1,6 @@
+import { propEq } from "@avandar/utils";
 import { createGhoListingDownload } from "@pipelines/gho/download/createGhoListingDownload/createGhoListingDownload";
 import { describe, expect, it } from "vitest";
-import { propEq } from "@avandar/utils";
 
 const BASE_URL = "https://ghoapi.azureedge.net/api";
 

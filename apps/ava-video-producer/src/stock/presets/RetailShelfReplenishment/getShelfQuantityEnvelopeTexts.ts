@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getShelfQuantitiesFromUnits } from "./getShelfQuantitiesFromUnits";
 import { getShelfUnitsFromInputAndFrame } from "./getShelfUnitsFromInputAndFrame";
 import {
@@ -5,7 +6,6 @@ import {
   getLoadsFromGoods,
 } from "./shopMotion/shelfScheduleHelpers";
 import type { Input } from "./RetailShelfReplenishment.schema";
-import { prop } from "@avandar/utils";
 
 /**
  * Lists the counts each good's row shows in the course of the graphic, in the

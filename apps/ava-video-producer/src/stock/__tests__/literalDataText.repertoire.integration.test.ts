@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { build } from "esbuild";
 import { yamlPlugin } from "../../../scripts/yaml/yamlPlugin";
 import { getLiteralSegmentsFromText } from "../../textMetrics/literalDataText/getLiteralSegmentsFromText";
@@ -15,7 +16,6 @@ import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStoc
 import { getLiteralDataTextSlot } from "../primitives/LiteralDataText/getLiteralDataTextSlot";
 import { literalSlot, literalSource } from "./literalDataText.fixtures";
 import type { TextStyle } from "../../textMetrics/textMetrics.types";
-import { prop, propEq } from "@avandar/utils";
 
 test("literal representation keeps extended graphemes atomic and maps every ECMAScript whitespace marker", () => {
   const value = "é👩‍🔬 ́\r\n\t\v\f\u0085       　﻿";
@@ -33,10 +33,7 @@ test("literal representation keeps extended graphemes atomic and maps every ECMA
     ],
   );
   assert.equal(
-    segments
-      .slice(5)
-      .map(prop("text"))
-      .join(""),
+    segments.slice(5).map(prop("text")).join(""),
     "␣␣\u0085␣␣␣␣␣␣␣␣␣",
   );
 });

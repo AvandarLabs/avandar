@@ -5,6 +5,7 @@ import { fetchLivePipelineScopes } from "@ava-cli/PipelineCli/fetchLivePipelineS
 import { pruneRetiredScopesCommand } from "@ava-cli/PipelineCli/PruneRetiredScopesCli/PruneRetiredScopesCli";
 import { promptToConfirmReset } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
 import { Acclimate } from "@avandar/acclimate";
+import { prop, valNotEq } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API_URL,
@@ -16,7 +17,6 @@ import {
   PRUNE_RPC,
   RETIRED,
 } from "./PruneRetiredScopesCli.fixtures";
-import { prop, valNotEq } from "@avandar/utils";
 
 vi.mock("@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts", () => {
   return {
@@ -97,10 +97,7 @@ describe("pruneRetiredScopesCommand (executions)", () => {
     });
 
     expect([
-      posts
-        .map(prop("table"))
-        .filter(valNotEq(LIST_RPC))
-        .slice(-5),
+      posts.map(prop("table")).filter(valNotEq(LIST_RPC)).slice(-5),
       getExecutionBodies(posts, "finish")[0]?.p_outcome,
     ]).toEqual([
       [

@@ -155,9 +155,7 @@ test("only the featured panel has a painted accent at contact", () => {
       return outline[1];
     });
   };
-  assert.ok(
-    outlines(71.75).every(valNotEq(accent)),
-  );
+  assert.ok(outlines(71.75).every(valNotEq(accent)));
   assert.deepEqual(
     outlines(72).map((stroke) => {
       return stroke === accent;

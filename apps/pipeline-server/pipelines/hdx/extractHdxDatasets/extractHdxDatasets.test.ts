@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { extractHdxDatasets } from "@pipelines/hdx/extractHdxDatasets/extractHdxDatasets";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseCkanTimestamp } from "$/connectors/open-data/parseCkanTimestamp/parseCkanTimestamp";
@@ -7,7 +8,6 @@ import type {
   CkanDiscoveryClient,
 } from "$/connectors/open-data/CkanDiscoveryClient/CkanDiscoveryClient.types";
 import type { EtlRunWindow } from "@avandar/etl";
-import { prop } from "@avandar/utils";
 
 const DRIVE = {
   baseUrl: "https://data.humdata.org",

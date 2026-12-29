@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { getUnavailableGadgetName } from "$/agent/mentions/AgentGadgetContext";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
@@ -15,7 +16,6 @@ import type {
   DataAgentAskOptions,
   DataAgentPriorUserTurn,
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
-import { propEq, prop } from "@avandar/utils";
 
 type MentionResolverInputs = {
   nameOf: (ref: Gadget.Ref) => string;
@@ -64,9 +64,7 @@ function _neutralizeMentionsForIntent(options: {
   inputs: MentionResolverInputs | undefined;
 }): string | undefined {
   const segments = ChatMentionToken.parse(options.rawContent);
-  if (
-    !segments.some(propEq("kind", "mention"))
-  ) {
+  if (!segments.some(propEq("kind", "mention"))) {
     return undefined;
   }
   return segments
@@ -140,9 +138,7 @@ type BuildTurnAskOptionsOptions = {
 export function makeDataAgentAskOptionsFromTurn(
   options: Readonly<BuildTurnAskOptionsOptions>,
 ): DataAgentAskOptions {
-  const datasetIds = new Set(
-    options.conversation.datasets.map(prop("id")),
-  );
+  const datasetIds = new Set(options.conversation.datasets.map(prop("id")));
   const latestRawContent = options.turn.apiMessages.at(-1)?.content ?? "";
   const latestUserText = options.apiMessages.at(-1)?.content ?? "";
   const latestIntentText = _neutralizeMentionsForIntent({

@@ -123,7 +123,9 @@ const ROW_COUNT_QUERY_RESULT_COLUMN_NAME = "count_star()";
 function _getRowCountQueryResultColumnName(
   columns: readonly QueryResult.Column[],
 ): string | undefined {
-  const matches = columns.filter(propEq("name", ROW_COUNT_QUERY_RESULT_COLUMN_NAME));
+  const matches = columns.filter(
+    propEq("name", ROW_COUNT_QUERY_RESULT_COLUMN_NAME),
+  );
   return matches.length === 1 ? matches[0]!.name : undefined;
 }
 

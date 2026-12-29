@@ -1,3 +1,4 @@
+import { prop, propEq, valNotEq, propNotEq } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
@@ -23,7 +24,6 @@ import type {
   CrosswalkContext,
   ReferenceColumnBinding,
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
-import { prop, propEq, valNotEq, propNotEq } from "@avandar/utils";
 
 export {
   addColumn,
@@ -82,9 +82,7 @@ function _mergeGroups({
   layouts: CrosswalkDraft.Layout[];
   createdLayoutIds: CrosswalkLayout.Id[];
 } {
-  const existingKeys = new Set(
-    layouts.map(prop("key")),
-  );
+  const existingKeys = new Set(layouts.map(prop("key")));
   const grownLayouts = layouts.map((layout) => {
     const group = groups.find((candidate) => {
       return candidate.key === layout.key;

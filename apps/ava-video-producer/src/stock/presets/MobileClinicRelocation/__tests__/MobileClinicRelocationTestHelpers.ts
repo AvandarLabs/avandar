@@ -176,9 +176,7 @@ function _assertSiteLabelClearance({
   input.sites.forEach(({ label }) => {
     const neighbors = [
       ...neighboringCopy,
-      ...input.sites
-        .filter(propNotEq("label", label))
-        .map(prop("label")),
+      ...input.sites.filter(propNotEq("label", label)).map(prop("label")),
     ].flatMap((text) => {
       return _getLabelLineBoxes({ markup: markup, label: text });
     });

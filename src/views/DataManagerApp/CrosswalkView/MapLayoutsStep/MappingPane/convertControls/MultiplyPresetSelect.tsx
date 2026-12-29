@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import {
@@ -7,7 +8,6 @@ import {
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { MultiplyPresetKey } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertDefaults/convertDefaults";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 const OWN_VALUE = "own";
 

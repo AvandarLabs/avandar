@@ -1,9 +1,9 @@
+import { propLte } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getEdgeOffsetFromEdges } from "./trimmedSegmentHelpers";
 import type { NodeTraversalInput } from "../../presets/NodeTraversal/NodeTraversal.schema";
 import type { TraversalHop } from "./getTraversalScheduleFromRoute";
-import { propLte } from "@avandar/utils";
 
 /** Where the walk stands on one frame: its prefix and its one marker. */
 export type TraversalState = {

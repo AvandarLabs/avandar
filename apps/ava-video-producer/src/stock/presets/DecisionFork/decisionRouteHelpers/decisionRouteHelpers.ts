@@ -1,3 +1,4 @@
+import { valGte } from "@avandar/utils";
 import { Motion } from "../../../../motion";
 import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import {
@@ -7,7 +8,6 @@ import {
   SECOND_TRAVEL_FROM,
   TRAVEL_FROM,
 } from "../DecisionFork.constants";
-import { valGte } from "@avandar/utils";
 
 /** One point on a branch rail, in canvas units. */
 export type DecisionRoutePoint = { x: number; y: number };

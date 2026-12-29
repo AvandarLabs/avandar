@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import { applyOfflineTurnInstructions } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/offlineDashboardInstructionsHelpers";
@@ -12,7 +13,6 @@ import type {
   OfflineColumnProfile,
   OfflineDatasetProfile,
 } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
-import { prop, propEq } from "@avandar/utils";
 
 /** The rule that makes every data question run a query. */
 const RUN_QUERY_RULE =
@@ -221,11 +221,7 @@ function _formatStoredValueLines({
   matches: readonly QuestionValueMatch[];
   aliasOf: (datasetId: string) => string;
 }>): string[] {
-  const values = [
-    ...new Set(
-      matches.map(prop("storedValue")),
-    ),
-  ];
+  const values = [...new Set(matches.map(prop("storedValue")))];
   return values.map((value) => {
     const places = matches.filter(propEq("storedValue", value));
     const where = places
@@ -264,11 +260,10 @@ function _formatCodeLines({
   matches: readonly QuestionValueMatch[];
   aliasOf: (datasetId: string) => string;
 }>): string[] {
-  const terms = [
-    ...new Set(
-      matches.map(prop("term")),
-    ),
-  ].slice(0, MAX_CODE_MATCH_TERMS);
+  const terms = [...new Set(matches.map(prop("term")))].slice(
+    0,
+    MAX_CODE_MATCH_TERMS,
+  );
   return terms.map((term) => {
     const places = matches.filter(propEq("term", term));
     const shown = places.slice(0, MAX_CODE_MATCH_PLACES).map((place) => {

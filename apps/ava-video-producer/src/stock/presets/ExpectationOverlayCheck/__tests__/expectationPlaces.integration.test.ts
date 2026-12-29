@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getMarkedBox,
   getMarkedInk,
@@ -21,7 +22,6 @@ import {
   getExpectedWord,
 } from "./expectationStage";
 import type { Input } from "../ExpectationOverlayCheck.schema";
-import { prop } from "@avandar/utils";
 
 const { getTheme, paintThemes } = expectationStage;
 const {

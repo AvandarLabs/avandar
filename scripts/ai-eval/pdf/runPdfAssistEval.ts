@@ -18,6 +18,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { valNotEq } from "@avandar/utils";
 import { parseRegionResponse } from "@/workers/pdfSniff/llm/parseRegionResponse/parseRegionResponse";
 import { readOpenRouterApiKey } from "../runtime/readOpenRouterApiKey";
 import { gradePdfAssist, tableToFigures } from "./gradePdfAssist";
@@ -29,7 +30,6 @@ import { summarizePdfAssistRun } from "./summarizePdfAssistRun";
 import type { PdfAssistCase } from "./pdfAssistCases";
 import type { PdfAssistSetup } from "./pdfAssistSetups";
 import type { PdfAssistResult } from "./summarizePdfAssistRun";
-import { valNotEq } from "@avandar/utils";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 

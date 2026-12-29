@@ -1,6 +1,6 @@
+import { valNotEq } from "@avandar/utils";
 import { AREA_LIST, AREA_MAP } from "../areaPlaces.constants";
 import type { Input } from "../ProportionalSymbolArea.schema";
-import { valNotEq } from "@avandar/utils";
 
 /** The room a text takes. */
 type TextSize = { width: number; height: number };

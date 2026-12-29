@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -13,7 +14,6 @@ import {
   getAreaMarks as _getMarks,
   type AreaShot as Shot,
 } from "./getAreaInk";
-import { prop } from "@avandar/utils";
 
 const { draw, getMotion, timingThemes } = areaStage;
 

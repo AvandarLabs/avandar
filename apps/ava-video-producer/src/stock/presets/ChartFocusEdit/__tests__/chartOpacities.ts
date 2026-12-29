@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import type { ChartFrame } from "./chartStage";
 import { propEq, prop } from "@avandar/utils";
+import type { ChartFrame } from "./chartStage";
 
 /** The opacity each bar is softened to, in the order of the rows. */
 export function getBarOpacities({ markup }: Readonly<ChartFrame>): number[] {

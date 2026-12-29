@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultStore/ExplorerPluginResultStore";
@@ -12,7 +13,6 @@ import type {
   DataAgentHost,
   DataAgentUserAnswer,
 } from "@/lib/agent/dataAgent/DataAgentHost";
-import { propEq } from "@avandar/utils";
 
 /** Minimal question fixture shared across PiHarness conversation tests. */
 export const QUESTION = {

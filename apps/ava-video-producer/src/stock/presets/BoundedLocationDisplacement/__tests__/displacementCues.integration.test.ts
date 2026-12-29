@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import { getChartSource } from "../../../__tests__/chartSlots.fixtures";
@@ -12,7 +13,6 @@ import {
   displacementStage,
 } from "./displacementStage";
 import type { Input } from "../BoundedLocationDisplacement.schema";
-import { prop, valEq } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = displacementStage;
 type Shot = { input?: Input; frame: number; themeName?: string };

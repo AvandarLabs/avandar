@@ -1,5 +1,5 @@
-import type { PageGeometry } from "../pdfSniff.types";
 import { prop } from "@avandar/utils";
+import type { PageGeometry } from "../pdfSniff.types";
 
 /**
  * Fraction of characters that may fail to map before we stop trusting the

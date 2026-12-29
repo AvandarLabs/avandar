@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 /**
  * Tests value picker output types, list shapes, and bucketed period fields in
  * `createdCaseTypeToFormValues`.
@@ -22,7 +23,6 @@ import {
 } from "@/views/OntologyDesignerApp/createdCaseTypeToFormValues/__tests__/createdCaseTypeToFormValues.fixtures";
 import { createdCaseTypeToFormValues } from "@/views/OntologyDesignerApp/createdCaseTypeToFormValues/createdCaseTypeToFormValues";
 import type { DatasetColumnId } from "$/models/datasets/DatasetColumn/DatasetColumn.types";
-import { propEq, prop } from "@avandar/utils";
 
 describe("createdCaseTypeToFormValues rules and value shapes", () => {
   it("stores a count over a text column as a whole number", () => {
@@ -133,9 +133,7 @@ describe("createdCaseTypeToFormValues rules and value shapes", () => {
       columns: COLUMNS,
     });
 
-    expect(
-      formValues.attributes.map(prop("isArray")),
-    ).toEqual([false, false]);
+    expect(formValues.attributes.map(prop("isArray"))).toEqual([false, false]);
   });
 
   it("builds a per-month field as a list with its period, date column, and the rule's output type", () => {

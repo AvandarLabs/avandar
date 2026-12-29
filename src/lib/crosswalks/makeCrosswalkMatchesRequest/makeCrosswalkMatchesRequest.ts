@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { DICTIONARY_SUGGESTIONS_MAX_NAME_LENGTH } from "$/agent/dictionarySuggestions/dictionarySuggestionsPrompt";
 import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import { DictionarySuggestions } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
@@ -12,7 +13,6 @@ import type {
   DictionaryMatchColumn,
   DictionarySuggestionModel,
 } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
-import { prop } from "@avandar/utils";
 
 /** A layout column the model says means a combined-dataset column. */
 export type CrosswalkMeaningMatch = {
@@ -165,9 +165,7 @@ function _toCrosswalkRequest({
   request: Extract<DictionarySuggestionsRequest, { task: "matches" }>;
   targetColumns: ReadonlyArray<{ columnId: CrosswalkColumn.Id; name: string }>;
 }): CrosswalkMatchesRequest | undefined {
-  const sentNames = new Set(
-    request.columns.map(prop("name")),
-  );
+  const sentNames = new Set(request.columns.map(prop("name")));
   const columnIdByName = new Map(
     targetColumns.flatMap((column) => {
       return sentNames.has(column.name)

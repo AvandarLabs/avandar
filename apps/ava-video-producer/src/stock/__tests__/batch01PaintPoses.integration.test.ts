@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { exerciseBatch01Paint as _exercise } from "./batch01Paint.fixtures";
 import { assertGeospatialSlotPaint } from "./geospatialSlotAssertions";
 import type { VideoThemePatch } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
-import { propEq } from "@avandar/utils";
 
 function _graphicPatch(graphic: Record<string, unknown>): VideoThemePatch {
   return { other: { video: { semantic: { text: { graphic } } } } };

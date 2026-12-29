@@ -1,6 +1,6 @@
+import { valNotEq, propGte } from "@avandar/utils";
 import { BADGE } from "./setbackPlaces.constants";
 import type { Box } from "./getMapBoxFromRect";
-import { valNotEq, propGte } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 type Option = { point: Point; margin: number };
@@ -96,8 +96,7 @@ export function getPlotBadgePlaces(boxes: readonly Box[]): Point[] {
       const clearest = free.reduce((best, option) => {
         return option.margin > best.margin ? option : best;
       });
-      const { point } =
-        free.find(propGte("margin", MARGIN)) ?? clearest;
+      const { point } = free.find(propGte("margin", MARGIN)) ?? clearest;
       return new Map([...placed, [own, point]]);
     },
     new Map(),

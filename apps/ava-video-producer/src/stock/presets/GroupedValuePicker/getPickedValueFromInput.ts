@@ -25,8 +25,7 @@ function _getMostFrequentPickerValue({
   ];
   return candidates.sort((first, second) => {
     const countDifference =
-      values.filter(valEq(second)).length -
-      values.filter(valEq(first)).length;
+      values.filter(valEq(second)).length - values.filter(valEq(first)).length;
     return (
       countDifference ||
       (first === null ? 1 : second === null ? -1 : first - second)

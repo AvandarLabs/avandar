@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq } from "@avandar/utils";
 import {
   getDistance,
   getPaintedInkFromMarkup,
@@ -12,7 +13,6 @@ import {
   rehearsalStage,
 } from "./rehearsalStage";
 import type { Input } from "../LinkedParameterRehearsal.schema";
-import { valNotEq } from "@avandar/utils";
 
 const { draw } = rehearsalStage;
 

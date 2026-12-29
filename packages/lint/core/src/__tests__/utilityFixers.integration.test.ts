@@ -111,7 +111,9 @@ it.each([true, false])(
         disabled: enabled ? undefined : "optional-array-candidates",
       })
     ).fixed;
-    expect(fixed).toContain('import { isDefined, prop } from "@avandar/utils";');
+    expect(fixed).toContain(
+      'import { isDefined, prop } from "@avandar/utils";',
+    );
     expect(fixed).toContain('.map(prop("id"))');
     expect(fixed.includes("return [first, second].filter(isDefined);")).toBe(
       enabled,

@@ -139,7 +139,9 @@ function _matchesLiteralGrid({
   element: SvgLabelElement;
   text: string;
 }>): boolean {
-  const lines = getSvgLabelElementsFromMarkup(element.body).filter(propEq("tag", "text"));
+  const lines = getSvgLabelElementsFromMarkup(element.body).filter(
+    propEq("tag", "text"),
+  );
   const values = lines.map((line) => {
     return getSvgAttributeMatchesFromMarkup({
       markup: line.openingTag,

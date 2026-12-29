@@ -7,6 +7,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import study from "../../../../storyboards/explainers/study-record-to-relationships.json";
 import { getDrawnStockPaintFromMarkup } from "../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { makeStockTextExtremes } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
@@ -18,7 +19,6 @@ import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/Vid
 import type { StockThemeExtreme } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { Bounds, StudyScene } from "./bodyTransitionStudies.fixtures";
-import { prop } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { drawDiagram, getBodyBounds, getStagePaint, isWithin, toStageBounds } =
   await import("./bodyTransitionStudies.fixtures");

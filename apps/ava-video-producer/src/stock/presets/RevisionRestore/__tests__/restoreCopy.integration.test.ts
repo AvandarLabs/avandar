@@ -1,6 +1,7 @@
 /** The saved history never changes, and all copy stays readable. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { mountReportInDom } from "../../ReportPageBind/__tests__/mountReportInDom";
 import {
   drawRevision,
@@ -10,7 +11,6 @@ import {
 } from "./revisionStage";
 import { hasOverlap, hasStrokeInBox } from "./SvgInk";
 import { getFrames, THEME_NAMES } from "./themeStage";
-import { propGt } from "@avandar/utils";
 
 type Options = Parameters<typeof getRevisionInk>[0];
 

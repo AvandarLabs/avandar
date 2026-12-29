@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid.ts";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import { getNameScore } from "$/models/dataDictionaries/ColumnProfile/ColumnProfileModule/columnNameHelpers.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
-import { prop } from "@avandar/utils";
 
 const BRONX_ID = uuid<Dataset.Id>();
 const ERIE_ID = uuid<Dataset.Id>();
@@ -240,9 +240,12 @@ describe("ColumnProfile.sortValuesInScaleOrder", () => {
         return { value, rowCount: 10 };
       }),
     );
-    expect(
-      sorted.map(prop("value")),
-    ).toEqual(["Low", "Medium", "High", "Unknown"]);
+    expect(sorted.map(prop("value"))).toEqual([
+      "Low",
+      "Medium",
+      "High",
+      "Unknown",
+    ]);
   });
 
   it("puts integer codes in numeric order", () => {
@@ -251,9 +254,7 @@ describe("ColumnProfile.sortValuesInScaleOrder", () => {
         return { value, rowCount: 10 };
       }),
     );
-    expect(
-      sorted.map(prop("value")),
-    ).toEqual(["1", "2", "10"]);
+    expect(sorted.map(prop("value"))).toEqual(["1", "2", "10"]);
   });
 
   it("breaks ties between plain words by code point, not by locale", () => {
@@ -262,9 +263,7 @@ describe("ColumnProfile.sortValuesInScaleOrder", () => {
         return { value, rowCount: 10 };
       }),
     );
-    expect(
-      sorted.map(prop("value")),
-    ).toEqual(["B", "a", "b"]);
+    expect(sorted.map(prop("value"))).toEqual(["B", "a", "b"]);
   });
 });
 

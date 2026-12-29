@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   COUNTY,
@@ -14,7 +15,6 @@ import {
   isConvertingPick,
 } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
 import type { UnmatchedValue } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
-import { prop } from "@avandar/utils";
 
 const UNMATCHED = new Map<string, readonly UnmatchedValue[]>([
   [
@@ -199,9 +199,7 @@ describe("applyInputs", () => {
       codeList: SEX_LIST,
     });
 
-    expect(
-      draft.pairs.map(prop("code")),
-    ).toEqual(["1", "2", "9", "U"]);
+    expect(draft.pairs.map(prop("code"))).toEqual(["1", "2", "9", "U"]);
     expect(draft.overrides).toHaveLength(2);
     expect(draft.outputDataType).toBe("varchar");
     expect(match.pairs).toEqual(SEX_LIST.pairs);

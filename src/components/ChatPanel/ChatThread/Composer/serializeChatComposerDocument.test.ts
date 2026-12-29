@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { serializeChatComposerDocument } from "./serializeChatComposerDocument";
-import { propEq } from "@avandar/utils";
 
 const DATASET_REF = {
   gadgetType: "dataset",

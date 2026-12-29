@@ -40,9 +40,7 @@ function _makeRestoredPluginVizConfig(
   if (resultColumns === undefined) {
     return rememberedConfig;
   }
-  const resultColumnIds = new Set(
-    resultColumns.map(prop("id")),
-  );
+  const resultColumnIds = new Set(resultColumns.map(prop("id")));
   const keptColumnSettings = objectFilter(
     rememberedConfig.columnSettings,
     (_settingKey, columnId) => {

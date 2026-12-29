@@ -1,3 +1,4 @@
+import { valLte } from "@avandar/utils";
 import {
   getCopyDirectionKeywordIndexes,
   getCopyRelationSourceIndexes,
@@ -10,7 +11,6 @@ import {
   isSymbolToken,
 } from "@/lib/sql/DuckDbSqlAnalyzer/duckDbSqlTokens";
 import type { SqlToken } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer.types";
-import { valLte } from "@avandar/utils";
 
 /**
  * Words that, right before `TABLE`, make it part of a statement's own syntax

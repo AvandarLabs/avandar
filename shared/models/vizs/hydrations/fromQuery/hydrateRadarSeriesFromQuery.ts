@@ -36,9 +36,7 @@ export function hydrateRadarSeriesFromQuery<VConfig extends RadarSeriesConfig>(
   }
 
   if (nextNameKey === undefined && isNonEmptyArray(queryColumns)) {
-    const seriesKeys = new Set(
-      nextSeries.map(prop("key")),
-    );
+    const seriesKeys = new Set(nextSeries.map(prop("key")));
     const firstNonSeries = queryColumns.find((col) => {
       return !seriesKeys.has(col.id);
     });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   getPaintedInkFromMarkup,
@@ -13,7 +14,6 @@ import {
   subscriptionStage,
 } from "./subscriptionStage";
 import type { Input } from "../FilterSubscriptionScope.schema";
-import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = subscriptionStage;
 type Shot = { input?: Input; frame: number; themeName?: string };

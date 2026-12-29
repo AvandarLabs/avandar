@@ -286,9 +286,7 @@ function _getAgreementObstacles({
       },
     ),
     ..._actorBounds(markup),
-    ...texts
-      .filter(valNotEq(caption))
-      .flatMap(_textBounds),
+    ...texts.filter(valNotEq(caption)).flatMap(_textBounds),
     ...[
       ...markup
         .slice(markup.indexOf("<g data-machine="))

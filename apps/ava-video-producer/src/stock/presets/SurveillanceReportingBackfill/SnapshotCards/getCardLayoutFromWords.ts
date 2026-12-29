@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLines";
 import { LEAST_LINE_HEIGHT } from "../../../primitives/LabelInRoom/getLeastBottomFromLayout";
 import {
@@ -7,7 +8,6 @@ import {
 import { CARD } from "../backfillPlaces.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-import { prop } from "@avandar/utils";
 
 /** What a snapshot is, and what it holds. */
 export type CardWords = { title: string; cutoff: string };
@@ -105,9 +105,7 @@ export function getCardLayoutFromWords({
       );
     }) ?? sizes[sizes.length - 1];
   const blocks = _getBlocks({ ...options, fontSize });
-  const tallest = Math.max(
-    ...blocks.map(prop("height")),
-  );
+  const tallest = Math.max(...blocks.map(prop("height")));
   const height = Math.min(
     mostHeight,
     Math.max(leastHeight, tallest + headroom + footroom + AIR),

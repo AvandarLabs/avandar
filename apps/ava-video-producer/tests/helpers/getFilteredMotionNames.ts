@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { expect, type Page } from "@playwright/test";
 import { STOCK_CATALOG } from "../../src/stock/stockEntry";
-import { prop } from "@avandar/utils";
 
 type Options = Readonly<{ page: Page; query: string }>;
 

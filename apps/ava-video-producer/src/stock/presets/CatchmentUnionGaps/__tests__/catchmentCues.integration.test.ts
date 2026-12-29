@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propGt, valEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -12,7 +13,6 @@ import {
   getMarkupWithoutMask,
 } from "./catchmentStage";
 import type { Input } from "../CatchmentUnionGaps.schema";
-import { prop, propGt, valEq } from "@avandar/utils";
 
 type Shot = { input?: Input; frame: number; themeName?: string };
 type Named = Shot & { name: string };
@@ -110,9 +110,7 @@ test("until the first area answers, every home looks alike and nothing is counte
       });
       const homes = _getInk({ name: "data-map-home", frame, themeName });
       assert.equal(
-        new Set(
-          homes.map(prop("color")),
-        ).size,
+        new Set(homes.map(prop("color"))).size,
         2,
         `${where} one card and one line color`,
       );

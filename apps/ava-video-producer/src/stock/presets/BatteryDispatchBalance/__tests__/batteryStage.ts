@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -16,7 +17,6 @@ import { BatteryDispatchBalance } from "../BatteryDispatchBalance";
 import { DEFAULT_INPUT, fixtures } from "../BatteryDispatchBalance.fixtures";
 import { inputSchema, type Input } from "../BatteryDispatchBalance.schema";
 import type { VideoThemeSource } from "../../../../videoTheme/videoTheme.types";
-import { prop } from "@avandar/utils";
 
 const [, MINIMUM, DENSE, CHANGED, VERTICAL_DENSE, ALL_LOST, FRACTIONAL] =
   fixtures.map(prop("input"));

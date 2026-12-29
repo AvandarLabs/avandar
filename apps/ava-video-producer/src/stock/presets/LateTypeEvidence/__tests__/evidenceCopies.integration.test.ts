@@ -240,11 +240,7 @@ test("every value keeps each of its characters", () => {
     const copies = getPaintedValues(markup).filter(({ isCopy }) => {
       return isCopy;
     });
-    assert.deepEqual(
-      copies.map(prop("value")),
-      input.values,
-      name,
-    );
+    assert.deepEqual(copies.map(prop("value")), input.values, name);
     const painted = [
       ...markup.matchAll(
         /<text[^>]*data-literal-value="[^"]*"[^>]*>(.*?)<\/text>/g,

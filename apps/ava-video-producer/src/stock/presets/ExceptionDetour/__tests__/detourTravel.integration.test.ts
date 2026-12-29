@@ -197,16 +197,11 @@ function _getBorderAtCase(read: Readonly<DetourFrame>): number {
   const { top, bottom } = getPart(read, "data-exception-card")!;
   const height = (top + bottom) / 2;
   const edges = getHandDrawnInkFromMarkup(card).flatMap(({ points, left }) => {
-    const lowest = Math.min(
-      ...points.map(prop("x")),
-    );
+    const lowest = Math.min(...points.map(prop("x")));
     // Each side is drawn as a start and one curve, in two passes.
     return points.flatMap((_, index) => {
       const curve = points.slice(index, index + 4);
-      if (
-        index % 4 !== 0 ||
-        curve.some(propGt("x", 750))
-      ) {
+      if (index % 4 !== 0 || curve.some(propGt("x", 750))) {
         return [];
       }
       return Array.from({ length: 101 }, (_unused, step) => {
@@ -263,7 +258,9 @@ themeNames.forEach((themeName) => {
       );
     });
     const getLeft = (frame: number): number => {
-      return getWords(_read({ frame, themeName })).find(propEq("label", caseLabel))!.left;
+      return getWords(_read({ frame, themeName })).find(
+        propEq("label", caseLabel),
+      )!.left;
     };
     // It names the case at the gate, and from contact on at the card.
     assert.ok(getLeft(117.75) < 420);

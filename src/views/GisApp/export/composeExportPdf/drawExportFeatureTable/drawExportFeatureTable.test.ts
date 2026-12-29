@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { jsPDF } from "jspdf";
 import { describe, expect, it } from "vitest";
 import { createPdfTextMeasurer } from "@/views/GisApp/export/composeExportPdf/createPdfTextMeasurer/createPdfTextMeasurer";
@@ -7,7 +8,6 @@ import type {
   ExportFeatureTablePage,
   ExportTextMeasurer,
 } from "@/views/GisApp/export/composeExportPdf/drawExportFeatureTable/drawExportFeatureTable";
-import { prop, propEq } from "@avandar/utils";
 
 /**
  * 200 mm wide, so each of two columns is 100 mm. 70 mm tall: the first page
@@ -98,9 +98,11 @@ describe("drawExportFeatureTable", () => {
     const pages = _pages(_table({ rowCount: 0 }));
 
     expect(pages).toHaveLength(1);
-    expect(
-      pages[0]!.texts.map(prop("text")),
-    ).toEqual(["0 Schools", "School", "Distance"]);
+    expect(pages[0]!.texts.map(prop("text"))).toEqual([
+      "0 Schools",
+      "School",
+      "Distance",
+    ]);
   });
 
   it("prints a single row on the first page", () => {
@@ -286,9 +288,9 @@ describe("drawExportFeatureTable with real jsPDF text measurement", () => {
     expect(headers.length).toBeGreaterThan(1);
     expect(headers.length).toBeLessThan(40);
     expect(headers).toEqual(headerLabels.slice(0, headers.length));
-    expect(
-      bodyTexts.map(prop("text")),
-    ).toContain(`Value 4-${headers.length - 1}`);
+    expect(bodyTexts.map(prop("text"))).toContain(
+      `Value 4-${headers.length - 1}`,
+    );
     pages[0]!.texts.slice(2).forEach((text) => {
       expect(text.text.length).toBeGreaterThan(0);
       expect(
@@ -318,11 +320,7 @@ describe("drawExportFeatureTable with real jsPDF text measurement", () => {
     });
 
     expect(headerLines.length).toBeGreaterThan(1);
-    expect(
-      headerLines
-        .map(prop("text"))
-        .join(" "),
-    ).toBe(longHeader);
+    expect(headerLines.map(prop("text")).join(" ")).toBe(longHeader);
     headerLines.forEach((line) => {
       expect(
         measurer.getTextWidthMm(line.text, { isBold: true }),

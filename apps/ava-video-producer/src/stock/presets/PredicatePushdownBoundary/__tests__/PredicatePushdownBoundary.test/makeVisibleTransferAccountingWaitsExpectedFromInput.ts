@@ -1,5 +1,5 @@
-import { type Input } from "../../PredicatePushdownBoundary.schema";
 import { valLte } from "@avandar/utils";
+import { type Input } from "../../PredicatePushdownBoundary.schema";
 
 /**
  * Makes fresh fixture state for visible transfer accounting waits for

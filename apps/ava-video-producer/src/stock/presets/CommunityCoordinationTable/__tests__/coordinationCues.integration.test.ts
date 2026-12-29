@@ -173,10 +173,7 @@ themeNames.forEach((themeName) => {
       });
       return {
         frame,
-        level: Math.max(
-          0,
-          ...lit.map(prop("opacity")),
-        ),
+        level: Math.max(0, ...lit.map(prop("opacity"))),
       };
     });
     light.forEach(({ frame, level }, step) => {

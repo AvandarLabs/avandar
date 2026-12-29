@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { MantineProvider } from "@mantine/core";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,7 +10,6 @@ import { DraftThemeResolution } from "../DraftThemeResolution/DraftThemeResoluti
 import { EMPTY_THEME_DRAFT } from "../ThemeDrafts/ThemeDrafts";
 import { TokenEditorContext } from "../TokenEditorContext";
 import { TokenRows } from "../TokenRows/TokenRows";
-import { propEq } from "@avandar/utils";
 
 registerHooks({
   load(url, context, nextLoad) {

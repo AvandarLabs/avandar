@@ -1,3 +1,4 @@
+import { propGte, propLte } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { getMarketProductPositionFromInputAndFrame } from "./getMarketProductPositionFromInputAndFrame";
 import {
@@ -6,7 +7,6 @@ import {
   type getMarketPicks,
 } from "./marketScheduleHelpers";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import { propGte, propLte } from "@avandar/utils";
 
 type Pick = ReturnType<typeof getMarketPicks>[number];
 type Point = { x: number; y: number };
@@ -123,10 +123,7 @@ export function getShopperPoseFromInputAndFrame({
   picks,
   payment,
 }: Readonly<PoseOptions>): Point & { handX: number; handY: number } {
-  const pick =
-    picks
-      .filter(propLte("reach", frame))
-      .at(-1) ?? picks[0];
+  const pick = picks.filter(propLte("reach", frame)).at(-1) ?? picks[0];
   const product = getMarketProductPositionFromInputAndFrame({
     motion,
     frame,

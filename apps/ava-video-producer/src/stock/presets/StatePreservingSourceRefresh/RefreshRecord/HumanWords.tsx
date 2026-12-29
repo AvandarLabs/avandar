@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   record: Input["records"][number];

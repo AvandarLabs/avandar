@@ -143,7 +143,9 @@ test("the traced evidence holds while the side of the table is empty", () => {
       });
       const shot = { frame: 69, input, themeName };
       assert.ok(
-        getMarkedInk({ ...shot, name: "data-trace" }).every(propGt("opacity", 0)),
+        getMarkedInk({ ...shot, name: "data-trace" }).every(
+          propGt("opacity", 0),
+        ),
       );
       assert.doesNotMatch(held, /data-result|data-source-link/u);
       getTexts(shot).forEach(({ left, right, label, top }) => {
@@ -336,10 +338,7 @@ test("the described beats follow each other and name the real cues", () => {
   beats.slice(1).forEach(({ startFrame }, index) => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
-  assert.deepEqual(
-    beats.map(prop("startFrame")),
-    [12, 31, 69, 106, 140],
-  );
+  assert.deepEqual(beats.map(prop("startFrame")), [12, 31, 69, 106, 140]);
 });
 
 test("the parts of the setup are in the picture before anybody sees them", () => {

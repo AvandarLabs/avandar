@@ -1,9 +1,9 @@
+import { propEq } from "@avandar/utils";
 import { LANE_X } from "../classroomRoom.constants";
 import { makeRouteFromCorners } from "./classroomRouteHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 import type { Input } from "../ClassroomAccessRearrangement.schema";
 import type { Route } from "./classroomRouteHelpers";
-import { propEq } from "@avandar/utils";
 
 /** One learner's way from the row they wait in to their seat. */
 export type LearnerRoute = {
@@ -106,10 +106,7 @@ function _getRoute({
 function _getFocusIndex({
   learners,
 }: Readonly<Pick<Input, "learners">>): number {
-  return Math.max(
-    0,
-    learners.findIndex(propEq("movementIcon", "wheeled")),
-  );
+  return Math.max(0, learners.findIndex(propEq("movementIcon", "wheeled")));
 }
 
 /**

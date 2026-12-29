@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { ConsentAuditEntryClient } from "@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient";
@@ -13,7 +14,6 @@ import type {
 } from "@/components/privacy/ConsentModal/ConsentModal";
 import type { BiasHit } from "@/components/privacy/privacy-helpers/detectBias/detectBias";
 import type { PiiDetectionResult } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
-import { prop } from "@avandar/utils";
 
 /** Public type for cross boundary context. */
 export type CrossBoundaryContext =

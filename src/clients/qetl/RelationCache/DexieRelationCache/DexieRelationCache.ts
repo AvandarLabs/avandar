@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   coversColumns,
   isFreshAt,
@@ -18,7 +19,6 @@ import type {
   RelationCacheProbeResult,
   RelationCacheWrite,
 } from "$/models/relations/RelationCachePort/RelationCachePort.types";
-import { prop } from "@avandar/utils";
 
 function _normalizeColumns(
   columns: readonly string[] | "all",
@@ -56,9 +56,7 @@ function _getGrowFromCandidate(
     );
   });
   if (growable.length > 1) {
-    const duplicateIdentityKeys = growable
-      .map(prop("identityKey"))
-      .join(", ");
+    const duplicateIdentityKeys = growable.map(prop("identityKey")).join(", ");
     throw new Error(
       `RelationCache §6.2 violation: more than one live entry for ` +
         `(${prepared.principalKey}, ${prepared.tableName}): ` +

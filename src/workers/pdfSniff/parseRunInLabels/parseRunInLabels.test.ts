@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { parseRunInLabels } from "./parseRunInLabels";
 import type { TextLine } from "../pdfSniff.types";
-import { prop } from "@avandar/utils";
 
 function line({
   text,
@@ -78,9 +78,7 @@ describe("parseRunInLabels", () => {
       line({ text: "Responses: B", y: 420 }),
     ]);
 
-    expect(
-      blocks.map(prop("number")),
-    ).toEqual([1, 2]);
+    expect(blocks.map(prop("number"))).toEqual([1, 2]);
   });
 
   it("ignores a colon in the middle of a sentence", () => {

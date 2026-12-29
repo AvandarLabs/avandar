@@ -1,5 +1,5 @@
-import { SessionSecret } from "@/components/privacy/privacy-helpers/SessionSecret";
 import { propGte, propEq, propLte, valNotEq } from "@avandar/utils";
+import { SessionSecret } from "@/components/privacy/privacy-helpers/SessionSecret";
 
 /** Public type for pending ack. */
 export type PendingAck = {

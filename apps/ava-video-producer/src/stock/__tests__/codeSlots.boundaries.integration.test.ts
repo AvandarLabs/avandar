@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import legacyTextBudgets from "../../../tests/fixtures/legacyTextBudgets.json";
@@ -12,7 +13,6 @@ import { getRenderedTextFitReport } from "../textFit/getRenderedTextFitReport/ge
 import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
 import { getCodeSource } from "./codeSlots.fixtures";
 import type { StockRequest } from "../contracts/StockContract.types";
-import { propEq } from "@avandar/utils";
 
 test("code structural validation retains joined original UTF16 limits and highlight references", () => {
   const schema = stockContracts["code-focus"].inputSchema;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getMapBadgePlaces } from "./getMapBadgePlaces";
 import { prop } from "@avandar/utils";
+import { getMapBadgePlaces } from "./getMapBadgePlaces";
 
 type Point = { x: number; y: number };
 type Options = Parameters<typeof getMapBadgePlaces>[0];

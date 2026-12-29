@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
-import { prop } from "@avandar/utils";
 
 /**
  * One sentence on how to label a code list: that a shared list is labeled
@@ -15,9 +15,7 @@ export function useCodeListHint(
   if (entries.length > 1) {
     const names = new Intl.ListFormat(i18n.locale, {
       type: "conjunction",
-    }).format(
-      entries.map(prop("name")),
-    );
+    }).format(entries.map(prop("name")));
     return t`${names} hold the same values, so they share this one list. Map it once.`;
   }
   return codeList.isOrdered

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPresentationFromRun";
@@ -13,7 +14,6 @@ import { getNetworkFamilySource } from "./networkFamilySlots.fixtures";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
 import type { StockTextRectangle } from "../contracts/stockTextLayout/stockTextLayout.types";
-import { propEq, prop } from "@avandar/utils";
 
 test("a generic fitted primitive annotates only an explicitly supplied slot identity", () => {
   const markup = renderToStaticMarkup(
@@ -135,10 +135,7 @@ test("the JetBrains route summary reports its own card once and paints both arro
     "MMMMMMM0 → MMMMMMM1 → MMMMMMM2 → MMMMMMM3 →",
     "MMMMMMM4 → MMMMMMM5 → MMMMMMM6",
   ];
-  assert.deepEqual(
-    measured.layout.lines.map(prop("text")),
-    lines,
-  );
+  assert.deepEqual(measured.layout.lines.map(prop("text")), lines);
   const markup = _draw({ request, source, frame: 120 });
   assert.ok(markup.includes('data-text-slot="header.route"'));
   // The dense walk is still traveling at f120, so only its traveled
@@ -157,10 +154,7 @@ test("the JetBrains route summary reports its own card once and paints both arro
   assert.equal(settledReport.ok, true, JSON.stringify(settledReport.issues));
   const settled = settledReport.layouts["header.route"];
   assert.ok(settled?.profile === "generic");
-  assert.deepEqual(
-    settled.layout.lines.map(prop("text")),
-    lines,
-  );
+  assert.deepEqual(settled.layout.lines.map(prop("text")), lines);
   const settledMarkup = _draw({ request, source, frame: 150 });
   lines.forEach((line) => {
     return assert.ok(settledMarkup.includes(line));

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import { getBallotPaintFromMarkup } from "../../ResidentBudgetBallots/__tests__/ballotPaint";
 import type {
   BallotPaint,
   PaintedShape,
   PaintedText,
 } from "../../ResidentBudgetBallots/__tests__/ballotPaint";
-import { prop } from "@avandar/utils";
 
 /** One of the four ways energy moves in a cycle. */
 export type LegName = "charge" | "chargeLoss" | "delivery" | "dischargeLoss";

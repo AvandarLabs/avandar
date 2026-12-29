@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -30,7 +31,6 @@ import {
   makeLongest,
 } from "./classroomStage";
 import type { Input } from "../ClassroomAccessRearrangement.schema";
-import { prop, propEq } from "@avandar/utils";
 
 const { default: usual, changed, crowded, dense, printOnly } = CLASSROOM_INPUTS;
 const { getTheme, paintThemes } = classroomStage;
@@ -124,7 +124,9 @@ test("the words of the crowded room are never stronger than the later ones", () 
   INK_THEMES.forEach((themeName) => {
     const { ground } = getTheme(themeName).semantic.color;
     const read = ({ frame, text }: { frame: number; text: string }): number => {
-      const drawn = listDrawnTexts({ frame, themeName }).find(propEq("label", text));
+      const drawn = listDrawnTexts({ frame, themeName }).find(
+        propEq("label", text),
+      );
       assert.ok(drawn, text);
       const { fill, opacity } = drawn.lines[0];
       return getPaintedContrast({

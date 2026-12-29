@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import {
   buildLocalActionSchema,
@@ -23,7 +24,6 @@ import type {
   TranscriptContext,
   Usage,
 } from "@earendil-works/pi-ai";
-import { prop } from "@avandar/utils";
 
 /** The Pi API id for models that run on the user's device. */
 export const LOCAL_MODEL_API = "avandar-local";

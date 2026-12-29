@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { getOutputModeCopy } from "@/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy";
@@ -19,7 +20,6 @@ import type {
 } from "@/workers/pdfSniff/pdfSniff.types";
 import type { I18n } from "@lingui/core";
 import type { Dispatch, SetStateAction } from "react";
-import { prop, propEq } from "@avandar/utils";
 
 type FocusedProvenance = { page: number; bbox: BBox };
 

@@ -137,10 +137,7 @@ test("the strips ask in opposite orders until f61 and in one order from f85", ()
         return _getStrip({ input, frame: 85, themeName, operationIndex });
       });
       settled.forEach((strip) => {
-        assert.deepEqual(
-          strip.map(prop("id")),
-          canonical,
-        );
+        assert.deepEqual(strip.map(prop("id")), canonical);
         assert.ok(Math.abs(strip[0].top - strip[1].top) < 4, themeName);
       });
       const [upper, lower] = settled;

@@ -114,9 +114,7 @@ function _getMergeEdit({ sourceCode, list }) {
   const bare = declarations.find((declaration) => {
     return sourceCode.getFirstToken(declaration, 1).type === "String";
   });
-  return (
-    bare && { offset: bare.source.range[0], text: `{ ${list} } from ` }
-  );
+  return bare && { offset: bare.source.range[0], text: `{ ${list} } from ` };
 }
 
 /**
@@ -170,18 +168,8 @@ export function getHelperCallText({ sourceCode, site }) {
   return _getReplacementText({ sourceCode, site, localName: site.helper });
 }
 
-/**
- * Builds the `--fix` edit for each callback that can be replaced safely, keyed
- * by callback node. When the file already imports every helper, each callback
- * has its own edit. Otherwise every callback carries the same edit, which adds
- * the imports and replaces all of them, so a single pass can never leave a
- * helper without its import.
- *
- * A callback gets no edit when it contains a comment, when the helper's name
- * is taken in the file, or when the file has no safe place for the import.
- */
-export function getPropertyHelperFixes({ sourceCode, sites }) {
-  const plans = sites
+function _getFixPlans({ sourceCode, sites }) {
+  return sites
     .filter((site) => {
       return !sourceCode.getCommentsInside(site.callback).length;
     })
@@ -194,6 +182,9 @@ export function getPropertyHelperFixes({ sourceCode, sites }) {
     .filter(({ binding }) => {
       return binding;
     });
+}
+
+function _getImportEditForPlans({ sourceCode, plans }) {
   const names = plans
     .filter(({ binding }) => {
       return binding.isNew;
@@ -201,9 +192,24 @@ export function getPropertyHelperFixes({ sourceCode, sites }) {
     .map(({ binding }) => {
       return binding.localName;
     });
-  const importEdit = names.length
+  return names.length
     ? _getImportEdit({ sourceCode, names: [...new Set(names)] })
     : undefined;
+}
+
+/**
+ * Builds the `--fix` edit for each callback that can be replaced safely, keyed
+ * by callback node. When the file already imports every helper, each callback
+ * has its own edit. Otherwise every callback carries the same edit, which adds
+ * the imports and replaces all of them, so a single pass can never leave a
+ * helper without its import.
+ *
+ * A callback gets no edit when it contains a comment, when the helper's name
+ * is taken in the file, or when the file has no safe place for the import.
+ */
+export function getPropertyHelperFixes({ sourceCode, sites }) {
+  const plans = _getFixPlans({ sourceCode, sites });
+  const importEdit = _getImportEditForPlans({ sourceCode, plans });
   const fixable = importEdit
     ? plans
     : plans.filter(({ binding }) => {

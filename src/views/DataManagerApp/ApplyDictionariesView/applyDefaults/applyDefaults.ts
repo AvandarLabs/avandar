@@ -1,3 +1,4 @@
+import { prop, propGt } from "@avandar/utils";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch";
 import { toValueKey } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
@@ -9,7 +10,6 @@ import type {
   ColumnPick,
   ValueResolution,
 } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
-import { prop, propGt } from "@avandar/utils";
 
 type ApplyColumnRef = Readonly<{ id: DatasetColumn.Id; name: string }>;
 

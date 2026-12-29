@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
@@ -15,7 +16,6 @@ import {
   getUnion,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { INSTALL_INPUTS, installStage } from "./installStage";
-import { propEq, prop } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = installStage;
 
@@ -52,7 +52,9 @@ test("the title of the result stands right over its first count", () => {
     (themeName) => {
       const input = INSTALL_INPUTS.default;
       const markup = draw({ input, frame: 96, themeName });
-      const title = getWordsFromMarkup(markup).find(propEq("label", "Records by category"))!;
+      const title = getWordsFromMarkup(markup).find(
+        propEq("label", "Records by category"),
+      )!;
       const track = getUnion(
         getPaintedInkFromMarkup(markup).filter(({ data }) => {
           return data["data-tally-category"] === "book";
@@ -89,10 +91,7 @@ test("a category without rows has an empty track and 0", () => {
   const counts = getWordsFromMarkup(markup).filter(({ label, left }) => {
     return left > 700 && /^\d$/.test(label);
   });
-  assert.deepEqual(
-    counts.map(prop("label")),
-    ["8", "0", "0"],
-  );
+  assert.deepEqual(counts.map(prop("label")), ["8", "0", "0"]);
 });
 
 test("segments are apart and stay on their own track", () => {

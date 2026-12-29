@@ -21,11 +21,9 @@ function _getStrikes(markup: string): string[] {
     trail: ink.trails,
     "accent head": ink.accentHeads,
   }).flatMap(([kind, kindStrokes]) => {
-    return kindStrokes
-      .filter(propGt("opacity", 0))
-      .map((stroke) => {
-        return { kind, stroke };
-      });
+    return kindStrokes.filter(propGt("opacity", 0)).map((stroke) => {
+      return { kind, stroke };
+    });
   });
   assert.ok(strokes.length > 0 && ink.labels.length > 0, "the frame paints");
   return strokes.flatMap(({ kind, stroke }) => {

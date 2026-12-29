@@ -1,4 +1,5 @@
 import { Select } from "@avandar/ui";
+import { propEq, valEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { vizTypeLabel } from "$/copy/vizTypeLabel";
 import { AvaPluginVizConfigs } from "$/models/vizs/AvaPluginVizConfig/AvaPluginVizConfigs/AvaPluginVizConfigs";
@@ -14,7 +15,6 @@ import type { UiVizConfig } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { PluginVizOption } from "@/lib/plugins/vizs/usePluginVizOptions/usePluginVizOptions";
 import type { SelectData, SelectOption } from "@avandar/ui";
 import type { ReactNode } from "react";
-import { propEq, valEq } from "@avandar/utils";
 
 type Props = {
   /**

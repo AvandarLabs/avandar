@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { uuid } from "$/lib/uuid";
 import {
@@ -6,7 +7,6 @@ import {
 } from "@/db/dexie/dexieVersions/dexieVersions";
 import { Logger } from "@/utils/Logger";
 import type { User } from "$/models/User/User";
-import { propEq } from "@avandar/utils";
 
 const currentDexieDBVersion = AvaDexieVersionManager.getVersion(
   CURRENT_AVA_DEXIE_VERSION,
@@ -17,7 +17,9 @@ async function _ensureMetaTableSynced(): Promise<void> {
     return;
   }
   // Make sure the `meta` table exists and was not deleted.
-  const metaTableExists = currentDexieDBVersion.tables.some(propEq("name", "meta"));
+  const metaTableExists = currentDexieDBVersion.tables.some(
+    propEq("name", "meta"),
+  );
   if (!metaTableExists) {
     Logger.error(
       "Meta table does not exist. Resetting the frontend database and refreshing.",

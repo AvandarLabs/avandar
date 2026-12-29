@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop, valGt } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getUnion,
@@ -16,7 +17,6 @@ import {
   reunionStage,
   type Shot,
 } from "./reunionStage";
-import { propEq, prop, valGt } from "@avandar/utils";
 
 const { timingThemes } = reunionStage;
 const { heading, acceptance } = REUNION_INPUTS.default.invitationLabels;
@@ -25,7 +25,8 @@ function _countWords({
   text,
   ...shot
 }: Shot & Readonly<{ text: string }>): number {
-  return getWordsFromMarkup(drawReunion(shot)).filter(propEq("label", text)).length;
+  return getWordsFromMarkup(drawReunion(shot)).filter(propEq("label", text))
+    .length;
 }
 
 function _countMarks(shot: Shot): number {

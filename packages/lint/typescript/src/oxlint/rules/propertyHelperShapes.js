@@ -139,7 +139,11 @@ function _getTestShape({ expression, binding }) {
   }
   const { path, operator, operand } = comparison;
   const subject = path.length ? "prop" : "val";
-  return { helper: `${subject}${HELPER_SUFFIXES.get(operator)}`, path, operand };
+  return {
+    helper: `${subject}${HELPER_SUFFIXES.get(operator)}`,
+    path,
+    operand,
+  };
 }
 
 /**

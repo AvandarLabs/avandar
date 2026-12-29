@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propNotEq } from "@avandar/utils";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import {
   getUnion,
@@ -10,7 +11,6 @@ import {
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import type { Input } from "../ChartFocusEdit.schema";
 import type { ChartFrame } from "./chartStage";
-import { propNotEq } from "@avandar/utils";
 
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
 
@@ -66,11 +66,9 @@ function _assertLinesStandFree({
 
 /** No word or number leaves the picture or meets a line, bar or other text. */
 export function assertTextsStandFree({ drawn, name }: Readonly<Scene>): void {
-  const letters = drawn.texts
-    .filter(propNotEq("label", ""))
-    .map((text) => {
-      return { ...getLetterBoxFromDrawnText(text), label: text.label };
-    });
+  const letters = drawn.texts.filter(propNotEq("label", "")).map((text) => {
+    return { ...getLetterBoxFromDrawnText(text), label: text.label };
+  });
   drawn.texts.forEach((text) => {
     _assertLinesStandFree({ text, name });
   });

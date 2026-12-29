@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import {
@@ -15,7 +16,6 @@ import { DEFAULT_INPUT } from "../PipelineStepSplice.fixtures";
 import { PreviewLiteralValue } from "../PreviewLiteralValue";
 import { SpliceModule } from "../SpliceModule/SpliceModule";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 const SETTLED_FRAME = 151;
 const REQUEST = {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
@@ -5,7 +6,6 @@ import { CodeListEditor } from "@/views/DataManagerApp/DataDictionaryView/CodeLi
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 /** jsdom has no `document.fonts`, which autosize textareas listen to. */
 beforeAll(() => {

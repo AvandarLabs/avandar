@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { toValueKey } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
 import { buildAddedPairs } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
@@ -8,7 +9,6 @@ import type {
   ColumnPick,
 } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
 import type { UnmatchedValue } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
-import { prop } from "@avandar/utils";
 
 /** One value to resolve, with its column and how that column is applied. */
 export type UnmatchedRow = {

@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { z } from "zod";
 import { Motion } from "../../motion";
 import { MotionSettings } from "../MotionSettings/MotionSettings";
@@ -5,7 +6,6 @@ import type {
   MotionOptions,
   MotionSettingsTheme,
 } from "../MotionSettings/MotionSettings";
-import { propGt } from "@avandar/utils";
 
 type GetCameraPoseOptions = {
   keys: readonly CameraKeyframe[] | undefined;

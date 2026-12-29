@@ -68,8 +68,6 @@ describe("propEq", () => {
     const other = "circle" as "circle" | "square";
 
     expectTypeOf(shapes.filter(propEq("kind", kind))).toEqualTypeOf<Shape[]>();
-    expectTypeOf(shapes.filter(propEq("kind", other))).toEqualTypeOf<
-      Shape[]
-    >();
+    expectTypeOf(shapes.filter(propEq("kind", other))).toEqualTypeOf<Shape[]>();
   });
 });

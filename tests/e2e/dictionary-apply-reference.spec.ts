@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /*
  * A workspace owner imports a coded line list, applies a dictionary to it
  * as reference from the dataset's menu, and reads the codes back: in the
@@ -25,7 +26,6 @@ import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { SeedEntry } from "./helpers/seedDataDictionary";
 import type { Page } from "@playwright/test";
-import { prop } from "@avandar/utils";
 
 const DICTIONARY_NAME = "E2E line list codes to apply";
 
@@ -182,11 +182,9 @@ async function _getAlias({
     .select("id")
     .eq("workspace_id", workspaceId)
     .throwOnError();
-  const sortedIds = datasetRows
-    .map(prop("id"))
-    .sort((left, right) => {
-      return left.localeCompare(right);
-    });
+  const sortedIds = datasetRows.map(prop("id")).sort((left, right) => {
+    return left.localeCompare(right);
+  });
   return `t${sortedIds.indexOf(datasetId)}`;
 }
 
@@ -330,9 +328,11 @@ test.describe("applying a dictionary as reference", () => {
       .select("mode")
       .eq("dataset_id", datasetId)
       .throwOnError();
-    expect(
-      bindings.map(prop("mode")),
-    ).toEqual(["reference", "reference", "reference"]);
+    expect(bindings.map(prop("mode"))).toEqual([
+      "reference",
+      "reference",
+      "reference",
+    ]);
   });
 
   test("Ask Avandar answers a question in labels from the code list, offline", async ({

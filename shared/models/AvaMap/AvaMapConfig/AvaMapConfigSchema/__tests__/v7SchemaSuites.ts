@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid.ts";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.ts";
@@ -5,7 +6,6 @@ import { createVersion6BufferJson } from "$/models/AvaMap/AvaMapConfig/AvaMapCon
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.ts";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer.ts";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn.ts";
-import { prop } from "@avandar/utils";
 
 function _makeSitesLayer(): MapLayer.T {
   return {
@@ -60,9 +60,10 @@ describe("AvaMapConfigSchema v7 spatial filters", () => {
   it("migrates every version 6 layer to no spatial filter", () => {
     const parsed = AvaMapConfigSchema.fromJson(createVersion6BufferJson());
 
-    expect(
-      parsed.layers.map(prop("spatialFilter")),
-    ).toEqual([undefined, undefined]);
+    expect(parsed.layers.map(prop("spatialFilter"))).toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 
   it("round-trips a spatial filter, a ring label, and a typed unit", () => {

@@ -1,6 +1,7 @@
 /** Once the box is open, nothing tells whose ballot is whose. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   drawBallots,
   getBallotFrame,
@@ -9,7 +10,6 @@ import {
   INPUTS,
 } from "./ballotStage";
 import type { Input } from "../ResidentBudgetBallots.schema";
-import { prop } from "@avandar/utils";
 
 /** The first frame on which no resident may be linked to a paper. */
 const ANONYMOUS_FROM = 76;

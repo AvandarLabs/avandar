@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
@@ -9,7 +10,6 @@ import type { getShadeLayoutFromInput } from "../getShadeLayoutFromInput";
 import type { Input } from "../StreetShadeInstallation.schema";
 import type { ShadeAmount } from "./ShadeAmountRow";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Layout = ReturnType<typeof getShadeLayoutFromInput>;
 type Props = { input: Input; frame: number; layout: Layout };

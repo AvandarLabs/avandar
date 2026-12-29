@@ -1,8 +1,8 @@
+import { valGte } from "@avandar/utils";
 import {
   FIT_TEXT_SIZES,
   type FitTextSize,
 } from "../../../primitives/FitText/wrapTextToLines";
-import { valGte } from "@avandar/utils";
 
 /**
  * The fixed size to measure a label at. Wrapped text comes in a few of them,

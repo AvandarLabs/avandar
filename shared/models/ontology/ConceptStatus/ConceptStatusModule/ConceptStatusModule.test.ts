@@ -1,10 +1,10 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid.ts";
 import { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus.ts";
 import type { Concept } from "$/models/ontology/Concept/Concept.ts";
 import type { Workspace } from "$/models/Workspace/Workspace.ts";
-import { prop } from "@avandar/utils";
 
 const CONCEPT_ID = uuid<Concept.Id>();
 const WORKSPACE_ID = uuid<Workspace.Id>();
@@ -72,9 +72,7 @@ describe("ConceptStatus.sortByPosition", () => {
       { position: 1, name: "A" },
     ]);
 
-    expect(
-      sorted.map(prop("name")),
-    ).toEqual(["Z", "A", "B"]);
+    expect(sorted.map(prop("name"))).toEqual(["Z", "A", "B"]);
   });
 });
 

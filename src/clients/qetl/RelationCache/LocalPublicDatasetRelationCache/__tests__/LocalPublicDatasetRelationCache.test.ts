@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { prop } from "@avandar/utils";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   makePrincipalKeyFromPublicSession,
@@ -22,7 +23,6 @@ import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
 } from "@/db/dexie/dexieVersions/dexieVersions";
-import { prop } from "@avandar/utils";
 
 const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
 
@@ -161,9 +161,7 @@ describe("LocalPublicDatasetRelationCache.probe", () => {
       ...misses.map(prop("key")),
     ]);
     expect(returnedKeys).toEqual(new Set(keys));
-    expect(
-      hits.map(prop("key")),
-    ).toEqual([hitKey]);
+    expect(hits.map(prop("key"))).toEqual([hitKey]);
     misses.forEach((miss) => {
       expect(miss.growFrom).toBeUndefined();
     });

@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Center, Loader, ScrollArea } from "@mantine/core";
 import { PickDatasetsTable } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsTable";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   isLoading: boolean;

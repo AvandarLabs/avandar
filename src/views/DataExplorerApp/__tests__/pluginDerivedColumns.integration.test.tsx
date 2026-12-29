@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 /**
  * A Data Explorer toolbar command that adds derived columns: the explorer runs
  * the wrapped SQL, and the notification's Undo restores the SQL and the chart
@@ -29,7 +30,6 @@ import { EMPTY_EXPLORER_URL_SEARCH } from "@/views/DataExplorerApp/DataExplorerU
 import type { DataExplorerBridge } from "@/lib/plugins/DataExplorerBridge.types";
 import type { DataExplorerToolbarContext } from "@avandar/plugin-sdk";
 import type { ReactNode } from "react";
-import { prop, propEq } from "@avandar/utils";
 
 const BASE_SQL = `SELECT "quarter", "revenue" FROM "sales"`;
 

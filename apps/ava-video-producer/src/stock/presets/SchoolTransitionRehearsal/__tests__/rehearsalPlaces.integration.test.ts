@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valGte, prop } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
@@ -22,7 +23,6 @@ import {
 } from "./rehearsalStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import type { Input } from "../SchoolTransitionRehearsal.schema";
-import { valGte, prop } from "@avandar/utils";
 
 const { drawShot, getMarkedBox, getMarkedInk, getTheme, paintThemes } =
   rehearsalStage;
@@ -281,8 +281,5 @@ test("the described beats follow each other and name the real cues", () => {
   beats.slice(1).forEach(({ startFrame }, index) => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
-  assert.deepEqual(
-    beats.map(prop("startFrame")),
-    [0, 30, 76, 112],
-  );
+  assert.deepEqual(beats.map(prop("startFrame")), [0, 30, 76, 112]);
 });

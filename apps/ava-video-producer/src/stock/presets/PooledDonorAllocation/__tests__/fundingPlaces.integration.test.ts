@@ -310,7 +310,9 @@ TIMED_CASES.forEach((timed) => {
 );
 
 test("a request without credits keeps its envelope as it is", () => {
-  const timed = TIMED_CASES.find(propEq("name", "classic, a request without credits"))!;
+  const timed = TIMED_CASES.find(
+    propEq("name", "classic, a request without credits"),
+  )!;
   const read = (frame: number): string => {
     const { ink } = readFrame({ ...timed, frame });
     const own = getInkByData({ ink, name: "data-envelope", value: "shelter" });

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { CONTINUITY_CATALOG } from "../../isSceneEntry";
 import { makeCompositionSearchTextFromEntry } from "../makeCompositionSearchTextFromEntry/makeCompositionSearchTextFromEntry";
-import { propEq } from "@avandar/utils";
 
 test("retrieval text normalizes semantic prose without including source or control paths", () => {
   const entry = {

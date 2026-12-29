@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -27,7 +28,6 @@ import {
   materialStage,
 } from "./materialStage";
 import type { Input } from "../ComponentMaterialReturn.schema";
-import { prop } from "@avandar/utils";
 
 const { getTheme, paintThemes } = materialStage;
 const { default: usual, allRepaired, changed, dense } = MATERIAL_INPUTS;
@@ -297,18 +297,13 @@ test("each part has the mark of its route, and so has the key", () => {
   paintThemes.forEach((themeName) => {
     [14, 51, 150].forEach((frame) => {
       const ink = getPaintedInkFromMarkup(drawMaterial({ frame, themeName }));
-      const items = [
-        ...usual.parts.map(prop("route")),
-        "replacement",
-      ];
+      const items = [...usual.parts.map(prop("route")), "replacement"];
       items.forEach((route, index) => {
         const getColors = (
           mark: Readonly<{ name: string; value: string }>,
         ): string[] => {
           return [
-            ...new Set(
-              getMarkedInk({ ink, ...mark }).map(prop("color")),
-            ),
+            ...new Set(getMarkedInk({ ink, ...mark }).map(prop("color"))),
           ];
         };
         const key = getColors({ name: "data-route-key", value: route });

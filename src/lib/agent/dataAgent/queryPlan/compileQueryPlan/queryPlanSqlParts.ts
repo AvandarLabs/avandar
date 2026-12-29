@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import type { QueryPlan } from "@/lib/agent/dataAgent/queryPlan/QueryPlan";
-import { prop } from "@avandar/utils";
 
 /** A dataset as the compiler sees it: its alias and columns. */
 export type QueryPlanTable = {

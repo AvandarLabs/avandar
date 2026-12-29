@@ -1,6 +1,7 @@
 /** Which pairs light up, and when: in turn, or in groups if there are many. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { INPUTS } from "./clinicInputs";
 import {
   getFrames,
@@ -12,7 +13,6 @@ import {
   themeNames,
 } from "./clinicStage";
 import type { Input } from "../MobileClinicRelocation.schema";
-import { propEq } from "@avandar/utils";
 
 type Window = { from: number; to: number; slots: string[] };
 

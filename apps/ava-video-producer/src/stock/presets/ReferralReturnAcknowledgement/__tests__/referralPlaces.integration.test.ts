@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
@@ -14,7 +15,6 @@ import {
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { PAINT_THEMES, REFERRAL_INPUTS, referralStage } from "./referralStage";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
-import { propEq } from "@avandar/utils";
 
 const { draw } = referralStage;
 

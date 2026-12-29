@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLines";
 import {
   getRoomyLabelLayout,
@@ -20,7 +21,6 @@ import type { RoomyType } from "../../../primitives/RoomyLabel/roomyLabelHelpers
 import type { GroupNameType } from "../GroupName/groupNameTypeHelpers";
 import type { Input } from "../NestedDrilldownWindow.schema";
 import type { DrillPlan } from "./drillPlan.types";
-import { prop } from "@avandar/utils";
 
 /** The type sizes of a frame. No part of the motion changes any of them. */
 export type DrillTypes = {

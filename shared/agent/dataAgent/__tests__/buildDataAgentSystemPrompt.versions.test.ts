@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { propNotEq, prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   DATASETS,
@@ -10,7 +11,6 @@ import {
   V6_INSTRUCTIONS_SHA256,
 } from "$/agent/dataAgent/__tests__/buildDataAgentSystemPrompt.fixtures.ts";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt.ts";
-import { propNotEq, prop } from "@avandar/utils";
 
 const PLUGIN_TOOL_SENTENCE =
   "A plugin tool, when one is listed with the others, runs on the user's device against the result already on screen. Follow that tool's description. You may state the numbers it returns, and the call leaves your turn open so you can explain them.";

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, propGt } from "@avandar/utils";
 import {
   getUnion,
   isInside,
@@ -13,7 +14,6 @@ import {
   getUnits,
   getWords,
 } from "./clusterStage";
-import { propEq, propGt } from "@avandar/utils";
 
 const { draw, timingThemes } = clusterStage;
 
@@ -38,10 +38,7 @@ test("the bracket comes in at f24 and holds the group and nobody else", () => {
       const input = CLUSTER_INPUTS.default;
       const markup = draw({ frame, themeName });
       const bracket = getBracket(frame);
-      assert.ok(
-        bracket.every(propEq("opacity", 1)),
-        `${themeName} f${frame}`,
-      );
+      assert.ok(bracket.every(propEq("opacity", 1)), `${themeName} f${frame}`);
       const box = getUnion(bracket)!;
       const held = getPins({ markup, input }).map((pin) => {
         return isInside(pin, box);

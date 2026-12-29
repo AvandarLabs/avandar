@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -5,7 +6,6 @@ import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { createPublicMapConfigFromMapConfig } from "@/clients/maps/MapSnapshot/createPublicMapConfigFromMapConfig/createPublicMapConfigFromMapConfig";
 import { createQueryableLayer } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
-import { prop } from "@avandar/utils";
 
 function _createConfig(layers: readonly MapLayer.T[]): AvaMapConfig.T {
   return layers.reduce((config, layer) => {
@@ -41,9 +41,7 @@ describe("createPublicMapConfigFromMapConfig", () => {
       publishedLayerIds: new Set([published.id]),
     });
 
-    expect(
-      publicConfig.layers.map(prop("id")),
-    ).toEqual([published.id]);
+    expect(publicConfig.layers.map(prop("id"))).toEqual([published.id]);
   });
 
   it("drops the dataset column metadata behind each query column", () => {

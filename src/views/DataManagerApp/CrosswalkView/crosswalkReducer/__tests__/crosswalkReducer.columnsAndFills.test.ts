@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
@@ -24,7 +25,6 @@ import {
   isCrosswalkDirty,
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer";
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
-import { propEq } from "@avandar/utils";
 
 describe("crosswalkReducer: fills and suggestions", () => {
   it("stores a set fill as confirmed and marks a filled layout for review", () => {

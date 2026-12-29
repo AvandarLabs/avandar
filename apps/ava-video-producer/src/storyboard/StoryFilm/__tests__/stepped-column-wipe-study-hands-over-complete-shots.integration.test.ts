@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propNotEq, prop } from "@avandar/utils";
 import {
   BUILT_IN_THEME_IDS,
   findText,
@@ -20,7 +21,6 @@ import {
   getPaintedTexts,
   isSamePicture,
 } from "./filmPicture.fixtures";
-import { propNotEq, prop } from "@avandar/utils";
 
 const PATH = "vocabulary/stepped-column-wipe";
 const plan = readPlan({ path: PATH });

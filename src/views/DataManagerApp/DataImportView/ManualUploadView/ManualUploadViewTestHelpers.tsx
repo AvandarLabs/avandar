@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { propNotEq, prop } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Papa from "papaparse";
 import { vi } from "vitest";
@@ -14,7 +15,6 @@ import type {
 import type { RenderOptions } from "@/test-utils";
 import type { UnknownObject } from "@avandar/utils";
 import type { ReactElement, ReactNode } from "react";
-import { propNotEq, prop } from "@avandar/utils";
 
 /** Real CSV sample used to exercise the manual upload preview. */
 export const FIXTURE_CSV_PATH = path.resolve(
@@ -214,9 +214,7 @@ export function previewRowsFromCovidSample(): UnknownObject[] {
   const fatalErrors = result.errors.filter(propNotEq("type", "FieldMismatch"));
 
   if (fatalErrors.length > 0) {
-    const messages = fatalErrors
-      .map(prop("message"))
-      .join("; ");
+    const messages = fatalErrors.map(prop("message")).join("; ");
     throw new Error(`Fixture CSV parse failed: ${messages}`);
   }
 

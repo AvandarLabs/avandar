@@ -152,8 +152,12 @@ export function withoutSourceDataset(
   });
   return {
     ...withoutLabel,
-    sourceDatasets: withoutLabel.sourceDatasets.filter(propNotEq("datasetId", datasetId)),
-    attributes: withoutLabel.attributes.filter(propNotEq("datasetId", datasetId)),
+    sourceDatasets: withoutLabel.sourceDatasets.filter(
+      propNotEq("datasetId", datasetId),
+    ),
+    attributes: withoutLabel.attributes.filter(
+      propNotEq("datasetId", datasetId),
+    ),
   };
 }
 
@@ -316,7 +320,9 @@ export function withAddedManualEntryAttribute(
   draft: ChatProposedCaseType,
   trimmedName: string,
 ): ChatProposedCaseType {
-  const isDuplicate = draft.manualEntryAttributes.some(propEq("name", trimmedName));
+  const isDuplicate = draft.manualEntryAttributes.some(
+    propEq("name", trimmedName),
+  );
   if (isDuplicate) {
     return draft;
   }

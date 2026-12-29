@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import {
@@ -27,7 +28,6 @@ import type {
   Locator,
   Page,
 } from "@playwright/test";
-import { prop } from "@avandar/utils";
 
 /**
  * Twenty-one consecutive onset dates from Monday 2024-01-01. They fall in four

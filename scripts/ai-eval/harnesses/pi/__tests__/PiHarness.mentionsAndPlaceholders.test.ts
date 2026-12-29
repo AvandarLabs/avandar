@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MENTION_QUESTIONS } from "../../../covid/covidMentionQuestions";
 import { createPiConversation } from "../PiHarness";
@@ -13,7 +14,6 @@ import {
   QUESTION,
 } from "./PiHarness.fixtures";
 import type { EvalDatabase } from "../../../runtime/EvalDatabase";
-import { prop } from "@avandar/utils";
 
 const { runEvalSqlMock } = vi.hoisted(() => {
   return { runEvalSqlMock: vi.fn() };
@@ -179,14 +179,15 @@ describe("createPiConversation mentions", () => {
 });
 
 describe("the mention questions", () => {
-  it.each(
-    MENTION_QUESTIONS.map(prop("id")),
-  )("%s sends no token and no gadget id", async (id) => {
-    const asked = await _askAll(id === "M03b" ? ["M03", id] : [id]);
+  it.each(MENTION_QUESTIONS.map(prop("id")))(
+    "%s sends no token and no gadget id",
+    async (id) => {
+      const asked = await _askAll(id === "M03b" ? ["M03", id] : [id]);
 
-    expect(asked.join("\n")).not.toContain("@{");
-    expect(asked.join("\n")).not.toMatch(UUID_PATTERN);
-  });
+      expect(asked.join("\n")).not.toContain("@{");
+      expect(asked.join("\n")).not.toMatch(UUID_PATTERN);
+    },
+  );
 
   it("M01 names the US deaths dataset in the mentioned block", async () => {
     const [text = ""] = await _askAll(["M01"]);

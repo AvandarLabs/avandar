@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * Executed tests for `buildBucketedListValueSql`: per-period value picker
  * rules, NULL filtering, tie-breaking, and date ordering.
@@ -8,7 +9,6 @@ import {
   readPeriods,
   SCORE_MONTHS,
 } from "@/clients/qetl/QueryMediator/conceptRelation/buildBucketedListValueSql/__tests__/buildBucketedListValueSql.fixtures";
-import { prop } from "@avandar/utils";
 
 describe("buildBucketedListValueSql", () => {
   it.each([
@@ -104,17 +104,13 @@ describe("buildBucketedListValueSql", () => {
 
     const buckets = (periods.p1 ?? []).map(prop("bucket"));
     expect(buckets).not.toContain(null);
-    expect(
-      (periods.p1 ?? []).map(prop("value")),
-    ).not.toContain(99);
+    expect((periods.p1 ?? []).map(prop("value"))).not.toContain(99);
   });
 
   it("leaves out a month whose only values are NULL", async () => {
     const periods = await readPeriods({ ruleType: "count" });
 
-    expect(
-      (periods.p1 ?? []).map(prop("bucket")),
-    ).toEqual(SCORE_MONTHS);
+    expect((periods.p1 ?? []).map(prop("bucket"))).toEqual(SCORE_MONTHS);
   });
 
   it("orders months by date even when the earliest month is written last", async () => {

@@ -1,8 +1,8 @@
+import { prop } from "@avandar/utils";
 import { BorderContact } from "./BorderContact";
 import { getContactsFromDisk } from "./getContactsFromDisk";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   location: Input["locations"][number];

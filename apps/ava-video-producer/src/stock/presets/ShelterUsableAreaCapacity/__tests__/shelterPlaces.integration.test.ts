@@ -29,7 +29,9 @@ function _getWidth({ left, right }: Box): number {
 test("the ruler is as long as the usable share of the gross area", () => {
   SHELTER_INPUT_NAMES.forEach((name) => {
     const input = SHELTER_INPUTS[name];
-    const numSleeping = input.floorTiles.filter(propEq("role", "sleeping")).length;
+    const numSleeping = input.floorTiles.filter(
+      propEq("role", "sleeping"),
+    ).length;
     const share = (FULL * numSleeping) / input.floorTiles.length;
     [69, 165].forEach((frame) => {
       const inks = getInkOf({

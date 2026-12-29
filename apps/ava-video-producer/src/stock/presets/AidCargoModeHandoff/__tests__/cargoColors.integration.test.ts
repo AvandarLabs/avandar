@@ -1,6 +1,7 @@
 /** That whatever holds a parcel can be seen, whatever colors a theme has. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq, prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeScope } from "../../../../videoTheme/VideoThemeScope/VideoThemeScope";
@@ -19,7 +20,6 @@ import {
 } from "./cargoStage";
 import { getNumbersOnParcels } from "./getNumbersOnParcels";
 import type { Ink } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { valNotEq, prop } from "@avandar/utils";
 
 type Colors = Record<string, unknown>;
 
@@ -246,9 +246,7 @@ BUILT_IN_THEMES.forEach((themeName) => {
       getNumbersOnParcels(drawn).forEach(({ id, color }) => {
         assert.equal(color, text, `the number on ${id}`);
       });
-      const colors = new Set(
-        drawn.equipment.map(prop("color")),
-      );
+      const colors = new Set(drawn.equipment.map(prop("color")));
       [face, ground].forEach((fill) => {
         colors.delete(fill);
       });

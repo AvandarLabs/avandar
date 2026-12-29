@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valGt } from "@avandar/utils";
 import {
   getDistance,
   getUnion,
@@ -19,7 +20,6 @@ import {
   readCoordinationFrame,
   type Point,
 } from "./readCoordinationFrame";
-import { prop, valGt } from "@avandar/utils";
 
 const { draw } = COORDINATION_STAGE;
 
@@ -42,9 +42,7 @@ test("the handler walks along the near edge without a jump", () => {
       return people[1];
     });
     assert.equal(
-      new Set(
-        handler.map(prop("y")),
-      ).size,
+      new Set(handler.map(prop("y"))).size,
       1,
       `${id}: the handler stays at the edge`,
     );
@@ -138,9 +136,7 @@ test("the carried marker sets off and lands without a jump", () => {
     const steps = points.slice(1).map(({ x, y }, step) => {
       return Math.hypot(x - points[step].x, y - points[step].y);
     });
-    const [before, last] = steps
-      .filter(valGt(0))
-      .slice(-2);
+    const [before, last] = steps.filter(valGt(0)).slice(-2);
     assert.ok(last <= before * 1.5 + 1e-9, `${id}: ${last} after ${before}`);
   });
 });

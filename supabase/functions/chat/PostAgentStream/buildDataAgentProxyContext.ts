@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
 import { BAD_REQUEST } from "@sbfn/_shared/httpCodes.ts";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt.ts";
@@ -12,7 +13,6 @@ import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPro
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types.ts";
 import type { Context, Message } from "@earendil-works/pi-ai";
-import { prop } from "@avandar/utils";
 
 const CONVERSATION_ROLES = new Set(["user", "assistant", "toolResult"]);
 
@@ -110,9 +110,7 @@ export function buildDataAgentProxyContext(
   });
   // A bundled plugin tool stays allowed in the history after it stops being
   // offered, as when an admin disables its plugin mid-conversation.
-  const toolNames = new Set(
-    [...tools, ...PLUGIN_AI_TOOLS].map(prop("name")),
-  );
+  const toolNames = new Set([...tools, ...PLUGIN_AI_TOOLS].map(prop("name")));
   const messages = _getConversationMessages(options.clientMessages);
   messages.forEach((message) => {
     _assertKnownTools({ message, toolNames });

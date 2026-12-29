@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
@@ -9,7 +10,6 @@ import { ValuesSeenCell } from "@/views/DataManagerApp/NewDictionaryFromDatasets
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { MeaningMatchStatus } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useMeaningMatches";
-import { propEq, prop } from "@avandar/utils";
 
 const BRONX_ID = uuid<Dataset.Id>();
 const ERIE_ID = uuid<Dataset.Id>();
@@ -94,9 +94,7 @@ function _keyOf({
   proposal: DictionaryProposal.T;
   name: string;
 }): string {
-  return (
-    proposal.entries.find(propEq("name", name))?.key ?? ""
-  );
+  return proposal.entries.find(propEq("name", name))?.key ?? "";
 }
 
 describe("ReviewColumnsStep", () => {

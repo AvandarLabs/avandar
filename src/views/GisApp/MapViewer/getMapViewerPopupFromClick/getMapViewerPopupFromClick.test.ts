@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -7,7 +8,6 @@ import { MapLayerIds } from "@/views/GisApp/layers/MapLayerIds";
 import { getMapViewerPopupFromClick } from "@/views/GisApp/MapViewer/getMapViewerPopupFromClick/getMapViewerPopupFromClick";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import { prop } from "@avandar/utils";
 
 const NO_PLACES: ReadonlySet<Dataset.Id> = new Set();
 const NO_CATEGORY_VALUES: ReadonlyMap<MapLayer.Id, string> = new Map();
@@ -106,9 +106,7 @@ describe("getMapViewerPopupFromClick", () => {
       categoryValueNames: NO_CATEGORY_VALUES,
     });
 
-    expect(
-      popup?.rows.map(prop("name")),
-    ).toEqual(["school_name", "enrolled"]);
+    expect(popup?.rows.map(prop("name"))).toEqual(["school_name", "enrolled"]);
   });
 
   describe("location and place fields", () => {

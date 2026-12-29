@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { DashboardMapBlocks } from "@/clients/dashboards/DashboardMapBlocks/DashboardMapBlocks";
-import { prop } from "@avandar/utils";
 
 const FIRST_MAP = "00000000-0000-4000-8000-0000000000f5";
 const SECOND_MAP = "00000000-0000-4000-8000-0000000000f6";

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getTextLayoutFromLines } from "./getTextLayoutFromLines";
 import { getTextRunFromSegments } from "./getTextRunFromSegments";
 import { isFiniteTextBounds } from "./isFiniteTextBounds";
@@ -10,7 +11,6 @@ import type {
   TextRun,
   TextStyle,
 } from "./textMetrics.types";
-import { prop } from "@avandar/utils";
 
 /**
  * A measured unpositioned line, with mapped authored offsets for blank lines.
@@ -105,11 +105,9 @@ function _getOverflowGeometry({
   });
   const isFinite =
     isFiniteTextBounds(layout.bounds) &&
-    [
-      layout.width,
-      layout.height,
-      ...layout.lines.map(prop("baseline")),
-    ].every(Number.isFinite);
+    [layout.width, layout.height, ...layout.lines.map(prop("baseline"))].every(
+      Number.isFinite,
+    );
   return {
     invalid: !isFinite,
     requirements: {
@@ -137,9 +135,7 @@ function _addOverflow({
   const geometry = _getOverflowGeometry({ state, segments, run });
   state.issues.push({
     reason: "word-overflow",
-    word: segments
-      .map(prop("text"))
-      .join(""),
+    word: segments.map(prop("text")).join(""),
     start: segments[0]?.start,
     end: segments.at(-1)?.end,
     available: state.constraints.width,

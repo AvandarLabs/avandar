@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   buildDictionarySuggestionsMessages,
   DICTIONARY_SUGGESTIONS_PROMPT_ID,
@@ -24,7 +25,6 @@ import type {
   DictionarySuggestionsApproval,
   PostDictionarySuggestions,
 } from "./DictionarySuggestions.types";
-import { prop } from "@avandar/utils";
 
 export type {
   CompleteDictionarySuggestionsOnDevice,

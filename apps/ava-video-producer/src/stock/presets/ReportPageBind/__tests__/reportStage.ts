@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -21,7 +22,6 @@ import type {
   ResolvedTypeStyle,
   VideoThemeSource,
 } from "../../../../videoTheme/videoTheme.types";
-import { propEq } from "@avandar/utils";
 
 /** Wraps semantic video tokens as a patch of one built-in theme. */
 function _makeExtreme({

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   getBoxesByMark,
@@ -20,7 +21,6 @@ import {
 } from "./tableStage";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { Input } from "../RepeatingBlocksToTable.schema";
-import { prop } from "@avandar/utils";
 
 const { draw, timingThemes } = tableStage;
 
@@ -75,10 +75,7 @@ test("a value is there as soon as its section's turn starts", () => {
           markup: draw({ input: TABLE_INPUTS.default, frame, themeName }),
           mark: "data-traveling-value",
         });
-        return Math.max(
-          0,
-          ...inks.map(prop("opacity")),
-        );
+        return Math.max(0, ...inks.map(prop("opacity")));
       };
       assert.ok(getShare(from) > 0, `${themeName} f${from}`);
       assert.ok(getShare(from + 3) >= 0.9, `${themeName} f${from + 3}`);

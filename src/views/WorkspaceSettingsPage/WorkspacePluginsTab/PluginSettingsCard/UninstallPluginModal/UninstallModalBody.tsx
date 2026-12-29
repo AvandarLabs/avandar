@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
@@ -14,7 +15,6 @@ import type {
   UninstallContentRow,
   UninstallContentRows,
 } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useUninstallContentRows/useUninstallContentRows";
-import { prop } from "@avandar/utils";
 
 type Props = Readonly<{
   pluginName: string;

@@ -1,6 +1,6 @@
+import { valEq } from "@avandar/utils";
 import type { ReferralState } from "../getReferralLaneStateFromFrame";
 import type { Input } from "../ReferralReturnAcknowledgement.schema";
-import { valEq } from "@avandar/utils";
 
 /** One quantity of the ledger with the slot of its label. */
 export type ReferralLedgerColumn = {

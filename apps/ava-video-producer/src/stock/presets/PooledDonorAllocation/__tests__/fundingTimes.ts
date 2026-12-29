@@ -1,3 +1,4 @@
+import { propGt, valNotEq } from "@avandar/utils";
 import {
   DRAWN_INPUTS,
   getNumCredits,
@@ -6,7 +7,6 @@ import {
 } from "./fundingInputs";
 import { TIMED_THEMES } from "./fundingStage";
 import type { Input } from "../PooledDonorAllocation.schema";
-import { propGt, valNotEq } from "@avandar/utils";
 
 /** The frames on which the credits go into the pool. */
 export const POUR = {

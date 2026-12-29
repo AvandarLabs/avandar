@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useEffect, useMemo, useRef } from "react";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
@@ -17,7 +18,6 @@ import type {
   CrosswalkContext,
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { Dispatch } from "react";
-import { propEq } from "@avandar/utils";
 
 /**
  * Where reading a layout's values has got to, and what was read. Both

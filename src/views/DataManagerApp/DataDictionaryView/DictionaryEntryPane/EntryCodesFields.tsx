@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Button, Group, Stack } from "@mantine/core";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
@@ -6,7 +7,6 @@ import { OtherCodeListsSelect } from "@/views/DataManagerApp/DataDictionaryView/
 import { PrimaryCodeListSelect } from "@/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/PrimaryCodeListSelect";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   draft: DataDictionary.Draft;

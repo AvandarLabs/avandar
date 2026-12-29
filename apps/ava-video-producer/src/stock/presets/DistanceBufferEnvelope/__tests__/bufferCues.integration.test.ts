@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -14,7 +15,6 @@ import {
 } from "./bufferStage";
 import { _getVisibleRowKeys } from "./DistanceBufferEnvelopeTestHelpers";
 import type { Input } from "../DistanceBufferEnvelope.schema";
-import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = bufferStage;
 

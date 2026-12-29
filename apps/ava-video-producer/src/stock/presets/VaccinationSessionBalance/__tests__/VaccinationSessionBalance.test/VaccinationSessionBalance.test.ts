@@ -8,6 +8,7 @@ const {
 } = VaccinationSessionBalanceTestState;
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propNotEq } from "@avandar/utils";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { vaccinationSessionBalanceContract } from "../../VaccinationSessionBalance.contract";
@@ -25,7 +26,6 @@ import { getTotalFontSizes } from "./getTotalFontSizes";
 import { mountSessionInDom } from "./mountSessionInDom";
 import { SessionRouteAssertions } from "./SessionRouteAssertions";
 import { sessionRouteInputs } from "./sessionRouteInputs";
-import { propNotEq } from "@avandar/utils";
 
 test("default vaccination hold frame retains authored dose and recipient counts", () => {
   const markup = _render({ frame: 150 });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -25,7 +26,6 @@ import {
   getPaintThemesForInput,
   listCounters,
 } from "./fractionStage";
-import { propEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = fractionStage;
 const { default: usual, changed, threeOfEight } = FRACTION_INPUTS;

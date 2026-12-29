@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { assembleLabels } from "../../assembleLabels/assembleLabels";
 import { assembleQuantities } from "../../assembleQuantities/assembleQuantities";
 import { findPlotFrame } from "../../findPlotFrame/findPlotFrame";
@@ -14,7 +15,6 @@ import type {
   RegionGeometry,
   TextItem,
 } from "../../pdfSniff.types";
-import { prop } from "@avandar/utils";
 
 function _isAxisTick(entry: unknown): entry is AxisTick {
   return (

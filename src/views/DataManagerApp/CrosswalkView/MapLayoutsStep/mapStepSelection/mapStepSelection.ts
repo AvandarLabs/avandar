@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import type { CrosswalkColumn } from "$/models/crosswalks/CrosswalkColumn/CrosswalkColumn";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
-import { propEq } from "@avandar/utils";
 
 type Layouts = Pick<CrosswalkDraft.T, "layouts">;
 
@@ -69,5 +69,7 @@ export function hasSuggestions(
   draft: Pick<CrosswalkDraft.T, "mappings">,
   layoutId: CrosswalkLayout.Id,
 ): boolean {
-  return Object.values(draft.mappings[layoutId] ?? {}).some(propEq("status", "suggested"));
+  return Object.values(draft.mappings[layoutId] ?? {}).some(
+    propEq("status", "suggested"),
+  );
 }

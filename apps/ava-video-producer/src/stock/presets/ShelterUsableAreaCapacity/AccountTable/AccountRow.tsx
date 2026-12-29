@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useWordStack } from "../WordStack/useWordStack";
 import { WordStack } from "../WordStack/WordStack";
 import { Figure } from "./Figure";
@@ -5,7 +6,6 @@ import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
 import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { StackRoom } from "../WordStack/wordStackHelpers";
 import type { ComponentProps, ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   figure: Omit<ComponentProps<typeof Figure>, "middle">;

@@ -7,6 +7,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt, prop } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import study from "../../../../storyboards/explainers/study-spatial-continuation.json";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
@@ -14,7 +15,6 @@ import type {
   StudyChanges,
   StudyScene,
 } from "./bodyTransitionStudies.fixtures";
-import { propGt, prop } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const {
   STUDY_OVERLAPS,

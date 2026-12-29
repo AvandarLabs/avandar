@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   sourceMergeChangedInput,
   sourceMergeDefaultInput,
@@ -14,7 +15,6 @@ import {
 import { renderSourceMerge } from "./sourceMergeMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { SourceMergeInput } from "../../../presets/SourceMerge/SourceMerge.schema";
-import { prop } from "@avandar/utils";
 
 /**
  * What a shape shows on Classic, at least, to be held to it. Below this it is

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONTINUITY_CATALOG } from "./isSceneEntry";
 import { propEq } from "@avandar/utils";
+import { CONTINUITY_CATALOG } from "./isSceneEntry";
 
 test("every reusable composition has distinct retrieval tags and creative direction", () => {
   CONTINUITY_CATALOG.filter(propEq("family", "vocabulary")).forEach((entry) => {

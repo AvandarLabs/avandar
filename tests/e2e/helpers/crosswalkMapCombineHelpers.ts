@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { expect, test as base } from "../fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./auth";
 import {
@@ -19,7 +20,6 @@ import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { E2EWorkerDb } from "../fixtures/e2e.fixture";
 import type { SeedEntry } from "./seedDataDictionary";
 import type { Page } from "@playwright/test";
-import { prop } from "@avandar/utils";
 
 const DICTIONARY_NAME = "E2E crosswalk codes";
 
@@ -140,10 +140,7 @@ async function _deleteCrosswalks(
   await admin
     .from("crosswalks")
     .delete()
-    .in(
-      "id",
-      crosswalks.map(prop("id")),
-    )
+    .in("id", crosswalks.map(prop("id")))
     .throwOnError();
   for (const crosswalk of crosswalks) {
     if (crosswalk.output_dataset_id) {
@@ -313,15 +310,17 @@ export async function expectCombinedDatasetColumns(
     .eq("dataset_id", datasetId)
     .order("column_idx")
     .throwOnError();
-  expect(
-    columns.map(prop("name")),
-  ).toEqual(["source_dataset", "CaseNo", "GENDER", "onset_dt", "zip"]);
+  expect(columns.map(prop("name"))).toEqual([
+    "source_dataset",
+    "CaseNo",
+    "GENDER",
+    "onset_dt",
+    "zip",
+  ]);
   const { data: bindings } = await admin
     .from("dataset_columns__dictionary_bindings")
     .select("mode")
     .eq("dataset_id", datasetId)
     .throwOnError();
-  expect(
-    bindings.map(prop("mode")),
-  ).toEqual(["reference"]);
+  expect(bindings.map(prop("mode"))).toEqual(["reference"]);
 }

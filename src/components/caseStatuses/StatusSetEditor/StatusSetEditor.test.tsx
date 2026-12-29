@@ -4,6 +4,7 @@
  * create form and the Edit statuses modal do.
  */
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { StatusSetEditor } from "@/components/caseStatuses/StatusSetEditor/StatusSetEditor";
@@ -14,7 +15,6 @@ import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatu
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { StatusReplacements } from "@/components/caseStatuses/StatusSetEditor/StatusSetEditor.types";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 const ACTIVE_ID = "00000000-0000-4000-8000-0000000000a1" as ConceptStatus.Id;
 const INACTIVE_ID = "00000000-0000-4000-8000-0000000000a2" as ConceptStatus.Id;
@@ -190,9 +190,10 @@ describe("StatusSetEditor", () => {
       altKey: true,
     });
 
-    expect(
-      _getLastValue(onValueChange).statuses.map(prop("id")),
-    ).toEqual([INACTIVE_ID, ACTIVE_ID]);
+    expect(_getLastValue(onValueChange).statuses.map(prop("id"))).toEqual([
+      INACTIVE_ID,
+      ACTIVE_ID,
+    ]);
   });
 });
 

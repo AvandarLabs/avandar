@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /*
  * A workspace owner imports a coded line list, converts it into a linked
  * dataset from the dataset's menu, and reads the labels back on the linked
@@ -23,7 +24,6 @@ import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { SeedEntry } from "./helpers/seedDataDictionary";
 import type { Page } from "@playwright/test";
-import { prop } from "@avandar/utils";
 
 const DICTIONARY_NAME = "E2E line list codes to convert";
 

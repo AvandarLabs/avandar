@@ -1,8 +1,8 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { CatalogTranslator, PoCatalog } from "../translateWithLlm";
 import type { PoEntry } from "../translateWithLlm";
 import type { Mock } from "vitest";
-import { propEq } from "@avandar/utils";
 
 /**
  * vi.fn() doesn't include the static `preconnect` property that lives on

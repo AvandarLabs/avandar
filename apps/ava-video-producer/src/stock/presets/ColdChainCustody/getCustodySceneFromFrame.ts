@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import {
@@ -8,7 +9,6 @@ import {
 } from "./getCustodyScheduleFromMotion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { CustodyLayout } from "./getCustodyLayoutFromInput";
-import { prop } from "@avandar/utils";
 
 /** One container on one frame. */
 export type CustodyRowState = {

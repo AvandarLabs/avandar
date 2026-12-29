@@ -1,4 +1,5 @@
 import { useMutation } from "@avandar/query-hooks";
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { parseDictionaryMeaningMatches } from "$/agent/dictionarySuggestions/dictionarySuggestionsPrompt";
 import { DictionarySuggestions } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
@@ -6,7 +7,6 @@ import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryPro
 import type { DictionarySuggestionModel } from "@/lib/dataDictionaries/DictionarySuggestions/DictionarySuggestions";
 import type { ProposalReadId } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { RequestSuggestionReply } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
-import { prop } from "@avandar/utils";
 
 /** Where the search for columns that mean the same thing stands. */
 export type MeaningMatchStatus = "idle" | "finding" | "done" | "failed";

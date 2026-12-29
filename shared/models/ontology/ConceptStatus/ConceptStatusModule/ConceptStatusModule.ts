@@ -99,9 +99,7 @@ function getRemovedStatusIds(options: {
   savedStatusIds: readonly ConceptStatusId[];
   statuses: readonly ConceptStatusDraft[];
 }): ConceptStatusId[] {
-  const keptIds = new Set(
-    options.statuses.map(prop("id")),
-  );
+  const keptIds = new Set(options.statuses.map(prop("id")));
   return options.savedStatusIds.filter((statusId) => {
     return !keptIds.has(statusId);
   });
@@ -153,9 +151,7 @@ function _findReplacementIssues(options: {
   recordCounts: Readonly<Partial<Record<ConceptStatusId, number>>>;
   replacements: Replacements;
 }): ConceptStatusSetIssue[] {
-  const keptIds = new Set(
-    options.statuses.map(prop("id")),
-  );
+  const keptIds = new Set(options.statuses.map(prop("id")));
   return getRemovedStatusIds(options)
     .filter((statusId) => {
       const replacementId = options.replacements[statusId];

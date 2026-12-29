@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel.ts";
-import { prop } from "@avandar/utils";
 
 describe("LocalChatModel.OFFLINE_BUNDLE", () => {
   it("lists only models that are in the catalog", () => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, valGte } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -16,7 +17,6 @@ import {
   type OverlayLine,
 } from "./registrationStage";
 import type { Input } from "../CoordinateFrameRegistration.schema";
-import { propEq, valGte } from "@avandar/utils";
 
 const { draw, timingThemes } = registrationStage;
 

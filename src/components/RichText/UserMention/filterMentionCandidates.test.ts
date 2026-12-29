@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { filterMentionCandidates } from "@/components/RichText/UserMention/filterMentionCandidates";
 import type { MentionCandidate } from "@/components/RichText/UserMention/filterMentionCandidates";
-import { prop } from "@avandar/utils";
 
 const CANDIDATES: MentionCandidate[] = [
   { userId: "1", displayName: "Priya Natarajan", email: "priya.n@example.org" },

@@ -235,12 +235,10 @@ test("curated state-preserving-source-refresh reports both authored headings if 
   } as const;
   const theme = { themeId: "inter-studio", documents: [], patches: [patch] };
   const report = getStockRequestTextFitReport({ request, theme });
-  assert.deepEqual(
-    report.issues
-      .map(prop("field"))
-      .sort(),
-    ["input.copy.after", "input.copy.before"],
-  );
+  assert.deepEqual(report.issues.map(prop("field")).sort(), [
+    "input.copy.after",
+    "input.copy.before",
+  ]);
 });
 
 test("refresh write count measures zero and the settled count", () => {

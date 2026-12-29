@@ -1,6 +1,6 @@
+import { prop, propEq } from "@avandar/utils";
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import type { LinkedDataset } from "@/hooks/datasets/useLinkedDatasets/useLinkedDatasets";
-import { prop, propEq } from "@avandar/utils";
 
 /** One way a dictionary reaches a dataset, as the dataset's rail says it. */
 export type DictionaryUseNote =

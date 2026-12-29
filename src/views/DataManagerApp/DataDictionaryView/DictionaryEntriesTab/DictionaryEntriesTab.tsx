@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { Stack } from "@mantine/core";
 import { useMemo, useState } from "react";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
@@ -10,7 +11,6 @@ import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/use
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
 import type { ReactNode } from "react";
-import { propEq, prop } from "@avandar/utils";
 
 type Props = {
   draft: DataDictionary.Draft;
@@ -88,9 +88,7 @@ function useEntriesTabState(
   const selected =
     draft.entries.find(propEq("id", selectedId)) ?? draft.entries[0];
   const addEntry = (): void => {
-    const entry = DataDictionary.makeNewEntry(
-      draft.entries.map(prop("name")),
-    );
+    const entry = DataDictionary.makeNewEntry(draft.entries.map(prop("name")));
     onDraftChange({ ...draft, entries: [...draft.entries, entry] });
     setSelectedId(entry.id);
   };

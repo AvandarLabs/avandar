@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary.ts";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.ts";
@@ -8,7 +9,6 @@ import type {
   DictionaryMatchT,
 } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch.types.ts";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
-import { propEq } from "@avandar/utils";
 
 /** A code list fits a column when it covers at least this share of rows. */
 const FITS_SHARE = 0.5;
@@ -291,10 +291,7 @@ function pickDefaultMatch(
         compareMatches(matchA, matchB)
       );
     });
-  return (
-    fitting[0] ??
-    sorted.find(propEq("fit", "description"))
-  );
+  return fitting[0] ?? sorted.find(propEq("fit", "description"));
 }
 
 /**

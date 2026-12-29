@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useReducer } from "react";
 import { AppView } from "@/components/layouts/AppView/AppView";
 import { NewDictionaryHeader } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/NewDictionaryHeader";
@@ -12,7 +13,6 @@ import { useNewDictionaryFlow } from "@/views/DataManagerApp/NewDictionaryFromDa
 import { useNewDictionarySources } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionarySources";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   originDatasetId: Dataset.Id | undefined;

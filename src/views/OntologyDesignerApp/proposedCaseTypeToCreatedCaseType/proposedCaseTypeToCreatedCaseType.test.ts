@@ -1,3 +1,4 @@
+import { prop, propEq, propNotEq } from "@avandar/utils";
 /**
  * The draft card hands its edited state straight to the concept insert path, so
  * this conversion decides what actually gets persisted: which attributes
@@ -9,7 +10,6 @@
 import { describe, expect, it } from "vitest";
 import { proposedCaseTypeToCreatedCaseType } from "@/views/OntologyDesignerApp/proposedCaseTypeToCreatedCaseType/proposedCaseTypeToCreatedCaseType";
 import type { ChatProposedCaseType } from "$/types/chat.types";
-import { prop, propEq, propNotEq } from "@avandar/utils";
 
 const DEATHS_DATASET_ID = "0f2c9f3e-aaaa-4bbb-8ccc-ddddeeeeffff";
 const CENSUS_DATASET_ID = "0f2c9f3e-bbbb-4bbb-8ccc-ddddeeeeffff";
@@ -136,7 +136,9 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
     const draft = makeDraft();
     const created = proposedCaseTypeToCreatedCaseType({
       ...draft,
-      attributes: draft.attributes.filter(propNotEq("datasetId", CENSUS_DATASET_ID)),
+      attributes: draft.attributes.filter(
+        propNotEq("datasetId", CENSUS_DATASET_ID),
+      ),
     });
 
     expect(created.identities).toEqual([
@@ -203,9 +205,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
       return attribute.kind === "dataset_column" && attribute.isLabel;
     });
 
-    expect(
-      labelled.map(prop("name")),
-    ).toEqual(["State"]);
+    expect(labelled.map(prop("name"))).toEqual(["State"]);
   });
 
   it("labels the first join key when the label column was excluded", () => {
@@ -222,9 +222,7 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
       return attribute.kind === "dataset_column" && attribute.isLabel;
     });
 
-    expect(
-      labelled.map(prop("name")),
-    ).toEqual(["County code"]);
+    expect(labelled.map(prop("name"))).toEqual(["County code"]);
   });
 
   it("re-includes a join key the user unchecked", () => {
@@ -271,9 +269,10 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
       }),
     );
 
-    expect(
-      created.statuses?.map(prop("name")),
-    ).toEqual(["Suspected", "Confirmed"]);
+    expect(created.statuses?.map(prop("name"))).toEqual([
+      "Suspected",
+      "Confirmed",
+    ]);
     expect(created.defaultStatusName).toBe("Confirmed");
   });
 
@@ -300,13 +299,13 @@ describe("proposedCaseTypeToCreatedCaseType", () => {
       }),
     });
 
-    expect(
-      created.attributes.find(propEq("name", "Population")),
-    ).toMatchObject({
-      valueShape: "bucketed_list",
-      bucketGrain: "year",
-      bucketColumnId: "6f708192-cccc-4bbb-8ccc-ddddeeeeffff",
-      valuePickerRuleType: "max",
-    });
+    expect(created.attributes.find(propEq("name", "Population"))).toMatchObject(
+      {
+        valueShape: "bucketed_list",
+        bucketGrain: "year",
+        bucketColumnId: "6f708192-cccc-4bbb-8ccc-ddddeeeeffff",
+        valuePickerRuleType: "max",
+      },
+    );
   });
 });

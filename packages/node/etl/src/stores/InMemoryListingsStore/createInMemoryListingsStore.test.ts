@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createInMemoryListingsStore } from "@etl/stores/InMemoryListingsStore/createInMemoryListingsStore";
 import { describe, expect, it } from "vitest";
 import type {
@@ -6,7 +7,6 @@ import type {
   RelationColumnRow,
   StoredListingRow,
 } from "@etl/stores/EtlStores.types";
-import { prop } from "@avandar/utils";
 
 const DRIVE = "https://data.cityofnewyork.us";
 
@@ -123,9 +123,7 @@ describe("createInMemoryListingsStore", () => {
       _row({ external_dataset_id: "z", api_resource_id: "z" }),
     ]);
 
-    expect(
-      matches.map(prop("id")),
-    ).toEqual(["b"]);
+    expect(matches.map(prop("id"))).toEqual(["b"]);
   });
 
   it("stores a listing's columns with its row", async () => {

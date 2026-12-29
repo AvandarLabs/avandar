@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 /**
  * Paint decisions for a layer whose features are DuckDB-aggregated cells
@@ -12,7 +13,6 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { valueColumnId } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/__tests__/makeLayerSpecFromMapLayer.fixtures";
 import { makeLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer";
-import { prop } from "@avandar/utils";
 
 /** A handful of aggregated cells, well under the auto-cluster threshold. */
 const AGGREGATED_CELLS: GeoJSON.FeatureCollection = {
@@ -68,9 +68,11 @@ describe("makeLayerSpecFromMapLayer with aggregated rows", () => {
       stats: { valueDomain: undefined },
       isAggregated: true,
     });
-    expect(
-      spec.layers.map(prop("type")),
-    ).toEqual(["circle", "symbol", "circle"]);
+    expect(spec.layers.map(prop("type"))).toEqual([
+      "circle",
+      "symbol",
+      "circle",
+    ]);
   });
 
   it("separates groups from lone rows by comparing the count, not its presence", () => {

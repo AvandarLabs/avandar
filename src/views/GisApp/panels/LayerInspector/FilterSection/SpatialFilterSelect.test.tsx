@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
@@ -6,7 +7,6 @@ import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
 import { SpatialFilterSelect } from "@/views/GisApp/panels/LayerInspector/FilterSection/SpatialFilterSelect";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { LayerChangeHandler } from "@/views/GisApp/panels/LayerInspector/LayerInspector";
-import { prop } from "@avandar/utils";
 
 function _makePointLayer(name: string): MapLayer.T {
   return {

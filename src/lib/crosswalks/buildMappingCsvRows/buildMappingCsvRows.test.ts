@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { buildMappingCsvRows } from "@/lib/crosswalks/buildMappingCsvRows/buildMappingCsvRows";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
@@ -8,7 +9,6 @@ import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDicti
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
-import { prop } from "@avandar/utils";
 
 const KINGS = "layout-kings" as CrosswalkLayout.Id;
 const QUEENS = "layout-queens" as CrosswalkLayout.Id;
@@ -300,9 +300,11 @@ describe("buildMappingCsvRows", () => {
   it("marks every row of a skipped layout skipped and keeps its Combine expression", () => {
     const bronxRows = _build().slice(9);
 
-    expect(
-      bronxRows.map(prop("status")),
-    ).toEqual(["skipped", "skipped", "skipped"]);
+    expect(bronxRows.map(prop("status"))).toEqual([
+      "skipped",
+      "skipped",
+      "skipped",
+    ]);
     expect(bronxRows[0]).toMatchObject({
       fillKind: "expression",
       filledFrom: "concat({prefix}, {number})",

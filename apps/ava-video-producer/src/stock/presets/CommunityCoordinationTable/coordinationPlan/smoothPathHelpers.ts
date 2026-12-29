@@ -1,5 +1,5 @@
-import type { StagePoint } from "./coordinationPlan.types";
 import { valGte } from "@avandar/utils";
+import type { StagePoint } from "./coordinationPlan.types";
 
 /** How many equal steps every carried path is divided into. */
 const PATH_STEPS = 320;

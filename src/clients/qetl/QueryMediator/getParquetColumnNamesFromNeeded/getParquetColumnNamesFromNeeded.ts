@@ -1,8 +1,8 @@
+import { prop } from "@avandar/utils";
 import {
   coversColumns,
   normalizeColumns,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey";
-import { prop } from "@avandar/utils";
 
 /** The names a dataset column uses in DuckDB (`name`) and in Parquet. */
 export type DatasetColumnNames = {
@@ -49,7 +49,9 @@ export function getParquetColumnNamesFromNeeded(
   if (parquetNames === "all") {
     return "all";
   }
-  const declaredOriginalNames = options.datasetColumns.map(prop("originalName"));
+  const declaredOriginalNames = options.datasetColumns.map(
+    prop("originalName"),
+  );
   if (
     declaredOriginalNames.length > 0 &&
     coversColumns(parquetNames, declaredOriginalNames)

@@ -11,12 +11,12 @@ import {
   resetEtlPathsRootForTesting,
   setEtlPathsRootForTesting,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 import {
   createWdiEtlEngine,
   WDI_PIPELINE_NAME,
 } from "@pipelines/world-bank__wdi/createWdiEtlEngine/createWdiEtlEngine";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { prop } from "@avandar/utils";
 
 const OUTPUT = {
   listingsTable: "data_catalog_listings",

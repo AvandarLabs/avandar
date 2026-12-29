@@ -1,5 +1,5 @@
-import type { Input } from "./PeerContributionRecognition.schema";
 import { propEq } from "@avandar/utils";
+import type { Input } from "./PeerContributionRecognition.schema";
 
 /** A place on the stage. */
 export type Point = { x: number; y: number };

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createEtlEngine } from "@etl/EtlEngine/createEtlEngine/createEtlEngine";
 import { EtlRunFailedError } from "@etl/EtlEngine/EtlRunFailedError";
 import { createInMemoryCheckpointStore } from "@etl/stores/InMemoryCheckpointStore/createInMemoryCheckpointStore";
@@ -19,7 +20,6 @@ import type {
 } from "@etl/stores/EtlStores.types";
 import type { InMemoryCheckpointStore } from "@etl/stores/InMemoryCheckpointStore/createInMemoryCheckpointStore";
 import type { InMemoryListingsStore } from "@etl/stores/InMemoryListingsStore/createInMemoryListingsStore";
-import { prop } from "@avandar/utils";
 
 /** Synthetic connection yielded by a fake drive during engine tests. */
 export type FakeConnection = Readonly<{

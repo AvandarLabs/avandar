@@ -36,6 +36,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { valNotEq } from "@avandar/utils";
 import { createBaselineHarness } from "./harnesses/baseline/BaselineHarness";
 import { createPiHarness } from "./harnesses/pi/PiHarness";
 import { createPiLocalHarness } from "./harnesses/pi/PiLocalHarness";
@@ -55,7 +56,6 @@ import type { EvalHarness } from "./harnesses/EvalHarness";
 import type { PiEvalDefaultPage } from "./harnesses/pi/piEvalConfigs";
 import type { EvalQueryResult } from "./runtime/EvalDatabase";
 import type { GradedAnswer } from "./runtime/gradeEvalAnswer";
-import { valNotEq } from "@avandar/utils";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
 

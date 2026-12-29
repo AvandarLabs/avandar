@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { clipToRegion } from "./clipToRegion";
 import type { PageGeometry, TextItem } from "../pdfSniff.types";
-import { prop } from "@avandar/utils";
 
 function textItem({
   text,
@@ -52,11 +52,10 @@ describe("clipToRegion", () => {
   it("keeps only items whose centre is inside the box", () => {
     const clipped = clipToRegion({ page: page(), bbox: [100, 300, 500, 600] });
 
-    expect(
-      clipped.textItems
-        .map(prop("text"))
-        .sort(),
-    ).toEqual(["also-inside", "inside"]);
+    expect(clipped.textItems.map(prop("text")).sort()).toEqual([
+      "also-inside",
+      "inside",
+    ]);
   });
 
   it("keeps rules that overlap the box", () => {

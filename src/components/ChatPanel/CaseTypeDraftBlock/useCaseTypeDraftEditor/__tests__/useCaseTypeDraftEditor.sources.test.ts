@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 // @vitest-environment happy-dom
 /**
  * Covers adding, replacing, and removing contributing datasets and columns
@@ -16,7 +17,6 @@ import {
   renderDraftEditor,
   STATE_COLUMN_ID,
 } from "./useCaseTypeDraftEditor.fixtures";
-import { propEq, prop } from "@avandar/utils";
 
 describe("useCaseTypeDraftEditor source datasets and columns", () => {
   it("removes a source dataset with its attributes", () => {
@@ -86,9 +86,10 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
       result.current.replaceSourceDataset(CENSUS_DATASET_ID, DATASET_ID);
     });
 
-    expect(
-      result.current.draft.sourceDatasets.map(prop("datasetId")),
-    ).toEqual([DATASET_ID, CENSUS_DATASET_ID]);
+    expect(result.current.draft.sourceDatasets.map(prop("datasetId"))).toEqual([
+      DATASET_ID,
+      CENSUS_DATASET_ID,
+    ]);
   });
 
   it("adds a dataset the draft did not include, with no join key yet", () => {
@@ -182,7 +183,9 @@ describe("useCaseTypeDraftEditor source datasets and columns", () => {
     });
 
     expect(
-      result.current.draft.attributes.filter(propEq("columnId", STATE_COLUMN_ID)),
+      result.current.draft.attributes.filter(
+        propEq("columnId", STATE_COLUMN_ID),
+      ),
     ).toEqual([
       expect.objectContaining({ columnId: STATE_COLUMN_ID, name: "State" }),
     ]);

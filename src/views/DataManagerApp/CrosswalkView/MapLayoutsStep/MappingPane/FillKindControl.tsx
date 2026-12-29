@@ -1,10 +1,10 @@
+import { valEq } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { SegmentedControl, Stack, Text } from "@mantine/core";
 import { useId } from "react";
 import { FILL_KINDS } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/makeFillForKind/makeFillForKind";
 import type { FillKind } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/makeFillForKind/makeFillForKind";
 import type { ReactNode } from "react";
-import { valEq } from "@avandar/utils";
 
 type Props = {
   /** Undefined while the column has no fill. */

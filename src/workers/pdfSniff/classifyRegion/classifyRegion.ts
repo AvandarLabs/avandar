@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { deriveColumns } from "../deriveColumns";
 import { detectGraphicType } from "../detectGraphicType/detectGraphicType";
 import { groupLines } from "../groupLines/groupLines";
@@ -9,7 +10,6 @@ import type {
   TextItem,
   TextLine,
 } from "../pdfSniff.types";
-import { propEq } from "@avandar/utils";
 
 /** Public type for region classification. */
 export type RegionClassification = {
@@ -62,7 +62,9 @@ function _classifyRuledGrid({
    * `extractGridTable` uses to decide where the columns are, so the
    * classifier and the extractor agree by construction.
    */
-  const horizontalRules = region.rules.filter(propEq("orientation", "horizontal"));
+  const horizontalRules = region.rules.filter(
+    propEq("orientation", "horizontal"),
+  );
   const columns = deriveColumns(lines);
   const isRuled = horizontalRules.length >= 2 && lines.length >= 2;
   if (isRuled && columns.length >= 2) {

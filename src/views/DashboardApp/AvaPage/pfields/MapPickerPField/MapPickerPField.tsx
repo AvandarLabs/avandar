@@ -32,9 +32,7 @@ export function MapPickerPField({
       nothingFoundMessage={t`No maps match`}
       disabled={readOnly}
       onChange={(selectedId) => {
-        onChange(
-          avaMaps.find(propEq("id", selectedId))?.id,
-        );
+        onChange(avaMaps.find(propEq("id", selectedId))?.id);
       }}
     />
   );

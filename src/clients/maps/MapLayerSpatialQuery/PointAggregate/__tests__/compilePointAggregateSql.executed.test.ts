@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { compilePointAggregateSql } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/compilePointAggregateSql";
 import { getPointAggregateCellsAcross } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/getPointAggregateCellsAcross";
@@ -13,7 +14,6 @@ import { getPointAggregateCellsAcross } from "@/clients/maps/MapLayerSpatialQuer
 import { PointAggregateProperties } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import { withDuckDb } from "../../../../../../tests/integration/queries/executedDuckDb";
 import type { DuckDBConnection } from "@duckdb/node-api";
-import { prop, propEq } from "@avandar/utils";
 
 /**
  * Two tight pairs about 11m apart within each pair, and a third point on
@@ -111,18 +111,14 @@ describe("compilePointAggregateSql executed", () => {
     // Two groups an ocean apart, so a 32-cell world separates them and
     // nothing else.
     expect(rows).toHaveLength(2);
-    const counts = rows
-      .map(prop("point_count"))
-      .sort();
+    const counts = rows.map(prop("point_count")).sort();
     expect(counts).toEqual([2, 3]);
   });
 
   it("separates the same points into their own cells at a fine resolution", async () => {
     const rows = await _runAggregate({ cellsAcross: 100_000_000 });
     expect(rows).toHaveLength(MAPPABLE_ROW_COUNT);
-    expect(
-      rows.every(propEq("point_count", 1)),
-    ).toBe(true);
+    expect(rows.every(propEq("point_count", 1))).toBe(true);
   });
 
   it("never returns more cells as resolution drops", async () => {
@@ -189,9 +185,9 @@ describe("compilePointAggregateSql executed", () => {
 
   it("keeps counts under a thousand unabbreviated", async () => {
     const rows = await _runAggregate({ cellsAcross: 32 });
-    expect(
-      rows.map(prop("point_count_abbreviated")),
-    ).toEqual(expect.arrayContaining(["3", "2"]));
+    expect(rows.map(prop("point_count_abbreviated"))).toEqual(
+      expect.arrayContaining(["3", "2"]),
+    );
   });
 
   it("bounds output by the grid a real zoom level asks for", async () => {

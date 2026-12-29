@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { modals } from "@mantine/modals";
@@ -11,7 +12,6 @@ import { ConsentLogToolbar } from "./ConsentLogToolbar";
 import type { ConsentFilterValue } from "./ConsentLogToolbar";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
 import type { Dispatch, SetStateAction } from "react";
-import { propEq } from "@avandar/utils";
 
 /** Returns localized labels for consent decisions. */
 function useDecisionLabels(): Record<ConsentAuditEntry.T["decision"], string> {

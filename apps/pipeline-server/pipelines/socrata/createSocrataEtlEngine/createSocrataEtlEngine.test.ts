@@ -4,6 +4,7 @@ import {
   createInMemoryListingsStore,
   loadCatalogFieldMapper,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 import { createSocrataEtlEngine } from "@pipelines/socrata/createSocrataEtlEngine/createSocrataEtlEngine";
 import { describe, expect, it, vi } from "vitest";
 import type {
@@ -15,7 +16,6 @@ import type {
   EtlStores,
   PipelineConfig,
 } from "@avandar/etl";
-import { prop } from "@avandar/utils";
 
 const DRIVE = {
   baseUrl: "https://data.cityofnewyork.us",

@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { fireEvent, render, screen, within } from "@/test-utils";
 import { CaseDetailsRail } from "@/views/IndividualManagerApp/SingleIndividualView/CaseDetailsRail";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
-import { prop } from "@avandar/utils";
 
 /** Returns the tag names directly inside the rail's fact list. */
 function getFactListChildTags(container: HTMLElement): string[] {

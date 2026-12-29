@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getRoomySizes } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { getRulerParts } from "../AreaRuler/getRulerParts";
 import { getCapacityFromFloorTiles } from "../getCapacityFromFloorTiles";
@@ -17,7 +18,6 @@ import type {
   LayoutOptions,
   ShelterLayout,
 } from "./shelterLayout.types";
-import { prop } from "@avandar/utils";
 
 type SizedOptions = LayoutOptions &
   Readonly<{ sizes: FigureSizes; fontSize: FitTextSize }>;

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { STOCK_TEXT_CANVAS } from "../../../primitives/stockTextSlots";
 import { getPageNumberSizeFromRole } from "./getPageNumberSizeFromRole";
 import {
@@ -14,7 +15,6 @@ import {
 } from "./reportScene.constants";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { Input } from "../ReportPageBind.schema";
-import { prop } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 
@@ -187,9 +187,7 @@ function _getReportRows({
   const pages = counts.sections.map((numLines) => {
     return _getPageRows({ numLines, lineHeight });
   });
-  const leastPageHeight = Math.max(
-    ...pages.map(prop("height")),
-  );
+  const leastPageHeight = Math.max(...pages.map(prop("height")));
   return {
     lineHeight,
     header,

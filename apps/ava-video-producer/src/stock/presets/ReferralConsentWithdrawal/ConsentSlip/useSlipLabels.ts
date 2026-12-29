@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CARD_PADDING, getRowTop, SLIP } from "../consentLayoutHelpers";
 import { useStackedLabels } from "../useStackedLabels";
@@ -6,7 +7,6 @@ import type { LabelRoom } from "../../../primitives/LabelInRoom/getRoomyLabelSlo
 import type { TextFitContainer } from "../../../textFit/textFit.types";
 import type { Input } from "../ReferralConsentWithdrawal.schema";
 import type { SlipPose } from "../useConsentScene";
-import { prop } from "@avandar/utils";
 
 type SlipLine = {
   name: string;

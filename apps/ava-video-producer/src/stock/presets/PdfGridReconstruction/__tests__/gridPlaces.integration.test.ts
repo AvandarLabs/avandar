@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -16,7 +17,6 @@ import {
   GRID_NAMES,
   gridStage,
 } from "./gridStage";
-import { valNotEq } from "@avandar/utils";
 
 const { drawShot, getMarkedInk, getTheme, paintThemes } = gridStage;
 /** The marks that stand for blanks belong to the words over them. */

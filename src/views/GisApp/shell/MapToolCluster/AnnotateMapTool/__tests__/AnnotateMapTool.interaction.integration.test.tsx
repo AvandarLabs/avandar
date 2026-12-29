@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { act, fireEvent, render, screen } from "@/test-utils";
@@ -12,7 +13,6 @@ import {
   makeTextAnnotationFeature,
 } from "@/views/GisApp/tools/makeAnnotationFeatureHelpers";
 import {} from "../AnnotateMapToolTestHelpers";
-import { propEq, prop } from "@avandar/utils";
 
 describe("AnnotateMapTool", () => {
   afterEach(() => {
@@ -197,12 +197,12 @@ describe("AnnotateMapTool", () => {
     });
 
     expect(config.annotations.features).toHaveLength(2);
-    expect(
-      config.annotations.features.every(propEq("kind", "freehand")),
-    ).toBe(true);
-    expect(
-      config.annotations.features.map(prop("id")),
-    ).not.toContain(stroke.id);
+    expect(config.annotations.features.every(propEq("kind", "freehand"))).toBe(
+      true,
+    );
+    expect(config.annotations.features.map(prop("id"))).not.toContain(
+      stroke.id,
+    );
   });
 
   it("does not erase while Alt is held", () => {

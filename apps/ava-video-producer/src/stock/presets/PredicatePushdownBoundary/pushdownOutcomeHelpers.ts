@@ -1,6 +1,6 @@
+import { propLte } from "@avandar/utils";
 import { PUSHDOWN_CUES } from "./pushdownCues.constants";
 import type { Input } from "./PredicatePushdownBoundary.schema";
-import { propLte } from "@avandar/utils";
 
 type Row = Input["rows"][number];
 

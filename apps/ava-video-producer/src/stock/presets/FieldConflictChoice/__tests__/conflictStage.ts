@@ -201,10 +201,7 @@ function _readNewFrame({
   return {
     markup,
     ink: getPaintedInkFromMarkup(markup),
-    texts: [
-      ...headings,
-      ...cards.flatMap(prop("texts")),
-    ],
+    texts: [...headings, ...cards.flatMap(prop("texts"))],
     cards,
   };
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -10,7 +11,6 @@ import {
 import { GROUPING_INPUTS, groupingStage } from "./groupingStage";
 import { listWordOpacities } from "./listWordOpacities";
 import type { Input } from "../BoundaryRegroupingEffect.schema";
-import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = groupingStage;
 type Shot = { input?: Input; frame: number; themeName?: string };

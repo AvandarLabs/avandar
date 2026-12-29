@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { classifyRegion } from "../pdfSniff/classifyRegion/classifyRegion";
 import { clipToRegion } from "../pdfSniff/clipToRegion/clipToRegion";
@@ -17,7 +18,6 @@ import type {
   PdfRegionShape,
   RegionGeometry,
 } from "../pdfSniff/pdfSniff.types";
-import { prop } from "@avandar/utils";
 
 /** Input payload for running extraction on already-sniffed PDF geometry. */
 export type ExtractRegionsParams = {

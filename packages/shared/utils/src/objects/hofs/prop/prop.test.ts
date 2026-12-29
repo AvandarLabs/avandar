@@ -47,7 +47,9 @@ describe("prop", () => {
   });
 
   it("reads a key of a generic item type", () => {
-    function listKeys<T extends { key: string }>(items: readonly T[]): string[] {
+    function listKeys<T extends { key: string }>(
+      items: readonly T[],
+    ): string[] {
       return items.map(prop("key"));
     }
 

@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { PoCatalog } from "../translateWithLlm/poCatalog";
 import type { PoEntry } from "../translateWithLlm/poCatalog";
-import { prop } from "@avandar/utils";
 
 /** The two sides of a conflicted file, each a complete PO document. */
 export type CatalogSides = {
@@ -76,9 +76,7 @@ function _mergeCatalogs({
       return [entry.msgid, entry];
     }),
   );
-  const ourMsgids = new Set(
-    parsedOurs.entries.map(prop("msgid")),
-  );
+  const ourMsgids = new Set(parsedOurs.entries.map(prop("msgid")));
 
   const divergentMsgids: string[] = [];
   const mergedOurEntries = parsedOurs.entries.map((entry) => {

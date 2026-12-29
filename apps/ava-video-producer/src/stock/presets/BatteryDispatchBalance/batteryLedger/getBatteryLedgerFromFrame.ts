@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { interpolateFiniteRange } from "../../../numeric/interpolateFiniteRange/interpolateFiniteRange";
 import { getForwardProgress } from "../../../primitives/getForwardProgress/getForwardProgress";
 import { getLandingEasingFromCurve } from "../../../primitives/getLandingEasingFromCurve/getLandingEasingFromCurve";
@@ -11,7 +12,6 @@ import {
 } from "./getEnergyBalanceFromInput";
 import type { VideoMotion } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "../BatteryDispatchBalance.schema";
-import { propGt } from "@avandar/utils";
 
 /** Where a time window stands: ahead, under way or over. */
 export type WindowState = "waiting" | "active" | "done";

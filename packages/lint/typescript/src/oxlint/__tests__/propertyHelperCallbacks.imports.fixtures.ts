@@ -20,7 +20,11 @@ const PLACED_FIXTURES: readonly PropertyHelperFixture[] = [
   {
     name: "mergesCommented",
     before: ["import {", "  isDefined, // guard", '} from "@avandar/utils";'],
-    after: ["import {", "  isDefined, prop, // guard", '} from "@avandar/utils";'],
+    after: [
+      "import {",
+      "  isDefined, prop, // guard",
+      '} from "@avandar/utils";',
+    ],
   },
   {
     name: "addsBesideTypeImport",

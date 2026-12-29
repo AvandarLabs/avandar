@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
+import { prop } from "@avandar/utils";
 import { Dexie } from "dexie";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
 } from "./dexieVersions";
-import { prop } from "@avandar/utils";
 
 const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
 
@@ -258,20 +258,16 @@ describe("AvaDexie v10 schema", () => {
   it("is still the current table layout under v11, and keeps every earlier table", async () => {
     await db.open();
 
-    expect(
-      db.tables
-        .map(prop("name"))
-        .sort(),
-    ).toEqual([...Object.keys(v10Schemas), "meta"].sort());
+    expect(db.tables.map(prop("name")).sort()).toEqual(
+      [...Object.keys(v10Schemas), "meta"].sort(),
+    );
 
     Object.entries(v10Schemas).forEach(
       ([tableName, { primaryKey, indexes }]) => {
         const table = db.table(tableName);
 
         expect(table.schema.primKey.name).toBe(primaryKey);
-        expect(
-          table.schema.indexes.map(prop("name")),
-        ).toEqual(indexes);
+        expect(table.schema.indexes.map(prop("name"))).toEqual(indexes);
       },
     );
   });

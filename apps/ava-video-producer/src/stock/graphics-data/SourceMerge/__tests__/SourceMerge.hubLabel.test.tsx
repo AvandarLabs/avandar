@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, valNotEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -11,7 +12,6 @@ import {
 } from "./paintLayers";
 import { BUILT_IN_EXTREMES, renderSourceMerge } from "./sourceMergeMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
-import { propEq, valNotEq } from "@avandar/utils";
 
 /** The hub label's baseline on every built-in theme. */
 const USUAL_BASELINE = 394;

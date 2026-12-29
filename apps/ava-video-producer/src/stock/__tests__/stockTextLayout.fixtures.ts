@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -14,7 +15,6 @@ import type {
   TextSlot,
   WrappedTextSlot,
 } from "../contracts/stockTextLayout/stockTextLayout.types";
-import { propEq } from "@avandar/utils";
 
 /** Builds a curated graphic data theme source for stockTextLayout tests. */
 export function createStockTextLayoutSource(

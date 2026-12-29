@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valNotEq, propEq } from "@avandar/utils";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -12,7 +13,6 @@ import {
 } from "./releaseStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import type { Input } from "../ReleaseRepairObligations.schema";
-import { prop, valNotEq, propEq } from "@avandar/utils";
 
 const { drawShot, getMarkedBox, getMarkedInk, getTheme, timingThemes } =
   releaseStage;
@@ -26,10 +26,7 @@ function _getPage(shot: Readonly<Shot<Input>>) {
 function _getOpacity(
   shot: Readonly<Shot<Input> & Readonly<{ text: string }>>,
 ): number {
-  return Math.max(
-    0,
-    ...getLabels(shot).map(prop("opacity")),
-  );
+  return Math.max(0, ...getLabels(shot).map(prop("opacity")));
 }
 
 /** The dashed lines on a frame, by the point each belongs to. */
@@ -79,11 +76,7 @@ test("the lines are traced from f36 on and join every follow-up at f66", () => {
         const shot = { frame, input, themeName };
         const where = `${name} ${themeName} f${frame}`;
         const lines = _getLines(shot);
-        assert.deepEqual(
-          lines.map(prop("id")),
-          wanted,
-          where,
-        );
+        assert.deepEqual(lines.map(prop("id")), wanted, where);
         lines.forEach(({ id, box, opacity }) => {
           assert.ok(opacity >= 0.9, where);
           const row = getMarkedBox({

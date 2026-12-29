@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
@@ -12,7 +13,6 @@ import { PairedContrast } from "../PairedContrast";
 import { DEFAULT_INPUT } from "../PairedContrast.fixtures";
 import type { StockRequest } from "../../../contracts/StockContract.types";
 import type { Input } from "../PairedContrast.schema";
-import { prop } from "@avandar/utils";
 
 /** Renders the preset directly on the classic fallback for markup checks. */
 export function renderPairedContrast({
@@ -156,12 +156,8 @@ export function getCriterionInkFromMarkup({
     return { top: first - fontSize * 0.905, bottom: last + fontSize * 0.212 };
   });
   return {
-    top: Math.min(
-      ...bounds.map(prop("top")),
-    ),
-    bottom: Math.max(
-      ...bounds.map(prop("bottom")),
-    ),
+    top: Math.min(...bounds.map(prop("top"))),
+    bottom: Math.max(...bounds.map(prop("bottom"))),
   };
 }
 
@@ -249,12 +245,8 @@ export function getStudioInkFromMarkup({
   });
   assert.ok(boxes.length > 0, "studio ink boxes");
   return {
-    top: Math.min(
-      ...boxes.map(prop("yMin")),
-    ),
-    bottom: Math.max(
-      ...boxes.map(prop("yMax")),
-    ),
+    top: Math.min(...boxes.map(prop("yMin"))),
+    bottom: Math.max(...boxes.map(prop("yMax"))),
   };
 }
 

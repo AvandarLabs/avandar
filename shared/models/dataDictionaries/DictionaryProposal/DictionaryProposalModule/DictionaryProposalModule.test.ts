@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid.ts";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.ts";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
-import { prop } from "@avandar/utils";
 
 type DatasetRef = { datasetId: Dataset.Id; datasetName: string };
 

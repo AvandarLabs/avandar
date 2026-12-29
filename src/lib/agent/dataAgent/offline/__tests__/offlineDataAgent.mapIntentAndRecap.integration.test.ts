@@ -302,7 +302,9 @@ describe("offline map intent classification and Unicode follow-ups", () => {
     expect(
       _hasActionKind({ request: answerRequest, action: "run_query" }),
     ).toBe(true);
-    const userMessage = answerRequest?.messages.findLast(propEq("role", "user"));
+    const userMessage = answerRequest?.messages.findLast(
+      propEq("role", "user"),
+    );
     expect(userMessage?.content).toContain("Earlier in this conversation:");
     expect(userMessage?.content).toContain("¿Cuántas solicitudes hubo ayer?");
   });

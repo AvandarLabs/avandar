@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { getMenuItemsFromActivePlugins } from "@/lib/plugins/getMenuItemsFromActivePlugins/getMenuItemsFromActivePlugins";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type { WhenCondition } from "@avandar/plugin-manifest/runtime";
-import { prop } from "@avandar/utils";
 
 const PLUGIN_ID = "avandar.epidemiology";
 const SLOT_ID = "dataExplorer.toolbar";
@@ -81,9 +81,7 @@ describe("getMenuItemsFromActivePlugins", () => {
       locale: "en",
     });
 
-    expect(
-      items.map(prop("commandId")),
-    ).toEqual(["regression.linear"]);
+    expect(items.map(prop("commandId"))).toEqual(["regression.linear"]);
   });
 
   it("resolves titles in the requested locale", () => {

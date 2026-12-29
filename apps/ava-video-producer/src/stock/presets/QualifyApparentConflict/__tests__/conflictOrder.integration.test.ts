@@ -1,6 +1,7 @@
 /** The question, both claims with their contexts, then what joins them. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   getMark,
@@ -13,7 +14,6 @@ import {
   type ConflictFrame,
   type InputName,
 } from "./conflictStage";
-import { prop } from "@avandar/utils";
 
 const READ = new Map<string, ConflictFrame>();
 const { default: DEFAULT } = INPUTS;
@@ -68,10 +68,7 @@ themeNames.forEach((themeName) => {
     [12, 25, 25.75].forEach((frame) => {
       const read = _read({ frame, themeName });
       assert.equal(read.panels.length, 2, `f${frame}`);
-      assert.deepEqual(
-        getWords(read).map(prop("label")),
-        [openingLabel],
-      );
+      assert.deepEqual(getWords(read).map(prop("label")), [openingLabel]);
     });
     assert.equal(_getOpacity({ frame: 25, themeName, label: openingLabel }), 1);
     assert.equal(getMark(_read({ frame: 25, themeName })).opacity, 1);

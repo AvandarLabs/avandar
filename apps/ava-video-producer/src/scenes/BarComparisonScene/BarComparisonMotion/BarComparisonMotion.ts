@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { TextLayout } from "../../layout/TextLayout";
 import { StageTheme } from "../../StageTheme/StageTheme";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
-import { prop } from "@avandar/utils";
 
 /**
  * When each layer of one `BarComparisonScene` panel starts: the hero number,
@@ -43,10 +43,7 @@ function _getBarFractions(
     value: number;
   }>,
 ): number[] {
-  const longest = Math.max(
-    0,
-    ...rows.map(prop("value")),
-  );
+  const longest = Math.max(0, ...rows.map(prop("value")));
   return rows.map((row) => {
     return longest > 0 ? row.value / longest : 0;
   });

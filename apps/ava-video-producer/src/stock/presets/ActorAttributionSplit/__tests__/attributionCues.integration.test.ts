@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq, valGte } from "@avandar/utils";
 import { getMarkedBox } from "../../ComponentMaterialReturn/__tests__/materialStage";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -15,7 +16,6 @@ import {
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { Input } from "../ActorAttributionSplit.schema";
 import type { Shot } from "./attributionStage";
-import { prop, propEq, valGte } from "@avandar/utils";
 
 const { timingThemes } = attributionStage;
 const { default: usual, changed, swapped, dense } = ATTRIBUTION_INPUTS;
@@ -51,11 +51,7 @@ function _listRows(shot: Readonly<Shot>): string[][] {
         word.bottom <= row.bottom
       );
     });
-    return texts.length > 0
-      ? [
-          texts.map(prop("label")),
-        ]
-      : [];
+    return texts.length > 0 ? [texts.map(prop("label"))] : [];
   });
 }
 

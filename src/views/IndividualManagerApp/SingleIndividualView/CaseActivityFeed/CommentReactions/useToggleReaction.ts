@@ -1,3 +1,4 @@
+import { propNotEq, prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -10,7 +11,6 @@ import type { CommentReaction } from "$/models/comments/CommentReaction/CommentR
 import type { User } from "$/models/User/User";
 import type { CaseActivityFeedData } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/useCaseActivityFeed";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
-import { propNotEq, prop } from "@avandar/utils";
 
 /** One member's reaction change on one comment. */
 type ReactionChange = {
@@ -49,7 +49,9 @@ function _buildFeedDataWithReaction({
           if (entry.comment?.id !== commentId) {
             return entry;
           }
-          const otherReactions = entry.reactions.filter(propNotEq("userId", userId));
+          const otherReactions = entry.reactions.filter(
+            propNotEq("userId", userId),
+          );
           return {
             ...entry,
             reactions: reaction

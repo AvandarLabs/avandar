@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -15,7 +16,6 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import { prop } from "@avandar/utils";
 
 /** Loads what the agent may learn about mentioned and attached gadgets. */
 export type AgentGadgetContextLoader = {

@@ -43,9 +43,7 @@ export function hydrateXYSeriesFromQuery<VConfig extends XYSeriesConfig>(
   }
 
   if (nextXAxisKey === undefined && isNonEmptyArray(queryColumns)) {
-    const seriesKeys = new Set(
-      nextSeries.map(prop("key")),
-    );
+    const seriesKeys = new Set(nextSeries.map(prop("key")));
     const firstNonSeries = queryColumns.find((col) => {
       return !seriesKeys.has(col.id);
     });

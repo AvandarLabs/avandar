@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -5,7 +6,6 @@ import { GadgetActionsMenu } from "@/components/RichText/Gadget/GadgetActionsMen
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { Editor } from "@tiptap/core";
-import { prop } from "@avandar/utils";
 
 const mocks = vi.hoisted(() => {
   return { useDashboardSummary: vi.fn(), buildLocation: vi.fn() };
@@ -188,7 +188,9 @@ describe("GadgetActionsMenu on an embed", () => {
     _renderMenu({ display: "embed", editor });
     await _findEmbedMenuItem("Show as link");
     expect(
-      screen.getAllByRole("menuitem", { hidden: true }).map(prop("textContent")),
+      screen
+        .getAllByRole("menuitem", { hidden: true })
+        .map(prop("textContent")),
     ).toEqual(["Show as link"]);
   });
 

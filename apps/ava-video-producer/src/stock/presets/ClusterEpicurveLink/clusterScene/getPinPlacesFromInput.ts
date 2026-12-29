@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { MAP } from "../clusterPlaces.constants";
 import {
   findPinPlace,
@@ -9,7 +10,6 @@ import {
 import { getPointDistance } from "./segmentDistanceHelpers";
 import type { Point } from "../../../graphics-common/graphicCommon.types";
 import type { Input } from "../ClusterEpicurveLink.schema";
-import { prop } from "@avandar/utils";
 
 /**
  * Where the pins of a crowd are tried. The next one is only used when pins

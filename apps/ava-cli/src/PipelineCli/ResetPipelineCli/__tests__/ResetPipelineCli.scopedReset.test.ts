@@ -7,6 +7,7 @@ import {
   promptToConfirmReset,
 } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
 import { Acclimate } from "@avandar/acclimate";
+import { propEq } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API_URL,
@@ -19,7 +20,6 @@ import {
   NO_PRUNE,
   PRUNE_RPC,
 } from "./ResetPipelineCli.fixtures";
-import { propEq } from "@avandar/utils";
 
 vi.mock("@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts", () => {
   return {

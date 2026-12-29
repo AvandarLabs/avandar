@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { MantineProvider } from "@mantine/core";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -29,7 +30,6 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { Route as WorkspaceRootRoute } from "@/routes/_auth/$workspaceSlug/route";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { RouteComponent } from "@tanstack/react-router";
-import { propEq } from "@avandar/utils";
 
 function _createTestRouter(initialPath: string) {
   const rootRoute = createRootRoute({ component: Outlet });
@@ -134,7 +134,9 @@ export function getThreadTexts(): string[] {
 /** The text of the most recent assistant message. */
 export function getLastAssistantText(): string | undefined {
   const messages = harness.runtime?.thread.getState().messages ?? [];
-  const lastAssistant = [...messages].reverse().find(propEq("role", "assistant"));
+  const lastAssistant = [...messages]
+    .reverse()
+    .find(propEq("role", "assistant"));
   return lastAssistant?.content
     .flatMap((part) => {
       return part.type === "text" ? [part.text] : [];
@@ -162,7 +164,9 @@ export async function sendChatMessage(text: string): Promise<void> {
   await waitFor(
     () => {
       const state = harness.runtime!.thread.getState();
-      const assistantCount = state.messages.filter(propEq("role", "assistant")).length;
+      const assistantCount = state.messages.filter(
+        propEq("role", "assistant"),
+      ).length;
       expect(state.isRunning).toBe(false);
       expect(assistantCount).toBeGreaterThan(assistantCountBefore);
     },

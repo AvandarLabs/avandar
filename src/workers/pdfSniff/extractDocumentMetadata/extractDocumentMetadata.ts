@@ -1,10 +1,10 @@
+import { prop, propGte, propLt } from "@avandar/utils";
 import { groupLines } from "../groupLines/groupLines";
 import type {
   DocumentMetadata,
   PageGeometry,
   TextItem,
 } from "../pdfSniff.types";
-import { prop, propGte, propLt } from "@avandar/utils";
 
 /** Only text in the top fraction of page one is considered title material. */
 const TITLE_BAND = 0.75;
@@ -67,9 +67,7 @@ function _isFileName(value: string): boolean {
 }
 
 function _lineHeight(items: readonly TextItem[]): number {
-  return Math.max(
-    ...items.map(prop("height")),
-  );
+  return Math.max(...items.map(prop("height")));
 }
 
 /**
@@ -115,11 +113,7 @@ function _titleFromPage(page: PageGeometry): string | null {
 
   // Consecutive large lines at the top are one title split across lines, as
   // in "SUDAN" over "Cholera Operational Update".
-  return titleLines
-    .slice(0, 3)
-    .map(prop("text"))
-    .join(" ")
-    .trim();
+  return titleLines.slice(0, 3).map(prop("text")).join(" ").trim();
 }
 
 function _dateFromText(text: string): string | null {

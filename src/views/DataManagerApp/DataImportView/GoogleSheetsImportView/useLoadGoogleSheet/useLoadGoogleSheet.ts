@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useCallback, useState } from "react";
 import { uuid } from "$/lib/uuid";
@@ -15,7 +16,6 @@ import type {
   GoogleSheetTabImportRequest,
   PickedGoogleSheet,
 } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/useLoadGoogleSheet.types";
-import { propEq } from "@avandar/utils";
 
 export type { GoogleSheetLoad } from "@/views/DataManagerApp/DataImportView/GoogleSheetsImportView/useLoadGoogleSheet/useLoadGoogleSheet.types";
 

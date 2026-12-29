@@ -147,9 +147,9 @@ describe("sqlToStructuredQuery", () => {
       datasets,
     });
     expect(result.isFullyMapped).toBe(false);
-    expect(
-      result.unmappedReasons.some(propEq("code", "fromCommaJoin")),
-    ).toBe(true);
+    expect(result.unmappedReasons.some(propEq("code", "fromCommaJoin"))).toBe(
+      true,
+    );
   });
 
   it("returns isFullyMapped=false when SQL is unparseable", () => {
@@ -168,7 +168,9 @@ describe("sqlToStructuredQuery", () => {
     });
     expect(distinctResult.isFullyMapped).toBe(false);
     expect(
-      distinctResult.unmappedReasons.some(propEq("code", "distinctUnsupported")),
+      distinctResult.unmappedReasons.some(
+        propEq("code", "distinctUnsupported"),
+      ),
     ).toBe(true);
   });
 

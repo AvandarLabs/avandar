@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { makeDetailSimplificationFromInput } from "../makeDetailSimplificationFromInput";
 import { DetailTestRow } from "./DetailTestRow";
 import { LedgerCount } from "./LedgerCount";
@@ -6,7 +7,6 @@ import { LedgerTolerance } from "./LedgerTolerance";
 import type { Input } from "../GeometryDetailBudget.schema";
 import type { DetailState } from "../getDetailStateFromInput";
 import type { ReactNode } from "react";
-import { valEq } from "@avandar/utils";
 
 type Props = {
   input: Input;

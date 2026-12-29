@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { toColumnsInTableOrder } from "@/views/DataManagerApp/DatasetMetaView/toColumnsInTableOrder/toColumnsInTableOrder";
-import { prop } from "@avandar/utils";
 
 describe("toColumnsInTableOrder", () => {
   it("orders columns by their index, not the order they were read in", () => {
@@ -11,9 +11,11 @@ describe("toColumnsInTableOrder", () => {
       { name: "GENDER", columnIdx: 1 },
     ];
 
-    expect(
-      toColumnsInTableOrder(columns)?.map(prop("name")),
-    ).toEqual(["case_id", "GENDER", "county"]);
+    expect(toColumnsInTableOrder(columns)?.map(prop("name"))).toEqual([
+      "case_id",
+      "GENDER",
+      "county",
+    ]);
   });
 
   it("returns undefined while the columns are loading", () => {

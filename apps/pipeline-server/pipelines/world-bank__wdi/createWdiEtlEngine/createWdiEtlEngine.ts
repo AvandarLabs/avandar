@@ -6,6 +6,7 @@ import {
   getEtlOutputDir,
   getEtlPipelineInputDir,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 import { getWdiYearCoverageFromCsv } from "@pipelines/world-bank__wdi/getWdiYearCoverageFromCsv/getWdiYearCoverageFromCsv";
 import { makeWdiParquetRelation } from "@pipelines/world-bank__wdi/makeWdiParquetRelation/makeWdiParquetRelation";
 import type {
@@ -15,7 +16,6 @@ import type {
   EtlStores,
   PipelineParquetRelation,
 } from "@avandar/etl";
-import { prop } from "@avandar/utils";
 
 /** The pipeline's name, its `etl-input/` folder, and its one drive's key. */
 export const WDI_PIPELINE_NAME = "world-bank__wdi";

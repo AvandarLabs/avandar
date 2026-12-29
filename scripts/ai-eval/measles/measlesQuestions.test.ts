@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { gradeNoLabelAnswer, MEASLES_QUESTIONS } from "./measlesQuestions";
 import type { EvalQueryResult } from "../runtime/EvalDatabase";
-import { propEq } from "@avandar/utils";
 
 function _createResult({
   columnNames,

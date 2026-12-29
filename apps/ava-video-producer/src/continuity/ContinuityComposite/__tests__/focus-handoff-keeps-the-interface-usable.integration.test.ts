@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { realpathSync } from "node:fs";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { makeMappingStageFromFrame } from "../../../../avandar-adapter/AttributeMappingScreen/makeMappingStageFromFrame/makeMappingStageFromFrame";
 import study from "../../../../storyboards/explainers/study-focus-handoff.json";
 import { StageTheme } from "../../../scenes/StageTheme/StageTheme";
@@ -20,7 +21,6 @@ import {
   PRODUCT_START,
   type Rect,
 } from "./focusHandoff.fixtures";
-import { prop } from "@avandar/utils";
 
 /** Both controls of the group, with room for an outline between others. */
 const GROUP = { x: 502, y: 233, width: 822, height: 107 };

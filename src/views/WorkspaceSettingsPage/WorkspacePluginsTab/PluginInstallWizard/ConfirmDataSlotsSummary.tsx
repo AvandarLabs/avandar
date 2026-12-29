@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { List } from "@mantine/core";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
@@ -8,7 +9,6 @@ import { PluginDetailsSection } from "@/views/WorkspaceSettingsPage/WorkspacePlu
 import { useLocalizePluginText } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/useLocalizePluginText";
 import type { PluginManifestModule } from "@/lib/plugins/PluginIndex.types";
 import type { InstallWizardState } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/useInstallWizardState";
-import { propEq } from "@avandar/utils";
 
 type Props = Readonly<{
   manifestModule: PluginManifestModule;

@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 import { makeParserRegistry } from "@avandar/clients";
+import { valNotEq } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { __setIpcBridgeForTests } from "$/platform/ipc/client.ts";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import type { RequestEnvelope } from "$/platform/ipc/envelopes.ts";
-import { valNotEq } from "@avandar/utils";
 
 type Widget = { id: string; name: string };
 

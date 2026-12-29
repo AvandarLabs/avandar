@@ -1,10 +1,10 @@
+import { propGte } from "@avandar/utils";
 import {
   COPY_RADIUS,
   getResultPoint,
   PLOT,
   type StagePoint,
 } from "../bufferLayout.constants";
-import { propGte } from "@avandar/utils";
 
 /** The free lanes between the plot, the table and the result. */
 const LANES = {

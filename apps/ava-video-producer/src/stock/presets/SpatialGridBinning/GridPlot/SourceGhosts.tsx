@@ -1,7 +1,7 @@
+import { propNotEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { GridScene } from "../useGridScene/makeGridSceneFromInputAndFrame";
 import type { ReactNode } from "react";
-import { propNotEq } from "@avandar/utils";
 
 /** Smaller than a token. */
 const GHOST_RADIUS = 4;

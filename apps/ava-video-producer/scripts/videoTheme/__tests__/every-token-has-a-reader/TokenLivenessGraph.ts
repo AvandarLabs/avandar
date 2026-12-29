@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { getValueAtPath } from "../../../../src/videoTheme/getValueAtPath";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../src/videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { ThemeReferences } from "../../../../src/videoTheme/ThemeReferences/ThemeReferences";
 import { TokenCatalog } from "../../../../src/videoTheme/tokenCatalog/TokenCatalog/TokenCatalog";
 import type { VideoThemeDocument } from "../../../../src/videoTheme/videoTheme.types";
-import { prop } from "@avandar/utils";
 
 const PALETTE_GROUPS = [
   "sketch.profile",

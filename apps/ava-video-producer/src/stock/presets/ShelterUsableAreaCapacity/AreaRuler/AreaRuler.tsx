@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -13,7 +14,6 @@ import type { Input } from "../ShelterUsableAreaCapacity.schema";
 import type { ShelterPaints } from "../useShelterPaints";
 import type { AreaShare } from "./getAreaShares";
 import type { ReactNode } from "react";
-import { propLte } from "@avandar/utils";
 
 type Props = {
   input: Input;

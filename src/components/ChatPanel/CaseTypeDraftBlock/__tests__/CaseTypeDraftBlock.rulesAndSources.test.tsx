@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 /**
  * Covers value-picker rules, per-period date columns, and adding or replacing
  * source datasets and columns on CaseTypeDraftBlock.
@@ -31,7 +32,6 @@ import {
   WORKSPACE_ID,
 } from "./CaseTypeDraftBlock.fixtures";
 import type { PermissionKey } from "$/models/Permissions/Permissions";
-import { propEq, prop } from "@avandar/utils";
 
 const {
   applyCreatedCaseTypesMock,

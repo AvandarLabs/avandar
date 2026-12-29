@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CountLabel } from "../CountLabel";
 import { useCountType } from "../useCountType";
@@ -5,7 +6,6 @@ import { getReleasePlace } from "./getReleasePlace";
 import { ReleaseMask } from "./ReleaseMask";
 import type { PublicCell } from "../makePublicCellsFromInput";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = { cells: readonly PublicCell[]; frame: number; id: string };
 

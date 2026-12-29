@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   contentText,
   getSystemMessageText,
@@ -15,7 +16,6 @@ import type {
   Tool,
   TranscriptContext,
 } from "@earendil-works/pi-ai";
-import { propEq } from "@avandar/utils";
 
 /** The tools available at the end of the transcript, in the order added. */
 export function getActiveTools(context: TranscriptContext): Tool[] {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import { fnv1a64Hex } from "$/utils/fnv1a64Hex/fnv1a64Hex.ts";
 import type {
@@ -5,7 +6,6 @@ import type {
   CrosswalkLayoutGroup,
   CrosswalkLayoutId,
 } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout.types.ts";
-import { prop } from "@avandar/utils";
 
 /** Separates column names in a layout key; no column name contains it. */
 const KEY_SEPARATOR = "\u001f";

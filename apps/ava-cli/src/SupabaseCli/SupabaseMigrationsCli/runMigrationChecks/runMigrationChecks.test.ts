@@ -1,10 +1,10 @@
 import { runMigrationChecks } from "@ava-cli/SupabaseCli/SupabaseMigrationsCli/runMigrationChecks/runMigrationChecks";
+import { prop, propNotEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import type {
   MigrationCheckResult,
   MigrationsSnapshot,
 } from "@ava-cli/SupabaseCli/SupabaseMigrationsCli/runMigrationChecks/runMigrationChecks.types";
-import { prop, propNotEq } from "@avandar/utils";
 
 const NOW = new Date("2026-08-14T12:00:00Z");
 
@@ -78,9 +78,9 @@ describe("runMigrationChecks", () => {
 
     // Guard the guard: a snapshot that stopped tripping the checks would make
     // the assertion above vacuously true.
-    expect(
-      results.filter(propNotEq("status", "pass")),
-    ).toHaveLength(results.length);
+    expect(results.filter(propNotEq("status", "pass"))).toHaveLength(
+      results.length,
+    );
     expect(unresolved).toEqual([]);
   });
 

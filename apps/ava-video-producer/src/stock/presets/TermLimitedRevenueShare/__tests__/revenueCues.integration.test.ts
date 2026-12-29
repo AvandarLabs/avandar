@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valEq, propGte, propEq } from "@avandar/utils";
 import { getMarkedInk } from "../../ComponentMaterialReturn/__tests__/materialStage";
 import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -15,7 +16,6 @@ import {
   revenueStage,
 } from "./revenueStage";
 import type { Shot } from "./revenueStage";
-import { prop, valEq, propGte, propEq } from "@avandar/utils";
 
 const { timingThemes } = revenueStage;
 const { default: usual, stacked, higherRate, nothingStays } = REVENUE_INPUTS;
@@ -33,10 +33,7 @@ function _getMarkOpacity({
   ...shot
 }: Readonly<Shot & Readonly<{ name: string }>>): number {
   const ink = getPaintedInkFromMarkup(drawRevenue(shot));
-  return Math.max(
-    0,
-    ...getMarkedInk({ ink, name }).map(prop("opacity")),
-  );
+  return Math.max(0, ...getMarkedInk({ ink, name }).map(prop("opacity")));
 }
 
 /** How far the handle of the sign has turned, in degrees. */
@@ -138,11 +135,7 @@ test("amounts are written when their bar is full, and can be read on time", () =
       });
       [to, 150].forEach((frame) => {
         const shown = read(frame);
-        assert.deepEqual(
-          shown.map(prop("text")),
-          expected,
-          themeName,
-        );
+        assert.deepEqual(shown.map(prop("text")), expected, themeName);
         const isReadable = shown.every(propGte("opacity", READABLE));
         assert.ok(isReadable, `${themeName} f${frame}`);
       });

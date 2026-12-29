@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { useCappedStroke } from "../../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -5,7 +6,6 @@ import { PLOT } from "../gridPlaces.constants";
 import type { Input } from "../SpatialGridBinning.schema";
 import type { GridBox } from "../useGridScene/makeGridSceneFromInputAndFrame";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   grid: Input["grid"];

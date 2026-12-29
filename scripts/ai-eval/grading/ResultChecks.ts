@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import { MatcherText } from "./ResultMatchers";
 import type { EvalQueryResult } from "../runtime/EvalDatabase";
 import type { Verdict } from "./ResultMatchers";
-import { propEq } from "@avandar/utils";
 
 /** How a model's result is compared with a ground-truth result. */
 export type TruthRowSpec = {

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts.ts";
 import { DatasetBlobContracts } from "$/platform/ipc/contracts/DatasetBlobContracts.ts";
@@ -6,7 +7,6 @@ import { DuckDbContracts } from "$/platform/ipc/contracts/DuckDbContracts.ts";
 import { RdbContracts } from "$/platform/ipc/contracts/RdbContracts.ts";
 import { ServerApiContracts } from "$/platform/ipc/contracts/ServerApiContracts.ts";
 import type { IpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
-import { prop } from "@avandar/utils";
 
 describe("defineIpcContract", () => {
   it("returns a typed contract handle with the supplied name", () => {

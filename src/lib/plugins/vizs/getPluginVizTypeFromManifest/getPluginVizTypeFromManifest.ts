@@ -1,8 +1,8 @@
+import { propEq } from "@avandar/utils";
 import type {
   PluginManifest,
   PluginVizType,
 } from "@avandar/plugin-manifest/runtime";
-import { propEq } from "@avandar/utils";
 
 /**
  * Gets the chart type a plugin's manifest declares under `pluginVizId`, for

@@ -1,6 +1,6 @@
+import { valEq } from "@avandar/utils";
 import { archiveMemberFromPath } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
 import type { ArchiveMember } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
-import { valEq } from "@avandar/utils";
 
 function _memberFromHeader({
   header,

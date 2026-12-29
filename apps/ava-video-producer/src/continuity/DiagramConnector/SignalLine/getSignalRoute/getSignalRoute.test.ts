@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { CONTINUITY_STAGE } from "../../../continuityStage";
 import { getLineFromPath } from "../lineLengthHelpers/lineLengthHelpers";
 import { getSignalRoute } from "./getSignalRoute";
 import type { LinePoint } from "../lineLengthHelpers/lineLengthHelpers";
-import { prop } from "@avandar/utils";
 
 const CARD = { x: 477, y: 542, width: 688, height: 234 };
 const CONTROL = { x: 502, y: 285, width: 822, height: 56 };

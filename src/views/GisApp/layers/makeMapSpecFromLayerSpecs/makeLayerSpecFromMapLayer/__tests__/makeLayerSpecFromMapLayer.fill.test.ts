@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { featureCollection } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/__tests__/makeLayerSpecFromMapLayer.fixtures";
 import { makeLayerSpecFromMapLayer } from "@/views/GisApp/layers/makeMapSpecFromLayerSpecs/makeLayerSpecFromMapLayer/makeLayerSpecFromMapLayer";
-import { prop } from "@avandar/utils";
 
 describe("makeLayerSpecFromMapLayer fill and line paint", () => {
   it("renders line geometry with line paint", () => {
@@ -45,9 +45,7 @@ describe("makeLayerSpecFromMapLayer fill and line paint", () => {
       stats: { valueDomain: undefined },
     });
 
-    expect(
-      spec.layers.map(prop("type")),
-    ).toEqual(["fill", "line"]);
+    expect(spec.layers.map(prop("type"))).toEqual(["fill", "line"]);
     expect(spec.layers[0]?.paint).toMatchObject({
       "fill-color": "#123456",
       "fill-opacity": 0.6,
@@ -80,9 +78,7 @@ describe("makeLayerSpecFromMapLayer fill and line paint", () => {
         );
       }),
     ).toBe(false);
-    expect(
-      spec.layers.map(prop("type")),
-    ).toEqual(["fill", "line"]);
+    expect(spec.layers.map(prop("type"))).toEqual(["fill", "line"]);
   });
 
   it("paints graduated classes after suppressed and no-data states", () => {

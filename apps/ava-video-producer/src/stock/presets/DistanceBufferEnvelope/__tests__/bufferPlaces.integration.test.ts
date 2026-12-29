@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
@@ -26,7 +27,6 @@ import {
   getInks,
 } from "./bufferStage";
 import type { Input } from "../DistanceBufferEnvelope.schema";
-import { prop } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = bufferStage;
 

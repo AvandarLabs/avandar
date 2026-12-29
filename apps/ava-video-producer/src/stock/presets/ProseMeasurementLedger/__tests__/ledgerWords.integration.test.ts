@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq, propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { isInside } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -15,7 +16,6 @@ import {
   makeValuesInput,
 } from "./ledgerStage";
 import type { Input } from "../ProseMeasurementLedger.schema";
-import { valNotEq, propEq, prop } from "@avandar/utils";
 
 const THEMES = ["classic", "avandar", "figtree-studio", "inter-studio"];
 const SHORT: Record<ProseSemanticRole, string> = {
@@ -63,9 +63,7 @@ function _listBrokenWords({
 function _assertWhole(input: Readonly<Input>): void {
   THEMES.forEach((themeName) => {
     const shot = { frame: 150, input, themeName };
-    const where = `${themeName} ${input.fragments
-      .map(prop("text"))
-      .join("")}`;
+    const where = `${themeName} ${input.fragments.map(prop("text")).join("")}`;
     assert.deepEqual(_listBrokenWords({ input, themeName }), [], where);
     const markup = ledgerStage.drawShot(shot);
     assert.deepEqual(listWordClashes({ markup }), [], where);

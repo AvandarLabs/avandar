@@ -1,3 +1,4 @@
+import { propGte } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
@@ -10,7 +11,6 @@ import type {
   TransferSpan,
 } from "./getTransferScheduleFromMotion";
 import type { Input } from "./PortableWorkTransfer.schema";
-import { propGte } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 

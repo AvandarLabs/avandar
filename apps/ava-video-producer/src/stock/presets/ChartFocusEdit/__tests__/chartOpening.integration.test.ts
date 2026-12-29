@@ -1,6 +1,7 @@
 /** How the chart comes in with the loop fade that every graphic shares. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
@@ -20,7 +21,6 @@ import {
 import { CHART_THEMES } from "./chartThemes";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { Input } from "../ChartFocusEdit.schema";
-import { prop } from "@avandar/utils";
 
 const READABLE = 4.5;
 const input: Input = INPUTS["long-rows"];

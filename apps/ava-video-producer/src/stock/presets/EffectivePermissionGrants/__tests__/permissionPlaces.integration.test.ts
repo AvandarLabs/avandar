@@ -99,9 +99,7 @@ test("the trace leads to the ring and strikes no grant on its way", () => {
       });
     });
     const ring = _getBox({ ink, name: "data-result-marker", value: "true" });
-    const end = Math.max(
-      ...traces.map(prop("right")),
-    );
+    const end = Math.max(...traces.map(prop("right")));
     assert.ok(end < ring.left && ring.left - end < 12, `${themeName}: ${end}`);
   });
 });

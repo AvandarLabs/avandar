@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -5,7 +6,6 @@ import { getCategoricalColumnsFromLayer } from "@/views/GisApp/panels/LayerInspe
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ComboboxData } from "@mantine/core";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   layer: MapLayer.T;

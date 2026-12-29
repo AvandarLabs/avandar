@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { storyboardSchema } from "../../../storyboard/schema/schema";
 import type { WindowSource } from "../../scenes.types";
-import { prop } from "@avandar/utils";
 
 const APP = new URL("../../../../", import.meta.url);
 

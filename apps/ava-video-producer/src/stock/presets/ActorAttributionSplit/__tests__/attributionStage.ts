@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getMarkedInk } from "../../ComponentMaterialReturn/__tests__/materialStage";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -6,7 +7,6 @@ import { getPaintedInkFromMarkup } from "../../PrivateCaseConversation/__tests__
 import { ActorAttributionSplit } from "../ActorAttributionSplit";
 import { DEFAULT_INPUT, fixtures } from "../ActorAttributionSplit.fixtures";
 import { inputSchema, type Input } from "../ActorAttributionSplit.schema";
-import { propEq, prop } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const attributionStage = makeCardStage<Input>({

@@ -60,10 +60,7 @@ test("every ballot gets one slot of its own, inside the lane it names", () => {
       lanes.map(({ project }) => {
         return project?.id ?? null;
       }),
-      [
-        ...input.projects.map(prop("id")),
-        null,
-      ],
+      [...input.projects.map(prop("id")), null],
     );
     assert.equal(papers.length, input.ballots.length);
     papers.forEach(({ ballot, fieldIndex, laneIndex, slot }, index) => {

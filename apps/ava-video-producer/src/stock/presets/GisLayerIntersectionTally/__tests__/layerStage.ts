@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { makePresetStage } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { GisLayerIntersectionTally } from "../GisLayerIntersectionTally";
@@ -8,7 +9,6 @@ import {
   minimumInput,
 } from "../GisLayerIntersectionTally.fixtures";
 import { inputSchema, type Input } from "../GisLayerIntersectionTally.schema";
-import { prop } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const layerStage = makeCardStage<Input>({

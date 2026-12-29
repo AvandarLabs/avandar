@@ -65,8 +65,7 @@ export function getLinePart({
   const total = starts[lastIndex] + segments[lastIndex].length;
   const distance = Math.min(total, Math.max(headLength / 2, progress * total));
   // The first start is 0, so at least one of them is behind the front.
-  const index =
-    starts.filter(valLt(distance)).length - 1;
+  const index = starts.filter(valLt(distance)).length - 1;
   const { from, direction } = segments[index];
   const along = distance - starts[index];
   const head = index === lastIndex ? Math.min(1, along / headLength) : 0;

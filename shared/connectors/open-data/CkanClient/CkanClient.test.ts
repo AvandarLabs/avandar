@@ -1,8 +1,8 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { createCkanClient } from "$/connectors/open-data/CkanClient/CkanClient.ts";
 import { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors.ts";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types.ts";
-import { prop } from "@avandar/utils";
 
 const BASE_URL = "https://data.humdata.org";
 const DATASET_ID = "movement-range-maps";
@@ -119,9 +119,10 @@ describe("CkanClient.getPackage", () => {
       ckanDatasetId: DATASET_ID,
     });
 
-    expect(
-      ckanPackage.resources.map(prop("id")),
-    ).toEqual([README_RESOURCE.id, CSV_RESOURCE.id]);
+    expect(ckanPackage.resources.map(prop("id"))).toEqual([
+      README_RESOURCE.id,
+      CSV_RESOURCE.id,
+    ]);
   });
 
   // A resource whose `mimetype` is absent parses: it is absent on roughly 40%
@@ -168,9 +169,10 @@ describe("CkanClient.getPackage", () => {
       ckanDatasetId: DATASET_ID,
     });
 
-    expect(
-      ckanPackage.resources.map(prop("fileHeaders")),
-    ).toEqual([["year", "funding"], undefined]);
+    expect(ckanPackage.resources.map(prop("fileHeaders"))).toEqual([
+      ["year", "funding"],
+      undefined,
+    ]);
   });
 
   // CKAN reports failures in-band, so reading `result` without checking

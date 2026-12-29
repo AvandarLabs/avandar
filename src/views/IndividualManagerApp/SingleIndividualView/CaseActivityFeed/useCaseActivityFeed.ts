@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityEventClient } from "@/clients/activity/ActivityEventClient";
@@ -14,7 +15,6 @@ import type {
   QueryKey,
   UseInfiniteQueryResult,
 } from "@tanstack/react-query";
-import { prop, propEq } from "@avandar/utils";
 
 const PAGE_SIZE = 50;
 

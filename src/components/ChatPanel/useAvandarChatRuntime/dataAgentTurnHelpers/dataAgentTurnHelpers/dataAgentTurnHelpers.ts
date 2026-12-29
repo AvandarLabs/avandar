@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
@@ -29,7 +30,6 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { ChatModelRunResult } from "@assistant-ui/react";
-import { propEq } from "@avandar/utils";
 
 /** Re-exported for the chat model adapter, which builds each turn's options. */
 export type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";

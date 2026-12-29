@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getColorAtPoint,
@@ -14,7 +15,6 @@ import { DEFAULT_INPUT, fixtures } from "../OfflineLedger.fixtures";
 import { renderLedger } from "./ledgerMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { Input } from "../OfflineLedger.schema";
-import { propEq } from "@avandar/utils";
 
 /** The stroke roles this preset reads. */
 const STROKES = ["default", "emphasis"] as const;

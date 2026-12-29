@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { useLingui } from "@lingui/react/macro";
@@ -10,7 +11,6 @@ import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDicti
 import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow";
 import type { CodePairActions } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRows";
 import type { ComponentProps, ReactNode } from "react";
-import { valEq } from "@avandar/utils";
 
 type Props = {
   list: DataDictionary.CodeListDraft;

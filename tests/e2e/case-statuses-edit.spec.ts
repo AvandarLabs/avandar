@@ -118,9 +118,10 @@ async function _expectSavedInDatabase(
       caseType.recordIdsByName["Case C"]!,
     ])
     .throwOnError();
-  expect(
-    movedRecords.map(prop("status_id")),
-  ).toEqual([statusIdsByName.Escalated, statusIdsByName.Escalated]);
+  expect(movedRecords.map(prop("status_id"))).toEqual([
+    statusIdsByName.Escalated,
+    statusIdsByName.Escalated,
+  ]);
 }
 
 test.describe("editing statuses", () => {

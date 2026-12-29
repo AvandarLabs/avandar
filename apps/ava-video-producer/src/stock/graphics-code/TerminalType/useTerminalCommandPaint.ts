@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getCodeTextSlot } from "../../presets/legacy/getCodeTextSlot";
 import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
 import { useTextFitCollector } from "../../textFit/useTextFitCollector";
@@ -5,7 +6,6 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { PROMPT_SIZE } from "./TerminalType.constants";
 import type { StockTextRectangle } from "../../contracts/stockTextLayout/stockTextLayout.types";
 import type { Props as TerminalProps } from "./TerminalType.types";
-import { prop } from "@avandar/utils";
 
 type Options = {
   input: TerminalProps["input"];
@@ -64,11 +64,7 @@ export function useTerminalCommandPaint({
   const groups = measured.layout.lines[0]?.run.graphemes ?? [];
   const envelopeTexts = [
     "",
-    ...[
-      ...new Set(
-        groups.map(prop("end")),
-      ),
-    ].map((end) => {
+    ...[...new Set(groups.map(prop("end")))].map((end) => {
       return input.command.slice(0, end);
     }),
   ];

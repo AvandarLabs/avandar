@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { RoomyLabel } from "../../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
@@ -6,7 +7,6 @@ import { ClosingLabel } from "./ClosingLabel";
 import type { Input } from "../ExpertiseRoleExchange.schema";
 import type { ExchangeScene } from "../useExchangeScene";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = Pick<ExchangeScene, "expertIndices"> & {
   input: Input;

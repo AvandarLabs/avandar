@@ -1,6 +1,7 @@
 /** The titles follow what is painted, and not the edges the paint follows. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   getTheme,
@@ -11,7 +12,6 @@ import {
   type HandoffFrame,
 } from "./handoffStage";
 import type { Input } from "../SealedHandoff.schema";
-import { prop } from "@avandar/utils";
 
 /** The brief of these lines, with titles that tell each other apart. */
 function _getInput(lines: readonly string[]): Input {

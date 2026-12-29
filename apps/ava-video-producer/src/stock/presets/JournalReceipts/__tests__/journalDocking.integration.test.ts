@@ -1,5 +1,6 @@
 /** A receipt's first sight, what its docking closes, and the hold. */
 import assert from "node:assert/strict";
+import { propEq, prop } from "@avandar/utils";
 import { isInside } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
   getBox,
@@ -13,7 +14,6 @@ import {
   VISIBLE_OPACITY,
   type InputName,
 } from "./journalStage";
-import { propEq, prop } from "@avandar/utils";
 
 /** Whole frames from one to another, both included. */
 function _getFrames({
@@ -109,9 +109,7 @@ testUnderEveryTheme(
         const { markup } = readFrame({ frame, input, themeName });
         assert.equal(markup, settled.markup, `${name} f${frame}`);
       });
-      const closed = new Set(
-        input.receipts.map(prop("entryId")),
-      );
+      const closed = new Set(input.receipts.map(prop("entryId")));
       assert.deepEqual(
         settled.rises,
         input.entries.map(({ id }) => {

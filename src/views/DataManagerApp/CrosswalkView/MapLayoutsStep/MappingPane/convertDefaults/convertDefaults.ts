@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import { ColumnProfileSql } from "@/lib/dataDictionaries/ColumnProfileSql/ColumnProfileSql";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
-import { propEq } from "@avandar/utils";
 
 /** A change to a source column's values, or none. */
 export type ConvertKind = CrosswalkMapping.Convert["kind"] | "none";

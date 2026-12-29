@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, valNotEq } from "@avandar/utils";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import {
@@ -27,7 +28,6 @@ import {
   networkStage,
 } from "./networkStage";
 import type { Input } from "../TravelTimeNetworkFrontier.schema";
-import { propEq, valNotEq } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = networkStage;
 

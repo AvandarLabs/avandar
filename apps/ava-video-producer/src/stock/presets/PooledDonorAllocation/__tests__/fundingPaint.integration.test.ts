@@ -1,6 +1,7 @@
 /** That credits, numbers and lines can be told apart in any theme's colors. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -23,7 +24,6 @@ import {
   themeNames,
   type FundingFrame,
 } from "./fundingStage";
-import { propEq } from "@avandar/utils";
 
 type Colors = Record<string, unknown>;
 

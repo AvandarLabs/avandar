@@ -1,5 +1,5 @@
-import type { AssembledLabel, TextItem } from "../pdfSniff.types";
 import { prop } from "@avandar/utils";
+import type { AssembledLabel, TextItem } from "../pdfSniff.types";
 
 /**
  * Above this best-to-runner-up distance ratio, a pair is flagged for review.

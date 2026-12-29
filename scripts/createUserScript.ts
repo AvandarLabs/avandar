@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ScriptsUtil } from "scripts/ScriptsUtil";
 import { z } from "zod";
 /**
@@ -6,7 +7,6 @@ import { z } from "zod";
  *    pnpm db:create-user <email> <password>
  */
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
-import { prop } from "@avandar/utils";
 
 function printUsage() {
   console.log("Usage: pnpm db:create-user <email> <password>");
@@ -27,9 +27,7 @@ async function main(): Promise<void> {
     console.log(`Successfully created user with email ${email}`);
   } catch (error) {
     if (error instanceof z.ZodError) {
-      console.error(
-        error.issues.map(prop("message")),
-      );
+      console.error(error.issues.map(prop("message")));
     } else {
       console.error(error);
     }

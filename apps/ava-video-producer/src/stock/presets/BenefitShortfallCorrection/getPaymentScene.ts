@@ -188,11 +188,9 @@ function _getTotals({
   };
   const stated = sum(prop("statedUnits"));
   const received = sum(prop("receivedUnits"));
-  const unresolved = rows
-    .flatMap(prop("units"))
-    .filter(({ isMissing }) => {
-      return isMissing;
-    }).length;
+  const unresolved = rows.flatMap(prop("units")).filter(({ isMissing }) => {
+    return isMissing;
+  }).length;
   return isReceiptIn
     ? {
         stated,

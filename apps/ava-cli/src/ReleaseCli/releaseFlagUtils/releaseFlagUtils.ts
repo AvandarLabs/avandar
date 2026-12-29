@@ -85,9 +85,7 @@ export function createReleaseFlagSpecFromOptions(
       ...AVA_GLOBAL_FLAGS,
     ],
     valueFlags: [
-      ...options
-        .filter(propNotEq("type", "boolean"))
-        .flatMap(toSpellings),
+      ...options.filter(propNotEq("type", "boolean")).flatMap(toSpellings),
       ...AVA_GLOBAL_FLAGS,
     ],
   };

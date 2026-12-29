@@ -1,4 +1,5 @@
 import { PluginError } from "@avandar/plugin-sdk";
+import { prop } from "@avandar/utils";
 import { makeDerivedColumnsSqlFromColumns } from "@/lib/plugins/derivedColumns/makeDerivedColumnsSqlFromColumns/makeDerivedColumnsSqlFromColumns";
 import type { DataExplorerBridge } from "@/lib/plugins/DataExplorerBridge.types";
 import type {
@@ -6,7 +7,6 @@ import type {
   DataExplorerToolbarContext,
   DerivedColumn,
 } from "@avandar/plugin-sdk";
-import { prop } from "@avandar/utils";
 
 /** Why a stale or empty explorer rejects `addColumns`, for the plugin. */
 const STALE_RESULT_MESSAGE =

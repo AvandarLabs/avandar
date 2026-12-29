@@ -1,10 +1,10 @@
+import { propGte } from "@avandar/utils";
 import { LEADER_GAP } from "../BarRace.constants";
 import {
   getSegmentsOutsideShapes,
   getStripsFromPoints,
 } from "./shapeMathUtils";
 import type { RacePoint, RaceSegment, RaceShape } from "./raceGeometry.types";
-import { propGte } from "@avandar/utils";
 
 /** The points a leader turns at, from its bar's end to its callout. */
 export type LeaderPath = readonly RacePoint[];

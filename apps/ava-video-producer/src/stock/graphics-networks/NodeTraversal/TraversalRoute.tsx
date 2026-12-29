@@ -1,3 +1,4 @@
+import { propLt } from "@avandar/utils";
 import { Route } from "../../graphics-common/Route";
 import { getForwardProgress } from "../../primitives/getForwardProgress/getForwardProgress";
 import { getEdgeKey } from "./getEdgeKey";
@@ -6,7 +7,6 @@ import { getSpanProgress } from "./traversalBoxHelpers";
 import { getSegmentPartFromSpan } from "./trimmedSegmentHelpers";
 import type { TraversalRouteData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
-import { propLt } from "@avandar/utils";
 
 type Props = TraversalRouteData;
 
@@ -34,23 +34,21 @@ export function TraversalRoute(options: Readonly<Props>): ReactNode {
         }
         return (
           <g key={hop.hopIndex} data-route-step={hop.hopIndex}>
-            {edge.spans
-              .filter(propLt("start", progress))
-              .map((span) => {
-                return (
-                  <Route
-                    key={span.start}
-                    {...getSegmentPartFromSpan({
-                      segment: edge.segment,
-                      span,
-                    })}
-                    progress={getSpanProgress({ span, drawn: progress })}
-                    frame={options.frame}
-                    at={ROUTE_LINE_CUE}
-                    color={options.accent}
-                  />
-                );
-              })}
+            {edge.spans.filter(propLt("start", progress)).map((span) => {
+              return (
+                <Route
+                  key={span.start}
+                  {...getSegmentPartFromSpan({
+                    segment: edge.segment,
+                    span,
+                  })}
+                  progress={getSpanProgress({ span, drawn: progress })}
+                  frame={options.frame}
+                  at={ROUTE_LINE_CUE}
+                  color={options.accent}
+                />
+              );
+            })}
           </g>
         );
       })}

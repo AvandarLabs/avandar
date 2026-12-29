@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { prop } from "@avandar/utils";
 import {
   duckDbDescribeColumnTypeToSniffable,
   SNIFF_CSV_MAX_ROWS,
 } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
 import duckdb from "duckdb";
 import type { DuckDbSniffableDataType } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
-import { prop } from "@avandar/utils";
 
 type UnknownRow = Record<string, unknown>;
 

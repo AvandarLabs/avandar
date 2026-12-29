@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   formatDashboardCardLine,
   REDACTED_DASHBOARD_NAME,
@@ -34,7 +35,6 @@ import type {
 import type { AgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { SqlLiteralDetectors } from "@/lib/agent/dataAgent/pagePrivacy/findSensitiveSqlLiterals";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import { prop } from "@avandar/utils";
 
 /** The page state the adapter has when a turn starts. */
 export type AgentPageInputs = {
@@ -117,9 +117,7 @@ type TurnInputsOptions = {
 function _gadgetSql(context: AgentGadgetContext | undefined): string[] {
   switch (context?.kind) {
     case "dashboard":
-      return context.tiles
-        .map(prop("sql"))
-        .filter(Boolean);
+      return context.tiles.map(prop("sql")).filter(Boolean);
     case "dashboard_tile":
       return [context.tile.sql].filter(Boolean);
     default:

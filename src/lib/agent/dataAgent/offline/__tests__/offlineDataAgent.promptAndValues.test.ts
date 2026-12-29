@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   createCodedDataset,
@@ -15,7 +16,6 @@ import {
   findQuestionValues,
 } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
 import { profileOfflineDatasets } from "@/lib/agent/dataAgent/offline/profileOfflineDatasets/profileOfflineDatasets";
-import { prop } from "@avandar/utils";
 
 vi.mock(
   "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers",
@@ -87,9 +87,7 @@ describe("findQuestionValues", () => {
       question: "Cases in New York",
     });
 
-    expect(
-      matches.map(prop("storedValue")),
-    ).toEqual(["New York"]);
+    expect(matches.map(prop("storedValue"))).toEqual(["New York"]);
   });
 });
 

@@ -68,9 +68,7 @@ function _findNextUnusedNumericId({
   series: ReadonlyArray<{ key: QueryResult.ColumnWithId["id"] }>;
   numericFields: readonly QueryResult.ColumnWithId[];
 }): QueryResult.ColumnWithId["id"] | undefined {
-  const usedKeys = new Set(
-    series.map(prop("key")),
-  );
+  const usedKeys = new Set(series.map(prop("key")));
   return numericFields.find((col) => {
     return !usedKeys.has(col.id);
   })?.id;

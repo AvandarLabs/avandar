@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { getTextPresentationFromRun } from "../../textMetrics/theme/getTextPresentationFromRun";
 import { makeResolvedVideoThemeFromSource } from "../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
@@ -13,7 +14,6 @@ import type {
   ResolvedVideoTheme,
 } from "../../videoTheme/videoTheme.types";
 import type { CSSProperties } from "react";
-import { valEq } from "@avandar/utils";
 
 const STAGE_TEXT_FIELDS = [
   "fontFamily",

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { STOCK_THEME_EXTREMES } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { fixtures } from "../OfflineLedger.fixtures";
@@ -19,7 +20,6 @@ import {
 } from "./ledgerMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { Input } from "../OfflineLedger.schema";
-import { propEq } from "@avandar/utils";
 
 function _assertWriteCue({
   extreme,

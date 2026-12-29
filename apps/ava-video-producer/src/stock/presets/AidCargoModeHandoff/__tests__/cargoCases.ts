@@ -1,7 +1,7 @@
+import { valNotEq } from "@avandar/utils";
 import { INPUTS, LABEL_INPUTS, THEMED_INPUTS } from "./cargoInputs";
 import { BUILT_IN_THEMES, themeNames } from "./cargoStage";
 import type { Input } from "../AidCargoModeHandoff.schema";
-import { valNotEq } from "@avandar/utils";
 
 /** One clip whose picture is checked. */
 export type PlacedCase = { name: string; themeName: string; input: Input };
@@ -17,7 +17,9 @@ const THEMED_CASES: PlacedCase[] = themeNames.flatMap((themeName) => {
   });
 });
 /** The longest labels in the other themes that ship. */
-const LONG_CASES: PlacedCase[] = BUILT_IN_THEMES.filter(valNotEq("classic")).flatMap((themeName) => {
+const LONG_CASES: PlacedCase[] = BUILT_IN_THEMES.filter(
+  valNotEq("classic"),
+).flatMap((themeName) => {
   return Object.entries(LABEL_INPUTS).map(([name, input]) => {
     return { name: `${themeName}, ${name}`, themeName, input };
   });

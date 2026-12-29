@@ -1,6 +1,6 @@
+import { valNotEq } from "@avandar/utils";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
 import type { DataCatalogListingRead } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing.types";
-import { valNotEq } from "@avandar/utils";
 
 /**
  * How recently a listing must have been updated. The windows are cumulative:

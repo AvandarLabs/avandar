@@ -1,6 +1,7 @@
 /** Each name and ID is on the folio once while its cover closes and opens. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { getTransferScheduleFromMotion } from "../getTransferScheduleFromMotion";
 import { TRANSFER_LAYOUT } from "../PortableWorkTransfer.constants";
 import {
@@ -14,7 +15,6 @@ import {
 } from "./transferStage";
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import type { InputName } from "./transferStage";
-import { propGt } from "@avandar/utils";
 
 type Scene = { name: InputName; themeName: string };
 

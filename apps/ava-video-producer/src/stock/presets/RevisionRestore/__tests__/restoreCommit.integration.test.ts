@@ -1,6 +1,7 @@
 /** The document changes from the current draft to the saved one at once. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   drawRevision,
   getContents,
@@ -15,7 +16,6 @@ import {
   getThemeTokens,
   THEME_NAMES,
 } from "./themeStage";
-import { prop } from "@avandar/utils";
 
 /** The lines the document shows, read from the marker on its group. */
 function _getContent(markup: string): string | undefined {
@@ -36,16 +36,8 @@ function _getMarks(options: Parameters<typeof getRevisionInk>[0]) {
         }),
       ),
     ],
-    colors: [
-      ...new Set(
-        shapes.map(prop("stroke")),
-      ),
-    ],
-    opacities: [
-      ...new Set(
-        shapes.map(prop("opacity")),
-      ),
-    ],
+    colors: [...new Set(shapes.map(prop("stroke")))],
+    opacities: [...new Set(shapes.map(prop("opacity")))],
   };
 }
 

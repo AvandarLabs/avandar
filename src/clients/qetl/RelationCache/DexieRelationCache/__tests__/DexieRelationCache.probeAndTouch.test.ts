@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
+import { prop, propEq } from "@avandar/utils";
 import { Dexie } from "dexie";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -14,7 +15,6 @@ import {
   CURRENT_AVA_DEXIE_VERSION,
 } from "@/db/dexie/dexieVersions/dexieVersions";
 import type { Concept } from "$/models/ontology/Concept/Concept";
-import { prop, propEq } from "@avandar/utils";
 
 const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
 
@@ -68,12 +68,10 @@ describe("DexieRelationCache.probe batching and isolation", () => {
       ...misses.map(prop("key")),
     ]);
     expect(returnedKeys).toEqual(new Set(keys));
-    expect(
-      hits.map(prop("key")),
-    ).toEqual([hitKey]);
-    expect(
-      misses.map(prop("key")),
-    ).toEqual(expect.arrayContaining([growableMissKey, plainMissKey]));
+    expect(hits.map(prop("key"))).toEqual([hitKey]);
+    expect(misses.map(prop("key"))).toEqual(
+      expect.arrayContaining([growableMissKey, plainMissKey]),
+    );
     const growableMiss = misses.find(propEq("key", growableMissKey));
     const plainMiss = misses.find(propEq("key", plainMissKey));
     expect(growableMiss!.growFrom).toBeDefined();

@@ -1,5 +1,5 @@
-import type { IsSingleLiteral } from "@utils/types/IsSingleLiteral/IsSingleLiteral.types.ts";
 import { describe, expectTypeOf, it } from "vitest";
+import type { IsSingleLiteral } from "@utils/types/IsSingleLiteral/IsSingleLiteral.types.ts";
 
 describe("IsSingleLiteral", () => {
   it("is true for a type with exactly one value", () => {

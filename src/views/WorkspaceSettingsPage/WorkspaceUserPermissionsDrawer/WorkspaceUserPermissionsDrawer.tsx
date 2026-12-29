@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Center, Drawer, Loader, Title } from "@mantine/core";
 import { PermissionsClient } from "@/clients/permissions/PermissionsClient";
@@ -11,7 +12,6 @@ import type {
   RoleGroupWithMatrix,
   UserGroupRow,
 } from "@/clients/permissions/PermissionsClient";
-import { prop } from "@avandar/utils";
 
 type Props = {
   isOpen: boolean;

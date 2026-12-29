@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { valNotEq } from "@avandar/utils";
 import { LICENSE_FIXTURE, LicenseFixtures } from "../../tests/LicenseFixtures";
 import { SPAWN_TIME_LIMITS } from "../../tests/spawnTimeLimits.constants";
-import { valNotEq } from "@avandar/utils";
 
 const APP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -127,10 +127,9 @@ test("a failed test or typecheck prerequisite preserves its exit status and stop
           .trim()
           .split("\n");
         assert.equal(events[0], "license");
-        assert.deepEqual(
-          events.filter(valNotEq("license")),
-          [command === "test" ? "product-build" : "showcase-build"],
-        );
+        assert.deepEqual(events.filter(valNotEq("license")), [
+          command === "test" ? "product-build" : "showcase-build",
+        ]);
       } finally {
         await rm(directory, { recursive: true, force: true });
       }

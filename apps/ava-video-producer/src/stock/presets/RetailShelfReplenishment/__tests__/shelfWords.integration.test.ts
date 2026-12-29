@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -16,7 +17,6 @@ import {
   SHELF_INPUTS,
   SHELF_STAGE,
 } from "./shelfStage";
-import { prop } from "@avandar/utils";
 
 /** Before the carrier leaves, while it unloads, and the result. */
 const STILL_FRAMES = [24, 31, 61, 95, 150];
@@ -202,11 +202,7 @@ test("each count stands on the line of its good's name, in the row of its goods"
     const markup = SHELF_STAGE.draw({ input, frame: 150 });
     const { texts } = getDrawnStockPaintFromMarkup(markup);
     const boards = getLinesFromMarkup({ markup, marker: "data-shelf-boards" });
-    const rows = [
-      ...new Set(
-        readShelfFrame(markup).slots.map(prop("y")),
-      ),
-    ];
+    const rows = [...new Set(readShelfFrame(markup).slots.map(prop("y")))];
     input.goods.forEach(({ label }, row) => {
       const { name, count } = _getRowWords({ texts, row });
       assert.equal(name.label, label, id);

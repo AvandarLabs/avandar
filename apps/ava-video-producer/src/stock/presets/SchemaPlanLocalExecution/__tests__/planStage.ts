@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
   getPaintedInkFromMarkup,
@@ -7,7 +8,6 @@ import { SchemaPlanLocalExecution } from "../SchemaPlanLocalExecution";
 import { DEFAULT_INPUT, FIXTURES } from "../SchemaPlanLocalExecution.fixtures";
 import { inputSchema } from "../SchemaPlanLocalExecution.schema";
 import type { Input } from "../SchemaPlanLocalExecution.schema";
-import { propGt } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const planStage = makeCardStage<Input>({

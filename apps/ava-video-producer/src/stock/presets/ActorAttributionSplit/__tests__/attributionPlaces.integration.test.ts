@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt, valEq } from "@avandar/utils";
 import {
   getMarkedBox,
   getMarkedInk,
@@ -24,7 +25,6 @@ import {
   ENTRY_CUES,
 } from "./attributionStage";
 import type { Input } from "../ActorAttributionSplit.schema";
-import { propGt, valEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = attributionStage;
 const { default: usual, changed, swapped, dense } = ATTRIBUTION_INPUTS;
@@ -224,8 +224,6 @@ test("words keep the size of the theme where they have room", () => {
     });
   };
   assert.ok(Math.min(...read(usual)) >= 12);
-  assert.ok(
-    read(usual).filter(valEq(14)).length >= 12,
-  );
+  assert.ok(read(usual).filter(valEq(14)).length >= 12);
   assert.ok(Math.min(...read(dense)) === 12);
 });

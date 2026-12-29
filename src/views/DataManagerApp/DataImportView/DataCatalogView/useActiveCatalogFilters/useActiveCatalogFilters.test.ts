@@ -1,10 +1,10 @@
+import { prop } from "@avandar/utils";
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { renderHook, TestProviders } from "@/test-utils";
 import { EMPTY_CATALOG_LISTING_FILTERS } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
 import { useActiveCatalogFilters } from "@/views/DataManagerApp/DataImportView/DataCatalogView/useActiveCatalogFilters/useActiveCatalogFilters";
 import type { CatalogListingFilters } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
-import { prop } from "@avandar/utils";
 
 function _renderActiveFilterLabels(
   filters: Partial<CatalogListingFilters>,

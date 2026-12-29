@@ -1,3 +1,4 @@
+import { propGte } from "@avandar/utils";
 import {
   makeFundingRoute,
   type FundingRoute,
@@ -6,7 +7,6 @@ import {
 import { CREDIT, POOL, TRAY } from "../fundingStage.constants";
 import type { CreditSeat } from "../fundingPlan/getCreditSeatsFromInput";
 import type { DonorColumn } from "../fundingPlan/getDonorColumnsFromInput";
-import { propGte } from "@avandar/utils";
 
 /** How far down a credit is painted, from its middle. */
 export type CreditDepths = {

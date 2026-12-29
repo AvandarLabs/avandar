@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Button, Group } from "@mantine/core";
 import { IconDownload } from "@tabler/icons-react";
@@ -8,7 +9,6 @@ import { FeatureListTable } from "@/views/GisApp/panels/FeatureListDrawer/Featur
 import { makeCsvRowsFromFeatureList } from "@/views/GisApp/panels/FeatureListDrawer/makeCsvRowsFromFeatureList/makeCsvRowsFromFeatureList";
 import type { MapLayerFeatureList } from "@/clients/maps/MapLayerFeatureList/MapLayerFeatureList.types";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   list: MapLayerFeatureList;
@@ -21,9 +21,7 @@ type Props = {
  * is filtered by a buffer.
  */
 function _getColumnsKey(list: MapLayerFeatureList): string {
-  return JSON.stringify(
-    list.columns.map(prop("key")),
-  );
+  return JSON.stringify(list.columns.map(prop("key")));
 }
 
 /** The count, the CSV download, and the sortable table. */

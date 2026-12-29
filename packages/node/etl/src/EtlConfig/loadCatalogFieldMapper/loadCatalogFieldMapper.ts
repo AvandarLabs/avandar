@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { prop } from "@avandar/utils";
 import { buildCatalogFieldPathReader } from "@etl/EtlConfig/buildCatalogFieldPathReader/buildCatalogFieldPathReader";
 import { coerceCatalogFieldValue } from "@etl/EtlConfig/coerceCatalogFieldValue/coerceCatalogFieldValue";
 import { omitRecordPaths } from "@etl/EtlConfig/omitRecordPaths/omitRecordPaths";
@@ -11,7 +12,6 @@ import type {
   CatalogMappableField,
   PipelineConfig,
 } from "@etl/EtlConfig/PipelineConfig.types";
-import { prop } from "@avandar/utils";
 
 /** What a mapper script receives besides the record. */
 export type CatalogFieldScriptContext = Readonly<{

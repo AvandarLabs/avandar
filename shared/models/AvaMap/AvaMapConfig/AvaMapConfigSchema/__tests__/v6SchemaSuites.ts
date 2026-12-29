@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig.ts";
 import {
@@ -5,7 +6,6 @@ import {
   createVersion5JsonWithGraduatedLayer,
 } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/__tests__/v5ToV8SchemaFixtures.ts";
 import { AvaMapConfigSchema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigSchema.ts";
-import { prop } from "@avandar/utils";
 
 describe("AvaMapConfigSchema v6 class colors", () => {
   it("resamples a version 5 ramp to the lightest and darkest colors for two classes", () => {

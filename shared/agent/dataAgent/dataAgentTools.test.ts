@@ -1,4 +1,5 @@
 import { RESERVED_AI_TOOL_NAMES } from "@avandar/plugin-manifest";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   ADD_DASHBOARD_BLOCK_TOOL,
@@ -9,7 +10,6 @@ import {
   DATA_AGENT_TOOLS_BY_PROMPT_ID,
   PLUGIN_TOOL_PROMPT_IDS,
 } from "$/agent/dataAgent/dataAgentTools.ts";
-import { prop } from "@avandar/utils";
 
 function _namesOf(promptId: (typeof DATA_AGENT_PROMPT_IDS)[number]): string[] {
   return DATA_AGENT_TOOLS_BY_PROMPT_ID[promptId].map(prop("name"));
@@ -18,9 +18,7 @@ function _namesOf(promptId: (typeof DATA_AGENT_PROMPT_IDS)[number]): string[] {
 describe("DATA_AGENT_TOOLS", () => {
   it("lists only names that RESERVED_AI_TOOL_NAMES reserves, so no plugin tool can take one", () => {
     expect(RESERVED_AI_TOOL_NAMES).toEqual(
-      expect.arrayContaining(
-        DATA_AGENT_TOOLS.map(prop("name")),
-      ),
+      expect.arrayContaining(DATA_AGENT_TOOLS.map(prop("name"))),
     );
   });
 

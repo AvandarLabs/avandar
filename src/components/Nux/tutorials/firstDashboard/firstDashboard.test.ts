@@ -58,18 +58,24 @@ describe("firstDashboard tutorial", () => {
   });
 
   it("uses people served as the first-question example", () => {
-    const justAskStep = FIRST_DASHBOARD_MILESTONES.find(propEq("key", "run_query"))?.steps[0];
+    const justAskStep = FIRST_DASHBOARD_MILESTONES.find(
+      propEq("key", "run_query"),
+    )?.steps[0];
     expect(justAskStep?.body.message).toContain("people were served");
   });
 
   it("puts the sample download in the first add_dataset tooltip body", () => {
-    const firstStep = FIRST_DASHBOARD_MILESTONES.find(propEq("key", "add_dataset"))?.steps[0];
+    const firstStep = FIRST_DASHBOARD_MILESTONES.find(
+      propEq("key", "add_dataset"),
+    )?.steps[0];
     expect(firstStep?.body.message).toContain("Download our sample");
     expect(firstStep?.bodyLinkHref).toBe(FIRST_DASHBOARD_SAMPLE_CSV_HREF);
   });
 
   it("places the query-answer tooltip below the canvas top edge while spotlighting the full canvas", () => {
-    const answerStep = FIRST_DASHBOARD_MILESTONES.find(propEq("key", "run_query"))?.steps[1];
+    const answerStep = FIRST_DASHBOARD_MILESTONES.find(
+      propEq("key", "run_query"),
+    )?.steps[1];
     expect(answerStep?.anchor).toBe("explorer-canvas-tooltip");
     expect(answerStep?.spotlightAnchor).toBe("explorer-canvas");
     expect(answerStep?.placement).toBe("bottom");

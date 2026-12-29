@@ -1,6 +1,7 @@
 /** That each request is named, and its envelope tells whether it was served. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
 import { getSegmentsFromPath } from "../../PrivateCaseConversation/__tests__/getSegmentsFromPath";
@@ -16,7 +17,6 @@ import {
 } from "./fundingStage";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { Input } from "../PooledDonorAllocation.schema";
-import { propEq, prop } from "@avandar/utils";
 
 /** The farthest a word may be from the tag it belongs to. */
 const NEAR = 24;

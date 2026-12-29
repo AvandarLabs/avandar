@@ -1,6 +1,7 @@
 import { createServiceClient } from "@avandar/clients";
 import { withLogger } from "@avandar/logger";
 import { withQueryHooks } from "@avandar/query-hooks";
+import { prop } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { ConceptStatusColumn } from "$/models/queries/ConceptStatusColumn/ConceptStatusColumn";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
@@ -17,7 +18,6 @@ import type { ConceptAttributeColumn } from "@/clients/qetl/QueryMediator/concep
 import type { ServiceClient } from "@avandar/clients";
 import type { ILogger, WithLogger } from "@avandar/logger";
 import type { WithQueryHooks } from "@avandar/query-hooks";
-import { prop } from "@avandar/utils";
 
 type ConceptRecordValuesClientQueries = {
   /**

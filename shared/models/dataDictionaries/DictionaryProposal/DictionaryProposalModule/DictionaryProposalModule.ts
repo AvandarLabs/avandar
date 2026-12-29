@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import { getCodingsFromProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposalModule/getCodingsFromProposal/getCodingsFromProposal.ts";
 import { makeDraftFromProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposalModule/makeDraftFromProposal/makeDraftFromProposal.ts";
@@ -30,7 +31,6 @@ import type {
   DictionaryProposalMeaningMatch,
   DictionaryProposalT,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
-import { propEq, prop } from "@avandar/utils";
 
 type EntryRef = { entryKey: string };
 
@@ -194,9 +194,7 @@ function _sharesDataset({
   entryA: Readonly<DictionaryProposalEntry>;
   entryB: Readonly<DictionaryProposalEntry>;
 }): boolean {
-  const datasetIds = new Set(
-    getColumns(entryA).map(prop("datasetId")),
-  );
+  const datasetIds = new Set(getColumns(entryA).map(prop("datasetId")));
   return getColumns(entryB).some((column) => {
     return datasetIds.has(column.datasetId);
   });

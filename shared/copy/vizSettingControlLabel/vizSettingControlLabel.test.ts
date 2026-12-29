@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 /**
  * Guards the viz setting label catalog against drift. The descriptor
@@ -10,7 +11,6 @@ import {
   AvaVizConfigs,
   VizTypes,
 } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs.ts";
-import { prop } from "@avandar/utils";
 
 function collectRegistryLabels(): string[] {
   return VizTypes.flatMap((vizType) => {
@@ -19,9 +19,7 @@ function collectRegistryLabels(): string[] {
       (descriptor) => {
         const control = descriptor.control;
         const optionLabels =
-          "options" in control
-            ? control.options.map(prop("label"))
-            : [];
+          "options" in control ? control.options.map(prop("label")) : [];
         return [descriptor.label, ...optionLabels];
       },
     );

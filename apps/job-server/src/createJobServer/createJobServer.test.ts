@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { createJobServer } from "@job-server/createJobServer/createJobServer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { prop } from "@avandar/utils";
 
 const SECRET = "example-shared-secret-0001";
 

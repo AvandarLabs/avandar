@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary.ts";
 import type {
@@ -6,7 +7,6 @@ import type {
   DictionaryProposalEntry,
   DictionaryProposalT,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
-import { prop } from "@avandar/utils";
 
 /** Two sets of codes are one coding when this share of the smaller overlaps. */
 const MIN_CODING_OVERLAP = 0.5;

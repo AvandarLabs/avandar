@@ -1,6 +1,7 @@
 /** Tray, lip and page numbers keep clear of every word beside them. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getInkBox, hasOverlap, type PaintedText } from "./ReportPaint";
 import {
   drawReport,
@@ -9,7 +10,6 @@ import {
   INPUTS,
   WIDE_BODIES,
 } from "./reportStage";
-import { prop } from "@avandar/utils";
 
 function _isPageNumber({ markers }: PaintedText): boolean {
   return "data-page-number" in markers;

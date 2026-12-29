@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useMemo } from "react";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
@@ -8,7 +9,6 @@ import { useCrosswalkCatalog } from "@/views/DataManagerApp/CrosswalkView/useCro
 import { useCrosswalkContents } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkContents/useCrosswalkContents";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   crosswalkId: Crosswalk.Id;

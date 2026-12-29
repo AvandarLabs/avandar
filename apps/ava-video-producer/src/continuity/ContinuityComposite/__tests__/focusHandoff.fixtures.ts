@@ -4,6 +4,7 @@
  * its frame: its controls are the bounds measured on drawn frames below.
  */
 import "../../../../tests/helpers/registerRemotionTestHooks";
+import { prop } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -16,7 +17,6 @@ import type {
   VideoThemeSource,
 } from "../../../videoTheme/videoTheme.types";
 import type { ContinuityPlan } from "../../continuitySchema/continuitySchema";
-import { prop } from "@avandar/utils";
 
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { storyboardSchema } = await import("../../../storyboard/schema/schema");
@@ -310,14 +310,10 @@ export function getPointerSweep({
   }).length;
   const reached = keys.slice(Math.max(0, first - 1), last + 1);
   const [left, right] = [Math.min, Math.max].map((pick) => {
-    return pick(
-      ...reached.map(prop("x")),
-    );
+    return pick(...reached.map(prop("x")));
   });
   const [top, bottom] = [Math.min, Math.max].map((pick) => {
-    return pick(
-      ...reached.map(prop("y")),
-    );
+    return pick(...reached.map(prop("y")));
   });
   return {
     x: left + POINTER.x,

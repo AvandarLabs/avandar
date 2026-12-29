@@ -309,7 +309,9 @@ function _getPaintFitProbe({
 }
 
 test("paint-measured triage refuses the unsupported row ID in report and drawing", () => {
-  const fixture = stockContracts[REVIEW_PRESET].fixtures.find(propEq("id", "changed"));
+  const fixture = stockContracts[REVIEW_PRESET].fixtures.find(
+    propEq("id", "changed"),
+  );
   assert.ok(fixture);
   const request = {
     preset: REVIEW_PRESET,

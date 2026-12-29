@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getWordsFromMarkup,
   listWordClashes,
@@ -17,7 +18,6 @@ import {
   REGISTRATION_INPUTS,
   registrationStage,
 } from "./registrationStage";
-import { prop } from "@avandar/utils";
 
 const { draw, themeNames } = registrationStage;
 

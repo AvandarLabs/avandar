@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
+import { valNotEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { stockRenderers } from "../../registry/stockRenderers/stockRenderers";
 import type { LEGACY_IDS } from "../../../../tests/fixtures/legacyStockIds";
-import { valNotEq } from "@avandar/utils";
 
 const BASELINE: {
   records: Array<{

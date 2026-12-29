@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getMarkupWithoutHandDrawnLines,
   listStruckWords,
@@ -25,7 +26,6 @@ import {
   CLUSTER_INPUTS,
   clusterStage,
 } from "./clusterStage";
-import { prop } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = clusterStage;
 /** A studio font this large is refused for a count that may change. */

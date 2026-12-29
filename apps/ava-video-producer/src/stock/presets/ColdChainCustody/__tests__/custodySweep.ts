@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { assertPaintStandsFree, PORTS } from "./custodyClearance";
 import {
   getFrames,
@@ -13,7 +14,6 @@ import {
   type InputName,
 } from "./custodyStage";
 import type { Input } from "../ColdChainCustody.schema";
-import { propEq } from "@avandar/utils";
 
 /** The last frame of the last arrival, whatever the theme. */
 const LATEST_ARRIVAL = 115;

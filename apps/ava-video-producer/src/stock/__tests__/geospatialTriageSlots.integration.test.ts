@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { stockContracts } from "../registry/stockContracts";
 import { createGraphicTextPatch } from "../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { exerciseBatch01Paint } from "./batch01Paint.fixtures";
 import type { StockRequest } from "../contracts/StockContract.types";
-import { propEq } from "@avandar/utils";
 
 test("Triage reports the changed fixture's unsupported ID in JetBrains Mono at frame 65", () => {
   const preset = "coordinate-quality-triage";

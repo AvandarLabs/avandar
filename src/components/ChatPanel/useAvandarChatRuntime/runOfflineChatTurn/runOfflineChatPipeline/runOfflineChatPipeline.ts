@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { devLogOfflineChat } from "@/components/ChatPanel/offlineChatHelpers/devLogOfflineChat";
 import { getOfflineDatasetFromPrompt } from "@/components/ChatPanel/offlineChatHelpers/getOfflineDatasetFromPrompt/getOfflineDatasetFromPrompt";
 import { buildOfflineAnalyzePrompt } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/buildOfflinePrompts/buildOfflinePrompts";
@@ -13,7 +14,6 @@ import type {
   OfflineChatPipelineResult,
   OfflineChatSchemaDataset,
 } from "$/types/offlineChat.types";
-import { propNotEq } from "@avandar/utils";
 
 const ANALYZE_MAX_TOKENS = 220;
 

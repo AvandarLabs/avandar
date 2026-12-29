@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -8,7 +9,6 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { PERMISSION_INPUTS, permissionStage } from "./permissionStage";
 import type { Input } from "../EffectivePermissionGrants.schema";
-import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = permissionStage;
 type Shot = { input?: Input; frame: number; themeName?: string };

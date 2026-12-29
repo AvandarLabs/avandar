@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import {
   getMarkupWithoutHandDrawnLines,
   listStruckWords,
@@ -30,7 +31,6 @@ import {
   OBSERVATION_INPUTS,
   observationStage,
 } from "./observationStage";
-import { prop, propEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = observationStage;
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
@@ -167,11 +167,7 @@ test("a ring with its number stays in its cell, clear of the words", () => {
         const inside = words.filter((word) => {
           return isOverlapping(word, ring);
         });
-        assert.deepEqual(
-          inside.map(prop("label")),
-          [String(index + 1)],
-          where,
-        );
+        assert.deepEqual(inside.map(prop("label")), [String(index + 1)], where);
         assert.ok(isInside(inside[0], ring), where);
       });
       const boxes = [...rings.values()];
@@ -251,9 +247,7 @@ test("an area stands next to its own name and far from the next key", () => {
     const markup = drawObservation({ frame: 60, input, themeName });
     const words = getWordsFromMarkup(markup);
     const keys = getMarkedInk({ markup, name: "data-key" });
-    const nextKeyLeft = Math.max(
-      ...keys.map(prop("left")),
-    );
+    const nextKeyLeft = Math.max(...keys.map(prop("left")));
     const [amount] = words.filter(propEq("label", "4"));
     const unit = words
       .filter(({ label }) => {

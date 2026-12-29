@@ -1,10 +1,10 @@
+import { valEq } from "@avandar/utils";
 import {
   canKeepPrintedColumns,
   getPopulatedTables,
 } from "../combineRegions/combineRegions";
 import type { PdfOutputMode } from "$/models/datasets/PdfFileDataset/PdfFileDataset.types";
 import type { ExtractedTable, PdfRegionShape } from "../pdfSniff.types";
-import { valEq } from "@avandar/utils";
 
 /** Why keeping the printed columns is not on offer. */
 export type PdfKeepBlockedReason = "no_rows" | "mixed_columns";
@@ -71,8 +71,7 @@ export function resolveOutputMode(params: {
   }
 
   const isEveryRegionAPrintedTable =
-    populatedShapes.length > 0 &&
-    populatedShapes.every(valEq("grid_table"));
+    populatedShapes.length > 0 && populatedShapes.every(valEq("grid_table"));
 
   return {
     mode:

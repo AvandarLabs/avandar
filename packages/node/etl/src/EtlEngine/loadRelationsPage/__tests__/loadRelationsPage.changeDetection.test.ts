@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   createCrawlMetricsRecorder,
   SYSTEM_CLOCK,
@@ -16,7 +17,6 @@ import type {
   EtlClock,
   EtlPipelineRunId,
 } from "@etl/EtlEngine/EtlEngine.types";
-import { prop } from "@avandar/utils";
 
 describe("loadRelationsPage (metrics, change detection, and scopes)", () => {
   it("counts the listings and columns it considered and wrote, the widest listing, and source sizes", async () => {
@@ -184,9 +184,9 @@ describe("loadRelationsPage (metrics, change detection, and scopes)", () => {
       ),
     });
 
-    expect(
-      listings.getRows().map(prop("pipeline_scope_keys")),
-    ).toEqual([["x"]]);
+    expect(listings.getRows().map(prop("pipeline_scope_keys"))).toEqual([
+      ["x"],
+    ]);
   });
 
   it("adds a second scope's key to a row another scope wrote, once", async () => {

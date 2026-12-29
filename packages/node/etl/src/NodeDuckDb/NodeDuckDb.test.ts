@@ -1,10 +1,10 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { prop } from "@avandar/utils";
 import { duckDbDescribeColumnTypeToSniffable } from "@etl/NodeDuckDb/DuckDbSniffableDataType";
 import { createNodeDuckDb } from "@etl/NodeDuckDb/NodeDuckDb";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { prop } from "@avandar/utils";
 
 describe("duckDbDescribeColumnTypeToSniffable", () => {
   it("maps catalog types to sniffable types", () => {
@@ -43,12 +43,12 @@ describe("NodeDuckDb.sniffCsv", () => {
     const db = createNodeDuckDb();
     try {
       const columns = await db.sniffCsv({ csvPath });
-      expect(
-        columns.map(prop("name")),
-      ).toEqual(["region", "amount", "ok"]);
-      expect(
-        columns.map(prop("type")),
-      ).toEqual(["VARCHAR", "DOUBLE", "BOOLEAN"]);
+      expect(columns.map(prop("name"))).toEqual(["region", "amount", "ok"]);
+      expect(columns.map(prop("type"))).toEqual([
+        "VARCHAR",
+        "DOUBLE",
+        "BOOLEAN",
+      ]);
     } finally {
       await db.close();
     }

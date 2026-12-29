@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valEq, propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { CLUSTER_INPUTS, clusterStage } from "./clusterStage";
 import type { Input } from "../MapClusterUnfold.schema";
-import { prop, valEq, propEq } from "@avandar/utils";
 
 const { draw, timingThemes } = clusterStage;
 
@@ -111,7 +111,9 @@ test("the heading and all counts change on one frame, each time", () => {
         const where = `${themeName} f${frame}`;
         assert.deepEqual(_getHeading({ frame, themeName }), [heading], where);
         assert.deepEqual(_getCounts({ frame, themeName }), counts, where);
-        const total = _getTexts({ frame, themeName }).filter(valEq("Same supplied points: 4"));
+        const total = _getTexts({ frame, themeName }).filter(
+          valEq("Same supplied points: 4"),
+        );
         assert.equal(total.length, 1, where);
       });
     });
@@ -205,11 +207,9 @@ test("groups with one middle share one ring that names both", () => {
   assert.deepEqual(_getCounts(shot), { map: ["4"], list: ["2", "2"] });
   const words = getWordsFromMarkup(_draw(shot));
   const getPlaces = (text: string): string[] => {
-    return words
-      .filter(propEq("label", text))
-      .map(({ top }) => {
-        return top > 500 ? "list" : "map";
-      });
+    return words.filter(propEq("label", text)).map(({ top }) => {
+      return top > 500 ? "list" : "map";
+    });
   };
   assert.deepEqual(getPlaces("1, 2 + 3, 4"), ["map"]);
   assert.deepEqual(getPlaces("1, 2"), ["list"]);

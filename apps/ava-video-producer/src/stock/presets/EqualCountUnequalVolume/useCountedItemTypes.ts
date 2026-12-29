@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
 import { getItemRooms, type ItemRooms } from "./getItemRooms";
 import type {
@@ -5,7 +6,6 @@ import type {
   RoomyType,
 } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Input } from "./EqualCountUnequalVolume.schema";
-import { prop } from "@avandar/utils";
 
 /** The sizes of all names and of all sizes on the tabs. */
 export type CountedItemTypes = { name: RoomyType; size: RoomyType };

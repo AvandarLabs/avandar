@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { assembleWords } from "./assembleWords";
 import type { TextItem } from "../pdfSniff.types";
-import { prop } from "@avandar/utils";
 
 function glyph({
   text,
@@ -63,9 +63,7 @@ describe("assembleWords", () => {
 
     const words = assembleWords(items);
 
-    expect(
-      words.map(prop("text")),
-    ).toEqual(["Red", "Sea"]);
+    expect(words.map(prop("text"))).toEqual(["Red", "Sea"]);
   });
 
   it("spans the full width of the assembled word", () => {

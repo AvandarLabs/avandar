@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt, propNotEq } from "@avandar/utils";
 import { makeVideoMotionFromTokens } from "../../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { getDeparturesFromPlans } from "../getDeparturesFromPlans";
@@ -10,7 +11,6 @@ import {
 import { makeCoordinateTriageFromInputAndFrame } from "../makeCoordinateTriageFromInputAndFrame";
 import { getLanding, TRIAGE_INPUTS, triageStage } from "./triageStage";
 import type { Input } from "../CoordinateQualityTriage.schema";
-import { propGt, propNotEq } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 type Rows = Input["rows"];

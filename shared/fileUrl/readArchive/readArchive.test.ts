@@ -1,7 +1,7 @@
+import { prop, propEq } from "@avandar/utils";
 import { gzipSync, strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { readArchive } from "$/fileUrl/readArchive/readArchive.ts";
-import { prop, propEq } from "@avandar/utils";
 
 function _text(value: string): Uint8Array {
   return new TextEncoder().encode(value);
@@ -57,12 +57,12 @@ describe("readArchive", () => {
     if (read.kind !== "archive") {
       return;
     }
-    expect(
-      read.members.map(prop("path")),
-    ).toEqual(["geo/vaccines.csv", "README.md", "tables/old.xlsx"]);
-    expect(
-      read.members.map(prop("role")),
-    ).toEqual(["data", "other", "data"]);
+    expect(read.members.map(prop("path"))).toEqual([
+      "geo/vaccines.csv",
+      "README.md",
+      "tables/old.xlsx",
+    ]);
+    expect(read.members.map(prop("role"))).toEqual(["data", "other", "data"]);
   });
 
   it("marks a zip stored inside a zip as an archive and does not open it", () => {

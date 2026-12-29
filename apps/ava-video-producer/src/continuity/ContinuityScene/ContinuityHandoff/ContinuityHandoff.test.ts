@@ -5,6 +5,7 @@
 import "../../../../tests/helpers/registerRemotionTestHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,7 +13,6 @@ import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import { PLAIN_DISSOLVE } from "../../__tests__/plainDissolve.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
 import type { ContinuityPlan } from "../../continuitySchema/continuitySchema";
-import { propGt } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { continuitySchema } =
   await import("../../continuitySchema/continuitySchema");

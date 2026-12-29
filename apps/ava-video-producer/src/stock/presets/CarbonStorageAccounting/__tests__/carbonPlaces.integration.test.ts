@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import {
   getMarkupWithoutHandDrawnLines,
   listStruckWords,
@@ -25,7 +26,6 @@ import {
   getMarkedBox,
   getMarkedInk,
 } from "./carbonStage";
-import { propEq, prop } from "@avandar/utils";
 
 const { getTheme, paintThemes } = carbonStage;
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };

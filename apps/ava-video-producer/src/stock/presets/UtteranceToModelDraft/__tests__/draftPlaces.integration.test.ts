@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propNotEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
@@ -21,7 +22,6 @@ import {
   getTexts,
   listDraftClashes,
 } from "./draftStage";
-import { propNotEq } from "@avandar/utils";
 
 const { drawShot, getMarkedInk, getMarkedBox, getTheme, paintThemes } =
   draftStage;

@@ -1,4 +1,5 @@
 import { RESERVED_AI_TOOL_NAMES } from "@avandar/plugin-manifest";
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   ALIASES,
@@ -14,7 +15,6 @@ import { createRunQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/r
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { DataAgentQueryOutcome } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { QueryPlan } from "@/lib/agent/dataAgent/queryPlan/QueryPlan";
-import { prop } from "@avandar/utils";
 
 describe("run_query", () => {
   async function _run(outcome: DataAgentQueryOutcome) {
@@ -172,9 +172,7 @@ describe("built-in tool names", () => {
     ];
 
     expect(RESERVED_AI_TOOL_NAMES).toEqual(
-      expect.arrayContaining(
-        builtInTools.map(prop("name")),
-      ),
+      expect.arrayContaining(builtInTools.map(prop("name"))),
     );
   });
 });

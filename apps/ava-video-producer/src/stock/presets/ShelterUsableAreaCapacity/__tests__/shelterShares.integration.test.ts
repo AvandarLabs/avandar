@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, valEq, valGt, prop } from "@avandar/utils";
 import {
   getUnion,
   isOverlapping,
@@ -16,7 +17,6 @@ import {
   SHELTER_INPUTS,
   shelterStage,
 } from "./shelterStage";
-import { propEq, valEq, valGt, prop } from "@avandar/utils";
 
 const { draw, timingThemes } = shelterStage;
 
@@ -72,11 +72,7 @@ test("shares go from under the plan to the ruler over nothing", () => {
       const numShares = frames.map((frame) => {
         return _assertSharesAreFree({ frame, name, themeName });
       });
-      assert.equal(
-        numShares.some(valGt(0)),
-        hasShares,
-        `${name} ${themeName}`,
-      );
+      assert.equal(numShares.some(valGt(0)), hasShares, `${name} ${themeName}`);
     });
   });
 });
@@ -94,9 +90,7 @@ test("a share sets out right under its own tile", () => {
     );
   });
   const tiles = getTiles(draw({ frame: 12, input }));
-  const lowest = Math.max(
-    ...[...tiles.values()].map(prop("bottom")),
-  );
+  const lowest = Math.max(...[...tiles.values()].map(prop("bottom")));
   assert.deepEqual([...starts.keys()].sort(), ["", "n", "s", "x"]);
   starts.forEach((share, id) => {
     const tile = tiles.get(id)!;

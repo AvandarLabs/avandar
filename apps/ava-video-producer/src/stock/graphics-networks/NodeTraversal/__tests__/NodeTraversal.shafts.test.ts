@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { nodeTraversalInputSchema } from "../../../presets/NodeTraversal/NodeTraversal.schema";
 import {
   getInkReachFromPoint,
@@ -15,7 +16,6 @@ import {
   TRAVERSAL_SCENES,
 } from "./traversalScenes";
 import type { NodeTraversalInput } from "../../../presets/NodeTraversal/NodeTraversal.schema";
-import { prop } from "@avandar/utils";
 
 /** A line this long reads as a line and not as a dot by its arrowhead. */
 const READABLE_LENGTH = 10;
@@ -111,11 +111,7 @@ test("a label that covers a whole edge leaves its line and its trail visible", (
       drawTraversal({ input: CROWDED_INPUT, frame }),
     );
     assert.deepEqual(
-      [
-        ...new Set(
-          shafts.map(prop("owner")),
-        ),
-      ],
+      [...new Set(shafts.map(prop("owner")))],
       ["0-1", "1-2", "2-3", "3-4", "4-5", "5-6"],
       `f${frame}`,
     );

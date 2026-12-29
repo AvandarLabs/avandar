@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq, valEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -9,7 +10,6 @@ import {
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { SETBACK_INPUTS, setbackStage } from "./setbackStage";
 import type { Input } from "../ParcelSetbackInset.schema";
-import { prop, propEq, valEq } from "@avandar/utils";
 
 type Shot = { input?: Input; frame: number; themeName?: string };
 type Named = Shot & { name: string };
@@ -277,10 +277,7 @@ test("a plot without anything left keeps its outline, is hatched in full and say
   });
   assert.ok(empty.top >= rest.bottom && empty.bottom < plotB.top);
   const labels = _getLabels({ input, frame: 165 });
-  assert.equal(
-    labels.filter(valEq(EMPTY)).length,
-    1,
-  );
+  assert.equal(labels.filter(valEq(EMPTY)).length, 1);
 });
 
 test("without a distance there is one line and no hatch", () => {

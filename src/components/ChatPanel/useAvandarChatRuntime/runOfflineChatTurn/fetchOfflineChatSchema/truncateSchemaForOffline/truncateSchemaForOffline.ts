@@ -68,9 +68,7 @@ export function truncateSchemaForOffline(
     schemaColumns: schema.columns,
     preferredDatasetId,
   });
-  const datasetIdSet = new Set(
-    columns.map(prop("dataset_id")),
-  );
+  const datasetIdSet = new Set(columns.map(prop("dataset_id")));
   // Keep dataset labels for table resolution when column metadata is empty.
   const trimmedDatasets: OfflineChatSchemaDataset[] =
     datasetIdSet.size > 0

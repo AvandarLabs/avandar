@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   makeStockTextExtremes,
   STOCK_THEME_EXTREMES,
@@ -15,7 +16,6 @@ import {
   renderBarRace,
 } from "./barRaceMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
-import { prop } from "@avandar/utils";
 
 const CLIP_END = 180;
 const READING_HOLD = 12;

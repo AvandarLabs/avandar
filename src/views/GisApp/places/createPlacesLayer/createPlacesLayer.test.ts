@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq, prop, valNotEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
@@ -10,7 +11,6 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import { propEq, prop, valNotEq } from "@avandar/utils";
 
 const NOW = "2026-11-09T00:00:00.000Z";
 const WORKSPACE_ID = uuid<Workspace.Id>();
@@ -60,9 +60,7 @@ function _columnName({
   return column ? QueryColumn.getDerivedColumnName(column) : undefined;
 }
 
-const ALL_COLUMNS = _createColumns(
-  PLACES_COLUMNS.map(prop("name")),
-);
+const ALL_COLUMNS = _createColumns(PLACES_COLUMNS.map(prop("name")));
 
 describe("createPlacesLayer", () => {
   it("binds latitude and longitude as a point layer named after the dataset", () => {
@@ -102,9 +100,7 @@ describe("createPlacesLayer", () => {
       popupIds.map((columnId) => {
         return _columnName({ layer, columnId });
       }),
-    ).toEqual(
-      PLACES_COLUMNS.map(prop("name")).filter(valNotEq("place_id")),
-    );
+    ).toEqual(PLACES_COLUMNS.map(prop("name")).filter(valNotEq("place_id")));
   });
 
   it("refuses a dataset without coordinate columns", () => {

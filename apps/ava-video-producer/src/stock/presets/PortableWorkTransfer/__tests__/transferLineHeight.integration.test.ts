@@ -133,13 +133,11 @@ test("a two-line name keeps the baselines its theme asks for, card and cover", (
   const themeName = "data-line-height-2.4";
   [75.5, 97, 123].forEach((frame) => {
     const { texts } = _drawTexts({ frame, input: TWO_LINES, themeName });
-    const baselines = texts
-      .filter(propEq("label", NAME))
-      .map(({ lines }) => {
-        return lines.map(({ baselineY }) => {
-          return Number(baselineY?.toFixed(3));
-        });
+    const baselines = texts.filter(propEq("label", NAME)).map(({ lines }) => {
+      return lines.map(({ baselineY }) => {
+        return Number(baselineY?.toFixed(3));
       });
+    });
     assert.deepEqual(
       baselines,
       [
@@ -203,10 +201,7 @@ function _getLimits({
   const below = others.filter(({ left, right, top }) => {
     return top > text.top && left < text.right && right > text.left;
   });
-  return [
-    ...boxes.map(prop("bottom")),
-    ...below.map(prop("top")),
-  ];
+  return [...boxes.map(prop("bottom")), ...below.map(prop("top"))];
 }
 
 /**

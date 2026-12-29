@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 /**
  * Executed tests for `makeConceptAttributeColumnsFromMetadata`: core mapping
  * resolution, grain preservation, value rules, and validation failures.
@@ -28,7 +29,6 @@ import {
 import { buildConceptViewSql } from "@/clients/qetl/QueryMediator/conceptRelation/buildConceptViewSql/buildConceptViewSql";
 import { makeConceptAttributeColumnsFromMetadata } from "@/clients/qetl/QueryMediator/conceptRelation/makeConceptAttributeColumnsFromMetadata";
 import { withDuckDb } from "../../../../../../tests/integration/queries/executedDuckDb";
-import { propEq, prop } from "@avandar/utils";
 
 describe("makeConceptAttributeColumnsFromMetadata", () => {
   it("reads every attribute against its own dataset and key column", async () => {
@@ -247,8 +247,6 @@ describe("makeConceptAttributeColumnsFromMetadata", () => {
 
     const rows = await queryConceptMetadata(metadata);
 
-    expect(
-      rows.map(prop("tags")),
-    ).toEqual([["blue", "green"], ["red"], []]);
+    expect(rows.map(prop("tags"))).toEqual([["blue", "green"], ["red"], []]);
   });
 });

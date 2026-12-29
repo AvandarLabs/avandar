@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { CatchmentUnionGaps } from "../../../presets/CatchmentUnionGaps/CatchmentUnionGaps";
 import { fixtures as catchmentFixtures } from "../../../presets/CatchmentUnionGaps/CatchmentUnionGaps.fixtures";
 import { inputSchema as catchmentSchema } from "../../../presets/CatchmentUnionGaps/CatchmentUnionGaps.schema";
@@ -19,7 +20,6 @@ import { StratifiedSpatialSample } from "../../../presets/StratifiedSpatialSampl
 import { fixtures as sampleFixtures } from "../../../presets/StratifiedSpatialSample/StratifiedSpatialSample.fixtures";
 import { inputSchema as sampleSchema } from "../../../presets/StratifiedSpatialSample/StratifiedSpatialSample.schema";
 import { getCardColorFromTheme } from "./getCardColorFromTheme";
-import { prop } from "@avandar/utils";
 
 /** Cards whose colors a line has to be told from, and not from the ground. */
 const themes = [
@@ -38,10 +38,7 @@ const themes = [
     semantic: { color: { surface: "#ffffff80", inactive: "#8a8f94" } },
   }),
 ];
-const THEME_NAMES = [
-  "classic",
-  ...themes.map(prop("name")),
-];
+const THEME_NAMES = ["classic", ...themes.map(prop("name"))];
 
 const catchment = makePresetStage({
   presetId: "catchment-union-gaps",

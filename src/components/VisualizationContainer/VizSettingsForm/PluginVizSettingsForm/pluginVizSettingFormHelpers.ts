@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { AvaPluginVizConfigSchema } from "$/models/vizs/AvaPluginVizConfig/PluginVizConfigSchemas/PluginVizConfigSchemas";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -11,7 +12,6 @@ import type {
   PluginVizSetting,
   PluginVizSettingControl,
 } from "@avandar/plugin-manifest/runtime";
-import { propEq, prop } from "@avandar/utils";
 
 function _localizeOptions(options: {
   choices: ReadonlyArray<Readonly<{ value: string; label: string }>>;
@@ -179,9 +179,7 @@ export function isPluginVizConfigReadable(options: {
   if (!result.success) {
     return false;
   }
-  const fieldIds = new Set<string>(
-    options.fields.map(prop("id")),
-  );
+  const fieldIds = new Set<string>(options.fields.map(prop("id")));
   return options.settings.every((setting) => {
     return _isStoredSettingReadable({ setting, config: result.data, fieldIds });
   });

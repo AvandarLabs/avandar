@@ -116,9 +116,7 @@ test("each category counts only its own section's entries", () => {
     }, 0),
     CONTINUITY_CATALOG.filter(propEq("family", "vocabulary")).length,
   );
-  assert.ok(
-    counts.every(propGt("count", 0)),
-  );
+  assert.ok(counts.every(propGt("count", 0)));
 });
 
 test("field grouping is discoverable and opens through the canonical focus study", () => {

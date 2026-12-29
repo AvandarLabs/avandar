@@ -1,6 +1,7 @@
 /** The chosen card passes in front, and no two texts ever share a place. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getOverlap,
   isOverlapping,
@@ -16,7 +17,6 @@ import {
   type ConflictFrame,
   type InputName,
 } from "./conflictStage";
-import { prop } from "@avandar/utils";
 
 const RETAINED: InputName = "right winners on a rail";
 
@@ -119,13 +119,8 @@ test("a passed card stays in view wherever the chosen one leaves it free", () =>
         (covered ? covered.right - covered.left : 0);
       const seen = _getSeenInk({ name, ink, card });
       const width =
-        Math.max(
-          0,
-          ...seen.map(prop("right")),
-        ) -
-        Math.min(
-          ...seen.map(prop("left")),
-        );
+        Math.max(0, ...seen.map(prop("right"))) -
+        Math.min(...seen.map(prop("left")));
       // The clip keeps up to 2 units beside the chosen card free.
       if (free > 4) {
         assert.ok(width >= free - 4, `f${frame} row ${card.row}: ${width}`);

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Text, VisuallyHidden } from "@mantine/core";
 import { AssigneeLoading } from "@/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/AssigneeLoading";
@@ -6,7 +7,6 @@ import { RecordAssigneeMenu } from "@/views/IndividualManagerApp/SingleIndividua
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   /** Every member of the workspace. `undefined` while they load. */

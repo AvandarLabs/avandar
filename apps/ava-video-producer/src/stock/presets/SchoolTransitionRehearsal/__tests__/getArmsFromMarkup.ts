@@ -1,8 +1,8 @@
+import { valNotEq } from "@avandar/utils";
 import {
   getPeopleFromMarkup,
   type PaintedPerson,
 } from "../../../primitives/PersonGlyph/__tests__/getPeopleFromMarkup";
-import { valNotEq } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 

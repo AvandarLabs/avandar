@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { stockContracts } from "../../registry/stockContracts";
 import { drawStock } from "../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
-import { propEq } from "@avandar/utils";
 
 function _getTheme({
   themeId,

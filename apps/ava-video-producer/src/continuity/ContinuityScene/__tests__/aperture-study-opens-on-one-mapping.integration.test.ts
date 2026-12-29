@@ -174,9 +174,7 @@ test("the three links are traced and checked in the open frame, then rest", () =
   };
   // Nothing is traced while the circle is still opening.
   assert.equal(getLinks(216).markup, getLinks(240).markup);
-  assert.ok(
-    getLinks(240).traced.every(valLte(0)),
-  );
+  assert.ok(getLinks(240).traced.every(valLte(0)));
   // No route is ticked before it has reached its target.
   listFrames({ from: 241, until: 318 }).forEach((frame) => {
     const { traced, checks } = getLinks(frame);

@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { makeCaseDetailsRowsFromAttributes } from "@/views/IndividualManagerApp/SingleIndividualView/useRecordFields/makeCaseDetailsRowsFromAttributes/makeCaseDetailsRowsFromAttributes";
@@ -13,7 +14,6 @@ import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/Concep
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import { prop } from "@avandar/utils";
 
 const CONCEPT_ID = uuid<Concept.Id>();
 const WORKSPACE_ID = uuid<Workspace.Id>();
@@ -94,9 +94,7 @@ describe("makeCaseDetailsRowsFromAttributes", () => {
       datasets: [],
     });
 
-    expect(
-      rows.map(prop("name")),
-    ).toEqual(["age", "measles", "zone"]);
+    expect(rows.map(prop("name"))).toEqual(["age", "measles", "zone"]);
   });
 
   // Provenance belongs to the field's mappings, not to a value: a field may
@@ -196,9 +194,7 @@ describe("makeCaseDetailsRowsFromAttributes", () => {
       datasets: [],
     });
 
-    expect(
-      rows.map(prop("value")),
-    ).toEqual([41, null, undefined]);
+    expect(rows.map(prop("value"))).toEqual([41, null, undefined]);
   });
 
   it("lists two datasets that share a name once each, and a dataset once per field", () => {

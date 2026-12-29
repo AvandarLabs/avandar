@@ -1,3 +1,4 @@
+import { valNotEq, prop } from "@avandar/utils";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import {
   buildKeptApartGroup,
@@ -12,7 +13,6 @@ import type {
   ProposalReadId,
   SuggestionConsent,
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer.types";
-import { valNotEq, prop } from "@avandar/utils";
 
 export type {
   NewDictionaryAction,
@@ -101,9 +101,7 @@ function _acceptAndSelectNext({
   codeListKey: string;
 }): NewDictionaryState {
   const keys = state.proposal
-    ? DictionaryProposal.getCodings(state.proposal).codeLists.map(
-        prop("key"),
-      )
+    ? DictionaryProposal.getCodings(state.proposal).codeLists.map(prop("key"))
     : [];
   return {
     ...state,

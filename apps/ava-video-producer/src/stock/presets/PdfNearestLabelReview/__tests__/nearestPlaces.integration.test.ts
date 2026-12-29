@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { listWordClashes } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -21,7 +22,6 @@ import {
   nearestStage,
 } from "./nearestStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
-import { valNotEq } from "@avandar/utils";
 
 const { drawShot, getMarkedBox, getMarkedInk, getTheme, paintThemes } =
   nearestStage;

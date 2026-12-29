@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getLastBaselineRise } from "../../primitives/LabelInRoom/getLastBaselineRise";
 import { getLastLineDepthFromLayout } from "../../primitives/LabelInRoom/getLastLineDepthFromLayout";
 import { getRoomyLabelLayout } from "../../primitives/RoomyLabel/roomyLabelHelpers";
@@ -11,7 +12,6 @@ import { PAGE, PAGE_PADDING } from "./releaseLayout.constants";
 import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { TextFitHint } from "../../textFit/textFit.types";
 import type { Input } from "./ReleaseRepairObligations.schema";
-import { prop } from "@avandar/utils";
 
 /** Words on the page before they have a place. */
 type Words = {
@@ -139,9 +139,7 @@ function _getHeight({
  */
 function _getStackFromWords(measured: readonly Measured[]): PageWords[] {
   const room = PAGE.height - 2 * PAGE_PADDING;
-  const numGaps = _getSum(
-    measured.map(prop("gap")),
-  );
+  const numGaps = _getSum(measured.map(prop("gap")));
   const getHeights = (tightness: number): number[] => {
     return measured.map((words) => {
       return _getHeight({ words, tightness });
@@ -161,10 +159,7 @@ function _getStackFromWords(measured: readonly Measured[]): PageWords[] {
       PAGE.y +
       PAGE_PADDING +
       _getSum(heights.slice(0, index)) +
-      space *
-        _getSum(
-          measured.slice(0, index + 1).map(prop("gap")),
-        );
+      space * _getSum(measured.slice(0, index + 1).map(prop("gap")));
     // Whole numbers keep a line and the mark it leaves on the same height.
     const baseline = Math.round(top + ascent);
     return {

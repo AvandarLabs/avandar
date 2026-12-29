@@ -1,4 +1,10 @@
-import { isPlainObject, isString, traverse, valEq, propEq } from "@avandar/utils";
+import {
+  isPlainObject,
+  isString,
+  traverse,
+  valEq,
+  propEq,
+} from "@avandar/utils";
 import { VizTypes } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 

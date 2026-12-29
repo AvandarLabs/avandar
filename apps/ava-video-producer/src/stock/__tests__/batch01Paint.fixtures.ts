@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
@@ -11,7 +12,6 @@ import type {
   VideoThemeSource,
 } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
-import { propEq } from "@avandar/utils";
 
 type BatchPaint = {
   report: ReturnType<typeof getStockRequestTextFitReport>;

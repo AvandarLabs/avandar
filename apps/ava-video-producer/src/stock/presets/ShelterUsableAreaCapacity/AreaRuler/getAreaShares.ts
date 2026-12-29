@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import { SHELTER_CUES } from "../shelterCues.constants";
 import { FLOOR, RULER } from "../shelterPlaces.constants";
 import type { Input } from "../ShelterUsableAreaCapacity.schema";
-import { propEq } from "@avandar/utils";
 
 /** The way of one sleeping tile's share from the plan to the ruler. */
 export type AreaShare = {

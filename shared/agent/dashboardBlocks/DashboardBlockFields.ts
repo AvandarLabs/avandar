@@ -1,10 +1,10 @@
+import { valEq } from "@avandar/utils";
 import { z } from "zod";
 import { cleanLlmGeneratedSql } from "$/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import type {
   ChatDashboardVizType,
   ChatGeneratedDashboardBlock,
 } from "$/types/chat.types.ts";
-import { valEq } from "@avandar/utils";
 
 /** Block kinds the v6 `add_dashboard_block` schema accepts. Map is absent. */
 export const DASHBOARD_BLOCK_KINDS_V6 = [

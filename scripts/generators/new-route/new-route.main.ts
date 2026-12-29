@@ -56,9 +56,7 @@ function validateFileNameAndPath({
     process.exit(1);
   }
 
-  if (
-    pathParts.some(valEq(""))
-  ) {
+  if (pathParts.some(valEq(""))) {
     console.error(
       `${RED}❌ One of your route parts is empty. This is the path we parsed:\n\n      ${pathParts.join("/")}\n\n${ROUTE_ESCAPE_HINT}`,
     );

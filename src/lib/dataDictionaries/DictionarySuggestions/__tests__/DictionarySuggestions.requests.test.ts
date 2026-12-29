@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildDictionarySuggestionsMessages,
@@ -18,7 +19,6 @@ import { OFFLINE_CHAT_CONTEXT_WINDOW_SIZE } from "@/stores/OfflineChatEngineStor
 import type { DictionarySuggestionsRequest } from "$/agent/dictionarySuggestions/dictionarySuggestionsPrompt";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import { prop, propEq } from "@avandar/utils";
 
 vi.mock(
   "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary",

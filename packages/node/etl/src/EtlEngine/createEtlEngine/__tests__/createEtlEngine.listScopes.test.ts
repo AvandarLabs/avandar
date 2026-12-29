@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   buildConnection,
   buildDrive,
@@ -12,7 +13,6 @@ import { createEtlEngine } from "@etl/EtlEngine/createEtlEngine/createEtlEngine"
 import { EtlRunOptionsError } from "@etl/EtlEngine/EtlRunOptionsError";
 import { describe, expect, it } from "vitest";
 import type { EtlScope } from "@etl/EtlEngine/EtlEngine.types";
-import { prop } from "@avandar/utils";
 
 function _twoScopes(): readonly EtlScope[] {
   return [{ key: "x" }, { key: "y" }];
@@ -91,9 +91,7 @@ describe("createEtlEngine (requested scopes and listScopes)", () => {
       { mode: "full", limit: 4 },
     );
 
-    expect(
-      report.crawls.map(prop("connectionsFetched")),
-    ).toEqual([3, 1]);
+    expect(report.crawls.map(prop("connectionsFetched"))).toEqual([3, 1]);
   });
 
   it("lists each drive's live scopes without crawling", async () => {

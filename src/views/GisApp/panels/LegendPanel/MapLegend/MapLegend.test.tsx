@@ -156,9 +156,11 @@ describe("MapLegend", () => {
     );
 
     const items = screen.getAllByRole("listitem");
-    expect(
-      items.map(prop("textContent")),
-    ).toEqual(["< 103", "Not reported2", "Suppressed1"]);
+    expect(items.map(prop("textContent"))).toEqual([
+      "< 103",
+      "Not reported2",
+      "Suppressed1",
+    ]);
     expect(screen.getByText("per 100,000")).toBeInTheDocument();
     expect(screen.getByLabelText("Suppressed")).toBeInTheDocument();
   });

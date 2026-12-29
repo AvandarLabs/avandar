@@ -20,14 +20,9 @@ MOTION_THEMES.forEach((themeName) => {
         );
         // Words never stand under the panel's open edge.
         const bottom = Math.max(0, ...panel.map(prop("bottom")));
-        texts
-          .filter(propGt("y", 430))
-          .forEach((text) => {
-            assert.ok(
-              text.bottom <= bottom,
-              `${name} f${frame}: ${text.label}`,
-            );
-          });
+        texts.filter(propGt("y", 430)).forEach((text) => {
+          assert.ok(text.bottom <= bottom, `${name} f${frame}: ${text.label}`);
+        });
         return markup.includes("data-preview=");
       });
       assert.equal(seen.at(-1), INPUTS[name].showPreview, name);

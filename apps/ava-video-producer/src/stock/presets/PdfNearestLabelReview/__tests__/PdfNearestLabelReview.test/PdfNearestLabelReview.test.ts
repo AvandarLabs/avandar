@@ -160,9 +160,7 @@ test("coincident candidate anchors share a ring, keep their own cards and positi
     },
   );
   assert.equal(values.length, 3);
-  assert.ok(
-    values.every(valGt(0)),
-  );
+  assert.ok(values.every(valGt(0)));
   assert.ok(values[0] < 1e-12 && values[1] < 1e-12);
   const guides = [
     ...hold.matchAll(/<g data-distance-guide[^>]*><line[^>]+>/g),

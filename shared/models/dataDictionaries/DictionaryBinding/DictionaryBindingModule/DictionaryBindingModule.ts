@@ -1,5 +1,5 @@
-import type { DictionaryBindingApplyErrorHint } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding.types.ts";
 import { valEq } from "@avandar/utils";
+import type { DictionaryBindingApplyErrorHint } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding.types.ts";
 
 const APPLY_ERROR_HINTS: readonly DictionaryBindingApplyErrorHint[] = [
   "dataset_editor_required",

@@ -1,5 +1,5 @@
-import type { Input } from "./GeometryDetailBudget.schema";
 import { valGt } from "@avandar/utils";
+import type { Input } from "./GeometryDetailBudget.schema";
 
 type Vertex = Input["vertices"][number];
 type Event = {

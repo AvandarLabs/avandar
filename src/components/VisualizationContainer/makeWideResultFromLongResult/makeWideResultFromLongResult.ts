@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UnknownDataFrame } from "@avandar/utils";
-import { propEq } from "@avandar/utils";
 
 /** How many categories keep their own series before the rest join Other. */
 const MAX_NAMED_CATEGORIES = 8;

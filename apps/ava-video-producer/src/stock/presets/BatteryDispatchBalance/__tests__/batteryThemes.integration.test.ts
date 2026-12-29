@@ -1,6 +1,7 @@
 /** No theme changes the order of the cycle, its account or its last hold. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valEq, propNotEq, prop, propEq } from "@avandar/utils";
 import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
   drawBattery,
@@ -10,7 +11,6 @@ import {
   type InputName,
 } from "./batteryStage";
 import { readBatteryFrame, type BatteryFrame } from "./readBatteryFrame";
-import { valEq, propNotEq, prop, propEq } from "@avandar/utils";
 
 const LOOP_FRAMES = 180;
 /** Frames the finished account can be read before the loop fades. */

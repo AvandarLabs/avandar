@@ -170,7 +170,9 @@ export async function assertOracleIdentity({
   run: TextRun;
   native?: NativeMeasurement;
 }>): Promise<void> {
-  const observed = (await FontOracle.fonts(index)).filter(propGt("glyphCount", 0));
+  const observed = (await FontOracle.fonts(index)).filter(
+    propGt("glyphCount", 0),
+  );
   const expected = [
     ...new Set(
       run.graphemes.map((glyph) => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -12,7 +13,6 @@ import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { DEFAULT_INPUT, fixtures } from "../OfflineLedger.fixtures";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import type { Input } from "../OfflineLedger.schema";
-import { propEq } from "@avandar/utils";
 
 function _render({
   frame,

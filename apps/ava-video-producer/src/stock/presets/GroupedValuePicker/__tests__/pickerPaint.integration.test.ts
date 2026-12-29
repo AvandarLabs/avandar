@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getWordContrastsFromMarkup,
   listFaintWords,
@@ -7,7 +8,6 @@ import {
 import { INK_THEMES } from "./makeCardStage";
 import { PICKER_INPUTS, pickerStage } from "./pickerStage";
 import type { Input } from "../GroupedValuePicker.schema";
-import { prop } from "@avandar/utils";
 
 function _getFrame(options: {
   frame: number;

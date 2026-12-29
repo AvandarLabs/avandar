@@ -1,3 +1,4 @@
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql";
 import { buildCodeListLookups } from "@/lib/crosswalks/buildCodeListLookups/buildCodeListLookups";
@@ -19,7 +20,6 @@ import type {
   CrosswalkDraftMapping,
   CrosswalkDraftT,
 } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft.types";
-import { prop, propEq, propNotEq } from "@avandar/utils";
 
 export type {
   CompileCrosswalkResult,
@@ -66,9 +66,7 @@ function _getLayoutMappings({
   layout: CrosswalkDraftLayout;
   draft: CrosswalkDraftT;
 }): Array<[string, CrosswalkDraftMapping]> {
-  const columnIds = new Set<string>(
-    draft.columns.map(prop("id")),
-  );
+  const columnIds = new Set<string>(draft.columns.map(prop("id")));
   return Object.entries(draft.mappings[layout.id] ?? {}).filter(
     ([columnId]) => {
       return columnIds.has(columnId);
@@ -288,9 +286,7 @@ export function compileCrosswalk(
       problems: [...problems, { kind: "nothing_to_combine" }],
     };
   }
-  if (
-    problems.some(propEq("kind", "invalid_expression"))
-  ) {
+  if (problems.some(propEq("kind", "invalid_expression"))) {
     return { status: "blocked", problems };
   }
   return {

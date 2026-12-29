@@ -1,5 +1,6 @@
 /** The words on both cards and on the base, as they are painted. */
 import assert from "node:assert/strict";
+import { propGt, prop } from "@avandar/utils";
 import {
   isInside,
   isOverlapping,
@@ -15,7 +16,6 @@ import {
   type InputName,
 } from "./foundationStage";
 import type { DrawnText } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
-import { propGt, prop } from "@avandar/utils";
 
 /** Half of the outline a card has under a theme. */
 function _getBorder(themeName: string): number {
@@ -112,8 +112,7 @@ testUnderEveryTheme("both cards are whole at f44", (themeName) => {
   assert.doesNotMatch(markup, /NaN|Infinity/);
   cards.forEach((card, index) => {
     assert.ok(
-      card.length > 0 &&
-        card.every(propGt("opacity", 0.999)),
+      card.length > 0 && card.every(propGt("opacity", 0.999)),
       `card ${index}`,
     );
   });

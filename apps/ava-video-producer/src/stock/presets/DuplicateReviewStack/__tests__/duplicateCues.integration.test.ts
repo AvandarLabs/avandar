@@ -1,6 +1,7 @@
 /** The records are compared first. Then the authored outcome shows at once. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq, propEq, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   createGraphicTextPatch,
@@ -27,7 +28,6 @@ import {
   themeNames,
   type Card,
 } from "./duplicateStage";
-import { valNotEq, propEq, prop } from "@avandar/utils";
 
 /** Some markup without what paints nothing: names to find by, empty groups. */
 function _getPaint(markup: string): string {

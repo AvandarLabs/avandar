@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 /** Pinned annotation row: first feature creates it, last delete removes it. */
@@ -10,7 +11,6 @@ import { LayerPanel } from "@/views/GisApp/panels/LayerPanel/LayerPanel";
 import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapLayerViewState } from "@/views/GisApp/layers/MapLayerViewState.types";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 const sortableMock = vi.hoisted(() => {
   return {

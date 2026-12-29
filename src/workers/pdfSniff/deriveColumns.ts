@@ -1,5 +1,5 @@
-import type { TextLine } from "./pdfSniff.types";
 import { prop } from "@avandar/utils";
+import type { TextLine } from "./pdfSniff.types";
 
 /** Left edges within this many points belong to the same column. */
 export const COLUMN_TOLERANCE = 6;

@@ -3,6 +3,7 @@ import {
   createInMemoryListingsStore,
   loadCatalogFieldMapper,
 } from "@avandar/etl";
+import { prop } from "@avandar/utils";
 import {
   createFakeGhoApi,
   FAKE_GHO_BASE_URL,
@@ -14,7 +15,6 @@ import type {
   FakeGhoDimension,
   FakeGhoIndicator,
 } from "@pipelines/gho/__tests__/ghoFakeApi.fixtures";
-import { prop } from "@avandar/utils";
 
 const OUTPUT = {
   listingsTable: "data_catalog_listings",

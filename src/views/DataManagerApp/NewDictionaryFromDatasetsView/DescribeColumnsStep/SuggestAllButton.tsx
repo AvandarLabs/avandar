@@ -1,3 +1,4 @@
+import { prop, valNotEq } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Button, Popover } from "@mantine/core";
 import { IconSparkles } from "@tabler/icons-react";
@@ -7,7 +8,6 @@ import { SuggestAllConfirmDropdown } from "@/views/DataManagerApp/NewDictionaryF
 import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import type { SuggestDescriptionsOptions } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestDescriptions";
 import type { ReactNode } from "react";
-import { prop, valNotEq } from "@avandar/utils";
 
 type Props = {
   /** The included entries, in the order they are listed. */

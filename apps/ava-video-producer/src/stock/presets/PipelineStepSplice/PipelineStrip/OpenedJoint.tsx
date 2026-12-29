@@ -1,9 +1,9 @@
+import { propGt } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { JOINT_WIDTH } from "../getSpliceGeometryFromInputAndFrame";
 import { SpliceJoint } from "../SpliceJoint";
 import type { Input } from "../PipelineStepSplice.schema";
 import type { ReactNode } from "react";
-import { propGt } from "@avandar/utils";
 
 type Props = {
   /** The right edge of the card before the joint. */

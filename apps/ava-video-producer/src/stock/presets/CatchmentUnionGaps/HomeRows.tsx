@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { HOME_ROWS } from "./catchmentPlaces.constants";
@@ -5,7 +6,6 @@ import { HomeBadge } from "./HomeBadge";
 import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Home } from "./getHomesFromInput";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Row = { y: number; room: LabelRoom };
 type Props = {

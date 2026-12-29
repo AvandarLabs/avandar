@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
@@ -8,7 +9,6 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { OUTBOX_INPUTS, outboxStage } from "./outboxStage";
 import type { Input } from "../AtomicOutboxCommit.schema";
-import { prop, valEq } from "@avandar/utils";
 
 const { draw, getTheme, makeElement, timingThemes } = outboxStage;
 type Shot = { input?: Input; frame: number; themeName?: string };

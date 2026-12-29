@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Stack } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
@@ -9,7 +10,6 @@ import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDas
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 function useLiveConfirmRefs(
   options: Readonly<{

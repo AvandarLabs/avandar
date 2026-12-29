@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import {
@@ -12,7 +13,6 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ValuePickerRule } from "$/models/ontology/ValuePickerRule/ValuePickerRule";
 import type { AttributeFormValues } from "./conceptFormTypes";
-import { prop } from "@avandar/utils";
 
 const CONCEPT_ID = uuid<Concept.Id>();
 // Fixtures carry only the fields `withFieldDataTypes` and
@@ -57,9 +57,10 @@ describe("getDefaultConceptFormValues", () => {
   it("starts a new case type with Active as its default status, then Inactive", () => {
     const formValues = getDefaultConceptFormValues();
 
-    expect(
-      formValues.statuses.map(prop("name")),
-    ).toEqual(["Active", "Inactive"]);
+    expect(formValues.statuses.map(prop("name"))).toEqual([
+      "Active",
+      "Inactive",
+    ]);
     expect(formValues.defaultStatusId).toBe(formValues.statuses[0]?.id);
   });
 });

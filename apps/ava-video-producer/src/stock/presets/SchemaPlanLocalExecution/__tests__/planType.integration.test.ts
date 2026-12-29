@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -9,7 +10,6 @@ import {
 import { SchemaPlanLocalExecution } from "../SchemaPlanLocalExecution";
 import { inputSchema, type Input } from "../SchemaPlanLocalExecution.schema";
 import { drawPlan, PLAN_INPUTS } from "./planStage";
-import { propEq } from "@avandar/utils";
 
 /** Small captions with letters and lines as far apart as a theme sets them. */
 const WIDEST = ["classic", "figtree-studio", "inter-studio"].map((themeId) => {

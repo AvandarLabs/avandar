@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt, propEq } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -24,7 +25,6 @@ import {
   returnStage,
 } from "./returnStage";
 import type { Input } from "../ReturningLearnerWorktable.schema";
-import { propGt, propEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = returnStage;
 const { default: usual, changed, crossed, dense } = RETURN_INPUTS;

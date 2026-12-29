@@ -180,13 +180,11 @@ testUnderEveryTheme(
       const { texts, slab } = readFrame({ frame: 150, input, themeName });
       const { elevated } = getTheme(themeName).semantic.color;
       const lines = slab.filter(propNotEq("color", elevated));
-      texts
-        .filter(propGt("top", BASE_TOP))
-        .forEach((text) => {
-          lines.forEach((line) => {
-            assert.ok(!isOverlapping(text, line), `${name}: ${text.label}`);
-          });
+      texts.filter(propGt("top", BASE_TOP)).forEach((text) => {
+        lines.forEach((line) => {
+          assert.ok(!isOverlapping(text, line), `${name}: ${text.label}`);
         });
+      });
     });
   },
 );

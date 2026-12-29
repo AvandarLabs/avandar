@@ -1,8 +1,8 @@
+import { prop } from "@avandar/utils";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Database, Json } from "$/types/database.types";
-import { prop } from "@avandar/utils";
 
 /** How many datasets the measurement seeds. */
 export const MEASUREMENT_DATASET_COUNT = 100;

@@ -1,5 +1,5 @@
-import type { PdfValueUnit } from "../pdfSniff.types";
 import { propGt } from "@avandar/utils";
+import type { PdfValueUnit } from "../pdfSniff.types";
 
 /** One figure read out of a sentence, with what it counts and of what. */
 export type Measurement = {

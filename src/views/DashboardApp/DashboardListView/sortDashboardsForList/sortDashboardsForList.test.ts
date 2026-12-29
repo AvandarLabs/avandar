@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { sortDashboardsForList } from "@/views/DashboardApp/DashboardListView/sortDashboardsForList/sortDashboardsForList";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import { prop } from "@avandar/utils";
 
 function makeDashboard({
   id,
@@ -80,9 +80,7 @@ describe("sortDashboardsForList", () => {
       dashboards: input,
       currentUserId: "me",
     });
-    expect(
-      input.map(prop("id")),
-    ).toEqual(["a", "b"]);
+    expect(input.map(prop("id"))).toEqual(["a", "b"]);
     expect(result).not.toBe(input);
   });
 

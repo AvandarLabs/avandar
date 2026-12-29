@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getMarkedInk } from "../../ComponentMaterialReturn/__tests__/materialStage";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -9,7 +10,6 @@ import { ProtectedWorkBoundary } from "../ProtectedWorkBoundary";
 import { DEFAULT_INPUT, fixtures } from "../ProtectedWorkBoundary.fixtures";
 import { inputSchema, type Input } from "../ProtectedWorkBoundary.schema";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { propGt } from "@avandar/utils";
 
 type Slot = Input["slots"][number];
 

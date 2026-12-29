@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { buildParquetCachePartName } from "$/connectors/open-data/buildParquetCachePartPath/buildParquetCachePartPath";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
@@ -8,7 +9,6 @@ import type {
   DuckDbColumnSchema,
   UnknownRow,
 } from "@/clients/DuckDbClient/DuckDbClient.types";
-import { prop } from "@avandar/utils";
 
 /** The first rows of a catalog listing's data, ready for a data grid. */
 export type CatalogListingPreview = {

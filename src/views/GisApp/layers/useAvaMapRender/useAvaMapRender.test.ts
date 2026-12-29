@@ -164,12 +164,10 @@ describe("useAvaMapRender annotations", () => {
       });
     });
 
-    expect(
-      result.current.spec.layers.some(propEq("type", "circle")),
-    ).toBe(false);
-    expect(
-      result.current.spec.layers.map(prop("type")),
-    ).toContain("symbol");
+    expect(result.current.spec.layers.some(propEq("type", "circle"))).toBe(
+      false,
+    );
+    expect(result.current.spec.layers.map(prop("type"))).toContain("symbol");
   });
 });
 

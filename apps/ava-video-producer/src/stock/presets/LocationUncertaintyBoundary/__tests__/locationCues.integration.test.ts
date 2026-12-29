@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
@@ -11,7 +12,6 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { LOCATION_INPUTS, locationStage } from "./locationStage";
 import type { Input } from "../LocationUncertaintyBoundary.schema";
-import { prop } from "@avandar/utils";
 
 const { draw, makeElement, timingThemes } = locationStage;
 type Shot = { input?: Input; frame: number; themeName?: string };

@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import { getDatasetIdsFromMapConfig } from "@/clients/maps/getDatasetIdsFromMapConfig/getDatasetIdsFromMapConfig";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import { propEq } from "@avandar/utils";
 
 function _hasLimitedDataset(
   options: Readonly<{ avaMap: AvaMap.T; datasets: readonly Dataset.T[] }>,

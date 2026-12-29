@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   makeVideoThemeSourceFromStockThemeExtreme,
@@ -12,7 +13,6 @@ import { SteadyRect } from "../SteadyRect";
 import { SteadyShape } from "../SteadyShape";
 import { getHandDrawnInkFromMarkup } from "./getHandDrawnInkFromMarkup";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 const BOX = {
   x: 300,

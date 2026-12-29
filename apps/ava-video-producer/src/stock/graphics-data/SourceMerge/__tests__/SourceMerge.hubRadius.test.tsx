@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   getHookedLayerIndices,
@@ -10,7 +11,6 @@ import {
 } from "./paintLayers";
 import { renderSourceMerge } from "./sourceMergeMarkup";
 import type { StockThemeExtreme } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
-import { prop, propEq } from "@avandar/utils";
 
 const CANVAS_WIDTH = 960;
 const HUB = { x: 508, y: 323 };

@@ -1,10 +1,10 @@
+import { prop } from "@avandar/utils";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { ColumnNames } from "./ColumnNames";
 import { CoordinateRow } from "./CoordinateRow";
 import { getRowRooms } from "./getRowRooms";
 import type { TriagedRow } from "../makeCoordinateTriageFromInputAndFrame";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   rows: readonly TriagedRow[];

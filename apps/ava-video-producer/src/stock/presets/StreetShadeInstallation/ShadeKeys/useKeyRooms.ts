@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLabelStacks } from "../../../primitives/useLabelStacks/useLabelStacks";
 import { useStackWidth } from "../../../primitives/useLabelStacks/useStackWidth";
 import { SHADE_PLACES } from "../getShadeLayoutFromInput";
@@ -7,7 +8,6 @@ import type { LabelStackRoom } from "../../../primitives/useLabelStacks/getLabel
 import type { ShadeRow } from "../getShadeLayoutFromInput";
 import type { Input } from "../StreetShadeInstallation.schema";
 import type { KeyPlaces } from "./getKeyPlacesFromWidths";
-import { prop } from "@avandar/utils";
 
 /** One line under a bar: an installation, and what it stands next to. */
 export type KeyRoom = KeyPlaces & {

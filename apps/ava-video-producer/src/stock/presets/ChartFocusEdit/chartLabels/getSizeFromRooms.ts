@@ -1,3 +1,4 @@
+import { valLt, valGt } from "@avandar/utils";
 import { FIT_TEXT_SIZES } from "../../../primitives/FitText/wrapTextToLines";
 import { getLeastBottomFromLayout } from "../../../primitives/LabelInRoom/getLeastBottomFromLayout";
 import { getTextFitInsideOwnBounds } from "../../../textFit/getTextFitInsideOwnBounds";
@@ -5,7 +6,6 @@ import { getChartLabelSlot } from "./getChartLabelSlot";
 import { getMeasuredSizeFromSize } from "./getMeasuredSizeFromSize";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { ChartLabelRoom, GetChartLabelRoom } from "./chartLabels.types";
-import { valLt, valGt } from "@avandar/utils";
 
 /** Whether a label stays whole in its column, between its top and bottom. */
 function _isFitting({

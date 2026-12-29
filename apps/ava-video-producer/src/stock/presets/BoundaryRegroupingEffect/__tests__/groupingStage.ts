@@ -1,8 +1,8 @@
+import { propNotEq } from "@avandar/utils";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { BoundaryRegroupingEffect } from "../BoundaryRegroupingEffect";
 import { DEFAULT_INPUT, fixtures } from "../BoundaryRegroupingEffect.fixtures";
 import { inputSchema, type Input } from "../BoundaryRegroupingEffect.schema";
-import { propNotEq } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const groupingStage = makeCardStage<Input>({
@@ -26,16 +26,14 @@ export const GROUPING_INPUTS = {
   /** No middle cell, two zones against three, and IDs used in both. */
   holedGrid: {
     ...DEFAULT_INPUT,
-    cells: dense.cells
-      .filter(propNotEq("id", "4"))
-      .map((cell, index) => {
-        return {
-          ...cell,
-          label: `Cell ${String.fromCharCode(65 + index)}`,
-          records: index + 1,
-          population: 10 * (1 + (index % 3)),
-        };
-      }),
+    cells: dense.cells.filter(propNotEq("id", "4")).map((cell, index) => {
+      return {
+        ...cell,
+        label: `Cell ${String.fromCharCode(65 + index)}`,
+        records: index + 1,
+        population: 10 * (1 + (index % 3)),
+      };
+    }),
     groupings: [
       {
         label: "Two service areas",

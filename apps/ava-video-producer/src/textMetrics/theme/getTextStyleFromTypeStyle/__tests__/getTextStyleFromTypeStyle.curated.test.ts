@@ -4,12 +4,12 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getTextRunFromText } from "../../../getTextRunFromText";
 import { getTextPresentationFromRun } from "../../getTextPresentationFromRun";
 import { getTextStyleFromTypeStyle } from "../getTextStyleFromTypeStyle";
 import { makeRole } from "./getTextStyleFromTypeStyle.fixtures";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
-import { prop } from "@avandar/utils";
 
 test("curated roles resolve the actual static weight, size, tracking and pixel line height", () => {
   const result = getTextStyleFromTypeStyle({

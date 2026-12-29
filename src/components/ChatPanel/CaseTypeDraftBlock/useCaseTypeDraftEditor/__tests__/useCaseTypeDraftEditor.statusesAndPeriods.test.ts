@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 // @vitest-environment happy-dom
 /**
  * Covers status sets, reserved status naming, and per-period bucketed fields
@@ -15,7 +16,6 @@ import {
   STATE_COLUMN_ID,
 } from "./useCaseTypeDraftEditor.fixtures";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
-import { prop, propEq } from "@avandar/utils";
 
 describe("useCaseTypeDraftEditor statuses and periods", () => {
   it("starts from the proposed statuses with the named default", () => {
@@ -31,18 +31,20 @@ describe("useCaseTypeDraftEditor statuses and periods", () => {
     });
 
     const { statusSet } = result.current;
-    expect(
-      statusSet.statuses.map(prop("name")),
-    ).toEqual(["Suspected", "Confirmed"]);
+    expect(statusSet.statuses.map(prop("name"))).toEqual([
+      "Suspected",
+      "Confirmed",
+    ]);
     expect(statusSet.defaultStatusId).toBe(statusSet.statuses[1]?.id);
   });
 
   it("starts from the default statuses when the proposal has none", () => {
     const { result } = renderDraftEditor();
 
-    expect(
-      result.current.statusSet.statuses.map(prop("name")),
-    ).toEqual(["Active", "Inactive"]);
+    expect(result.current.statusSet.statuses.map(prop("name"))).toEqual([
+      "Active",
+      "Inactive",
+    ]);
   });
 
   it("carries an edited status set into the draft it creates", () => {
@@ -57,9 +59,10 @@ describe("useCaseTypeDraftEditor statuses and periods", () => {
       result.current.setStatusSet(edited);
     });
 
-    expect(
-      result.current.draft.statuses?.map(prop("name")),
-    ).toEqual(["Open", "Inactive"]);
+    expect(result.current.draft.statuses?.map(prop("name"))).toEqual([
+      "Open",
+      "Inactive",
+    ]);
     expect(result.current.draft.defaultStatusName).toBe("Inactive");
   });
 
@@ -106,7 +109,9 @@ describe("useCaseTypeDraftEditor statuses and periods", () => {
     });
 
     expect(
-      result.current.draft.attributes.find(propEq("columnId", POPULATION_COLUMN_ID)),
+      result.current.draft.attributes.find(
+        propEq("columnId", POPULATION_COLUMN_ID),
+      ),
     ).toMatchObject({
       valueShape: "bucketed_list",
       bucketGrain: "month",
@@ -128,7 +133,9 @@ describe("useCaseTypeDraftEditor statuses and periods", () => {
       result.current.setAttributeValueShape(POPULATION_COLUMN_ID, "single");
     });
 
-    const population = result.current.draft.attributes.find(propEq("columnId", POPULATION_COLUMN_ID));
+    const population = result.current.draft.attributes.find(
+      propEq("columnId", POPULATION_COLUMN_ID),
+    );
     expect(population?.valueShape).toBe("single");
     expect(population).not.toHaveProperty("bucketGrain");
     expect(population).not.toHaveProperty("bucketColumnId");
@@ -145,7 +152,8 @@ describe("useCaseTypeDraftEditor statuses and periods", () => {
     });
 
     expect(
-      result.current.draft.attributes.find(propEq("columnId", PK_COLUMN_ID))?.valueShape,
+      result.current.draft.attributes.find(propEq("columnId", PK_COLUMN_ID))
+        ?.valueShape,
     ).toBe("single");
   });
 
@@ -162,7 +170,9 @@ describe("useCaseTypeDraftEditor statuses and periods", () => {
       result.current.setLabelColumnId(POPULATION_COLUMN_ID);
     });
 
-    const population = result.current.draft.attributes.find(propEq("columnId", POPULATION_COLUMN_ID));
+    const population = result.current.draft.attributes.find(
+      propEq("columnId", POPULATION_COLUMN_ID),
+    );
     expect(population?.valueShape).toBe("single");
     expect(population).not.toHaveProperty("bucketGrain");
   });

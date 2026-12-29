@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   createFakeGhoApi,
   FAKE_GHO_BASE_URL,
@@ -10,7 +11,6 @@ import type {
   FakeGhoIndicator,
 } from "@pipelines/gho/__tests__/ghoFakeApi.fixtures";
 import type { GhoConnection, GhoScope } from "@pipelines/gho/gho.types";
-import { prop } from "@avandar/utils";
 
 const MEASLES: FakeGhoIndicator = {
   code: "WHS3_62",
@@ -189,9 +189,7 @@ describe("extractGhoDrive", () => {
     );
 
     expect(maxInFlight).toBe(codes.length);
-    expect(
-      pages.flat().map(prop("code")),
-    ).toEqual(codes);
+    expect(pages.flat().map(prop("code"))).toEqual(codes);
   });
 
   it("marks an indicator whose entity type drifted, and warns about it", async () => {

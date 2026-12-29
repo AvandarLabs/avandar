@@ -88,10 +88,7 @@ test("both counts read 3 before any size is told", () => {
         },
       );
       const strips = getBarsFromMarkup({ markup, name: "data-byte-strip" });
-      assert.ok(
-        strips.every(propEq("width", 0)),
-        where,
-      );
+      assert.ok(strips.every(propEq("width", 0)), where);
     });
   });
 });

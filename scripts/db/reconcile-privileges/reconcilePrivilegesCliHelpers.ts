@@ -1,8 +1,8 @@
+import { valEq, valNotEq } from "@avandar/utils";
 import { PrivilegeSql } from "./PrivilegeSql/PrivilegeSql";
 import { SupabaseFiles } from "./SupabaseFiles/SupabaseFiles";
 import type { Declarations } from "./PrivilegeReconciliation/PrivilegeReconciliation";
 import type { Scope } from "./PrivilegeSql/PrivilegeSql";
-import { valEq, valNotEq } from "@avandar/utils";
 
 /** Parsed command-line flags for `reconcile-privileges`. */
 export type ReconcilePrivilegesCliOptions = {

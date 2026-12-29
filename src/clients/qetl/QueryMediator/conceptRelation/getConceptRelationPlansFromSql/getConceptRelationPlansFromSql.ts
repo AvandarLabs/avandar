@@ -82,9 +82,7 @@ function _getRestrictionsByConceptId(
     conceptSpineRestrictions: readonly ConceptSpineRestriction[];
   }>,
 ): Map<Concept.Id, ConceptSpineRestriction> {
-  const namedConceptIds = new Set<string>(
-    options.conceptRefs.map(prop("id")),
-  );
+  const namedConceptIds = new Set<string>(options.conceptRefs.map(prop("id")));
   const restrictionsByConceptId = new Map<
     Concept.Id,
     ConceptSpineRestriction

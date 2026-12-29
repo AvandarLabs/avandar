@@ -66,7 +66,9 @@ describe("propNotEq", () => {
     const kind = "circle" as Shape["kind"];
     const other = "circle" as "circle" | "square";
 
-    expectTypeOf(shapes.filter(propNotEq("kind", kind))).toEqualTypeOf<Shape[]>();
+    expectTypeOf(shapes.filter(propNotEq("kind", kind))).toEqualTypeOf<
+      Shape[]
+    >();
     expectTypeOf(shapes.filter(propNotEq("kind", other))).toEqualTypeOf<
       Shape[]
     >();

@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { EXPERIMENT_PLACES } from "../experimentPlaces.constants";
 import { getLaneY } from "../getLaneY";
 import type { PredictionWalk } from "../useExperimentState";
-import { prop } from "@avandar/utils";
 
 const { ballRadius, flag, learner, ruler } = EXPERIMENT_PLACES;
 /** Room for the heaviest line around whatever a line passes. */
@@ -37,10 +37,7 @@ export function getDropLines({
     getLaneY(index) + flag.foot + CLEARANCE,
     ...gaps.map(prop("to")),
   ];
-  const ends = [
-    ...gaps.map(prop("from")),
-    END,
-  ];
+  const ends = [...gaps.map(prop("from")), END];
   return starts.map((from, part) => {
     return { from, to: ends[part] };
   });

@@ -1,7 +1,7 @@
+import { propLte } from "@avandar/utils";
 import { DETAIL_CUES, TEST_SHARES } from "./detailCues.constants";
 import { makeDetailSimplificationFromInput } from "./makeDetailSimplificationFromInput";
 import type { Input } from "./GeometryDetailBudget.schema";
-import { propLte } from "@avandar/utils";
 
 type Simplification = ReturnType<typeof makeDetailSimplificationFromInput>;
 

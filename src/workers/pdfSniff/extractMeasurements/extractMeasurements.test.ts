@@ -1,6 +1,6 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { extractMeasurements } from "./extractMeasurements";
-import { propEq } from "@avandar/utils";
 
 describe("extractMeasurements", () => {
   it("reads several measurements from one sentence", () => {
@@ -23,9 +23,7 @@ describe("extractMeasurements", () => {
     );
 
     expect(found).toHaveLength(2);
-    expect(
-      found.every(propEq("subject", "South Darfur")),
-    ).toBe(true);
+    expect(found.every(propEq("subject", "South Darfur"))).toBe(true);
   });
 
   it("scopes each subject to its own comma fragment", () => {
@@ -51,9 +49,7 @@ describe("extractMeasurements", () => {
     expect(subjectOf(1)).toBe("West Darfur");
 
     expect(subjectOf(166)).toBe("South Darfur");
-    expect(
-      found.filter(propEq("subject", "South Darfur")),
-    ).toHaveLength(2);
+    expect(found.filter(propEq("subject", "South Darfur"))).toHaveLength(2);
   });
 
   it("reads a number written as a word", () => {

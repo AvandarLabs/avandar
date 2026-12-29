@@ -210,11 +210,9 @@ test("the marks before the last arrival fade out and leave the ports dark", () =
     const frames = getFrameRange({ from: 48, to: 209 });
     const drawn = drawFrames({ plan, frames, source });
     TRIPS.slice(0, -1).forEach(({ key, arrival }) => {
-      const opacities = frames
-        .filter(valGte(arrival))
-        .map((frame) => {
-          return getArrivals(drawn.get(frame)!).get(key)?.opacity ?? 0;
-        });
+      const opacities = frames.filter(valGte(arrival)).map((frame) => {
+        return getArrivals(drawn.get(frame)!).get(key)?.opacity ?? 0;
+      });
       assert.equal(Math.min(...opacities.slice(0, 6)), 1, key);
       assert.equal(opacities.at(-1), 0, key);
       opacities.slice(1).forEach((opacity, index) => {

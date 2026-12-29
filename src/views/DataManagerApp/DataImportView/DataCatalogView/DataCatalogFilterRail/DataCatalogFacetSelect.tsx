@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { MultiSelect } from "@mantine/core";
 import { useMemo, useState } from "react";
@@ -10,7 +11,6 @@ import { filterAndRankByTokenSearch } from "@/views/DataManagerApp/DataImportVie
 import type { CatalogFacetOption } from "@/views/DataManagerApp/DataImportView/DataCatalogView/catalogListingFilters/catalogListingFilters";
 import type { ComboboxItem, ComboboxParsedItem } from "@mantine/core";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   /** The facet's visible name, which also labels its combobox. */
@@ -69,12 +69,11 @@ function _buildFacetSelectData({
   const missingChosenValues = chosenValues.filter((value) => {
     return !countsByValue.has(value);
   });
-  const items = [
-    ...options.map(prop("value")),
-    ...missingChosenValues,
-  ].map((value) => {
-    return { value, label: value };
-  });
+  const items = [...options.map(prop("value")), ...missingChosenValues].map(
+    (value) => {
+      return { value, label: value };
+    },
+  );
   return { countsByValue, items };
 }
 

@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
-import { prop } from "@avandar/utils";
 
 /** How many of a coded entry's values the cell spells out. */
 const MAX_SHOWN_VALUES = 6;

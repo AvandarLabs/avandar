@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { vi } from "vitest";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import {
@@ -20,7 +21,6 @@ import type {
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { CrosswalkCatalog } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkCatalog/useCrosswalkCatalog";
 import type { CrosswalkFlow } from "@/views/DataManagerApp/CrosswalkView/useCrosswalkFlow/useCrosswalkFlow";
-import { propEq, prop } from "@avandar/utils";
 
 /** The crosswalk every fixture belongs to. */
 export const CROSSWALK_ID =

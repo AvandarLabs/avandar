@@ -97,6 +97,20 @@ function _hasLiteralRows({ call, key }) {
   });
 }
 
+function _reportMissingImport({ context, helper, plan }) {
+  if (!plan.hasEdits) {
+    return;
+  }
+  context.report({
+    node: plan.declaration,
+    messageId: "missingImport",
+    data: { helper },
+    fix: (fixer) => {
+      return plan.fix(fixer);
+    },
+  });
+}
+
 /**
  * Reports a callback on a literal array of plain data objects, in files where
  * the rule is not told that `@avandar/utils` can be imported. It needs a
@@ -123,16 +137,7 @@ function _reportLiteralRowCallback({ context, node }) {
   }
   const value = shape.value ? `, ${sourceCode.getText(shape.value)}` : "";
   const helperArguments = `(${JSON.stringify(shape.key)}${value})`;
-  if (plan.hasEdits) {
-    context.report({
-      node: plan.declaration,
-      messageId: "missingImport",
-      data: { helper: shape.helper },
-      fix: (fixer) => {
-        return plan.fix(fixer);
-      },
-    });
-  }
+  _reportMissingImport({ context, helper: shape.helper, plan });
   context.report({
     node: shape.callback,
     messageId: "inlineCallback",

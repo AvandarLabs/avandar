@@ -1,10 +1,10 @@
+import { prop } from "@avandar/utils";
 /*
  * Reads the boxes a graph paints from its markup: strokes included, and with
  * every shift and turn around a shape applied.
  */
 import { getAncestors } from "../../TiltedWindowScene/__tests__/windowFilm.fixtures";
 import type { Point } from "../../layout/SceneGeometry";
-import { prop } from "@avandar/utils";
 
 /** A box of paint on the canvas. */
 export type Ink = {
@@ -24,18 +24,10 @@ export function getNumber(
 /** The smallest box around several boxes. */
 export function getUnion(inks: readonly Ink[]): Ink {
   return {
-    left: Math.min(
-      ...inks.map(prop("left")),
-    ),
-    top: Math.min(
-      ...inks.map(prop("top")),
-    ),
-    right: Math.max(
-      ...inks.map(prop("right")),
-    ),
-    bottom: Math.max(
-      ...inks.map(prop("bottom")),
-    ),
+    left: Math.min(...inks.map(prop("left"))),
+    top: Math.min(...inks.map(prop("top"))),
+    right: Math.max(...inks.map(prop("right"))),
+    bottom: Math.max(...inks.map(prop("bottom"))),
   };
 }
 

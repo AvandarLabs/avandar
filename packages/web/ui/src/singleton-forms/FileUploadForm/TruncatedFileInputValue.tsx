@@ -1,5 +1,5 @@
-import { TruncatedText } from "@ui/text/TruncatedText";
 import { prop } from "@avandar/utils";
+import { TruncatedText } from "@ui/text/TruncatedText";
 
 type Props = {
   value: null | File | File[];
@@ -13,9 +13,7 @@ type Props = {
  */
 export function TruncatedFileInputValue({ value }: Props): JSX.Element | null {
   const label = Array.isArray(value)
-    ? value
-        .map(prop("name"))
-        .join(", ")
+    ? value.map(prop("name")).join(", ")
     : (value?.name ?? "");
 
   if (label.length === 0) {

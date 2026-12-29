@@ -1,6 +1,7 @@
 /** Both values are equal until their field's decision, row by row. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   createGraphicTextPatch,
@@ -21,7 +22,6 @@ import {
   themeNames,
   type InputName,
 } from "./conflictStage";
-import { propEq, prop } from "@avandar/utils";
 
 const MIXED: InputName = "open rows between";
 
@@ -42,11 +42,9 @@ function _getCue({
 
 /** The rows with accented paint at their height. */
 function _getAccentedRows({ ink }: ReturnType<typeof readFrame>): number[] {
-  return ink
-    .filter(propEq("color", ACCENT))
-    .map(({ top }) => {
-      return Math.floor((top - 106) / 122);
-    });
+  return ink.filter(propEq("color", ACCENT)).map(({ top }) => {
+    return Math.floor((top - 106) / 122);
+  });
 }
 
 test("the two values of a row are equal until its decision", () => {

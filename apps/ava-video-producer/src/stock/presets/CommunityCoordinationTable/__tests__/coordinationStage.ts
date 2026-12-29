@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import {
   makeClassicTheme,
@@ -11,7 +12,6 @@ import {
   fixtures,
 } from "../CommunityCoordinationTable.fixtures";
 import { inputSchema, type Input } from "../CommunityCoordinationTable.schema";
-import { propEq } from "@avandar/utils";
 
 type Place = Input["places"][number];
 

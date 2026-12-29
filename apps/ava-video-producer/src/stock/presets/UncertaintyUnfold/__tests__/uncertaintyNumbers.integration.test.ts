@@ -1,6 +1,7 @@
 /** Every number is shown once, whole, and where its value stands. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getThemeTokens } from "../../RevisionRestore/__tests__/themeStage";
 import {
   assertNear,
@@ -9,7 +10,6 @@ import {
   getUncertaintyInk,
   INPUTS,
 } from "./uncertaintyStage";
-import { prop, propEq } from "@avandar/utils";
 
 type Options = Parameters<typeof getUncertaintyInk>[0];
 

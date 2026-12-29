@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { ROW, SEAM } from "../BarRace.constants";
 import {
   getJoinedRuns,
@@ -6,7 +7,6 @@ import {
   isRunAbove,
 } from "./barRunHelpers";
 import type { BarBox, BarRun, LeaderLane } from "./raceGeometry.types";
-import { prop } from "@avandar/utils";
 
 /** The runs from one upright line to the next one. */
 type Column = { from: number; runs: readonly BarRun[] };
@@ -49,9 +49,7 @@ function _getLaneFromRuns({
     const y = Math.min(bottom - half, Math.max(top + half, middle));
     return { height, y, distance: Math.abs(y - middle) };
   });
-  const tallest = Math.max(
-    ...own.map(prop("height")),
-  );
+  const tallest = Math.max(...own.map(prop("height")));
   const [{ y, height }] = own
     .filter((run) => {
       return run.height >= Math.min(LANE_ROOM, tallest);

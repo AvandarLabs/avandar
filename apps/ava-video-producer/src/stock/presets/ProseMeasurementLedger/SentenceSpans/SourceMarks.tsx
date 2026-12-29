@@ -33,11 +33,7 @@ function _getMarkLines({
   const letters = glyphs.filter(({ start, end, text }) => {
     return start < span.end && end > span.start && text.trim() !== "";
   });
-  const heights = [
-    ...new Set(
-      letters.map(prop("y")),
-    ),
-  ];
+  const heights = [...new Set(letters.map(prop("y")))];
   return heights.map((y) => {
     const line = letters.filter(propEq("y", y));
     const last = line[line.length - 1];

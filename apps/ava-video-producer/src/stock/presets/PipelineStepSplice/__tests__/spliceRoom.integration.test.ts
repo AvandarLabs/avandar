@@ -1,6 +1,7 @@
 /** Nothing stands on a word: not the landing outline, not a value too large. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import {
   drawStock,
@@ -17,7 +18,6 @@ import {
   themeNames,
   type InputName,
 } from "./spliceStage";
-import { propEq } from "@avandar/utils";
 
 /** The themes with see-through cards, and with the widest lines. */
 const CLOSEST_THEMES = ["classic", "clear-colors", "thickest-lines"];

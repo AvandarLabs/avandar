@@ -65,6 +65,7 @@ const { getDataSlotBindingStatus: actualGetStatus } = await vi.importActual<
 const { makeDataSlotApiForInvocation } =
   await import("@/lib/plugins/dataSlots/makeDataSlotApiForInvocation/makeDataSlotApiForInvocation");
 
+import { prop } from "@avandar/utils";
 import {
   getQuerySlotError,
   INSTALLED_ROW,
@@ -74,7 +75,6 @@ import {
   PLUGIN,
   SOURCE,
 } from "@/lib/plugins/dataSlots/makeDataSlotApiForInvocation/__tests__/makeDataSlotApiForInvocation.fixtures";
-import { prop } from "@avandar/utils";
 
 function _makeApi(): DataSlotInvocationApi {
   return makeDataSlotApiForInvocation({
@@ -221,9 +221,7 @@ describe("makeDataSlotApiForInvocation: lifecycle", () => {
         api.querySlot("cases"),
       ]);
 
-      expect(
-        results.map(prop("status")),
-      ).toEqual(["rejected", "fulfilled"]);
+      expect(results.map(prop("status"))).toEqual(["rejected", "fulfilled"]);
     });
   });
 

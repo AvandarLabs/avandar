@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import { z } from "zod";
 import { getClosedInteriorEncounterFromSegments } from "./getClosedInteriorEncounterFromSegments";
 import type { StockSemanticRule } from "../../contracts/StockContract.types";
-import { propEq } from "@avandar/utils";
 /** Complete strict authored input and semantic constraints. */
 /** Structural input before authored cross-field validation. */
 const baseInputSchema = z.strictObject({

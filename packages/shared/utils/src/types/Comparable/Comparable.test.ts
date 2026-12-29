@@ -1,5 +1,5 @@
-import type { ComparableKind } from "@utils/types/Comparable/Comparable.types.ts";
 import { describe, expectTypeOf, it } from "vitest";
+import type { ComparableKind } from "@utils/types/Comparable/Comparable.types.ts";
 
 describe("Type: ComparableKind", () => {
   it("widens literal and wide comparable types to their kind", () => {

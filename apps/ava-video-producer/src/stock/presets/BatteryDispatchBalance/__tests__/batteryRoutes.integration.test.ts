@@ -1,10 +1,10 @@
 /** A route is as far along as the energy it stands for. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getHandDrawnInkFromMarkup } from "../../../primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
 import { drawBattery, getQuarterFrames } from "./batteryStage";
 import { readBatteryFrame } from "./readBatteryFrame";
-import { prop } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 

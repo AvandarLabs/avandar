@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valEq } from "@avandar/utils";
 import {
   CONTROLS,
   drawHandoff,
@@ -16,7 +17,6 @@ import {
   KEYS_OVERFLOW,
 } from "./stillDiagramCard.fixtures";
 import { STILL_DIAGRAM_THEMES } from "./stillDiagramThemes.fixtures";
-import { valEq } from "@avandar/utils";
 
 const CARD = { x: 484, y: 530, width: 842, height: 250 };
 /** How far a hand-drawn outline may stray from its card. */
@@ -32,9 +32,7 @@ function _makeReader(
 ): (frame: number) => HandoffFrame {
   const drawn = drawHandoff({ handoff, frames: FRAMES });
   return (frame) => {
-    return drawn[
-      FRAMES.findIndex(valEq(frame))
-    ];
+    return drawn[FRAMES.findIndex(valEq(frame))];
   };
 }
 

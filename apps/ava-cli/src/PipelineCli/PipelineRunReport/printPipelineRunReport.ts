@@ -4,11 +4,11 @@ import {
   printSuccess,
   printWarn,
 } from "@ava-cli/utils/cliOutput/cliOutput";
+import { propEq } from "@avandar/utils";
 import type {
   PipelineRunReport,
   ReceivedPipelineRunReport,
 } from "@ava-cli/PipelineCli/PipelineRunReport/PipelineRunReport.schemas";
-import { propEq } from "@avandar/utils";
 
 type _CrawlReport = PipelineRunReport["crawls"][number];
 

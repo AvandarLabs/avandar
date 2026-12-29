@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { useCallback, useEffect, useState } from "react";
 import {
   readSavedMotionReferences,
@@ -5,7 +6,6 @@ import {
 } from "./readSavedMotionReferences";
 import type { StockPresetId } from "../../stock/stockEntry";
 import type { MotionGalleryState } from "./useMotionGalleryState/useMotionGalleryState.types";
-import { valNotEq } from "@avandar/utils";
 /** Keeps the motion gallery's saved references available across visits. */
 export function useSavedMotionReferences(): Pick<
   MotionGalleryState,

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef } from "react";
 import { uuid } from "$/lib/uuid";
@@ -28,7 +29,6 @@ import type { ApplyTarget } from "@/views/DataManagerApp/NewDictionaryFromDatase
 import type { ReadableDataset } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useReadDatasets";
 import type { SuggestDescriptions } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestDescriptions";
 import type { Dispatch, RefObject } from "react";
-import { propEq } from "@avandar/utils";
 
 /** What the create flow's steps can do beyond changing its state. */
 export type NewDictionaryFlow = {

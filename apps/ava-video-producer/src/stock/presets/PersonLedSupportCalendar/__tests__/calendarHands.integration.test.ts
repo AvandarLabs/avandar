@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valGt } from "@avandar/utils";
 import { CALENDAR_INPUTS, calendarStage } from "./calendarStage";
 import { getReach, readCalendar, readHands, type Shot } from "./readCalendar";
-import { valGt } from "@avandar/utils";
 
 /**
  * The stretches in which a hand has nothing in it, who moves then, and the

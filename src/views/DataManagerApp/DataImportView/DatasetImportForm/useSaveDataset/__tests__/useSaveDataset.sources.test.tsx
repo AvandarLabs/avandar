@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@/test-utils";
 import { useSaveDataset } from "../useSaveDataset";
@@ -10,7 +11,6 @@ import {
   saveDatasetWrapper,
   TEST_WORKSPACE,
 } from "./useSaveDataset.fixtures";
-import { prop } from "@avandar/utils";
 
 const {
   insertGoogleSheetsDatasetMock,
@@ -228,9 +228,10 @@ describe("useSaveDataset (Google Sheets and PDF sources)", () => {
     const insertParams = insertGoogleSheetsDatasetMock.mock.calls[0]![0] as {
       columns: Array<{ name: string }>;
     };
-    expect(
-      insertParams.columns.map(prop("name")),
-    ).toEqual(["county", "residents"]);
+    expect(insertParams.columns.map(prop("name"))).toEqual([
+      "county",
+      "residents",
+    ]);
   });
 
   it("refuses to save a PDF with no region selected", async () => {

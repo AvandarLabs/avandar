@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { Concept } from "$/models/ontology/Concept/Concept";
 import { ConceptStatusColumn } from "$/models/queries/ConceptStatusColumn/ConceptStatusColumn";
@@ -7,7 +8,6 @@ import { toCsvRows } from "@/clients/qetl/QueryMediator/conceptRelation/toCsvRow
 import type { ConceptRelationRef } from "$/models/relations/RelationRef/RelationRef.types";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { ConceptSpineRow } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
-import { propEq } from "@avandar/utils";
 
 /**
  * The spine table's name suffix, and the two columns it carries.
@@ -55,7 +55,9 @@ function _assertExternalIdsLoadable(
     ref: ConceptRelationRef;
   }>,
 ): void {
-  const emptyIdCount = options.spineRows.filter(propEq("externalId", "")).length;
+  const emptyIdCount = options.spineRows.filter(
+    propEq("externalId", ""),
+  ).length;
   if (emptyIdCount > 0) {
     throw new Error(
       `Concept '${options.ref.id}' has ${emptyIdCount} individual(s) with an ` +

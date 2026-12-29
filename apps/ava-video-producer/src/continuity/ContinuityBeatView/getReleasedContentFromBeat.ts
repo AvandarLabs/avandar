@@ -1,7 +1,7 @@
+import { propLte } from "@avandar/utils";
 import { CameraTrack } from "../../motion-components/CameraTrack/CameraTrack";
 import { MotionSettings } from "../../motion-components/MotionSettings/MotionSettings";
 import type { ContinuityBeat } from "../continuitySchema/continuitySchema";
-import { propLte } from "@avandar/utils";
 
 type StockContent = Extract<ContinuityBeat["content"], { kind: "stock" }>;
 type CameraRoute = StockContent["camera"];

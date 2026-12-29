@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
@@ -19,7 +20,6 @@ import {
   readWords,
 } from "./backfillStage";
 import type { Input } from "../SurveillanceReportingBackfill.schema";
-import { propEq, prop } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = backfillStage;
 

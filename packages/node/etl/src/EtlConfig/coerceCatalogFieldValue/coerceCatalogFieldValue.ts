@@ -1,5 +1,5 @@
-import type { CatalogMappableField } from "@etl/EtlConfig/PipelineConfig.types";
 import { valNotEq } from "@avandar/utils";
+import type { CatalogMappableField } from "@etl/EtlConfig/PipelineConfig.types";
 
 /** A coerced value, and why the raw value was dropped when it was. */
 export type CatalogFieldCoercion = Readonly<{

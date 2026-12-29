@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
@@ -5,7 +6,6 @@ import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/use
 import type { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import type { NewDictionaryAction } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { Dispatch, ReactNode } from "react";
-import { valEq } from "@avandar/utils";
 
 type Props = {
   entry: DictionaryProposal.Entry;

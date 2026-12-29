@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 /**
  * Shared test builders and column fixtures for `createdCaseTypeToFormValues`.
  */
@@ -12,7 +13,6 @@ import type {
   ChatCreatedCaseType,
 } from "$/types/chat.types";
 import type { AttributeFormValues } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
-import { propEq } from "@avandar/utils";
 
 /** Primary test dataset id. */
 export const DATASET_ID = uuid<DatasetId>();

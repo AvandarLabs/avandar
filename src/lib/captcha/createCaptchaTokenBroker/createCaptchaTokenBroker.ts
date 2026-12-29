@@ -1,5 +1,5 @@
-import { CaptchaUnavailableError } from "@/lib/captcha/CaptchaUnavailableError";
 import { valNotEq } from "@avandar/utils";
+import { CaptchaUnavailableError } from "@/lib/captcha/CaptchaUnavailableError";
 
 /**
  * Sits between the captcha widget, which produces tokens whenever it likes,

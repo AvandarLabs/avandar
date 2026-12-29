@@ -1,10 +1,10 @@
+import { propLte } from "@avandar/utils";
 import { getMaterialTotalsFromInput } from "./materialBalanceHelpers";
 import { ZoneTotal } from "./ZoneTotal";
 import type { Input } from "./ComponentMaterialReturn.schema";
 import type { MaterialBoard, MaterialZoneName } from "./materialBoardHelpers";
 import type { MaterialType } from "./useMaterialType";
 import type { ReactNode } from "react";
-import { propLte } from "@avandar/utils";
 
 type Props = {
   board: MaterialBoard;

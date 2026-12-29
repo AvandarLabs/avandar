@@ -1,4 +1,5 @@
 import { getIsOnline } from "@avandar/browser-utils";
+import { propEq } from "@avandar/utils";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,7 +17,6 @@ import { useApplyErrorMessage } from "@/views/DataManagerApp/ApplyDictionariesVi
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { MutableRefObject } from "react";
-import { propEq } from "@avandar/utils";
 
 type SaveContents = {
   bindings: readonly DictionaryBinding.Input[];
@@ -49,7 +49,9 @@ function useSuccessMessage(
           ? t`Removed the dictionaries from ${datasetName}. The data is unchanged.`
           : t`Attached to ${datasetName}. The data is unchanged.`;
       case "in_place": {
-        const convertedCount = request.bindings.filter(propEq("mode", "convert")).length;
+        const convertedCount = request.bindings.filter(
+          propEq("mode", "convert"),
+        ).length;
         return plural(convertedCount, {
           one: `Changed # column of ${datasetName}.`,
           other: `Changed # columns of ${datasetName}.`,

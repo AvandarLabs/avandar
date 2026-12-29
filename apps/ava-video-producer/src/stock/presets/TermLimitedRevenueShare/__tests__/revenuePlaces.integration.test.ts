@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop, valEq } from "@avandar/utils";
 import {
   getMarkedBox,
   getMarkedInk,
@@ -25,7 +26,6 @@ import {
   revenueStage,
 } from "./revenueStage";
 import type { Input } from "../TermLimitedRevenueShare.schema";
-import { propEq, prop, valEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = revenueStage;
 const {
@@ -182,10 +182,7 @@ test("a zero is written like every other amount, and has no mark", () => {
         });
       });
       const parts = listFilledParts({ ...shot, index: 1 });
-      assert.deepEqual(
-        parts.map(prop("portion")),
-        [0, 2],
-      );
+      assert.deepEqual(parts.map(prop("portion")), [0, 2]);
     });
   });
 });

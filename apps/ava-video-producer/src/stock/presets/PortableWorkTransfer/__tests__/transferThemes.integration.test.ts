@@ -1,6 +1,7 @@
 /** No theme can change the order of the transfer or cut its reading hold. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getTransferSceneFromFrame } from "../getTransferSceneFromFrame";
 import { getTransferScheduleFromMotion } from "../getTransferScheduleFromMotion";
 import { inputSchema } from "../PortableWorkTransfer.schema";
@@ -13,7 +14,6 @@ import {
 } from "./transferStage";
 import type { TransferScene } from "../getTransferSceneFromFrame";
 import type { InputName } from "./transferStage";
-import { prop } from "@avandar/utils";
 
 const THEME_NAMES = Object.keys(THEME_SOURCES);
 const SCENE_INPUTS: InputName[] = ["dense", "dense-awaiting", "one"];

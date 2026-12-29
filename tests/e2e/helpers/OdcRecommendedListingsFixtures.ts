@@ -1,11 +1,11 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { prop } from "@avandar/utils";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { buildParquetCachePartPaths } from "$/connectors/open-data/buildParquetCachePartPath/buildParquetCachePartPath";
 import type { Json } from "$/types/database.types";
 import type { createSupabaseAdminClient } from "./supabaseAdminClient";
-import { prop } from "@avandar/utils";
 
 type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
 
@@ -176,10 +176,7 @@ async function _deleteDatasetsAddedFrom(
   const { error: datasetsError } = await admin
     .from("datasets")
     .delete()
-    .in(
-      "id",
-      sources.map(prop("dataset_id")),
-    );
+    .in("id", sources.map(prop("dataset_id")));
   if (datasetsError) {
     throw new Error(`e2e dataset delete: ${datasetsError.message}`);
   }

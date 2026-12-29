@@ -1,10 +1,10 @@
+import { prop } from "@avandar/utils";
 import { makeApiResourceRelationFromSocrataResult } from "@pipelines/socrata/makeApiResourceRelationFromSocrataResult/makeApiResourceRelationFromSocrataResult";
 import { describe, expect, it } from "vitest";
 import type {
   SocrataDiscoveryColumn,
   SocrataDiscoveryResult,
 } from "$/connectors/open-data/SocrataDiscoveryClient/SocrataDiscoveryClient.types";
-import { prop } from "@avandar/utils";
 
 const DRIVE = {
   baseUrl: "https://data.cityofnewyork.us",

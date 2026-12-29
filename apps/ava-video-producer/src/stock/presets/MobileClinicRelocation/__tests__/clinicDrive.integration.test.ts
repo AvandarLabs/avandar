@@ -4,6 +4,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { INPUTS } from "./clinicInputs";
 import {
@@ -16,7 +17,6 @@ import {
   type DrawnClinic,
 } from "./clinicStage";
 import type { Input } from "../MobileClinicRelocation.schema";
-import { propEq } from "@avandar/utils";
 
 /** The usual road beside the shortest roster, which has no say in the way. */
 const INPUT: Input = {

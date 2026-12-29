@@ -171,9 +171,7 @@ export function validateStoryboard(
   if (plan.narrationTrack && plan.narrationTrack.startFrame >= totalFrames) {
     issue("Narration track starts after the film ends");
   }
-  if (
-    plan.soundEffects.some(propGte("atFrame", totalFrames))
-  ) {
+  if (plan.soundEffects.some(propGte("atFrame", totalFrames))) {
     issue("Sound effect starts after the film ends");
   }
 }

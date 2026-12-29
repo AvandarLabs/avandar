@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 // @vitest-environment happy-dom
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -5,7 +6,6 @@ import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 /** Execution identity gates publication without clearing loading state. */
 import { makeProjectionDescriptorsFromSql } from "$/models/queries/QueryResultColumnBindings/makeProjectionDescriptorsFromSql/makeProjectionDescriptorsFromSql";
 import { useQueryResultColumnBindings } from "@/views/DataExplorerApp/useQueryResultColumnBindings/useQueryResultColumnBindings";
-import { prop } from "@avandar/utils";
 
 type UseQueryResultColumnBindingsOptions = Parameters<
   typeof useQueryResultColumnBindings

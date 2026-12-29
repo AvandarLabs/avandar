@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { SqlLiterals } from "$/agent/pageContext/SqlLiterals";
 import { findSensitiveSqlLiterals } from "@/lib/agent/dataAgent/pagePrivacy/findSensitiveSqlLiterals";
 import type { SqlLiteral } from "$/agent/pageContext/SqlLiterals";
@@ -5,7 +6,6 @@ import type {
   SensitiveSqlLiterals,
   SqlLiteralDetectors,
 } from "@/lib/agent/dataAgent/pagePrivacy/findSensitiveSqlLiterals";
-import { prop } from "@avandar/utils";
 
 /** A placeholder's text inside its quotes, such as `<value 3>`. */
 const PLACEHOLDER_VALUE = /^<value ([1-9]\d*)>$/;

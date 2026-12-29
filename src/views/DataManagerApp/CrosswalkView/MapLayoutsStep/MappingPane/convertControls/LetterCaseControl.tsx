@@ -1,9 +1,9 @@
+import { valEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { SegmentedControl, Stack, Text } from "@mantine/core";
 import { useId } from "react";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { ReactNode } from "react";
-import { valEq } from "@avandar/utils";
 
 const LETTER_CASES = ["keep", "lower", "upper"] as const;
 

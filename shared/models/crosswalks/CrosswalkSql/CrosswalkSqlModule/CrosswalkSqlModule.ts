@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@utils/sql/index.ts";
 import { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping.ts";
 import {
@@ -16,7 +17,6 @@ import type {
   CrosswalkSqlLayout,
   CrosswalkSqlOutput,
 } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql.types.ts";
-import { prop } from "@avandar/utils";
 
 /** The column each stacked dataset's name is selected as, then renamed. */
 const SOURCE_ALIAS = "__ava_source_dataset";
@@ -283,10 +283,7 @@ function _toBranch({
       : [
           `CAST(${quoteSqlIdentifier(SOURCE_ALIAS)} AS VARCHAR) AS ${quoteSqlIdentifier(input.sourceColumnName)}`,
         ];
-  const selectItems = [
-    ...sourceItems,
-    ...fillSqls.map(prop("sql")),
-  ];
+  const selectItems = [...sourceItems, ...fillSqls.map(prop("sql"))];
   const datasetsSql = _toDatasetsSql({
     layout,
     hasSourceColumn: input.sourceColumnName !== undefined,
@@ -320,9 +317,7 @@ function _compile(input: Readonly<CrosswalkSqlInput>): CrosswalkSqlOutput {
   });
   const usedCodeListIds = branches.flatMap(prop("codeListIds"));
   return {
-    sql: branches
-      .map(prop("sql"))
-      .join("\nUNION ALL BY NAME\n"),
+    sql: branches.map(prop("sql")).join("\nUNION ALL BY NAME\n"),
     columns,
     usedCodeListIds: [...new Set(usedCodeListIds)].sort(_compareCodePoints),
   };

@@ -2,9 +2,9 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { PipelineRunReportSchema } from "@ava-cli/PipelineCli/PipelineRunReport/PipelineRunReport.schemas";
+import { valNotEq } from "@avandar/utils";
 import type { CliInvocation } from "@ava-cli/PipelineCli/buildCliInvocation/buildCliInvocation";
 import type { PipelineRunRequestOptions } from "@ava-cli/PipelineCli/PipelineRunRequestOptions.types";
-import { valNotEq } from "@avandar/utils";
 
 /** The variable `scripts/runPipelineOnce.ts` reads the invocation from. */
 const _INVOCATION_ENV = "AVA_PIPELINE_INVOCATION";

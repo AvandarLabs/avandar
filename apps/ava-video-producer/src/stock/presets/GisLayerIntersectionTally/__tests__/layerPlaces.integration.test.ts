@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq } from "@avandar/utils";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {
   getWordsFromMarkup,
@@ -22,7 +23,6 @@ import {
   totalsStage,
 } from "./layerStage";
 import type { Input } from "../GisLayerIntersectionTally.schema";
-import { valNotEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = layerStage;
 /** Not every font of these themes has the letters of the dense input. */

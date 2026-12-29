@@ -1,10 +1,10 @@
+import { valNotEq } from "@avandar/utils";
 import { MAX_CHAIN_LEVELS } from "$/utils/geocoding/geocoding.constants";
 import type {
   AddressPartsRow,
   GeocodeChain,
   GeocodeChainLevel,
 } from "$/utils/geocoding/geocoding.types";
-import { valNotEq } from "@avandar/utils";
 
 function _buildLevelText(options: {
   parts: readonly string[];

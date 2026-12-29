@@ -55,7 +55,9 @@ test("the cases come one after another, and stand by f42", () => {
     assert.equal(labels(42), 1 + 3 * 6 - 1, themeName);
   });
   const count = (frame: number): number => {
-    const seen = listTexts({ frame, input: three }).filter(propGt("opacity", 0));
+    const seen = listTexts({ frame, input: three }).filter(
+      propGt("opacity", 0),
+    );
     return three.tests.filter(({ label }) => {
       return seen.some(propEq("label", label));
     }).length;

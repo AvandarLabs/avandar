@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
-import { prop } from "@avandar/utils";
 
 const DATASET_A = {
   id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -77,9 +77,7 @@ describe("SqlTableAlias.fromSchema", () => {
       datasets: [DATASET_B],
       concepts: [CONCEPT_B],
     });
-    expect(
-      aliases.map(prop("alias")),
-    ).toEqual(["t0", "c0"]);
+    expect(aliases.map(prop("alias"))).toEqual(["t0", "c0"]);
   });
 });
 

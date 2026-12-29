@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { AliquotEquationTerm } from "./AliquotEquationTerm";
 import type { Input } from "./SpecimenAliquotBalance.schema";
 import type { AliquotLayout } from "./useAliquotLayout";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   input: Input;

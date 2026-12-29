@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Stack } from "@mantine/core";
 import { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import { CodeListEditorActions } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorActions";
@@ -8,7 +9,6 @@ import { useDictionaryCopy } from "@/views/DataManagerApp/DataDictionaryView/use
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { CodePairIssue } from "@/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairRow";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   draft: DataDictionary.Draft;

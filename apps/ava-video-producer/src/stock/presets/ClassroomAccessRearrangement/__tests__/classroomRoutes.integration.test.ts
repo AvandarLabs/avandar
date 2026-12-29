@@ -242,7 +242,9 @@ test("everybody has two arms, on foot and on wheels", () => {
     [usual, wheeledLastOfSix].forEach((input) => {
       const { learners } = input;
       const markup = drawClassroom({ frame, input });
-      const numWalking = learners.filter(propEq("movementIcon", "walking")).length;
+      const numWalking = learners.filter(
+        propEq("movementIcon", "walking"),
+      ).length;
       const people = getPeopleFromMarkup(markup);
       assert.equal(people.length, numWalking);
       people.forEach(({ hip, ownArms }) => {

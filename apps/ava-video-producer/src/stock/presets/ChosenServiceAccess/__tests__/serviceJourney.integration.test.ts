@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valGte } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { ServiceInkGeometry } from "./servicePaint/ServiceInkGeometry";
 import {
@@ -12,7 +13,6 @@ import {
 } from "./servicePaint/serviceStage";
 import type { Input } from "../ChosenServiceAccess.schema";
 import type { ServiceInk } from "./servicePaint/getServiceInkFromMarkup";
-import { prop, valGte } from "@avandar/utils";
 
 /** The two kinds of entrance, each with the other kind of person. */
 const TIMED_INPUTS = ["default", "changed"] as const;
@@ -31,9 +31,7 @@ function _getPart({
 }
 
 function _getShape(ink: readonly ServiceInk[]): string {
-  return JSON.stringify(
-    ink.map(prop("lines")),
-  );
+  return JSON.stringify(ink.map(prop("lines")));
 }
 
 function _getParticipantShape(drawing: Readonly<Drawing>): string {
@@ -252,10 +250,7 @@ TIMINGS.forEach(({ name, input, themeName, loopFade }) => {
     const steps = places.slice(1).map((place, index) => {
       return place - places[index];
     });
-    assert.ok(
-      steps.every(valGte(-1e-9)),
-      "the participant goes back",
-    );
+    assert.ok(steps.every(valGte(-1e-9)), "the participant goes back");
     assert.ok(steps[3] > 0 || steps[2] > 0, "nobody moves by f79");
     assert.equal(
       places.at(-1),

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 // @vitest-environment jsdom
 import { fireEvent } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,7 +34,6 @@ import {
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { APIReturnType } from "@/types/http-api.types";
-import { prop } from "@avandar/utils";
 
 describe("GoogleSheetsImportView", () => {
   beforeEach(() => {
@@ -220,9 +220,10 @@ describe("GoogleSheetsImportView", () => {
     expect(tabSelect).toHaveValue(FIRST_TAB);
 
     const tabOptions = await getImportTabOptions();
-    expect(
-      tabOptions.map(prop("textContent")),
-    ).toEqual([FIRST_TAB, SECOND_TAB]);
+    expect(tabOptions.map(prop("textContent"))).toEqual([
+      FIRST_TAB,
+      SECOND_TAB,
+    ]);
   });
 
   it("shows the preview from the sniff, not from a query of the new table", async () => {

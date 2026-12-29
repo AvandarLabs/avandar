@@ -66,18 +66,11 @@ function _partitionOptions(options: readonly PillEditOption[]): {
     return opt.group === undefined;
   });
   const groupNames = Array.from(
-    new Set(
-      options
-        .map(prop("group"))
-        .filter(isDefined),
-    ),
+    new Set(options.map(prop("group")).filter(isDefined)),
   );
   const grouped = new Map<string, PillEditOption[]>(
     groupNames.map((groupName) => {
-      return [
-        groupName,
-        options.filter(propEq("group", groupName)),
-      ];
+      return [groupName, options.filter(propEq("group", groupName))];
     }),
   );
   return { ungrouped, grouped };

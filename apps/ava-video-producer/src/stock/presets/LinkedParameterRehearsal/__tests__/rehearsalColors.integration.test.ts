@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { getContrastOver } from "../../MobileClinicRelocation/clinicColors/getContrastOver";
 import {
@@ -9,7 +10,6 @@ import {
 import { LinkedParameterRehearsal } from "../LinkedParameterRehearsal";
 import { inputSchema, type Input } from "../LinkedParameterRehearsal.schema";
 import { REHEARSAL_INPUTS } from "./rehearsalStage";
-import { propEq } from "@avandar/utils";
 
 const CLEAR = "#ffffff00";
 const DARK = "#0b1219";

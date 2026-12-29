@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import type {
   ChatCaseSourceDataset,
   ChatCreatedCaseAttribute,
   ChatCreatedCaseType,
 } from "$/types/chat.types.ts";
-import { prop } from "@avandar/utils";
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -136,9 +136,7 @@ function _parseCaseType(raw: unknown): ChatCreatedCaseType | undefined {
   if (!name || identities.length === 0) {
     return undefined;
   }
-  const datasetIds = new Set(
-    identities.map(prop("datasetId")),
-  );
+  const datasetIds = new Set(identities.map(prop("datasetId")));
   const attributes = Array.isArray(record.attributes)
     ? record.attributes
         .map(_parseAttribute)

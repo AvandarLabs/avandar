@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch.ts";
@@ -13,7 +14,6 @@ import {
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList.ts";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
 import type { DataDictionaryEntryCoding } from "$/models/dataDictionaries/DataDictionaryEntryCoding/DataDictionaryEntryCoding.ts";
-import { prop } from "@avandar/utils";
 
 describe("DictionaryMatch.getEntryMatch", () => {
   it("picks the code list that covers the column's values", () => {
@@ -185,9 +185,7 @@ describe("DictionaryMatch.toMatchEntries", () => {
 
     expect(rest).toEqual([]);
     expect(entry).toMatchObject({ dictionaryRank: 1, position: 2 });
-    expect(
-      entry?.codeLists.map(prop("id")),
-    ).toEqual([SEX_129.id, SEX_MFU.id]);
+    expect(entry?.codeLists.map(prop("id"))).toEqual([SEX_129.id, SEX_MFU.id]);
   });
 
   it("drops entries of dictionaries that are not in the list", () => {

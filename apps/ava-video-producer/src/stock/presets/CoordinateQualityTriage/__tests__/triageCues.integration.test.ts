@@ -55,9 +55,7 @@ function _getExpectedTally({
 /** The least opacity of the lines that belong to one row's mark. */
 function _getLeastOpacity(ink: readonly Ink[]): number {
   assert.ok(ink.length > 0, "is painted");
-  return Math.min(
-    ...ink.map(prop("opacity")),
-  );
+  return Math.min(...ink.map(prop("opacity")));
 }
 
 test("the columns are named, and nothing is counted or plotted, before any key leaves", () => {

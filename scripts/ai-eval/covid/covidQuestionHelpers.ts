@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { ResultChecks } from "../grading/ResultChecks";
 import { MatcherText } from "../grading/ResultMatchers";
@@ -6,7 +7,6 @@ import { COVID_DATASETS } from "./covidWorkspace";
 import type { GradeContext } from "../EvalQuestion";
 import type { TruthRowSpec } from "../grading/ResultChecks";
 import type { Verdict } from "../grading/ResultMatchers";
-import { propEq } from "@avandar/utils";
 
 const ALIASES = SqlTableAlias.fromDatasets(COVID_DATASETS);
 

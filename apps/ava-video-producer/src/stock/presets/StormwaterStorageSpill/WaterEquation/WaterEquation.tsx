@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { getRoomySizes } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -13,7 +14,6 @@ import type { WaterBalance } from "../WaterBalance/getWaterBalance";
 import type { WaterColors } from "../WaterBalance/useWaterColors";
 import type { EquationTerm, PlacedEquationPart } from "./getEquationLines";
 import type { ReactNode } from "react";
-import { propLte } from "@avandar/utils";
 
 type Props = {
   frame: number;

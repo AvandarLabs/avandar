@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { valEq } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -18,7 +19,6 @@ import {
 import { PooledDonorAllocation } from "../PooledDonorAllocation";
 import { inputSchema, type Input } from "../PooledDonorAllocation.schema";
 import { DRAWN_INPUTS } from "./fundingInputs";
-import { valEq } from "@avandar/utils";
 
 const TRANSPARENT = {
   ground: "#0b121940",

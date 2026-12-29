@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   applyCalibration,
   calibrateAxis,
@@ -17,7 +18,6 @@ import type {
   RegionGeometry,
   TextItem,
 } from "../pdfSniff.types";
-import { prop } from "@avandar/utils";
 
 const BASELINE_TOLERANCE = 1;
 const MIN_SERIES_POINTS = 8;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getArmCounts,
   getPeopleFromMarkup,
@@ -26,7 +27,6 @@ import {
   getPaintThemesForInput,
   getRulerX,
 } from "./experimentStage";
-import { propEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = experimentStage;
 const { default: usual, crowded, dense, farStop } = EXPERIMENT_INPUTS;

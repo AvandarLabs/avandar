@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { carbonStage } from "../../__tests__/carbonStage";
 import { getLabelStackRooms } from "../getLabelStackRooms";
-import { prop } from "@avandar/utils";
 
 /** A studio font, whose lines are broken with their letter spacing. */
 const { data } = carbonStage.getTheme("inter-studio").semantic.text.graphic;

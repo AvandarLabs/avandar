@@ -1,7 +1,7 @@
+import { prop, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import type { CaseTypeDraftSourceGroup } from "./useCaseTypeDraftEditor/useCaseTypeDraftEditor";
-import { prop, propEq } from "@avandar/utils";
 
 type CatalogColumn = {
   id: string;
@@ -32,9 +32,7 @@ function _joinKeyOptions({
   attributes: CaseTypeDraftSourceGroup["attributes"];
   columnNamesById: Readonly<Record<string, string>>;
 }): Array<{ value: string; label: string }> {
-  const catalogColumnIds = new Set(
-    columns.map(prop("id")),
-  );
+  const catalogColumnIds = new Set(columns.map(prop("id")));
   const uncatalogued = attributes.flatMap((attribute) => {
     if (catalogColumnIds.has(attribute.columnId)) {
       return [];

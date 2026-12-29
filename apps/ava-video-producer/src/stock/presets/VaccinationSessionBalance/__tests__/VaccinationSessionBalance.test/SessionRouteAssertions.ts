@@ -158,8 +158,7 @@ function _assertRecipientsReadable(session: Session): void {
     const { labels } = _paint({ session, frame: firstLanding - 6 });
     const lines = labels.filter(propEq("ariaLabel", label));
     assert.ok(
-      lines.length > 0 &&
-        lines.every(propEq("opacity", 1)),
+      lines.length > 0 && lines.every(propEq("opacity", 1)),
       `${session.name}: ${label} is not fully readable at f${firstLanding - 6}`,
     );
   });

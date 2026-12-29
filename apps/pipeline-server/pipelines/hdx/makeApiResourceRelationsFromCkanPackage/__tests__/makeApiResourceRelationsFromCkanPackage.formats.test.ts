@@ -3,6 +3,7 @@
  * `makeApiResourceRelationsFromCkanPackage`.
  */
 
+import { prop } from "@avandar/utils";
 import { makeApiResourceRelationsFromCkanPackage } from "@pipelines/hdx/makeApiResourceRelationsFromCkanPackage/makeApiResourceRelationsFromCkanPackage";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -16,7 +17,6 @@ import {
   readSniffedColumns,
 } from "./makeApiResourceRelationsFromCkanPackage.fixtures";
 import type { CkanPackage } from "$/connectors/open-data/CkanClient/CkanClient.types";
-import { prop } from "@avandar/utils";
 
 describe("makeApiResourceRelationsFromCkanPackage (formats and scopes)", () => {
   it("builds one relation per readable resource of the scope's format, dated by metadata_modified", async () => {
@@ -108,9 +108,7 @@ describe("makeApiResourceRelationsFromCkanPackage (formats and scopes)", () => {
       metrics: createTestMetrics().metrics,
     });
 
-    expect(
-      relations[0]?.columns.map(prop("name")),
-    ).toEqual(["adm1", "year"]);
+    expect(relations[0]?.columns.map(prop("name"))).toEqual(["adm1", "year"]);
     expect(readFileColumns).not.toHaveBeenCalled();
   });
 

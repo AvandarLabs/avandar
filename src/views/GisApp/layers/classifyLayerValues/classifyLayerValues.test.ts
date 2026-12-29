@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { classifyLayerValues } from "./classifyLayerValues";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
-import { prop } from "@avandar/utils";
 
 const ramp = ["#fee", "#fcc", "#f99", "#f66", "#f00"];
 const noData = { color: "#ccc", label: "" };
@@ -31,9 +31,10 @@ describe("classifyLayerValues", () => {
       classLabels: ["Below 95%", "95% or above"],
     });
 
-    expect(
-      result.entries.map(prop("label")),
-    ).toEqual(["Below 95%", "95% or above"]);
+    expect(result.entries.map(prop("label"))).toEqual([
+      "Below 95%",
+      "95% or above",
+    ]);
   });
 
   it("keeps the generated label for a class whose label is unset", () => {
@@ -53,9 +54,7 @@ describe("classifyLayerValues", () => {
       classLabels: ["Low", "Middle", "High"],
     });
 
-    expect(
-      result.entries.map(prop("label")),
-    ).toEqual(["< 1.5", "≥ 1.5"]);
+    expect(result.entries.map(prop("label"))).toEqual(["< 1.5", "≥ 1.5"]);
   });
 
   it("reports the lowest and highest classified value", () => {

@@ -1,8 +1,8 @@
+import { propEq, propNotEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { createTryAgainQuestions } from "./covidTryAgainQuestions";
 import type { EvalQuestion } from "../EvalQuestion";
 import type { EvalQueryResult } from "../runtime/EvalDatabase";
-import { propEq, propNotEq } from "@avandar/utils";
 
 /** A stand-in source question whose grader names it. */
 function _source(id: string): EvalQuestion {
@@ -133,9 +133,7 @@ describe("createTryAgainQuestions", () => {
 
   it("throws when a source question is missing", () => {
     expect(() => {
-      return createTryAgainQuestions(
-        SOURCES.filter(propNotEq("id", "S01")),
-      );
+      return createTryAgainQuestions(SOURCES.filter(propNotEq("id", "S01")));
     }).toThrow(/"S01"/);
   });
 });

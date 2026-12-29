@@ -1,5 +1,5 @@
-import type { Point } from "../../../graphics-common/graphicCommon.types";
 import { valGt } from "@avandar/utils";
+import type { Point } from "../../../graphics-common/graphicCommon.types";
 
 /** A rounded corner: a curve between two points that bends toward a third. */
 type Turn = { from: Point; corner: Point; to: Point };

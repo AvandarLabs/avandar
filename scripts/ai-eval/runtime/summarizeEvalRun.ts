@@ -1,5 +1,5 @@
-import type { GradedAnswer } from "./gradeEvalAnswer";
 import { prop } from "@avandar/utils";
+import type { GradedAnswer } from "./gradeEvalAnswer";
 
 /** Headline numbers for one harness configuration over the question set. */
 export type EvalRunSummary = {

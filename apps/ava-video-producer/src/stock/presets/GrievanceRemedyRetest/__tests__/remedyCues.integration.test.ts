@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propGt, propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getDistance,
@@ -14,7 +15,6 @@ import {
 } from "./remedyStage";
 import type { Input } from "../GrievanceRemedyRetest.schema";
 import type { Shot } from "./makeMarkedStage";
-import { prop, propGt, propEq } from "@avandar/utils";
 
 const {
   drawShot,
@@ -305,7 +305,9 @@ test("a solved complaint steps back, and an open one does not", () => {
 test("the words of each step stand beside whoever acts", () => {
   const { labels } = REMEDY_INPUTS.default;
   const getWord = (text: string) => {
-    return getWordsFromMarkup(drawShot({ frame: 125 })).find(propEq("label", text))!;
+    return getWordsFromMarkup(drawShot({ frame: 125 })).find(
+      propEq("label", text),
+    )!;
   };
   const [resident, worker] = ["resident", "worker"].map((value) => {
     return getMarkedBox({ frame: 125, name: "data-person", value })!;

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { fireEvent, render, screen } from "@/test-utils";
@@ -9,7 +10,6 @@ import {
   openBufferForm,
   spatialAvailability,
 } from "../BufferMapToolTestHelpers";
-import { prop } from "@avandar/utils";
 
 describe("BufferMapTool", () => {
   beforeEach(() => {

@@ -1,10 +1,10 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select, Stack } from "@mantine/core";
 import { TranslateHoldsControl } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/TranslateHoldsControl";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 /** The list Select's value for "Don't translate". */
 const NO_TRANSLATION = "";
@@ -28,10 +28,7 @@ function _hasMissingCodeList({
   codeLists: DictionaryMatch.Entry["codeLists"];
   codeListId: DataDictionaryCodeList.Id | undefined;
 }>): boolean {
-  return (
-    codeListId !== undefined &&
-    !codeLists.some(propEq("id", codeListId))
-  );
+  return codeListId !== undefined && !codeLists.some(propEq("id", codeListId));
 }
 
 /**

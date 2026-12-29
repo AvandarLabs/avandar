@@ -1,4 +1,5 @@
 import { useForm } from "@avandar/ui/hooks";
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { act, fireEvent, render, screen, within } from "@/test-utils";
@@ -14,7 +15,6 @@ import type {
   ConceptFormType,
   ConceptFormValues,
 } from "@/views/OntologyDesignerApp/ConceptCreatorView/conceptFormTypes";
-import { propEq } from "@avandar/utils";
 
 /** A text column of the Deaths dataset. */
 function _makeColumn(name: string): DatasetColumn.T {
@@ -253,7 +253,9 @@ describe("DatasetColumnAttributesBlock", () => {
 
       expect(screen.getByRole("radio", { name: "One value" })).toBeChecked();
       expect(
-        conceptForm.getValues().datasetColumnAttributes.find(propEq("name", "district"))?.isArray,
+        conceptForm
+          .getValues()
+          .datasetColumnAttributes.find(propEq("name", "district"))?.isArray,
       ).toBe(false);
     });
 

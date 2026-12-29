@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { getWordContrastsFromMarkup } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -15,7 +16,6 @@ import {
   pushdownStage,
 } from "./pushdownStage";
 import type { Input } from "../PredicatePushdownBoundary.schema";
-import { prop } from "@avandar/utils";
 
 const { draw, makeElement, paintThemes, timingThemes } = pushdownStage;
 type Shot = { input?: Input; frame: number; themeName?: string };

@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { createSocrataDiscoveryClient } from "$/connectors/open-data/SocrataDiscoveryClient/SocrataDiscoveryClient.ts";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types.ts";
-import { prop } from "@avandar/utils";
 
 const DISCOVERY_BASE_URL = "https://api.us.socrata.com/api/catalog/v1";
 
@@ -250,9 +250,10 @@ describe("SocrataDiscoveryClient.search", () => {
         query: "measles",
       });
 
-      expect(
-        page.results.map(prop("datasetId")),
-      ).toEqual(["good-0001", "good-0002"]);
+      expect(page.results.map(prop("datasetId"))).toEqual([
+        "good-0001",
+        "good-0002",
+      ]);
       expect(page.resultSetSize).toBe(3);
       expect(page.skippedResults).toHaveLength(1);
       expect(page.skippedResults[0]?.datasetId).toBe("bad--0001");

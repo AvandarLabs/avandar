@@ -205,11 +205,7 @@ test("a token that was just counted is never covered in a full box", () => {
       const counted = travelers.filter(propEq("state", "counted"));
       const latest = Math.floor((frame - 77) / 4);
       const where = `${name} f${frame}`;
-      assert.deepEqual(
-        counted.map(prop("index")),
-        [latest],
-        where,
-      );
+      assert.deepEqual(counted.map(prop("index")), [latest], where);
       travelers.forEach((token) => {
         const isApart =
           token.state === "counted" ||

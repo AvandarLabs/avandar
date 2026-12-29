@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { Permissions } from "$/models/Permissions/Permissions";
 import type { UserAppRolesMatrix } from "$/models/Permissions/Permissions.types";
 import type { User } from "$/models/User/User";
@@ -6,7 +7,6 @@ import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { RoleGroupWithMatrix } from "./createRoleGroupWithMatrixFromRow";
 import type { UserGroupRow } from "./PermissionsClient";
 import type { ILogger } from "@avandar/logger";
-import { prop } from "@avandar/utils";
 
 /** Creates an ad-hoc role group for the member role matrix. */
 async function _createRoleGroup({

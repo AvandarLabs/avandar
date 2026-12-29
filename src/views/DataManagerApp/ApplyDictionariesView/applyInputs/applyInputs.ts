@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import {
   toValueKey,
@@ -10,7 +11,6 @@ import type {
   ColumnPick,
   ValueResolution,
 } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
-import { propEq, prop } from "@avandar/utils";
 
 /** One value in a column that no pair in its code list matches. */
 export type UnmatchedValue = {

@@ -318,9 +318,6 @@ test("authored text keeps its full size under classic", () => {
       return Number(tag.match(/font-size="([^"]+)"/)?.[1]);
     });
     assert.ok(sizes.length > 0, text);
-    assert.ok(
-      sizes.every(valEq(size)),
-      `${text}: ${sizes.join(" ")}`,
-    );
+    assert.ok(sizes.every(valEq(size)), `${text}: ${sizes.join(" ")}`);
   });
 });

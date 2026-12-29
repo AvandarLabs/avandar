@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { GraphEdge, GraphNode } from "../../scenes.types";
-import { prop } from "@avandar/utils";
 
 /** Lands the entrance on its last frame in spite of rounding. */
 const ROUNDING = 1e-6;

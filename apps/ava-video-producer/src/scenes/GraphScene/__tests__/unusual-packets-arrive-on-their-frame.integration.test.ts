@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   drawFrame,
   drawFrames,
@@ -16,7 +17,6 @@ import {
 import { makeGraphPlan, mapEdges } from "./ringedGraphPlans.fixtures";
 import type { Storyboard } from "../../../storyboard/schema/schema";
 import type { GraphEdge } from "../../scenes.types";
-import { prop } from "@avandar/utils";
 
 /** The study with the packets of its first edge only. */
 function _makePlan(packets: GraphEdge["packets"]): Storyboard {

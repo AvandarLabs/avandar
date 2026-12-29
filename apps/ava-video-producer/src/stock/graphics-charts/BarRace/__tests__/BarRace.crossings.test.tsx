@@ -68,9 +68,7 @@ const CROSSING_INPUTS = [
 
 /** Upright lines on either side of every bar's end, and in between. */
 function _getCutXs(bars: readonly BarInk[]): number[] {
-  const longest = Math.max(
-    ...bars.map(prop("right")),
-  );
+  const longest = Math.max(...bars.map(prop("right")));
   return [
     ...bars.flatMap(({ left, right }) => {
       return [left + 0.3, right - 0.3, right + 0.3, right + 2.7];

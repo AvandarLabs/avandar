@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * The form lets any dataset field keep every value, but a key matches rows
  * to a record and the label names it, so the submit keeps those to one.
@@ -10,7 +11,6 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetColumnRead } from "$/models/datasets/DatasetColumn/DatasetColumn.types";
 import type { ConceptId } from "$/models/ontology/Concept/Concept.types";
-import { prop } from "@avandar/utils";
 
 const CONCEPT_ID = uuid<ConceptId>();
 const DATASET = { id: uuid<Dataset.Id>() } as Dataset.T;
@@ -42,9 +42,7 @@ describe("keepKeyAndLabelFieldsSingle", () => {
       labelAttributeId: label.id,
     });
 
-    expect(
-      fields.map(prop("isArray")),
-    ).toEqual([false, false]);
+    expect(fields.map(prop("isArray"))).toEqual([false, false]);
   });
 
   it("leaves any other field keeping every value", () => {

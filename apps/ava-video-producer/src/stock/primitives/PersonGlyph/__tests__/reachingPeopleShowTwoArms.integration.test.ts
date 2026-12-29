@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { stockContracts } from "../../../registry/stockContracts";
 import {
   drawStock,
@@ -10,7 +11,6 @@ import type {
   StockPresetId,
   StockRequest,
 } from "../../../contracts/StockContract.types";
-import { propGt } from "@avandar/utils";
 
 /** The presets that paint an arm of their own from a glyph's shoulder. */
 const REACHING_PRESETS: StockPresetId[] = [

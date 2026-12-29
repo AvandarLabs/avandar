@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { getCueProgress } from "../../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -5,7 +6,6 @@ import { SHELF_CUES } from "../shopMotion/shelfScheduleHelpers";
 import type { Input } from "../RetailShelfReplenishment.schema";
 import type { ShopLayout } from "../shopLayout/getShopLayout";
 import type { ReactNode } from "react";
-import { propGt } from "@avandar/utils";
 
 type Props = {
   goods: Input["goods"];

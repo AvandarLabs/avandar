@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import {
   getWordContrastsFromMarkup,
@@ -18,7 +19,6 @@ import {
   getInkOf,
 } from "./drillStage";
 import { getTextsFromMarkup } from "./getTextsFromMarkup";
-import { prop } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = drillStage;
 const SETTLED_FRAMES = [38, 66, 90, 124];

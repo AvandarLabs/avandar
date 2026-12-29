@@ -1,3 +1,4 @@
+import { valLte } from "@avandar/utils";
 import {
   checkSchemaDiffArtifacts,
   checkStorageConventions,
@@ -7,7 +8,6 @@ import type {
   MigrationCheckResult,
   MigrationsSnapshot,
 } from "@ava-cli/SupabaseCli/SupabaseMigrationsCli/runMigrationChecks/runMigrationChecks.types";
-import { valLte } from "@avandar/utils";
 
 /** `20260814114046_add_thing.sql`: 14 timestamp digits, then a description. */
 const MIGRATION_FILENAME_PATTERN = /^(\d{14})_(.+)\.sql$/;

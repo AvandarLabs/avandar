@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { createNeverFatalExecutionStore } from "@etl/stores/createNeverFatalExecutionStore/createNeverFatalExecutionStore";
 import type {
   EtlClock,
@@ -15,7 +16,6 @@ import type {
   ExecutionStart,
   ExecutionStore,
 } from "@etl/stores/ExecutionStore.types";
-import { propEq } from "@avandar/utils";
 
 /**
  * Records one run as it goes. Every method resolves, even when recording

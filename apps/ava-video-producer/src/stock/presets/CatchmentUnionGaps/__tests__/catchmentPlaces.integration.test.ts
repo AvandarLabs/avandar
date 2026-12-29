@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { getCardColorFromTheme } from "../../../primitives/useQuietLineColor/__tests__/getCardColorFromTheme";
 import { getRefusedFieldsFromRequest } from "../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
@@ -25,7 +26,6 @@ import {
   totalsStage,
 } from "./catchmentStage";
 import type { Input } from "../CatchmentUnionGaps.schema";
-import { propEq, prop } from "@avandar/utils";
 
 const { getTheme, paintThemes } = catchmentStage;
 const NAMES = Object.keys(CATCHMENT_INPUTS) as Array<

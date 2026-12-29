@@ -7,8 +7,8 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerMarkHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Copy, Theme } from "./thesisCases.fixtures";
 import { prop } from "@avandar/utils";
+import type { Copy, Theme } from "./thesisCases.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const {
   BUILT_IN_THEME_IDS,

@@ -1,5 +1,5 @@
-import type { BBox, PathMark, RegionGeometry } from "../pdfSniff.types";
 import { prop } from "@avandar/utils";
+import type { BBox, PathMark, RegionGeometry } from "../pdfSniff.types";
 
 /** Edges this close together are the same edge. */
 const EDGE_TOLERANCE = 1;

@@ -242,11 +242,7 @@ test("with fractions off the count and its line leave at f118, nothing else", ()
         });
       });
     });
-    assert.deepEqual(
-      gone.map(prop("label")),
-      ["4", "4"],
-      themeName,
-    );
+    assert.deepEqual(gone.map(prop("label")), ["4", "4"], themeName);
     const mark = "data-fraction-rule";
     assert.ok(_getInk({ input, frame: 117, themeName, mark }).length > 0);
     assert.deepEqual(_getInk({ input, frame: 118, themeName, mark }), []);

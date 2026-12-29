@@ -110,7 +110,9 @@ test("each part starts right at its word", () => {
       const start =
         _getSentence({ ...input, fragments: input.fragments.slice(0, part) })
           .length + input.fragments[part].contentStart;
-      const word = getSentenceGlyphsFromInput(input).find(propGt("end", start))!;
+      const word = getSentenceGlyphsFromInput(input).find(
+        propGt("end", start),
+      )!;
       const cue = _getCue({ input, role })!;
       const card = getCard({ frame: cue, input, role })!;
       const where = `${name} ${role} ${card.left} ${word.x}`;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -12,7 +13,6 @@ import {
 } from "./leakStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import type { Input } from "../RecurringLeakPrevention.schema";
-import { prop } from "@avandar/utils";
 
 const { getMarkedBox, getMarkedInk, getMarkedPoint, timingThemes } = leakStage;
 const JOINT = { x: 480, y: 260 };

@@ -1,10 +1,10 @@
+import { prop } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../src/stock/presets/GroupedValuePicker/__tests__/listWordClashes";
 import {
   isOverlapping,
   type Box,
 } from "../../src/stock/presets/PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getHandDrawnInkFromMarkup } from "../../src/stock/primitives/SteadyShape/__tests__/getHandDrawnInkFromMarkup";
-import { prop } from "@avandar/utils";
 
 /** The outlines a hand-drawn theme paints, as `getHandDrawnInkFromMarkup`. */
 const HAND_DRAWN = /<path d="M[^"a-zHVZ]*" stroke="#[^"]*"[^>]*><\/path>/g;
@@ -18,10 +18,7 @@ export function getMarkupWithoutHandDrawnLines(markup: string): string {
 /** Small boxes along the curves of all hand-drawn lines of a frame. */
 function _getInkAlongLines(markup: string): Box[] {
   return getHandDrawnInkFromMarkup(markup).flatMap(({ points, left }) => {
-    const reach =
-      Math.min(
-        ...points.map(prop("x")),
-      ) - left;
+    const reach = Math.min(...points.map(prop("x"))) - left;
     return Array.from({ length: (points.length - 1) / 3 }, (_, curve) => {
       const ends = points.slice(curve * 3, curve * 3 + 4);
       return Array.from({ length: NUM_CURVE_PARTS + 1 }, (_part, part) => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import { JSDOM } from "jsdom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -21,7 +22,6 @@ import { getRenderedTextFitReport } from "../../textFit/getRenderedTextFitReport
 import type { VideoThemeSource } from "../../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../../contracts/StockContract.types";
 import type { StatusCycleInput } from "../../presets/StatusCycle/StatusCycle.schema";
-import { propEq, prop } from "@avandar/utils";
 
 const LEGACY_INPUT = {
   states: STATUS_CYCLE_DEFAULT_INPUT.states,
@@ -383,10 +383,9 @@ test("runtime requests and exported JSON Schema preserve an optional explicit ou
 });
 
 test("the editor offers both explicit terminal outcomes", () => {
-  const control = statusCycleContract.controls.find(propEq("path", "terminalOutcome"));
-  assert.ok(control?.kind === "select" && "options" in control);
-  assert.deepEqual(
-    control.options.map(prop("value")),
-    ["success", "neutral"],
+  const control = statusCycleContract.controls.find(
+    propEq("path", "terminalOutcome"),
   );
+  assert.ok(control?.kind === "select" && "options" in control);
+  assert.deepEqual(control.options.map(prop("value")), ["success", "neutral"]);
 });

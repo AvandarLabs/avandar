@@ -1,10 +1,10 @@
+import { prop } from "@avandar/utils";
 import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { CellSign } from "./CellSign/CellSign";
 import { CARD } from "./suppressionPlaces.constants";
 import type { Input } from "./MinimumCountMapSuppression.schema";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = Pick<Input, "labels">;
 

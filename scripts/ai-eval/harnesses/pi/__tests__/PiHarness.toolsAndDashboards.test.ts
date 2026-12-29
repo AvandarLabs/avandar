@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultStore/ExplorerPluginResultStore";
 import { DASHBOARD_QUESTIONS } from "../../../covid/covidDashboardQuestions";
@@ -10,7 +11,6 @@ import {
 } from "./PiHarness.fixtures";
 import type { EvalQuestion } from "../../../EvalQuestion";
 import type { EvalDatabase } from "../../../runtime/EvalDatabase";
-import { propEq } from "@avandar/utils";
 
 const { runEvalSqlMock } = vi.hoisted(() => {
   return { runEvalSqlMock: vi.fn() };

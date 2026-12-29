@@ -1,6 +1,6 @@
+import { valGte } from "@avandar/utils";
 import { TextContrast } from "../../../../videoTheme/TextContrast/TextContrast";
 import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
-import { valGte } from "@avandar/utils";
 
 type ColorOnGrounds = {
   color: string;

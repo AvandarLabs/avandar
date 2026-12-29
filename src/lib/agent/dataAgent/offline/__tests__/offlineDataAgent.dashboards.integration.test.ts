@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildTurnTexts,
@@ -18,7 +19,6 @@ import {
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 import { findQuestionValues } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
-import { propEq } from "@avandar/utils";
 
 // Wrap the router and value matcher so a test can read what they were given.
 // Each still runs its real implementation.

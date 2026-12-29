@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { DATA_PIPELINE_DEFAULT_INPUT } from "../../../presets/DataPipeline/DataPipeline.fixtures";
 import { makeInput, readPipeline } from "./pipelineDrawing";
 import {
@@ -18,7 +19,6 @@ import {
   makeClassicExtreme,
   THEME_ROWS,
 } from "./stockDrawing";
-import { propEq } from "@avandar/utils";
 
 /** Where films cut the last card out of the picture. */
 const APERTURE = { left: 723, top: 205, bottom: 412 };
@@ -133,7 +133,9 @@ test("every card's outline stays on its card under any theme", () => {
 });
 
 test("letters are measured in the face they are set in", () => {
-  const extreme = makeTrackedExtremes(["sm"]).find(propEq("name", "font-step-sm-at-36"))!;
+  const extreme = makeTrackedExtremes(["sm"]).find(
+    propEq("name", "font-step-sm-at-36"),
+  )!;
   const letters = getLetters(readPipeline(150, makeInput(1), extreme));
   const [input, output] = ["INPUT", "OUTPUT"].map((word) => {
     return letters.find(propEq("label", word))!;

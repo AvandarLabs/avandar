@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { valGt } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -7,7 +8,6 @@ import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import type { VideoThemePatch } from "../../../../videoTheme/videoTheme.types";
 import type { DecisionForkInput } from "../DecisionFork.schema";
-import { valGt } from "@avandar/utils";
 
 /**
  * Markup readers shared by the decision-fork suites, so one frame is drawn

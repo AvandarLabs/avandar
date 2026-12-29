@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import {
@@ -8,7 +9,6 @@ import { withDuckDb } from "../../../tests/integration/queries/executedDuckDb";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DuckDbLoadParquetOptions } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DuckDBConnection } from "@duckdb/node-api";
-import { prop } from "@avandar/utils";
 
 /** Stored rows, as a dataset's Parquet file holds them. */
 const RAW_ROWS_SQL = `CREATE TABLE raw AS SELECT * FROM (VALUES
@@ -176,9 +176,7 @@ describe("getParquetProjectionClauses, executed", () => {
       `SELECT sex FROM converted ORDER BY case_id`,
     );
 
-    expect(
-      rows.map(prop("sex")),
-    ).toEqual([1n, 2n, 1n, null, null, 9n, 2n]);
+    expect(rows.map(prop("sex"))).toEqual([1n, 2n, 1n, null, null, 9n, 2n]);
   });
 
   it("encodes to BIGINT, emptying a kept value that is not a whole number and casting one that is", async () => {
@@ -204,9 +202,15 @@ describe("getParquetProjectionClauses, executed", () => {
       `SELECT code_text FROM converted ORDER BY case_id`,
     );
 
-    expect(
-      rows.map(prop("code_text")),
-    ).toEqual(["Male", "Female", "Unknown", null, null, "Male", "Female"]);
+    expect(rows.map(prop("code_text"))).toEqual([
+      "Male",
+      "Female",
+      "Unknown",
+      null,
+      null,
+      "Male",
+      "Female",
+    ]);
   });
 
   it("keeps a BIGINT copy of a text column cast to BIGINT before converting", async () => {
@@ -269,9 +273,7 @@ describe("getParquetProjectionClauses, executed", () => {
       `SELECT hostile FROM converted ORDER BY case_id`,
     );
 
-    expect(
-      rows.map(prop("hostile")),
-    ).toEqual([...HOSTILE_LABELS, "7"]);
+    expect(rows.map(prop("hostile"))).toEqual([...HOSTILE_LABELS, "7"]);
   });
 });
 

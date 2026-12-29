@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { getCompanionsToRecommend } from "@/views/DataManagerApp/DataImportView/DataCatalogView/getCompanionsToRecommend/getCompanionsToRecommend";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
-import { prop } from "@avandar/utils";
 
 function _createCompanion(
   overrides: Partial<DataCatalogListing.ResolvedCompanion>,

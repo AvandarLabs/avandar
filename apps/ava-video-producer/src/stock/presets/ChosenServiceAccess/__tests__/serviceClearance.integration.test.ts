@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import { getServiceFloor } from "./servicePaint/getServiceFloor";
 import { ServiceInkGeometry } from "./servicePaint/ServiceInkGeometry";
@@ -13,7 +14,6 @@ import {
 } from "./servicePaint/serviceStage";
 import type { Input } from "../ChosenServiceAccess.schema";
 import type { ServiceInk } from "./servicePaint/getServiceInkFromMarkup";
-import { propEq } from "@avandar/utils";
 
 /** What a person goes on or stands in front of, and never runs into. */
 const GROUND_MARKS = [

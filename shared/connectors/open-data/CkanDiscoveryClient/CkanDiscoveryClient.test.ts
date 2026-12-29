@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { createCkanDiscoveryClient } from "$/connectors/open-data/CkanDiscoveryClient/CkanDiscoveryClient.ts";
 import { OpenDataAcquisitionFailedError } from "$/connectors/open-data/openDataErrors.ts";
 import { parseCkanTimestamp } from "$/connectors/open-data/parseCkanTimestamp/parseCkanTimestamp.ts";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types.ts";
-import { prop } from "@avandar/utils";
 
 const BASE_URL = "https://data.humdata.org";
 

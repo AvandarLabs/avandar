@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   archiveFileName,
   isArchiveDownload,
@@ -9,7 +10,6 @@ import type {
   FileUrlChoiceMember,
 } from "$/fileUrl/AcquiredPastedFile.ts";
 import type { ArchiveMember } from "$/fileUrl/readArchive/archiveMemberFromPath.ts";
-import { propEq } from "@avandar/utils";
 
 function _classifyFile({
   input,
@@ -62,9 +62,7 @@ function _classifyArchive(input: ClassifyArchiveInput): AcquiredPastedFile {
   if (read.kind === "file") {
     return { outcome: "error", reason: "unsupported-type" };
   }
-  const data = read.members
-    .filter(propEq("role", "data"))
-    .sort(_byPath);
+  const data = read.members.filter(propEq("role", "data")).sort(_byPath);
   if (input.memberPath !== undefined) {
     return _chosenMember({
       data,

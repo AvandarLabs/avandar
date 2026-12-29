@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getPaintedInkFromMarkup,
@@ -7,7 +8,6 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { Word } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import type { Input } from "../SavedSeedSeasonReturn.schema";
-import { propGt } from "@avandar/utils";
 
 /** The four places a kilogram can lie in, and the hand that carries it. */
 export const SEED_PLACES = ["used", "stored", "lost", "sown"] as const;

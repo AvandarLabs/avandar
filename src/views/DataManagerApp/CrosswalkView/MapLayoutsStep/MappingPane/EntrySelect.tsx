@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
 import { useDictionaryNames } from "@/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useDictionaryNames";
@@ -9,7 +10,6 @@ import type {
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
 import type { ComboboxData } from "@mantine/core";
 import type { Dispatch, ReactNode } from "react";
-import { prop, propEq } from "@avandar/utils";
 
 /** The entry Select's value for "No code list". */
 const NO_ENTRY = "";
@@ -59,11 +59,7 @@ function useEntryOptions({
   const { t } = useLingui();
   const dictionaryNames = useDictionaryNames();
   const entries = _entriesToOffer({ context, currentEntryId });
-  const dictionaryIds = [
-    ...new Set(
-      entries.map(prop("dictionaryId")),
-    ),
-  ];
+  const dictionaryIds = [...new Set(entries.map(prop("dictionaryId")))];
   const groups = dictionaryIds.map((dictionaryId) => {
     return {
       group: dictionaryNames.get(dictionaryId) ?? "",

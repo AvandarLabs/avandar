@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { getMarkedInk, type SeedPlace } from "./seedReadings";
 import {
   getMoveThemes,
@@ -10,7 +11,6 @@ import type {
   Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { Input } from "../SavedSeedSeasonReturn.schema";
-import { propGt } from "@avandar/utils";
 
 /** The themes that draw lines and letters at their largest. */
 export const LARGEST_THEMES = [

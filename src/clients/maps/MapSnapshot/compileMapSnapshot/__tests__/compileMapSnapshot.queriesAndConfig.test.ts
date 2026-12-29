@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import {
@@ -23,7 +24,6 @@ import {
   OTHER_MAP_SALT,
   SCHOOL_ROW,
 } from "./compileMapSnapshot.testHelpers";
-import { prop } from "@avandar/utils";
 
 const { runQueryMock } = vi.hoisted(() => {
   return { runQueryMock: vi.fn() };
@@ -66,9 +66,7 @@ describe("compileMapSnapshot queries", () => {
 
     expect(getSentSql(runQueryMock)).toHaveLength(1);
     expect(getSentSql(runQueryMock)[0]).toContain("kept_features AS (");
-    expect(
-      snapshot.layers.map(prop("layerId")),
-    ).toEqual([schools.id]);
+    expect(snapshot.layers.map(prop("layerId"))).toEqual([schools.id]);
     expect(getFeatures(snapshot)).toHaveLength(1);
   });
 
@@ -239,9 +237,7 @@ describe("compileMapSnapshot public config", () => {
       MapLayer.makeEmpty("Draft"),
     ]);
 
-    expect(
-      snapshot.config.layers.map(prop("id")),
-    ).toEqual([schools.id]);
+    expect(snapshot.config.layers.map(prop("id"))).toEqual([schools.id]);
   });
 
   it("publishes query columns without their dataset column metadata", async () => {
@@ -278,9 +274,7 @@ describe("compileMapSnapshot public config", () => {
       MapSnapshotJson.toJson(snapshot),
     ).config.layers[0]!;
 
-    expect(
-      publicLayer.source.queryColumns.map(prop("id")),
-    ).toEqual(
+    expect(publicLayer.source.queryColumns.map(prop("id"))).toEqual(
       layer.source.queryColumns.map(prop("id")),
     );
     expect(MapLayer.toPopupColumnNames(publicLayer)).toEqual(

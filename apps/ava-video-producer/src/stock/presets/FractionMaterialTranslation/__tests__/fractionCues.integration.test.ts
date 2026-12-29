@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -14,7 +15,6 @@ import {
   listTexts,
   type Shot,
 } from "./fractionStage";
-import { valEq } from "@avandar/utils";
 
 const { timingThemes } = fractionStage;
 const { default: usual, changed, notationOff, threeOfEight } = FRACTION_INPUTS;

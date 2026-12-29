@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { match } from "ts-pattern";
 import type {
   ChatCaseSourceDataset,
@@ -8,7 +9,6 @@ import type {
   ChatProposedCaseType,
   ChatProposedManualEntryAttribute,
 } from "$/types/chat.types";
-import { prop } from "@avandar/utils";
 
 function _toDatasetColumnAttribute(options: {
   attribute: ChatProposedCaseAttribute;
@@ -55,9 +55,7 @@ function _toDatasetColumnAttribute(options: {
 function _joinKeyColumnIdsFromSourceDatasets(
   sourceDatasets: readonly ChatCaseSourceDataset[],
 ): Set<string> {
-  return new Set(
-    sourceDatasets.map(prop("primaryKeyColumnId")),
-  );
+  return new Set(sourceDatasets.map(prop("primaryKeyColumnId")));
 }
 
 function _toManualEntryAttributes(

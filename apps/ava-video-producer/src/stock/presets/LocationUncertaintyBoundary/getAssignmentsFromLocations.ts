@@ -1,6 +1,6 @@
+import { valEq } from "@avandar/utils";
 import { PlanarPolygon } from "../../geography/PlanarPolygon/PlanarPolygon";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
-import { valEq } from "@avandar/utils";
 /** Data for getAssignmentsFromLocations. */
 type GetAssignmentsFromLocationsResult = {
   district: number;

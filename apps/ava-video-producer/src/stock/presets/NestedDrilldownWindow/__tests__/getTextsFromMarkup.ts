@@ -1,7 +1,7 @@
+import { propGt } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { getLetterBoxFromDrawnText } from "../../PrivateCaseConversation/__tests__/getLetterBoxFromDrawnText";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { propGt } from "@avandar/utils";
 
 /** One painted text, the box around its letters, and how strong it is. */
 export type Word = Box & {

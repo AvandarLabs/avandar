@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { APIClient } from "@/clients/APIClient";
 import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
 import { PendingAcks } from "@/components/privacy/privacy-helpers/PendingAcks";
@@ -13,7 +14,6 @@ import type {
   PdfRegion,
   RegionGeometry,
 } from "@/workers/pdfSniff/pdfSniff.types";
-import { prop } from "@avandar/utils";
 
 /**
  * Substring `extractProseMeasures` writes into its region-level coverage

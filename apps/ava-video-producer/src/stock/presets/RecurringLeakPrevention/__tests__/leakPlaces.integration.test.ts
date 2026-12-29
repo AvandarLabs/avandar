@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { valNotEq, prop } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import {
   getArmCounts,
@@ -22,7 +23,6 @@ import { METADATA } from "../RecurringLeakPrevention.metadata";
 import { LEAK_INPUTS, LEAK_NAMES, leakStage } from "./leakStage";
 import type { Shot } from "../../GrievanceRemedyRetest/__tests__/makeMarkedStage";
 import type { Input } from "../RecurringLeakPrevention.schema";
-import { valNotEq, prop } from "@avandar/utils";
 
 const {
   drawShot,
@@ -276,8 +276,5 @@ test("the described beats follow each other and name the real cues", () => {
   beats.slice(1).forEach(({ startFrame }, index) => {
     assert.equal(startFrame, beats[index].endFrame + 1);
   });
-  assert.deepEqual(
-    beats.map(prop("startFrame")),
-    [12, 28, 62, 108, 146],
-  );
+  assert.deepEqual(beats.map(prop("startFrame")), [12, 28, 62, 108, 146]);
 });

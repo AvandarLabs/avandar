@@ -1,10 +1,10 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Table } from "@mantine/core";
 import { makeDataGridColumnDefs } from "@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs";
 import { getOwnValue } from "@/views/WorkspaceSettingsPage/WorkspacePluginsTab/getOwnValue/getOwnValue";
 import type { DataSlotCheckResult } from "@/lib/pluginDataSlots/checkDataSlotBinding/checkDataSlotBinding";
 import type { PluginDataSlot } from "@avandar/plugin-manifest/runtime";
-import { propEq } from "@avandar/utils";
 
 type Props = Readonly<{
   slot: PluginDataSlot;

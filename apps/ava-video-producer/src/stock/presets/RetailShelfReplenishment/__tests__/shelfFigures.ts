@@ -15,9 +15,7 @@ export function getCarrierBox({
   carrierX,
 }: Readonly<ShelfFrame & { markup: string }>): Box {
   const [deck] = getLinesFromMarkup({ markup, marker: "data-deck" });
-  const load = units
-    .filter(propEq("owner", "trolley"))
-    .map(getUnitBox);
+  const load = units.filter(propEq("owner", "trolley")).map(getUnitBox);
   const top = Math.min(...load.map(prop("top")), deck[0].y);
   return {
     left: deck[0].x + carrierX - 2,

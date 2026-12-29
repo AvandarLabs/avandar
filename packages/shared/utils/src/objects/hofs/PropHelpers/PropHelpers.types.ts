@@ -25,9 +25,7 @@ export type PropValue<T, Path> = Path extends keyof T
  * parameter with it, as in `value: V & CanEqual<V, string>`, to accept
  * what `===` accepts and reject a comparison that is always false.
  */
-export type CanEqual<Candidate, Value> = [Candidate & Value] extends [
-  never,
-]
+export type CanEqual<Candidate, Value> = [Candidate & Value] extends [never]
   ? never
   : unknown;
 
@@ -55,12 +53,13 @@ export type IsDiscriminatingValue<
   Key,
   Value,
   Members = MembersWithValue<T, Key, Value>,
-> = IsSingleLiteral<Value> extends true
-  ? [Members] extends [never]
-    ? false
-    : [Exclude<T, Members>] extends [never]
+> =
+  IsSingleLiteral<Value> extends true
+    ? [Members] extends [never]
       ? false
-      : [Key extends keyof Members ? Members[Key] : never] extends [Value]
-        ? true
-        : false
-  : false;
+      : [Exclude<T, Members>] extends [never]
+        ? false
+        : [Key extends keyof Members ? Members[Key] : never] extends [Value]
+          ? true
+          : false
+    : false;

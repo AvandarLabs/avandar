@@ -97,10 +97,7 @@ export function selectChatSession(
   return {
     ...index,
     selectedId: sessionId,
-    openIds: [
-      sessionId,
-      ...index.openIds.filter(valNotEq(sessionId)),
-    ],
+    openIds: [sessionId, ...index.openIds.filter(valNotEq(sessionId))],
   };
 }
 

@@ -31,18 +31,10 @@ function _getBounds({ marker, ...options }: Options & { marker: string }) {
   return shapes.length === 0
     ? undefined
     : {
-        left: Math.min(
-          ...shapes.map(prop("left")),
-        ),
-        right: Math.max(
-          ...shapes.map(prop("right")),
-        ),
-        top: Math.min(
-          ...shapes.map(prop("top")),
-        ),
-        bottom: Math.max(
-          ...shapes.map(prop("bottom")),
-        ),
+        left: Math.min(...shapes.map(prop("left"))),
+        right: Math.max(...shapes.map(prop("right"))),
+        top: Math.min(...shapes.map(prop("top"))),
+        bottom: Math.max(...shapes.map(prop("bottom"))),
       };
 }
 
@@ -107,11 +99,9 @@ function _assertLandings(themeName: string): void {
 function _assertOrder(themeName: string): void {
   const marker = "reference-blade";
   const opening = getUncertaintyInk({ frame: 38, themeName });
-  opening.labels
-    .filter(propGt("opacity", 0))
-    .forEach(({ label, opacity }) => {
-      assert.equal(opacity, 1, `${label} is still fading in at f38`);
-    });
+  opening.labels.filter(propGt("opacity", 0)).forEach(({ label, opacity }) => {
+    assert.equal(opacity, 1, `${label} is still fading in at f38`);
+  });
   assert.equal(_getStrength({ frame: 38, themeName, label: "5" }), 1);
   [38, 60, 86].forEach((frame) => {
     assert.equal(_getBounds({ frame, themeName, marker }), undefined);

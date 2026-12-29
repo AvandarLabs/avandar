@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getStockRequestTextFitReport } from "../../showcase/textFit/getStockRequestTextFitReport";
@@ -16,7 +17,6 @@ import type { TextBounds } from "../../textMetrics/textMetrics.types";
 import type { VideoThemeSource } from "../../videoTheme/videoTheme.types";
 import type { StockRequest } from "../contracts/StockContract.types";
 import type { SingleLineTextSlot } from "../contracts/stockTextLayout/stockTextLayout.types";
-import { prop } from "@avandar/utils";
 
 type CounterPreset = "dot-matrix" | "status-cycle";
 
@@ -76,18 +76,10 @@ function _getCounterChunks({
 }
 
 function _unionBounds(bounds: readonly TextBounds[]): TextBounds {
-  const xMin = Math.min(
-    ...bounds.map(prop("xMin")),
-  );
-  const xMax = Math.max(
-    ...bounds.map(prop("xMax")),
-  );
-  const yMin = Math.min(
-    ...bounds.map(prop("yMin")),
-  );
-  const yMax = Math.max(
-    ...bounds.map(prop("yMax")),
-  );
+  const xMin = Math.min(...bounds.map(prop("xMin")));
+  const xMax = Math.max(...bounds.map(prop("xMax")));
+  const yMin = Math.min(...bounds.map(prop("yMin")));
+  const yMax = Math.max(...bounds.map(prop("yMax")));
   return { xMin, xMax, yMin, yMax, width: xMax - xMin, height: yMax - yMin };
 }
 

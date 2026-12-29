@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import study from "../../../../storyboards/explainers/study-causal-signal.json";
 /*
  * Draws film frames of the causal signal study and reads its parts on them, in
@@ -13,7 +14,6 @@ import {
   makeHandoff,
   type Rect,
 } from "./focusHandoff.fixtures";
-import { prop, propEq } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 type Shown = Rect & Readonly<{ opacity: number }>;
@@ -231,14 +231,10 @@ export function listLineBoxes({
   });
   return [...pieces, ...(head.length ? [head] : [])].map((corners) => {
     const [left, right] = [Math.min, Math.max].map((pick) => {
-      return pick(
-        ...corners.map(prop("x")),
-      );
+      return pick(...corners.map(prop("x")));
     });
     const [top, bottom] = [Math.min, Math.max].map((pick) => {
-      return pick(
-        ...corners.map(prop("y")),
-      );
+      return pick(...corners.map(prop("y")));
     });
     return {
       x: left - reach,

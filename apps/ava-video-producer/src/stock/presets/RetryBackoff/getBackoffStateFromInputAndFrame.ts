@@ -1,7 +1,7 @@
+import { propLte } from "@avandar/utils";
 import { Motion } from "../../../motion";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./RetryBackoff.schema";
-import { propLte } from "@avandar/utils";
 
 /** Data for getBackoffStateFromInputAndFrame. */
 type GetBackoffStateMarkers = {

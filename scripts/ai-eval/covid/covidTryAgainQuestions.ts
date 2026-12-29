@@ -1,10 +1,10 @@
+import { propEq } from "@avandar/utils";
 import { ResultChecks } from "../grading/ResultChecks";
 import { firstScalar } from "./covidQuestionHelpers";
 import { CovidTruthSql as Sql } from "./covidTruthSql";
 import type { EvalQuestion, GradeContext } from "../EvalQuestion";
 import type { TruthRowSpec } from "../grading/ResultChecks";
 import type { Verdict } from "../grading/ResultMatchers";
-import { propEq } from "@avandar/utils";
 
 const US_STATE = `"Province_State"`;
 const GEORGIA_COUNTRY = `"Country/Region" = 'Georgia'`;

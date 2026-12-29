@@ -1,3 +1,4 @@
+import { prop, valGt } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
@@ -22,7 +23,6 @@ import {
 } from "../ShelterUsableAreaCapacity.fixtures";
 import { inputSchema, type Input } from "../ShelterUsableAreaCapacity.schema";
 import type { ResolvedVideoTheme } from "../../../../videoTheme/videoTheme.types";
-import { prop, valGt } from "@avandar/utils";
 
 const PARTS = {
   presetId: "shelter-usable-area-capacity",

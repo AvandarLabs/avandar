@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getDistance,
   getPaintedInkFromMarkup,
@@ -19,7 +20,6 @@ import {
   type DrawnLearner,
 } from "./classroomStage";
 import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { prop } from "@avandar/utils";
 
 type Point = { x: number; y: number };
 

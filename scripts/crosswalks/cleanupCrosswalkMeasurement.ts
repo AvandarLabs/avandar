@@ -66,12 +66,7 @@ async function _findSeeded(admin: AvaSupabaseDBClient): Promise<{
   return {
     workspaceId: workspace.id,
     crosswalkIds: crosswalks.map(prop("id")),
-    datasetIds: [
-      ...new Set([
-        ...outputIds,
-        ...datasets.map(prop("id")),
-      ]),
-    ],
+    datasetIds: [...new Set([...outputIds, ...datasets.map(prop("id"))])],
   };
 }
 

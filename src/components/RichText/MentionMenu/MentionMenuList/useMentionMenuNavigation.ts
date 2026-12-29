@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import {
   useCallback,
   useEffect,
@@ -17,7 +18,6 @@ import type {
   MentionMenuSelection,
 } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuList";
 import type { Ref } from "react";
-import { propEq, prop } from "@avandar/utils";
 
 type KeyDownContext = {
   items: readonly MentionMenuItem[];

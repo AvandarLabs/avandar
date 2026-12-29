@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * `convertVizConfig` is a lossy projection by design: a pie config has no
  * axes or grid, so converting bar -> pie -> bar cannot recover the bar
@@ -17,7 +18,6 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaBarChartVizConfig } from "$/models/vizs/AvaBarChartVizConfig/AvaBarChartVizConfig.types";
 import type { RenderHookResult } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 const COLUMNS: readonly QueryResult.ColumnWithId[] = [
   { id: "quarter" as QueryColumn.Id, name: "quarter", dataType: "varchar" },

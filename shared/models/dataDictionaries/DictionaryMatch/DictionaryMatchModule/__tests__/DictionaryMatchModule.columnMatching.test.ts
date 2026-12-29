@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch.ts";
 import {
@@ -10,7 +11,6 @@ import {
   SEX_MFU,
 } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatchModule/__tests__/DictionaryMatchModule.fixtures.ts";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry.ts";
-import { prop } from "@avandar/utils";
 
 describe("DictionaryMatch.findColumnMatches", () => {
   const nysSex = makeEntry({
@@ -34,9 +34,7 @@ describe("DictionaryMatch.findColumnMatches", () => {
       [nysSex, cdcSex],
     ).get("GENDER");
 
-    expect(
-      matches?.map(prop("dictionaryId")),
-    ).toEqual([CDC, NYS]);
+    expect(matches?.map(prop("dictionaryId"))).toEqual([CDC, NYS]);
   });
 
   it("orders matches the same whatever order the entries arrive in", () => {
@@ -69,9 +67,12 @@ describe("DictionaryMatch.findColumnMatches", () => {
     );
 
     expect(backward).toEqual(forward);
-    expect(
-      forward.get("GENDER")?.map(prop("entryId")),
-    ).toEqual(["entry-a", "entry-z", "entry-b", "entry-c"]);
+    expect(forward.get("GENDER")?.map(prop("entryId"))).toEqual([
+      "entry-a",
+      "entry-z",
+      "entry-b",
+      "entry-c",
+    ]);
   });
 
   it("breaks a tie by the dictionary's place in the list", () => {

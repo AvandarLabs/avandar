@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -23,7 +24,6 @@ import {
   type PaintedText,
 } from "./ballotPaint";
 import type { VideoThemeSource } from "../../../../videoTheme/videoTheme.types";
-import { prop } from "@avandar/utils";
 
 const [, MINIMUM, DENSE, CHANGED] = fixtures.map(prop("input"));
 

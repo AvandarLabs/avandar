@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { toValueKey } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
 import {
   buildDraftConversion,
@@ -15,7 +16,6 @@ import type {
   PreviewCell,
   PreviewColumn,
 } from "@/views/DataManagerApp/ApplyDictionariesView/usePreviewRows";
-import { prop } from "@avandar/utils";
 
 /** One preview column, how the apply treats it, and what to tint. */
 export type PreviewColumnPlan = PreviewColumn & {

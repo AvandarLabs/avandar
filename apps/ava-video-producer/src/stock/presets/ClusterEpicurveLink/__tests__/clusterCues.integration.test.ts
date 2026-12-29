@@ -151,9 +151,7 @@ function _assertLitOnCue(look: Readonly<Look>): void {
   const quiet = _getColors({ ...look, frame: 12 });
   const lit = _getColors({ ...look, frame: 150 });
   const links = _getLinks(CLUSTER_INPUTS[look.name]);
-  const cues = new Set(
-    links.map(prop("cue")),
-  );
+  const cues = new Set(links.map(prop("cue")));
   const frames = [...cues].flatMap((cue) => {
     return [cue - 0.25, cue, cue + 8];
   });

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import {
   getPaintedInkFromMarkup,
   getUnion,
@@ -7,7 +8,6 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getSegmentsFromPath } from "../../PrivateCaseConversation/__tests__/getSegmentsFromPath";
 import type { Input } from "../CommunityCoordinationTable.schema";
-import { propEq } from "@avandar/utils";
 
 /** A point on the 960 by 600 stage. */
 export type Point = { x: number; y: number };

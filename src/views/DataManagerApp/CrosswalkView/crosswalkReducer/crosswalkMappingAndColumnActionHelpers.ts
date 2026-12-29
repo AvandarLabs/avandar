@@ -1,3 +1,4 @@
+import { propEq, propNotEq } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import {
   deriveColumnDataType,
@@ -11,7 +12,6 @@ import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/Cros
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { LayoutMappings } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkLayoutHelpers";
 import type { CrosswalkAction } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
-import { propEq, propNotEq } from "@avandar/utils";
 
 type ActionOf<Type extends CrosswalkAction["type"]> = Extract<
   CrosswalkAction,
@@ -220,9 +220,7 @@ export function removeColumn(
   draft: CrosswalkDraft.T,
   columnId: CrosswalkColumn.Id,
 ): CrosswalkDraft.T {
-  if (
-    !draft.columns.some(propEq("id", columnId))
-  ) {
+  if (!draft.columns.some(propEq("id", columnId))) {
     return draft;
   }
   const columns = draft.columns

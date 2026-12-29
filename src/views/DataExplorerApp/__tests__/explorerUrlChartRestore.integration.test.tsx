@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { act, cleanup, screen, waitFor } from "@/test-utils";
@@ -19,7 +20,6 @@ import type { PartialStructuredQuery } from "$/models/queries/StructuredQuery/St
 import type { BarChartProps } from "./explorerUrlChartRestore.fixtures";
 import type { DataExplorerUrlSearch } from "@/views/DataExplorerApp/DataExplorerUrlState";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 const fixtures = vi.hoisted(() => {
   return {

@@ -1,5 +1,5 @@
-import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 import { valGte } from "@avandar/utils";
+import { mixPoints } from "../../geometry/mixPoints/mixPoints";
 
 /** A place on the stage. */
 export type Point = { x: number; y: number };

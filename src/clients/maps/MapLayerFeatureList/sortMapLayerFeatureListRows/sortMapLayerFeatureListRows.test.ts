@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { sortMapLayerFeatureListRows } from "./sortMapLayerFeatureListRows";
-import { prop } from "@avandar/utils";
 
 const ROWS = [
   { name: "P.S. 10", distance: 0.4 },

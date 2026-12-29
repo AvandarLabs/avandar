@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, propGt } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { INK_THEMES } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import { getPaintedContrast } from "../../PrivateCaseConversation/__tests__/getPaintedContrast";
@@ -22,7 +23,6 @@ import {
   getUnits,
   getWords,
 } from "./clusterStage";
-import { propEq, propGt } from "@avandar/utils";
 
 const { draw, getTheme, paintThemes } = clusterStage;
 

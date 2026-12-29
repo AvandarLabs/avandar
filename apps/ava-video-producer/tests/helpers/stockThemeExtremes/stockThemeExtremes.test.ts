@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import { getResolvedTokenValue } from "../../../src/videoTheme/getResolvedTokenValue";
 import { makeResolvedVideoThemeFromSource } from "../../../src/videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
@@ -8,7 +9,6 @@ import {
   STOCK_THEME_EXTREMES,
   type StockThemeExtreme,
 } from "./stockThemeExtremes";
-import { prop } from "@avandar/utils";
 
 const ROUGH = { roughness: 3, bowing: 1, seed: 17, randomness: 3 };
 const WILDEST = { roughness: 3, bowing: 10, seed: 5, randomness: 10 };
@@ -54,10 +54,7 @@ const ROWS: readonly StockThemeExtreme[] = [
 ];
 
 test("the table holds every extreme once, under its own name", () => {
-  assert.deepEqual(
-    ROWS.map(prop("name")),
-    Object.keys(EXPECTED_TOKENS),
-  );
+  assert.deepEqual(ROWS.map(prop("name")), Object.keys(EXPECTED_TOKENS));
 });
 
 ROWS.forEach((extreme) => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -10,7 +11,6 @@ import {
   shadeStage,
   type Shot,
 } from "./shadeStage";
-import { prop, valEq } from "@avandar/utils";
 
 const { timingThemes } = shadeStage;
 
@@ -151,10 +151,7 @@ test("a strip only grows from f48 to f94 and has no paint before", () => {
 
 test("the stage word and the installations come with f30", () => {
   const { copy, installations } = SHADE_INPUTS.default;
-  const named = [
-    copy.proposal,
-    ...installations.map(prop("label")),
-  ];
+  const named = [copy.proposal, ...installations.map(prop("label"))];
   timingThemes.forEach((themeName) => {
     const count = (frame: number) => {
       const words = _listWords({ frame, themeName });

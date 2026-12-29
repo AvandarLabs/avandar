@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { PrivateResourceAdminClient } from "@/clients/permissions/PrivateResourceAdminClient/PrivateResourceAdminClient";
@@ -5,7 +6,6 @@ import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { notifyError, notifySuccess } from "@/utils/notifications/notify";
-import { propNotEq } from "@avandar/utils";
 
 type OwnerOption = { value: string; label: string };
 
@@ -29,14 +29,12 @@ function _buildOwnerOptions({
   }>;
   fromUserId: string;
 }>): OwnerOption[] {
-  return members
-    .filter(propNotEq("userId", fromUserId))
-    .map((member) => {
-      return {
-        value: member.userId,
-        label: member.displayName || member.fullName,
-      };
-    });
+  return members.filter(propNotEq("userId", fromUserId)).map((member) => {
+    return {
+      value: member.userId,
+      label: member.displayName || member.fullName,
+    };
+  });
 }
 
 function useTransferOwnedResourcesMutation(

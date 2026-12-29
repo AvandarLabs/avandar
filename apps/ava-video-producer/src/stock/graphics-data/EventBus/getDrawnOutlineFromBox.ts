@@ -1,7 +1,7 @@
+import { propNotEq } from "@avandar/utils";
 import { getSketchPathsFromShape } from "../../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 import { getSteadySketchProfile } from "../../primitives/SteadyShape/getSteadySketchProfile/getSteadySketchProfile";
 import type { ResolvedSketchProfile } from "../../../videoTheme/videoTheme.types";
-import { propNotEq } from "@avandar/utils";
 
 /** A box of the bus, with the hand-drawn line around it. */
 export type DrawnBox = {

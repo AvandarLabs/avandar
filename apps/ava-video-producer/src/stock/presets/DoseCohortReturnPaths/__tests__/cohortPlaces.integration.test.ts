@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, propNotEq } from "@avandar/utils";
 import {
   getDistance,
   getPaintedInkFromMarkup,
@@ -19,7 +20,6 @@ import {
   getPaintThemesForInput,
 } from "./cohortStage";
 import type { Input } from "../DoseCohortReturnPaths.schema";
-import { propEq, propNotEq } from "@avandar/utils";
 
 const { draw } = cohortStage;
 const FRAMES = [20, 29, 38, 47, 60, 72, 90, 104, 150];

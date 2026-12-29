@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
+import { prop } from "@avandar/utils";
 import { SvgFrames } from "../../../../../tests/helpers/SvgPaintAssertions/SvgFrames";
 import {
   getSegmentsFromPath,
   type PathSegment as Segment,
 } from "./getSegmentsFromPath";
-import { prop } from "@avandar/utils";
 
 /** An axis-aligned box in canvas units. */
 export type Box = { left: number; top: number; right: number; bottom: number };
@@ -100,18 +100,10 @@ export function getUnion(boxes: ReadonlyArray<Readonly<Box>>): Box | undefined {
   return boxes.length === 0
     ? undefined
     : {
-        left: Math.min(
-          ...boxes.map(prop("left")),
-        ),
-        top: Math.min(
-          ...boxes.map(prop("top")),
-        ),
-        right: Math.max(
-          ...boxes.map(prop("right")),
-        ),
-        bottom: Math.max(
-          ...boxes.map(prop("bottom")),
-        ),
+        left: Math.min(...boxes.map(prop("left"))),
+        top: Math.min(...boxes.map(prop("top"))),
+        right: Math.max(...boxes.map(prop("right"))),
+        bottom: Math.max(...boxes.map(prop("bottom"))),
       };
 }
 

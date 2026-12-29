@@ -1,5 +1,5 @@
-import type { BBox, RegionGeometry, RuleSegment } from "../pdfSniff.types";
 import { prop } from "@avandar/utils";
+import type { BBox, RegionGeometry, RuleSegment } from "../pdfSniff.types";
 
 /** Ends of an axis pair closer than this are treated as a corner. */
 const CORNER_TOLERANCE = 4;

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -16,7 +17,6 @@ import type {
   Box,
   Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
-import { prop } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const readingStage = makeCardStage<Input>({

@@ -1,7 +1,7 @@
+import { propEq } from "@avandar/utils";
 import type { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import type { Input } from "./PersonLedSupportCalendar.schema";
 import type { ComponentProps } from "react";
-import { propEq } from "@avandar/utils";
 
 /** A place on the stage. */
 export type PlannerPoint = { x: number; y: number };

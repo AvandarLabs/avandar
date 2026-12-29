@@ -1,5 +1,5 @@
-import { avandarPersonaPrefix } from "@sbfn/chat/PostChatMessages/prompt/buildSystemPrompts.ts";
 import { propEq } from "@avandar/utils";
+import { avandarPersonaPrefix } from "@sbfn/chat/PostChatMessages/prompt/buildSystemPrompts.ts";
 
 type SchemaDataset = {
   id: string;

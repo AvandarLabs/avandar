@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { DraftThemeResolution } from "../../DraftThemeResolution/DraftThemeResolution";
 import { buildCandidateFixesForReason } from "./buildCandidateFixesByReason";
 import type {
@@ -6,7 +7,6 @@ import type {
   ProposedFitFixEvaluation,
   ProposedFixCandidate,
 } from "./proposedFitFixes.types";
-import { prop } from "@avandar/utils";
 
 const DEFAULT_MAX_FIXES = 3;
 

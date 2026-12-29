@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
@@ -7,7 +8,6 @@ import type { GoogleToken } from "@/lib/hooks/useGooglePickerAPI";
 import type { GPickerDocumentObject } from "@/lib/types/google-picker";
 import type { RenderOptions } from "@/test-utils";
 import type { ReactElement, ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 /**
  * One Avandar dataset is one tab, so the import path lists a workbook's tabs

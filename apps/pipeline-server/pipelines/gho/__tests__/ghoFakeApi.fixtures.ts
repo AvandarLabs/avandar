@@ -1,9 +1,9 @@
+import { propEq } from "@avandar/utils";
 import { GHO_FACT_COLUMNS } from "@pipelines/gho/ghoFactColumns/ghoFactColumns";
 import { HttpClientFactory } from "$/utils/HttpClientFactory/HttpClientFactory";
 import type { OpenDataHttp } from "$/connectors/open-data/CkanClient/CkanClient.types";
 import type { FetchLike } from "$/utils/HttpClientFactory/HttpClientFactory.types";
 import type { GhoEdmProperty } from "@pipelines/gho/ghoFactColumns/ghoFactColumns";
-import { propEq } from "@avandar/utils";
 
 /** GHO's base URL, as the fake API serves it. */
 export const FAKE_GHO_BASE_URL = "https://ghoapi.azureedge.net/api";

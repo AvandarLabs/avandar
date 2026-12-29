@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { parseOpenRouterResponse } from "@sbfn/chat/PostChatMessages/parsing/parseOpenRouterResponse.ts";
 /**
  * The chat turn's dataset context must be scoped to the workspace in the
@@ -21,7 +22,6 @@ import { buildSqlSystemPrompt } from "@sbfn/chat/utils/buildSqlSystemPrompt/buil
 import { describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
-import { prop } from "@avandar/utils";
 
 type Row = Record<string, unknown>;
 type RowFilter = (row: Row) => boolean;
@@ -172,22 +172,19 @@ describe("chat dataset context for a user in two workspaces", () => {
     // other workspace's copy, so excluding it is the query's doing and not an
     // artifact of the fixture.
     const fake = _createRlsScopedClient(RLS_VISIBLE_ROWS);
-    expect(
-      fake.selectUnfiltered("datasets").map(prop("id")),
-    ).toEqual([ACTIVE_DATASET_ID, OTHER_DATASET_ID]);
+    expect(fake.selectUnfiltered("datasets").map(prop("id"))).toEqual([
+      ACTIVE_DATASET_ID,
+      OTHER_DATASET_ID,
+    ]);
   });
 
   it("loads only the active workspace's dataset and columns", async () => {
     const { schema } = await _buildActiveWorkspaceChatContext();
 
-    expect(
-      schema.datasets.map(prop("id")),
-    ).toEqual([ACTIVE_DATASET_ID]);
-    expect(
-      new Set(
-        schema.columns.map(prop("dataset_id")),
-      ),
-    ).toEqual(new Set([ACTIVE_DATASET_ID]));
+    expect(schema.datasets.map(prop("id"))).toEqual([ACTIVE_DATASET_ID]);
+    expect(new Set(schema.columns.map(prop("dataset_id")))).toEqual(
+      new Set([ACTIVE_DATASET_ID]),
+    );
   });
 
   it("lists exactly one dataset alias in the system prompt", async () => {

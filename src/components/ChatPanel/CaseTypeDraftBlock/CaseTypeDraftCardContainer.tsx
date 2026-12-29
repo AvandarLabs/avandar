@@ -1,3 +1,4 @@
+import { prop, propEq } from "@avandar/utils";
 import { Box } from "@mantine/core";
 import { useMemo } from "react";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
@@ -11,7 +12,6 @@ import { useCaseTypeDraftEditor } from "./useCaseTypeDraftEditor/useCaseTypeDraf
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ChatProposedCaseType } from "$/types/chat.types";
 import type { DateColumnOption } from "@/components/caseFields/makeDateColumnOptions/makeDateColumnOptions";
-import { prop, propEq } from "@avandar/utils";
 
 function _makeNamesById(
   records: ReadonlyArray<{ id: string; name: string }> | undefined,
@@ -27,11 +27,7 @@ function _makeNamesById(
 function _makeDateColumnOptionsByDatasetId(
   columns: readonly DatasetColumn.T[] | undefined,
 ): Readonly<Record<string, DateColumnOption[]>> {
-  const datasetIds = [
-    ...new Set(
-      (columns ?? []).map(prop("datasetId")),
-    ),
-  ];
+  const datasetIds = [...new Set((columns ?? []).map(prop("datasetId")))];
   return Object.fromEntries(
     datasetIds.map((datasetId) => {
       return [

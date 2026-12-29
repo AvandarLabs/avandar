@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
@@ -16,7 +17,6 @@ import type {
   NewDictionaryState,
   ProposalReadId,
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
-import { propEq, prop } from "@avandar/utils";
 
 const DATASET_ID = REDUCER_TEST_DATASET_ID;
 const READ_ID = REDUCER_TEST_READ_ID;

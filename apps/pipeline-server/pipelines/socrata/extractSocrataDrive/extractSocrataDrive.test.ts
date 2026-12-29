@@ -1,3 +1,4 @@
+import { prop, propEq, propNotEq } from "@avandar/utils";
 import { extractSocrataDrive } from "@pipelines/socrata/extractSocrataDrive/extractSocrataDrive";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -9,7 +10,6 @@ import type {
   ConfiguredDrive,
   SocrataScope,
 } from "@pipelines/socrata/configuredDrives/configuredDrives";
-import { prop, propEq, propNotEq } from "@avandar/utils";
 
 const DRIVE: ConfiguredDrive = {
   baseUrl: "https://data.cityofnewyork.us",
@@ -229,9 +229,7 @@ describe("extractSocrataDrive", () => {
       discovery: _discoveryOver({ catalog: _catalog(5) }),
     });
 
-    expect(
-      pages.flat().map(prop("datasetId")),
-    ).toEqual(["ds-3", "ds-4"]);
+    expect(pages.flat().map(prop("datasetId"))).toEqual(["ds-3", "ds-4"]);
   });
 
   it("stops at the first result at or after until and asks for no further page", async () => {

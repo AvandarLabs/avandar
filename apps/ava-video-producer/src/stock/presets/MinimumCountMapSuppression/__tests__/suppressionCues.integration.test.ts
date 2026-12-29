@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import {
   getPaintedInkFromMarkup,
@@ -14,7 +15,6 @@ import {
   suppressionStage,
 } from "./suppressionStage";
 import type { Input } from "../MinimumCountMapSuppression.schema";
-import { prop, propEq } from "@avandar/utils";
 
 const { draw, getTheme, timingThemes } = suppressionStage;
 

@@ -1,11 +1,11 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { propEq } from "@avandar/utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EvalDatabase } from "../runtime/EvalDatabase";
 import { MEASLES_QUESTIONS } from "./measlesQuestions";
 import { MEASLES_DATASETS } from "./measlesWorkspace";
-import { propEq } from "@avandar/utils";
 
 const DATA_DIR = resolve(
   import.meta.dirname,

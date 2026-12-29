@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { uuid } from "$/lib/uuid";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
@@ -7,7 +8,6 @@ import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/Colu
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ProposalReadId } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 const { notifyErrorMock, notifySuccessMock } = vi.hoisted(() => {
   return { notifyErrorMock: vi.fn(), notifySuccessMock: vi.fn() };
@@ -40,7 +40,11 @@ const PROPOSAL = DictionaryProposal.fromColumnProfiles([
   _column("visit_summary"),
   _column("triage_comment"),
 ]);
-const [NOTES, SUMMARY, TRIAGE] = PROPOSAL.entries.map(prop("key")) as [string, string, string];
+const [NOTES, SUMMARY, TRIAGE] = PROPOSAL.entries.map(prop("key")) as [
+  string,
+  string,
+  string,
+];
 
 function _reply(description: string): string {
   return JSON.stringify({ description });

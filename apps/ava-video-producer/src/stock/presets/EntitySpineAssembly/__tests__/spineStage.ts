@@ -1,3 +1,4 @@
+import { propGt } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -10,7 +11,6 @@ import { DEFAULT_INPUT, FIXTURES } from "../EntitySpineAssembly.fixtures";
 import { inputSchema } from "../EntitySpineAssembly.schema";
 import type { Word } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import type { Input } from "../EntitySpineAssembly.schema";
-import { propGt } from "@avandar/utils";
 
 /** Draws the preset under every theme its tests use. */
 export const spineStage = makeCardStage<Input>({

@@ -306,9 +306,7 @@ export function getBallotPaintFromMarkup(markup: string): BallotPaint {
 export function getInkFromShapes(
   shapes: readonly PaintedShape[],
 ): Box | undefined {
-  const inks = shapes
-    .map(prop("ink"))
-    .filter(isDefined);
+  const inks = shapes.map(prop("ink")).filter(isDefined);
   return inks.length === 0
     ? undefined
     : _getBoxFromPoints(

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { toRgba } from "@mantine/core";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { isInside } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
@@ -10,7 +11,6 @@ import {
   gridStage,
 } from "./gridStage";
 import type { Input } from "../SpatialGridBinning.schema";
-import { prop, propEq } from "@avandar/utils";
 
 const { draw, getTheme, timingThemes } = gridStage;
 
@@ -273,8 +273,5 @@ test("a full box shows one token and lists every key once", () => {
   assert.deepEqual(_getCounts({ frame: 121, input }), ["12", ..."00000000"]);
   assert.equal(_getAssigned({ frame: 121, input }), "12");
   const tokens = getTokensFromMarkup(_draw({ frame: 121, input }));
-  assert.deepEqual(
-    tokens.map(prop("id")),
-    ["11"],
-  );
+  assert.deepEqual(tokens.map(prop("id")), ["11"]);
 });

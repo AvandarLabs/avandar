@@ -106,8 +106,6 @@ export function getOpacity({
 }: Readonly<Shot<Input> & Readonly<{ text: string }>>): number {
   return Math.max(
     0,
-    ...getTexts(shot)
-      .filter(propEq("label", text))
-      .map(prop("opacity")),
+    ...getTexts(shot).filter(propEq("label", text)).map(prop("opacity")),
   );
 }

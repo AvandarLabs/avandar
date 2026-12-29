@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { prop } from "@avandar/utils";
 import { createSupabaseListingsStore } from "@etl/stores/SupabaseListingsStore/createSupabaseListingsStore";
 import { createClient } from "@supabase/supabase-js";
 import { afterEach, beforeAll, expect } from "vitest";
@@ -8,7 +9,6 @@ import type {
   RelationColumnRow,
 } from "@etl/stores/EtlStores.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { prop } from "@avandar/utils";
 
 /** Listings table targeted by the Supabase listings-store integration tests. */
 export const LISTINGS_TABLE = "data_catalog_listings";
@@ -184,9 +184,7 @@ export function registerFixtureCleanupHooks(): void {
         .delete()
         .in("api_base_url", [DRIVE, OTHER_DRIVE]),
     ]);
-    expect(
-      sweeps.map(prop("error")),
-    ).toEqual([null, null]);
+    expect(sweeps.map(prop("error"))).toEqual([null, null]);
   });
 
   afterEach(async () => {

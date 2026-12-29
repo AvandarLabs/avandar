@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import { CrosswalkSql } from "$/models/crosswalks/CrosswalkSql/CrosswalkSql";
 import type { Crosswalk } from "$/models/crosswalks/Crosswalk/Crosswalk";
@@ -5,7 +6,6 @@ import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictiona
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { CrosswalkContext } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
-import { prop } from "@avandar/utils";
 
 /** One layout's mappings, by column id. */
 export type LayoutMappings = Readonly<Record<string, CrosswalkDraft.Mapping>>;

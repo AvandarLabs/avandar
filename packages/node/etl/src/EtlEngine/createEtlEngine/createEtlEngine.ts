@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { prop } from "@avandar/utils";
 import { SYSTEM_CLOCK } from "@etl/EtlEngine/crawlMetrics/crawlMetrics";
 import { getEtlStores } from "@etl/EtlEngine/createEtlEngine/getEtlStores";
 import {
@@ -27,7 +28,6 @@ import type {
 } from "@etl/EtlEngine/EtlEngine.types";
 import type { RunExecutionRecorder } from "@etl/EtlEngine/recordRunExecution/createRunExecutionRecorder";
 import type { ResolvedDrive } from "@etl/EtlEngine/resolveDriveScopes/resolveDriveScopes";
-import { prop } from "@avandar/utils";
 
 function _assertValidScopeOptions(options: {
   pipelineName: string;

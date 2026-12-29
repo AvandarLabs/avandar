@@ -1,3 +1,4 @@
+import { valLte } from "@avandar/utils";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import {
   FIT_TEXT_SIZES,
@@ -9,7 +10,6 @@ import { getLastLineDepthFromLayout } from "../LabelInRoom/getLastLineDepthFromL
 import { getRoomyLabelSlot } from "../LabelInRoom/getRoomyLabelSlot";
 import type { ResolvedTypeStyle } from "../../../videoTheme/videoTheme.types";
 import type { StockTextLayout } from "../../contracts/stockTextLayout/stockTextLayout.types";
-import { valLte } from "@avandar/utils";
 
 /** The room of a label, from its usual first baseline down. */
 export type LabelRoom = {

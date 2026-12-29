@@ -1,10 +1,10 @@
+import { prop, propEq } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import type {
   DictionaryProposalEntry,
   DictionaryProposalT,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset.ts";
-import { prop, propEq } from "@avandar/utils";
 
 /** A listed value merged across columns, with the key it compares by. */
 type ValueSeen = ColumnProfile.Value & { key: string };
@@ -20,11 +20,7 @@ export function getColumns(
 export function getColumnNames(
   entry: Readonly<DictionaryProposalEntry>,
 ): string[] {
-  return [
-    ...new Set(
-      getColumns(entry).map(prop("columnName")),
-    ),
-  ];
+  return [...new Set(getColumns(entry).map(prop("columnName")))];
 }
 
 /** Each of an entry's column names with the datasets it comes from. */
@@ -128,11 +124,7 @@ export function getNumberRange(
     return undefined;
   }
   return {
-    min: Math.min(
-      ...ranges.map(prop("min")),
-    ),
-    max: Math.max(
-      ...ranges.map(prop("max")),
-    ),
+    min: Math.min(...ranges.map(prop("min"))),
+    max: Math.max(...ranges.map(prop("max"))),
   };
 }

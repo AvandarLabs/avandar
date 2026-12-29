@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import {
   getWordsFromMarkup,
   type Word,
@@ -10,7 +11,6 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { calendarStage } from "./calendarStage";
 import type { Input } from "../PersonLedSupportCalendar.schema";
-import { propEq } from "@avandar/utils";
 
 /** A frame of the calendar under a theme, Classic by default. */
 export type Shot = {

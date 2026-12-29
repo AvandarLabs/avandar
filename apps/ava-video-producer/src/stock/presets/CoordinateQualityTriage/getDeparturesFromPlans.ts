@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { getPointOnRoute } from "./getPointOnRoute";
 import { KEY } from "./triagePlaces.constants";
 import type { RowPlan } from "./getTriageLayoutFromInput";
 import type { Point } from "./mapPlaces/mapPlaces.types";
-import { prop } from "@avandar/utils";
 
 type EasingFunction = (progress: number) => number;
 /** A key on its way: where it goes, and from when to when. */

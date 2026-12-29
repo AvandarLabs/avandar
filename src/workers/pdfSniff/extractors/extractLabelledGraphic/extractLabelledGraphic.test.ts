@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { extractLabelledGraphic } from "./extractLabelledGraphic";
 import type {
@@ -5,7 +6,6 @@ import type {
   RuleSegment,
   TextItem,
 } from "../../pdfSniff.types";
-import { propEq } from "@avandar/utils";
 
 function item({
   text,
@@ -128,9 +128,7 @@ describe("extractLabelledGraphic", () => {
     );
 
     expect(result.cells).toContainEqual(["ABYEI", ""]);
-    expect(
-      result.flags.some(propEq("reason", "unmatched_label")),
-    ).toBe(true);
+    expect(result.flags.some(propEq("reason", "unmatched_label"))).toBe(true);
   });
 
   it("treats a legend's bin boundaries as values, not labels", () => {

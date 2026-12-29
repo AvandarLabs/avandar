@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop } from "@avandar/utils";
 import {
   getDistance,
   getPaintedInkFromMarkup,
@@ -20,7 +21,6 @@ import type {
   Ink,
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { DrawnPart } from "./materialStage";
-import { prop } from "@avandar/utils";
 
 type Sweep = { input: keyof typeof MATERIAL_INPUTS; themeName: string };
 

@@ -144,10 +144,7 @@ test("each contact changes its own lane and only the count that names it", () =>
 
 test("Classic contacts stay in their windows with a still pause between", () => {
   const five = _getContacts(REFERRAL_INPUTS.fiveReturns);
-  assert.deepEqual(
-    five.map(prop("attended")),
-    [66, 69, 72, 75, 78],
-  );
+  assert.deepEqual(five.map(prop("attended")), [66, 69, 72, 75, 78]);
   assert.ok(five[0].launched - five[4].attended >= 6);
   five.forEach(({ returned }) => {
     assert.ok(returned <= 111, `Returned at ${returned}`);
@@ -237,10 +234,7 @@ test("nothing shows before its cue at any quarter frame in any theme", () => {
     [11, 11.25, 11.5, 11.75].forEach((frame) => {
       const input = REFERRAL_INPUTS.fiveReturns;
       const ink = getPaintedInkFromMarkup(draw({ frame, input, themeName }));
-      assert.ok(
-        ink.every(propEq("opacity", 0)),
-        `${themeName} f${frame}`,
-      );
+      assert.ok(ink.every(propEq("opacity", 0)), `${themeName} f${frame}`);
     });
   });
 });

@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import {
   atMinute,
   buildConnection,
@@ -25,7 +26,6 @@ import type {
 } from "@etl/EtlEngine/EtlEngine.types";
 import type { InMemoryCheckpointStore } from "@etl/stores/InMemoryCheckpointStore/createInMemoryCheckpointStore";
 import type { InMemoryListingsStore } from "@etl/stores/InMemoryListingsStore/createInMemoryListingsStore";
-import { propEq } from "@avandar/utils";
 
 function _noWaitClock(): EtlClock {
   return {

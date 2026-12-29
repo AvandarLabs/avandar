@@ -1,7 +1,7 @@
+import { valNotEq } from "@avandar/utils";
 import { KEY, TRAY } from "./triagePlaces.constants";
 import type { Outcome } from "./getOutcomeFromRow";
 import type { Point } from "./mapPlaces/mapPlaces.types";
-import { valNotEq } from "@avandar/utils";
 
 /** A reason to turn a row down, which has a tray of its own. */
 export type Reason = Exclude<Outcome, "plotted">;

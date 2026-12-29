@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { getTextLinesFromLayout } from "../../../primitives/FitText/wrapTextToLines";
 import {
   getRoomyLabelLayout,
@@ -5,7 +6,6 @@ import {
 } from "../../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { ResolvedTypeStyle } from "../../../../videoTheme/videoTheme.types";
 import type { FitTextSize } from "../../../primitives/FitText/wrapTextToLines";
-import { prop } from "@avandar/utils";
 
 /** Labels under each other in one place, and side by side in every row. */
 export type LabelStack = {
@@ -61,9 +61,7 @@ function _measure({
   });
   return {
     numLines: labels.map((row) => {
-      return Math.max(
-        ...row.map(prop("numLines")),
-      );
+      return Math.max(...row.map(prop("numLines")));
     }),
     isWhole: labels.flat().every(({ isWhole }) => {
       return isWhole;

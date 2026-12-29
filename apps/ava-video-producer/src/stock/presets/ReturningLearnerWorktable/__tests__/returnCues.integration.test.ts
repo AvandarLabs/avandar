@@ -95,10 +95,7 @@ test("the way back is the way there", () => {
   });
   getQuarterFrames({ from: 68, to: 91 }).forEach((frame) => {
     const { x, y } = getPlace(drawReturn({ frame }), SHEET)!;
-    const endIndex = Math.max(
-      1,
-      out.findIndex(propGte("x", x)),
-    );
+    const endIndex = Math.max(1, out.findIndex(propGte("x", x)));
     const [from, to] = [out[endIndex - 1], out[endIndex]];
     const share = to.x === from.x ? 0 : (x - from.x) / (to.x - from.x);
     const expected = from.y + share * (to.y - from.y);

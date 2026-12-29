@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { getPartColumns } from "./getPartColumns";
 import { SAMPLE_CUES } from "./sampleCues.constants";
@@ -5,7 +6,6 @@ import { StratumKeyColumn } from "./StratumKeyColumn";
 import type { Site } from "./getSitesFromInput";
 import type { Input } from "./StratifiedSpatialSample.schema";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   strata: Input["strata"];

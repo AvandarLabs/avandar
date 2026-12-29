@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { getDrawnStockPaintFromMarkup } from "../../../../../tests/helpers/getDrawnStockPaintFromMarkup/getDrawnStockPaintFromMarkup";
 import { makeStockTextExtremes } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { getOpaqueColor } from "../../../primitives/getOpaqueColor/getOpaqueColor";
@@ -11,7 +12,6 @@ import {
 import { HouseholdMarketChoice } from "../HouseholdMarketChoice";
 import { DEFAULT_INPUT, fixtures } from "../HouseholdMarketChoice.fixtures";
 import { inputSchema } from "../HouseholdMarketChoice.schema";
-import { propEq } from "@avandar/utils";
 
 const STAGE = makePresetStage({
   presetId: "household-market-choice",

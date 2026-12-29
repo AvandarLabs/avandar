@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch.ts";
 import {
@@ -14,7 +15,6 @@ import {
   TARGETS,
   ZIP,
 } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatchModule/__tests__/CrosswalkMatchModule.fixtures.ts";
-import { prop } from "@avandar/utils";
 
 describe("CrosswalkMatch.chooseCodeList", () => {
   it("picks M/F/U over 1/2/9 for a column holding M and F", () => {
@@ -235,9 +235,7 @@ describe("CrosswalkMatch.prefillLayout", () => {
       entriesById: ENTRIES,
     });
 
-    expect(
-      prefills.map(prop("columnId")),
-    ).toEqual([SEX, ONSET, ZIP]);
+    expect(prefills.map(prop("columnId"))).toEqual([SEX, ONSET, ZIP]);
   });
 
   it("ignores a carried fill for a column the crosswalk no longer has", () => {
@@ -251,8 +249,6 @@ describe("CrosswalkMatch.prefillLayout", () => {
       entriesById: ENTRIES,
     });
 
-    expect(
-      prefills.map(prop("columnId")),
-    ).toEqual([CASE]);
+    expect(prefills.map(prop("columnId"))).toEqual([CASE]);
   });
 });

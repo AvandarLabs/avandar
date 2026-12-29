@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
+import { propEq } from "@avandar/utils";
 import { SvgAttributes } from "../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
 import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
-import { propEq } from "@avandar/utils";
 
 type Box = { x: number; y: number; width: number; height: number };
 

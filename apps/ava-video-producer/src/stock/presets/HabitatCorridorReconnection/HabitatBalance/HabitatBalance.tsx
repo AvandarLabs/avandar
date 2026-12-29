@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getLandBalance } from "../getLandBalance";
 import { HABITAT_PLACES } from "../habitatPlaces.constants";
@@ -8,7 +9,6 @@ import { LandBand } from "./LandBand";
 import type { Input } from "../HabitatCorridorReconnection.schema";
 import type { HabitatType } from "../useHabitatType";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   frame: number;

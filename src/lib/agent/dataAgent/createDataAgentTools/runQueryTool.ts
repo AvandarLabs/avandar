@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { RUN_QUERY_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
@@ -10,7 +11,6 @@ import type {
 } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
-import { prop } from "@avandar/utils";
 
 /**
  * Queries one answer may run, counting dashboard chart checks. After this
@@ -27,9 +27,7 @@ export function describeQueryShape(
   columns: ReadonlyArray<{ name: string }>,
   rowCount: number,
 ): string {
-  const names = columns
-    .map(prop("name"))
-    .join(", ");
+  const names = columns.map(prop("name")).join(", ");
   return `${rowCount} rows; columns ${names}`;
 }
 
@@ -45,9 +43,7 @@ function _describePreview({
   columns: ReadonlyArray<{ name: string }>;
   rows: ReadonlyArray<readonly unknown[]>;
 }>): string {
-  const header = columns
-    .map(prop("name"))
-    .join(" | ");
+  const header = columns.map(prop("name")).join(" | ");
   const lines = rows.map((row) => {
     return row.map(_formatCell).join(" | ");
   });

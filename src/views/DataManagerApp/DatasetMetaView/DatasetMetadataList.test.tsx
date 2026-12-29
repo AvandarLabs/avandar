@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -10,7 +11,6 @@ import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCo
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { ComponentProps, ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 const NOW = "2026-11-13T00:00:00.000Z";
 const DATASET_ID = uuid<Dataset.Id>();
@@ -95,7 +95,9 @@ function QueryWrapper({ children }: { children: ReactNode }): JSX.Element {
 function getDescriptionCell(columnName: string): HTMLElement {
   const row = screen.getByRole("row", { name: new RegExp(columnName) });
   const headers = screen.getAllByRole("columnheader");
-  const descriptionIdx = headers.findIndex(propEq("textContent", "Description"));
+  const descriptionIdx = headers.findIndex(
+    propEq("textContent", "Description"),
+  );
   return within(row).getAllByRole("cell")[descriptionIdx]!;
 }
 

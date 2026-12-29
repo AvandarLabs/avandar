@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 // @vitest-environment jsdom
 /** Behavioral tests for the per-session dashboard card status store. */
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +7,6 @@ import {
   useAgentDashboardCardStatus,
 } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { renderHook } from "@/test-utils";
-import { prop } from "@avandar/utils";
 
 const IDENTITY = { workspaceId: "ws-1", userId: "user-1", sessionId: "s-1" };
 const CONFIRMED = {

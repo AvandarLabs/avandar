@@ -1,6 +1,6 @@
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Select } from "@mantine/core";
-import { propEq } from "@avandar/utils";
 
 type CatalogColumn = {
   id: string;

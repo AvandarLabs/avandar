@@ -136,9 +136,7 @@ function _getBatchOwners({
   batch: { from, to, requestId },
 }: Readonly<{ read: Read; step: number; batch: Batch }>): CreditOwner[] {
   const members = new Set(
-    read(150)
-      .credits.filter(propEq("request", requestId))
-      .map(prop("id")),
+    read(150).credits.filter(propEq("request", requestId)).map(prop("id")),
   );
   return getFrames({ from: from - 1, to: to + 1, step }).map((frame) => {
     const owners = new Set(

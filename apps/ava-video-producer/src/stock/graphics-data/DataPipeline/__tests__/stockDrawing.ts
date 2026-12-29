@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /*
  * Draws one stock frame the way an export does and reads what it paints, in
  * canvas units. Shared by the tests of the presets that show one ordered
@@ -15,7 +16,6 @@ import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/Vi
 import { StockGraphic } from "../../../StockGraphic/StockGraphic";
 import { getOutlinesFromElement } from "../../SourceMerge/__tests__/paintOutlines";
 import type { StockRequest } from "../../../contracts/StockContract.types";
-import { prop } from "@avandar/utils";
 
 /** The painted box of something, strokes included. */
 export type InkBox = {

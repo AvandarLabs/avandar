@@ -2,12 +2,12 @@ import { readMigrationsSnapshot } from "@ava-cli/SupabaseCli/SupabaseMigrationsC
 import { runMigrationChecks } from "@ava-cli/SupabaseCli/SupabaseMigrationsCli/runMigrationChecks/runMigrationChecks";
 import { findRepoRoot } from "@ava-cli/utils/findRepoRoot";
 import { Acclimate } from "@avandar/acclimate";
+import { propEq } from "@avandar/utils";
 import type {
   MigrationCheckResult,
   MigrationCheckStatus,
   MigrationsSnapshot,
 } from "@ava-cli/SupabaseCli/SupabaseMigrationsCli/runMigrationChecks/runMigrationChecks.types";
-import { propEq } from "@avandar/utils";
 
 /** Icon and colour per status, so the terminal reads at a glance. */
 const STATUS_STYLES: Record<

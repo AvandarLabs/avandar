@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { CHART } from "../backfillPlaces.constants";
 import { getDayColumns, getDayCount } from "../backfillScene/dayColumnHelpers";
 import { RaisedLabel } from "../RaisedLabel";
@@ -7,7 +8,6 @@ import { DayNames } from "./DayNames";
 import type { BackfillScene } from "../backfillScene/useBackfillScene";
 import type { Input } from "../SurveillanceReportingBackfill.schema";
 import type { ReactNode } from "react";
-import { propLte } from "@avandar/utils";
 
 type Props = {
   input: Input;

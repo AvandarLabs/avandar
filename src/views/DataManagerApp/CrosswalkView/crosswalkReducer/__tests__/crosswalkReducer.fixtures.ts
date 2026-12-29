@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import {
@@ -8,7 +9,6 @@ import {
 } from "@/views/DataManagerApp/CrosswalkView/__tests__/crosswalk.fixtures";
 import type { CrosswalkMapping } from "$/models/crosswalks/CrosswalkMapping/CrosswalkMapping";
 import type { CrosswalkState } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
-import { prop } from "@avandar/utils";
 
 /** Reads a column's fill from `state` by layout id and column name. */
 export function fillOf(

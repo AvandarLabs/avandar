@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import {
   getMarkupWithoutHandDrawnLines,
   listStruckWords,
@@ -24,7 +25,6 @@ import {
   SHADE_INPUTS,
   shadeStage,
 } from "./shadeStage";
-import { propEq } from "@avandar/utils";
 
 const { getTheme, paintThemes } = shadeStage;
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };

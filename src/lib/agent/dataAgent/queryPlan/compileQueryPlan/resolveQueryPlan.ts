@@ -1,3 +1,4 @@
+import { propEq, prop } from "@avandar/utils";
 import {
   findColumn,
   findDateColumn,
@@ -8,7 +9,6 @@ import type {
   ResolvedMeasure,
 } from "@/lib/agent/dataAgent/queryPlan/compileQueryPlan/queryPlanSqlParts";
 import type { QueryPlan } from "@/lib/agent/dataAgent/queryPlan/QueryPlan";
-import { propEq, prop } from "@avandar/utils";
 
 /** At most this many measures, so a result stays readable. */
 const MAX_MEASURES = 3;
@@ -78,9 +78,7 @@ function _checkMeasureType({
 }
 
 function _columnNames(table: QueryPlanTable): string {
-  return table.columns
-    .map(prop("name"))
-    .join(", ");
+  return table.columns.map(prop("name")).join(", ");
 }
 
 /** Turns "2021" or "2021-03" into a date; `isEnd` moves to the next one. */
@@ -342,11 +340,7 @@ export function resolveQueryPlan(
   if (!measures.ok) {
     return measures;
   }
-  const tables = [
-    ...new Set(
-      measures.value.map(prop("table")),
-    ),
-  ];
+  const tables = [...new Set(measures.value.map(prop("table")))];
   const period = _resolvePeriod(plan);
   const filters = _resolveFilters({ plan, tables });
   const groupBy = _resolveGroupBy({ plan, tables });

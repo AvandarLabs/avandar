@@ -6,8 +6,8 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerMarkHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { DrawnStatement, ThesisScene } from "./thesisStudy.fixtures";
 import { valEq, prop } from "@avandar/utils";
+import type { DrawnStatement, ThesisScene } from "./thesisStudy.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const {
   BUILT_IN_THEME_IDS,
@@ -65,10 +65,7 @@ SCENES.forEach(({ themeId, scene }) => {
     _range({ from: 0, to: 191 }).forEach((frame) => {
       const { strengths } = _readOnly({ scene, frame });
       assert.equal(strengths.length, 4);
-      assert.ok(
-        strengths.every(valEq(1)),
-        `f${frame}: ${strengths}`,
-      );
+      assert.ok(strengths.every(valEq(1)), `f${frame}: ${strengths}`);
     });
     assert.equal(
       _readOnly({ scene, frame: 0 }).root.outerHTML,
@@ -193,14 +190,11 @@ test("the takeaway is the largest text of its statement", () => {
       statement: _readOnly({ scene, frame: 94 }),
       leads: true,
     });
-    assert.deepEqual(
-      rows.map(prop("fontSize")),
-      [
-        stage.thesisEmphasis.fontSize,
-        stage.thesisEmphasis.fontSize,
-        stage.thesis.fontSize,
-      ],
-    );
+    assert.deepEqual(rows.map(prop("fontSize")), [
+      stage.thesisEmphasis.fontSize,
+      stage.thesisEmphasis.fontSize,
+      stage.thesis.fontSize,
+    ]);
   });
 });
 

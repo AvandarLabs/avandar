@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import { CrosswalkMatch } from "$/models/crosswalks/CrosswalkMatch/CrosswalkMatch";
@@ -18,7 +19,6 @@ import type {
   CrosswalkAction,
   CrosswalkContext,
 } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
-import { propEq } from "@avandar/utils";
 
 export {
   applyMeaningMatches,

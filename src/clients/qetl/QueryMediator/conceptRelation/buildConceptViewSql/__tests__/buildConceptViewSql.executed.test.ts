@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * Executed tests for `buildConceptViewSql`: grain, determinism, list columns,
  * NULL handling, joins, and SQL analyzer verdicts.
@@ -24,7 +25,6 @@ import { buildConceptViewSql } from "@/clients/qetl/QueryMediator/conceptRelatio
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import { withDuckDb } from "../../../../../../../tests/integration/queries/executedDuckDb";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
-import { prop } from "@avandar/utils";
 
 describe("buildConceptViewSql", () => {
   it("emits exactly one row per individual regardless of contributions", async () => {
@@ -116,9 +116,7 @@ describe("buildConceptViewSql", () => {
   it("emits an unmapped list attribute as an empty typed list", async () => {
     const rows = await queryConceptView([NOTES]);
 
-    expect(
-      rows.map(prop("notes")),
-    ).toEqual([[], [], []]);
+    expect(rows.map(prop("notes"))).toEqual([[], [], []]);
   });
 
   it("types an unmapped list attribute as a list of its type", async () => {
@@ -244,8 +242,6 @@ describe("buildConceptViewSql", () => {
       { ...NICKNAME, attributeName: "nicknames", valueShape: "list" },
     ]);
 
-    expect(
-      rows.map(prop("nicknames")),
-    ).toEqual([["Ada"], ["Bo"], []]);
+    expect(rows.map(prop("nicknames"))).toEqual([["Ada"], ["Bo"], []]);
   });
 });

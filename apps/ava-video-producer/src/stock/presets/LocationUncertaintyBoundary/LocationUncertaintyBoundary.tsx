@@ -1,3 +1,4 @@
+import { propGte, propEq } from "@avandar/utils";
 import { DistrictRows } from "./DistrictRows";
 import { getAssignmentsFromLocations } from "./getAssignmentsFromLocations";
 import { MapHeadings } from "./MapHeadings";
@@ -9,7 +10,6 @@ import { useCircleProgress } from "./useCircleProgress";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./LocationUncertaintyBoundary.schema";
 import type { ReactNode } from "react";
-import { propGte, propEq } from "@avandar/utils";
 
 /** Explicit authored scene props. */
 export type Props = GraphicProps & { input: Input };

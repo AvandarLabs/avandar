@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { TextLayout } from "../../../scenes/layout/TextLayout";
 import { CONTINUITY_STAGE } from "../../continuityStage";
 import {
@@ -35,7 +36,6 @@ import {
   STILL_DIAGRAM_THEMES,
   type StillDiagramTheme,
 } from "./stillDiagramThemes.fixtures";
-import { propEq } from "@avandar/utils";
 
 /** A long unit, so that the tile's line is as wide as a real one gets. */
 const LONG_UNIT = "water purification kit";

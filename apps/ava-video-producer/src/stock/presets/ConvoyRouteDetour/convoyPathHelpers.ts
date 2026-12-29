@@ -1,5 +1,5 @@
-import { Motion } from "../../../motion";
 import { valGte } from "@avandar/utils";
+import { Motion } from "../../../motion";
 
 /** A place on the stage. */
 export type ConvoyPoint = { x: number; y: number };

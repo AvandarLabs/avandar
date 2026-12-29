@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
@@ -6,7 +7,6 @@ import { DeviceFoot } from "./DeviceFoot";
 import { MaterialBoundaryShared } from "./MaterialBoundaryShared";
 import type { MaterialBoard, Point } from "../materialBoardHelpers";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   frame: number;

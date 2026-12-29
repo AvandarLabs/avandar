@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   BRONX,
@@ -14,7 +15,6 @@ import { crosswalkReducer } from "@/views/DataManagerApp/CrosswalkView/crosswalk
 import { withLayoutMappings } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/prefillCrosswalkLayout";
 import type { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import type { CrosswalkState } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
-import { valNotEq } from "@avandar/utils";
 
 /** `state` with a column's fill removed from a layout, status refreshed. */
 function _withoutFill({

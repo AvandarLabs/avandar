@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import {
@@ -9,7 +10,6 @@ import {
 import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { DEFAULT_INPUT } from "../CellNormalization.fixtures";
 import { CleanupRetainedValue } from "../CleanupRetainedValue";
-import { propEq } from "@avandar/utils";
 
 const FRAME = 151;
 const REQUEST = {

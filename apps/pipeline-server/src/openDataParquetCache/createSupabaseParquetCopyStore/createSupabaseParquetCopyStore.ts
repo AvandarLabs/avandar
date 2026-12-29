@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
+import { prop } from "@avandar/utils";
 import { getPipelineEtlDestination } from "@pipelines/shared/getPipelineEtlDestination/getPipelineEtlDestination";
 import { createClient } from "@supabase/supabase-js";
 import { DataCatalogListingJsonSchemas } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListingParsers";
 import type { Database } from "$/types/database.types";
 import type { ParquetCopyStore } from "@pipeline-server/openDataParquetCache/runParquetCopyBuild/runParquetCopyBuild";
 import type { PipelineSupabaseTarget } from "@pipelines/shared/PipelineRunOptions.types";
-import { prop } from "@avandar/utils";
 
 /** The content type every pipeline uploads Parquet with. */
 const PARQUET_CONTENT_TYPE = "application/vnd.apache.parquet";

@@ -1,8 +1,8 @@
+import { propEq, prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { DASHBOARD_QUESTIONS } from "./covidDashboardQuestions";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { ExpectedDashboardWrite } from "../EvalQuestion";
-import { propEq, prop } from "@avandar/utils";
 
 function _expectedWriteOf(id: string): ExpectedDashboardWrite {
   const expected = DASHBOARD_QUESTIONS.find(propEq("id", id))?.expectedWrite;

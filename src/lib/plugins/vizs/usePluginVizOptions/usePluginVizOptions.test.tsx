@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ActivePluginsContext } from "@/lib/plugins/PluginHost/ActivePluginsContext";
@@ -6,7 +7,6 @@ import { renderHook, TestProviders } from "@/test-utils";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type { PluginVizOption } from "@/lib/plugins/vizs/usePluginVizOptions/usePluginVizOptions";
 import type { ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 const EPIDEMIOLOGY_ID = "avandar.epidemiology";
 const REGRESSION_ID = "avandar.regression";
@@ -71,9 +71,7 @@ describe("usePluginVizOptions", () => {
       }),
     ]);
 
-    expect(
-      options.map(prop("label")),
-    ).toEqual(["Epicurve", "Rate plot"]);
+    expect(options.map(prop("label"))).toEqual(["Epicurve", "Rate plot"]);
   });
 
   it("encodes each option value as plugin:<pluginId>/<pluginVizId>", () => {
@@ -101,9 +99,7 @@ describe("usePluginVizOptions", () => {
       _makeActivePlugin({ pluginId: REGRESSION_ID, vizTypes: [TREND_LINE] }),
     ]);
 
-    expect(
-      options.map(prop("value")),
-    ).toEqual([
+    expect(options.map(prop("value"))).toEqual([
       "plugin:avandar.epidemiology/epicurve",
       "plugin:avandar.regression/trend-line",
     ]);

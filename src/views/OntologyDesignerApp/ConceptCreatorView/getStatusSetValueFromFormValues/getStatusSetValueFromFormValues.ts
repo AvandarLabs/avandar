@@ -1,5 +1,5 @@
-import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import { propEq } from "@avandar/utils";
+import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 
 /**
  * The create form's statuses as a status set value.

@@ -1,4 +1,5 @@
 import { useMutation } from "@avandar/query-hooks";
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { parseDictionaryMeaningMatches } from "$/agent/dictionarySuggestions/dictionarySuggestionsPrompt";
@@ -27,7 +28,6 @@ import type {
   RequestSuggestionReply,
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
 import type { MeaningMatchStatus } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useMeaningMatches";
-import { prop } from "@avandar/utils";
 
 /**
  * Where the search for the selected layout stands. `not_sent` is a search

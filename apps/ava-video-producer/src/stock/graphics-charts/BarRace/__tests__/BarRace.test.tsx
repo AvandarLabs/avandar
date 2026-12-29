@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { getBarInk } from "./barRaceInk";
 import {
   BAR_RACE_INPUTS,
@@ -9,7 +10,6 @@ import {
   getPaintedOpacity,
   renderBarRace,
 } from "./barRaceMarkup";
-import { prop, propEq } from "@avandar/utils";
 
 /** From the frame the bars appear on to the last one before the loop fades. */
 const SHOWN_FRAMES = getFrames({ from: 12, to: 167 });

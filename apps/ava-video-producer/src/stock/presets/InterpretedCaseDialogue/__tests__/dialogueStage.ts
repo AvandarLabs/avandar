@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   getDrawnStockPaintFromMarkup,
   type DrawnText,
@@ -17,7 +18,6 @@ import {
 import { InterpretedCaseDialogue } from "../InterpretedCaseDialogue";
 import { defaultInput, fixtures } from "../InterpretedCaseDialogue.fixtures";
 import { inputSchema, type Input } from "../InterpretedCaseDialogue.schema";
-import { prop } from "@avandar/utils";
 
 const [, , { input: DENSE }, { input: CHANGED }] = fixtures;
 /** Words that only just fail to share a line, so texts take every line. */
@@ -267,10 +267,7 @@ function _readCard({
         new RegExp(`data-wording="${part.role}"[^]*? stroke-width="([\\d.]+)"`),
       )?.[1],
     ),
-    opacity: Math.max(
-      0,
-      ...outline.map(prop("opacity")),
-    ),
+    opacity: Math.max(0, ...outline.map(prop("opacity"))),
     labels: inside.map(prop("label")),
   };
 }

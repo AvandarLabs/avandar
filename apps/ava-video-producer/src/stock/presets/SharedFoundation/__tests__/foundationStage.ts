@@ -170,9 +170,7 @@ export function getOpacity(ink: ReadonlyArray<{ opacity: number }>): number {
  */
 export function getNames(themeName: string): InputName[] {
   const names = Object.keys(INPUTS) as InputName[];
-  return themeName.endsWith("studio")
-    ? names.filter(valNotEq("dense"))
-    : names;
+  return themeName.endsWith("studio") ? names.filter(valNotEq("dense")) : names;
 }
 
 /**

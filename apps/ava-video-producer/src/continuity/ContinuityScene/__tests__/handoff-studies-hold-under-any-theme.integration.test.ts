@@ -7,6 +7,7 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import dissolveStudy from "../../../../storyboards/explainers/study-graphic-match.json";
 import spatialStudy from "../../../../storyboards/explainers/study-spatial-continuation.json";
 import { mountInDom } from "../../../../tests/helpers/mountInDom";
@@ -16,7 +17,6 @@ import {
 } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type { StudyScene } from "./bodyTransitionStudies.fixtures";
-import { propGt } from "@avandar/utils";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
 const { getBodyBounds, getStagePaint, makeSceneElement, makeStudyScene } =
   await import("./bodyTransitionStudies.fixtures");

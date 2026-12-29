@@ -7,6 +7,7 @@ import {
   promptToConfirmReset,
 } from "@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts";
 import { Acclimate } from "@avandar/acclimate";
+import { prop } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API_URL,
@@ -16,7 +17,6 @@ import {
   IN_USE_ROW,
   mockPostgrest,
 } from "./ResetPipelineCli.fixtures";
-import { prop } from "@avandar/utils";
 
 vi.mock("@ava-cli/PipelineCli/ResetPipelineCli/resetPipelinePrompts", () => {
   return {

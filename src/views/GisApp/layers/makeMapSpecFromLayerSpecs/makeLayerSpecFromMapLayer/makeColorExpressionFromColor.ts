@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import { MapLayerSpatialFeatureProperties } from "@/clients/maps/MapLayerSpatialQuery/MapLayerSpatialQuery.constants";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { ExpressionSpecification } from "maplibre-gl";
-import { prop } from "@avandar/utils";
 
 /** Makes color paint from flat or preclassified feature properties. */
 export function makeColorExpressionFromColor(

@@ -1,8 +1,8 @@
+import { prop } from "@avandar/utils";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import type { PrincipalKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type { RelationCacheEntry } from "$/models/relations/RelationCachePort/RelationCachePort.types";
-import { prop } from "@avandar/utils";
 
 async function _bulkDeleteEntriesAndPayloads(
   identityKeys: readonly string[],

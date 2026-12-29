@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
 import {
   BRONX,
@@ -15,7 +16,6 @@ import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictiona
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { CrosswalkDraft } from "@/lib/crosswalks/CrosswalkDraft/CrosswalkDraft";
 import type { CrosswalkState } from "@/views/DataManagerApp/CrosswalkView/crosswalkReducer/crosswalkReducer.types";
-import { prop } from "@avandar/utils";
 
 /** A catalog dataset as the workspace's dataset list returns it. */
 export function toDatasetRecord(dataset: CrosswalkLayout.Dataset): Dataset.T {

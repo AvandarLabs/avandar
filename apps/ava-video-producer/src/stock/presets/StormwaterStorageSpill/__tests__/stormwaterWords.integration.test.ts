@@ -107,10 +107,7 @@ test("the equation repeats the rail: same order, numbers and colors", () => {
         });
       },
     );
-    assert.deepEqual(
-      rail.map(prop("destination")),
-      orders[input.overflowSide],
-    );
+    assert.deepEqual(rail.map(prop("destination")), orders[input.overflowSide]);
     assert.deepEqual(equation, rail, name);
     const byNumber = (keysOfPlace: typeof rail) => {
       return [...keysOfPlace].sort((one, other) => {
@@ -118,12 +115,7 @@ test("the equation repeats the rail: same order, numbers and colors", () => {
       });
     };
     assert.deepEqual(byNumber(physical), byNumber(rail), name);
-    assert.equal(
-      new Set(
-        rail.map(prop("color")),
-      ).size,
-      4,
-    );
+    assert.equal(new Set(rail.map(prop("color"))).size, 4);
   });
 });
 

@@ -1,10 +1,10 @@
 import { Select } from "@avandar/ui";
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { ComboboxItem } from "@mantine/core";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   label: string;

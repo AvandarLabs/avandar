@@ -1,9 +1,9 @@
+import { propEq } from "@avandar/utils";
 import { getSlotCuesFromIndex } from "./getSlotCuesFromIndex";
 import { PART_COLUMNS } from "./samplePlaces.constants";
 import type { LabelRoom } from "../../primitives/RoomyLabel/roomyLabelHelpers";
 import type { Site } from "./getSitesFromInput";
 import type { Input } from "./StratifiedSpatialSample.schema";
-import { propEq } from "@avandar/utils";
 
 /** One part of the map in the key: its name and what is known of its sites. */
 export type PartColumn = {

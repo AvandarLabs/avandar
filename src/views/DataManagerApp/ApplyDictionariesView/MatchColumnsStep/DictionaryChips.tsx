@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { Trans } from "@lingui/react/macro";
 import { Group, Text } from "@mantine/core";
 import { AddDictionaryMenu } from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/AddDictionaryMenu";
@@ -5,7 +6,6 @@ import { DictionaryChip } from "@/views/DataManagerApp/ApplyDictionariesView/Mat
 import css from "@/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/MatchColumnsStep.module.css";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   dictionaryIds: readonly DataDictionary.Id[];

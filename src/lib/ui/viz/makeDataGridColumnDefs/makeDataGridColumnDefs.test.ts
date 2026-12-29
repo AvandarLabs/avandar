@@ -1,8 +1,8 @@
+import { prop } from "@avandar/utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeDataGridColumnDefs } from "@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { DataGridPeriodFormatters } from "@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs";
-import { prop } from "@avandar/utils";
 
 /** Midnight on 2022-01-01, as DuckDB returns a DATE or a month bucket. */
 const JAN_1_2022 = Date.UTC(2022, 0, 1);
@@ -55,9 +55,10 @@ describe("makeDataGridColumnDefs", () => {
       dateColumns: new Set(),
       dateFormat: "YYYY-MM-DD",
     });
-    expect(
-      columnDefs.map(prop("headerName")),
-    ).toEqual(["county_of_residence", "deaths"]);
+    expect(columnDefs.map(prop("headerName"))).toEqual([
+      "county_of_residence",
+      "deaths",
+    ]);
     expect(columnDefs[0]).not.toHaveProperty("headerTooltip");
   });
 

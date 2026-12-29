@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   atMinute,
   buildCheckpoint,
@@ -13,7 +14,6 @@ import { createInMemoryCheckpointStore } from "@etl/stores/InMemoryCheckpointSto
 import { createInMemoryListingsStore } from "@etl/stores/InMemoryListingsStore/createInMemoryListingsStore";
 import { describe, expect, it } from "vitest";
 import type { EtlRunReport, EtlScope } from "@etl/EtlEngine/EtlEngine.types";
-import { prop } from "@avandar/utils";
 
 const INVALID_SCOPE_LISTS: ReadonlyArray<
   [string, () => readonly EtlScope[], string]

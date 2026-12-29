@@ -77,10 +77,7 @@ test("f14 tells the gross area and no usable area, places or people", () => {
     },
   );
   // The figure 2 is only the key of the second role: on its tile and its row.
-  assert.equal(
-    texts.filter(valEq("2")).length,
-    2,
-  );
+  assert.equal(texts.filter(valEq("2")).length, 2);
 });
 
 /** Each figure with its words: its first frame and when it must be read. */

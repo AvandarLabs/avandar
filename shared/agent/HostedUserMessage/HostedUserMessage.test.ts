@@ -1,6 +1,6 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage.ts";
-import { prop } from "@avandar/utils";
 
 type TestMessage = {
   role: "user" | "assistant" | "system";
@@ -43,9 +43,7 @@ describe("HostedUserMessage", () => {
         { role: "assistant", text: "ok" },
       ],
     });
-    expect(
-      kept.map(prop("text")),
-    ).toEqual(["clean", "ok"]);
+    expect(kept.map(prop("text"))).toEqual(["clean", "ok"]);
   });
 
   it("pairs against empty assistant messages so a later approval cannot leak onto an earlier turn", () => {

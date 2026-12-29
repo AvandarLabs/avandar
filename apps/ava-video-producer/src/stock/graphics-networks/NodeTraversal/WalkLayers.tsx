@@ -1,3 +1,4 @@
+import { propLte } from "@avandar/utils";
 import { getEdgeKey } from "./getEdgeKey";
 import { TraversalEdges } from "./TraversalEdges";
 import { TraversalMarker } from "./TraversalMarker";
@@ -7,7 +8,6 @@ import { TraversalRouteArrowheads } from "./TraversalRouteArrowheads";
 import type { Props } from "./NodeTraversal.types";
 import type { TraversalWalk } from "./useTraversalWalk";
 import type { ReactNode } from "react";
-import { propLte } from "@avandar/utils";
 
 /** The network under its walk: edges, trail, arrowheads, nodes and marker. */
 export function WalkLayers({

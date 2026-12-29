@@ -1,3 +1,4 @@
+import { prop, propGt } from "@avandar/utils";
 import { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile.ts";
 import type {
   DictionaryProposalCodeList,
@@ -6,7 +7,6 @@ import type {
   DictionaryProposalLabelSuggestions,
   DictionaryProposalValueLabel,
 } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal.types.ts";
-import { prop, propGt } from "@avandar/utils";
 
 /** A value this long or longer, with a letter in it, reads as a label. */
 const MIN_LABEL_LENGTH = 4;
@@ -79,9 +79,7 @@ export function withDefaultLabels(
   labels: Readonly<DictionaryProposalLabels>,
   codeLists: readonly DictionaryProposalCodeList[],
 ): DictionaryProposalLabels {
-  const currentKeys = new Set(
-    codeLists.map(prop("key")),
-  );
+  const currentKeys = new Set(codeLists.map(prop("key")));
   const defaults = codeLists.map((list) => {
     const current = labels[list.key];
     const previous = current

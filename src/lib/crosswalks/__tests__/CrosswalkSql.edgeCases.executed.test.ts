@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import { describe, expect, it } from "vitest";
 import { CrosswalkLayout } from "$/models/crosswalks/CrosswalkLayout/CrosswalkLayout";
@@ -17,7 +18,6 @@ import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDicti
 import type { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import { prop } from "@avandar/utils";
 
 describe("space-padded column names on DuckDB", () => {
   const PADDED = "88888888-8888-4888-8888-888888888881";

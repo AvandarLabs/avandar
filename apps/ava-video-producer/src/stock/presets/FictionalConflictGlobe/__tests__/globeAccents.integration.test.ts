@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propGt } from "@avandar/utils";
 import { getCaseAccents } from "../getCaseAccents";
 import { getGlobeSweep } from "../getGlobeSweep";
 import {
@@ -8,7 +9,6 @@ import {
   globeStage,
   TIMING_THEMES,
 } from "./globeStage";
-import { propGt } from "@avandar/utils";
 
 const { draw } = globeStage;
 

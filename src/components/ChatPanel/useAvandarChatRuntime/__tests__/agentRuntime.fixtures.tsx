@@ -4,6 +4,7 @@ import { AssistantRuntimeProvider, useLocalRuntime } from "@assistant-ui/react";
  * tests in this directory.
  */
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { act, render } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -16,7 +17,6 @@ import type {
   ThreadMessageLike,
 } from "@assistant-ui/react";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
-import { propEq } from "@avandar/utils";
 
 /** Default single-dataset fixture for agent runtime integration tests. */
 export const DEFAULT_TEST_DATASETS = [

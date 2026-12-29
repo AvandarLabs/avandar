@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
 import { useRoomyType } from "../../../primitives/RoomyLabel/useRoomyType";
 import { measureSlotForPaint } from "../../../textFit/measureSlotForPaint/measureSlotForPaint";
@@ -9,7 +10,6 @@ import { RefreshCountTerms } from "./RefreshCountTerms";
 import type { RefreshStep } from "../getRefreshPlanFromInput";
 import type { Input } from "../StatePreservingSourceRefresh.schema";
 import type { ReactNode } from "react";
-import { propNotEq } from "@avandar/utils";
 
 type Props = {
   input: Input;

@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { PostgrestError } from "@supabase/supabase-js";
 import { z } from "zod";
 import { SUPPORT_EMAIL } from "$/config/GlobalAppConfig.ts";
 import { HTTPResponseCodes } from "$/utils/http/HTTPResponseCodes.ts";
 import type { ErrorResponse as ResendError } from "resend";
-import { prop } from "@avandar/utils";
 
 /**
  * This is our custom error class that extends the built-in Error class.
@@ -68,9 +68,7 @@ export class AvaHTTPError extends Error {
   /** From zod error available to HTTP callers. */
   static fromZodError(error: z.ZodError): AvaHTTPError {
     return new AvaHTTPError(
-      error.issues
-        .map(prop("message"))
-        .join("\n"),
+      error.issues.map(prop("message")).join("\n"),
       HTTPResponseCodes.BAD_REQUEST,
     );
   }

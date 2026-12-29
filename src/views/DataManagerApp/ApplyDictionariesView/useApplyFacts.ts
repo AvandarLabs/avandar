@@ -1,8 +1,8 @@
+import { prop } from "@avandar/utils";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { isConvertingPick } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
 import type { ColumnPick } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
-import { prop } from "@avandar/utils";
 
 /** How many columns each kind of pick covers. */
 export type ApplyCounts = {
@@ -32,9 +32,7 @@ export function countPicks(
     convertedCount,
     attachedCount: codedCount - convertedCount,
     describedCount: all.length - codedCount,
-    usedDictionaryCount: new Set(
-      all.map(prop("dictionaryId")),
-    ).size,
+    usedDictionaryCount: new Set(all.map(prop("dictionaryId"))).size,
   };
 }
 

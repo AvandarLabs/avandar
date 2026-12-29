@@ -1,8 +1,8 @@
+import { valEq } from "@avandar/utils";
 import type {
   CrosswalkCombineErrorHint,
   CrosswalkSaveErrorHint,
 } from "$/models/crosswalks/Crosswalk/Crosswalk.types.ts";
-import { valEq } from "@avandar/utils";
 
 const SAVE_ERROR_HINTS = {
   crosswalk_editor_required: true,

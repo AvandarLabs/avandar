@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { vi } from "vitest";
 import { uuid } from "$/lib/uuid";
@@ -7,7 +8,6 @@ import { DescribeColumnsStep } from "@/views/DataManagerApp/NewDictionaryFromDat
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DictionarySuggestionAvailability } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions";
-import { prop } from "@avandar/utils";
 
 /**
  * Mantine hides a popover's dropdown when its target has no size, which is

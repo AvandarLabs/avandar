@@ -130,7 +130,9 @@ THEMES.forEach((themeId) => {
   test(`one tag names the case from f200 to the end in ${themeId}`, () => {
     const scene = makeRecordScene({ themeId });
     listFrames({ from: 0, until: 200 }).forEach((frame) => {
-      const visible = listRecordTags({ scene, frame }).filter(propGt("opacity", 0));
+      const visible = listRecordTags({ scene, frame }).filter(
+        propGt("opacity", 0),
+      );
       assert.equal(visible.length, 0, `f${frame}: the tag is early`);
     });
     const [settled] = listRecordTags({ scene, frame: 300 });

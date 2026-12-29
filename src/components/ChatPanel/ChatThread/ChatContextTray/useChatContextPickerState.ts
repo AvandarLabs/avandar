@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useCombobox } from "@mantine/core";
 import { useCallback, useEffect, useId, useState } from "react";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
@@ -6,7 +7,6 @@ import { useChatContextSearch } from "@/components/ChatPanel/ChatThread/ChatCont
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { GadgetSearchResult } from "@/clients/gadgets/searchGadgets/searchGadgets";
 import type { ComboboxStore } from "@mantine/core";
-import { prop } from "@avandar/utils";
 
 /** Public type for picker listing. */
 export type PickerListing = {
@@ -49,10 +49,7 @@ function _buildListing(
   const results = options.results.filter((result) => {
     return !pageKeys.has(ChatMentionToken.buildRefKey(result.ref));
   });
-  const listedRefs = [
-    ...pageRefs,
-    ...results.map(prop("ref")),
-  ];
+  const listedRefs = [...pageRefs, ...results.map(prop("ref"))];
   const refsByKey = new Map(
     listedRefs.map((ref) => {
       return [ChatMentionToken.buildRefKey(ref), ref] as const;

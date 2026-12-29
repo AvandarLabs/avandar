@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, valEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
@@ -10,7 +11,6 @@ import {
 } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getMarkupWithoutClips, LAYER_INPUTS, layerStage } from "./layerStage";
 import type { Input } from "../GisLayerIntersectionTally.schema";
-import { prop, valEq } from "@avandar/utils";
 
 const { draw, getTheme, makeElement, timingThemes } = layerStage;
 type Shot = { input?: Input; frame: number; themeName?: string };

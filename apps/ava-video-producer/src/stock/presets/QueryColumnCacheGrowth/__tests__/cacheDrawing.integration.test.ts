@@ -44,10 +44,7 @@ BUILT_IN.forEach((themeName) => {
       ["Case", "District", "Items"].forEach((heading) => {
         assert.ok(labels.includes(heading), `${heading} at f${frame}`);
       });
-      assert.equal(
-        labels.filter(valEq("HF-02")).length,
-        2,
-      );
+      assert.equal(labels.filter(valEq("HF-02")).length, 2);
       inCrop.forEach(({ left, right, top, bottom, label }) => {
         assert.ok(left >= TABLE_CROP.left && right <= TABLE_CROP.right, label);
         assert.ok(top >= TABLE_CROP.top && bottom <= TABLE_CROP.bottom, label);
@@ -68,12 +65,9 @@ BUILT_IN.forEach((themeName) => {
           return text.right > left && text.left < right && text.top > 250;
         });
         const { label } = input.columns.find(propEq("id", id))!;
-        assert.deepEqual(
-          inside
-            .filter(propLt("top", 560))
-            .map(prop("label")),
-          [label],
-        );
+        assert.deepEqual(inside.filter(propLt("top", 560)).map(prop("label")), [
+          label,
+        ]);
         assert.ok(inside[0].left >= left && inside[0].right <= right, name);
         assert.ok(inside[0].top >= 265 && inside[0].bottom <= 334, name);
       });

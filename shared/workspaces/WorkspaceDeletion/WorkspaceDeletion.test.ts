@@ -1,9 +1,9 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import { WorkspaceDeletion } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 import type { WorkspaceCleanupFailure } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
-import { prop } from "@avandar/utils";
 
 const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
 const DASHBOARD_ID = "22222222-2222-4222-8222-222222222222";
@@ -300,9 +300,7 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
       },
     });
 
-    expect(
-      failures.map(prop("step")),
-    ).toEqual(["workspaceFiles"]);
+    expect(failures.map(prop("step"))).toEqual(["workspaceFiles"]);
     expect(store.calls).toContain("delete:workspaces");
   });
 
@@ -333,10 +331,8 @@ describe("WorkspaceDeletion.listFiles", () => {
       workspaceId: WORKSPACE_ID,
     });
 
-    expect(
-      fileLists
-        .flatMap(prop("paths"))
-        .toSorted(),
-    ).toEqual(paths.toSorted());
+    expect(fileLists.flatMap(prop("paths")).toSorted()).toEqual(
+      paths.toSorted(),
+    );
   });
 });

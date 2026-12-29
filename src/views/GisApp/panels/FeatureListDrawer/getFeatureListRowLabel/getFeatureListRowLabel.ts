@@ -1,8 +1,8 @@
+import { propEq } from "@avandar/utils";
 import type {
   MapLayerFeatureList,
   MapLayerFeatureListColumn,
 } from "@/clients/maps/MapLayerFeatureList/MapLayerFeatureList.types";
-import { propEq } from "@avandar/utils";
 
 /** A column whose name says it holds identifiers rather than names. */
 const CODE_COLUMN_PATTERN = /code|(^|_)(id|key|ref)$/i;

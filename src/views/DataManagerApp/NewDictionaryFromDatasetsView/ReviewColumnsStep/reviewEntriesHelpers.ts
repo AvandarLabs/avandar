@@ -1,5 +1,5 @@
-import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import { valNotEq } from "@avandar/utils";
+import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 
 /** For each entry on a shared code list, the other entries on it. */
 export function getSharedNamesByEntryKey(

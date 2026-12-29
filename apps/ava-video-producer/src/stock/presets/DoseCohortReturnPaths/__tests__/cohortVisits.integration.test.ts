@@ -252,11 +252,9 @@ test("a missed cell is outlined with its mark, briefly and in that mode only", (
     shippedInputs.forEach((shipped) => {
       const input: Input = { ...shipped, emphasis: "missed-and-returned" };
       const missed = input.participants.flatMap(({ id, records }) => {
-        return records
-          .filter(propEq("state", "missed"))
-          .map(({ visitId }) => {
-            return `${id} ${visitId}`;
-          });
+        return records.filter(propEq("state", "missed")).map(({ visitId }) => {
+          return `${id} ${visitId}`;
+        });
       });
       const seen = new Map<string, number[]>();
       Array.from({ length: 109 }, (_unused, index) => {

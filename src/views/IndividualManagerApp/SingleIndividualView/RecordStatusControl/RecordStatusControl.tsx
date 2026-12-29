@@ -1,8 +1,8 @@
+import { propEq } from "@avandar/utils";
 import { StatusBadge } from "@/components/caseStatuses/StatusBadge/StatusBadge";
 import { RecordStatusMenu } from "@/views/IndividualManagerApp/SingleIndividualView/RecordStatusControl/RecordStatusMenu";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   /** The case type's statuses, in position order. */

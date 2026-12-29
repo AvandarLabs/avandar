@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 /**
  * Runs the Data Explorer on a long SQL result (one row per week and
  * district) and checks what it hands `VisualizationContainer`: a line chart
@@ -15,7 +16,6 @@ import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type { UnknownDataFrame } from "@avandar/utils";
 import type { ReactNode } from "react";
-import { propEq } from "@avandar/utils";
 
 type VisualizationProps = {
   columns: readonly QueryResult.ColumnWithId[];

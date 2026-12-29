@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /**
  * Chat names its statuses and their default; the status set editor and the
  * create path need ids. These pin the conversion and its fallbacks.
@@ -5,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import { makeStatusSetValueFromChatStatuses } from "@/views/OntologyDesignerApp/makeStatusSetValueFromChatStatuses/makeStatusSetValueFromChatStatuses";
 import type { ChatCaseStatus } from "$/types/chat.types";
-import { prop } from "@avandar/utils";
 
 const WORKFLOW: ChatCaseStatus[] = [
   { name: "Suspected", description: "Reported, not tested.", color: "#fab005" },
@@ -57,9 +57,7 @@ describe("makeStatusSetValueFromChatStatuses", () => {
   it("falls back to the default set when chat proposed no statuses", () => {
     const value = makeStatusSetValueFromChatStatuses({});
 
-    expect(
-      value.statuses.map(prop("name")),
-    ).toEqual(["Active", "Inactive"]);
+    expect(value.statuses.map(prop("name"))).toEqual(["Active", "Inactive"]);
     expect(value.defaultStatusId).toBe(value.statuses[0]?.id);
   });
 });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, prop } from "@avandar/utils";
 import {
   getWordContrastsFromMarkup,
   listFaintWords,
@@ -25,7 +26,6 @@ import {
   REUNION_INPUTS,
   reunionStage,
 } from "./reunionStage";
-import { propEq, prop } from "@avandar/utils";
 
 const { getTheme, paintThemes } = reunionStage;
 const STAGE = { left: 0, top: 0, right: 960, bottom: 600 };
@@ -239,10 +239,7 @@ test("the meeting title steps back behind the cards", () => {
       const usual = words.find(({ label }) => {
         return label === REUNION_INPUTS.default.scenarioCaption;
       })!;
-      const loudest = Math.max(
-        usual.contrast,
-        ...cards.map(prop("contrast")),
-      );
+      const loudest = Math.max(usual.contrast, ...cards.map(prop("contrast")));
       const where = `${themeName} f${frame}`;
       assert.ok(title.contrast <= loudest + 0.01, where);
       if (themeName === "classic") {

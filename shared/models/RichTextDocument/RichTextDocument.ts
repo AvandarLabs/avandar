@@ -1,3 +1,4 @@
+import { valEq } from "@avandar/utils";
 /* oxlint-disable typescript/no-namespace */
 import { z } from "zod";
 import {
@@ -5,7 +6,6 @@ import {
   GadgetRefSchema,
 } from "$/models/gadgets/Gadget/Gadget.ts";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget.ts";
-import { valEq } from "@avandar/utils";
 
 /** A mark on a text node, such as bold or a link. */
 type RichTextMark = {

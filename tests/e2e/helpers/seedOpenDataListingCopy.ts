@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
+import { valEq, prop } from "@avandar/utils";
 import { DuckDBInstance } from "@duckdb/node-api";
 import { buildParquetCachePartPaths } from "$/connectors/open-data/buildParquetCachePartPath/buildParquetCachePartPath";
 import { DuckDbDataTypes } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import type { DuckDbDataType } from "$/models/datasets/DatasetColumn/DuckDbDataTypes";
 import type { createSupabaseAdminClient } from "./supabaseAdminClient";
-import { valEq, prop } from "@avandar/utils";
 
 type AdminClient = ReturnType<typeof createSupabaseAdminClient>;
 
@@ -220,10 +220,7 @@ async function _deleteDatasetsAddedFromListings({
   const { error } = await admin
     .from("datasets")
     .delete()
-    .in(
-      "id",
-      sources.map(prop("dataset_id")),
-    );
+    .in("id", sources.map(prop("dataset_id")));
   if (error) {
     throw new Error(`e2e dataset delete: ${error.message}`);
   }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { prop, propEq } from "@avandar/utils";
 import { listWordOpacities } from "../../BoundaryRegroupingEffect/__tests__/listWordOpacities";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
@@ -13,7 +14,6 @@ import {
   listTexts,
   type Shot,
 } from "./habitatStage";
-import { prop, propEq } from "@avandar/utils";
 
 const { timingThemes } = habitatStage;
 const { default: usual, implementedRoute, changed } = HABITAT_INPUTS;
@@ -79,9 +79,7 @@ test("words and the second band are whole on the frame they come", () => {
       value: "after",
     });
     assert.ok(ink.length > 0);
-    return Math.min(
-      ...ink.map(prop("opacity")),
-    );
+    return Math.min(...ink.map(prop("opacity")));
   };
   timingThemes.forEach((themeName) => {
     [usual, changed].forEach((input) => {

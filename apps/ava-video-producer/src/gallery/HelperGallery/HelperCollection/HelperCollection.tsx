@@ -1,10 +1,10 @@
+import { propEq } from "@avandar/utils";
 import { AtlasCollection } from "../../AtlasLayout/AtlasCollection/AtlasCollection";
 import { HELPER_CATEGORIES } from "../helperCategoryHelpers";
 import { HelperPlaybackToggle } from "../HelperPlaybackToggle/HelperPlaybackToggle";
 import { HelperResultCard } from "./HelperResultCard/HelperResultCard";
 import type { useHelperGallery } from "../useHelperGallery";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { propEq } from "@avandar/utils";
 
 type Props = {
   gallery: ReturnType<typeof useHelperGallery>;
@@ -12,9 +12,7 @@ type Props = {
   setPlaying: Dispatch<SetStateAction<boolean>>;
 };
 function _getCollectionHeading(category: string): string {
-  return (
-    HELPER_CATEGORIES.find(propEq("id", category))?.label ?? "All helpers"
-  );
+  return HELPER_CATEGORIES.find(propEq("id", category))?.label ?? "All helpers";
 }
 
 /** Presents helper search, playback, and the matching live preview cards. */

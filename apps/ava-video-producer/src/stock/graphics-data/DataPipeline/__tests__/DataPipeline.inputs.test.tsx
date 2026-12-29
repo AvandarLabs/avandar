@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { mountInDom } from "../../../../../tests/helpers/mountInDom";
 import { dataPipelineChangedInput } from "../../../presets/DataPipeline/DataPipeline.fixtures";
 import { makeInput, readPipeline, summarize } from "./pipelineDrawing";
 import { getReactErrors, makeStockElement } from "./stockDrawing";
-import { propEq } from "@avandar/utils";
 
 test("a shorter pipeline is centered with its rail and both words", () => {
   [1, 2, 3, 4].forEach((count) => {

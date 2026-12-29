@@ -1,10 +1,10 @@
+import { prop } from "@avandar/utils";
 import { getStepCue } from "../../primitives/CueFadeIn/getStepCue/getStepCue";
 import { MEASURE_ROLES } from "./ledgerLayout.constants";
 import { ProseSemanticRoles } from "./ProseSemanticRoles";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./ProseMeasurementLedger.schema";
 import type { ProseSemanticRole } from "./ProseSemanticRoles";
-import { prop } from "@avandar/utils";
 
 /** When something fades in, as `CueFadeIn` takes it. */
 type FadeIn = {
@@ -45,9 +45,7 @@ export const NOTES_CUE = 114;
 
 /** The roles in the order the sentence names them. */
 function _getReadingOrder({ fragments }: Readonly<Input>): ProseSemanticRole[] {
-  return fragments
-    .map(prop("role"))
-    .filter(ProseSemanticRoles.isValid);
+  return fragments.map(prop("role")).filter(ProseSemanticRoles.isValid);
 }
 
 /** When the mark under one of the parts is drawn, by its place among them. */

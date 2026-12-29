@@ -80,9 +80,7 @@ test("subframe motion and shutter remain deterministic, bounded, and stationary 
   });
   [5, 10, 15].forEach((frame) => {
     const samples = CursorMotionHelpers.cursorShutter({ frame, path });
-    assert.ok(
-      samples.some(propGt("opacity", 0)),
-    );
+    assert.ok(samples.some(propGt("opacity", 0)));
     assert.ok(
       samples.every((s) => {
         return Math.hypot(s.x, s.y) <= 4.000001;

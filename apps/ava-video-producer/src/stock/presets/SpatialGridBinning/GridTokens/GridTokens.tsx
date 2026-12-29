@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import { MOST_SEATS } from "../gridPlaces.constants";
 import { PointFade } from "../PointFade";
 import { PointToken } from "./PointToken";
@@ -7,7 +8,6 @@ import type {
 } from "../useGridScene/makeGridSceneFromInputAndFrame";
 import type { DrawnGridScene } from "../useGridScene/useGridScene";
 import type { ReactNode } from "react";
-import { propNotEq } from "@avandar/utils";
 
 type Props = { scene: DrawnGridScene; frame: number; accent: string };
 

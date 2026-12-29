@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { DictionaryProposal } from "$/models/dataDictionaries/DictionaryProposal/DictionaryProposal";
 import { DescribeColumnsStep } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeColumnsStep";
 import { LabelValuesStep } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/LabelValuesStep";
@@ -10,7 +11,6 @@ import type {
 } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/newDictionaryReducer/newDictionaryReducer";
 import type { NewDictionaryFlow } from "@/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryFlow";
 import type { ComponentProps, Dispatch, ReactNode } from "react";
-import { prop } from "@avandar/utils";
 
 type Props = {
   proposal: DictionaryProposal.T;

@@ -1,6 +1,6 @@
 import { getItemsFromListPage } from "@ava-cli/PolarCli/PolarClient/listUtils";
-import type { Polar } from "@polar-sh/sdk";
 import { propEq } from "@avandar/utils";
+import type { Polar } from "@polar-sh/sdk";
 
 /** Public type for polar customer. */
 export type PolarCustomer = Readonly<{

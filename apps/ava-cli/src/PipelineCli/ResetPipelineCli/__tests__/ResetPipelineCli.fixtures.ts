@@ -1,8 +1,8 @@
 /** Shared PostgREST stub and helpers for `ResetPipelineCli` tests. */
 
 import { Acclimate } from "@avandar/acclimate";
-import { vi } from "vitest";
 import { propEq } from "@avandar/utils";
+import { vi } from "vitest";
 
 /** Local Supabase URL used in reset CLI tests. */
 export const API_URL = "http://127.0.0.1:54321";

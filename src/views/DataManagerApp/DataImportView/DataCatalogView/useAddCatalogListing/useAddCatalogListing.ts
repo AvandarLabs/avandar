@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { DataCatalogListingClient } from "@/clients/data-catalog-listings/DataCatalogListingClient";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
@@ -9,7 +10,6 @@ import { useInsertCatalogListing } from "@/views/DataManagerApp/DataImportView/D
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import { prop } from "@avandar/utils";
 
 /** Adds catalog listings to the current workspace. */
 type CatalogListingAdder = {
@@ -74,9 +74,7 @@ async function _addCompanionsInTurn({
 function _formatCompanionNames(
   companions: readonly DataCatalogListing.ResolvedCompanion[],
 ): string {
-  return companions
-    .map(prop("displayName"))
-    .join(", ");
+  return companions.map(prop("displayName")).join(", ");
 }
 
 /**

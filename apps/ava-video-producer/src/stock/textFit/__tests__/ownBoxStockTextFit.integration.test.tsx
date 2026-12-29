@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { propEq } from "@avandar/utils";
 import { SentinelVideoTheme } from "../../../../tests/helpers/SentinelVideoTheme/SentinelVideoTheme";
 import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
 import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
@@ -19,7 +20,6 @@ import {
   getSourceWithThemePatch,
 } from "./ownBoxStockTextFitTestHelpers";
 import type { StockRequest } from "../../contracts/StockContract.types";
-import { propEq } from "@avandar/utils";
 
 const library = BUILT_IN_VIDEO_THEMES;
 test("a parcel ordinal that exceeds its own box fails preflight and drawing", () => {
@@ -71,7 +71,9 @@ test("Decision Fork rejects canvas overflow in the selection label", () => {
 });
 test("Classic Decision Fork admits and draws the dense outcome under the sentinel theme", () => {
   const preset = "decision-fork";
-  const denseFixture = stockContracts[preset].fixtures.find(propEq("id", "dense"));
+  const denseFixture = stockContracts[preset].fixtures.find(
+    propEq("id", "dense"),
+  );
   assert.ok(denseFixture);
   const request = { preset, input: denseFixture.input } as const;
   const theme = VideoThemeSnapshots.fromLibrary({
@@ -290,7 +292,9 @@ test("curated Bar Race checks value positions between the default sample frames"
 });
 test("capability legend overflow fails preflight and direct drawing", () => {
   const preset = "capability-matrix";
-  const input = stockContracts[preset].fixtures.find(propEq("id", "minimum"))!.input;
+  const input = stockContracts[preset].fixtures.find(
+    propEq("id", "minimum"),
+  )!.input;
   const request = {
     preset,
     input: {

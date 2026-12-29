@@ -1,10 +1,10 @@
+import { propEq } from "@avandar/utils";
 import { getBoxPlace } from "./boxPlaceHelpers";
 import { getTokenPlace } from "./tokenPlan/getTokenPlace";
 import type { Input } from "../SpatialGridBinning.schema";
 import type { BoxPlace } from "./boxPlaceHelpers";
 import type { TokenPlace } from "./tokenPlan/getTokenPlace";
 import type { PlannedToken } from "./tokenPlan/plannedTokenHelpers";
-import { propEq } from "@avandar/utils";
 
 /** One point on one frame. */
 export type GridPoint = {

@@ -1,9 +1,9 @@
+import { prop, propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { RecordAssigneeControl } from "@/views/IndividualManagerApp/SingleIndividualView/RecordAssigneeControl/RecordAssigneeControl";
 import type { User } from "$/models/User/User";
 import type { UserProfile } from "$/models/User/UserProfile";
-import { prop, propEq } from "@avandar/utils";
 
 function _makeMember({
   userId,
@@ -52,9 +52,11 @@ describe("RecordAssigneeControl", () => {
       screen.getByRole("button", { name: "Assigned to: Unassigned" }),
     );
     const options = await screen.findAllByRole("menuitem");
-    expect(
-      options.map(prop("textContent")),
-    ).toEqual(["Unassigned", "Alice", "Zoe"]);
+    expect(options.map(prop("textContent"))).toEqual([
+      "Unassigned",
+      "Alice",
+      "Zoe",
+    ]);
     const aliceOption = options.find(propEq("textContent", "Alice"));
     if (aliceOption === undefined) {
       throw new Error("Expected an Alice menu item");

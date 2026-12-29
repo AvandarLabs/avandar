@@ -24,7 +24,8 @@ const STATEMENTS: Readonly<Record<string, string>> = {
   nonNullRead: "rows.map((row) => row.owner!.id);",
   otherObject: "rows.map((row) => other.id);",
   wholeItem: "rows.map((row) => row);",
-  privateRead: "class Rows { #id = 1; list() { return rows.map((row) => row.#id); } }",
+  privateRead:
+    "class Rows { #id = 1; list() { return rows.map((row) => row.#id); } }",
   privateMethod:
     "class Box { #map(fn: (row: { id: number }) => number) { return fn({ id: 1 }); } run() { return this.#map((row) => row.id); } }",
   computedMethod: "rows[map]((row) => row.id);",
@@ -65,17 +66,18 @@ const STATEMENTS: Readonly<Record<string, string>> = {
   hoistedMock: "vi.hoisted(() => rows.map((row) => row.id));",
 };
 
+type FixtureList = readonly PropertyHelperFixture[];
+
 /** Callbacks the rule must leave alone, one per file and per guard. */
-export const PROPERTY_HELPER_UNREPORTED_FIXTURES: readonly PropertyHelperFixture[] =
-  [
-    ...Object.entries(STATEMENTS).map(([name, statement]) => {
-      return createPropertyHelperFixture({
-        path: `src/unreported/${name}.ts`,
-        lines: ['import { settings } from "./settings";', statement],
-      });
-    }),
-    createPropertyHelperFixture({
-      path: "src/unreported/javascript.js",
-      lines: ["export const ids = rows.map((row) => row.id);"],
-    }),
-  ];
+export const PROPERTY_HELPER_UNREPORTED_FIXTURES: FixtureList = [
+  ...Object.entries(STATEMENTS).map(([name, statement]) => {
+    return createPropertyHelperFixture({
+      path: `src/unreported/${name}.ts`,
+      lines: ['import { settings } from "./settings";', statement],
+    });
+  }),
+  createPropertyHelperFixture({
+    path: "src/unreported/javascript.js",
+    lines: ["export const ids = rows.map((row) => row.id);"],
+  }),
+];

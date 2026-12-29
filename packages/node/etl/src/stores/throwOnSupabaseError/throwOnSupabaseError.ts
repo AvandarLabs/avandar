@@ -1,5 +1,5 @@
-import { EtlTransientStoreError } from "@etl/stores/EtlTransientStoreError";
 import { valNotEq } from "@avandar/utils";
+import { EtlTransientStoreError } from "@etl/stores/EtlTransientStoreError";
 
 /** The fields of a Supabase error the message is built from. */
 export type SupabaseErrorLike = Readonly<{

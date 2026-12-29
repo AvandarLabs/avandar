@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type {
   SocrataDiscoveryClient,
   SocrataDiscoveryResult,
@@ -7,7 +8,6 @@ import type {
   ConfiguredDrive,
   SocrataScope,
 } from "@pipelines/socrata/configuredDrives/configuredDrives";
-import { prop } from "@avandar/utils";
 
 /** One Discovery API page. */
 export const SOCRATA_PAGE_SIZE = 1000;

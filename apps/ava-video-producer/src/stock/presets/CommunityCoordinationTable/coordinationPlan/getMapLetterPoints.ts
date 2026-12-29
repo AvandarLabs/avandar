@@ -1,3 +1,4 @@
+import { valNotEq } from "@avandar/utils";
 import {
   LETTER_RADIUS,
   MARKER_REACH,
@@ -8,7 +9,6 @@ import {
 import { getRodFromMarker } from "./getRodFromMarker";
 import type { RodGrip, StagePoint } from "./coordinationPlan.types";
 import type { HeldRod } from "./getRodFromMarker";
-import { valNotEq } from "@avandar/utils";
 
 type Options = {
   /** The centers of all places, in authored order. */

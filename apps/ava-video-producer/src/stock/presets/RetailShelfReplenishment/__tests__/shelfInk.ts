@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import type { Point, ShelfFrame } from "./readShelfFrame";
 import { prop } from "@avandar/utils";
+import type { Point, ShelfFrame } from "./readShelfFrame";
 
 /** The edges of something painted, or of a good or a person. */
 export type Box = { left: number; right: number; top: number; bottom: number };

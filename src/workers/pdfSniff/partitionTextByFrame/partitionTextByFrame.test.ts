@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { clipToRegion } from "../clipToRegion/clipToRegion";
 import { extractPageGeometry } from "../extractPageGeometry/extractPageGeometry";
@@ -12,7 +13,6 @@ import type {
   RegionGeometry,
   TextItem,
 } from "../pdfSniff.types";
-import { prop } from "@avandar/utils";
 
 const OCHA =
   "public/test-data/pdf/gate/ocha-sudan-cholera-update-2025-07-03.pdf";

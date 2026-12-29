@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /*
  * A workspace owner creates a dictionary, pastes a code list, adds a
  * categorical entry that uses it, and saves. Nothing is seeded: the whole
@@ -10,7 +11,6 @@ import {
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
-import { prop } from "@avandar/utils";
 
 const DICTIONARY_NAME = "E2E measles codes";
 

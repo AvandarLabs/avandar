@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { loadPdfDocument } from "../loadPdfDocument/loadPdfDocument";
 import { extractPageGeometry } from "./extractPageGeometry";
-import { propEq } from "@avandar/utils";
 
 const FRONTIERS =
   "public/test-data/pdf/frontiers-peru-child-health-insurance.pdf";
@@ -58,7 +58,9 @@ describe("extractPageGeometry", () => {
     // Journal tables are ruled horizontally. Page 4 of the Frontiers paper
     // holds Table 1's continuation.
     const geometry = await geometryForPage({ path: FRONTIERS, pageNumber: 4 });
-    const horizontal = geometry.rules.filter(propEq("orientation", "horizontal"));
+    const horizontal = geometry.rules.filter(
+      propEq("orientation", "horizontal"),
+    );
 
     expect(horizontal.length).toBeGreaterThan(2);
   });

@@ -1,6 +1,7 @@
 /** Who says what, when, and on which side, under every theme's motion. */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { propEq, valNotEq } from "@avandar/utils";
 import { getUnion } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
@@ -14,7 +15,6 @@ import {
   type InputName,
   type Part,
 } from "./dialogueStage";
-import { propEq, valNotEq } from "@avandar/utils";
 
 const MOTION_THEMES = themeNames.filter((name) => {
   return !/line-height|lines|studio|avandar|corners|tracking/.test(name);
@@ -83,28 +83,30 @@ function _readArrival({
 
 MOTION_THEMES.forEach((themeName) => {
   test(`a link grows on every frame from its cue on under ${themeName}`, () => {
-    PARTS.filter(propEq("role", "interpreted")).forEach(({ speaker, cue, end }) => {
-      const turn = speaker === "participant" ? "0" : "1";
-      const tips = getQuarterFrames({ from: cue + 0.25, to: end }).map(
-        (frame) => {
-          const { ink } = readFrame({
-            frame,
-            input: INPUTS.default,
-            themeName,
-          });
-          const link = ink.filter(({ data }) => {
-            return data["data-card-link"] === turn;
-          });
-          return { frame, right: getUnion(link)?.right ?? 0 };
-        },
-      );
-      const whole = tips[tips.length - 1].right;
-      assert.ok(tips[0].right > 0, `${speaker}: no link after f${cue}`);
-      tips.slice(1).forEach(({ frame, right }, index) => {
-        const before = tips[index].right;
-        assert.ok(right > before || before === whole, `waits at f${frame}`);
-      });
-    });
+    PARTS.filter(propEq("role", "interpreted")).forEach(
+      ({ speaker, cue, end }) => {
+        const turn = speaker === "participant" ? "0" : "1";
+        const tips = getQuarterFrames({ from: cue + 0.25, to: end }).map(
+          (frame) => {
+            const { ink } = readFrame({
+              frame,
+              input: INPUTS.default,
+              themeName,
+            });
+            const link = ink.filter(({ data }) => {
+              return data["data-card-link"] === turn;
+            });
+            return { frame, right: getUnion(link)?.right ?? 0 };
+          },
+        );
+        const whole = tips[tips.length - 1].right;
+        assert.ok(tips[0].right > 0, `${speaker}: no link after f${cue}`);
+        tips.slice(1).forEach(({ frame, right }, index) => {
+          const before = tips[index].right;
+          assert.ok(right > before || before === whole, `waits at f${frame}`);
+        });
+      },
+    );
   });
 });
 

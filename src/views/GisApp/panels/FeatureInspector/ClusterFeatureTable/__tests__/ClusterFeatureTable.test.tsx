@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import {
@@ -7,7 +8,6 @@ import {
   createTestClusterMapRef as _makeMapRef,
 } from "./ClusterFeatureTable.testFixtures";
 import type { ClusterSelection } from "@/views/GisApp/MapCanvas/MapInstanceHelpers/MapInstanceHelpers";
-import { prop } from "@avandar/utils";
 
 // `MapInstanceHelpers` imports the real `maplibre-gl` package, whose own
 // top-level code reaches for `window.URL.createObjectURL`, unavailable in
@@ -142,7 +142,9 @@ describe("ClusterFeatureTable", () => {
     );
     await screen.findByText("Clinic A");
 
-    const page1Headers = screen.getAllByRole("columnheader").map(prop("textContent"));
+    const page1Headers = screen
+      .getAllByRole("columnheader")
+      .map(prop("textContent"));
     expect(page1Headers).toEqual(["name", "region", ""]);
 
     fireEvent.click(screen.getByRole("button", { name: "2" }));
@@ -155,7 +157,9 @@ describe("ClusterFeatureTable", () => {
     });
     await screen.findByText("North");
 
-    const page2Headers = screen.getAllByRole("columnheader").map(prop("textContent"));
+    const page2Headers = screen
+      .getAllByRole("columnheader")
+      .map(prop("textContent"));
     expect(page2Headers).toEqual(["name", "region", ""]);
   });
 
@@ -182,7 +186,9 @@ describe("ClusterFeatureTable", () => {
     );
     await screen.findByText("Clinic A");
 
-    const headers = screen.getAllByRole("columnheader").map(prop("textContent"));
+    const headers = screen
+      .getAllByRole("columnheader")
+      .map(prop("textContent"));
     expect(headers).toEqual(["name", ""]);
     expect(screen.queryByText("place-1")).not.toBeInTheDocument();
   });
