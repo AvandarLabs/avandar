@@ -1,9 +1,10 @@
-import { useMemo } from "react";
+import { cacheByOwnerAndContent } from "../../caching/cacheByOwnerAndContent/cacheByOwnerAndContent";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getCaseAccents } from "./getCaseAccents";
 import { getChipSides, type ChipSide } from "./getChipSides";
 import { getGlobePlaces, type GlobePlace } from "./getGlobePlaces";
-import { getGlobeSweep, type GlobeSweep } from "./getGlobeSweep";
+import { getGlobeSweep } from "./getGlobeSweep";
+import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./FictionalConflictGlobe.schema";
 
 /** One supplied case with everything that is drawn of it at one frame. */
@@ -17,11 +18,14 @@ export type GlobeCase = {
   accent: number;
 };
 
+type SweepInput = Pick<Input, "incidents" | "longitudeSweep">;
+
 /** Every view of the sweep, with the side each chip takes in it. */
-function _getSweepViews({
-  incidents,
-  sweep,
-}: Readonly<{ incidents: Input["incidents"]; sweep: GlobeSweep }>) {
+function _makeSweepViews(
+  motion: VideoMotion,
+  { incidents, longitudeSweep }: SweepInput,
+): { views: GlobePlace[][]; sides: ReturnType<typeof getChipSides> } {
+  const sweep = getGlobeSweep({ longitudeSweep, motion });
   const views = Array.from(
     { length: sweep.end - sweep.start + 1 },
     (_, index) => {
@@ -31,8 +35,11 @@ function _getSweepViews({
       });
     },
   );
-  return { sweep, views, sides: getChipSides(views) };
+  return { views, sides: getChipSides(views) };
 }
+
+/** A clip turns the globe once, so all of its frames share the views. */
+const getSweepViews = cacheByOwnerAndContent(_makeSweepViews);
 
 /**
  * The view of the globe at one frame and its cases in list order, for
@@ -47,12 +54,8 @@ export function useGlobeCases({
   cases: GlobeCase[];
 } {
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const { sweep, views, sides } = useMemo(() => {
-    return _getSweepViews({
-      incidents,
-      sweep: getGlobeSweep({ longitudeSweep, motion }),
-    });
-  }, [incidents, longitudeSweep, motion]);
+  const sweep = getGlobeSweep({ longitudeSweep, motion });
+  const { views, sides } = getSweepViews(motion, { incidents, longitudeSweep });
   const longitude = sweep.getLongitude(frame);
   const lastView = views.length - 1;
   const view = Math.min(Math.max(0, Math.floor(frame - sweep.start)), lastView);

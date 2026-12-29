@@ -336,6 +336,7 @@ Five durations (`instant` 80ms, `fast` 140ms, `normal` 200ms, `moderate` 270ms, 
 - **Do** call a County a County and a case type a case type. Use the user's nouns in every label, placeholder, and empty state. This extends to internal entity names that differ from what a user thinks they're doing: a Postgres connector's saved credential is a "connection" in the schema, but the user is "adding a database," never "creating a connection" - write for a low-tech (not non-tech) audience's mental model, and let each connector pick its own noun (see "Word copy for what the user is doing" in `docs/rules/i18n.md`).
 - **Do** use the Data Sources list pane as the spatial template for any new master-detail surface.
 - **Do** keep empty states instructional: what this is, and the one next move.
+- **Do** make every error say what failed, why in plain words, and how to fix it, with a one-click fix whenever one is possible (see `docs/rules/error-messages.md`).
 - **Do** let `--mantine-scale` handle tablet sizing.
 - **Do** use the shell vocabulary (slate, gutter, sidebar, chat aside) in code, comments, and design discussion.
 

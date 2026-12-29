@@ -55,13 +55,15 @@ async function _insertUnlessPresent(options: WriteOptions): Promise<boolean> {
  * one RPC. When the contents fail, a row this call created is removed
  * again, so the crosswalks list never gains an empty crosswalk.
  */
-async function _writeDraft(options: WriteOptions): Promise<void> {
+async function _writeDraft(options: WriteOptions) {
   const { draft } = options;
   const isInserted = draft.isSaved
     ? false
     : await _insertUnlessPresent(options);
   try {
-    await CrosswalkClient.saveContents(CrosswalkDraft.toSavePayload(draft));
+    return await CrosswalkClient.saveContents(
+      CrosswalkDraft.toSavePayload(draft),
+    );
   } catch (error) {
     if (isInserted) {
       await CrosswalkClient.delete({ id: draft.crosswalkId }).catch(
@@ -83,7 +85,10 @@ function _refreshAfterSave(queryClient: QueryClient): void {
   });
 }
 
-/** Writes the draft, then tells the view it is saved and refreshes queries. */
+/**
+ * Writes the draft, then applies the visibility from the same save and
+ * refreshes queries.
+ */
 async function _writeAndMarkSaved(
   options: WriteOptions &
     Readonly<{
@@ -91,10 +96,19 @@ async function _writeAndMarkSaved(
       queryClient: QueryClient;
     }>,
 ): Promise<void> {
-  await _writeDraft(options);
+  const { hiddenLayoutCount, hiddenLayoutIds } = await _writeDraft(options);
+  // Invalidation reuses an unfinished first read. Cancel it so the next
+  // count reflects this save, including layouts that just became hidden.
+  await options.queryClient.cancelQueries({
+    queryKey: CrosswalkClient.QueryKeys.countHiddenLayouts({
+      crosswalkId: options.draft.crosswalkId,
+    }),
+    exact: true,
+  });
   options.dispatch({
     type: "saved",
-    draft: { ...options.draft, isSaved: true },
+    draft: { ...options.draft, isSaved: true, hiddenLayoutCount },
+    hiddenLayoutIds,
   });
   _refreshAfterSave(options.queryClient);
 }

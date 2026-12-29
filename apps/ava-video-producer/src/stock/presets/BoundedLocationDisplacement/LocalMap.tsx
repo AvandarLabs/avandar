@@ -1,10 +1,10 @@
 import { SIGN } from "./displacementPlaces.constants";
 import { getLocalPlaces } from "./getLocalPlaces";
+import { getNumberPlaces } from "./getNumberPlaces";
 import { LocalMove } from "./LocalMove";
 import { LocalSource } from "./LocalSource";
 import { MapFrame } from "./MapFrame";
 import { OffsetLine } from "./OffsetLine";
-import { useNumberPlaces } from "./useNumberPlaces";
 import type { Input } from "./BoundedLocationDisplacement.schema";
 import type { DisplayPlace } from "./getDisplayPlacesFromLocations";
 import type { ReactNode } from "react";
@@ -28,7 +28,7 @@ export function LocalMap({
   accent,
 }: Readonly<Props>): ReactNode {
   const places = getLocalPlaces({ locations, displayPlaces });
-  const numbers = useNumberPlaces({
+  const numbers = getNumberPlaces({
     map: "local",
     points: places.map(({ from, to }) => {
       return showOriginal ? from : to;

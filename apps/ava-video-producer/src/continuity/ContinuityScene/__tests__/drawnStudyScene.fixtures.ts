@@ -3,8 +3,8 @@
  * puts on its beats, the band above them, and where a diagram's camera shows
  * its artwork. Import it after both kinds of test hooks.
  */
-import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
+import { parseThemedMarkup } from "../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import { makeSceneElement } from "./bodyTransitionStudies.fixtures";
 import type { Bounds, StudyScene } from "./bodyTransitionStudies.fixtures";
 
@@ -15,15 +15,13 @@ export type Opening = Point & Readonly<{ radius: number }>;
 export type DrawnScene = { scene: StudyScene; document: Document };
 
 const STAGE = { width: 1600, height: 840 };
-/** One parser for every frame, because each JSDOM window keeps its memory. */
-const PARSER = new new JSDOM().window.DOMParser();
 
 /** Reads a film frame that is already drawn. */
 export function parseScene({
   scene,
   markup,
 }: Readonly<{ scene: StudyScene; markup: string }>): DrawnScene {
-  return { scene, document: PARSER.parseFromString(markup, "text/html") };
+  return { scene, document: parseThemedMarkup(markup) };
 }
 
 /** Draws a whole film frame. */

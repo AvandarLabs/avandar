@@ -1,4 +1,5 @@
 import { propEq } from "@avandar/utils";
+import { cacheByMarkup } from "../cacheByMarkup/cacheByMarkup";
 import {
   SvgPaintAssertions,
   type SvgPaintEnvelope,
@@ -30,23 +31,27 @@ function _getMarkupWithoutRootViewport(markup: string): string {
   });
 }
 
+function _readDrawnStockPaint(markup: string): DrawnStockPaint {
+  const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
+    _getMarkupWithoutRootViewport(markup),
+  );
+  const lines = paint.filter(propEq("kind", "text"));
+  return {
+    texts: SvgTextEnvelopes.getTextElementEnvelopesFromLines(lines).map(
+      (element) => {
+        return { ...element, label: element.ariaLabel ?? element.text };
+      },
+    ),
+    rects: paint.filter(propEq("kind", "rect")),
+  };
+}
+
 /**
  * Groups one drawn stock frame's visible paint into text elements and
  * rectangles, in canvas units. Use it in tests that compare painted text
  * with the shape drawn around it, for example to check that a label stays
  * inside its box. Paint at opacity 0 is left out, and a nested `<svg>` is
- * refused as an unsupported viewport.
+ * refused as an unsupported viewport. The result is frozen and shared by
+ * everything that reads the same markup.
  */
-export function getDrawnStockPaintFromMarkup(markup: string): DrawnStockPaint {
-  const canvasMarkup = _getMarkupWithoutRootViewport(markup);
-  return {
-    texts: SvgTextEnvelopes.getTextElementEnvelopesFromMarkup(canvasMarkup).map(
-      (element) => {
-        return { ...element, label: element.ariaLabel ?? element.text };
-      },
-    ),
-    rects: SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
-      canvasMarkup,
-    ).filter(propEq("kind", "rect")),
-  };
-}
+export const getDrawnStockPaintFromMarkup = cacheByMarkup(_readDrawnStockPaint);
