@@ -4,7 +4,7 @@ import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import {
   clearDirtyWebSession,
-  reconcileWebSdkToWinningTarget,
+  signInWebSdk,
   signOutWebSdk,
 } from "./authWebReconcileHelpers";
 import type { Session as PlatformSession } from "$/platform/types/AuthProvider.types";
@@ -53,23 +53,13 @@ function _emitSessionSync(options: {
   state.onWebSessionSync?.(event, session);
 }
 
-async function _reprobeAfterFailedTransition(options: {
+function _publishReprobedSession(options: {
   state: AuthClientState;
   transitionSequence: number;
-}): Promise<void> {
-  const { state, transitionSequence } = options;
-  const result = await readSessionForAuth();
-  if (state.transitionSequence !== transitionSequence) {
-    return;
-  }
-  if (
-    result.kind === "unavailable" ||
-    (!isDesktopHost() && state.supersededWebSignInDirty)
-  ) {
-    JobSession.markRootBootstrapPending({ fromFailedTransition: true });
-    return;
-  }
-  if (result.session === undefined) {
+  session: Session | undefined;
+}): void {
+  const { state, transitionSequence, session } = options;
+  if (session === undefined) {
     if (!isDesktopHost()) {
       state.winningWebTarget = {
         sequence: transitionSequence,
@@ -85,11 +75,59 @@ async function _reprobeAfterFailedTransition(options: {
     state.winningWebTarget = {
       sequence: transitionSequence,
       kind: "session",
-      session: result.session,
+      session,
     };
   }
-  JobSession.observe("SIGNED_IN", result.session.user.id);
-  _emitSessionSync({ state, event: "SIGNED_IN", session: result.session });
+  JobSession.observe("SIGNED_IN", session.user.id);
+  _emitSessionSync({ state, event: "SIGNED_IN", session });
+}
+
+async function _reprobeAfterFailedTransition(options: {
+  state: AuthClientState;
+  transitionSequence: number;
+}): Promise<void> {
+  const { state, transitionSequence } = options;
+  const result = await readSessionForAuth();
+  if (state.transitionSequence !== transitionSequence) {
+    return;
+  }
+  if (!isDesktopHost() && state.supersededWebSignInDirty) {
+    const cleared = await clearDirtyWebSession({ state, transitionSequence });
+    if (state.transitionSequence !== transitionSequence) {
+      return;
+    }
+    if (!cleared && state.supersededWebSignInDirty) {
+      JobSession.markRootBootstrapPending({ fromFailedTransition: true });
+      return;
+    }
+    await _reprobeAfterFailedTransition({ state, transitionSequence });
+    return;
+  }
+  if (result.kind === "unavailable") {
+    JobSession.markRootBootstrapPending({ fromFailedTransition: true });
+    return;
+  }
+  _publishReprobedSession({
+    state,
+    transitionSequence,
+    session: result.session,
+  });
+}
+
+async function _recoverFailedTransition(options: {
+  state: AuthClientState;
+  transitionSequence: number;
+}): Promise<void> {
+  const { state, transitionSequence } = options;
+  if (state.transitionSequence !== transitionSequence) {
+    return;
+  }
+  if (!isDesktopHost() && state.supersededWebSignInDirty) {
+    await clearDirtyWebSession({ state, transitionSequence });
+  }
+  if (state.transitionSequence === transitionSequence) {
+    void _reprobeAfterFailedTransition({ state, transitionSequence });
+  }
 }
 
 async function _signInDesktop(options: {
@@ -114,50 +152,6 @@ async function _signInDesktop(options: {
   const session = platformSessionToSupabaseSession(platformSession);
   JobSession.observe("SIGNED_IN", user.id);
   return { user, session };
-}
-
-type SignInWebOptions = {
-  email: string;
-  password: string;
-  captchaToken?: string;
-  state: AuthClientState;
-  transitionSequence: number;
-};
-
-async function _signInWeb(
-  options: SignInWebOptions,
-): Promise<{ user: User; session: Session; weakPassword?: WeakPassword }> {
-  const { email, password, captchaToken, state, transitionSequence } = options;
-  state.activeSignInCount = (state.activeSignInCount ?? 0) + 1;
-  try {
-    const { data, error } = await AvaSupabase.db().auth.signInWithPassword({
-      email,
-      password,
-      options: { captchaToken },
-    });
-    if (error) {
-      throw error;
-    }
-    if (state.transitionSequence !== transitionSequence) {
-      state.supersededWebSignInDirty = true;
-      if (state.winningWebTarget?.sequence === state.transitionSequence) {
-        await reconcileWebSdkToWinningTarget(state);
-      }
-      throw new Error("Sign-in superseded");
-    }
-    state.isManuallySignedOut = false;
-    state.supersededWebSignInDirty = false;
-    state.winningWebTarget = {
-      sequence: transitionSequence,
-      kind: "session",
-      session: data.session,
-    };
-    JobSession.observe("SIGNED_IN", data.user.id);
-    state.onWebSessionSync?.("SIGNED_IN", data.session);
-    return data;
-  } finally {
-    state.activeSignInCount = Math.max(0, (state.activeSignInCount ?? 1) - 1);
-  }
 }
 
 /** Synthesises a Supabase-shaped `User` from the leaner platform `Session`. */
@@ -293,7 +287,7 @@ export async function signInWithPassword(
   try {
     return isDesktopHost()
       ? await _signInDesktop({ email, password, state, transitionSequence })
-      : await _signInWeb({
+      : await signInWebSdk({
           email,
           password,
           captchaToken,
@@ -301,14 +295,7 @@ export async function signInWithPassword(
           transitionSequence,
         });
   } catch (error) {
-    if (state.transitionSequence === transitionSequence) {
-      if (!isDesktopHost() && state.supersededWebSignInDirty) {
-        await clearDirtyWebSession({ state, transitionSequence });
-      }
-      if (state.transitionSequence === transitionSequence) {
-        void _reprobeAfterFailedTransition({ state, transitionSequence });
-      }
-    }
+    await _recoverFailedTransition({ state, transitionSequence });
     throw error;
   } finally {
     _endAuthTransition(state);
@@ -357,22 +344,13 @@ export async function signOutUser(state: AuthClientState): Promise<void> {
       await signOutWebSdk({ state, transitionSequence });
     }
     if (state.transitionSequence === transitionSequence) {
-      if (!isDesktopHost()) {
-        state.winningWebTarget = {
-          sequence: transitionSequence,
-          kind: "signedOut",
-        };
-        state.supersededWebSignInDirty = false;
-      }
       JobSession.observe("SIGNED_OUT", undefined);
       if (!isDesktopHost()) {
         state.onWebSessionSync?.("SIGNED_OUT", null);
       }
     }
   } catch (error) {
-    if (state.transitionSequence === transitionSequence) {
-      void _reprobeAfterFailedTransition({ state, transitionSequence });
-    }
+    await _recoverFailedTransition({ state, transitionSequence });
     throw error;
   } finally {
     _endAuthTransition(state);

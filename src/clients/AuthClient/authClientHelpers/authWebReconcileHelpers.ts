@@ -9,7 +9,7 @@ import type {
   AuthClientState,
   AuthSessionReadResult,
 } from "./authClientHelpers.types";
-import type { Session } from "@supabase/supabase-js";
+import type { Session, User, WeakPassword } from "@supabase/supabase-js";
 
 async function _localSignOutWeb(state: AuthClientState): Promise<boolean> {
   state.activeSignOutCount = (state.activeSignOutCount ?? 0) + 1;
@@ -70,6 +70,7 @@ async function _syncAfterRestoreFallback(options: {
   const { state, expectedSequence } = options;
   await _localSignOutWeb(state);
   if ((state.transitionSequence ?? 0) !== expectedSequence) {
+    state.supersededWebSignInDirty = true;
     return "retry";
   }
   const live = await _readLiveWebSession();
@@ -120,6 +121,7 @@ async function _reconcileWebSessionTarget(options: {
   }
   const restored = await _tryRestoreWebSession(targetSession);
   if ((state.transitionSequence ?? 0) !== expectedSequence) {
+    state.supersededWebSignInDirty = true;
     return "retry";
   }
   if (restored) {
@@ -140,6 +142,7 @@ async function _reconcileWebStep(
   if (target.kind === "signedOut") {
     const cleared = await _localSignOutWeb(state);
     if ((state.transitionSequence ?? 0) !== expectedSequence) {
+      state.supersededWebSignInDirty = true;
       return "retry";
     }
     if (cleared) {
@@ -175,14 +178,7 @@ function _enqueueWebMutation(options: {
   return current;
 }
 
-/**
- * Reconciles the browser Supabase SDK back to the winning auth target recorded
- * on `state`, stopping or re-running whenever a newer transition or
- * independent sign-out advances `transitionSequence`.
- */
-export function reconcileWebSdkToWinningTarget(
-  state: AuthClientState,
-): Promise<void> {
+function _enqueueReconcile(state: AuthClientState): Promise<void> {
   return _enqueueWebMutation({
     state,
     task: async () => {
@@ -194,6 +190,83 @@ export function reconcileWebSdkToWinningTarget(
       }
     },
   });
+}
+
+async function _reconcileAfterWebSignOut(options: {
+  state: AuthClientState;
+  transitionSequence: number;
+  failed: boolean;
+}): Promise<void> {
+  const { state, transitionSequence, failed } = options;
+  if (state.transitionSequence !== transitionSequence) {
+    state.supersededWebSignInDirty = true;
+    if (state.winningWebTarget?.sequence === state.transitionSequence) {
+      await _enqueueReconcile(state);
+    }
+    return;
+  }
+  if (failed) {
+    return;
+  }
+  const needsReconcile = state.supersededWebSignInDirty === true;
+  state.winningWebTarget = {
+    sequence: transitionSequence,
+    kind: "signedOut",
+  };
+  if (needsReconcile) {
+    await _enqueueReconcile(state);
+  } else {
+    state.supersededWebSignInDirty = false;
+  }
+}
+
+/** Options for executing and fencing a web password sign-in through GoTrue. */
+export type SignInWebSdkOptions = {
+  email: string;
+  password: string;
+  captchaToken?: string;
+  state: AuthClientState;
+  transitionSequence: number;
+};
+
+/**
+ * Signs in via browser Supabase Auth while tracking active web sign-ins and
+ * reconciling superseded resolutions back to the recorded winning auth target.
+ */
+export async function signInWebSdk(
+  options: SignInWebSdkOptions,
+): Promise<{ user: User; session: Session; weakPassword?: WeakPassword }> {
+  const { email, password, captchaToken, state, transitionSequence } = options;
+  state.activeSignInCount = (state.activeSignInCount ?? 0) + 1;
+  try {
+    const { data, error } = await AvaSupabase.db().auth.signInWithPassword({
+      email,
+      password,
+      options: { captchaToken },
+    });
+    if (error) {
+      throw error;
+    }
+    if (state.transitionSequence !== transitionSequence) {
+      state.supersededWebSignInDirty = true;
+      if (state.winningWebTarget?.sequence === state.transitionSequence) {
+        await _enqueueReconcile(state);
+      }
+      throw new Error("Sign-in superseded");
+    }
+    state.isManuallySignedOut = false;
+    state.supersededWebSignInDirty = false;
+    state.winningWebTarget = {
+      sequence: transitionSequence,
+      kind: "session",
+      session: data.session,
+    };
+    JobSession.observe("SIGNED_IN", data.user.id);
+    state.onWebSessionSync?.("SIGNED_IN", data.session);
+    return data;
+  } finally {
+    state.activeSignInCount = Math.max(0, (state.activeSignInCount ?? 1) - 1);
+  }
 }
 
 /**
@@ -219,6 +292,7 @@ export function clearDirtyWebSession(options: {
       try {
         const didClear = await _localSignOutWeb(state);
         if (state.transitionSequence !== transitionSequence) {
+          state.supersededWebSignInDirty = true;
           await _runReconcileLoop(state);
           return;
         }
@@ -237,8 +311,8 @@ export function clearDirtyWebSession(options: {
 
 /**
  * Awaits pending web SDK mutations, signs out through Supabase Auth while
- * suppressing the SDK's own `SIGNED_OUT` callback, and reconciles back if a
- * newer winning sign-in took ownership while sign-out was in flight.
+ * suppressing the SDK's own `SIGNED_OUT` callback, and reconciles GoTrue on
+ * both superseded completions and dirty overlapping sign-ins.
  */
 export async function signOutWebSdk(options: {
   state: AuthClientState;
@@ -249,20 +323,23 @@ export async function signOutWebSdk(options: {
   if (state.transitionSequence !== transitionSequence) {
     return;
   }
+  let signOutError: unknown;
+  let failed = false;
   state.activeSignOutCount = (state.activeSignOutCount ?? 0) + 1;
   try {
     const { error } = await AvaSupabase.db().auth.signOut();
     if (error) {
-      throw error;
+      signOutError = error;
+      failed = true;
     }
+  } catch (error) {
+    signOutError = error;
+    failed = true;
   } finally {
     state.activeSignOutCount = Math.max(0, (state.activeSignOutCount ?? 1) - 1);
   }
-  if (
-    state.transitionSequence !== transitionSequence &&
-    state.winningWebTarget?.sequence === state.transitionSequence &&
-    state.winningWebTarget.kind === "session"
-  ) {
-    await reconcileWebSdkToWinningTarget(state);
+  await _reconcileAfterWebSignOut({ state, transitionSequence, failed });
+  if (failed) {
+    throw signOutError;
   }
 }

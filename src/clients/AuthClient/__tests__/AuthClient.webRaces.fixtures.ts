@@ -172,6 +172,34 @@ function _queueDeferredSignIn(options: {
   };
 }
 
+function _queueDeferredSignOut(options: {
+  state: StatefulGoTrueState;
+  auth: StatefulGoTrueAuthDouble;
+}): {
+  succeedWithoutClearing: () => void;
+  failWith: (err: Error) => void;
+  clearAndFailWith: (err: Error) => void;
+} {
+  const { state, auth } = options;
+  const gate = _createDeferred<{ error: Error | null }>();
+  auth.signOut.mockImplementationOnce(() => {
+    return gate.promise;
+  });
+  return {
+    succeedWithoutClearing: () => {
+      gate.resolve({ error: null });
+    },
+    failWith: (err) => {
+      gate.resolve({ error: err });
+    },
+    clearAndFailWith: (err) => {
+      state.currentSession = null;
+      _emit({ state, event: "SIGNED_OUT", session: null });
+      gate.resolve({ error: err });
+    },
+  };
+}
+
 function _resetGoTrueState(options: {
   state: StatefulGoTrueState;
   auth: StatefulGoTrueAuthDouble;
@@ -193,6 +221,11 @@ export type StatefulGoTrueMock = {
   queueDeferredSignIn: () => {
     finishWith: (data: { user: User; session: Session }) => void;
     failWith: (err: Error) => void;
+  };
+  queueDeferredSignOut: () => {
+    succeedWithoutClearing: () => void;
+    failWith: (err: Error) => void;
+    clearAndFailWith: (err: Error) => void;
   };
   emitExternalSignedOut: () => void;
   pauseNextGetSession: () => Deferred<void>;
@@ -219,6 +252,9 @@ export function createStatefulGoTrueMock(): StatefulGoTrueMock {
     },
     queueDeferredSignIn: () => {
       return _queueDeferredSignIn({ state, auth });
+    },
+    queueDeferredSignOut: () => {
+      return _queueDeferredSignOut({ state, auth });
     },
     emitExternalSignedOut: () => {
       state.currentSession = null;
